@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
-import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
+import { itUnless, noPosixShell, notLinux, sandboxed } from './helpers/skip.js';
 
 // The install and smoke-test steps run scripts, so a shellcheck job and these
 // tests can check what used to be inline workflow text.
@@ -215,6 +215,27 @@ describe('native runtime archives', () => {
         `${result.root}/tools/groovy-4.0.24/bin`,
       ]);
       expect(result.githubEnv).toContain('GROOVY_HOME=');
+    }
+  );
+});
+
+describe('legacy Rosetta runtime downloads', () => {
+  itUnless(sandboxed, notLinux)(
+    'recovers from transport failures and still checks the archive digest',
+    () => {
+      const { status, stderr, stdout } = spawnSync(
+        'bash',
+        ['experiments/issue-57-session/legacy-download-transport.sh'],
+        { encoding: 'utf8', timeout: 5000 }
+      );
+      if (status !== 0) {
+        throw new Error(
+          `Transport experiment exited with ${status}\n${stdout}${stderr}`
+        );
+      }
+      expect(stdout).toContain(
+        'Transport fallback, checksum enforcement, and HTTP error propagation passed'
+      );
     }
   );
 });

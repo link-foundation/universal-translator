@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Simulate a curl HTTP/2 stream error without downloading a runtime.
+# Simulate curl transport failures without downloading a runtime.
 set -euo pipefail
 
 installer=${1:-"$(dirname "$0")/install-legacy-runtimes.sh"}
@@ -19,6 +19,7 @@ curl() {
   done
   printf '%s\n' "$http_version" >> "$downloads/requests"
   if [[ $http_version == 2 ]]; then
+    printf 'partial download\n' > "$output"
     return "$curl_status"
   fi
   printf 'rosetta runtime fixture\n' > "$output"
@@ -28,9 +29,12 @@ url=https://example.invalid/runtime.deb
 file="$downloads/runtime.deb"
 checksum=$(printf 'rosetta runtime fixture\n' | sha256sum)
 checksum=${checksum%% *}
-curl_status=92
-download "$url" "$checksum" "$file"
-[[ $(cat "$downloads/requests") == $'2\n1.1' ]]
+for curl_status in 56 92; do
+  printf 'Simulating curl exit %s\n' "$curl_status"
+  : > "$downloads/requests"
+  download "$url" "$checksum" "$file"
+  [[ $(cat "$downloads/requests") == $'2\n1.1' ]]
+done
 
 : > "$downloads/requests"
 if download "$url" "$(printf '%064d' 0)" "$file"; then
