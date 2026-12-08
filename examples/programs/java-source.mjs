@@ -59,3 +59,26 @@ export function runKotlin(file, library, execution, { run, execute }) {
     )
   );
 }
+
+export function runGroovy(file, execution, { run, execute }) {
+  const directory = dirname(file);
+  const fixture = execution?.randomDraws;
+  if (!fixture) {
+    return run('groovy', ['-cp', directory, file]);
+  }
+  run('javac', ['--release', '8', '-d', directory, driver]);
+  return replay(directory, file, fixture, ([, ...args]) =>
+    execute(
+      'groovy',
+      [
+        '-cp',
+        directory,
+        '-e',
+        'def program = this.class.classLoader.parseClass(new File(args[3])); ReplayJavaSourceRandom.run(program, args)',
+        '--',
+        ...args,
+      ],
+      execution
+    )
+  );
+}

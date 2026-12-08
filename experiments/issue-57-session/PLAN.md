@@ -781,3 +781,9 @@ Its combined loop-control comparison passed the post-test and loop-transfer
 probes, then timed out in the pinned Loops/Continue matrix at log line 2178.
 `rosetta-loop-continue` gives the same matrix its own 660-second budget and
 per-target logs. A workflow regression checks that both phases still run.
+
+Groovy already recognized a loop exit but both writers rejected its bounded
+draw. Both engines now pass independent and generated Groovy replay and
+recursive read-back. The Groovy launcher passes the original arguments to
+the Java replay driver and the regression checks exact tape accounting.
+Loops/Break covers 104 of 123 textual targets and both binary formats.

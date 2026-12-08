@@ -45,8 +45,11 @@ public final class ReplayJavaSourceRandom extends Random {
     }
 
     public static void main(String[] args) throws Throwable {
+        run(Class.forName(args[3]), args);
+    }
+
+    public static void run(Class program, String[] args) throws Throwable {
         ReplayJavaSourceRandom replay = new ReplayJavaSourceRandom(args[0], args[1], args[2]);
-        Class program = Class.forName(args[3]);
         Field[] fields = program.getDeclaredFields();
         for (int i = 0; i < fields.length; i++) {
             Field field = fields[i];

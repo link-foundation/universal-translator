@@ -952,3 +952,12 @@ has its own 660-second budget and logs each target during verification.
 Both groups retain their previous language coverage.
 [Hosted loop-control log](https://github.com/link-foundation/universal-translator/actions/runs/48016890098/job/147313448009) ·
 [Timeout and workflow regression logs](data/2026-12-07-continuation/loop-continue-ci.log.gz)
+
+Groovy already read and wrote the loop transfer, but both writers rejected
+the bounded draw. Both now emit the same verified `Random.nextInt` helper.
+The Groovy launcher loads the script on its own JVM and passes its class and
+original arguments to the shared replay driver. Both engines pass the two
+native tapes and recursive read-back. The probe also checks wrong bounds, extra
+and unused draws, explicit exit, original arguments, and the default bounds.
+Loops/Break covers 104 of 123 textual targets and both binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-groovy.log.gz)

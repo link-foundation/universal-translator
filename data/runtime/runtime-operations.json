@@ -158,6 +158,7 @@
     "TextUtf16Length": "def @NAME@(text: String): Long = {\n    return text.length.toLong\n}"
   },
   "groovy": {
+    "RandomBelow": "@groovy.transform.Field private static java.util.Random @NAME@_source = new java.util.Random()\nlong @NAME@(long limit) {\n    if (limit < 1 || limit > Integer.MAX_VALUE) {\n        throw new IllegalArgumentException(\"Invalid bounded random draw\")\n    }\n    return @NAME@_source.nextInt((int) limit)\n}",
     "TextLength": "long @NAME@(String text) {\n    return text.codePointCount(0, text.length())\n}",
     "TextUtf8Length": "long @NAME@(String text) {\n    return text.getBytes(\"UTF-8\").length\n}",
     "TextUtf16Length": "long @NAME@(String text) {\n    return text.length()\n}"

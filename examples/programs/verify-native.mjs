@@ -37,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
-import { runJava, runKotlin } from './java-source.mjs';
+import { runGroovy, runJava, runKotlin } from './java-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
@@ -581,7 +581,8 @@ export const runners = {
   },
   groovy: {
     tool: 'groovy',
-    run: (file) => run('groovy', ['-cp', dirname(file), file]),
+    run: (file, _library, execution) =>
+      runGroovy(file, execution, { run, execute }),
   },
   // GCC's Objective-C front end (gobjc) brings the GNU runtime headers.
   // OBJC_CC and OBJC_FLAGS choose another compiler, such as clang with
@@ -1168,6 +1169,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'python',
       'java',
       'kotlin',
+      'groovy',
       'go',
       'perl',
       'r',

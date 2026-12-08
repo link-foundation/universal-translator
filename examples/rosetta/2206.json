@@ -18,6 +18,7 @@
     }
   ],
   "sources": {
+    "groovy": "// Universal Translator bounded random operation: ut_random_below2\n@groovy.transform.Field private static java.util.Random ut_random_below2_source = new java.util.Random()\nlong ut_random_below2(long limit) {\n    if (limit < 1 || limit > Integer.MAX_VALUE) {\n        throw new IllegalArgumentException(\"Invalid bounded random draw\")\n    }\n    return ut_random_below2_source.nextInt((int) limit)\n}\n\nwhile (true) {\n    def first = ut_random_below2(20)\n    println(first)\n    if (first == 10) {\n        break\n    }\n    println(ut_random_below2(20))\n}\n",
     "kotlin": "// Universal Translator bounded random operation: ut_random_below2\nprivate var ut_random_below2_source: java.util.Random = java.util.Random()\nfun ut_random_below2(limit: Int): Int = ut_random_below2_source.nextInt(limit)\n\nfun main() {\n    while (true) {\n        val first = ut_random_below2(20)\n        println(first)\n        if (first == 10) {\n            break\n        }\n        val second = ut_random_below2(20)\n        println(second)\n    }\n}\n",
     "lua": "while true do\n  local candidate = math.random(0, 19)\n  print(candidate)\n  if candidate == 10 then\n    break\n  end\n  print(math.random(0, 19))\nend\n",
     "lua@5.1": "while true do\n  local candidate = math.random(0, 19)\n  print(candidate)\n  if candidate == 10 then\n    break\n  end\n  print(math.random(0, 19))\nend\n",
