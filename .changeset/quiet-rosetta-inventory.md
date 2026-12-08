@@ -181,3 +181,5 @@ Preserve companion counts and named empty numeric arrays in C and Objective-C. V
 Preserve Fortran assumed-shape numeric parameters and recover declared array subscripts. Verify the independent Fortran Sum of squares program with GNU Fortran and both translators.
 
 Preserve LLVM numeric array parameters and contextual types for empty arguments. Verify an independent LLVM Sum of squares program with `lli` and both translators.
+
+Enable typed CIL numeric array parameters and verify an independent backward traversal with ILAsm, .NET and both translators.

@@ -553,6 +553,100 @@ done:
 ${nativeRealPrinting.llvm}
 `;
 
+const managedRealPrinting = JSON.parse(
+  await readFile(
+    new URL('../../data/runtime/managed-real-printing.json', import.meta.url),
+    'utf8'
+  )
+);
+const cil = `.assembly extern System.Runtime { .publickeytoken = (B0 3F 5F 7F 11 D5 0A 3A) .ver 4:0:0:0 }
+.assembly extern System.Console { .publickeytoken = (B0 3F 5F 7F 11 D5 0A 3A) .ver 4:0:0:0 }
+.assembly Program { }
+
+.class public abstract sealed auto ansi Program extends [System.Runtime]System.Object
+{
+    .method public static float64 SquaredLength(float64[] coordinates) cil managed
+    {
+        .maxstack 2
+        .locals init (int64 remaining, float64 sum, float64 coordinate)
+        ldarg 0
+        ldlen
+        conv.i8
+        stloc 0
+        ldc.r8 0.0
+        stloc 1
+      Test:
+        ldloc 0
+        ldc.i8 0
+        ble Done
+        ldloc 0
+        ldc.i8 1
+        sub
+        stloc 0
+        ldarg 0
+        ldloc 0
+        conv.ovf.i
+        ldelem.r8
+        stloc 2
+        ldloc 2
+        ldloc 2
+        mul
+        ldloc 1
+        add
+        stloc 1
+        br Test
+      Done:
+        ldloc 1
+        ret
+    }
+
+    .method public static void Main() cil managed
+    {
+        .entrypoint
+        .maxstack 3
+        .locals init (float64[] coordinates)
+${vectors
+  .map((vector) => {
+    const elements = vector ? vector.split(', ') : [];
+    const values = elements.map(
+      (value, offset) => `        ldloc 0
+        ldc.i8 ${offset}
+        conv.ovf.i
+        ldc.r8 ${value}
+        stelem.r8`
+    );
+    return [
+      `        ldc.i8 ${elements.length}`,
+      '        ldc.r8 0.0',
+      '        call float64[] Program::NewRealArray(int64, float64)',
+      '        stloc 0',
+      ...values,
+      '        ldloc 0',
+      '        call float64 Program::SquaredLength(float64[])',
+      '        call void Program::PrintReal(float64)',
+      '        call void [System.Console]System.Console::WriteLine()',
+    ].join('\n');
+  })
+  .join('\n')}
+        ret
+    }
+
+    .method private static float64[] NewRealArray(int64 length, float64 fill) cil managed
+    {
+        .maxstack 3
+        ldarg 0
+        conv.ovf.i
+        newarr [System.Runtime]System.Double
+        dup
+        ldarg 1
+        call void [System.Runtime]System.Array::Fill<float64>(!!0[], !!0)
+        ret
+    }
+
+${managedRealPrinting.cil}
+}
+`;
+
 const sources = {
   'javascript@es5': es5,
   php,
@@ -577,6 +671,7 @@ const sources = {
   d,
   r,
   llvm,
+  cil,
 };
 
 for (const version of ['2', '3.5', '3.12', '3.13']) {

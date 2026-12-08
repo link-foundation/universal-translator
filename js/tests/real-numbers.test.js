@@ -294,7 +294,7 @@ it('preserves a named empty array when no function requires a companion count', 
   }
 });
 
-it('round-trips numeric array arguments in WebAssembly and LLVM IR', () => {
+it('round-trips numeric array arguments in machine code', () => {
   const source = readFileSync(
     new URL(
       '../../examples/programs/collections/numeric-array-arguments.js',
@@ -303,13 +303,13 @@ it('round-trips numeric array arguments in WebAssembly and LLVM IR', () => {
     'utf8'
   );
   const original = translator.toMeta(source, 'javascript');
-  for (const language of ['wat', 'llvm']) {
+  for (const language of ['cil', 'llvm', 'wat']) {
     const written = translate(source, 'javascript', language);
     const reread = translator.toMeta(written, language);
     assert.ok(sameMeaning(original, reread), language);
     const formatted = formatMeta(reread);
     assert.match(formatted, /parameter values \(type array<real>\)/u);
-    if (language === 'llvm') {
+    if (language !== 'wat') {
       assert.match(formatted, /parameter values \(type array\)/u);
     }
   }

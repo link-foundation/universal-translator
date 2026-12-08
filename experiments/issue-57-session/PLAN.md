@@ -1061,3 +1061,9 @@ convention. Both translators ran the five-vector independent LLVM program
 and checked recursive read-back in each direction. Sum of squares covers
 112 textual targets and both binary formats.
 [LLVM evidence](../../docs/case-studies/issue-57/array-parameters.md#llvm)
+
+CIL now passes typed numeric array parameters through existing managed
+signatures. The translators and .NET passed the five independent vectors
+and inline collection checks. Sum of squares covers 113 textual targets and
+both binary formats.
+[CIL evidence](../../docs/case-studies/issue-57/array-parameters.md#cil)

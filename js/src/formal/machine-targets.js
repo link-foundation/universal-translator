@@ -61,4 +61,4 @@ export const machineTargets = {
 export const machineTargetIds = Object.keys(machineTargets);
 
 export const supportsMachineArrayParameters = (target) =>
-  target === 'llvm' || target === 'wat';
+  target === 'cil' || target === 'llvm' || target === 'wat';

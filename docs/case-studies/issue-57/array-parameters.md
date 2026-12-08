@@ -241,8 +241,27 @@ fixture also calls functions with inline integer and real arrays.
 [Before and after logs](data/2026-12-07-continuation/sum-of-squares-llvm.log.gz)
 
 ```sh
-bun test js/tests/real-numbers.test.js --test-name-pattern 'numeric array arguments in WebAssembly and LLVM IR'
-cargo test --locked --test real_numbers round_trips_numeric_array_arguments_in_webassembly_and_llvm_ir
+bun test js/tests/real-numbers.test.js --test-name-pattern 'numeric array arguments in machine code'
+cargo test --locked --test real_numbers round_trips_numeric_array_arguments_in_machine_code
 node experiments/issue-57-session/build-sum-of-squares.mjs --check
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 llvm target/debug/universal-translator
+```
+
+## CIL
+
+The CIL writer and reader already used `int64[]` and `float64[]` in managed
+method signatures. The numeric array capability check blocked those
+parameters before lowering. Both engines now permit them and use the callee's
+element type for an empty argument.
+
+The independent CIL program uses `ldlen` and works backwards from the last
+coordinate. ILAsm and .NET ran all five vectors and both engines recovered
+the program's recursive ontology. Native collection checks also exercise
+inline real, empty real and integer array arguments.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-cil.log.gz)
+
+```sh
+bun test js/tests/real-numbers.test.js --test-name-pattern 'numeric array arguments in machine code'
+cargo test --locked --test real_numbers round_trips_numeric_array_arguments_in_machine_code
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 cil target/debug/universal-translator
 ```

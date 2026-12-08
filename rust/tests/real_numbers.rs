@@ -230,17 +230,17 @@ fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
 }
 
 #[test]
-fn round_trips_numeric_array_arguments_in_webassembly_and_llvm_ir() {
+fn round_trips_numeric_array_arguments_in_machine_code() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
     let original = translator.to_meta(source, "javascript").unwrap();
-    for language in ["wat", "llvm"] {
+    for language in ["cil", "llvm", "wat"] {
         let written = translate(source, "javascript", language);
         let reread = translator.to_meta(&written, language).unwrap();
         assert!(same_meaning(&original, &reread), "{language}");
         let formatted = format_meta(&reread);
         assert!(formatted.contains("parameter values (type array<real>)"));
-        if language == "llvm" {
+        if language != "wat" {
             assert!(formatted.contains("parameter values (type array)"));
         }
     }

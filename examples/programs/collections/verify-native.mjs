@@ -63,7 +63,7 @@ const cases = extendedArrays
       [
         'numeric-array-arguments',
         '9.25\n7\n0\n8\n',
-        ['ada', 'llvm', 'wat'].filter((target) =>
+        ['ada', 'cil', 'llvm', 'wat'].filter((target) =>
           available(runners[target].tool)
         ),
         false,
