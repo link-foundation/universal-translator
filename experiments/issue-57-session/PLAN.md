@@ -369,10 +369,11 @@ query-local state, script order and native output. Swift 1 still needs native
 verification.
 [Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/sqlite-sequence.log.gz)
 
-The pinned 100 doors contract now runs 111 of 123 textual targets and both
-binaries with JavaScript and Rust. The 26 new native targets have independent
-sources and full round-trip evidence in the new native loop shard. The
-complete catalog gate still has 1,792 incomplete tasks.
-[Evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/100-doors-formal-targets.log.gz)
-ECMAScript 5 contributes one more verified target after full literal fills
-round-trip through both engines. [ECMAScript 5 evidence](../../docs/case-studies/issue-57/data/2026-12-07-continuation/es5-filled-arrays.log.gz)
+The pinned 100 doors contract runs 121 of 123 textual targets and both
+binaries with JavaScript and Rust. Its additional targets have independent
+sources and full round-trip evidence in the native loop shard. SQLite still
+needs to emit the canonical simulation. Swift 1 needs native execution.
+The complete catalog gate still has 1,792 incomplete tasks.
+[Formal targets](../../docs/case-studies/issue-57/data/2026-12-07-continuation/100-doors-formal-targets.log.gz) ·
+[ECMAScript 5](../../docs/case-studies/issue-57/data/2026-12-07-continuation/es5-filled-arrays.log.gz) ·
+[Machine and managed targets](../../docs/case-studies/issue-57/data/2026-12-07-continuation/100-doors-machine-targets.log.gz)
