@@ -23,3 +23,25 @@ bun test js/tests/real-numbers.test.js --test-name-pattern 'Ada unconstrained'
 cargo test --locked --test real_numbers round_trips_ada_unconstrained_array_parameters_and_their_lengths
 bun scripts/check-rosetta.mjs probe 780 ada target/debug/universal-translator
 ```
+
+## Free Pascal
+
+The writer produced an open array formal parameter. Both readers stopped at
+`of` because their parameter grammar consumed a single type name. Both engines
+now write and read `const Vector: array of Double` or `array of Int64` with the
+element type available to length and index operations. Ordinary open-array
+value parameters copy their elements at the call boundary. The reader reports
+that copy form as unsupported until the ontology can preserve its semantics.
+[Free Pascal reference](https://www.freepascal.org/docs-html/ref/refsu68.html)
+
+The standalone program uses a backward traversal and Free Pascal's `WriteLn`.
+It passes all five vectors, including a zero-length dynamic array. Both engines
+check native execution and recursive read-back in each direction and pass the
+WebAssembly and JVM binary references. The contract covers 105 textual targets.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-pascal.log.gz)
+
+```sh
+bun test js/tests/real-numbers.test.js --test-name-pattern 'Pascal open array'
+cargo test --locked --test real_numbers round_trips_pascal_open_array_parameters_and_empty_real_vectors
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 pascal target/debug/universal-translator
+```

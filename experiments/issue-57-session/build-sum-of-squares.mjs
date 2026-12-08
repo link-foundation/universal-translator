@@ -149,6 +149,36 @@ ${names.map((name) => `        Put (Squared_Length (${name}), 1, 16, 0); New_Lin
 end Main;
 `;
 
+const pascal = `program Main;
+
+function SquaredLength(const Vector: array of Double): Double;
+var
+    Total, Coordinate: Double;
+    Offset: Int64;
+begin
+    Total := 0.0;
+    Offset := Length(Vector);
+    while Offset > 0 do
+    begin
+        Offset := Offset - 1;
+        Coordinate := Vector[Offset];
+        Total := Coordinate * Coordinate + Total;
+    end;
+    Exit(Total);
+end;
+
+var
+    ${names.join(', ')}: array of Double;
+begin
+    SetLength(${names[0]}, 0);
+${vectors
+  .slice(1)
+  .map((vector, index) => `    ${names[index + 1]} := [${vector}];`)
+  .join('\n')}
+${names.map((name) => `    WriteLn(SquaredLength(${name}));`).join('\n')}
+end.
+`;
+
 const java14 = `public class Main {
     private static double squaredLength(double[] vector) {
         double result = 0.0;
@@ -359,6 +389,7 @@ const sources = {
   'csharp@5': csharp,
   vb,
   ada,
+  pascal,
   'java@1.4': java14,
   kotlin,
   swift,

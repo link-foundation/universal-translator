@@ -184,6 +184,29 @@ console.log(total(sample));
     assert.match(readBack(integers, 'ada'), /index/u);
   });
 
+  it('round-trips Pascal open array parameters and empty real vectors', () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL('../../examples/rosetta/780.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const meta = readBack(source, 'pascal');
+    assert.match(meta, /parameter .+ \(type array<real>\)/u);
+    assert.match(meta, /for-each value/u);
+
+    const written = translate(source, 'javascript', 'pascal');
+    assert.match(written, /\(const values: array of Double\)/iu);
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace(/\(const values:/iu, '(values:'),
+          'pascal'
+        ),
+      /Pascal open array parameters require const/u
+    );
+  });
+
   it('round-trips functions, comparisons and remainder in the machine and Rocq grammars', () => {
     const operations = readFileSync(
       new URL(

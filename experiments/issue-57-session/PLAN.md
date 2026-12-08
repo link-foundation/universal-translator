@@ -980,3 +980,9 @@ The Ada writers now emit unconstrained array parameters alongside their type
 declarations. Both readers preserve real and integer array parameters and
 recover the indexed loop. The Ada native verification brings the task to 104
 textual targets. [Ada regression](../../docs/case-studies/issue-57/array-parameters.md#ada)
+
+Free Pascal now preserves read-only open numeric array parameters. The
+standalone backward traversal and both emitted programs pass the five native
+reference vectors. Both engines recover the array element type and recursive
+loop. Sum of squares covers 105 textual targets and two binary formats.
+[Free Pascal regression](../../docs/case-studies/issue-57/array-parameters.md#free-pascal)

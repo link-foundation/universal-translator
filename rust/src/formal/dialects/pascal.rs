@@ -349,6 +349,41 @@ fn function_body(body: Node, routine: &str, kind: Option<&str>, tokens: &[Token]
     block(statements)
 }
 
+fn read_routine_type(p: &mut Parser) -> Parsed<Option<&'static str>> {
+    let spelling = p.expect_name()?;
+    Ok(if spelling.eq_ignore_ascii_case("double") {
+        Some("real")
+    } else {
+        p.type_of(&spelling)
+    })
+}
+
+fn read_parameter_type(p: &mut Parser, read_only: bool) -> Parsed<Option<&'static str>> {
+    if !p.is("array") {
+        return read_routine_type(p);
+    }
+    let array = p.next()?;
+    if !read_only {
+        return Err(GrammarError::syntax(
+            "Pascal open array parameters require const",
+            array.line,
+        ));
+    }
+    p.expect("of")?;
+    let element = p.current().clone();
+    match read_routine_type(p)? {
+        Some("real") => Ok(Some("array<real>")),
+        Some("integer") => Ok(Some("array")),
+        _ => Err(GrammarError::syntax(
+            format!(
+                "Unsupported Pascal open array element type {}",
+                element.value
+            ),
+            element.line,
+        )),
+    }
+}
+
 /// function Name(A, B: Int64; C: String): Int64; ... begin ... end;
 /// A heading followed by `forward;` only announces a later definition.
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
@@ -363,13 +398,13 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let mut parameters = Vec::new();
     if p.accept("(") {
         while !p.is(")") {
+            let read_only = p.accept("const");
             let mut names = vec![p.expect_name()?];
             while p.accept(",") {
                 names.push(p.expect_name()?);
             }
             p.expect(":")?;
-            let spelled = p.expect_name()?;
-            let kind = p.type_of(&spelled);
+            let kind = read_parameter_type(p, read_only)?;
             for parameter in names {
                 parameters.push(
                     Node::new("Parameter")
@@ -385,8 +420,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     }
     let return_type = if is_function {
         p.expect(":")?;
-        let spelled = p.expect_name()?;
-        p.type_of(&spelled)
+        read_routine_type(p)?
     } else {
         Some("nothing")
     };
@@ -649,8 +683,17 @@ fn heading(e: &mut Emitter, item: &Node) -> String {
         .nodes("parameters")
         .iter()
         .map(|parameter| {
-            let kind = e.type_name(parameter.str("type").unwrap_or_default());
-            format!("{}: {kind}", parameter.str("name").unwrap_or_default())
+            let spelling = parameter.str("type").unwrap_or_default();
+            let read_only = if matches!(spelling, "array" | "array<real>") {
+                "const "
+            } else {
+                ""
+            };
+            let kind = e.type_name(spelling);
+            format!(
+                "{read_only}{}: {kind}",
+                parameter.str("name").unwrap_or_default()
+            )
         })
         .collect::<Vec<_>>()
         .join("; ");

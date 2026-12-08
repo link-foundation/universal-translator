@@ -274,6 +274,36 @@ const statements = (Base) =>
 
 const parser = (Base) =>
   class PascalParser extends statements(keywordParser(Base)) {
+    readRoutineType() {
+      const spelling = this.expectName();
+      return spelling.toLowerCase() === 'double'
+        ? 'real'
+        : this.typeOf(spelling);
+    }
+
+    readParameterType(readOnly) {
+      const array = this.accept('array');
+      if (!array) {
+        return this.readRoutineType();
+      }
+      if (!readOnly) {
+        throw new SyntaxError(
+          'Pascal open array parameters require const',
+          array.line
+        );
+      }
+      this.expect('of');
+      const element = this.peek();
+      const type = this.readRoutineType();
+      if (type !== 'real' && type !== 'integer') {
+        throw new SyntaxError(
+          `Unsupported Pascal open array element type ${element.value}`,
+          element.line
+        );
+      }
+      return type === 'real' ? 'array<real>' : 'array';
+    }
+
     program() {
       const items = [];
       this.gatherComments(items);
@@ -334,12 +364,13 @@ const parser = (Base) =>
       const parameters = [];
       if (this.accept('(')) {
         while (!this.is(')')) {
+          const readOnly = this.accept('const');
           const names = [this.expectName()];
           while (this.accept(',')) {
             names.push(this.expectName());
           }
           this.expect(':');
-          const type = this.typeOf(this.expectName());
+          const type = this.readParameterType(readOnly);
           names.forEach((parameter) =>
             parameters.push({ name: parameter, type })
           );
@@ -350,7 +381,7 @@ const parser = (Base) =>
         this.expect(')');
       }
       const returnType = isFunction
-        ? (this.expect(':'), this.typeOf(this.expectName()))
+        ? (this.expect(':'), this.readRoutineType())
         : 'nothing';
       this.expect(';');
       this.skipLines();
@@ -389,6 +420,11 @@ function formatDiagnosticOutput(emitter, { value, newline }) {
     index % 2 ? `System.Chr(${part.charCodeAt(0)})` : emitter.quote(part)
   );
   return `System.${newline ? 'WriteLn' : 'Write'}(System.StdErr, ${written.join(', ')});`;
+}
+
+function formatParameter(emitter, { name, type }) {
+  const qualifier = ['array', 'array<real>'].includes(type) ? 'const ' : '';
+  return `${qualifier}${name}: ${emitter.type(type)}`;
 }
 
 const emitter = (Base) =>
@@ -532,7 +568,7 @@ const emitter = (Base) =>
 
     heading(item) {
       const parameters = item.parameters
-        .map(({ name, type }) => `${name}: ${this.type(type)}`)
+        .map((parameter) => formatParameter(this, parameter))
         .join('; ');
       const list = parameters ? `(${parameters})` : '';
       return item.returnType === 'nothing'

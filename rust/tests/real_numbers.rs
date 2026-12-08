@@ -72,6 +72,33 @@ fn round_trips_ada_unconstrained_array_parameters_and_their_lengths() {
 }
 
 #[test]
+fn round_trips_pascal_open_array_parameters_and_empty_real_vectors() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
+    let source = contract["source"].as_str().unwrap();
+    let formatted = read_back(source, "pascal");
+    assert!(
+        formatted
+            .lines()
+            .any(|line| { line.contains("parameter ") && line.contains("(type array<real>)") })
+    );
+    assert!(formatted.contains("for-each value"));
+
+    let written = translate(source, "javascript", "pascal");
+    assert!(written.contains("(const Values: array of Double)"));
+    let value_parameter = written.replace("(const Values:", "(Values:");
+    let error = Translator::new()
+        .to_meta(&value_parameter, "pascal")
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Pascal open array parameters require const"),
+        "{error}"
+    );
+}
+
+#[test]
 fn round_trips_real_functions_comparisons_and_remainder() {
     let temperature = include_str!("../../examples/programs/temperature-conversion.js");
     let operations = include_str!("../../examples/printing/real-machine-operators.js");
