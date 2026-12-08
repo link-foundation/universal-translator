@@ -879,6 +879,10 @@ impl Emitter {
                 let line = self.print(statement)?;
                 self.line(&line);
             }
+            "PrintError" => {
+                let line = super::standard_error::write(self, statement)?;
+                self.line(&line);
+            }
             "Evaluate" => {
                 let line = format!("{}{end}", self.expression(field(statement, "expression")?)?);
                 self.line(&line);

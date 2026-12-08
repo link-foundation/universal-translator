@@ -378,11 +378,12 @@ static MEMBER_TERMS_BY_KIND: LazyLock<BTreeMap<&'static str, Vec<&'static str>>>
 
 fn add_member_terms(node: &Node, present: &mut BTreeSet<String>) {
     match node.kind.as_str() {
-        "Print" => {
-            let term = if node.flag("newline") == Some(true) {
-                "library-print-line"
-            } else {
-                "library-print"
+        "Print" | "PrintError" => {
+            let term = match (node.is("PrintError"), node.flag("newline") == Some(true)) {
+                (true, true) => "library-print-error-line",
+                (true, false) => "library-print-error",
+                (false, true) => "library-print-line",
+                (false, false) => "library-print",
             };
             present.insert(term.to_owned());
         }

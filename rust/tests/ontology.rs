@@ -20,6 +20,58 @@ fn example(task: &str) -> String {
 }
 
 #[test]
+fn preserves_literal_writes_to_stdout_and_stderr_independently() {
+    let translator = Translator::new();
+    let source = r#"
+console.log("out");
+console.error("error");
+process.stderr.write("café {raw}");
+"#;
+    let terms = terms_of(&translator.to_meta(source, "javascript").unwrap());
+    for term in [
+        "Print",
+        "PrintError",
+        "library-print-line",
+        "library-print-error-line",
+        "library-print-error",
+    ] {
+        assert!(terms.contains(term), "{term}");
+    }
+    for target in ["python", "rust", "java", "csharp", "dart"] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{target}: {:?}", result.differences);
+    }
+    let wrong_stream = source.replace("console.error", "console.log");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&wrong_stream), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!result.equivalent);
+}
+
+#[test]
+fn ignores_stderr_names_bound_to_local_parameters() {
+    let translator = Translator::new();
+    for (root, call) in [
+        ("console", "console.error"),
+        ("process", "process.stderr.write"),
+    ] {
+        let source = format!("function write({root}) {{ {call}(\"custom\"); }}");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        assert!(!terms_of(&meta).contains("PrintError"), "{call}");
+    }
+}
+
+#[test]
 fn distinguishes_kotlin_and_dart_writes_from_line_output() {
     let translator = Translator::new();
     let expected = "process.stdout.write(\"*\");\nconsole.log(\"\");\n";

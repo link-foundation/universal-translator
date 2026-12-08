@@ -146,6 +146,25 @@ ontology:
     binding: format printf c objc php
     binding: format fmt.Printf go
     binding: format print! rust
+  library-print-error-line:
+    is: library-member
+    means: PrintError
+    binding: call console.error javascript typescript
+    binding: call System.err.println java kotlin groovy scala
+    binding: call System.Console.Error.WriteLine csharp vb
+    binding: call Console.Error.WriteLine csharp vb
+    binding: call stderr.writeln d dart
+    binding: call eprintln! rust
+  library-print-error:
+    is: library-member
+    means: PrintError
+    binding: call process.stderr.write javascript typescript
+    binding: call sys.stderr.write python
+    binding: call System.err.print java kotlin groovy scala
+    binding: call System.Console.Error.Write csharp vb
+    binding: call Console.Error.Write csharp vb
+    binding: call stderr.write nim d dart
+    binding: call eprint! rust
   library-array-append:
     is: library-member
     means: ArrayAppend
@@ -885,6 +904,12 @@ ontology:
     value: expression
     newline: truth
     fromLibrary: truth
+  PrintError:
+    is: statement
+    carries: value newline
+    value: expression
+    newline: truth
+    gloss: 'write text on the standard error stream with an optional line ending'
   Evaluate:
     is: statement
     carries: expression

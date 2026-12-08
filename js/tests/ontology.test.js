@@ -33,6 +33,55 @@ const targets = [
   ...machineTargetIds,
 ];
 
+it('preserves literal writes to stdout and stderr independently', () => {
+  const source = [
+    'console.log("out");',
+    'console.error("error");',
+    'process.stderr.write("café {raw}");',
+  ].join('\n');
+  const terms = termsOf(translator.toMeta(source, 'javascript'));
+  for (const term of [
+    'Print',
+    'PrintError',
+    'library-print-line',
+    'library-print-error-line',
+    'library-print-error',
+  ]) {
+    assert.ok(terms.has(term), term);
+  }
+  for (const target of ['python', 'rust', 'java', 'csharp', 'dart']) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: target,
+    });
+    assert.ok(
+      result.equivalent,
+      `${target}: ${JSON.stringify(result.differences)}`
+    );
+  }
+  const wrongStream = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'javascript',
+    translation: source.replace('console.error', 'console.log'),
+  });
+  assert.equal(wrongStream.equivalent, false);
+});
+
+it('keeps calls on a locally declared console or process out of the stderr concept', () => {
+  for (const [root, call] of [
+    ['console', 'console.error'],
+    ['process', 'process.stderr.write'],
+  ]) {
+    const meta = translator.toMeta(
+      `function write(${root}) { ${call}("custom"); }`,
+      'javascript'
+    );
+    assert.equal(termsOf(meta).has('PrintError'), false, call);
+  }
+});
+
 it('preserves both GameMaker remainder spellings at native precedence', () => {
   const source = readFileSync(
     new URL(

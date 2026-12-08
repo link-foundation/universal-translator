@@ -351,6 +351,10 @@ const statementTypers = {
     ...statement,
     value: context.typed(statement.value),
   }),
+  PrintError: (statement, context) => ({
+    ...statement,
+    value: context.typed(statement.value),
+  }),
   Evaluate(statement, context) {
     const expression = context.typed(statement.expression);
     learnCollectionElement(expression, context.scope);

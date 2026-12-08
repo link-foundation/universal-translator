@@ -581,9 +581,13 @@ export function termsOf(meta) {
 }
 
 let memberTermsByKind;
+const outputTerms = {
+  Print: ['library-print', 'library-print-line'],
+  PrintError: ['library-print-error', 'library-print-error-line'],
+};
 function libraryTerms(node) {
-  if (node.kind === 'Print') {
-    return [node.newline ? 'library-print-line' : 'library-print'];
+  if (Object.hasOwn(outputTerms, node.kind)) {
+    return [outputTerms[node.kind][Number(Boolean(node.newline))]];
   }
   if (node.kind === 'CollectionCall') {
     return [`library-${node.operation}`];

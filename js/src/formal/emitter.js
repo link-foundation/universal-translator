@@ -15,6 +15,7 @@ import {
   writeJavaCallableDeclarations,
 } from './callable-writer.js';
 import { functionSignature } from '../meta/callables.js';
+import { writeStandardError } from './standard-error.js';
 
 // Emitter: renders a typed meta program in a target language. Every
 // language-specific spelling comes from languages.js or the tables below.
@@ -847,6 +848,8 @@ class BaseEmitter {
 
   compoundStatement(statement, end) {
     switch (statement.kind) {
+      case 'PrintError':
+        return this.line(writeStandardError(this, statement));
       case 'LoopControl': {
         const word = loopControlWord(this.id, statement.action);
         if (!word) {

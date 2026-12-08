@@ -565,7 +565,7 @@ impl Context<'_> {
                 stored(&mut statement, stored_type);
                 statement
             }
-            "Print" | "Throw" => {
+            "Print" | "PrintError" | "Throw" => {
                 self.typed(&mut statement, "value", scope);
                 statement
             }
@@ -721,7 +721,7 @@ fn child_order(kind: &str) -> &'static [&'static str] {
         "If" => &["condition", "then", "otherwise"],
         "CountingLoop" => &["start", "end", "step", "body"],
         "ForEach" => &["array", "body"],
-        "Declaration" | "Assignment" | "Return" | "Print" => &["value"],
+        "Declaration" | "Assignment" | "Return" | "Print" | "PrintError" => &["value"],
         "Evaluate" => &["expression"],
         "Question" => &["subject"],
         "Query" => &["source", "condition", "projection"],

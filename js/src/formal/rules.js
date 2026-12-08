@@ -6,6 +6,7 @@ import {
 } from './runtime-operations.js';
 import { lexicalArrows } from '../meta/callables.js';
 import { recognizeRandomIntegers } from './random-integers.js';
+import { recognizeStandardError } from './standard-error.js';
 // Rule layers. Each rule is a small, named function from tree to tree, so
 // callers can reorder, remove, replace or decorate any of them.
 //
@@ -1027,6 +1028,7 @@ export const understandingRules = [
   integerDivisionCalls,
   recognizeCommonLibrary,
   recognizeArrays,
+  recognizeStandardError,
   recognizePrint,
   dropTextConversions,
   dropEmptyStatements,
