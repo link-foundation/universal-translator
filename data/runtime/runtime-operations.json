@@ -202,6 +202,7 @@
     "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}"
   },
   "matlab": {
+    "RandomBelow": "function result = @NAME@(limit)\n    if ~isscalar(limit) || limit < 1 || limit > 2147483647 || limit ~= fix(limit)\n        error('invalid bounded random draw');\n    end\n    if isempty(getenv('UT_NATIVE_RANDOM_PROGRESS'))\n        result = randi(limit) - 1;\n    else\n        result = ut_rosetta_replay.random_below(limit);\n    end\nend",
     "TextLength": "function result = @NAME@(text)\n    result = sum(bitand(unicode2native(text, 'UTF-8'), 192) ~= 128);\nend",
     "TextUtf8Length": "function result = @NAME@(text)\n    result = numel(unicode2native(text, 'UTF-8'));\nend"
   },

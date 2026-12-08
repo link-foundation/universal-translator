@@ -151,3 +151,5 @@ Pin the Rosetta Code post-tested loop and lift Java class files whose loop ends 
 Read and write break and continue in all controlled-language profiles in both translators. Check nearest-loop behavior and verify the independent Loops/Continue programs.
 
 Preserve break and continue in Groovy, Julia, PHP, and R in both translators. Verify Loops/Continue against the pinned sources and eight language editions.
+
+Verify bounded draws and loop exits in Fortran, Free Pascal, Ada, Zig, and the MATLAB dialect in both translators. Run independent and generated programs with deterministic native replay.

@@ -877,3 +877,9 @@ The native probe checks the stock generator's bounds and exact draw counts
 across short-circuit evaluation. Loops/Break covers 117 of 123 textual
 targets and both binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-zig.log.gz)
+
+The MATLAB-dialect task passes both native tapes in Octave and recursive
+read-back in both translators. The probe checks the default generator,
+short-circuit draws, and caught errors and early exit. Loops/Break covers
+118 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-matlab.log.gz)

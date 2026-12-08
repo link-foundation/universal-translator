@@ -748,10 +748,19 @@ export const runners = {
   // library is sourced from the working folder.
   matlab: {
     tool: octave,
-    run: (file) =>
-      run(octave, ['--no-gui', '--quiet', '--norc', file], {
-        cwd: dirname(file),
-      }),
+    run: (file, _library, execution) => {
+      const args = ['--no-gui', '--quiet', '--norc'];
+      return runScriptWithRandomProgress(
+        octave,
+        file,
+        execution,
+        {
+          defaultArgs: args,
+          args: [...args, '--path', join(folder, 'drivers')],
+        },
+        { cwd: dirname(file) }
+      );
+    },
   },
   // ZIG names the Zig compiler when it is not on PATH. The programs of a
   // shard share one global cache, so its runtime support is built once;
@@ -1185,6 +1194,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'pascal',
       'ada',
       'zig',
+      'matlab',
       'bash',
       'go',
       'perl',

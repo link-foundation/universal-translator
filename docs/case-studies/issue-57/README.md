@@ -1115,3 +1115,13 @@ short-circuit expression, including a skipped draw. Both tapes and recursive
 read-back pass for the independently written and generated programs.
 Loops/Break covers 117 of 123 textual targets and both binary formats.
 [Before and after logs](data/2026-12-07-continuation/loops-break-zig.log.gz)
+
+GNU Octave provides a bounded integer draw through `randi`. The MATLAB
+dialect subtracts one from that result and checks the portable bound before
+calling the sampler. The replay driver records every attempted draw in a
+file. The launcher detects a wrong bound or an exhausted tape even when the
+script catches the error, and detects unused draws after `exit(0)`. The
+independent script and both generated versions pass native replay and
+recursive read-back. Loops/Break covers 118 of 123 textual targets and both
+binary formats.
+[Before and after logs](data/2026-12-07-continuation/loops-break-matlab.log.gz)
