@@ -338,7 +338,12 @@ function runJava(tool, file, library, execution) {
         progress,
       ]
     : ['Main'];
-  const stdout = execute(tool, ['-classpath', directory, ...target], execution);
+  const classPathFlag = tool === 'java' ? '-cp' : '-classpath';
+  const stdout = execute(
+    tool,
+    [classPathFlag, directory, ...target],
+    execution
+  );
   if (fixture) {
     const calls = readFileSync(progress, 'utf8');
     if (calls.includes('B')) {
