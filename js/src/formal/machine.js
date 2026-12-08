@@ -394,6 +394,17 @@ const jvmType = (type) =>
   ({ real: 'D', array: '[J', 'array<text>': '[J', 'array<real>': '[D' })[
     type
   ] ?? 'J';
+// JVM method arguments use one local slot for a reference and two for J or D.
+export function jvmParameterLayout(descriptors, base) {
+  let localsBase = base;
+  const slots = descriptors.map((type) => {
+    const index = localsBase;
+    localsBase += type.startsWith('[') ? 1 : 2;
+    return index;
+  });
+  return { slots, localsBase };
+}
+
 const realLiteral = (value) => {
   const [mantissa, exponent] = String(value).split('e');
   const decimal = mantissa.includes('.') ? mantissa : `${mantissa}.0`;
@@ -634,8 +645,12 @@ function jvmText(text) {
 
 function jvmMethod(item, descriptors, initializeArguments) {
   const isMain = item.name === 'main';
-  const base = isMain ? 1 : 0;
-  const slot = (index) => base + 2 * index;
+  const { slots, localsBase } = jvmParameterLayout(
+    item.slotTypes.slice(0, item.parameterCount).map(jvmType),
+    isMain ? 1 : 0
+  );
+  const slot = (index) =>
+    slots[index] ?? localsBase + 2 * (index - item.parameterCount);
   // Arrays are references, loaded with aload; integers are longs.
   const prefix = (index) =>
     ({ D: 'd', J: 'l' })[jvmType(item.slotTypes[index])] ?? 'a';
@@ -702,7 +717,7 @@ function jvmMethod(item, descriptors, initializeArguments) {
   };
   const body = [
     `.limit stack ${2 * item.maxDepth + 3}`,
-    `.limit locals ${base + 2 * item.slotCount}`,
+    `.limit locals ${slot(item.slotCount)}`,
     ...item.slotNames.map(
       (slotName, index) =>
         `.var ${slot(index)} is ${jasminName(slotName)} ${jvmType(item.slotTypes[index])}`

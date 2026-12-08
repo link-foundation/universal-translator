@@ -183,3 +183,5 @@ Preserve Fortran assumed-shape numeric parameters and recover declared array sub
 Preserve LLVM numeric array parameters and contextual types for empty arguments. Verify an independent LLVM Sum of squares program with `lli` and both translators.
 
 Enable typed CIL numeric array parameters and verify an independent backward traversal with ILAsm, .NET and both translators.
+
+Preserve JVM local-slot widths for numeric array and scalar parameters. Verify independent Jasmin code with packed locals in both translators.

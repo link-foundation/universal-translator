@@ -303,7 +303,7 @@ it('round-trips numeric array arguments in machine code', () => {
     'utf8'
   );
   const original = translator.toMeta(source, 'javascript');
-  for (const language of ['cil', 'llvm', 'wat']) {
+  for (const language of ['cil', 'jvm', 'llvm', 'wat']) {
     const written = translate(source, 'javascript', language);
     const reread = translator.toMeta(written, language);
     assert.ok(sameMeaning(original, reread), language);
@@ -311,6 +311,9 @@ it('round-trips numeric array arguments in machine code', () => {
     assert.match(formatted, /parameter values \(type array<real>\)/u);
     if (language !== 'wat') {
       assert.match(formatted, /parameter values \(type array\)/u);
+    }
+    if (language === 'jvm') {
+      assert.match(written, /\.var 0 is values \[J\n\s+\.var 1 is index J/u);
     }
   }
 });
@@ -425,7 +428,7 @@ console.log(total(sample));
     assert.match(written, /Real_Array'\[0 => 1\.5, 1 => 2\.25, 2 => 4\.0\]/iu);
     assert.match(written, /Real_Array'\[0 => 3\.5\]/iu);
     assert.match(written, /Total \(\[0 \.\. -1 => <>\]\)/iu);
-    assert.match(written, /Integer_Array'\[0 => 8, 1 => 9\]/iu);
+    assert.match(written, /Integer_Array'\[0 => 9, 1 => 8\]/iu);
     assert.match(readBack(source, 'ada'), /for-each value/u);
     assert.throws(
       () =>

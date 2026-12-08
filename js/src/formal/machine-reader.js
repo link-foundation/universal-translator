@@ -10,7 +10,7 @@
 
 import { linesOrigin } from './machine-source.js';
 
-import { jasminVariable } from './machine.js';
+import { jasminVariable, jvmParameterLayout } from './machine.js';
 import { utf8 } from './machine-shared.js';
 import { readArm64, readGas } from './machine-reader-assembly.js';
 import { readLlvm } from './machine-reader-llvm.js';
@@ -802,6 +802,55 @@ function jvmRules(slotOf) {
   ];
 }
 
+function readJvmLocals(body, parameters, isMain, declaredTypes, header) {
+  const { slots, localsBase } = jvmParameterLayout(parameters, isMain ? 1 : 0);
+  const variables = [];
+  while (body[0]?.startsWith('.var')) {
+    const declaration = body.shift();
+    const variable = declaration.match(/^\.var (\d+) is (\w+) (\[?[JD])$/);
+    if (!variable) {
+      throw readError('jvm', declaration, 'unknown variable');
+    }
+    variables.push(variable);
+  }
+  if (isMain && managedHostEntry('jvm').every((line, i) => line === body[i])) {
+    body.splice(0, 2);
+  }
+  // Independent methods can pack reference locals or leave gaps.
+  const locals = new Set(
+    variables
+      .map(([, number]) => Number(number))
+      .filter((index) => index >= localsBase)
+  );
+  for (const instruction of body) {
+    const access = instruction.match(/^[lad](?:load|store) (\d+)$/);
+    if (access && Number(access[1]) >= localsBase) {
+      locals.add(Number(access[1]));
+    }
+  }
+  const indices = new Map(
+    [...slots, ...[...locals].sort((a, b) => a - b)].map((index, slot) => [
+      index,
+      slot,
+    ])
+  );
+  const slotOf = (number) => {
+    const slot = indices.get(Number(number));
+    if (slot === undefined) {
+      throw readError('jvm', header, `invalid local slot ${number}`);
+    }
+    return slot;
+  };
+  const slotNames = [];
+  const slotTypes = parameters.map(jvmMetaType);
+  for (const [, number, name, type] of variables) {
+    const slot = slotOf(number);
+    slotNames[slot] = jasminVariable(name);
+    slotTypes[slot] = declaredTypes?.[slot] ?? jvmMetaType(type);
+  }
+  return { slotNames, slotTypes, slotOf };
+}
+
 export function readJvm(source) {
   const lines = sourceLines(source);
   const { comments, rest } = leadingComments(lines, ';', /^\.class/);
@@ -822,7 +871,7 @@ export function readJvm(source) {
     }
     const [, methodName, descriptor, result] = header;
     const isMain = methodName === 'main';
-    const base = isMain ? 1 : 0;
+    const parameters = isMain ? [] : (descriptor.match(/\[?[JD]/g) ?? []);
     const end = rest.indexOf('.end method', index);
     if (end < 0) {
       throw readError('jvm', line, 'no .end method for the function');
@@ -830,26 +879,16 @@ export function readJvm(source) {
     const { lines: body, types } = readMachineTypes(
       rest.slice(index + 1, end).filter((item) => !/^\.limit/.test(item))
     );
-    const slotNames = [];
-    const slotTypes = [];
-    while (body[0]?.startsWith('.var')) {
-      const [, number, slotName, descriptor] = body
-        .shift()
-        .match(/^\.var (\d+) is (\w+) (\[?[JD])$/);
-      slotNames[(Number(number) - base) / 2] = jasminVariable(slotName);
-      const slot = (Number(number) - base) / 2;
-      slotTypes[slot] = types.slotTypes?.[slot] ?? jvmMetaType(descriptor);
-    }
-    if (
-      isMain &&
-      managedHostEntry('jvm').every((line, i) => line === body[i])
-    ) {
-      body.splice(0, 2);
-    }
-    const slotOf = (number) => (Number(number) - base) / 2;
+    const { slotNames, slotTypes, slotOf } = readJvmLocals(
+      body,
+      parameters,
+      isMain,
+      types.slotTypes,
+      line
+    );
     items.push({
       name: methodName,
-      parameterCount: isMain ? 0 : (descriptor.match(/[JD]/g) ?? []).length,
+      parameterCount: parameters.length,
       slotNames,
       slotTypes,
       returnType: types.returnType ?? jvmMetaType(result),

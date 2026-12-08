@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::machine::jasmin_variable;
+use super::machine::{jasmin_variable, jvm_parameter_layout};
 use super::machine_managed_io::{CIL_ERROR_STREAM, ManagedAbi, cil_write_error};
 use super::machine_native_io::{ErrorTextReader, NativeAbi, ReadOnlyData, c_strings};
 use super::machine_reader_assembly::{read_arm64, read_gas};
@@ -886,8 +886,7 @@ fn jvm_string(literal: &str) -> String {
     String::from_utf16_lossy(&units)
 }
 
-fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
-    let slot_of = move |number: &str| number.parse::<usize>().unwrap_or(0).saturating_sub(base) / 2;
+fn jvm_rules<'a>(slot_of: impl Fn(&str) -> Result<usize> + Copy + 'a) -> Vec<ReadRule<'a>> {
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
     let stream = r"^getstatic java/lang/System/(out|err) Ljava/io/PrintStream;$";
     let print_long = r"^invokevirtual java/io/PrintStream/print(ln)?\(J\)V$";
@@ -954,12 +953,12 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
         rule(&[r"^[lad]load (\d+)$"], move |m| {
             Ok(Some(vec![Some(Instruction::Load(slot_of(group(
                 &m[0], 1,
-            ))))]))
+            ))?))]))
         }),
         rule(&[r"^[lad]store (\d+)$"], move |m| {
             Ok(Some(vec![Some(Instruction::Store(slot_of(group(
                 &m[0], 1,
-            ))))]))
+            ))?))]))
         }),
         fixed(&[r"^dup$"], vec![Instruction::Dup]),
         fixed(&[r"^l2i$"], vec![Instruction::ElementIndex]),
@@ -1012,7 +1011,7 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
             Ok(Some(integer_output(m[3].get(1).is_some()).collect()))
         }),
         rule(&[out, r"^lload (\d+)$", print_long], move |m| {
-            let mut code = vec![Some(Instruction::Load(slot_of(group(&m[1], 1))))];
+            let mut code = vec![Some(Instruction::Load(slot_of(group(&m[1], 1))?))];
             code.extend(integer_output(m[2].get(1).is_some()));
             Ok(Some(code))
         }),
@@ -1068,6 +1067,8 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
     let (comments, rest) = leading_comments(&lines, ";", r"^\.class");
     let header = pattern_regex(r"^\.method public static (\w+)\(([^)]*)\)([JDV])$");
     let variable = pattern_regex(r"^\.var (\d+) is (\w+) (\[?[JD])$");
+    let parameter_type = pattern_regex(r"\[?[JD]");
+    let local_access = pattern_regex(r"^[lad](?:load|store) (\d+)$");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;
@@ -1087,7 +1088,12 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
         };
         let method_name = group(&found, 1);
         let is_main = method_name == "main";
-        let base = usize::from(is_main);
+        let parameters: Vec<_> = parameter_type
+            .find_iter(if is_main { "" } else { group(&found, 2) })
+            .map(|part| part.as_str())
+            .collect();
+        let (mut indices, locals_base) =
+            jvm_parameter_layout(parameters.iter().copied(), usize::from(is_main));
         let Some(offset) = rest[index..].iter().position(|line| line == ".end method") else {
             return Err(read_error("jvm", line, "no .end method for the function"));
         };
@@ -1100,41 +1106,55 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             .map(|line| clone_source_line(line))
             .collect();
         let (return_type, declared_types) = machine_types(&mut body);
-        let mut named: Vec<Option<String>> = Vec::new();
-        let mut types = Vec::new();
+        let parse_slot = |number: &str| {
+            number
+                .parse::<usize>()
+                .map_err(|_| read_error("jvm", line, &format!("invalid local slot {number}")))
+        };
+        let mut variables = Vec::new();
         while body.first().is_some_and(|line| line.starts_with(".var")) {
             let first = body.remove(0);
             let declared = variable
                 .captures(&first)
                 .ok_or_else(|| read_error("jvm", &first, "unknown variable"))?;
-            let slot = group(&declared, 1)
-                .parse::<usize>()
-                .unwrap_or(0)
-                .saturating_sub(base)
-                / 2;
-            if named.len() <= slot {
-                named.resize(slot + 1, None);
-                types.resize(slot + 1, String::new());
-            }
-            named[slot] = Some(jasmin_variable(group(&declared, 2)).to_owned());
-            types[slot] = jvm_meta_type(group(&declared, 3));
+            variables.push((
+                parse_slot(group(&declared, 1))?,
+                jasmin_variable(group(&declared, 2)).to_owned(),
+                jvm_meta_type(group(&declared, 3)),
+            ));
         }
         if is_main && body.starts_with(&ManagedAbi::Jvm.entry()) {
             body.drain(..2);
         }
-        let code = read_instructions(&body, &jvm_rules(base), "jvm")?;
+        // Independent methods can pack reference locals or leave gaps.
+        let mut locals: Vec<_> = variables.iter().map(|(index, _, _)| *index).collect();
+        for captures in body.iter().filter_map(|line| local_access.captures(line)) {
+            locals.push(parse_slot(group(&captures, 1))?);
+        }
+        locals.retain(|index| *index >= locals_base);
+        locals.sort_unstable();
+        locals.dedup();
+        indices.extend(locals);
+        let logical_slot = |number| {
+            indices
+                .binary_search(&number)
+                .map_err(|_| read_error("jvm", line, &format!("invalid local slot {number}")))
+        };
+        let slot_of = |number: &str| logical_slot(parse_slot(number)?);
+        let mut named = vec![String::new(); indices.len()];
+        let mut types: Vec<_> = parameters.iter().map(|kind| jvm_meta_type(kind)).collect();
+        types.resize(indices.len(), String::new());
+        for (index, name, kind) in variables {
+            let slot = logical_slot(index)?;
+            named[slot] = name;
+            types[slot] = kind;
+        }
+        let code = read_instructions(&body, &jvm_rules(slot_of), "jvm")?;
         items.push(typed_procedure(
             procedure(
                 method_name.into(),
-                if is_main {
-                    0
-                } else {
-                    group(&found, 2)
-                        .chars()
-                        .filter(|ch| matches!(ch, 'D' | 'J'))
-                        .count()
-                },
-                named.into_iter().map(Option::unwrap_or_default).collect(),
+                parameters.len(),
+                named,
                 group(&found, 3) != "V",
                 std::mem::take(&mut pending),
                 without_results(code),

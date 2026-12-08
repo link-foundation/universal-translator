@@ -218,7 +218,7 @@ fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
     assert!(output.contains("Real_Array'[0 => 1.5, 1 => 2.25, 2 => 4.0]"));
     assert!(output.contains("Real_Array'[0 => 3.5]"));
     assert!(output.contains("Total ([0 .. -1 => <>])"));
-    assert!(output.contains("Integer_Array'[0 => 8, 1 => 9]"));
+    assert!(output.contains("Integer_Array'[0 => 9, 1 => 8]"));
     assert!(read_back(source, "ada").contains("for-each value"));
     let nonzero = output.replace("[0 => 3.5]", "[1 => 3.5]");
     let error = Translator::new().to_meta(&nonzero, "ada").unwrap_err();
@@ -234,7 +234,7 @@ fn round_trips_numeric_array_arguments_in_machine_code() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
     let original = translator.to_meta(source, "javascript").unwrap();
-    for language in ["cil", "llvm", "wat"] {
+    for language in ["cil", "jvm", "llvm", "wat"] {
         let written = translate(source, "javascript", language);
         let reread = translator.to_meta(&written, language).unwrap();
         assert!(same_meaning(&original, &reread), "{language}");
@@ -242,6 +242,9 @@ fn round_trips_numeric_array_arguments_in_machine_code() {
         assert!(formatted.contains("parameter values (type array<real>)"));
         if language != "wat" {
             assert!(formatted.contains("parameter values (type array)"));
+        }
+        if language == "jvm" {
+            assert!(written.contains(".var 0 is values [J\n    .var 1 is index J"));
         }
     }
 }

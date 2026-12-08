@@ -265,3 +265,27 @@ bun test js/tests/real-numbers.test.js --test-name-pattern 'numeric array argume
 cargo test --locked --test real_numbers round_trips_numeric_array_arguments_in_machine_code
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 cil target/debug/universal-translator
 ```
+
+## JVM assembly
+
+The JVM places an array reference in one local slot. A `long` or `double`
+uses two. Both writers had used two slots for every parameter, and the
+readers reversed that layout. The earlier Rust reader collapsed adjacent
+slots in the independent method and returned zero for every vector.
+
+Both writers now compute the parameter layout from the JVM descriptors.
+The readers recover the same parameter indices and use the physical slot
+numbers for locals, including adjacent reference and scalar locals in
+independently written code. The regression passes an integer array followed
+by an index. The independent program passes a real array followed by a count.
+[Before and after logs](data/2026-12-07-continuation/sum-of-squares-jvm.log.gz)
+
+The hosted Rust job also reported two needless borrows in the shared array
+parameter capability check at lines 10457–10474. The callers now pass the
+existing string reference. [Hosted Clippy log](https://github.com/link-foundation/universal-translator/actions/runs/48138028494/job/147735061706)
+
+```sh
+bun test js/tests/real-numbers.test.js --test-name-pattern 'numeric array arguments in machine code'
+cargo test --locked --test real_numbers round_trips_numeric_array_arguments_in_machine_code
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs probe 780 jvm target/debug/universal-translator
+```

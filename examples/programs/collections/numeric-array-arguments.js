@@ -9,11 +9,11 @@ function total(values) {
   return sum;
 }
 
-function first(values) {
-  return values[0];
+function elementAt(values, index) {
+  return values[index];
 }
 
 console.log(total([1.5, 2.25, 4.0]));
 console.log(total([3.5]));
 console.log(total([]));
-console.log(first([8, 9]));
+console.log(elementAt([9, 8], 1));

@@ -457,6 +457,23 @@ fn jvm_type(kind: &str) -> &'static str {
     }
 }
 
+// JVM method arguments use one local slot for a reference and two for J or D.
+pub(crate) fn jvm_parameter_layout<'a>(
+    descriptors: impl IntoIterator<Item = &'a str>,
+    base: usize,
+) -> (Vec<usize>, usize) {
+    let mut locals_base = base;
+    let slots = descriptors
+        .into_iter()
+        .map(|kind| {
+            let index = locals_base;
+            locals_base += if kind.starts_with('[') { 1 } else { 2 };
+            index
+        })
+        .collect();
+    (slots, locals_base)
+}
+
 fn cil_result(item: &Procedure) -> &'static str {
     if item.return_type == "real" {
         "float64"
@@ -811,8 +828,19 @@ fn jvm_method(
     initialize_arguments: bool,
 ) -> SourceLines {
     let is_main = item.name == "main";
-    let base = usize::from(is_main);
-    let slot = |index: usize| base + 2 * index;
+    let (slots, locals_base) = jvm_parameter_layout(
+        item.slot_types
+            .iter()
+            .take(item.parameter_count)
+            .map(|kind| jvm_type(kind)),
+        usize::from(is_main),
+    );
+    let slot = |index: usize| {
+        slots
+            .get(index)
+            .copied()
+            .unwrap_or_else(|| locals_base + 2 * (index - item.parameter_count))
+    };
     // Arrays are references, loaded with aload; integers are longs.
     let prefix = |index: usize| match jvm_type(&item.slot_types[index]) {
         "D" => "d",
@@ -821,7 +849,7 @@ fn jvm_method(
     };
     let mut body: SourceLines = vec![
         format!(".limit stack {}", 2 * item.max_depth + 3),
-        format!(".limit locals {}", base + 2 * item.slot_count),
+        format!(".limit locals {}", slot(item.slot_count)),
     ]
     .into();
     body.extend(item.slot_names.iter().enumerate().map(|(index, name)| {

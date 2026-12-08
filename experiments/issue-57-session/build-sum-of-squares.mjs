@@ -647,6 +647,94 @@ ${managedRealPrinting.cil}
 }
 `;
 
+const jvm = `.class public Program
+.super java/lang/Object
+
+.method public static squaredLength([DJ)D
+    .limit stack 4
+    .limit locals 7
+    .var 0 is coordinates [D
+    .var 1 is remaining J
+    .var 3 is sum D
+    .var 5 is coordinate D
+    ldc2_w 0.0
+    dstore 3
+Test:
+    lload 1
+    lconst_0
+    lcmp
+    ifle Done
+    lload 1
+    lconst_1
+    lsub
+    lstore 1
+    aload 0
+    lload 1
+    l2i
+    daload
+    dstore 5
+    dload 5
+    dload 5
+    dmul
+    dload 3
+    dadd
+    dstore 3
+    goto Test
+Done:
+    dload 3
+    dreturn
+.end method
+
+.method public static main([Ljava/lang/String;)V
+    .limit stack 4
+    .limit locals 4
+    .var 1 is coordinates [D
+    .var 2 is result D
+${vectors
+  .map((vector) => {
+    const elements = vector ? vector.split(', ') : [];
+    const values = elements.map(
+      (value, offset) => `    aload 1
+    ldc2_w ${offset}
+    l2i
+    ldc2_w ${value}
+    dastore`
+    );
+    return [
+      `    ldc2_w ${elements.length}`,
+      '    ldc2_w 0.0',
+      '    invokestatic Program/newRealArray(JD)[D',
+      '    astore 1',
+      ...values,
+      '    aload 1',
+      `    ldc2_w ${elements.length}`,
+      '    invokestatic Program/squaredLength([DJ)D',
+      '    dstore 2',
+      '    dload 2',
+      '    invokestatic Program/printReal(D)V',
+      '    getstatic java/lang/System/out Ljava/io/PrintStream;',
+      '    invokevirtual java/io/PrintStream/println()V',
+    ].join('\n');
+  })
+  .join('\n')}
+    return
+.end method
+
+.method private static newRealArray(JD)[D
+    .limit stack 4
+    .limit locals 4
+    lload 0
+    l2i
+    newarray double
+    dup
+    dload 2
+    invokestatic java/util/Arrays/fill([DD)V
+    areturn
+.end method
+
+${managedRealPrinting.jvm}
+`;
+
 const sources = {
   'javascript@es5': es5,
   php,
@@ -672,6 +760,7 @@ const sources = {
   r,
   llvm,
   cil,
+  jvm,
 };
 
 for (const version of ['2', '3.5', '3.12', '3.13']) {

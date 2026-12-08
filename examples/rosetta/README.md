@@ -139,7 +139,7 @@ bun scripts/check-rosetta.mjs probe 1331 "$profiles" target/debug/universal-tran
 
 ## Sum of squares
 
-The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The pinned references cover 113 of the 123 textual targets and both binary formats. The native group checks standalone and generated programs on their runtimes and compares their recursive ontologies. The controlled-language group checks the 71 profiles through both translators. [Embedded native sources](780.json) · [Sources and binaries](sum-of-squares/)
+The five input vectors exercise an empty vector, a negative singleton, integers, fractions and mixed values with zero. The pinned references cover 114 of the 123 textual targets and both binary formats. The native group checks standalone and generated programs on their runtimes and compares their recursive ontologies. The controlled-language group checks the 71 profiles through both translators. [Embedded native sources](780.json) · [Sources and binaries](sum-of-squares/)
 
 ```sh
 cargo build --locked --bin universal-translator

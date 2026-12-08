@@ -774,7 +774,7 @@ impl<'a> FunctionLowering<'a> {
                     )));
                 };
                 let arguments = node.nodes("arguments");
-                if supports_machine_array_parameters(&self.target) {
+                if supports_machine_array_parameters(self.target) {
                     for (index, kind) in signature.parameters.iter().enumerate() {
                         if is_numeric_array_type(kind)
                             && arguments.get(index).is_none_or(|argument| {
@@ -792,7 +792,7 @@ impl<'a> FunctionLowering<'a> {
                 }
                 for (index, argument) in arguments.iter().enumerate() {
                     let kind = signature.parameters.get(index).map(String::as_str);
-                    if supports_machine_array_parameters(&self.target)
+                    if supports_machine_array_parameters(self.target)
                         && kind == Some("array<real>")
                         && argument.is("ArrayLiteral")
                         && argument.nodes("elements").is_empty()
