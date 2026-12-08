@@ -1,4 +1,4 @@
-//! Lower and lift a bounded line assembled from literal parts in GameMaker.
+//! Lower and lift bounded line buffers used with GameMaker's line-only output.
 
 use std::collections::HashMap;
 
@@ -13,6 +13,11 @@ fn is_empty_text(value: Option<&Node>) -> bool {
     value.is_some_and(|node| node.is("Text") && node.str("value") == Some(""))
 }
 
+fn line_text(value: &Node) -> Option<&str> {
+    let literal = value.is("Text").then(|| value.str("value")).flatten()?;
+    (!literal.is_empty() && !literal.contains(['\0', '\r', '\n'])).then_some(literal)
+}
+
 fn bound(value: Option<&Node>) -> Option<f64> {
     let node = value.filter(|node| node.is("Number"))?;
     node.number("value")
@@ -24,14 +29,12 @@ fn is_bounded_line(outer: &Node, inner: &Node, value: &Node) -> bool {
     if !inner.is("CountingLoop")
         || inner.node("step").is_some()
         || outer.str("variable") == inner.str("variable")
-        || !value.is("Text")
     {
         return false;
     }
-    let literal = value.str("value").unwrap_or_default();
-    if literal.is_empty() || literal.contains(['\0', '\r', '\n']) {
+    let Some(literal) = line_text(value) else {
         return false;
-    }
+    };
     let Some(start) = bound(inner.node("start")) else {
         return false;
     };
@@ -79,6 +82,145 @@ fn with_body(mut owner: Node, statements: Vec<Node>) -> Node {
     owner
 }
 
+fn is_print(statement: &Node, newline: bool) -> bool {
+    statement.is("Print") && statement.flag("newline") == Some(newline)
+}
+
+fn is_continue(statement: &Node) -> bool {
+    statement.is("LoopControl") && statement.str("action") == Some("continue")
+}
+
+fn is_assignment(statement: &Node, name: &str) -> bool {
+    statement.is("Assignment")
+        && statement.str("name") == Some(name)
+        && statement.str("operator") == Some("=")
+}
+
+fn allocate_line_name(names: &HashMap<String, usize>, suffix: &mut usize) -> String {
+    loop {
+        let candidate = format!("utLine{suffix}");
+        *suffix += 1;
+        if !names.contains_key(&neutral_name(&candidate)) {
+            return candidate;
+        }
+    }
+}
+
+fn line_declaration(name: &str) -> Node {
+    Node::new("Declaration")
+        .with("name", name)
+        .with("type", "text")
+        .with("value", text(""))
+        .with("mutable", true)
+}
+
+fn assignment(name: &str, value: Node) -> Node {
+    Node::new("Assignment")
+        .with("name", name)
+        .with("operator", "=")
+        .with("value", value)
+}
+
+fn line_name(name: &str) -> Node {
+    Node::new("Name").with("name", name).with("type", "text")
+}
+
+fn restart_branch(owner: &Node) -> Option<(&Node, &Node)> {
+    if !owner.is("CountingLoop") || owner.node("step").is_some() {
+        return None;
+    }
+    let statements = owner.node("body")?.nodes("statements");
+    let [branch, write] = statements.as_slice() else {
+        return None;
+    };
+    (branch.is("If") && branch.node("otherwise").is_none()).then_some((branch, write))
+}
+
+fn line_period(condition: &Node, variable: &str) -> Option<f64> {
+    let remainder = condition.node("left")?;
+    let zero = condition.node("right")?;
+    if condition.is("Binary")
+        && condition.str("operator") == Some("equal")
+        && zero.is("Number")
+        && zero.number("value") == Some(0.0)
+        && remainder.is("Binary")
+        && remainder.str("operator") == Some("remainder")
+        && is_name(remainder.node("left"), variable)
+    {
+        return bound(remainder.node("right")).filter(|period| *period > 0.0);
+    }
+    None
+}
+
+/// Delay output only if the range bounds the buffer and ends at a flush.
+fn complete_lines(owner: &Node, branch: &Node, separator: &Node) -> Option<()> {
+    let period = line_period(branch.node("condition")?, owner.str("variable")?)?;
+    let separator = line_text(separator)?;
+    let start = bound(owner.node("start"))?;
+    let end = bound(owner.node("end"))?;
+    let last = end - 1.0;
+    let count = end - start;
+    if count <= 0.0 || last > 999999.0 || last % period != 0.0 {
+        return None;
+    }
+    let width = (last as u32).to_string().len() + separator.encode_utf16().count();
+    (count.min(period) * width as f64 <= 65536.0).then_some(())
+}
+
+fn interpolation_parts(value: Option<&Node>) -> Vec<&Node> {
+    value
+        .filter(|value| value.is("Interpolation"))
+        .map_or_else(Vec::new, |value| value.nodes("parts"))
+}
+
+fn lower_restarted_output(
+    owner: &Node,
+    names: &HashMap<String, usize>,
+    suffix: &mut usize,
+) -> Option<[Node; 2]> {
+    let (branch, write) = restart_branch(owner)?;
+    let then = branch.node("then")?;
+    let statements = then.nodes("statements");
+    let [flush, restart] = statements.as_slice() else {
+        return None;
+    };
+    let parts = interpolation_parts(write.node("value"));
+    let [term, separator] = parts.as_slice() else {
+        return None;
+    };
+    let variable = owner.str("variable")?;
+    if !is_print(flush, true)
+        || !is_name(flush.node("value"), variable)
+        || !is_continue(restart)
+        || !is_print(write, false)
+        || !is_name(Some(term), variable)
+    {
+        return None;
+    }
+    complete_lines(owner, branch, separator)?;
+
+    let name = allocate_line_name(names, suffix);
+    let converted = Node::new("Call")
+        .with("callee", "string")
+        .with("arguments", vec![(*term).clone()])
+        .with("type", "text");
+    let value = add(line_name(&name), converted);
+    let then = then.clone().with(
+        "statements",
+        vec![
+            (*flush).clone().with("value", value.clone()),
+            assignment(&name, text("")),
+            (*restart).clone(),
+        ],
+    );
+    let branch = branch.clone().with("then", then);
+    let append = assignment(&name, add(value, (*separator).clone()));
+    Some([
+        line_declaration(&name),
+        with_body(owner.clone(), vec![branch, append]),
+    ])
+}
+
 fn split_output(outer: &Node) -> Option<(&Node, &Node, &Node)> {
     let statements = outer.node("body")?.nodes("statements");
     let [inner, flush] = statements.as_slice() else {
@@ -89,11 +231,9 @@ fn split_output(outer: &Node) -> Option<(&Node, &Node, &Node)> {
         return None;
     };
     let value = write.node("value")?;
-    (flush.is("Print")
-        && flush.flag("newline") == Some(true)
+    (is_print(flush, true)
         && is_empty_text(flush.node("value"))
-        && write.is("Print")
-        && write.flag("newline") == Some(false)
+        && is_print(write, false)
         && is_bounded_line(outer, inner, value))
     .then_some((inner, value, flush))
 }
@@ -102,31 +242,27 @@ pub(super) fn lower(program: &Node) -> Node {
     let names = name_counts(program);
     let mut suffix = 0;
     rewrite(program.clone(), |outer| {
+        if outer.is("Block") {
+            let mut statements = Vec::new();
+            for statement in outer.node_list("statements") {
+                if let Some(buffered) = lower_restarted_output(&statement, &names, &mut suffix) {
+                    statements.extend(buffered);
+                } else {
+                    statements.push(statement);
+                }
+            }
+            return outer.with("statements", statements);
+        }
         if !outer.is("CountingLoop") {
             return outer;
         }
         let Some((inner, value, flush)) = split_output(&outer) else {
             return outer;
         };
-        let name = loop {
-            let candidate = format!("utLine{suffix}");
-            suffix += 1;
-            if !names.contains_key(&neutral_name(&candidate)) {
-                break candidate;
-            }
-        };
-        let row = Node::new("Name")
-            .with("name", name.clone())
-            .with("type", "text");
-        let begin = Node::new("Declaration")
-            .with("name", name.clone())
-            .with("type", "text")
-            .with("value", text(""))
-            .with("mutable", true);
-        let append = Node::new("Assignment")
-            .with("name", name)
-            .with("operator", "=")
-            .with("value", add(row.clone(), value.clone()));
+        let name = allocate_line_name(&names, &mut suffix);
+        let row = line_name(&name);
+        let begin = line_declaration(&name);
+        let append = assignment(&name, add(row.clone(), value.clone()));
         let inner = with_body(inner.clone(), vec![append]);
         let flush = flush.clone().with("value", row);
         with_body(outer, vec![begin, inner, flush])
@@ -154,16 +290,68 @@ fn buffered_output<'a>(
     (begin.is("Declaration")
         && is_empty_text(begin.node("value"))
         && names.get(&neutral_name(name)) == Some(&4)
-        && flush.is("Print")
-        && flush.flag("newline") == Some(true)
+        && is_print(flush, true)
         && is_name(flush.node("value"), name)
-        && append.is("Assignment")
-        && append.str("name") == Some(name)
-        && append.str("operator") == Some("=")
+        && is_assignment(append, name)
         && contents.is("Interpolation")
         && is_name(Some(row), name)
         && is_bounded_line(outer, inner, value))
     .then_some((inner, value, flush))
+}
+
+fn raise_restarted_output(
+    begin: &Node,
+    owner: &Node,
+    names: &HashMap<String, usize>,
+) -> Option<Node> {
+    let name = begin.str("name")?;
+    if !begin.is("Declaration")
+        || !is_empty_text(begin.node("value"))
+        || names.get(&neutral_name(name)) != Some(&5)
+    {
+        return None;
+    }
+    let (branch, write) = restart_branch(owner)?;
+    let then = branch.node("then")?;
+    let statements = then.nodes("statements");
+    let [flush, clear, restart] = statements.as_slice() else {
+        return None;
+    };
+    let printed = interpolation_parts(flush.node("value"));
+    let [printed_row, printed_index] = printed.as_slice() else {
+        return None;
+    };
+    let appended = interpolation_parts(write.node("value"));
+    let [row, term, separator] = appended.as_slice() else {
+        return None;
+    };
+    let variable = owner.str("variable")?;
+    if !is_print(flush, true)
+        || !is_name(Some(printed_row), name)
+        || !is_name(Some(printed_index), variable)
+        || !is_assignment(clear, name)
+        || !is_empty_text(clear.node("value"))
+        || !is_continue(restart)
+        || !is_assignment(write, name)
+        || !is_name(Some(row), name)
+        || !is_name(Some(term), variable)
+    {
+        return None;
+    }
+    complete_lines(owner, branch, separator)?;
+
+    let flush = (*flush).clone().with("value", (*printed_index).clone());
+    let then = then
+        .clone()
+        .with("statements", vec![flush, (*restart).clone()]);
+    let branch = branch.clone().with("then", then);
+    let value = Node::new("Interpolation")
+        .with("parts", vec![(*term).clone(), (*separator).clone()])
+        .with("type", "text");
+    let write = Node::new("Print")
+        .with("value", value)
+        .with("newline", false);
+    Some(with_body(owner.clone(), vec![branch, write]))
 }
 
 pub(super) fn raise(program: Node, settings: &Settings) -> Node {
@@ -172,6 +360,22 @@ pub(super) fn raise(program: Node, settings: &Settings) -> Node {
     }
     let names = name_counts(&program);
     rewrite(program, |outer| {
+        if outer.is("Block") {
+            let mut statements = Vec::new();
+            let mut source = outer.node_list("statements").into_iter().peekable();
+            while let Some(statement) = source.next() {
+                if let Some(lifted) = source
+                    .peek()
+                    .and_then(|owner| raise_restarted_output(&statement, owner, &names))
+                {
+                    statements.push(lifted);
+                    source.next();
+                } else {
+                    statements.push(statement);
+                }
+            }
+            return outer.with("statements", statements);
+        }
         if !outer.is("CountingLoop") {
             return outer;
         }

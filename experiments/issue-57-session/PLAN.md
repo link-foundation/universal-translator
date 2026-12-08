@@ -673,3 +673,11 @@ regressions and both independent native sources pass recursive verification
 in both engines. Loops/Continue covers 119 of 123 textual targets and two
 binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-ada-lean.log.gz)
+
+The GameMaker task and a second bounded output loop now pass natively and
+recursively with both engines. The probes check the terminal flush, buffer
+isolation, generated name collisions and native restart and exit. The
+pinned OpenGML lexer rejects template strings, so the generated loop uses
+explicit native string conversion. Loops/Continue covers 120 of 123 textual
+targets and two binary formats. SQLite, Rocq and Swift 1 remain open for
+this task. [OpenGML issue](https://github.com/maiple/opengml/issues/19)

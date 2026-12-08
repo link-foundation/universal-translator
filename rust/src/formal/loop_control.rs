@@ -10,6 +10,7 @@ pub(super) fn word(id: &str, action: &str) -> Option<&'static str> {
             | "csharp"
             | "d"
             | "dart"
+            | "gml"
             | "go"
             | "groovy"
             | "java"

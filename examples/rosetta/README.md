@@ -211,7 +211,7 @@ integer comparison. The other textual profiles are open.
 The loop prints the numbers 1 through 10, separated by commas, with a line
 break after 5 and 10. The branch for each line break explicitly continues
 the counting loop so it skips the trailing separator. Both engines verify
-generated and independently written sources for 119 textual targets, including
+generated and independently written sources for 120 textual targets, including
 all 71 controlled profiles. Both also read the independent JVM and WebAssembly
 binaries. The Java compiler
 turns continue into a jump to the counter update. The WebAssembly source
@@ -239,6 +239,9 @@ and historical runtimes. The Scala fixture wraps the loop in a main method.
 The Ada fixture uses a conditional branch and unpadded integer output.
 The Lean fixture uses the native `continue` inside a `do` block. A second
 probe verifies while-loop restarts and exits in both languages.
+The GameMaker script buffers one line and calls `show_debug_message` before
+restarting the loop. Both engines match bounded output loops that flush their
+final line and retain any source buffer with other uses.
 Ten edition targets also run their own checked sources. The Go reader
 allows continue through an expressionless switch and break in a
 nested loop. A break from the switch itself still requires its own lowering.
@@ -256,6 +259,7 @@ bun experiments/issue-57-session/script-loop-transfers.mjs target/debug/universa
 bun experiments/issue-57-session/zig-loop-transfers.mjs target/debug/universal-translator
 bun experiments/issue-57-session/vb-loop-transfers.mjs target/debug/universal-translator
 bun experiments/issue-57-session/conditional-loop-restart.mjs target/debug/universal-translator
+bun experiments/issue-57-session/gml-loop-transfers.mjs target/debug/universal-translator
 bun experiments/issue-57-session/wasm-loop-continue.mjs target/debug/universal-translator
 bash scripts/check-cross-language.sh rosetta-loop-control
 bash scripts/check-cross-language.sh controlled-loop-control

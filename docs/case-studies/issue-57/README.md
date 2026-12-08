@@ -708,3 +708,18 @@ Visual Basic uses `Continue For` and `Exit While` to name the kind of loop recei
 The pinned Lua and Scala examples put the separator on the false branch of the restart condition. Both engines now lower a conditional restart by moving the rest of the iteration into that branch when the move preserves bindings. Fallthrough replaces a restart at the final statement of an iteration. The equivalence checks apply the same rewrite to both programs, retaining real loop exits and respecting nested loop ownership. The baseline rejected `continue` for current Lua, Lua 5.1, Scala 3 and Scala 2.9. All four now pass native execution and recursive read-back in both engines, including the independent examples and the nested regression. A suffix that introduces bindings remains outside this lowering. Loops/Continue covers 117 of 123 textual targets and two binary formats. [Lua fixture](../../../examples/rosetta/loops-continue/list.lua) · [Scala fixture](../../../examples/rosetta/loops-continue/Main.scala) · [Before and after logs](data/2026-12-07-continuation/conditional-loop-restart.log.gz)
 
 The Ada task adapts the pinned conditional solution to `Long_Long_Integer` and uses `rem` for the portable signed remainder operation. Both engines lower conditional restarts for Ada and read its unconditional `exit` and guarded `exit when`. The Lean reader previously parsed a restart as an ordinary name and the writer rejected the loop-control node. Both Lean ports now use the native `do` block transfers. The native while-loop probe checks a skipped output and an early exit, and the task matrix verifies each independent program in both engines. Loops/Continue covers 119 of 123 textual targets and two binary formats. [Ada fixture](../../../examples/rosetta/loops-continue/main.adb) · [Lean fixture](../../../examples/rosetta/loops-continue/list.lean) · [Before and after logs](data/2026-12-07-continuation/loop-control-ada-lean.log.gz)
+
+The GameMaker writer previously rejected partial writes because
+`show_debug_message` emits a complete line. The reader also treated
+`continue` as a name. Both engines now read and write native loop transfers
+and convert a nonnegative counted loop into a bounded line buffer when the
+final counter triggers a flush. The native regression checks a different
+range, a name collision, an unflushed remainder, an externally read buffer and
+a while-loop exit. OpenGML rejects the template-string spelling when its lexer
+interprets the dollar sign as a hexadecimal prefix. The translated loop builds
+each line with `string(index)` and concatenation. The independent program,
+the emitted program and the earlier stepped-loop fixture pass in both engines.
+Loops/Continue covers 120 of 123 textual targets and two binary formats.
+[Fixture](../../../examples/rosetta/loops-continue/list.gml) ·
+[OpenGML report](https://github.com/maiple/opengml/issues/19) ·
+[Before and after logs](data/2026-12-07-continuation/loop-control-gml.log.gz)

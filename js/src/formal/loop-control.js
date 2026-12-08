@@ -10,6 +10,7 @@ const conventional = new Set([
   'csharp',
   'd',
   'dart',
+  'gml',
   'go',
   'groovy',
   'java',
