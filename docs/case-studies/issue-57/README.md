@@ -666,7 +666,7 @@ Both machine emitters originally rejected the loop-control ontology node. They n
 
 Both implementations now bind continue in Go, Kotlin, and Swift. The Go reader previously rejected every break and continue token because its expressionless switches lower to ordered branches. It now distinguishes a continue to the enclosing loop from a break in a nested loop, and still rejects a break targeting the switch. Kotlin and Swift previously read continue as a name. The three programs from the pinned revision pass native execution and recursive read-back, bringing the task to thirteen textual profiles. [Go switch regression](../../../experiments/issue-57-session/go-switch.mjs) · [Before and after logs](data/2026-12-07-continuation/loop-control-structured.log.gz)
 
-The controlled-language writers originally rejected the loop-control node. The Links syntax now provides optional productions for break and continue. Both implementations derive a default by quoting the operation in the profile's own evaluation sentence and check that the transfer has an enclosing loop. The independent sources write each number before checking whether a newline is due. Both engines passed recursive and behavioral checks across all 71 controlled profiles, bringing the pinned task to 84 of 123 textual targets and two binary formats. [Controlled fixture builder](../../../experiments/issue-57-session/build-controlled-loops-continue.mjs) · [Nested-loop regression](../../../experiments/issue-57-session/controlled-loop-control.mjs) · [Before and after logs](data/2026-12-07-continuation/loop-control-controlled.log.gz)
+The controlled-language writers originally rejected the loop-control node. The Links syntax now provides optional productions for break and continue. Both implementations derive a default by quoting the operation in the profile's own evaluation sentence and check that the transfer has an enclosing loop. The independent sources write each number before checking whether a newline is due. Both engines passed recursive and behavioral checks across all 71 controlled profiles, bringing the pinned task to 84 of 123 textual targets and two binary formats. [Controlled fixture builder](../../../experiments/issue-57-session/build-controlled-loop-control.mjs) · [Nested-loop regression](../../../experiments/issue-57-session/controlled-loop-control.mjs) · [Before and after logs](data/2026-12-07-continuation/loop-control-controlled.log.gz)
 
 Groovy, Julia, PHP, and R previously read loop transfers as names. Both engines now recognize `continue` in the first three languages and `next` in R. The PHP regression rejects a numeric level that would transfer to an outer loop. The pinned programs pass native output and recursive read-back checks alongside eight edition targets, bringing the task to 96 of 123 textual targets and both binary formats. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Before and after logs](data/2026-12-07-continuation/loop-control-editions.log.gz)
 
@@ -766,3 +766,11 @@ recursive read-back and native replay for eight textual targets, including
 Node 0.10 and Python 2.
 [Task contract](../../../examples/rosetta/2206.json) ·
 [Before and after logs](data/2026-12-07-continuation/loops-break-random.log.gz)
+
+All 71 controlled profiles now have independent Loops/Break sources.
+Each source names the second draw separately so its placement after the
+exit test is visible. Both engines passed all 284 generated and independent
+checks, with recursive read-back and both draw sequences. Loops/Break
+covers 79 of 123 textual targets.
+[Controlled fixture builder](../../../experiments/issue-57-session/build-controlled-loop-control.mjs) ·
+[Verification log](data/2026-12-07-continuation/loops-break-controlled.log.gz)

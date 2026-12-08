@@ -698,3 +698,7 @@ TypeScript, Python and their supported editions, for eight textual
 targets. Controlled profiles, other formal targets and both binaries
 remain open for Loops/Break.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-random.log.gz)
+
+All 71 controlled profiles pass both generated and independent read-back and
+draw replay in both engines. Loops/Break covers 79 of 123 textual targets.
+[Verification log](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loops-break-controlled.log.gz)

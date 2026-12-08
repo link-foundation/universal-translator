@@ -143,9 +143,10 @@ if [[ "$phase" == all || "$phase" == controlled-loops ]]; then
 fi
 
 if [[ "$phase" == all || "$phase" == controlled-loop-control ]]; then
-  bun experiments/issue-57-session/build-controlled-loops-continue.mjs --check
+  bun experiments/issue-57-session/build-controlled-loop-control.mjs --check
   bun experiments/issue-57-session/controlled-loop-control.mjs "$translator"
   bun scripts/check-rosetta.mjs probe-text 1185 "$profiles" "$translator"
+  bun scripts/check-rosetta.mjs probe-text 2206 "$profiles" "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; then
