@@ -60,6 +60,12 @@ const cases = extendedArrays
       ['queue-definition', '1\n1\n2\n0\n', collectionTargets, true],
       ['empty-collections', '0 0 0\n', ['rust'], true],
       ...arrayCases,
+      [
+        'numeric-array-arguments',
+        '9.25\n7\n0\n8\n',
+        ['ada'].filter((target) => available(runners[target].tool)),
+        false,
+      ],
       ['record-write', '9 2\n', ['rust'], false],
       ['record-write', '9 2\n', ['rust'], true],
       [
@@ -116,7 +122,8 @@ function verify(folder, code, target, expected, commonLibrary) {
       copyFileSync(join(libraries, name), join(folder, name));
     }
   }
-  const output = join(folder, `program${extensions[target]}`);
+  const stem = target === 'ada' ? 'main' : 'program';
+  const output = join(folder, `${stem}${extensions[target]}`);
   writeFileSync(output, code);
   // Node 24 runs the TypeScript surface emitted by this verifier.
   const actual =

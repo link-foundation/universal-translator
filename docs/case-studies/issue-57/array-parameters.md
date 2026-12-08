@@ -16,11 +16,25 @@ Both engines check recursive read-back in each direction and still pass the
 WebAssembly and JVM binary references. The contract covers 104 textual targets.
 [Before and after logs](data/2026-12-07-continuation/sum-of-squares-ada.log.gz)
 
+Inline arguments exposed a separate writer failure. Both emitters now use
+qualified numeric aggregates with explicit zero-based indices. An empty
+argument uses the contextual type and the null range `[0 .. -1 => <>]`.
+GNAT treats a bare empty aggregate of an unconstrained `Long_Long_Integer`
+index type as an attempt to take the predecessor of the minimum value.
+Both readers recover the emitted aggregates as portable array literals and
+reject named indices that would change the zero-based layout. The regression
+covers empty, singleton, multi-element real and integer arguments. GNAT
+printed `9.25`, `7`, `0` and `8` for both engines, and both readers checked
+recursive equivalence. The native collections verifier runs this case when
+GNAT is installed.
+
 Run the isolated tests and the native task probe from the repository root.
 
 ```sh
 bun test js/tests/real-numbers.test.js --test-name-pattern 'Ada unconstrained'
+bun test js/tests/real-numbers.test.js --test-name-pattern 'zero-based Ada'
 cargo test --locked --test real_numbers round_trips_ada_unconstrained_array_parameters_and_their_lengths
+cargo test --locked --test real_numbers round_trips_zero_based_ada_array_literals_passed_to_subprograms
 bun scripts/check-rosetta.mjs probe 780 ada target/debug/universal-translator
 ```
 

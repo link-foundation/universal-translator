@@ -293,11 +293,63 @@ const expressions = (Base) =>
       return this.literal(close);
     }
 
-    primary() {
-      const value = super.primary();
+    emptyArray() {
+      // The null range avoids the predecessor of the index type's minimum,
+      // which GNAT uses for a bare empty aggregate of an unconstrained array.
       if (
-        value.kind === 'Name' &&
-        ['long_long_integer', 'boolean'].includes(value.name.toLowerCase()) &&
+        this.is('[') &&
+        this.peek(1).type === 'number' &&
+        this.peek(1).value === '0' &&
+        this.is('..', 2) &&
+        this.is('-', 3) &&
+        this.peek(4).type === 'number' &&
+        this.peek(4).value === '1' &&
+        ['=>', '<', '>', ']'].every((token, index) => this.is(token, index + 5))
+      ) {
+        this.position += 9;
+        return node('ArrayLiteral', { elements: [] });
+      }
+      return undefined;
+    }
+
+    qualifiedArray() {
+      this.expect("'");
+      this.expect('[');
+      const elements = [];
+      do {
+        const index = this.next();
+        if (
+          index.type !== 'number' ||
+          index.value !== String(elements.length)
+        ) {
+          throw new SyntaxError(
+            'Ada array literal indices must start at zero and be consecutive',
+            index.line
+          );
+        }
+        this.expect('=>');
+        elements.push(this.expression());
+      } while (this.accept(','));
+      this.expect(']');
+      return node('ArrayLiteral', { elements });
+    }
+
+    primary() {
+      const empty = this.emptyArray();
+      if (empty) {
+        return empty;
+      }
+      const value = super.primary();
+      const name = value.kind === 'Name' ? value.name.toLowerCase() : '';
+      if (
+        ['integer_array', 'real_array'].includes(name) &&
+        this.is("'") &&
+        this.is('[', 1)
+      ) {
+        return this.qualifiedArray();
+      }
+      if (
+        ['long_long_integer', 'boolean'].includes(name) &&
         this.is("'") &&
         this.is('image', 1)
       ) {
@@ -787,6 +839,21 @@ const statementEmitter = (Base) =>
         return 'Integer_Array';
       }
       return this.type(type);
+    }
+
+    arrayLiteral(elements, type = 'array') {
+      if (!['array', 'array<integer>', 'array<real>'].includes(type)) {
+        throw new Error(`Ada cannot write an inline ${type} literal`);
+      }
+      if (elements.length === 0) {
+        return '[0 .. -1 => <>]';
+      }
+      const real = type === 'array<real>' ? 'real' : undefined;
+      const values = elements.map(
+        (element, index) =>
+          `${index} => ${this.expression(realValue(element, real, this.syntax))}`
+      );
+      return `${this.routineType(type)}'[${values.join(', ')}]`;
     }
 
     heading(item) {

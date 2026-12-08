@@ -219,7 +219,51 @@ impl ParserDialect for Ada {
     }
 
     fn primary(&self, p: &mut Parser) -> Parsed {
+        // A bare empty aggregate of an unconstrained array would use the
+        // predecessor of the index type's minimum as its upper bound.
+        if p.is("[")
+            && p.kind(1) == TokenType::Number
+            && p.value(1) == "0"
+            && p.is_at("..", 2)
+            && p.is_at("-", 3)
+            && p.kind(4) == TokenType::Number
+            && p.value(4) == "1"
+            && ["=>", "<", ">", "]"]
+                .iter()
+                .enumerate()
+                .all(|(index, token)| p.is_at(token, index + 5))
+        {
+            p.position += 9;
+            return Ok(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+        }
         let value = p.base_primary()?;
+        if value.is("Name")
+            && value.str("name").is_some_and(|name| {
+                name.eq_ignore_ascii_case("integer_array")
+                    || name.eq_ignore_ascii_case("real_array")
+            })
+            && p.is("'")
+            && p.is_at("[", 1)
+        {
+            p.position += 2;
+            let mut elements = Vec::new();
+            loop {
+                let index = p.next()?;
+                if index.kind != TokenType::Number || index.value != elements.len().to_string() {
+                    return Err(GrammarError::syntax(
+                        "Ada array literal indices must start at zero and be consecutive",
+                        index.line,
+                    ));
+                }
+                p.expect("=>")?;
+                elements.push(p.expression()?);
+                if !p.accept(",") {
+                    break;
+                }
+            }
+            p.expect("]")?;
+            return Ok(Node::new("ArrayLiteral").with("elements", elements));
+        }
         if value.is("Name")
             && value.str("name").is_some_and(|name| {
                 name.eq_ignore_ascii_case("long_long_integer")
@@ -627,6 +671,25 @@ impl EmitterDialect for Ada {
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("ArrayLiteral") {
+            let kind = expression.str("type").unwrap_or("array");
+            if !matches!(kind, "array" | "array<integer>" | "array<real>") {
+                return Err(GrammarError::new(format!(
+                    "Ada cannot write an inline {kind} literal"
+                )));
+            }
+            let elements = expression.nodes("elements");
+            if elements.is_empty() {
+                return Ok("[0 .. -1 => <>]".into());
+            }
+            let real = kind == "array<real>";
+            let values = elements
+                .into_iter()
+                .enumerate()
+                .map(|(index, element)| Ok(format!("{index} => {}", e.array_value(element, real)?)))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(format!("{}'[{}]", routine_type(e, kind), values.join(", ")));
+        }
         if e.built_text && expression.is("Text") {
             let value = expression.str("value").unwrap_or_default();
             if value.contains('\n') {

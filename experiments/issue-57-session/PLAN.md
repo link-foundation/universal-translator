@@ -1010,3 +1010,8 @@ an independent text buffer per format argument. Both engines preserve direct
 output and stored interpolations on read-back. Native formatters match 32,000
 binary64 samples per target. Both targets still require typed array parameters
 for Sum of squares. [C and Objective-C evidence](../../docs/case-studies/issue-57/README.md#c-and-objective-c-shortest-decimal-output)
+
+Both Ada engines preserve inline integer and real array arguments. The
+native example covers zero-based indexing, iteration and a zero-length
+aggregate with explicit bounds. GNAT and recursive equivalence passed for
+both emitted programs. [Ada regressions](../../docs/case-studies/issue-57/array-parameters.md#ada)

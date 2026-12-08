@@ -111,6 +111,24 @@ fn round_trips_ada_unconstrained_array_parameters_and_their_lengths() {
 }
 
 #[test]
+fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
+    let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
+    let output = translate(source, "javascript", "ada");
+    assert!(output.contains("Real_Array'[0 => 1.5, 1 => 2.25, 2 => 4.0]"));
+    assert!(output.contains("Real_Array'[0 => 3.5]"));
+    assert!(output.contains("Total ([0 .. -1 => <>])"));
+    assert!(output.contains("Integer_Array'[0 => 8, 1 => 9]"));
+    assert!(read_back(source, "ada").contains("for-each value"));
+    let nonzero = output.replace("[0 => 3.5]", "[1 => 3.5]");
+    let error = Translator::new().to_meta(&nonzero, "ada").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Ada array literal indices must start at zero and be consecutive")
+    );
+}
+
+#[test]
 fn round_trips_pascal_open_array_parameters_and_empty_real_vectors() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();

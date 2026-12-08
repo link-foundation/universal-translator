@@ -248,6 +248,27 @@ console.log(total(sample));
     assert.match(readBack(integers, 'ada'), /index/u);
   });
 
+  it('round-trips zero-based Ada array literals passed to subprograms', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/collections/numeric-array-arguments.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const written = translate(source, 'javascript', 'ada');
+    assert.match(written, /Real_Array'\[0 => 1\.5, 1 => 2\.25, 2 => 4\.0\]/iu);
+    assert.match(written, /Real_Array'\[0 => 3\.5\]/iu);
+    assert.match(written, /Total \(\[0 \.\. -1 => <>\]\)/iu);
+    assert.match(written, /Integer_Array'\[0 => 8, 1 => 9\]/iu);
+    assert.match(readBack(source, 'ada'), /for-each value/u);
+    assert.throws(
+      () =>
+        translator.toMeta(written.replace('[0 => 3.5]', '[1 => 3.5]'), 'ada'),
+      /Ada array literal indices must start at zero and be consecutive/u
+    );
+  });
+
   it('round-trips Pascal open array parameters and empty real vectors', () => {
     const { source } = JSON.parse(
       readFileSync(
