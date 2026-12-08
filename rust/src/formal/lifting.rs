@@ -20,6 +20,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
+use super::loop_control::current_loop_continue;
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
 use super::names::neutral_name;
@@ -31,6 +32,24 @@ use crate::meta::{Node, Value, binary, block, name, number, text, walk};
 use crate::source_origins::{combine_origins, expression_origins};
 
 type Result<T> = std::result::Result<T, GrammarError>;
+
+#[derive(Clone, Copy)]
+struct LoopTargets<'a> {
+    restart: &'a str,
+    exit: &'a str,
+}
+
+impl LoopTargets<'_> {
+    fn action(self, label: &str) -> Option<&'static str> {
+        if label == self.restart {
+            Some("continue")
+        } else if label == self.exit {
+            Some("break")
+        } else {
+            None
+        }
+    }
+}
 
 fn lift_error(message: impl AsRef<str>) -> GrammarError {
     GrammarError::new(format!("Cannot lift machine code: {}", message.as_ref()))
@@ -397,7 +416,12 @@ impl BlockLifting {
         }
     }
 
-    fn instruction(&mut self, lifting: &FunctionLifting, instruction: &Instruction) -> Result<()> {
+    fn instruction(
+        &mut self,
+        lifting: &FunctionLifting,
+        instruction: &Instruction,
+        targets: Option<LoopTargets<'_>>,
+    ) -> Result<()> {
         let _origin = active_instruction(instruction);
         if matches!(
             instruction,
@@ -449,7 +473,13 @@ impl BlockLifting {
             Instruction::Dup => self.duplicate()?,
             Instruction::StoreElement | Instruction::StoreRealElement => self.store_element()?,
             Instruction::Jump(label) => {
-                return Err(lift_error(format!("an unexpected jump to \"{label}\"")));
+                let Some(action) = targets
+                    .and_then(|targets| targets.action(label))
+                    .filter(|_| self.stack.is_empty())
+                else {
+                    return Err(lift_error(format!("an unexpected jump to \"{label}\"")));
+                };
+                self.add(Node::new("LoopControl").with("action", action));
             }
             other => {
                 lifting.expression(&mut self.stack, other)?;
@@ -847,7 +877,13 @@ impl<'a> FunctionLifting<'a> {
     }
 
     /// Lift the instructions in `start..end` into a block.
-    fn block(&self, start: usize, end: usize, outer: &HashSet<String>) -> Result<Node> {
+    fn block(
+        &self,
+        start: usize,
+        end: usize,
+        outer: &HashSet<String>,
+        targets: Option<LoopTargets<'_>>,
+    ) -> Result<Node> {
         let mut lifted = BlockLifting::new(outer);
         let mut index = start;
         while index < end {
@@ -881,11 +917,11 @@ impl<'a> FunctionLifting<'a> {
                         condition.origin = combine_origins(&origins);
                         lifted.stack.push(condition);
                     } else {
-                        index = self.branch(found, &mut lifted, end)?;
+                        index = self.branch(found, &mut lifted, end, targets)?;
                     }
                 }
                 other => {
-                    lifted.instruction(self, other)?;
+                    lifted.instruction(self, other, targets)?;
                     index += 1;
                 }
             }
@@ -909,7 +945,13 @@ impl<'a> FunctionLifting<'a> {
 
     /// condition → O; then; jump D; label O; otherwise; label D
     /// A return at the end of the true arm needs no jump over the false label.
-    fn branch(&self, found: Found, lifted: &mut BlockLifting, limit: usize) -> Result<usize> {
+    fn branch(
+        &self,
+        found: Found,
+        lifted: &mut BlockLifting,
+        limit: usize,
+        targets: Option<LoopTargets<'_>>,
+    ) -> Result<usize> {
         let otherwise = self.label_index(&found.false_label)?;
         let (then_end, done_index) = match otherwise.checked_sub(1).and_then(|at| self.at(at)) {
             Some(Instruction::Jump(done)) => (otherwise - 1, self.label_index(done)?),
@@ -925,7 +967,7 @@ impl<'a> FunctionLifting<'a> {
                 )));
             }
         };
-        let then = self.block(found.end, then_end, &lifted.scope)?;
+        let then = self.block(found.end, then_end, &lifted.scope, targets)?;
         let mut statement = Node::new("If")
             .with("condition", found.condition)
             .with("then", then);
@@ -935,7 +977,7 @@ impl<'a> FunctionLifting<'a> {
         }
         statement.origin = combine_origins(&origins);
         if then_end != otherwise {
-            let rest = self.block(otherwise + 1, done_index, &lifted.scope)?;
+            let rest = self.block(otherwise + 1, done_index, &lifted.scope, targets)?;
             let mut rest_statements = rest.node_list("statements");
             if rest_statements.len() == 1 && rest_statements[0].is("If") {
                 statement.set("otherwise", rest_statements.remove(0));
@@ -976,7 +1018,7 @@ impl<'a> FunctionLifting<'a> {
             lifted.scope.remove(cursor);
             let mut scope = lifted.scope.clone();
             scope.insert(variable.clone());
-            let body = self.block(index + 6, exit - 5, &scope)?;
+            let body = self.block(index + 6, exit - 5, &scope, None)?;
             Node::new("CountingLoop")
                 .with("variable", variable.clone())
                 .with("start", range.start)
@@ -984,7 +1026,11 @@ impl<'a> FunctionLifting<'a> {
                 .with("step", range.step)
                 .with("body", body)
         } else {
-            let body = self.block(found.end, exit - 1, &lifted.scope)?;
+            let targets = LoopTargets {
+                restart: &top,
+                exit: &found.false_label,
+            };
+            let body = self.block(found.end, exit - 1, &lifted.scope, Some(targets))?;
             Node::new("While")
                 .with("condition", found.condition)
                 .with("body", body)
@@ -1015,6 +1061,7 @@ impl<'a> FunctionLifting<'a> {
             0,
             self.item.code.len(),
             &parameters.iter().cloned().collect(),
+            None,
         )?;
         let mut statements = body.node_list("statements");
         if statements
@@ -1200,7 +1247,11 @@ fn is_counting_loop(start: &Node, lifted: Option<&Node>, after: &[Node]) -> bool
                 });
         });
     }
-    !assigned_in_body && !mentions(after, variable)
+    !assigned_in_body
+        && !mentions(after, variable)
+        && !before
+            .iter()
+            .any(|statement| current_loop_continue(statement).is_some())
 }
 
 pub(crate) fn counting_loops(statements: Vec<Node>) -> Vec<Node> {

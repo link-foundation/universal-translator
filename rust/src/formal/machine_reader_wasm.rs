@@ -258,6 +258,50 @@ enum WatControl<'a> {
     },
 }
 
+fn unconditional_control(
+    target: &str,
+    frames: &mut [WatControl<'_>],
+    next: Option<&str>,
+    after_next: Option<&str>,
+) -> std::result::Result<Vec<String>, &'static str> {
+    if let [
+        ..,
+        WatControl::Block { loop_exit, .. },
+        WatControl::Loop {
+            label,
+            repeats,
+            break_at: Some(_),
+            ..
+        },
+    ] = frames
+    {
+        if (target != "0" && *label != Some(target))
+            || next != Some("end")
+            || after_next != Some("end")
+        {
+            return Err("expected a loop backedge before both ends");
+        }
+        *repeats = true;
+        *loop_exit = true;
+        return Ok(Vec::new());
+    }
+
+    let depth = frames
+        .iter()
+        .rev()
+        .take_while(|frame| matches!(frame, WatControl::If { .. }))
+        .count();
+    let candidate = frames.iter().rev().nth(depth);
+    if depth > 0
+        && matches!(next, Some("end" | "else"))
+        && let Some(WatControl::Loop { index, label, .. }) = candidate
+        && (target == depth.to_string() || *label == Some(target))
+    {
+        return Ok(vec![format!("br $wat_loop_top{index}")]);
+    }
+    Err("unsupported structured control instruction")
+}
+
 fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<Vec<String>> {
     let mut frames = Vec::new();
     let mut used_slots: HashSet<_> = slots.iter().cloned().collect();
@@ -370,27 +414,14 @@ fn lower_structured_control(body: &[String], slots: &mut Vec<String>) -> Result<
                 format!("end ;; wat_loop_again{index}"),
                 format!("end ;; wat_loop_test{index}"),
             ]
-        } else if let Some(target) = line.strip_prefix("br ")
-            && let [
-                ..,
-                WatControl::Block { loop_exit, .. },
-                WatControl::Loop {
-                    label,
-                    repeats,
-                    break_at: Some(_),
-                    ..
-                },
-            ] = frames.as_mut_slice()
-        {
-            if (target != "0" && *label != Some(target))
-                || next != Some("end")
-                || body.get(index + 2).is_none_or(|line| line != "end")
-            {
-                return Err(error("expected a loop backedge before both ends"));
-            }
-            *repeats = true;
-            *loop_exit = true;
-            Vec::new()
+        } else if let Some(target) = line.strip_prefix("br ") {
+            unconditional_control(
+                target,
+                &mut frames,
+                next,
+                body.get(index + 2).map(String::as_str),
+            )
+            .map_err(error)?
         } else if line == "end" {
             match frames.pop() {
                 Some(WatControl::Block {

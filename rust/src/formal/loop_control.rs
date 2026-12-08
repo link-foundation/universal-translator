@@ -66,18 +66,30 @@ pub(super) fn validate(node: &Node, inside_loop: bool) -> Result<(), GrammarErro
     Ok(())
 }
 
-pub(super) fn reject_continue_before_update(node: &Node) -> Result<(), GrammarError> {
+fn find_continue(value: &Value) -> Option<&Node> {
+    match value {
+        Value::Node(node) => current_loop_continue(node),
+        Value::List(items) => items.iter().find_map(find_continue),
+        _ => None,
+    }
+}
+
+pub(super) fn current_loop_continue(node: &Node) -> Option<&Node> {
     if cycle(node) || boundary(node) {
-        return Ok(());
+        return None;
     }
     if node.is("LoopControl") && node.str("action") == Some("continue") {
+        return Some(node);
+    }
+    node.fields.values().find_map(find_continue)
+}
+
+pub(super) fn reject_continue_before_update(node: &Node) -> Result<(), GrammarError> {
+    if let Some(statement) = current_loop_continue(node) {
         return Err(error(
-            node,
+            statement,
             "continue in a non-counting for loop requires a loop update",
         ));
-    }
-    for child in node.fields.values() {
-        children(child, &mut reject_continue_before_update)?;
     }
     Ok(())
 }

@@ -991,7 +991,7 @@ fn read_body(
                 continue;
             }
             0x0c => {
-                control.unconditional(&mut reader, &values)?;
+                control.unconditional(&mut reader, &values, &mut code)?;
                 continue;
             }
             0x0d => {

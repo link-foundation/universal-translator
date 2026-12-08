@@ -63,10 +63,15 @@ export function validateLoopControl(tree) {
   });
 }
 
-export function rejectContinueBeforeUpdate(value) {
+export function currentLoopContinue(value) {
   if (Array.isArray(value)) {
-    value.forEach(rejectContinueBeforeUpdate);
-    return;
+    for (const item of value) {
+      const statement = currentLoopContinue(item);
+      if (statement) {
+        return statement;
+      }
+    }
+    return undefined;
   }
   if (
     !value ||
@@ -74,13 +79,20 @@ export function rejectContinueBeforeUpdate(value) {
     loops.has(value.kind) ||
     scopes.has(value.kind)
   ) {
-    return;
+    return undefined;
   }
   if (value.kind === 'LoopControl' && value.action === 'continue') {
+    return value;
+  }
+  return currentLoopContinue(Object.values(value));
+}
+
+export function rejectContinueBeforeUpdate(value) {
+  const statement = currentLoopContinue(value);
+  if (statement) {
     throw controlError(
-      value,
+      statement,
       'continue in a non-counting for loop requires a loop update'
     );
   }
-  Object.values(value).forEach(rejectContinueBeforeUpdate);
 }

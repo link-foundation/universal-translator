@@ -21,7 +21,20 @@ for (let outer = 1; outer <= 4; outer++) {
 console.log(accumulation);
 `;
 const runs = [{ stdout: '40\n', stderr: '', exitCode: 0 }];
+const skippingUpdate = `let term = 0;
+let retried = 0;
+while (term < 5) {
+  if (term === 1 && retried === 0) {
+    retried = 1;
+    continue;
+  }
+  console.log(term + retried);
+  term = term + 1;
+}
+`;
+const retryRuns = [{ stdout: '0\n2\n3\n4\n5\n', stderr: '', exitCode: 0 }];
 assertBehavior(observeProgram, program, 'javascript', runs);
+assertBehavior(observeProgram, skippingUpdate, 'javascript', retryRuns);
 const engines = [
   javascriptEngine(),
   ...(process.argv[2] ? [rustEngine(process.argv[2])] : []),
@@ -36,6 +49,10 @@ for (const engine of engines) {
   engine.assertMeaning(program, ruby, 'javascript', 'ruby');
   assert.match(ruby, /\bnext\b/u);
   assertBehavior(observeProgram, ruby, 'ruby', runs);
+  const retry = engine.translate(skippingUpdate, 'javascript', 'python');
+  engine.assertMeaning(skippingUpdate, retry, 'javascript', 'python');
+  assert.match(retry, /\bwhile\b/u);
+  assertBehavior(observeProgram, retry, 'python', retryRuns);
   for (const action of ['break', 'continue']) {
     assert.throws(
       () =>

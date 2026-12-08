@@ -211,14 +211,21 @@ integer comparison. The other textual profiles are open.
 The loop prints the numbers 1 through 10, separated by commas, with a line
 break after 5 and 10. The branch for each line break explicitly continues
 the counting loop so it skips the trailing separator. Both engines verify
-generated and independently written sources for nine textual targets. The
-focused probe also exercises a nested break and checks invalid transfers.
-Binary fixtures and the other textual targets remain open.
+generated and independently written sources for nine textual targets. Both
+also read the independent JVM and WebAssembly binaries. The Java compiler
+turns continue into a jump to the counter update. The WebAssembly source
+increments at the top and branches back from inside the conditional.
+The WebAssembly text checks verify native behavior and reader coverage.
+WebAssembly text generation and the other textual profiles remain open.
 [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/418313) · [Sources](loops-continue/)
 
 ```sh
 bun experiments/issue-57-session/loop-control-probe.mjs target/debug/universal-translator
-bun scripts/check-rosetta.mjs probe-text 1185 javascript,c,cpp,csharp,java,python,ruby,rust,typescript target/debug/universal-translator
+bun experiments/issue-57-session/wasm-loop-continue.mjs target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe 1185 javascript,c,cpp,csharp,java,python,ruby,rust,typescript target/debug/universal-translator
+mkdir -p .cache/rosetta-loops-continue
+javac --release 8 -g:none -d .cache/rosetta-loops-continue examples/rosetta/loops-continue/Main.java
+wat2wasm examples/rosetta/loops-continue/list.wat -o .cache/rosetta-loops-continue/list.wasm
 ```
 
 ## Loops/For

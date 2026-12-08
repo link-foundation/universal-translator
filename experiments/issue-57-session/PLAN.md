@@ -561,3 +561,13 @@ transfers outside a loop, and the requirement to execute a non-counting
 for loop's update before restarting. The inventory reports 1,770 missing
 and 22 partial contracts and still requires the binary fixtures for this task.
 [Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control.log.gz)
+
+The Loops/Continue contract now verifies both binary formats. The JVM
+compiler branches to the counter update and both readers recover the
+equivalent conditional. The original independent WebAssembly binary
+branches directly from the print arm to the header. Both WebAssembly
+readers now recover this branch as continue through intervening if
+frames. The regression exercises named and nested numeric branches and a
+while loop whose continue deliberately skips the update. Native lowering
+of continue for the machine dialects remains open.
+[Verification logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/wasm-loop-continue.log.gz)

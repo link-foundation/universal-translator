@@ -163,6 +163,7 @@ impl StructuredControl {
         &mut self,
         reader: &mut Reader<'_>,
         values: &BodyValues,
+        code: &mut Vec<Instruction>,
     ) -> Result<()> {
         let depth = reader.uint()?;
         Self::empty_stack(reader, values)?;
@@ -179,6 +180,13 @@ impl StructuredControl {
                 return Err(reader.error("expected a loop backedge before both ends"));
             }
             *repeats = true;
+            return Ok(());
+        }
+        if let Some(step) = self.loop_continue_target(depth)
+            && reader.offset < reader.end
+            && matches!(reader.source[reader.offset], 0x05 | 0x0b)
+        {
+            code.push(Instruction::Jump(format!("wasm_loop_top{step}")));
             return Ok(());
         }
         // The branch and fall-through agree when they cross only block ends.
@@ -198,6 +206,23 @@ impl StructuredControl {
             return Err(reader.error("an unconditional branch must only skip block ends"));
         }
         Ok(())
+    }
+
+    fn loop_continue_target(&self, depth: usize) -> Option<usize> {
+        let mut frames = self.frames.iter().rev();
+        if depth == 0
+            || depth >= self.frames.len()
+            || !frames
+                .by_ref()
+                .take(depth)
+                .all(|frame| matches!(frame, ControlFrame::If { .. }))
+        {
+            return None;
+        }
+        match frames.next() {
+            Some(ControlFrame::Loop { step, .. }) => Some(*step),
+            _ => None,
+        }
     }
 
     pub(super) fn alternate(

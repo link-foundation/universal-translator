@@ -20,6 +20,7 @@ import {
   wasmPageBytes,
 } from './machine-reader-shared.js';
 import { floatingArithmetic, readMachineTypes } from './machine-reals.js';
+import { wasmLoopAcrossIfs } from './machine-reader-wasm-control.js';
 import { stripWasmTextSignature } from './machine-wasm-abi.js';
 import { expandLines, includeLine, linesOrigin } from './machine-source.js';
 
@@ -347,6 +348,24 @@ function closePretestedWatLoop(body, index, frame, outer) {
   return [];
 }
 
+function unconditionalWatBranch(body, index, frames) {
+  const line = body[index];
+  const frame = frames.at(-1);
+  if (frame?.breakAt) {
+    return closePretestedWatLoop(body, index, frame, frames.at(-2));
+  }
+  const restart = wasmLoopAcrossIfs(frames);
+  const target = line.slice(3);
+  if (
+    restart &&
+    ['end', 'else'].includes(body[index + 1]) &&
+    (target === String(restart.depth) || target === restart.loop.label)
+  ) {
+    return [`br $${restart.loop.top}`];
+  }
+  throw readError('wat', line, 'unsupported structured control instruction');
+}
+
 function lowerStructuredControl(body, slotNames) {
   const frames = [];
   const usedSlots = new Set(slotNames);
@@ -365,8 +384,8 @@ function lowerStructuredControl(body, slotNames) {
     if (line.startsWith('br_if ')) {
       return conditionalWatBranch(body, index, frame, frames.at(-2));
     }
-    if (line.startsWith('br ') && frame?.breakAt) {
-      return closePretestedWatLoop(body, index, frame, frames.at(-2));
+    if (line.startsWith('br ')) {
+      return unconditionalWatBranch(body, index, frames);
     }
     if (line === 'end') {
       return closeWatControl(frames.pop());

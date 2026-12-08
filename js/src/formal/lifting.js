@@ -27,6 +27,7 @@ import {
 
 import { liftMachineIo, machineIoParameters } from './machine-io.js';
 import { readMachineRange, slotSpans } from './machine-stepped-range.js';
+import { currentLoopContinue } from './loop-control.js';
 
 const opposite = {
   equal: 'notEqual',
@@ -321,7 +322,7 @@ class BlockLifting {
     }
   }
 
-  instruction(operation, operands, origin) {
+  instruction(operation, operands, origin, loop) {
     this.origin = origin;
     if (operation.startsWith('print-')) {
       this.printOrigins.push(origin);
@@ -352,9 +353,7 @@ class BlockLifting {
       dup: () => this.duplicate(),
       'store-element': () => this.storeElement(),
       'store-real-element': () => this.storeElement(),
-      jump: () => {
-        throw liftError(`an unexpected jump to "${operands[0]}"`);
-      },
+      jump: () => this.loopJump(operands[0], loop),
     };
     if (statements[operation]) {
       statements[operation]();
@@ -365,6 +364,14 @@ class BlockLifting {
     if (operation === 'call' && !lifting.functions.get(operands[0])) {
       this.add({ kind: 'Evaluate', expression: this.stack.pop() });
     }
+  }
+
+  loopJump(label, loop) {
+    const action = loop?.get(label);
+    if (!action || this.stack.length) {
+      throw liftError(`an unexpected jump to "${label}"`);
+    }
+    this.add({ kind: 'LoopControl', action });
   }
 
   finish() {
@@ -725,7 +732,7 @@ class FunctionLifting {
   }
 
   // Lift the instructions in [start, end) into a block.
-  block(start, end, outer) {
+  block(start, end, outer, loop) {
     const lifted = new BlockLifting(this, outer);
     let index = start;
     while (index < end) {
@@ -757,10 +764,10 @@ class FunctionLifting {
             )
           );
         } else {
-          index = this.branch(found, lifted, end);
+          index = this.branch(found, lifted, end, loop);
         }
       } else {
-        lifted.instruction(operation, operands, lifted.origin);
+        lifted.instruction(operation, operands, lifted.origin, loop);
         index += 1;
       }
     }
@@ -786,7 +793,7 @@ class FunctionLifting {
 
   // condition → O; then; jump D; label O; otherwise; label D
   // A return at the end of the true arm needs no jump over the false label.
-  branch({ condition, end, falseLabel }, lifted, limit) {
+  branch({ condition, end, falseLabel }, lifted, limit, loop) {
     const otherwise = this.labelIndex(falseLabel);
     const [jump, done] = this.at(otherwise - 1);
     const returns =
@@ -800,7 +807,8 @@ class FunctionLifting {
     const then = this.block(
       end,
       returns ? otherwise : otherwise - 1,
-      lifted.scope
+      lifted.scope,
+      loop
     );
     const statement = withOrigin(
       { kind: 'If', condition, then },
@@ -812,7 +820,7 @@ class FunctionLifting {
       ])
     );
     if (!returns) {
-      const rest = this.block(otherwise + 1, doneIndex, lifted.scope);
+      const rest = this.block(otherwise + 1, doneIndex, lifted.scope, loop);
       if (rest.statements.length === 1 && rest.statements[0].kind === 'If') {
         statement.otherwise = rest.statements[0];
       } else if (rest.statements.length) {
@@ -869,7 +877,15 @@ class FunctionLifting {
         {
           kind: 'While',
           condition: found.condition,
-          body: this.block(found.end, exit - 1, lifted.scope),
+          body: this.block(
+            found.end,
+            exit - 1,
+            lifted.scope,
+            new Map([
+              [top, 'continue'],
+              [found.falseLabel, 'break'],
+            ])
+          ),
         },
         combineOrigins([
           lifted.origin,
@@ -945,7 +961,8 @@ function isCountingLoop(start, loop, after) {
   return (
     !assigned(variable) &&
     !boundNames.some(assigned) &&
-    !mentions(after, variable)
+    !mentions(after, variable) &&
+    !currentLoopContinue(loop.body.statements)
   );
 }
 

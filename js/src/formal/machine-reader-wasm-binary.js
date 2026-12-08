@@ -19,6 +19,7 @@ import {
   WasmMemoryAccess,
 } from './machine-reader-wasm-memory.js';
 import { machineTextLengths } from './machine-io.js';
+import { wasmLoopAcrossIfs } from './machine-reader-wasm-control.js';
 import { WasmDispatch } from './machine-reader-wasm-dispatch.js';
 import { wasmTextSignatureMarker } from './machine-wasm-abi.js';
 
@@ -1055,6 +1056,9 @@ class StructuredControl {
       frame.repeats = true;
       return;
     }
+    if (this.continueLoop(depth, start)) {
+      return;
+    }
     // The branch and fall-through agree when they cross only block ends.
     const count = depth + 1;
     const frames = this.frames.slice(-count);
@@ -1070,6 +1074,19 @@ class StructuredControl {
         'an unconditional branch must only skip block ends'
       );
     }
+  }
+
+  continueLoop(depth, start) {
+    const restart = wasmLoopAcrossIfs(this.frames);
+    if (
+      restart?.depth !== depth ||
+      start >= this.reader.end ||
+      ![0x05, 0x0b].includes(this.reader.source[start])
+    ) {
+      return false;
+    }
+    this.code.push(['jump', restart.loop.top]);
+    return true;
   }
 
   alternate(frame) {

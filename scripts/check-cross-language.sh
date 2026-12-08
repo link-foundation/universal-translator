@@ -60,7 +60,8 @@ fi
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; then
   bun experiments/issue-57-session/do-while.mjs "$translator"
   bun experiments/issue-57-session/loop-control-probe.mjs "$translator"
-  bun scripts/check-rosetta.mjs probe-text 1185 \
+  bun experiments/issue-57-session/wasm-loop-continue.mjs "$translator"
+  bun scripts/check-rosetta.mjs probe 1185 \
     javascript,c,cpp,csharp,java,python,ruby,rust,typescript "$translator"
   bun experiments/issue-57-session/100-doors-fortran.mjs "$translator"
   bun experiments/issue-57-session/fortran-stepped-do.mjs "$translator"
