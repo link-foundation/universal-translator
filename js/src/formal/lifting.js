@@ -324,7 +324,7 @@ class BlockLifting {
 
   instruction(operation, operands, origin, loop) {
     this.origin = origin;
-    if (operation.startsWith('print-')) {
+    if (operation.startsWith('print-') && operation !== 'print-error-text') {
       this.printOrigins.push(origin);
     }
     const { lifting } = this;
@@ -350,6 +350,15 @@ class BlockLifting {
       'print-real': () => this.prints.push({ ...this.pop(), type: 'real' }),
       'print-text': () => this.printText(operands[0]),
       'print-newline': () => this.flush(true),
+      'print-error-text': () => {
+        const [text] = operands;
+        const newline = text.endsWith('\n');
+        this.add({
+          kind: 'PrintError',
+          value: { kind: 'Text', value: newline ? text.slice(0, -1) : text },
+          newline,
+        });
+      },
       dup: () => this.duplicate(),
       'store-element': () => this.storeElement(),
       'store-real-element': () => this.storeElement(),

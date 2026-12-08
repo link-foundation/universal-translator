@@ -214,6 +214,7 @@ enum HostImport {
     PrintReal,
     PrintNewline,
     PrintText,
+    PrintErrorText,
     TextValue,
     PrintTextValue,
     Io(HostIo),
@@ -231,6 +232,7 @@ fn read_import(reader: &mut Reader<'_>, types: &[Signature]) -> Result<HostImpor
         ("env", "print_real", [Real], None) => Ok(HostImport::PrintReal),
         ("env", "print_newline", [], None) => Ok(HostImport::PrintNewline),
         ("env", "print_text", [Integer32, Integer32], None) => Ok(HostImport::PrintText),
+        ("env", "print_error_text", [Integer32, Integer32], None) => Ok(HostImport::PrintErrorText),
         ("env", "text_value", [Integer32, Integer32], Some(Integer)) => Ok(HostImport::TextValue),
         ("env", "print_text_value", [Integer], None) => Ok(HostImport::PrintTextValue),
         ("env", _, params, Some(Integer))
@@ -641,6 +643,9 @@ impl Calls<'_> {
                 HostImport::PrintNewline => {
                     Ok(Operation::integers(Instruction::PrintNewline, 0, false))
                 }
+                HostImport::PrintErrorText => {
+                    Err(reader.error("print_error_text requires static text"))
+                }
                 HostImport::PrintText | HostImport::TextValue => {
                     if !self.memory.exported {
                         return Err(reader.error("text calls require exported linear memory"));
@@ -706,6 +711,15 @@ impl Calls<'_> {
                     offset,
                     length,
                     "print_text",
+                )?),
+                None,
+            ),
+            Some(HostImport::PrintErrorText) => (
+                Instruction::PrintErrorText(self.memory.read_text(
+                    &lookahead,
+                    offset,
+                    length,
+                    "print_error_text",
                 )?),
                 None,
             ),
@@ -1231,9 +1245,12 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
                 share_globals: main_is_only_export && globals.iter().any(|global| global.mutable),
                 share_memory,
                 main_only: main_is_only_export,
-                has_text_imports: imports
-                    .iter()
-                    .any(|import| matches!(import, HostImport::PrintText | HostImport::TextValue)),
+                has_text_imports: imports.iter().any(|import| {
+                    matches!(
+                        import,
+                        HostImport::PrintText | HostImport::PrintErrorText | HostImport::TextValue
+                    )
+                }),
                 needs_shared_memory: &needs_shared_memory,
                 numeric_helpers: RefCell::new(NumericHelpers {
                     used_names: names.iter().cloned().collect(),

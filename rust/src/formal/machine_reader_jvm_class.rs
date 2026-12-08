@@ -294,7 +294,7 @@ enum Kind {
     FileReference,
     Text,
     TextHandle,
-    Stdout,
+    PrintStream,
 }
 
 impl Kind {
@@ -308,7 +308,7 @@ impl Kind {
             Self::FileReference => "JVM file reference",
             Self::Text => "text",
             Self::TextHandle => "text handle",
-            Self::Stdout => "stdout",
+            Self::PrintStream => "PrintStream",
         }
     }
 
@@ -323,7 +323,7 @@ impl Kind {
             Self::Double => Verification::Double,
             Self::PrimitiveArray(descriptor) => Verification::Object(descriptor),
             Self::Text => Verification::Object(text::STRING_CLASS),
-            Self::Stdout => Verification::Object("java/io/PrintStream"),
+            Self::PrintStream => Verification::Object("java/io/PrintStream"),
             Self::Array | Self::FileReference => Verification::Top,
             Self::Builder => Verification::Object(text::STRING_BUILDER),
         }
@@ -364,7 +364,7 @@ enum Value<'a> {
     Text(Option<&'a str>, Option<TextLocal>),
     Utf16Length(Option<TextLocal>),
     Utf8Bytes,
-    Stdout,
+    PrintStream { error: bool },
 }
 
 impl Value<'_> {
@@ -377,7 +377,7 @@ impl Value<'_> {
             Self::Text(..) => Kind::Text,
             Self::Utf16Length(_) | Self::LongComparison => Kind::Int,
             Self::Utf8Bytes => Kind::PrimitiveArray("[B"),
-            Self::Stdout => Kind::Stdout,
+            Self::PrintStream { .. } => Kind::PrintStream,
         }
     }
 }
@@ -854,22 +854,33 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             "()V" if name == "println" => None,
             _ => return Err(invalid()),
         };
-        self.pop(Kind::Stdout)?;
+        let stream = self.pop(Kind::PrintStream)?;
+        let newline = name == "println";
+        if matches!(stream, Value::PrintStream { error: true }) {
+            return match value {
+                Some(Value::Text(text, _)) => self.print_text(text, true, newline),
+                None => {
+                    self.code.push(Instruction::PrintErrorText("\n".into()));
+                    Ok(())
+                }
+                _ => Err(self.reader.error("System.err requires literal text")),
+            };
+        }
         match value {
-            Some(Value::Text(text, _)) => self.print_text(text)?,
+            Some(Value::Text(text, _)) => self.print_text(text, false, false)?,
             Some(Value::Number(Kind::Double, _)) => self.code.push(Instruction::PrintReal),
             Some(Value::Number(..) | Value::Utf16Length(_)) => {
                 self.code.push(Instruction::PrintInteger);
             }
             _ => {}
         }
-        if name == "println" {
+        if newline {
             self.code.push(Instruction::PrintNewline);
         }
         Ok(())
     }
 
-    fn print_text(&mut self, text: Option<&str>) -> Result<()> {
+    fn print_text(&mut self, text: Option<&str>, error: bool, newline: bool) -> Result<()> {
         if let Some(text) = text {
             if text
                 .bytes()
@@ -881,9 +892,21 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             }
             if matches!(self.code.last(), Some(Instruction::TextValue(value)) if value == text) {
                 self.code.pop();
-                self.code.push(Instruction::PrintText(text.to_owned()));
+                let instruction = if error {
+                    let mut text = text.to_owned();
+                    if newline {
+                        text.push('\n');
+                    }
+                    Instruction::PrintErrorText(text)
+                } else {
+                    Instruction::PrintText(text.to_owned())
+                };
+                self.code.push(instruction);
                 return Ok(());
             }
+        }
+        if error {
+            return Err(self.reader.error("System.err requires literal text"));
         }
         self.code.push(Instruction::PrintTextValue);
         Ok(())
@@ -1004,16 +1027,18 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             }
             0xb2 => {
                 let field = self.pool.member(&mut self.reader, 9)?;
-                if field != ("java/lang/System", "out", PRINT_STREAM) {
+                if !matches!(field, ("java/lang/System", "out" | "err", PRINT_STREAM)) {
                     return Err(self
                         .reader
                         .error(format!("unsupported static field {}.{}", field.0, field.1)));
                 }
-                self.push(Value::Stdout)?;
+                self.push(Value::PrintStream {
+                    error: field.1 == "err",
+                })?;
             }
             0x57 => {
                 let kind = match self.stack.last() {
-                    Some(Value::Stdout) => Kind::Stdout,
+                    Some(Value::PrintStream { .. }) => Kind::PrintStream,
                     Some(Value::FileReference(_)) => Kind::FileReference,
                     _ => Kind::Builder,
                 };
@@ -1030,7 +1055,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             }
             0x5b => {
                 // Move the output receiver below a category 2 long without emitting it.
-                let receiver = self.pop(Kind::Stdout)?;
+                let receiver = self.pop(Kind::PrintStream)?;
                 let value = self.pop(Kind::Long)?;
                 self.push(receiver)?;
                 self.push(value)?;

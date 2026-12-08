@@ -395,6 +395,10 @@ impl<'a> WatFunction<'a> {
                 self.literal_text(text, "print_text");
                 Vec::new()
             }
+            Instruction::PrintErrorText(text) => {
+                self.literal_text(text, "ut.print_error_text");
+                Vec::new()
+            }
             Instruction::TextValue(text) => {
                 self.literal_text(text, "ut.text_value");
                 Vec::new()
@@ -606,6 +610,9 @@ fn host_imports(program: &LoweredProgram) -> BTreeMap<&'static str, String> {
             }
             Instruction::PrintTextValue => {
                 imports.insert("print_text_value", "(param i64)".to_owned());
+            }
+            Instruction::PrintErrorText(_) => {
+                imports.insert("print_error_text", "(param i32 i32)".to_owned());
             }
             Instruction::HostIo(op) => {
                 imports.insert(op.name(), op.wat_signature());

@@ -871,6 +871,7 @@ fn jvm_string(literal: &str) -> String {
 fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
     let slot_of = move |number: &str| number.parse::<usize>().unwrap_or(0).saturating_sub(base) / 2;
     let out = r"^getstatic java/lang/System/out Ljava/io/PrintStream;$";
+    let stream = r"^getstatic java/lang/System/(out|err) Ljava/io/PrintStream;$";
     let print_long = r"^invokevirtual java/io/PrintStream/print(ln)?\(J\)V$";
     let integer_output = |newline: bool| {
         [Instruction::PrintInteger]
@@ -999,21 +1000,35 @@ fn jvm_rules<'a>(base: usize) -> Vec<ReadRule<'a>> {
         }),
         rule(
             &[
-                out,
+                stream,
                 r#"^ldc(?:_w)? (".*")$"#,
                 r"^invokevirtual java/io/PrintStream/(print|println)\(Ljava/lang/String;\)V$",
             ],
             |m| {
-                let mut code = vec![Some(Instruction::PrintText(jvm_string(group(&m[1], 1))))];
-                if group(&m[2], 1) == "println" {
+                let mut text = jvm_string(group(&m[1], 1));
+                let newline = group(&m[2], 1) == "println";
+                if group(&m[0], 1) == "err" {
+                    if newline {
+                        text.push('\n');
+                    }
+                    return Ok(Some(vec![Some(Instruction::PrintErrorText(text))]));
+                }
+                let mut code = vec![Some(Instruction::PrintText(text))];
+                if newline {
                     code.push(Some(Instruction::PrintNewline));
                 }
                 Ok(Some(code))
             },
         ),
-        fixed(
-            &[out, r"^invokevirtual java/io/PrintStream/println\(\)V$"],
-            vec![Instruction::PrintNewline],
+        rule(
+            &[stream, r"^invokevirtual java/io/PrintStream/println\(\)V$"],
+            |m| {
+                Ok(Some(vec![Some(if group(&m[0], 1) == "err" {
+                    Instruction::PrintErrorText("\n".into())
+                } else {
+                    Instruction::PrintNewline
+                })]))
+            },
         ),
     ]);
     rules

@@ -81,7 +81,6 @@ const machineType = (type) =>
     : type === 'text' || type === 'text-handle'
       ? 'text'
       : undefined;
-const stdout = { type: 'stdout', width: 1 };
 const addHelper = 'jvm_i32_add';
 const subtractHelper = 'jvm_i32_subtract';
 const multiplyHelper = 'jvm_i32_multiply';
@@ -827,7 +826,18 @@ class MethodBody {
       );
     }
     const value = type ? this.pop(type) : undefined;
-    this.pop('stdout');
+    const stream = this.pop('print-stream');
+    const newline = name === 'println';
+    if (stream.error) {
+      if (type === 'text') {
+        this.printText(value.value, { error: true, newline });
+      } else if (type === undefined) {
+        this.code.push(['print-error-text', '\n']);
+      } else {
+        throw this.reader.error('System.err requires literal text');
+      }
+      return;
+    }
     if (type === 'text') {
       this.printText(value.value);
     } else if (type === 'double') {
@@ -835,7 +845,7 @@ class MethodBody {
     } else if (type) {
       this.code.push(['print-integer']);
     }
-    if (name === 'println') {
+    if (newline) {
       this.code.push(['print-newline']);
     }
   }
@@ -904,7 +914,7 @@ class MethodBody {
     }
   }
 
-  printText(value) {
+  printText(value, { error = false, newline = false } = {}) {
     if (
       [...(value ?? '')].some((char) => char < ' ' && !'\t\n\r'.includes(char))
     ) {
@@ -919,7 +929,12 @@ class MethodBody {
       last[1] === value
     ) {
       this.code.pop();
-      this.code.push(['print-text', value]);
+      this.code.push([
+        error ? 'print-error-text' : 'print-text',
+        value + (newline ? '\n' : ''),
+      ]);
+    } else if (error) {
+      throw this.reader.error('System.err requires literal text');
     } else {
       this.code.push(['print-text-value']);
     }
@@ -966,16 +981,16 @@ class MethodBody {
     }
   }
 
-  loadStdout() {
+  loadPrintStream() {
     const [owner, name, descriptor] = member(this.reader, this.pool, 9);
     if (
       owner !== 'java/lang/System' ||
-      name !== 'out' ||
+      (name !== 'out' && name !== 'err') ||
       descriptor !== printStream
     ) {
       throw this.reader.error(`unsupported static field ${owner}.${name}`);
     }
-    this.push(stdout);
+    this.push({ type: 'print-stream', width: 1, error: name === 'err' });
   }
 
   finish() {
@@ -1089,7 +1104,9 @@ class MethodBody {
       case 0x57: {
         const type = this.stack.at(-1)?.type;
         this.pop(
-          type === 'stdout' || type === 'file-reference' ? type : 'builder'
+          type === 'print-stream' || type === 'file-reference'
+            ? type
+            : 'builder'
         );
         break;
       }
@@ -1106,7 +1123,7 @@ class MethodBody {
       }
       case 0x5b: {
         // Move the output receiver below a category 2 long without emitting it.
-        const receiver = this.pop('stdout');
+        const receiver = this.pop('print-stream');
         const value = this.pop('long');
         this.push(receiver);
         this.push(value);
@@ -1114,7 +1131,7 @@ class MethodBody {
         break;
       }
       case 0xb2:
-        this.loadStdout();
+        this.loadPrintStream();
         break;
       case 0xb6:
         this.virtualCall();

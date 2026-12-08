@@ -282,6 +282,8 @@ class WatFunction {
       'return-nothing': () => this.add('return'),
       trap: () => this.add('unreachable'),
       'print-text': ([text]) => this.literalText(text, 'print_text'),
+      'print-error-text': ([text]) =>
+        this.literalText(text, 'ut.print_error_text'),
       'text-value': ([text]) => this.literalText(text, 'ut.text_value'),
     };
     if (special[operation]) {
@@ -429,6 +431,8 @@ function hostImports(program) {
         signatures.set('text_value', '(param i32 i32) (result i64)');
       } else if (operation === 'print-text-value') {
         signatures.set('print_text_value', '(param i64)');
+      } else if (operation === 'print-error-text') {
+        signatures.set('print_error_text', '(param i32 i32)');
       } else if (operation === 'host-io') {
         signatures.set(name, wasmIoSignature(name));
       }

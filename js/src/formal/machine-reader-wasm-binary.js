@@ -15,6 +15,7 @@ import {
   i32Procedure,
 } from './machine-reader-i32.js';
 import {
+  readWasmData,
   validateWasmMemory,
   WasmMemoryAccess,
 } from './machine-reader-wasm-memory.js';
@@ -58,6 +59,10 @@ const hostImports = new Map([
   ],
   ['print_newline', { instruction: ['print-newline'], params: [] }],
   ['print_text', { instruction: ['print-text'], params: [i32Value, i32Value] }],
+  [
+    'print_error_text',
+    { instruction: ['print-error-text'], params: [i32Value, i32Value] },
+  ],
   [
     'text_value',
     {
@@ -476,24 +481,10 @@ function readGlobalOperation(reader, opcode, globals, globalSlot, newSlot) {
   ];
 }
 
-function readData(reader, memoryBytes) {
-  const mode = reader.uint();
-  if (mode !== 0 && (mode !== 2 || reader.uint() !== 0)) {
-    throw reader.error('only active data segments for memory 0 are supported');
-  }
-  reader.expect(0x41, 'expected a constant data segment offset');
-  const start = reader.address();
-  reader.expect(0x0b, 'unexpected instruction in data segment offset');
-  const data = reader.slice();
-  const bytes = data.source.subarray(data.offset, data.end);
-  if (memoryBytes === undefined || start + bytes.length > memoryBytes) {
-    throw data.error('data segment is outside the initial memory');
-  }
-  return { start, bytes };
-}
-
 const isStaticText = (target) =>
-  ['print-text', 'text-value'].includes(target?.instruction?.[0]);
+  ['print-text', 'print-error-text', 'text-value'].includes(
+    target?.instruction?.[0]
+  );
 
 function staticText(reader, address, { callable, memory, shareMemory }) {
   if (shareMemory) {
@@ -593,6 +584,9 @@ function readCall(reader, context, { stack, stateSlots, memorySlot }) {
   }
   const { instruction, params, result, expects } = target;
   if (isStaticText(target)) {
+    if (instruction[0] === 'print-error-text') {
+      throw reader.error('print_error_text requires static text');
+    }
     if (!memory.exported) {
       throw reader.error('text import needs exported memory');
     }
@@ -1464,7 +1458,7 @@ export function readWasmBinary(source) {
     size: memories[0],
     exported: false,
     remainingTextBytes: maxWasmStaticTextBytes,
-    data: readVector(parts.get(11), (item) => readData(item, memories[0])),
+    data: readVector(parts.get(11), (item) => readWasmData(item, memories[0])),
   };
   const declarations = exportNames(parts.get(7), imports, functions, memory);
   const globals = readVector(parts.get(6), readGlobal);

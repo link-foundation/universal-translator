@@ -5,6 +5,22 @@ const memoryType = 'array';
 const memoryBytesLimit = 1024 * 1024;
 const initializedBytesLimit = 4096;
 
+export function readWasmData(reader, memoryBytes) {
+  const mode = reader.uint();
+  if (mode !== 0 && (mode !== 2 || reader.uint() !== 0)) {
+    throw reader.error('only active data segments for memory 0 are supported');
+  }
+  reader.expect(0x41, 'expected a constant data segment offset');
+  const start = reader.address();
+  reader.expect(0x0b, 'unexpected instruction in data segment offset');
+  const data = reader.slice();
+  const bytes = data.source.subarray(data.offset, data.end);
+  if (memoryBytes === undefined || start + bytes.length > memoryBytes) {
+    throw data.error('data segment is outside the initial memory');
+  }
+  return { start, bytes };
+}
+
 export function validateWasmMemory(reader, memory) {
   if (memory.size === undefined) {
     throw reader.error('linear memory access requires a declared memory');

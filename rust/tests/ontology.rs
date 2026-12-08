@@ -38,7 +38,7 @@ process.stderr.write("café {raw}");
         assert!(terms.contains(term), "{term}");
     }
     let controlled = universal_translator::natural::natural_language_ids();
-    for target in ["python", "rust", "java", "csharp", "dart"]
+    for target in ["python", "rust", "java", "csharp", "dart", "wat", "jvm"]
         .into_iter()
         .chain(controlled)
     {

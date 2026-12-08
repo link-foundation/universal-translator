@@ -67,6 +67,7 @@ const printSignatures = new Map([
   ['print_integer', ' (param i64)'],
   ['print_newline', ''],
   ['print_text', ' (param i32 i32)'],
+  ['print_error_text', ' (param i32 i32)'],
 ]);
 
 const stringEncoder = new globalThis.TextEncoder();
@@ -603,10 +604,16 @@ function watRules({ textAt, counts, io, prints }, slotOf, labels, returns) {
     [[/^call \$new_array$/], () => [['new-array']]],
     [
       [staticAddress, staticAddress, namedCall],
-      (address, count, [, name]) =>
-        prints.get(name) === 'print_text'
-          ? [['print-text', textAt(address, count)]]
-          : null,
+      (address, count, [, name]) => {
+        switch (prints.get(name)) {
+          case 'print_text':
+            return [['print-text', textAt(address, count)]];
+          case 'print_error_text':
+            return [['print-error-text', textAt(address, count)]];
+          default:
+            return null;
+        }
+      },
     ],
     [
       [/^call \$ut\.print_text_value$/],

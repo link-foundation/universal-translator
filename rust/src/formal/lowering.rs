@@ -58,6 +58,7 @@ pub enum Instruction {
     PrintInteger,
     PrintReal,
     PrintText(String),
+    PrintErrorText(String),
     PrintTextValue,
     TextValue(String),
     HostIo(HostIo),
@@ -107,6 +108,7 @@ pub(super) fn require_platform_io(program: &LoweredProgram, target: &str) -> Res
         .flat_map(|procedure| &procedure.code)
         .any(|instruction| match instruction {
             Instruction::HostIo(HostIo::ReadFileBytes | HostIo::WriteFileBytes) => target != "wat",
+            Instruction::PrintErrorText(_) => !matches!(target, "wat" | "jvm"),
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
                 !super::machine_io::supports(target)
             }
@@ -403,6 +405,17 @@ impl<'a> FunctionLowering<'a> {
                 None => self.emit(Instruction::ReturnNothing),
             },
             "Print" => self.print(node)?,
+            "PrintError" => {
+                let value = field(node, "value")?;
+                if !value.is("Text") {
+                    return Err(unsupported("printing a nonliteral value to standard error"));
+                }
+                let mut text = value.str("value").unwrap_or_default().to_owned();
+                if node.flag("newline").unwrap_or(false) {
+                    text.push('\n');
+                }
+                self.emit(Instruction::PrintErrorText(text));
+            }
             "Evaluate" => {
                 let expression = field(node, "expression")?;
                 self.value(expression)?;

@@ -400,6 +400,13 @@ class FunctionLowering {
     }
   }
 
+  lowerPrintError({ value, newline }) {
+    if (!['wat', 'jvm'].includes(this.target) || value.kind !== 'Text') {
+      throw unsupported('this write to standard error');
+    }
+    this.emit('print-error-text', value.value + (newline ? '\n' : ''));
+  }
+
   lowerEvaluate(node) {
     this.value(node.expression);
     if (node.expression.kind !== 'Call' || this.returnsValue(node.expression)) {

@@ -470,6 +470,14 @@ impl BlockLifting {
             }
             Instruction::PrintText(value) => self.print_text(value),
             Instruction::PrintNewline => self.flush(true),
+            Instruction::PrintErrorText(value) => {
+                let line = value.strip_suffix('\n');
+                self.add(
+                    Node::new("PrintError")
+                        .with("value", text(line.unwrap_or(value)))
+                        .with("newline", line.is_some()),
+                );
+            }
             Instruction::Dup => self.duplicate()?,
             Instruction::StoreElement | Instruction::StoreRealElement => self.store_element()?,
             Instruction::Jump(label) => {
@@ -1174,6 +1182,7 @@ fn operation_name(instruction: &Instruction) -> &'static str {
         Instruction::Trap => "trap",
         Instruction::PrintInteger => "print-integer",
         Instruction::PrintText(_) => "print-text",
+        Instruction::PrintErrorText(_) => "print-error-text",
         Instruction::PrintTextValue => "print-text-value",
         Instruction::TextValue(_) => "text-value",
         Instruction::HostIo(operation) => operation.name(),

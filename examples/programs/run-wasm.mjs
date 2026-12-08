@@ -200,7 +200,15 @@ function randomHost(fixture) {
   };
 }
 
-export async function runWasm(bytes, { args, sink, randomDraws } = {}) {
+export async function runWasm(
+  bytes,
+  {
+    args,
+    sink,
+    errorSink = (text) => process.stderr.write(text),
+    randomDraws,
+  } = {}
+) {
   let output = '';
   const exports = {};
   const write =
@@ -209,17 +217,18 @@ export async function runWasm(bytes, { args, sink, randomDraws } = {}) {
       output += text;
     });
   const decoder = new globalThis.TextDecoder('utf-8', { ignoreBOM: true });
+  const readText = (address, length) =>
+    decoder.decode(
+      new Uint8Array(exports.current.memory.buffer, address, length)
+    );
   const random = randomHost(randomDraws);
   const { instance } = await globalThis.WebAssembly.instantiate(bytes, {
     env: {
       print_integer: (value) => write(String(value)),
       print_real: (value) => write(Object.is(value, -0) ? '-0' : String(value)),
-      print_text: (address, length) =>
-        write(
-          decoder.decode(
-            new Uint8Array(exports.current.memory.buffer, address, length)
-          )
-        ),
+      print_text: (address, length) => write(readText(address, length)),
+      print_error_text: (address, length) =>
+        errorSink(readText(address, length)),
       print_newline: () => write('\n'),
       random_below: random.draw,
       ...hostOperations(exports, write, args, decoder),

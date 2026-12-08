@@ -669,6 +669,9 @@ function jvmString(literal) {
 
 function jvmRules(slotOf) {
   const out = /^getstatic java\/lang\/System\/out Ljava\/io\/PrintStream;$/;
+  const stream =
+    /^getstatic java\/lang\/System\/(out|err) Ljava\/io\/PrintStream;$/;
+  const lineEnd = /^invokevirtual java\/io\/PrintStream\/println\(\)V$/;
   const printLong = /^invokevirtual java\/io\/PrintStream\/print(ln)?\(J\)V$/;
   const integerOutput = (newline) =>
     newline ? [['print-integer'], ['print-newline']] : [['print-integer']];
@@ -758,21 +761,27 @@ function jvmRules(slotOf) {
     ],
     [
       [
-        out,
+        stream,
         /^ldc(?:_w)? (".*")$/,
         /^invokevirtual java\/io\/PrintStream\/(print|println)\(Ljava\/lang\/String;\)V$/,
       ],
-      (_, [, literal], [, method]) => {
-        const code = [['print-text', jvmString(literal)]];
-        if (method === 'println') {
+      ([, channel], [, literal], [, method]) => {
+        const text = jvmString(literal);
+        const newline = method === 'println';
+        if (channel === 'err') {
+          return [['print-error-text', text + (newline ? '\n' : '')]];
+        }
+        const code = [['print-text', text]];
+        if (newline) {
           code.push(['print-newline']);
         }
         return code;
       },
     ],
     [
-      [out, /^invokevirtual java\/io\/PrintStream\/println\(\)V$/],
-      () => [['print-newline']],
+      [stream, lineEnd],
+      ([, channel]) =>
+        channel === 'err' ? [['print-error-text', '\n']] : [['print-newline']],
     ],
   ];
 }

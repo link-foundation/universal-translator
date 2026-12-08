@@ -168,8 +168,8 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-newline-omis
   bun experiments/issue-57-session/build-hello-no-newline.mjs --check
   check_rosetta_native_and_controlled 7485
   bun experiments/issue-57-session/build-controlled-standard-error.mjs --check
-  stderr_targets=$(bun --eval 'import test from "./examples/rosetta/1623.json" with { type: "json" }; console.log(["javascript", ...Object.keys(test.sources)].join(","));')
-  bun scripts/check-rosetta.mjs probe-text 1623 "$stderr_targets" "$translator"
+  bun experiments/issue-57-session/build-standard-error-machine.mjs --check
+  check_rosetta_native_and_controlled 1623
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then

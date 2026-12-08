@@ -664,6 +664,11 @@ function jvmMethod(item, descriptors, initializeArguments) {
       `ldc ${jvmText(text)}`,
       'invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V',
     ],
+    'print-error-text': (text) => [
+      'getstatic java/lang/System/err Ljava/io/PrintStream;',
+      `ldc ${jvmText(text)}`,
+      'invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V',
+    ],
     'text-value': (text) => [
       `ldc ${jvmText(text)}`,
       managedHostCall('jvm', 'text_value'),

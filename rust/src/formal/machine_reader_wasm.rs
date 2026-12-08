@@ -762,17 +762,18 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
             }],
         ),
         fixed(&[r"^call \$new_array$"], vec![Instruction::NewArray]),
-        rule(&[STATIC_ADDRESS, STATIC_ADDRESS, NAMED_CALL], move |m| {
-            if module
-                .prints
-                .get(group(&m[2], 1))
-                .is_some_and(|name| name == "print_text")
-            {
-                one(Instruction::PrintText(module.memory.text_at(&m[0], &m[1])?))
-            } else {
-                Ok(None)
-            }
-        }),
+        rule(
+            &[STATIC_ADDRESS, STATIC_ADDRESS, NAMED_CALL],
+            move |m| match module.prints.get(group(&m[2], 1)).map(String::as_str) {
+                Some("print_text") => {
+                    one(Instruction::PrintText(module.memory.text_at(&m[0], &m[1])?))
+                }
+                Some("print_error_text") => one(Instruction::PrintErrorText(
+                    module.memory.text_at(&m[0], &m[1])?,
+                )),
+                _ => Ok(None),
+            },
+        ),
         rule(&[r"^call \$ut\.print_text_value$"], move |_| {
             if module.io.contains("print_text_value") {
                 one(Instruction::PrintTextValue)
@@ -931,6 +932,7 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
                 ("print_integer", " (param i64)")
                     | ("print_newline", "")
                     | ("print_text", " (param i32 i32)")
+                    | ("print_error_text", " (param i32 i32)")
             ) {
                 module
                     .prints

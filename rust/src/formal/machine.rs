@@ -124,6 +124,7 @@ fn nasm_procedure(
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
                 body.extend(NativeAbi::Nasm.emit(instruction, texts));
             }
+            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }
@@ -515,6 +516,7 @@ fn cil_method(
                 ManagedAbi::Cil.call("text_value"),
             ]),
             Instruction::PrintTextValue => body.push(ManagedAbi::Cil.call("print_text_value")),
+            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
             Instruction::HostIo(operation) => body.push(ManagedAbi::Cil.call(operation.name())),
             Instruction::Trap => body.extend(["ldnull", "throw"].map(String::from)),
             Instruction::Comment(text) => {
@@ -891,6 +893,11 @@ fn jvm_method(
             ]),
             Instruction::PrintText(text) => body.extend([
                 format!("getstatic {PRINT_STREAM}"),
+                format!("ldc {}", jvm_text(text)),
+                "invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V".into(),
+            ]),
+            Instruction::PrintErrorText(text) => body.extend([
+                "getstatic java/lang/System/err Ljava/io/PrintStream;".into(),
                 format!("ldc {}", jvm_text(text)),
                 "invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V".into(),
             ]),

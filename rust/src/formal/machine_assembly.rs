@@ -150,6 +150,7 @@ fn gas_function(
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
                 body.extend(NativeAbi::Gas.emit(instruction, texts));
             }
+            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
             Instruction::Comment(text) => {
                 body.extend(comments("#", std::slice::from_ref(text), ""))
             }
@@ -456,6 +457,7 @@ fn arm_function(
             Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
                 body.extend(NativeAbi::Arm64.emit(instruction, texts));
             }
+            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
             Instruction::Comment(text) => {
                 body.extend(comments("//", std::slice::from_ref(text), ""))
             }

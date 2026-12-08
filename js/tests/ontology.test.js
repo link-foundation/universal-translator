@@ -55,6 +55,8 @@ it('preserves literal writes to stdout and stderr independently', () => {
     'java',
     'csharp',
     'dart',
+    'wat',
+    'jvm',
     ...naturalLanguageIds(),
   ]) {
     const result = checkEquivalence(translator, {

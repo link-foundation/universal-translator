@@ -44,7 +44,7 @@ export function verificationKind(value) {
   switch (value?.type) {
     case 'arguments':
       return argumentsClass;
-    case 'stdout':
+    case 'print-stream':
       return 'class:java/io/PrintStream';
     case 'text':
       return `class:${stringClass}`;

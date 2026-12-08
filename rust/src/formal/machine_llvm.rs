@@ -335,6 +335,7 @@ impl<'a> LlvmFunction<'a> {
                 );
             }
             Instruction::PrintTextValue => self.host_call("print_text_value", None),
+            Instruction::PrintErrorText(_) => unreachable!("checked by require_platform_io"),
             Instruction::HostIo(operation) => self.host_call(operation.name(), None),
             Instruction::Trap => {
                 self.emit("call void @llvm.trap()", false);
