@@ -86,7 +86,7 @@ pub(crate) struct Parser {
     /// How many classes enclose the current item.
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
-    do_while_names: Option<HashSet<String>>,
+    loop_source_names: Option<HashSet<String>>,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
 }
@@ -154,7 +154,7 @@ impl Parser {
             state: Box::new(()),
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
-            do_while_names: None,
+            loop_source_names: None,
             productions: Vec::new(),
             source: None,
         }
@@ -1034,7 +1034,16 @@ impl Parser {
         {
             return self.assignment();
         }
-        if self.is_command_call() {
+        if self.syntax.id == "nim"
+            && self.is("stdout")
+            && self.is_at(".", 1)
+            && self.is_at("write", 2)
+            && self.is_command_call(2)
+        {
+            self.position += 2;
+            return self.command_call(Some("stdout.write"));
+        }
+        if self.is_command_call(0) {
             return self.command_call(None);
         }
         let expression = self.expression()?;
@@ -1111,33 +1120,35 @@ impl Parser {
     }
 
     /// Ruby allows calls without parentheses, such as `puts "Hello"`.
-    pub(crate) fn is_command_call(&self) -> bool {
-        if self.kind(0) != TokenType::Name {
+    fn is_command_call(&self, offset: usize) -> bool {
+        let head = self.peek(offset);
+        if head.kind != TokenType::Name {
             return false;
         }
         match self.syntax.command_calls {
             CommandCalls::No => return false,
-            CommandCalls::Only(names) if !names.contains(&self.current().value.as_str()) => {
+            CommandCalls::Only(names) if !names.contains(&head.value.as_str()) => {
                 return false;
             }
             // A bare `print` prints an empty line.
             CommandCalls::Only(_)
-                if matches!(self.kind(1), TokenType::Newline | TokenType::End) =>
+                if matches!(self.kind(offset + 1), TokenType::Newline | TokenType::End) =>
             {
                 return true;
             }
             _ => {}
         }
-        let following = self.peek(1);
+        let following = self.peek(offset + 1);
         (matches!(
             following.kind,
             TokenType::Text | TokenType::Number | TokenType::Name
         ) || (following.value == "-"
-            && (self.syntax.print_line == self.value(0)
+            && (self.syntax.print_line == head.value
                 || self.syntax.print_calls.is_some_and(|print| {
-                    print.line.contains(&self.value(0)) || print.text.contains(&self.value(0))
+                    print.line.contains(&head.value.as_str())
+                        || print.text.contains(&head.value.as_str())
                 }))))
-            && following.line == self.current().line
+            && following.line == head.line
             && !["do", "then", "if"].contains(&following.value.as_str())
     }
 

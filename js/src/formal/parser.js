@@ -972,8 +972,9 @@ class BaseParser {
     ) {
       return this.assignment();
     }
-    if (this.isCommandCall()) {
-      return this.commandCall();
+    const command = this.readCommandCall();
+    if (command) {
+      return command;
     }
     const expression = questionSuffix(this, this.expression());
     if (this.accept('=')) {
@@ -1017,8 +1018,9 @@ class BaseParser {
   }
 
   // Calls written without parentheses: puts value, print value
-  commandCall() {
-    const callee = this.next().value;
+  commandCall(qualified) {
+    const written = this.next().value;
+    const callee = qualified ?? written;
     const ends = ['newline', 'end'].includes(this.peek().type);
     const values = ends ? [] : [this.expression()];
     while (!ends && this.accept(',')) {
@@ -1030,17 +1032,32 @@ class BaseParser {
     });
   }
 
+  readCommandCall() {
+    if (
+      this.syntax.id === 'nim' &&
+      this.is('stdout') &&
+      this.is('.', 1) &&
+      this.is('write', 2) &&
+      this.isCommandCall(2)
+    ) {
+      this.position += 2;
+      return this.commandCall('stdout.write');
+    }
+    return this.isCommandCall() ? this.commandCall() : undefined;
+  }
+
   // Ruby allows calls without parentheses, such as `puts "Hello"`.
-  isCommandCall() {
+  isCommandCall(offset = 0) {
     const { commandCalls } = this.syntax;
+    const head = this.peek(offset);
     if (
       !commandCalls ||
-      this.peek().type !== 'name' ||
-      (Array.isArray(commandCalls) && !commandCalls.includes(this.peek().value))
+      head.type !== 'name' ||
+      (Array.isArray(commandCalls) && !commandCalls.includes(head.value))
     ) {
       return false;
     }
-    const following = this.peek(1);
+    const following = this.peek(offset + 1);
     // A bare `print` prints an empty line.
     if (
       Array.isArray(commandCalls) &&
@@ -1052,9 +1069,9 @@ class BaseParser {
       (['text', 'number', 'name'].includes(following.type) ||
         (following.value === '-' &&
           [this.syntax.print?.line, this.syntax.print?.write].includes(
-            this.peek().value
+            head.value
           ))) &&
-      following.line === this.peek().line &&
+      following.line === head.line &&
       !['do', 'then', 'if'].includes(following.value)
     );
   }

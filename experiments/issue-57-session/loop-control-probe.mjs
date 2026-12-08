@@ -42,14 +42,46 @@ const stride = `for term in range(1, 11, 2):
     print(term)
 `;
 const strideRuns = [{ stdout: '1\n5\n', stderr: '', exitCode: 0 }];
+const dRange = `import std.stdio;
+
+void main() {
+    foreach (i; -1 .. 4) {
+        if (i == 0) {
+            continue;
+        }
+        writeln(i);
+        i = 9;
+    }
+    foreach (j; 2 .. 1) {
+        writeln(j);
+    }
+}
+`;
+const dRangeRuns = [{ stdout: '-1\n1\n2\n3\n', stderr: '', exitCode: 0 }];
 assertBehavior(observeProgram, program, 'javascript', runs);
 assertBehavior(observeProgram, skippingUpdate, 'javascript', retryRuns);
 assertBehavior(observeProgram, stride, 'python', strideRuns);
+assertBehavior(observeProgram, dRange, 'd', dRangeRuns);
 const engines = [
   javascriptEngine(),
   ...(process.argv[2] ? [rustEngine(process.argv[2])] : []),
 ];
 for (const engine of engines) {
+  const dRangePython = engine.translate(dRange, 'd', 'python');
+  engine.assertMeaning(dRange, dRangePython, 'd', 'python');
+  assertBehavior(observeProgram, dRangePython, 'python', dRangeRuns);
+  assert.throws(
+    () =>
+      engine.translate(
+        'void main() { int upper = 3; foreach (i; 1 .. upper) {} }',
+        'd',
+        'python'
+      ),
+    /literal signed 32-bit bounds/u
+  );
+  console.log(
+    `PASS ${engine.name} bounded D ranges and independent iterator assignments`
+  );
   const python = engine.translate(program, 'javascript', 'python');
   engine.assertMeaning(program, python, 'javascript', 'python');
   assert.match(python, /\bcontinue\b/u);

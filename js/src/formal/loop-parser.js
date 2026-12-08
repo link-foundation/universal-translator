@@ -372,6 +372,51 @@ function forBody(parser) {
   return block(statements);
 }
 
+function privateLoopName(parser, prefix, position) {
+  const names = (parser.loopSourceNames ??= new Set(
+    parser.tokens
+      .filter((token) => token.type === 'name')
+      .map((token) => neutralName(token.value))
+  ));
+  let candidate = `${prefix}${position}`;
+  for (let suffix = 1; names.has(neutralName(candidate)); suffix += 1) {
+    candidate = `${prefix}${position}Guard${suffix}`;
+  }
+  return candidate;
+}
+
+function dForRange(parser, iterator, start, inferred, firstToken) {
+  const end = parser.expression();
+  if (
+    !inferred ||
+    iterator.kind !== 'Name' ||
+    literalRangeBound(start, end, number(1), 0) === undefined ||
+    [start.value, end.value].some(
+      (bound) => bound < -2147483648 || bound > 2147483647
+    )
+  ) {
+    throw new SyntaxError(
+      'D foreach ranges require an inferred value binding and literal signed 32-bit bounds',
+      parser.peek().line
+    );
+  }
+  parser.expect(')');
+  const { statements } = parser.block();
+  // The loop variable is a fresh value copy, separate from the cursor.
+  const variable = privateLoopName(parser, 'utDRange', firstToken);
+  const copy = node('Declaration', {
+    name: iterator.name,
+    value: name(variable),
+    mutable: true,
+  });
+  return node('CountingLoop', {
+    variable,
+    start,
+    end,
+    body: block([copy, ...statements]),
+  });
+}
+
 export function doWhileStatement(parser) {
   // The private flag skips the first condition evaluation. Clear it
   // before the body, so every path back to the condition tests it.
@@ -395,15 +440,7 @@ export function doWhileStatement(parser) {
     parser.expect(';');
   }
 
-  const names = (parser.doWhileNames ??= new Set(
-    parser.tokens
-      .filter((token) => token.type === 'name')
-      .map((token) => neutralName(token.value))
-  ));
-  let flag = `utDoFirst${firstToken}`;
-  for (let suffix = 1; names.has(neutralName(flag)); suffix += 1) {
-    flag = `utDoFirst${firstToken}Guard${suffix}`;
-  }
+  const flag = privateLoopName(parser, 'utDoFirst', firstToken);
   const initialize = node('Declaration', {
     name: flag,
     value: number(1),
@@ -500,13 +537,19 @@ const withLoopStatements = (Base) =>
 
     // PHP: foreach ($a as $x), D: foreach (x; a), C#: foreach (T x in a)
     foreachStatement() {
+      const firstToken = this.position;
       this.next();
       this.expect('(');
       const id = this.syntax.id;
+      const bindingStart = this.position;
       this.skipDeclarators();
       const first = this.expression();
+      const inferred = this.position === bindingStart + 1;
       this.expect({ php: 'as', d: ';' }[id] ?? 'in');
       const second = this.expression();
+      if (id === 'd' && this.accept('..')) {
+        return dForRange(this, first, second, inferred, firstToken);
+      }
       this.expect(')');
       const body = this.block();
       const [element, array] = id === 'php' ? [second, first] : [first, second];

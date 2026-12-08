@@ -599,3 +599,10 @@ edition targets. PHP rejects a numeric loop level until the ontology can
 represent its target. The task now verifies 96 textual targets and both
 binary formats.
 [Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-editions.log.gz)
+
+D's pinned range preserves the exclusive upper bound and the separation
+between a mutable per-iteration value and the private cursor. The Nim reader
+recognizes the pinned qualified write command. Both engines pass those
+sources and new Dart and Objective-C fixtures. Loops/Continue now verifies
+100 of 123 textual targets and both binary formats.
+[Before and after logs](../../docs/case-studies/issue-57/data/2026-12-07-continuation/loop-control-four-dialects.log.gz)

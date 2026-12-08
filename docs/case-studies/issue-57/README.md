@@ -670,6 +670,8 @@ The controlled-language writers originally rejected the loop-control node. The L
 
 Groovy, Julia, PHP, and R previously read loop transfers as names. Both engines now recognize `continue` in the first three languages and `next` in R. The PHP regression rejects a numeric level that would transfer to an outer loop. The pinned programs pass native output and recursive read-back checks alongside eight edition targets, bringing the task to 96 of 123 textual targets and both binary formats. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Before and after logs](data/2026-12-07-continuation/loop-control-editions.log.gz)
 
+The pinned D program exposed a missing range form of `foreach`. Both parsers lower signed 32-bit literal ranges to an exclusive upper bound with a private cursor and a fresh copy for the body. The regression changes that copy, continues through the increment, and checks an inverted range. Nim's pinned program exposed a missing command form of `stdout.write`. Both sources pass alongside independently written Dart and Objective-C programs, bringing the task to 100 of 123 textual targets and both binary formats. [Fixture recipe](../../../examples/rosetta/README.md#loopscontinue) · [Before and after logs](data/2026-12-07-continuation/loop-control-four-dialects.log.gz)
+
 ## Reproduction
 
 ```sh

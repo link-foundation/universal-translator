@@ -57,6 +57,23 @@ pub(crate) struct Update {
 }
 
 impl Parser {
+    fn private_loop_name(&mut self, prefix: &str, position: usize) -> String {
+        let names = self.loop_source_names.get_or_insert_with(|| {
+            self.tokens
+                .iter()
+                .filter(|token| token.kind == TokenType::Name)
+                .map(|token| neutral_name(&token.value))
+                .collect()
+        });
+        let mut candidate = format!("{prefix}{position}");
+        let mut suffix = 1;
+        while names.contains(&neutral_name(&candidate)) {
+            candidate = format!("{prefix}{position}Guard{suffix}");
+            suffix += 1;
+        }
+        candidate
+    }
+
     pub(crate) fn do_while_statement(&mut self) -> Parsed {
         // The private flag skips the first condition evaluation. Clear it
         // before the body, so every path back to the condition tests it.
@@ -78,19 +95,7 @@ impl Parser {
             self.expect(";")?;
         }
 
-        let names = self.do_while_names.get_or_insert_with(|| {
-            self.tokens
-                .iter()
-                .filter(|token| token.kind == TokenType::Name)
-                .map(|token| neutral_name(&token.value))
-                .collect()
-        });
-        let mut flag = format!("utDoFirst{first_token}");
-        let mut suffix = 1;
-        while names.contains(&neutral_name(&flag)) {
-            flag = format!("utDoFirst{first_token}Guard{suffix}");
-            suffix += 1;
-        }
+        let flag = self.private_loop_name("utDoFirst", first_token);
         let initialize = Node::new("Declaration")
             .with("name", flag.clone())
             .with("value", number(1.0))
@@ -173,17 +178,23 @@ impl Parser {
 
     /// PHP: `foreach ($a as $x)`, D: `foreach (x; a)`, C#: `foreach (T x in a)`
     pub(crate) fn foreach_statement(&mut self) -> Parsed {
+        let first_token = self.position;
         self.position += 1;
         self.expect("(")?;
         let id = self.syntax.id;
+        let binding_start = self.position;
         self.skip_declarators();
         let first = self.expression()?;
+        let inferred = self.position == binding_start + 1;
         self.expect(match id {
             "php" => "as",
             "d" => ";",
             _ => "in",
         })?;
         let second = self.expression()?;
+        if id == "d" && self.accept("..") {
+            return self.d_for_range(first, second, inferred, first_token);
+        }
         self.expect(")")?;
         let body = self.block()?;
         let (element, array) = if id == "php" {
@@ -193,6 +204,49 @@ impl Parser {
         };
         let variable = element.str("name").unwrap_or_default().to_owned();
         Ok(for_each_node(variable, array, body))
+    }
+
+    fn d_for_range(
+        &mut self,
+        iterator: Node,
+        start: Node,
+        inferred: bool,
+        first_token: usize,
+    ) -> Parsed {
+        let end = self.expression()?;
+        let index = iterator
+            .str("name")
+            .filter(|_| inferred && iterator.is("Name"));
+        let valid_bound = |bound: &Node| {
+            bound
+                .number("value")
+                .is_some_and(|value| (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value))
+        };
+        let Some(index) = index.filter(|_| {
+            literal_range_bound(&start, &end, &number(1.0), 0).is_some()
+                && valid_bound(&start)
+                && valid_bound(&end)
+        }) else {
+            return Err(GrammarError::syntax(
+                "D foreach ranges require an inferred value binding and literal signed 32-bit bounds",
+                self.current().line,
+            ));
+        };
+        self.expect(")")?;
+        let mut statements = self.block()?.node_list("statements");
+        // The loop variable is a fresh value copy, separate from the cursor.
+        let variable = self.private_loop_name("utDRange", first_token);
+        let copy = Node::new("Declaration")
+            .with("name", index)
+            .with("value", name(&variable))
+            .with("mutable", true);
+        statements.insert(0, copy);
+        let range = Range {
+            start,
+            end,
+            step: None,
+        };
+        Ok(counting_node(variable, range, block(statements)))
     }
 
     /// The words that declare a loop variable, or give its type, before it.
