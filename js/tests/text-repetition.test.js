@@ -61,3 +61,23 @@ describe('Python text repetition', () => {
     }
   });
 });
+
+it('preserves sequential typed Rocq bindings with the same name', () => {
+  const source = `Definition main : Action unit unit := (
+  let word : string := "ha" in
+  print_line (show word) ;;
+  let word : string := show word ++ show "!" in
+  print_line (show word) ;;
+  pure tt).
+
+Eval vm_compute in run main.
+`;
+  const written = translator.translate(source, 'rocq', 'javascript');
+  expect(native(written)).toBe('ha\nha!\n');
+  expect(() =>
+    translator.toMeta(
+      source.replace('string := show word ++ show "!"', 'Z := 7'),
+      'rocq'
+    )
+  ).toThrow('changes type');
+});

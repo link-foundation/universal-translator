@@ -273,11 +273,29 @@ function parseConsoleAction(parser, standardError) {
 }
 
 // Statements of an action: bindings, prints, ifs and loops.
+// A later let in the same action sees the previous value on its right.
+// The portable imperative representation needs one declaration per name.
+function bindLocal(statement, bindings) {
+  if (statement.kind !== 'Declaration') {
+    return statement;
+  }
+  const { name, type, value } = statement;
+  if (!bindings.has(name)) {
+    bindings.set(name, type);
+    return statement;
+  }
+  if (bindings.get(name) !== type) {
+    throw new Error(`Rocq binding ${name} changes type in one action`);
+  }
+  return node('Assignment', { name, operator: '=', value });
+}
+
 const statementParser = (Base) =>
   class RocqStatementParser extends ioParser(controlParser(Base)) {
     // The statements of an action up to the `pure` that ends it, or up to
     // a `stop` that is not followed by more statements.
     sequence(loopState, scope = actionScope()) {
+      const bindings = new Map();
       const statements = [];
       while (this.peek().type !== 'end') {
         const token = this.peek();
@@ -305,7 +323,8 @@ const statementParser = (Base) =>
             break;
           }
         } else if (!this.inputBinding(scope)) {
-          statements.push(this.consumeInputs(this.statement(), scope));
+          const statement = this.consumeInputs(this.statement(), scope);
+          statements.push(bindLocal(statement, bindings));
         }
       }
       return node('Block', { statements });

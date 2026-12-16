@@ -239,3 +239,5 @@ Use Unicode scalar indexing and ordering for text comparisons in D, Nim and Juli
 Check bounded text repetition through an ordered recursive SQLite query and recover the same append loop in both translators.
 
 Resolve WebAssembly text imports by host field and signature in both readers, including aliased text operations. Reject duplicate function bindings.
+
+Preserve repeated typed bindings within a Rocq action and add independent Repeat a string programs for the remaining textual profiles.

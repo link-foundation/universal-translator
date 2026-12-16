@@ -380,7 +380,30 @@ fn sequence(p: &mut Parser, loop_state: Option<&str>) -> Parsed {
     sequence_with_scope(p, loop_state, ActionScope::default())
 }
 
+// A later let sees the preceding value on its right. Reuse its slot
+// within this action, keeping the declaration for the first binding.
+fn bind_local(mut statement: Node, bindings: &mut HashMap<String, String>) -> Parsed {
+    if statement.is("Declaration") {
+        let name = statement.str("name").unwrap_or_default();
+        let kind = statement.str("type").unwrap_or_default();
+        if let Some(first) = bindings.get(name) {
+            if first != kind {
+                return Err(GrammarError::new(format!(
+                    "Rocq binding {name} changes type in one action"
+                )));
+            }
+            statement.kind = "Assignment".into();
+            statement.remove("type");
+            statement.set("operator", "=");
+        } else {
+            bindings.insert(name.to_owned(), kind.to_owned());
+        }
+    }
+    Ok(statement)
+}
+
 fn sequence_with_scope(p: &mut Parser, loop_state: Option<&str>, mut scope: ActionScope) -> Parsed {
+    let mut bindings = HashMap::new();
     let mut statements = Vec::new();
     while p.kind(0) != TokenType::End {
         match p.kind(0) {
@@ -419,7 +442,8 @@ fn sequence_with_scope(p: &mut Parser, loop_state: Option<&str>, mut scope: Acti
             _ => {
                 if !input_binding(p, &mut scope)? {
                     let statement = p.statement()?;
-                    statements.push(consume_inputs(p, statement, &mut scope)?);
+                    let statement = consume_inputs(p, statement, &mut scope)?;
+                    statements.push(bind_local(statement, &mut bindings)?);
                 }
             }
         }
