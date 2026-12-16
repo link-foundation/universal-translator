@@ -91,7 +91,7 @@ export const commonLibraryAccess = {
   r: {
     imports: (names) => [
       names.some((name) =>
-        ['read_file_bytes', 'write_file_bytes'].includes(name)
+        ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(name)
       )
         ? `source(Sys.getenv("${rCommonLibraryPath}", "common_library.R"))`
         : 'source("common_library.R")',

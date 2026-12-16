@@ -272,7 +272,8 @@
     "TextItem": "@NAME@ <- function(text, index) {\n    values <- utf8ToInt(enc2utf8(text))\n    if (index < 0 || index >= length(values)) return(\"\")\n    intToUtf8(values[[index + 1L]])\n}",
     "TextSlice": "@NAME@ <- function(text, start, end) {\n    values <- utf8ToInt(enc2utf8(text))\n    first <- max(0L, start)\n    last <- min(length(values), end)\n    if (last <= first) return(\"\")\n    intToUtf8(values[seq.int(first + 1L, last)])\n}",
     "TextCharacters": "@NAME@ <- function(text) {\n    intToUtf8(utf8ToInt(enc2utf8(text)), multiple = TRUE)\n}",
-    "TextCompare": "@NAME@ <- function(left, right) {\n    a <- utf8ToInt(enc2utf8(left))\n    b <- utf8ToInt(enc2utf8(right))\n    for (index in seq_len(min(length(a), length(b)))) {\n        if (a[[index]] < b[[index]]) return(-1L)\n        if (a[[index]] > b[[index]]) return(1L)\n    }\n    sign(length(a) - length(b))\n}"
+    "TextCompare": "@NAME@ <- function(left, right) {\n    a <- utf8ToInt(enc2utf8(left))\n    b <- utf8ToInt(enc2utf8(right))\n    for (index in seq_len(min(length(a), length(b)))) {\n        if (a[[index]] < b[[index]]) return(-1L)\n        if (a[[index]] > b[[index]]) return(1L)\n    }\n    sign(length(a) - length(b))\n}",
+    "TextUtf16Length": "@NAME@ <- function(text) {\n    values <- utf8ToInt(enc2utf8(text))\n    length(values) + sum(values > 65535L)\n}"
   },
   "perl": {
     "RandomBelow": "sub @NAME@ {\n    return int(rand($_[0]));\n}",
@@ -308,5 +309,14 @@
   "c-input": {
     "TextUtf8Byte": "static int @NAME@(const char *text, int index) {\n    if (index < 0) return 0;\n    while (index > 0 && *text) {\n        ++text;\n        --index;\n    }\n    return index == 0 && (unsigned char)*text != 0xff ? (unsigned char)*text : 0;\n}",
     "TextCompare": "static int @NAME@(const char *left, const char *right) {\n    const unsigned char *a = (const unsigned char *)left;\n    const unsigned char *b = (const unsigned char *)right;\n    while (*a && *a == *b) {\n        ++a;\n        ++b;\n    }\n    int x = *a == 0xff ? 1 : (*a ? *a + 1 : 0);\n    int y = *b == 0xff ? 1 : (*b ? *b + 1 : 0);\n    return (x > y) - (x < y);\n}"
+  },
+  "r-input": {
+    "TextUtf8Length": "@NAME@ <- function(text) {\n    if (is.raw(text)) length(text) else nchar(enc2utf8(text), type = \"bytes\")\n}",
+    "TextLength": "@NAME@ <- function(text) {\n    length(ut_input_codes(text))\n}",
+    "TextItem": "@NAME@ <- function(text, index) {\n    values <- ut_input_codes(text)\n    if (index < 0 || index >= length(values)) return(\"\")\n    ut_input_text(values[[index + 1L]])\n}",
+    "TextSlice": "@NAME@ <- function(text, start, end) {\n    values <- ut_input_codes(text)\n    first <- max(0L, start)\n    last <- min(length(values), end)\n    if (last <= first) return(\"\")\n    ut_input_text(values[seq.int(first + 1L, last)])\n}",
+    "TextCharacters": "@NAME@ <- function(text) {\n    lapply(ut_input_codes(text), ut_input_text)\n}",
+    "TextCompare": "@NAME@ <- function(left, right) {\n    a <- ut_input_codes(left)\n    b <- ut_input_codes(right)\n    for (index in seq_len(min(length(a), length(b)))) {\n        if (a[[index]] < b[[index]]) return(-1L)\n        if (a[[index]] > b[[index]]) return(1L)\n    }\n    sign(length(a) - length(b))\n}",
+    "TextUtf16Length": "@NAME@ <- function(text) {\n    values <- ut_input_codes(text)\n    length(values) + sum(values > 65535L)\n}"
   }
 }

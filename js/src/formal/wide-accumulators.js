@@ -12,6 +12,7 @@ const widths = {
   java: 'long',
   csharp: 'long',
   kotlin: 'Long',
+  r: 'numeric',
 };
 const named = (value, name) => value?.kind === 'Name' && value.name === name;
 
@@ -157,6 +158,10 @@ export function declaration(id, statement, initial) {
     return;
   }
   const { name, mutable } = statement;
+  if (id === 'r') {
+    // A numeric seed keeps subsequent products out of R's 32-bit integer arithmetic.
+    return `${name} <- ${initial.replace(/L$/u, '')}`;
+  }
   if (id === 'kotlin') {
     return `${mutable ? 'var' : 'val'} ${name}: Long = ${initial}`;
   }

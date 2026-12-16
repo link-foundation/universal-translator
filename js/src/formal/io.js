@@ -77,6 +77,7 @@ export function supportsStandardInput(target) {
       'fortran',
       'pascal',
       'ada',
+      'r',
     ].includes(splitVersion(target).id)
   );
 }
@@ -246,9 +247,8 @@ function loadedOperation(id, callee) {
     );
   }
   if (id === 'julia' || id === 'r') {
-    return (
-      (id === 'julia' && callee === 'read_line') ||
-      ['read_file_bytes', 'write_file_bytes'].includes(callee)
+    return ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(
+      callee
     );
   }
   return false;

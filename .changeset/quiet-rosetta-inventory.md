@@ -293,3 +293,5 @@ Keep logical lengths on byte buffers in C and Objective-C. Avoid allocating unus
 Read UTF-8 lines with embedded zero bytes in C and Objective-C, count UTF-16 code units and compare signed decimal input beyond 32 bits.
 
 Read UTF-8 input lines and binary files in Ada. Preserve unterminated integer status output from translated WebAssembly programs.
+
+Preserve shared library compatibility with the Portable Object Compiler. Support UTF-8 input lines and wide decimal accumulation in R.

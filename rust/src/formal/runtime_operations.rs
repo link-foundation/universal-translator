@@ -62,6 +62,14 @@ fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
         .map(String::as_str)
 }
 
+fn input_runtime(target: &str) -> Option<&'static str> {
+    match target {
+        "r" => Some("r-input"),
+        "c" | "objc" => Some("c-input"),
+        _ => None,
+    }
+}
+
 fn runtime_target(syntax: &Syntax) -> &'static str {
     match (syntax.id, syntax.version) {
         ("java", Some("1.4")) => "java@1.4",
@@ -155,11 +163,10 @@ pub(crate) fn prepare_source(
         let body = std::iter::once("")
             .chain(text_builders.iter().map(String::as_str))
             .filter_map(|builder| definition(target, operation.kind, binding, builder))
-            .chain(if matches!(target, "c" | "objc") {
-                definition("c-input", operation.kind, binding, "")
-            } else {
-                None
-            })
+            .chain(
+                input_runtime(target)
+                    .and_then(|input| definition(input, operation.kind, binding, "")),
+            )
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {
@@ -330,7 +337,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
-    if reads_line && emitter.id() == "c" {
+    if reads_line && input_runtime(emitter.id()).is_some() {
         emitter.uses.insert("input-lines");
     }
     if emitter.id() == "pascal"
@@ -354,7 +361,7 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     let target = runtime_target(&emitter.syntax);
     for (kind, binding) in &emitter.runtime_operations {
         let variant = if emitter.uses.contains("input-lines") {
-            definition("c-input", kind, binding, "")
+            input_runtime(target).and_then(|input| definition(input, kind, binding, ""))
         } else {
             None
         };

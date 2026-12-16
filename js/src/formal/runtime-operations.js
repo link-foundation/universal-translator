@@ -62,6 +62,8 @@ function runtimeBody(target, kind) {
   );
 }
 
+const inputRuntime = { r: 'r-input', c: 'c-input', objc: 'c-input' };
+
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
   return Object.hasOwn(runtimes, edition) ? edition : id;
@@ -146,8 +148,8 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
     const body = textBuilders
       .map((builder) => definition(target, kind, binding, builder))
       .concat(
-        ['c', 'objc'].includes(target)
-          ? [definition('c-input', kind, binding)]
+        inputRuntime[target]
+          ? [definition(inputRuntime[target], kind, binding)]
           : []
       )
       .find((body) =>
@@ -348,7 +350,7 @@ function prepareRuntimeImports(emitter, used, readsLine) {
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
   }
-  if (readsLine && emitter.id === 'c') {
+  if (readsLine && inputRuntime[emitter.id]) {
     emitter.uses.add('input-lines');
   }
   if (
@@ -377,7 +379,7 @@ export function runtimeOperationDefinitions(emitter) {
       lines.push(
         `${lineComment} ${markerFor(kind)} ${binding}${markerSuffix(emitter.syntax)}`,
         ...((emitter.uses.has('input-lines') &&
-          definition('c-input', kind, binding)) ||
+          definition(inputRuntime[emitter.id], kind, binding)) ||
           definition(target, kind, binding, emitter.textBuilder)),
         ''
       );

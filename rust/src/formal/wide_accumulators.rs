@@ -10,6 +10,7 @@ fn width(id: &str) -> Option<&'static str> {
         "c" | "objc" | "cpp" => Some("long long"),
         "java" | "csharp" => Some("long"),
         "kotlin" => Some("Long"),
+        "r" => Some("numeric"),
         _ => None,
     }
 }
@@ -21,6 +22,11 @@ pub(super) fn type_name(id: &str, item: &Node) -> Option<&'static str> {
 pub(super) fn declaration(id: &str, item: &Node, initial: &str) -> Option<String> {
     let kind = type_name(id, item)?;
     let name = item.str("name")?;
+    if id == "r" {
+        // A numeric seed keeps products out of R's 32-bit integer arithmetic.
+        let value = initial.strip_suffix('L').unwrap_or(initial);
+        return Some(format!("{name} <- {value}"));
+    }
     if id == "kotlin" {
         let binding = if item.flag("mutable") == Some(true) {
             "var"

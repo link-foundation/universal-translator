@@ -39,6 +39,7 @@ const targets = [
   'fortran',
   'pascal',
   'ada',
+  'r',
 ];
 
 describe('common-library standard input', () => {
@@ -89,6 +90,12 @@ describe('common-library standard input', () => {
         'javascript@es5',
         "var utCommon = require('./common-library.cjs'); utCommon = other; console.log(utCommon.readLine());",
       ],
+      ['r', 'cat(read_line())'],
+      ['r', 'source("other.R")\ncat(read_line())'],
+      [
+        'r',
+        'source("common_library.R")\nread_line <- function() { return("other") }\ncat(read_line())',
+      ],
       ['php', '<?php\necho utReadLine(), "\\n";'],
       ['cpp', 'int main() { std::cout << read_line() << "\\n"; return 0; }'],
       [
@@ -129,6 +136,7 @@ const answer = fold('abcdefghij');
       ['csharp', 'long answer'],
       ['csharp@5', 'long answer'],
       ['kotlin', 'val answer: Long'],
+      ['r', 'value <- 0\n'],
     ]) {
       const out = translator.translate(program, 'javascript', target);
       expect(out.includes(binding)).toBe(true);

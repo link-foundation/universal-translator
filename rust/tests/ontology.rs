@@ -2305,6 +2305,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
         "fortran",
         "pascal",
         "ada",
+        "r",
     ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())
@@ -2319,6 +2320,8 @@ fn standard_input_preserves_order_independently_of_file_support() {
         );
     }
     for (target, program) in [
+        ("r", "cat(read_line())"),
+        ("r", "source(\"other.R\")\ncat(read_line())"),
         ("javascript@es5", "console.log(utCommon.readLine());"),
         (
             "javascript@es5",
@@ -2433,6 +2436,7 @@ fn integer_results_accumulated_from_text_keep_their_width() {
         ("csharp", "long answer"),
         ("csharp@5", "long answer"),
         ("kotlin", "val answer: Long"),
+        ("r", "value <- 0\n"),
     ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())

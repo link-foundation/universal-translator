@@ -53,6 +53,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
                 | "fortran"
                 | "pascal"
                 | "ada"
+                | "r"
         )
 }
 
@@ -290,7 +291,6 @@ pub(crate) fn recognize(
                     _ => false,
                 }
         }
-        ("julia", true) if callee == "read_line" => true,
         ("csharp", _) if callee.strip_prefix(CSHARP_INPUT_PREFIX) == Some("ReadLine") => true,
         ("csharp", _) => matches!(
             callee.strip_prefix(CSHARP_FILE_BYTES_PREFIX),
@@ -305,7 +305,9 @@ pub(crate) fn recognize(
                 | "common_library.read_file_bytes"
                 | "common_library.write_file_bytes"
         ),
-        ("julia" | "r", true) => matches!(callee, "read_file_bytes" | "write_file_bytes"),
+        ("julia" | "r", true) => {
+            matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+        }
         _ => imports_operation(imports, language, callee),
     };
     if (spec.is_none() && !arguments_call)

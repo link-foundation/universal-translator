@@ -65,9 +65,12 @@ pub const COMMON_LIBRARY_LANGUAGES: [&str; 33] = [
 /// spelled operations a program uses.
 pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
     if language == "r"
-        && names
-            .iter()
-            .any(|name| matches!(name.as_str(), "read_file_bytes" | "write_file_bytes"))
+        && names.iter().any(|name| {
+            matches!(
+                name.as_str(),
+                "read_line" | "read_file_bytes" | "write_file_bytes"
+            )
+        })
     {
         return vec![format!(
             r#"source(Sys.getenv("{R_COMMON_LIBRARY_PATH}", "common_library.R"))"#

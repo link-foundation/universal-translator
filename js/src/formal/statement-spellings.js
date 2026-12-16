@@ -128,10 +128,18 @@ export const printers = {
   },
   julia: (emitter, { newline, single }) =>
     `${newline ? 'println' : 'print'}(${single()})`,
-  r: (emitter, { lineParts }) =>
-    `cat(${mergeTexts(lineParts)
+  r: (emitter, { lineParts, value, newline, single }) => {
+    if (
+      emitter.uses.has('input-lines') &&
+      value.type === 'text' &&
+      value.kind !== 'Text'
+    ) {
+      return `${newline ? 'print_line' : 'write_text'}(${single()})`;
+    }
+    return `cat(${mergeTexts(lineParts)
       .map((part) => emitter.printed(part))
-      .join(', ')}, sep = "")`,
+      .join(', ')}, sep = "")`;
+  },
 };
 printers.nim = (emitter, { parts, newline }) =>
   `${newline ? 'echo ' : 'stdout.write('}${parts.map((part) => emitter.expression(part)).join(', ')}${newline ? '' : ')'}`;

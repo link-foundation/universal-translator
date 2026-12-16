@@ -356,6 +356,16 @@ impl Emitter {
                     format!("stdout.write({single});")
                 }
             }
+            "r" if self.uses.contains("input-lines")
+                && value.str("type") == Some("text")
+                && !value.is("Text") =>
+            {
+                format!(
+                    "{}({})",
+                    pick("print_line", "write_text"),
+                    self.expression(value)?
+                )
+            }
             "r" => {
                 let pieces = merge_texts(&line_parts)
                     .iter()
