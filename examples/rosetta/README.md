@@ -1146,10 +1146,11 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 97 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 101 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
+[modular.mjs](integer-search/modular.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
@@ -1164,6 +1165,24 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+Page 13787 minimizes the number of coins for 988. Greedy change and a
+bounded enumeration both give 11. A shortest-path calculation checks the
+answer for the specified denominations. Page 13952 computes each column
+maximum and prints the least prime at or above it, including 43 itself.
+
+For page 13854, digit sums rule out 8 and 9 as the largest digit with
+or without zero. Searching down from the largest remaining permutations
+gives 7652413 and 76540231. The second answer covers the optional variant.
+One program counts digits in decimal. The other sums powers of two and
+requires as many set bits as digits, so duplicate digits cannot carry.
+A descending permutation search with sieved divisors checks both.
+
+For page 14140, a composite n divides the repunit of length n − 1
+exactly when 10 raised to n − 1 is 1 modulo 9n. The reference uses
+squaring and the independent program concatenates blocks of ones modulo n.
+Compare the first ten hits with exact BigInt repunits up to n = 4141.
+The largest squared residue is below 2³¹.
 
 Pages 13722, 13734 and 13748 include both the requested lists and the
 counts below one million. The searches enumerate decimal patterns before
@@ -1206,6 +1225,7 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-modular
 bash scripts/check-cross-language.sh rosetta-decimal
 bash scripts/check-cross-language.sh rosetta-prime-patterns
 bash scripts/check-cross-language.sh rosetta-numeric-puzzles
