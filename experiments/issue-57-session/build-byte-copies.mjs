@@ -91,6 +91,19 @@ const scala = `object Main {
 `;
 const copies = {
   ...inputProvers(16),
+  c: `#include "common_library.h"
+
+int main(void) {
+    write_file_bytes("output.txt", read_file_bytes("input.txt"));
+}
+`,
+  objc: `#import "CommonLibrary.h"
+
+int main(void) {
+    writeFileBytes("output.txt", readFileBytes("input.txt"));
+    return 0;
+}
+`,
   fortran: `program copy_file
     use common_library
     implicit none

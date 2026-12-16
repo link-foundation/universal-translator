@@ -58,6 +58,8 @@ const byteTargets = [
   'perl',
   'fortran',
   'pascal',
+  'c',
+  'objc',
   'r',
   'lean',
   'rocq',
@@ -230,6 +232,38 @@ writeFileBytes("output.bin", contents);
     const writeLiteral = `import { writeFileBytes } from "./common-library.mjs";
 writeFileBytes("output.bin", [0, 128, 255]);
 `;
+    for (const target of outputTargets.filter((id) =>
+      ['c', 'objc'].includes(id)
+    )) {
+      const source = mutateBytes.replace(
+        'contents[0]',
+        'console.log(contents.length);\ncontents[0]'
+      );
+      verifyPair({ source, runs: [{ ...run, stdout: '3\n' }] }, target, engine);
+      for (const values of [[0, 128, 255], []]) {
+        const literal = writeLiteral.replace(
+          '[0, 128, 255]',
+          JSON.stringify(values)
+        );
+        verifyPair(
+          {
+            source: literal,
+            runs: [{ ...run, written: { 'output.bin': Buffer.from(values) } }],
+          },
+          target,
+          engine
+        );
+      }
+      const bad = engine.translate(
+        writeLiteral.replace('255', '256'),
+        'javascript',
+        target
+      );
+      assert.throws(() => observeProgram(bad, target, run));
+      console.log(
+        `Verified file lengths, mutations and byte ranges for ${target} with ${engine.name}`
+      );
+    }
     verifyPair(
       {
         source: writeLiteral,
