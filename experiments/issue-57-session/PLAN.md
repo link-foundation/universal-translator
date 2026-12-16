@@ -86,6 +86,10 @@ the inventory are a chronological record of earlier work.
       3,576 programs on 88 pages. The catalog has 24 converted and 23
       incomplete grammars. Check ten additional prime searches in all
       profiles and both binaries with local native checks in ten profiles.
+- [x] Add Fortran, Pascal, C, Objective-C and Ada line and byte bindings.
+      Run native stream checks, compare both independent algorithms,
+      verify the byte-copy programs and rerun the three-task audit.
+      At `6d650a11` 20 independent texts and 20 round trips are missing.
 - [ ] R1, R6, R9. Supply 1,705 absent contracts, complete three partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.

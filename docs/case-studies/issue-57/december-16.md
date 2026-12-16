@@ -646,3 +646,73 @@ bun test js/tests/grammar-catalog.test.js js/tests/identifiers.test.js js/tests/
 ROSETTA_VERBOSE=1 bun experiments/issue-57-session/trace-sqlite-flow.mjs 13587 13622 13751
 bun experiments/issue-57-session/audit-contracts.mjs - 13502 13570 13586 13587 13591 13622 13693 13751 13780 13782
 ```
+
+### Five more native stream implementations
+
+Fortran and Pascal had no standard-input or byte-file bindings.
+[The initial tests](data/2026-12-16-continuation/fp-before.log.gz) at lines
+32, 47 and 70 reproduced both omissions. Fortran formatted records lose
+information about the final terminator and a default Pascal short string
+cannot store a 400-byte UTF-8 line. Both libraries now read bytes and drop
+only the CR immediately preceding LF. The implementation uses explicitly
+sized UTF-8 data and compares the actual bytes to avoid blank padding.
+The long-line, CRLF, embedded zero, EOF and file probes passed with
+[gfortran](data/2026-12-16-continuation/fp-full2-fortran.log.gz) and
+[Free Pascal](data/2026-12-16-continuation/fp-full2-pascal.log.gz).
+The three-task audit at `5215770b` recorded 29 missing sources.
+
+The C and Objective-C tests exposed three independent problems.
+
+- A pointer returned by a file read has no recoverable array bound.
+  Keep a length alongside each allocation, preserve it across aliases
+  and validate every byte before opening a file for writing. The native
+  [C](data/2026-12-16-continuation/cbytes-native5-c.log.gz) and
+  [Objective-C](data/2026-12-16-continuation/cbytes-native5-objc.log.gz)
+  probes exercise empty, mutated and literal buffers.
+- [GCC rejected the translated WebAssembly copy](data/2026-12-16-continuation/cbytes-native2-c.log.gz)
+  at line 11 with `-Werror=unused-but-set-variable`. A declared mutable
+  global caused storage to appear even when no instruction accessed it.
+  The two binary readers now introduce shared state on first access.
+  The [regression](data/2026-12-16-continuation/cbytes-wasm-before.log.gz)
+  at line 14 now passes.
+- [Lines 15, 30 and 66](data/2026-12-16-continuation/clines-before.log.gz)
+  show the missing reader and JavaScript UTF-16 length operation. A C
+  string terminator would silently truncate valid input at an embedded
+  zero. Reserve a byte outside valid UTF-8 for this scalar internally,
+  restore zero for output and use its original value in comparisons.
+  [Native stream checks](data/2026-12-16-continuation/clines3-native.log.gz)
+  compare a zero against both an absent character and nonzero characters.
+  At `36ec80a7` the same audit recorded 23 missing sources.
+
+[Ada had both gaps](data/2026-12-16-continuation/ada-before.log.gz) at
+lines 11 and 28. GNAT also rejected an [unused use clause](data/2026-12-16-continuation/ada1-input.log.gz)
+at line 2. A fully qualified parameterless read only needs a `with` clause.
+The independent WebAssembly byte probe [failed at line 16](data/2026-12-16-continuation/ada1-ada.log.gz)
+when Ada.Text_IO added a newline to the final integer `0`. Use the
+GNAT.IO integer overload for unterminated literals in its signed range.
+The [byte checks](data/2026-12-16-continuation/ada2-ada.log.gz),
+[comparison](data/2026-12-16-continuation/ada3-469.log.gz) and
+[palindrome](data/2026-12-16-continuation/ada3-1541.log.gz) then passed
+with GNAT 13. The [focused suite](data/2026-12-16-continuation/ada4-tests.log.gz)
+passed 213 checks. The [audit at 6d650a11](data/2026-12-16-continuation/ada4-audit.jsonl.gz)
+reports six missing profiles for file I/O and seven for each line task.
+The same 20 reference round trips fail. All supplied independent inputs
+and both binary formats passed the JavaScript checks for these three pages.
+
+```sh
+bun test js/tests/io.test.js js/tests/standard-input.test.js js/tests/wasm-binary.test.js
+bun experiments/issue-57-session/standard-input.mjs - fortran,pascal,c,objc,ada
+ROSETTA_FILE_IO_TARGET=ada bun experiments/issue-57-session/verify-file-input-output.mjs -
+bun experiments/issue-57-session/audit-contracts.mjs - 16 469 1541
+```
+
+The hosted [checks on 492d23d3](https://github.com/link-foundation/universal-translator/actions/runs/49826581378)
+finished at 15:34 UTC. Fifty jobs passed. The [inventory](data/2026-12-16-continuation/job-153523128702.log.gz)
+at line 229 still lacked 1,718 complete contracts at that revision.
+The [aggregate](data/2026-12-16-continuation/job-153550804458.log.gz)
+at line 272 identified only that job. The [superseded run](data/2026-12-16-continuation/ci-49830194313.log.gz)
+reported 1,708 incomplete contracts at line 508 before cancellation.
+The same gate failed on [5215770b](data/2026-12-16-continuation/ci-49832363815.log.gz)
+at lines 507 and 12420 and [b8b5aca3](data/2026-12-16-continuation/ci-49836062782.log.gz)
+at lines 508 and 12424. The 1,705 absent and three partial contracts
+still preclude readiness.
