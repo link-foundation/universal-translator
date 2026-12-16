@@ -192,7 +192,11 @@ function structured(target, values, page) {
   const syntax = dialects[id];
   const print = target === 'swift@1' ? 'println(%s)' : syntax.print;
   const [init, loop, access, end] = loops[id];
-  const rows = syntax.head ? [syntax.head] : [];
+  const header =
+    id === 'ada' && page !== 1173
+      ? syntax.head.split('\n    package Decimal_IO')[0]
+      : syntax.head;
+  const rows = header ? [header] : [];
   const level = syntax.level ?? rows.length;
   if (id === 'cpp') {
     rows.unshift('#include <vector>');
