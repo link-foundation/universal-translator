@@ -255,3 +255,5 @@ Keep integer arrays available across repeated Bash and Rust calls and avoid shad
 Translate bounded lookup-table comparisons to SQLite with ordered pairs of random draws. Add Quarter square multiplication inputs for every textual profile and both binary formats.
 
 Read and write unsigned file bytes as integer arrays on ARM64, both x86-64 assemblers, LLVM, JVM and CIL. Validate byte ranges before replacing the output.
+
+Print GameMaker reals with round-tripping decimal digits and preserve the numeric expression when reading the program back.

@@ -654,3 +654,52 @@ console.log(norm(b));
     });
   }
 });
+
+it('prints round-tripping GML reals without the two-place debug conversion', () => {
+  const input = 'console.log(17.828125);\nconsole.log(23.3125);\n';
+  const written = translate(input, 'javascript', 'gml');
+  assert.match(written, /show_debug_message\(ut_real_text\(17\.828125\)\);/u);
+  readBack(input, 'gml');
+  assert.doesNotMatch(
+    translate('console.log(7);', 'javascript', 'gml'),
+    /function ut_real_text/u
+  );
+  // The decimal routine uses syntax shared by GML and JavaScript. Supply
+  // its four native functions and compare with binary64's shortest form.
+  const printer = new Function(
+    'floor',
+    'abs',
+    'array_create',
+    'string_format',
+    `${written.slice(
+      0,
+      written.indexOf('show_debug_message(')
+    )}\nreturn ut_real_text;`
+  )(
+    Math.floor,
+    Math.abs,
+    (size, n) => Array(size).fill(n),
+    (n) => (Object.is(n, -0) ? '-0' : n.toFixed(0))
+  );
+  for (const n of [
+    0,
+    -0,
+    1,
+    1.005,
+    -23.3125,
+    17.828125,
+    1 / 3,
+    1e-6,
+    1e-7,
+    1e20,
+    1e21,
+    Math.PI,
+    Number.MAX_SAFE_INTEGER,
+    Number.MIN_VALUE,
+    2 ** -1022,
+    Number.MAX_VALUE,
+    1 + Number.EPSILON,
+  ]) {
+    assert.equal(printer(n), Object.is(n, -0) ? '-0' : String(n));
+  }
+});

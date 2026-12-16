@@ -24,7 +24,9 @@ export function vectorPrograms(vectors, names) {
       '\n'
     );
 
-  const gml = `function square_total(points) {
+  const gml = `${printing.gml.replaceAll('$TEXT$', 'ut_real_text').trimEnd()}
+
+function square_total(points) {
     var subtotal = 0.0;
     var remaining = array_length(points);
     while (remaining > 0) {
@@ -37,7 +39,7 @@ export function vectorPrograms(vectors, names) {
 
 ${cases(
   (n, v) => `var ${n} = ${v ? `[${v}]` : 'array_create(0, 0.0)'};`,
-  (n) => `show_debug_message(square_total(${n}));`
+  (n) => `show_debug_message(ut_real_text(square_total(${n})));`
 )}
 `;
 

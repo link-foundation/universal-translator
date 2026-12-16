@@ -25,7 +25,7 @@ fn base_name(id: &str) -> Option<&'static str> {
         "pascal" => Some("RealText"),
         "ada" => Some("Real_Text"),
         "lean" => Some("realText"),
-        "c" | "cpp" | "d" | "r" | "matlab" => Some("ut_real_text"),
+        "c" | "cpp" | "d" | "r" | "matlab" | "gml" => Some("ut_real_text"),
         _ => None,
     }
 }
@@ -59,10 +59,19 @@ fn declaration<'a>(
     Some((start, &named[..base.len() + digits]))
 }
 
+// A dialect may have its own routine even when it shares statement syntax.
+fn printer_id(syntax: &Syntax) -> &'static str {
+    if base_name(syntax.id).is_some() {
+        syntax.id
+    } else {
+        syntax.family.unwrap_or(syntax.id)
+    }
+}
+
 /// Find each routine the writer emitted, so that the parser reads the
 /// program alone, and tell which names call it.
 pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
-    let id = syntax.family.unwrap_or(syntax.id);
+    let id = printer_id(syntax);
     find_runtime(source, syntax, ROUTINES.get(id), base_name(id))
 }
 
@@ -324,7 +333,7 @@ fn unused_name(base: &str, used: &HashSet<String>) -> String {
 /// spells `realText` in its own convention (real_text, Real_Text), so the
 /// names are compared without their capitals and underscores.
 pub(crate) fn prepare_emitter(e: &mut Emitter, program: &Node) {
-    let Some(base) = base_name(e.id()) else {
+    let Some(base) = base_name(printer_id(&e.syntax)) else {
         return;
     };
     let used = names_of(program, plain);
@@ -335,7 +344,7 @@ pub(crate) fn prepare_emitter(e: &mut Emitter, program: &Node) {
 }
 
 fn routine_name(e: &Emitter) -> Option<String> {
-    let base = base_name(e.id())?;
+    let base = base_name(printer_id(&e.syntax))?;
     Some(if e.real_printer.is_empty() {
         base.to_owned()
     } else {
@@ -375,7 +384,7 @@ pub(crate) fn routine_lines(e: &Emitter) -> Vec<String> {
     if !e.uses.contains("real-printing") {
         return vec![];
     }
-    let (Some(routine), Some(name)) = (ROUTINES.get(e.id()), routine_name(e)) else {
+    let (Some(routine), Some(name)) = (ROUTINES.get(printer_id(&e.syntax)), routine_name(e)) else {
         return vec![];
     };
     routine
@@ -399,7 +408,10 @@ pub(crate) fn prelude(e: &Emitter, lines: &mut Vec<String>) {
         lines.extend(routine.lines().map(str::to_owned));
         lines.push(String::new());
     }
-    if !matches!(e.id(), "pascal" | "lean" | "c" | "cpp" | "d" | "r") {
+    if !matches!(
+        printer_id(&e.syntax),
+        "pascal" | "lean" | "c" | "cpp" | "d" | "r" | "gml"
+    ) {
         return;
     }
     let routine = routine_lines(e);

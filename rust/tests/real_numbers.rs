@@ -714,3 +714,12 @@ console.log(norm(b));
         }
     }
 }
+
+#[test]
+fn prints_gml_reals_without_the_two_place_debug_conversion() {
+    let source = "console.log(17.828125);\nconsole.log(23.3125);\n";
+    let written = translate(source, "javascript", "gml");
+    assert!(written.contains("show_debug_message(ut_real_text(17.828125));"));
+    read_back(source, "gml");
+    assert!(!translate("console.log(7);", "javascript", "gml").contains("function ut_real_text"));
+}

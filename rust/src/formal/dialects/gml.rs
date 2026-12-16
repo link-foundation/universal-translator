@@ -289,7 +289,7 @@ impl EmitterDialect for GameMaker {
                 e.syntax.label
             )));
         }
-        let value = e.expression(field(statement, "value")?)?;
+        let value = crate::formal::real_printing::printed(e, field(statement, "value")?, 0.0)?;
         Ok(format!("show_debug_message({value});"))
     }
 

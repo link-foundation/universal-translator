@@ -257,7 +257,7 @@ const emitter = (Base) =>
       }
       return this.ownSpelling(
         'print.line',
-        `show_debug_message(${this.expression(value)});`
+        `show_debug_message(${this.printed(value)});`
       );
     }
 

@@ -19,7 +19,11 @@ const names = {
   d: 'ut_real_text',
   r: 'ut_real_text',
   matlab: 'ut_real_text',
+  gml: 'ut_real_text',
 };
+// A dialect may need its own printer even when it shares statement syntax.
+const printerId = (syntax) =>
+  Object.hasOwn(names, syntax.id) ? syntax.id : (syntax.family ?? syntax.id);
 const binary64Name = 'ut_binary64';
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
@@ -69,7 +73,7 @@ function runtimeSource(source, syntax, routine, name) {
 }
 
 export function realPrintingSource(source, syntax) {
-  const id = syntax.family ?? syntax.id;
+  const id = printerId(syntax);
   return runtimeSource(source, syntax, routines[id], names[id]);
 }
 
@@ -206,7 +210,7 @@ export const withRealPrinting = (Base) =>
     // spells `realText` in its own convention (real_text, Real_Text), so the
     // names are compared without their capitals and underscores.
     nameRealPrinter(program) {
-      const base = names[this.id];
+      const base = names[printerId(this.syntax)];
       if (!base) {
         return;
       }
@@ -224,7 +228,7 @@ export const withRealPrinting = (Base) =>
 
     // A printed value as the target writes it: a real goes through the routine.
     printed(part, parent = 0) {
-      if (!names[this.id] || !isReal(part)) {
+      if (!names[printerId(this.syntax)] || !isReal(part)) {
         return this.expression(part, parent);
       }
       this.uses.add('real-printing');
@@ -237,7 +241,7 @@ export const withRealPrinting = (Base) =>
         this.uses.add('stdlib.h');
         this.uses.add('string.h');
       }
-      const name = this.realPrinter ?? names[this.id];
+      const name = this.realPrinter ?? names[printerId(this.syntax)];
       if (this.id === 'lean') {
         return this.application(name, [part], parent);
       }
@@ -253,8 +257,8 @@ export const withRealPrinting = (Base) =>
       if (!this.uses.has('real-printing')) {
         return [];
       }
-      return routines[this.id]
-        .replaceAll('$TEXT$', this.realPrinter ?? names[this.id])
+      return routines[printerId(this.syntax)]
+        .replaceAll('$TEXT$', this.realPrinter ?? names[printerId(this.syntax)])
         .trimEnd()
         .split('\n');
     }
@@ -276,7 +280,11 @@ export const withRealPrinting = (Base) =>
           ''
         );
       }
-      if (['pascal', 'lean', 'c', 'cpp', 'd', 'r'].includes(this.id)) {
+      if (
+        ['pascal', 'lean', 'c', 'cpp', 'd', 'r', 'gml'].includes(
+          printerId(this.syntax)
+        )
+      ) {
         const routine = this.realPrinterLines();
         if (routine.length) {
           lines.push(...routine, '');
