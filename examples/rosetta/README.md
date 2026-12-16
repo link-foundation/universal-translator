@@ -1146,11 +1146,12 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 101 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 109 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
 [modular.mjs](integer-search/modular.mjs),
+[matrices.mjs](integer-search/matrices.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
@@ -1165,6 +1166,21 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+The matrix programs emit one integer per cell in row order. The display
+helper accepts that stream from any target, checks the shape and aligns
+the rows without supplying any cell values. Pages 1305 and 1311 generate
+the 5-by-5 zig-zag and spiral examples. Pages 10032 and 11027 produce
+magic squares of orders five and eight. The tests check the full set of
+entries and every row, column and long diagonal. Page 13765 measures
+the distance from the closest side in a 10-by-10 grid. The two diagonals,
+border and mosaic on pages 14166, 14170 and 14172 use 9-by-9 text grids
+so the central cell is shared by the diagonals.
+
+```sh
+jq -r '.source' examples/rosetta/1311.json | node | node examples/rosetta/display-matrix.mjs 1311
+jq -r '.sources.python' examples/rosetta/10032.json | python3 | node examples/rosetta/display-matrix.mjs 10032
+```
 
 Page 13787 minimizes the number of coins for 988. Greedy change and a
 bounded enumeration both give 11. A shortest-path calculation checks the
@@ -1225,6 +1241,7 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-matrices
 bash scripts/check-cross-language.sh rosetta-modular
 bash scripts/check-cross-language.sh rosetta-decimal
 bash scripts/check-cross-language.sh rosetta-prime-patterns

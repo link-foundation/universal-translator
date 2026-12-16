@@ -1,3 +1,6 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { matrices } from '../../examples/rosetta/integer-search/matrices.mjs';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import { tasks } from '../../examples/rosetta/integer-search/tasks.mjs';
@@ -33,6 +36,45 @@ describe('pinned integer searches', () => {
       }
     });
   }
+  it('displays complete matrix rows and checks both magic squares', () => {
+    const display = fileURLToPath(
+      new URL('../../examples/rosetta/display-matrix.mjs', import.meta.url)
+    );
+    for (const { pageid, expected, size } of matrices) {
+      const { status, stdout } = spawnSync(
+        process.execPath,
+        [display, String(pageid)],
+        {
+          encoding: 'utf8',
+          input: `${expected.join('\n')}\n`,
+        }
+      );
+      expect(status).toBe(0);
+      const rows = stdout
+        .trim()
+        .split(/\r?\n/u)
+        .map((row) => row.trim().split(/ +/u).map(Number));
+      expect(rows.length).toBe(size);
+      expect(rows.every((row) => row.length === size)).toBe(true);
+      expect(rows.flat()).toEqual(expected);
+      if (pageid === 10032 || pageid === 11027) {
+        expect([...expected].sort((a, b) => a - b)).toEqual(
+          Array.from({ length: size * size }, (_, i) => i + 1)
+        );
+        const lines = [
+          ...rows,
+          ...rows.map((_, x) => rows.map((row) => row[x])),
+          rows.map((row, y) => row[y]),
+          rows.map((row, y) => row[size - 1 - y]),
+        ];
+        for (const line of lines) {
+          expect(line.reduce((a, b) => a + b, 0)).toBe(
+            (size * (size * size + 1)) / 2
+          );
+        }
+      }
+    }
+  });
   it('avoids reserved fixture names without capturing an existing local', () => {
     const fixtures = independentSources(
       'base = 1\nutbase = 2\nstep = base + utbase\ntest = step\nblock = test\nunit = block\ndigits = unit\nprint(digits)'

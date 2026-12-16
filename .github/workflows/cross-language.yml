@@ -38,6 +38,8 @@ jobs:
             budget: 1380
           - group: rosetta-prime-pairs
             budget: 1380
+          - group: rosetta-matrices
+            budget: 1380
           - group: rosetta-modular
             budget: 1380
           - group: rosetta-decimal

@@ -504,6 +504,7 @@ const translationGroups = [
   'group: rosetta-digit-searches',
   'group: rosetta-divisibility',
   'group: rosetta-prime-pairs',
+  'group: rosetta-matrices',
   'group: rosetta-modular',
   'group: rosetta-decimal',
   'group: rosetta-prime-patterns',
