@@ -19,6 +19,13 @@ const python2 = {
 const cPrelude = (header) =>
   `${header}\n#include <stdarg.h>\n\n${builders.c.replaceAll('$TEXT$', 'ut_text').trimEnd()}`;
 const bindings = {
+  matlab: [
+    "1;\nsource(fullfile(fileparts(mfilename('fullpath')), 'common_library.m'));",
+    'read_line',
+    '%s',
+    '%s',
+    '%',
+  ],
   r: [
     'source(Sys.getenv("UT_R_COMMON_LIBRARY", "common_library.R"))',
     'read_line',
@@ -224,7 +231,8 @@ function writer(target) {
   const line = (value) => {
     if (value) {
       lines.push(
-        '    '.repeat(depth) + (pascal ? value.replaceAll('"', "'") : value)
+        '    '.repeat(depth) +
+          (pascal || id === 'matlab' ? value.replaceAll('"', "'") : value)
       );
     }
   };
@@ -246,6 +254,9 @@ function writer(target) {
     line(syntax[kind] ?? syntax.close ?? '}');
   };
   const print = (value) => {
+    if (id === 'matlab') {
+      return line(`fprintf('${value}\\n');`);
+    }
     if (ada) {
       return line(`Put_Line ("${value}");`);
     }

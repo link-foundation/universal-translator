@@ -91,6 +91,10 @@ const scala = `object Main {
 `;
 const copies = {
   ...inputProvers(16),
+  matlab: `1;
+source(fullfile(fileparts(mfilename('fullpath')), 'common_library.m'));
+write_file_bytes('output.txt', read_file_bytes('input.txt'));
+`,
   c: `#include "common_library.h"
 
 int main(void) {

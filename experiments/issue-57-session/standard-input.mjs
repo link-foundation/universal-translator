@@ -94,11 +94,20 @@ for (const engine of [
 ]) {
   for (const target of targets) {
     try {
-      if (['c', 'objc', 'r', 'bash'].includes(target)) {
+      if (['c', 'objc', 'r', 'bash', 'matlab'].includes(target)) {
         verifyPair(embeddedZero, target, engine);
       }
       if (
-        ['c', 'objc', 'fortran', 'pascal', 'ada', 'r', 'bash'].includes(target)
+        [
+          'c',
+          'objc',
+          'fortran',
+          'pascal',
+          'ada',
+          'r',
+          'bash',
+          'matlab',
+        ].includes(target)
       ) {
         verifyPair(storedLines, target, engine);
       }

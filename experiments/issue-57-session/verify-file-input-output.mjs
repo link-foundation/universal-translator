@@ -59,6 +59,7 @@ const byteTargets = [
   'fortran',
   'pascal',
   'bash',
+  'matlab',
   'ada',
   'c',
   'objc',
@@ -87,7 +88,7 @@ if (group && !['managed', 'other', 'standard', 'extended'].includes(group)) {
 function inGroup(target) {
   const [base] = target.split('@');
   if (group === 'standard' || group === 'extended') {
-    return (group === 'extended') === ['lean', 'rocq'].includes(base);
+    return (group === 'extended') === ['lean', 'rocq', 'matlab'].includes(base);
   }
   const managed = [
     'groovy',
@@ -218,7 +219,7 @@ if (phase !== 'sources') {
   }
 }
 
-if (phase !== 'sources' && inGroup('wat')) {
+if (phase !== 'sources') {
   const mutateBytes = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");
 contents[0] = 255;
@@ -226,16 +227,19 @@ writeFileBytes("output.bin", contents);
 `;
   for (const engine of engines) {
     const run = {
-      files: { 'input.bin': Buffer.from([0, 128, 13]), 'output.bin': 'stale' },
+      files: {
+        'input.bin': Buffer.from([0, 128, 13]),
+        'output.bin': 'stale',
+        'common_library.m': "error('fixture file was executed');",
+      },
       stdout: '',
       written: { 'output.bin': Buffer.from([255, 128, 13]) },
     };
-    verifyPair({ source: mutateBytes, runs: [run] }, 'wat', engine);
     const writeLiteral = `import { writeFileBytes } from "./common-library.mjs";
 writeFileBytes("output.bin", [0, 128, 255]);
 `;
     for (const target of outputTargets.filter((id) =>
-      ['c', 'objc', 'bash'].includes(id)
+      ['c', 'objc', 'bash', 'matlab'].includes(id)
     )) {
       const source = mutateBytes.replace(
         'contents[0]',
@@ -266,6 +270,10 @@ writeFileBytes("output.bin", [0, 128, 255]);
         `Verified file lengths, mutations and byte ranges for ${target} with ${engine.name}`
       );
     }
+    if (!inGroup('wat')) {
+      continue;
+    }
+    verifyPair({ source: mutateBytes, runs: [run] }, 'wat', engine);
     verifyPair(
       {
         source: writeLiteral,
@@ -289,7 +297,9 @@ writeFileBytes("output.bin", [0, 128, 255]);
       `Verified mutable and literal WebAssembly byte arrays with ${engine.name}`
     );
   }
+}
 
+if (phase !== 'sources' && inGroup('wat')) {
   const wasmHostIo = await readFile(
     new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
   );

@@ -359,7 +359,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-binaries ]];
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
-  bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq --stream-only
+  bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab --stream-only
   ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"
 fi
 
