@@ -1404,7 +1404,7 @@ pub fn machine_target_ids() -> Vec<&'static str> {
 }
 
 pub(crate) fn supports_machine_array_parameters(target: &str) -> bool {
-    matches!(target, "cil" | "jvm" | "llvm" | "wat")
+    MACHINE_TARGETS.iter().any(|syntax| syntax.id == target)
 }
 
 /// The description of a language by its identifier.

@@ -63,8 +63,10 @@ const cases = extendedArrays
       [
         'numeric-array-arguments',
         '9.25\n7\n0\n8\n',
-        ['ada', 'cil', 'jvm', 'llvm', 'wat'].filter((target) =>
-          available(runners[target].tool)
+        ['ada', 'arm64', 'cil', 'gas', 'jvm', 'llvm', 'nasm', 'wat'].filter(
+          (target) =>
+            (!['gas', 'nasm'].includes(target) || process.arch === 'x64') &&
+            available(runners[target].tool)
         ),
         false,
       ],

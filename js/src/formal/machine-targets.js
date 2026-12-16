@@ -61,4 +61,4 @@ export const machineTargets = {
 export const machineTargetIds = Object.keys(machineTargets);
 
 export const supportsMachineArrayParameters = (target) =>
-  ['cil', 'jvm', 'llvm', 'wat'].includes(target);
+  machineTargetIds.includes(target);

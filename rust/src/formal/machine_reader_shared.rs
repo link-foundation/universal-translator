@@ -313,7 +313,7 @@ pub(super) fn real_comparisons() -> impl Iterator<Item = (&'static str, bool)> {
 
 pub(super) fn machine_types(lines: &mut Vec<String>) -> (String, Vec<String>) {
     let prefix =
-        pattern_regex(r"^(?:;;?|#|//) @types((?: (?:real|text|array<(?:real|text)>|_))+)$");
+        pattern_regex(r"^(?:;;?|#|//) @types((?: (?:real|text|array(?:<(?:real|text)>)?|_))+)$");
     let Some(index) = lines.iter().position(|line| prefix.is_match(line)) else {
         return (String::new(), Vec::new());
     };
