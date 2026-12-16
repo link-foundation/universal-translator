@@ -247,11 +247,17 @@ export const withOwnedTexts = (Base) =>
         library || parameters
           ? {
               ...expression,
-              arguments: expression.arguments.map((value, index) =>
-                library || parameters[index]?.type === 'text'
-                  ? this.borrowed(value)
-                  : value
-              ),
+              arguments: expression.arguments.map((value, index) => {
+                if (library || parameters[index]?.type === 'text') {
+                  return this.borrowed(value);
+                }
+                // A Vec parameter takes ownership. Keep named vectors
+                // available to the caller, including the next iteration.
+                return value.kind === 'Name' &&
+                  ['array', 'array<real>'].includes(value.type)
+                  ? call('.clone', [value])
+                  : value;
+              }),
             }
           : expression
       );

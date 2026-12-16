@@ -478,3 +478,41 @@ if (x[0] > 0) {
         assert!(translate(source, language, "python").contains("x[0] = 4"));
     }
 }
+
+#[test]
+fn repeated_indexed_calls_keep_the_full_array() {
+    let source = "function product(first, table, second) {
+  return table[first + second];
+}
+const sample = [7, 11, 13];
+for (let idx = 0; idx < 2; idx += 1) {
+  console.log(product(idx, sample, 1));
+}
+";
+    for (language, call) in [
+        ("rust", "product(idx, sample.clone(), 1)"),
+        ("fortran", "product_(idx, sample, 1_8)"),
+        ("bash", r#"product "$idx" "${sample[*]}" 1"#),
+    ] {
+        let written = translate(source, "javascript", language);
+        assert!(written.contains(call), "{written}");
+        let back = translate(&written, language, "javascript");
+        assert!(back.contains("product(idx, sample, 1)"), "{back}");
+    }
+}
+
+#[test]
+fn bash_integer_array_literals_only_accept_decimal_words() {
+    let source = "function last(data) {return data[1];}\nconsole.log(last([7, -11, 13]));\n";
+    let bash = translate(source, "javascript", "bash");
+    assert!(bash.contains("last '7 -11 13'"));
+    assert!(translate(&bash, "bash", "javascript").contains("last([7, -11, 13])"));
+    for bad in ["7 * 13", "7  13", "0x10", "7 08"] {
+        let input = bash.replace("7 -11 13", bad);
+        assert!(
+            Translator::new()
+                .translate(&input, "bash", "javascript", Mode::ContextDependent)
+                .is_err()
+        );
+    }
+}

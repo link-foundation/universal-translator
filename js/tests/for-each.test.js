@@ -368,3 +368,41 @@ if (x[0] > 0) {
     );
   }
 });
+
+describe('repeated indexed calls with integer arrays', () => {
+  const program = `function product(first, table, second) {
+  return table[first + second];
+}
+const sample = [7, 11, 13];
+for (let idx = 0; idx < 2; idx += 1) {
+  console.log(product(idx, sample, 1));
+}
+`;
+  for (const [language, call] of [
+    ['rust', 'product(idx, sample.clone(), 1)'],
+    ['fortran', 'product_(idx, sample, 1_8)'],
+    ['bash', 'product "$idx" "${sample[*]}" 1'],
+  ]) {
+    it(`keeps the full table on every ${language} call`, () => {
+      const result = translator.translate(program, 'javascript', language);
+      expect(result).toContain(call);
+      const back = translator.translate(result, language, 'javascript');
+      expect(back).toContain('product(idx, sample, 1)');
+    });
+  }
+});
+
+it('unpacks Bash integer literals only for array parameters', () => {
+  const program =
+    'function last(data) {return data[1];}\nconsole.log(last([7, -11, 13]));\n';
+  const bash = translator.translate(program, 'javascript', 'bash');
+  expect(bash).toContain("last '7 -11 13'");
+  expect(translator.translate(bash, 'bash', 'javascript')).toContain(
+    'last([7, -11, 13])'
+  );
+  for (const bad of ['7 * 13', '7  13', '0x10', '7 08']) {
+    expect(() =>
+      translator.toMeta(bash.replace('7 -11 13', bad), 'bash')
+    ).toThrow(/packed Bash integer array/);
+  }
+});

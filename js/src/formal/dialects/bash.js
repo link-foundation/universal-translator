@@ -234,6 +234,40 @@ export function joinReplies(statements) {
   return joined;
 }
 
+// Integer vectors travel as one space-separated word. Only a positional
+// array binding may unpack that word, so ordinary text stays text.
+function integerVector(parser) {
+  const token = parser.next();
+  if (token.type === 'text' && token.quote === '"') {
+    const match = /^\$\{([a-zA-Z_]\w*)\[\*\]\}$/u.exec(token.value);
+    if (match) {
+      return node('Name', { name: match[1] });
+    }
+  }
+  if (token.type === 'text' && token.quote === "'") {
+    const words = token.value === '' ? [] : token.value.split(' ');
+    if (
+      words.every(
+        (word) =>
+          String(Number(word)) === word && Number.isSafeInteger(Number(word))
+      )
+    ) {
+      return node('ArrayLiteral', {
+        elements: words.map((word) => number(Number(word))),
+      });
+    }
+  }
+  throw new SyntaxError('Expected a packed Bash integer array', token.line);
+}
+
+function positionalLocal(parser) {
+  if (!parser.is('local')) {
+    return false;
+  }
+  const start = parser.is('(', 3) ? 4 : 3;
+  return parser.is('$', start) && parser.peek(start + 1).type === 'number';
+}
+
 // Words: what a command receives as arguments and what $(( )) computes
 // with.
 const words = (Base) =>
@@ -245,6 +279,7 @@ const words = (Base) =>
         this.syntax
       );
       parser.scalarParameters = this.scalarParameters;
+      parser.vectorPositions = this.vectorPositions;
       parser.randomDrawBindings = this.randomDrawBindings;
       return parser;
     }
@@ -323,8 +358,11 @@ const words = (Base) =>
     command() {
       const callee = this.expectName();
       const values = [];
+      const positions = this.vectorPositions?.get(callee);
       while (!this.is(')') && !atCommandEnd(this)) {
-        values.push(this.word());
+        values.push(
+          positions?.has(values.length) ? integerVector(this) : this.word()
+        );
       }
       return node('Call', { callee, arguments: values });
     }
@@ -688,6 +726,7 @@ const parser = (Base) =>
     // function, and `source` loads the common library.
     program() {
       const items = [];
+      this.vectorPositions = new Map();
       while (this.peek().type !== 'end') {
         this.gatherComments(items);
         if (this.peek().type === 'end') {
@@ -740,15 +779,14 @@ const parser = (Base) =>
       const statements = [];
       this.gatherComments(statements);
       this.scalarParameters = new Set();
-      while (
-        this.is('local') &&
-        this.is('$', 3) &&
-        this.peek(4).type === 'number'
-      ) {
+      const vectors = new Set();
+      const names = new Set();
+      while (positionalLocal(this)) {
         this.next();
         while (this.peek().type === 'name' && this.is('=', 1)) {
           const parameter = this.next().value;
           this.expect('=');
+          const vector = this.accept('(');
           this.expect('$');
           const argument = this.next();
           const expected = parameters.length + 1;
@@ -762,14 +800,21 @@ const parser = (Base) =>
               argument.line
             );
           }
-          if (this.scalarParameters.has(parameter)) {
+          if (names.has(parameter)) {
             throw new SyntaxError(
               `Duplicate Bash parameter "${parameter}"`,
               argument.line
             );
           }
-          this.scalarParameters.add(parameter);
-          parameters.push({ name: parameter });
+          names.add(parameter);
+          if (vector) {
+            this.expect(')');
+            vectors.add(parameters.length);
+            parameters.push({ name: parameter, type: 'array' });
+          } else {
+            this.scalarParameters.add(parameter);
+            parameters.push({ name: parameter });
+          }
         }
         if (
           !this.is(';') &&
@@ -783,6 +828,7 @@ const parser = (Base) =>
         this.skipLines(statements);
         this.gatherComments(statements);
       }
+      this.vectorPositions.set(name, vectors);
       statements.push(...this.statementsUntil(() => this.is('}')));
       const body = block(joinReplies(statements));
       validateLengthBindings(body, this.peek().line);
@@ -801,6 +847,21 @@ function holds(tree, target) {
     return false;
   }
   return Object.values(tree).some((value) => holds(value, target));
+}
+
+function commandWord(emitter, value, nested) {
+  if (value.kind === 'Name' && value.type === 'array') {
+    return `"\${${value.name}[*]}"`;
+  }
+  if (
+    value.kind === 'ArrayLiteral' &&
+    value.elements.every(
+      (item) => item.kind === 'Number' && Number.isSafeInteger(item.value)
+    )
+  ) {
+    return `'${value.elements.map((item) => item.value).join(' ')}'`;
+  }
+  return emitter.word(value, nested);
 }
 
 // Words: how a value is written as an argument, inside text, and inside
@@ -865,9 +926,10 @@ const wordEmitter = (Base) =>
     // A command with its arguments. Inside quotes or another command the
     // arguments are not quoted again.
     command({ callee, arguments: values }, nested = false) {
-      return [callee, ...values.map((value) => this.word(value, nested))].join(
-        ' '
-      );
+      return [
+        callee,
+        ...values.map((value) => commandWord(this, value, nested)),
+      ].join(' ');
     }
 
     // A value as one word.
@@ -1122,8 +1184,8 @@ const emitter = (Base) =>
       this.comments(item, 'comments');
       this.line(`${item.name}() {`);
       if (item.parameters.length) {
-        const locals = item.parameters.map(
-          ({ name }, index) => `${name}=$${index + 1}`
+        const locals = item.parameters.map(({ name, type }, index) =>
+          type === 'array' ? `${name}=($${index + 1})` : `${name}=$${index + 1}`
         );
         this.line(`${this.unit}local ${locals.join(' ')}`);
       }

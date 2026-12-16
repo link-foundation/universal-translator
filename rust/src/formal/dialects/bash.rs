@@ -177,6 +177,7 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
 struct ReadScope {
     scalar_parameters: HashSet<String>,
     random_draw_bindings: HashSet<String>,
+    vector_positions: HashMap<String, HashSet<usize>>,
 }
 
 pub(crate) fn set_random_draw_bindings(p: &mut Parser, bindings: &[String]) {
@@ -364,12 +365,59 @@ fn word(p: &mut Parser) -> Parsed {
     p.primary()
 }
 
+// Only an array binding unpacks a space-separated word of integers.
+fn integer_vector(p: &mut Parser) -> Parsed {
+    let token = p.next()?;
+    if token.kind == TokenType::Text
+        && token.quote == Some('"')
+        && let Some(identifier) = token
+            .value
+            .strip_prefix("${")
+            .and_then(|s| s.strip_suffix("[*]}"))
+        && identifier.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && identifier.chars().all(is_word_character)
+    {
+        return Ok(name(identifier));
+    }
+    if token.kind == TokenType::Text && token.quote == Some('\'') {
+        let mut elements = Vec::new();
+        for word in token.value.split(' ').filter(|_| !token.value.is_empty()) {
+            let Some(n) = word
+                .parse::<i64>()
+                .ok()
+                .filter(|n| n.unsigned_abs() <= 9_007_199_254_740_991 && n.to_string() == word)
+            else {
+                return Err(GrammarError::syntax(
+                    "Expected a packed Bash integer array",
+                    token.line,
+                ));
+            };
+            elements.push(number(n as f64));
+        }
+        return Ok(Node::new("ArrayLiteral").with("elements", elements));
+    }
+    Err(GrammarError::syntax(
+        "Expected a packed Bash integer array",
+        token.line,
+    ))
+}
+
+fn positional_local(p: &Parser) -> bool {
+    let start = if p.is_at("(", 3) { 4 } else { 3 };
+    p.is("local") && p.is_at("$", start) && p.kind(start + 1) == TokenType::Number
+}
+
 /// A command and its arguments, up to the end of the command.
 fn command(p: &mut Parser) -> Parsed {
     let callee = p.expect_name()?;
     let mut values = Vec::new();
     while !p.is(")") && !at_command_end(p) {
-        values.push(word(p)?);
+        let vector = p
+            .state::<ReadScope>()
+            .vector_positions
+            .get(&callee)
+            .is_some_and(|indices| indices.contains(&values.len()));
+        values.push(if vector { integer_vector(p)? } else { word(p)? });
     }
     Ok(Node::new("Call")
         .with("callee", callee)
@@ -770,11 +818,14 @@ impl ParserDialect for Bash {
         let mut statements = Vec::new();
         p.gather_comments(&mut statements);
         let mut scalar_parameters = HashSet::new();
-        while p.is("local") && p.is_at("$", 3) && p.kind(4) == TokenType::Number {
+        let mut vectors = HashSet::new();
+        let mut names = HashSet::new();
+        while positional_local(p) {
             p.position += 1;
             while p.kind(0) == TokenType::Name && p.is_at("=", 1) {
                 let parameter = p.next()?.value;
                 p.expect("=")?;
+                let vector = p.accept("(");
                 p.expect("$")?;
                 let argument = p.next()?;
                 let expected = parameters.len() + 1;
@@ -787,13 +838,21 @@ impl ParserDialect for Bash {
                         argument.line,
                     ));
                 }
-                if !scalar_parameters.insert(parameter.clone()) {
+                if !names.insert(parameter.clone()) {
                     return Err(GrammarError::syntax(
                         format!("Duplicate Bash parameter \"{parameter}\""),
                         argument.line,
                     ));
                 }
-                parameters.push(Node::new("Parameter").with("name", parameter));
+                let binding = Node::new("Parameter").with("name", parameter.clone());
+                if vector {
+                    p.expect(")")?;
+                    vectors.insert(parameters.len());
+                    parameters.push(binding.with("type", "array"));
+                } else {
+                    scalar_parameters.insert(parameter);
+                    parameters.push(binding);
+                }
             }
             if !p.is(";") && !matches!(p.kind(0), TokenType::Newline | TokenType::Comment) {
                 return Err(GrammarError::syntax(
@@ -804,6 +863,9 @@ impl ParserDialect for Bash {
             p.skip_lines_keeping(&mut statements);
             p.gather_comments(&mut statements);
         }
+        p.state::<ReadScope>()
+            .vector_positions
+            .insert(function.clone(), vectors);
         p.state::<ReadScope>().scalar_parameters = scalar_parameters;
         statements.extend(p.statements_until(&|parser| parser.is("}"))?);
         let body = block(join_replies(statements));
@@ -942,7 +1004,26 @@ fn resolve(e: &mut Emitter, identifier: &str) -> String {
 fn command_line(e: &mut Emitter, call: &Node, nested: bool) -> Result<String> {
     let mut pieces = vec![call.str("callee").unwrap_or_default().to_owned()];
     for value in call.nodes("arguments") {
-        pieces.push(word_of(e, value, nested)?);
+        if value.is("Name") && value.str("type") == Some("array") {
+            let identifier = resolve(e, value.str("name").unwrap_or_default());
+            pieces.push(format!("\"${{{identifier}[*]}}\""));
+        } else if value.is("ArrayLiteral")
+            && value.nodes("elements").iter().all(|item| {
+                item.is("Number")
+                    && item
+                        .number("value")
+                        .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
+            })
+        {
+            let words = value
+                .nodes("elements")
+                .into_iter()
+                .map(number_text)
+                .collect::<Vec<_>>();
+            pieces.push(format!("'{}'", words.join(" ")));
+        } else {
+            pieces.push(word_of(e, value, nested)?);
+        }
     }
     Ok(pieces.join(" "))
 }
@@ -1347,11 +1428,13 @@ impl EmitterDialect for Bash {
                 .iter()
                 .enumerate()
                 .map(|(index, parameter)| {
-                    format!(
-                        "{}=${}",
-                        parameter.str("name").unwrap_or_default(),
-                        index + 1
-                    )
+                    let identifier = parameter.str("name").unwrap_or_default();
+                    let position = index + 1;
+                    if parameter.str("type") == Some("array") {
+                        format!("{identifier}=(${position})")
+                    } else {
+                        format!("{identifier}=${position}")
+                    }
                 })
                 .collect::<Vec<_>>();
             let line = format!("{}local {}", e.unit, locals.join(" "));
