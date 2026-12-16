@@ -934,3 +934,27 @@ The formatter reads all 73 executable statements and four scanner statements.
 The [conversion report](data/2026-12-16-continuation/r5-catalog-report.json.gz)
 has 32 converted sources and 15 incomplete. These counts describe the
 importer. They do not establish full language or semantic coverage.
+
+## C# strings and declarations
+
+At `8173cb9f`, [grammar conversion](data/2026-12-16-continuation/cs4-catalog-report.json.gz)
+reaches 33 of 47 sources. The pinned C# grammar depended on 14 external
+symbols, including a zero-width semicolon and the opening token of
+implicitly typed lambdas with modifiers. Without those tokens even an
+empty class failed. The importer can defer a decision until a complete
+production matches. It requires a hard modifier for that lambda
+alternative and checks an else branch after its conditional directive.
+Nested [scanner operations](../../../data/grammars/csharp/scanner.lino)
+retain brace and quote counts across literal text and expressions.
+[Substitution](../../../data/grammars/csharp/substitutions.lino) supplies
+a comment rule that respects Unicode line endings.
+
+[Reproduce](../../../data/grammars/README.md#c-strings-and-declarations)
+the [60 scanner comparisons](data/2026-12-16-continuation/cs7-native.jsonl.gz)
+and [Roslyn parse results](data/2026-12-16-continuation/cs7-oracle.jsonl.gz).
+Before composition six valid examples parsed. After composition all 40
+valid programs parse and 20 invalid examples are rejected. The
+[54 grammar tests](data/2026-12-16-continuation/cs4-tests.log.gz) also
+check byte spans, reproduction and the pinned license. Roslyn checks
+syntax only. A matching decision on these examples cannot establish
+complete C# syntax or successful name binding.

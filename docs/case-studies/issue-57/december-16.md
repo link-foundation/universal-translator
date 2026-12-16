@@ -1224,3 +1224,33 @@ passed. The Rust test still requires hosted verification.
   [18177](data/2026-12-16-continuation/dec4-native-18177.log.gz).
   [Inventory](data/2026-12-16-continuation/dec4-inventory.log.gz)
   still fails with 1,661 missing. The full hosted matrix remains required.
+
+## Reserved fixture names
+
+At 21:32 UTC on December 16, [C# grammar replay](grammar-roundtrip.md#eight-profiles-and-132-programs-each)
+rejected five fixtures using `base` for an integer. The independent
+renderer copied the Python spelling verbatim even where the target
+reserves it. The translator already avoided the word on output. Its
+reader could still recover a program from these invalid declarations,
+so a successful reverse translation missed the error.
+
+Run `bun scripts/check-rosetta.mjs probe-text PAGE TARGETS` with the
+native compilers installed. At `8173cb9f` the failures were
+
+| Page  | Targets           | Independent compiler result                                                                     | After `de346986`                                            |
+| ----- | ----------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| 2034  | `csharp,csharp@5` | [CS1001](data/2026-12-16-continuation/cs4-probe-2034.log.gz) at line 25, `base`                 | [pass](data/2026-12-16-continuation/cs6-probe-2034.log.gz)  |
+| 13559 | `vb`              | [BC30183](data/2026-12-16-continuation/cs4-probe-13559.log.gz) at line 8, `step`                | [pass](data/2026-12-16-continuation/cs6-probe-13559.log.gz) |
+| 13526 | `zig`             | [expected an identifier](data/2026-12-16-continuation/cs4-probe-13526.log.gz) at line 5, `test` | [pass](data/2026-12-16-continuation/cs6-probe-13526.log.gz) |
+
+The independent renderer now reads the lexical keyword sets and allocates
+distinct locals before processing expressions. Its own prefix rule
+checks later declarations too. The [regression](../../../js/tests/rosetta-integer-search.test.js)
+combines `base` and `utbase`, failing [before](data/2026-12-16-continuation/cs-before.log.gz)
+and passing [after](data/2026-12-16-continuation/cs6-after.log.gz).
+[60 contracts](data/2026-12-16-continuation/cs6-refresh.log.gz) changed in
+14 profiles. Some target lists include shadowable library names. The
+change avoids those too. The Java and WAT inputs are identical. All
+[143 changed programs](data/2026-12-16-continuation/cs6-sources.log.gz)
+translated back and produced the expected rows with JavaScript. Full
+native execution remains a separate requirement.

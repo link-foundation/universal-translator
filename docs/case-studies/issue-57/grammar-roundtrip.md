@@ -184,3 +184,13 @@ of ordered digits and computes the power sum in a loop. A
 passed all seven profiles for that page at the original step limit.
 This gives 924 successful byte and meaning checks. Larger programs can
 still exhaust the parser budget.
+
+## Eight profiles and 132 programs each
+
+The first [C# pass](data/2026-12-16-continuation/cs4-replay.jsonl.gz)
+accepted 127 programs and rejected five invalid declarations. The
+[corrected sources](data/2026-12-16-continuation/cs6-replay.jsonl.gz)
+complete that profile. Across eight profiles, 1,056 programs reconstruct
+the original bytes and pass the JavaScript engine's meaning check.
+[Native comparisons](december-16.md#reserved-fixture-names) confirm
+the rejection was warranted.

@@ -110,6 +110,9 @@ adds the following checks to the same PR.
       stopping condition and check 924 programs through seven grammar
       profiles. At a81afb0c there are 132 populated sets and 1,661 missing.
       The full two-engine and native matrix remains mandatory.
+- [x] R10/R15. Compare C# with 60 Roslyn cases. Of 47 sources, 14 remain incomplete.
+- [x] R1–R9. Fix 143 reserved-name fixtures in 60 contracts. Verify the
+      three compiler regressions and 1,056 programs across eight profiles.
 - [ ] R1–R15. Verify the latest Rust and native jobs, continue the missing
       contracts, grammar conversions and self-translation checks. Keep the
       full hosted gate and the draft status until all requirements pass.
