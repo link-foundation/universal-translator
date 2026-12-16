@@ -13,6 +13,6 @@ function hailstone_steps(number) {
     return steps;
 }
 
-for (var number = 1; number < 11; number++) {
+for (var number = 1; number < 11; number += 1) {
     show_debug_message(string(number) + " takes " + string(hailstone_steps(number)) + " steps");
 }

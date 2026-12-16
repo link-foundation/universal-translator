@@ -5,7 +5,7 @@ use super::emitter::Emitter;
 use super::languages::Syntax;
 use super::objpak_reader::LibrarySource;
 use super::versions::split_version;
-use crate::meta::runtime_operations::{OPERATIONS, Operation, operation, uses_native_byte_text};
+use crate::meta::runtime_operations::{OPERATIONS, operation, uses_native_byte_text};
 use crate::meta::{GrammarError, Node, number, rewrite, walk};
 
 const MARKER: &str = "Universal Translator Unicode scalar operation:";
@@ -13,7 +13,15 @@ const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
 const UTF8_MARKER: &str = "Universal Translator UTF-8 operation:";
 const BINARY64_MARKER: &str = "Universal Translator binary64 operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
-const MARKERS: [&str; 5] = [
+const IO_MARKER: &str = "Universal Translator I/O operation:";
+const IO_HELPERS: [(&str, &str); 4] = [
+    ("PrintInteger", "ut_print_integer"),
+    ("ReadLine", "ut_read_line"),
+    ("ReadFileBytes", "ut_read_file_bytes"),
+    ("WriteFileBytes", "ut_write_file_bytes"),
+];
+const MARKERS: [&str; 6] = [
+    IO_MARKER,
     MARKER,
     UTF16_MARKER,
     UTF8_MARKER,
@@ -27,6 +35,7 @@ fn marker_for(kind: &str) -> &'static str {
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
         "DecodeFloat64LE" | "EncodeFloat64LE" => BINARY64_MARKER,
+        "PrintInteger" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => IO_MARKER,
         _ => MARKER,
     }
 }
@@ -112,16 +121,36 @@ fn definition(target: &str, kind: &str, binding: &str, text_builder: &str) -> Op
     )
 }
 
-fn binding_operation(binding: &str) -> Option<&'static Operation> {
-    OPERATIONS.iter().find(|operation| {
+pub(super) fn integer_fragment(node: &Node) -> bool {
+    node.is("Print")
+        && node.flag("newline") == Some(false)
+        && node.node("value").is_some_and(|value| {
+            value.str("type") == Some("integer")
+                || value.is("Number")
+                    && value.number("value").is_some_and(|n| {
+                        n.fract() == 0.0 && n.abs() <= crate::meta::MAX_SAFE_INTEGER
+                    })
+        })
+}
+
+fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
+    OPERATIONS
+        .iter()
+        .map(|op| (op.kind, op.native))
+        .chain(IO_HELPERS)
+}
+
+fn binding_operation(binding: &str) -> Option<&'static str> {
+    helpers().find_map(|(kind, native)| {
         binding
-            .strip_prefix(operation.native)
+            .strip_prefix(native)
             .is_some_and(|suffix| suffix.bytes().all(|c| c.is_ascii_digit()))
+            .then_some(kind)
     })
 }
 
 pub(super) fn is_random_binding(binding: &str) -> bool {
-    binding_operation(binding).is_some_and(|operation| operation.kind == "RandomBelow")
+    binding_operation(binding) == Some("RandomBelow")
 }
 
 pub(crate) fn prepare_source(
@@ -154,19 +183,15 @@ pub(crate) fn prepare_source(
         }) else {
             continue;
         };
-        let Some(operation) =
-            binding_operation(binding).filter(|operation| marker_for(operation.kind) == marker)
+        let Some(kind) = binding_operation(binding).filter(|kind| marker_for(kind) == marker)
         else {
             continue;
         };
         let indent = &line[..line.len() - heading.len()];
         let body = std::iter::once("")
             .chain(text_builders.iter().map(String::as_str))
-            .filter_map(|builder| definition(target, operation.kind, binding, builder))
-            .chain(
-                input_runtime(target)
-                    .and_then(|input| definition(input, operation.kind, binding, "")),
-            )
+            .filter_map(|builder| definition(target, kind, binding, builder))
+            .chain(input_runtime(target).and_then(|input| definition(input, kind, binding, "")))
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {
@@ -252,16 +277,36 @@ pub(super) fn recognize(mut program: Node) -> Node {
         .filter_map(|binding| Some((binding.as_str(), binding_operation(binding)?)))
         .collect();
     rewrite(program, |node| {
+        if node.is("Evaluate")
+            && let Some(call) = node.node("expression").filter(|call| call.is("Call"))
+            && call.str("callee").and_then(|name| bindings.get(name)) == Some(&"PrintInteger")
+            && let [value] = call.nodes("arguments").as_slice()
+        {
+            return Node::new("Print")
+                .with("value", (*value).clone())
+                .with("newline", false);
+        }
         if node.is("Call")
             && let Some(binding) = node.str("callee")
-            && let Some(operation) = if ignore_case {
+            && let Some(&kind) = if ignore_case {
                 bindings.get(binding.to_ascii_lowercase().as_str())
             } else {
                 bindings.get(binding)
             }
-            && let Some(expression) = operation.expression(node.node_list("arguments"))
         {
-            return expression;
+            let args = node.node_list("arguments");
+            if let Some(op) = operation(kind) {
+                if let Some(expression) = op.expression(args) {
+                    return expression;
+                }
+            } else if crate::meta::io::OPERATIONS
+                .get(kind)
+                .is_some_and(|io| io.parameters.len() == args.len())
+            {
+                return Node::new(kind)
+                    .with("arguments", args)
+                    .with("sourceMember", binding);
+            }
         }
         node
     })
@@ -288,11 +333,18 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     let mut reads_line = false;
     walk(program, |node| {
         reads_line |= node.is("ReadLine");
+        if emitter.syntax.id == "gml" && integer_fragment(node) {
+            used.insert("PrintInteger");
+        }
         if let Some(operation) = operation(&node.kind)
             && native_cpp_length_receiver(emitter.id(), node).is_none()
             && !(emitter.id() == "rocq" && node.is("RandomBelow"))
         {
             used.insert(operation.kind);
+        } else if emitter.syntax.id == "gml"
+            && let Some(&(kind, _)) = IO_HELPERS.iter().find(|(kind, _)| node.is(kind))
+        {
+            used.insert(kind);
         }
         for field in ["name", "callee", "variable"] {
             if let Some(value) = node.str(field) {
@@ -303,23 +355,23 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if requires_complete_draws(emitter.id()) && used.contains("RandomBelow") {
         assert_complete_draws(program, emitter.id(), |node| node.is("RandomBelow"), None)?;
     }
-    for operation in &OPERATIONS {
-        if used.contains(operation.kind) {
-            let symbols: &[&str] = if emitter.id() == "ada" && operation.kind == "RandomBelow" {
+    for (kind, native) in helpers() {
+        if used.contains(kind) {
+            let symbols: &[&str] = if emitter.id() == "ada" && kind == "RandomBelow" {
                 &["", "_rng", "_state", "_seeded"]
             } else {
                 &[""]
             };
-            let mut binding = operation.native.to_owned();
+            let mut binding = native.to_owned();
             let mut suffix = 2;
             while symbols
                 .iter()
                 .any(|symbol| taken.contains(&format!("{binding}{symbol}")))
             {
-                binding = format!("{}{suffix}", operation.native);
+                binding = format!("{native}{suffix}");
                 suffix += 1;
             }
-            emitter.runtime_operations.push((operation.kind, binding));
+            emitter.runtime_operations.push((kind, binding));
         }
     }
     if emitter.id() == "ada" && (used.contains("TextLength") || used.contains("TextItem")) {

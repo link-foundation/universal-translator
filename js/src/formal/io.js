@@ -2,6 +2,7 @@ import { ioOperations, systemRustTypes } from '../meta/io.js';
 import { functionSignature } from '../meta/callables.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import { node, rewrite, walk } from '../meta/tree.js';
+import { writeRuntimeOperation } from './runtime-operations.js';
 import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
@@ -67,6 +68,7 @@ export function supportsStandardInput(target) {
       'php',
       'bash',
       'matlab',
+      'gml',
       'c',
       'objc',
       'cpp',
@@ -99,6 +101,7 @@ export function supportsFileBytes(target) {
       'php',
       'bash',
       'matlab',
+      'gml',
       'c',
       'objc',
       'cpp',
@@ -340,6 +343,9 @@ export function writeIo(emitter, expression) {
     expression.arguments?.length !== spec.parameters.length
   ) {
     throw new Error(`Invalid or unsupported ${spec.name} expression`);
+  }
+  if (emitter.syntax.id === 'gml') {
+    return writeRuntimeOperation(emitter, expression);
   }
   if (expression.localArray && expression.kind === 'WriteFileBytes') {
     const [path, array] = expression.arguments;

@@ -15,6 +15,13 @@ it('preserves a numeric status without an implicit Ada line terminator', () => {
   );
 });
 
+it('preserves the numeric WebAssembly file status without adding a GML newline', () => {
+  const status = 'process.stdout.write(String(0));';
+  const gml = translator.translate(status, 'javascript', 'gml');
+  expect(gml).toContain('ut_print_integer(0);');
+  expect(translator.translate(gml, 'gml', 'javascript').trim()).toBe(status);
+});
+
 describe('file buffers', () => {
   it('distinguishes a MATLAB path variable from the script directory', () => {
     const statement =
@@ -47,7 +54,7 @@ describe('file buffers', () => {
     }
   });
 
-  for (const target of ['c', 'objc', 'bash', 'matlab']) {
+  for (const target of ['c', 'objc', 'bash', 'matlab', 'gml']) {
     it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
       for (const body of [
         'writeFileBytes("out", readFileBytes("in"));',

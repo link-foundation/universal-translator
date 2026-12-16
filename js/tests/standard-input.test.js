@@ -15,6 +15,7 @@ const expected = translator.toMeta(source, 'javascript');
 const targets = [
   'bash',
   'matlab',
+  'gml',
   'php',
   'php@5',
   'python@2',

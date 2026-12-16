@@ -301,3 +301,5 @@ Read and write binary files in Bash, including empty arrays and all 256 byte val
 Preserve embedded zeros, scalar indexing, comparison and UTF-16 lengths on Bash input lines.
 
 Read lines and binary files in the MATLAB profile on GNU Octave. Preserve bare carriage returns and index Unicode scalar values.
+
+Keep GameMaker integer counters precise and support standard input, Unicode text and binary files in the OpenGML runner.

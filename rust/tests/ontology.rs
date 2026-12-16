@@ -464,6 +464,20 @@ fn writes_gamemaker_templates_as_opengml_string_expressions() {
 }
 
 #[test]
+fn preserves_the_numeric_file_status_without_a_gamemaker_newline() {
+    let translator = Translator::new();
+    let status = "process.stdout.write(String(0));";
+    let gml = translator
+        .translate(status, "javascript", "gml", Mode::default())
+        .unwrap();
+    assert!(gml.contains("ut_print_integer(0);"));
+    let recovered = translator
+        .translate(&gml, "gml", "javascript", Mode::default())
+        .unwrap();
+    assert_eq!(recovered.trim(), status);
+}
+
+#[test]
 fn round_trips_bounded_gamemaker_loops_that_build_a_line() {
     let translator = Translator::new();
     let source = include_str!("../../examples/rosetta/loops-for/triangle.gml");
@@ -2281,6 +2295,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
     for target in [
         "bash",
         "matlab",
+        "gml",
         "php",
         "php@5",
         "python@2",
@@ -2410,7 +2425,7 @@ fn file_buffers_retain_lengths_across_aliases_and_mutations() {
             "import {{ readFileBytes, writeFileBytes }} from './common-library.mjs';\n{body}"
         );
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for target in ["c", "objc", "bash", "matlab"] {
+        for target in ["c", "objc", "bash", "matlab", "gml"] {
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::default())
                 .unwrap();
