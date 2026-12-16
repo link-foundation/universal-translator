@@ -309,6 +309,46 @@ pub fn text(value: impl Into<String>) -> Node {
     Node::new("Text").with("value", value.into())
 }
 
+/// `index + delta` with the constants folded, so that adding 1 for a
+/// language that counts from 1 and subtracting it again gives back the
+/// original index: `a[i] <-> a[i + 1]`, `a[i + 1] <-> a[i + 2]`,
+/// `a[i - 1] <-> a[i]`.
+pub fn offset(expression: Node, delta: i64) -> Node {
+    if delta == 0 {
+        return expression;
+    }
+    if expression.is("Number")
+        && let Some(value) = expression.number("value")
+    {
+        return number(value + delta as f64);
+    }
+    if expression.is("Binary") {
+        let operator = expression.str("operator").unwrap_or_default();
+        let right = expression.node("right").and_then(|right| {
+            if right.is("Number") {
+                right.number("value")
+            } else {
+                None
+            }
+        });
+        if let Some(value) = right
+            && (operator == "add" || operator == "subtract")
+            && value > 0.0
+        {
+            let current = if operator == "add" { value } else { -value };
+            let left = expression
+                .node("left")
+                .cloned()
+                .unwrap_or_else(|| number(0.0));
+            return offset(left, current as i64 + delta);
+        }
+    }
+    Node::new("Binary")
+        .with("operator", if delta > 0 { "add" } else { "subtract" })
+        .with("left", expression)
+        .with("right", number(delta.unsigned_abs() as f64))
+}
+
 pub fn name(identifier: impl Into<String>) -> Node {
     Node::new("Name").with("name", identifier.into())
 }

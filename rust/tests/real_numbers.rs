@@ -38,6 +38,17 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn octave_reads_numeric_array_parameters_indexed_with_parentheses() {
+    let source = "function lookup(table, first, second) {
+  return table[first + second] - table[first];
+}
+const quarters = [0, 0, 1, 2, 4];
+console.log(lookup(quarters, 1, 3));
+";
+    assert!(read_back(source, "matlab").contains("parameter table (type array)"));
+}
+
+#[test]
 fn round_trips_an_octave_loop_over_scalar_elements_of_a_numeric_vector() {
     let source = "function total(values) {
   let sum = 0.0;

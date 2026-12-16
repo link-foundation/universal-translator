@@ -15,37 +15,12 @@ import {
   name,
   node,
   number,
+  offset,
   rewrite,
   walk,
 } from '../meta/tree.js';
 
-// `index + delta` with the constants folded, so that adding 1 for a
-// language that counts from 1 and subtracting it again gives back the
-// original index: a[i] <-> a[i + 1], a[i + 1] <-> a[i + 2], a[i - 1] <-> a[i].
-export function offset(expression, delta) {
-  if (delta === 0) {
-    return expression;
-  }
-  if (expression.kind === 'Number' && typeof expression.value === 'number') {
-    return number(expression.value + delta);
-  }
-  const { operator, left, right } = expression;
-  if (
-    expression.kind === 'Binary' &&
-    (operator === 'add' || operator === 'subtract') &&
-    right.kind === 'Number' &&
-    typeof right.value === 'number' &&
-    right.value > 0
-  ) {
-    const current = operator === 'add' ? right.value : -right.value;
-    return offset(left, current + delta);
-  }
-  return node('Binary', {
-    operator: delta > 0 ? 'add' : 'subtract',
-    left: expression,
-    right: number(Math.abs(delta)),
-  });
-}
+export { offset };
 
 // The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
 // MATLAB.

@@ -348,6 +348,16 @@ it('round-trips Fortran assumed-shape numeric array parameters', () => {
   assert.match(formatted, /parameter items \(type array\)/u);
 });
 
+it('reads Octave numeric array parameters indexed with parentheses', () => {
+  const source = `function lookup(table, first, second) {
+  return table[first + second] - table[first];
+}
+const quarters = [0, 0, 1, 2, 4];
+console.log(lookup(quarters, 1, 3));
+`;
+  assert.match(readBack(source, 'matlab'), /parameter table \(type array\)/u);
+});
+
 describe('numeric array parameters', () => {
   it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
     const source = `function total(values) {

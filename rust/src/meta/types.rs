@@ -13,7 +13,7 @@ use super::callables::{function_signature, infer_callables};
 use super::collections::{OPERATIONS, receiver_name};
 use super::language_id::split_version;
 use super::library_members::{LibrarySource, library_source};
-use super::tree::{Node, Value, walk};
+use super::tree::{Node, Value, name, offset, walk};
 
 #[derive(Clone, Default)]
 struct Scope {
@@ -316,6 +316,22 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
             ),
             other => other,
         }
+    }
+    // Only the call site establishes that this untyped MATLAB parameter is
+    // a vector. Its parenthesized argument is a one-based subscript.
+    if scope.member_language.as_deref() == Some("matlab")
+        && expression.is("Call")
+        && let Some(callee) = expression.str("callee")
+        && scope
+            .get(callee)
+            .is_some_and(|kind| kind.starts_with("array"))
+        && let [argument] = expression.nodes("arguments").as_slice()
+    {
+        let mut indexed = Node::new("Index")
+            .with("array", name(callee))
+            .with("index", offset((*argument).clone(), -1));
+        indexed.origin = expression.origin;
+        expression = indexed;
     }
     let local = if expression.is("Query") {
         Some(query_scope(&expression, scope, signatures))

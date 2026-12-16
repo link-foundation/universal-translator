@@ -10,7 +10,7 @@ import { splitVersion } from './language-id.js';
 
 import { functionSignature, inferCallables } from './callables.js';
 import { ioOperations, systemRustTypes } from './io.js';
-import { numberType, rewrite, walk } from './tree.js';
+import { name, node, numberType, offset, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
@@ -183,8 +183,29 @@ function queryScope(expression, scope, signatures) {
   );
 }
 
+function resolveArrayParameter(expression, scope, signatures) {
+  // MATLAB parameters have no declared type. Once the caller supplies a
+  // vector, parentheses on that local binding denote one-based indexing.
+  if (
+    signatures.memberLanguage === 'matlab' &&
+    expression.kind === 'Call' &&
+    expression.arguments.length === 1 &&
+    scope.get(expression.callee)?.startsWith('array')
+  ) {
+    return inheritOrigin(
+      node('Index', {
+        array: name(expression.callee),
+        index: offset(expression.arguments[0], -1),
+      }),
+      expression
+    );
+  }
+  return expression;
+}
+
 // A division with a real operand is a true division (C's `7.0 / 2`).
 function annotate(expression, scope, signatures) {
+  expression = resolveArrayParameter(expression, scope, signatures);
   let local =
     expression.kind === 'Query'
       ? queryScope(expression, scope, signatures)

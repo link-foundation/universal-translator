@@ -12,45 +12,7 @@ use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
 use crate::meta::{Node, block, essence, name, number, rewrite, walk};
 
-/// `index + delta` with the constants folded, so that adding 1 for a
-/// language that counts from 1 and subtracting it again gives back the
-/// original index: `a[i] <-> a[i + 1]`, `a[i + 1] <-> a[i + 2]`,
-/// `a[i - 1] <-> a[i]`.
-pub fn offset(expression: Node, delta: i64) -> Node {
-    if delta == 0 {
-        return expression;
-    }
-    if expression.is("Number")
-        && let Some(value) = expression.number("value")
-    {
-        return number(value + delta as f64);
-    }
-    if expression.is("Binary") {
-        let operator = expression.str("operator").unwrap_or_default();
-        let right = expression.node("right").and_then(|right| {
-            if right.is("Number") {
-                right.number("value")
-            } else {
-                None
-            }
-        });
-        if let Some(value) = right
-            && (operator == "add" || operator == "subtract")
-            && value > 0.0
-        {
-            let current = if operator == "add" { value } else { -value };
-            let left = expression
-                .node("left")
-                .cloned()
-                .unwrap_or_else(|| number(0.0));
-            return offset(left, current as i64 + delta);
-        }
-    }
-    Node::new("Binary")
-        .with("operator", if delta > 0 { "add" } else { "subtract" })
-        .with("left", expression)
-        .with("right", number(delta.unsigned_abs() as f64))
-}
+pub use crate::meta::tree::offset;
 
 /// The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
 /// MATLAB.
