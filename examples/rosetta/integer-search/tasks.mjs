@@ -12,6 +12,8 @@ import { digitSearches } from './digit-searches.mjs';
 import { divisibility } from './divisibility.mjs';
 import { primePairs } from './prime-pairs.mjs';
 import { divisorCounts } from './divisor-counts.mjs';
+import { representations } from './representations.mjs';
+import { digitPrimes, primeSeries, squareTwins } from './prime-digits.mjs';
 
 const squares = sequence(31).map((n) => n * n);
 export const tasks = [
@@ -245,4 +247,8 @@ ${indent(composite)}
   ...divisibility,
   ...primePairs,
   ...divisorCounts,
+  ...representations,
+  ...digitPrimes,
+  ...primeSeries,
+  squareTwins,
 ];

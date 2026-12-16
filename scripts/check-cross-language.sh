@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -75,6 +75,18 @@ fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-pairs ]]; then
   for page in 13502 13570 13586 13587 13591 13622 13693 13751 13780 13782; do
+    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
+  done
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-representations ]]; then
+  for page in 11427 13499 13689 13695; do
+    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
+  done
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-digits ]]; then
+  for page in 12380 13057 13280 13541 13594 18503 20695; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi

@@ -1146,12 +1146,14 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 58 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 69 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
-[prime-pairs.mjs](integer-search/prime-pairs.mjs) and
-[divisor-counts.mjs](integer-search/divisor-counts.mjs) compare a JavaScript reference
+[prime-pairs.mjs](integer-search/prime-pairs.mjs),
+[divisor-counts.mjs](integer-search/divisor-counts.mjs),
+[prime-digits.mjs](integer-search/prime-digits.mjs) and
+[representations.mjs](integer-search/representations.mjs) compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
@@ -1168,6 +1170,8 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-representations
+bash scripts/check-cross-language.sh rosetta-prime-digits
 bash scripts/check-cross-language.sh rosetta-divisor-counts
 ```
 
@@ -1176,6 +1180,23 @@ of complementary divisor pairs. A sieve supplies an independent check.
 An odd divisor count requires a square, so the two minimum searches
 can skip non-squares on alternate terms. Only 12307 requires increasing
 terms. Page 12308 counts prime factors with multiplicity through 120.
+
+Pages 12380, 13057 and 13280 enumerate the same digits by two methods.
+The JavaScript program decodes indices in bijective base four. The
+independent program carries across runs of sevens in decimal. The oracle
+extends prefixes, sieves primes and sums digit strings. A sum of 13
+allows at most six digits. Page 13594 prints consecutive triples of
+length, last prime and sum. Page 18503 prints four members per pair of
+twins, and 20695 prints both members of each qualifying pair. Their
+even square sum `4k²` requires a center of `2k²`. A value of k coprime
+to three makes the upper member a multiple of three. The independent
+program only has to test trial factors of the form `6m ± 1`.
+
+Page 11427 uses `0^0 = 1`. Page 13499 checks the first square in each
+decimal prefix interval, including one-digit squares. The cutoff on
+13689 is decimal 500. The three-base palindromes on 13695 include zero,
+and the independent program mirrors hexadecimal digits before checking
+the other two bases.
 
 The Bash commands require the tested Rust executable and native toolchains.
 Pass one or more page IDs after `--check` to rebuild only those contracts.

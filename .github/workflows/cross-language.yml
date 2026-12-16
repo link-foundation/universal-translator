@@ -38,6 +38,10 @@ jobs:
             budget: 1380
           - group: rosetta-prime-pairs
             budget: 1380
+          - group: rosetta-representations
+            budget: 1380
+          - group: rosetta-prime-digits
+            budget: 1380
           - group: rosetta-divisor-counts
             budget: 1380
           - group: rosetta-binaries
