@@ -1285,3 +1285,7 @@ count. Sum of squares covers 114 textual targets and both binary formats.
       Jasmin, fix reserved local names in both writers and reproduce
       the two upstream scanner problems. All 151 JVM inputs round-trip
       at 20d54924. Twelve catalog entries remain incomplete.
+- [x] R1–R10. Verify five list programs in 123 textual profiles and both
+      binary formats via JavaScript, 40 native probes and 50 grammar
+      replays. At 137fbdc9 there are 156 sets and 1,637 missing tasks.
+      The two-engine native matrix still needs verification.

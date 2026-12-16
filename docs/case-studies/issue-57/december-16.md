@@ -1409,3 +1409,33 @@ has 35 conversions and 12 incomplete sources. The
 [grammar tests](data/2026-12-16-continuation/jvm10-tests.log.gz)
 and [focused rerun](data/2026-12-16-continuation/jvm11-cup-test.log.gz)
 exercise the scanner and substitutions offline.
+
+## 22:39–22:41 UTC list operations
+
+The [five programs](../../../examples/rosetta/integer-search/lists.mjs)
+at 137fbdc9 compare distinct row counts, block and single rotations,
+row and column traversal, and membership by scanning or by bits. Both
+sets of sources retain the duplicates, zero and negative values. The
+first generator pass [rejected](data/2026-12-16-continuation/lst1-build.log.gz)
+an unsupported comparison. Using a strict integer bound preserves
+the same input domain.
+
+[Regeneration](data/2026-12-16-continuation/lst2-build.log.gz)
+and [focused tests](data/2026-12-16-continuation/lst2-tests.log.gz)
+check the sources and expected numbers. All 50 [syntax replays](data/2026-12-16-continuation/lst2-replay.jsonl.gz)
+and the [JavaScript audit](data/2026-12-16-continuation/lst2-audit.jsonl.gz)
+passed, including 83 recovered executions. Run
+`bun scripts/check-rosetta.mjs probe PAGE javascript,python,c,ruby,wat,arm64,llvm,sql`
+for each of [13431](data/2026-12-16-continuation/lst2-native-13431.log.gz),
+[13446](data/2026-12-16-continuation/lst2-native-13446.log.gz),
+[13447](data/2026-12-16-continuation/lst2-native-13447.log.gz),
+[13485](data/2026-12-16-continuation/lst2-native-13485.log.gz)
+and [13948](data/2026-12-16-continuation/lst2-native-13948.log.gz).
+The [SQLite trace](data/2026-12-16-continuation/lst2-trace.log.gz)
+checks control flow separately.
+
+At 20d54924 the [PR run](data/2026-12-16-continuation/ci-49922285923.log.gz)
+reported 1,642 missing contracts at line 240 and failed the aggregate
+at line 12,715. The hosted [inventory job](data/2026-12-16-continuation/job-153863764951.log.gz)
+agrees at line 231. After these additions the [local inventory](data/2026-12-16-continuation/lst2-inventory.log.gz)
+reports 156 fixture sets and 1,637 gaps.
