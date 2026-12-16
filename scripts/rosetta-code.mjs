@@ -141,7 +141,7 @@ export function* publishedExamples(wikitext) {
 export function extractSolutions(wikitext) {
   const solutions = {};
   for (const { id, source } of sourceBlocks(wikitext)) {
-    (solutions[id] ??= []).push(source.replace(/^\n+|\s+$/gu, '') + '\n');
+    (solutions[id] ??= []).push(`${source.replace(/^\n+|\s+$/gu, '')}\n`);
   }
   return solutions;
 }
