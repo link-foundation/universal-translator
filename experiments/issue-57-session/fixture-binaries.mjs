@@ -2,9 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { assembleWat } from '../../examples/programs/run-wasm.mjs';
 
-export async function binaries(sources) {
+export async function binaries(sources, { machineHost = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'ut-binaries-'));
   try {
     const java = join(dir, 'Main.java');
@@ -13,12 +14,22 @@ export async function binaries(sources) {
     await writeFile(wat, sources.wat);
     execFileSync(process.env.JAVAC || 'javac', [
       '--release',
-      '8',
+      machineHost ? '11' : '8',
       '-encoding',
       'UTF-8',
       '-g:none',
       '-d',
       dir,
+      ...(machineHost
+        ? [
+            fileURLToPath(
+              new URL(
+                '../../common-library/MachineHostIO.java',
+                import.meta.url
+              )
+            ),
+          ]
+        : []),
       java,
     ]);
     return {

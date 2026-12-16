@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { binaries } from './fixture-binaries.mjs';
 
 const root = new URL('../../examples/rosetta/', import.meta.url);
 const fixture = new URL('22873.json', root);
@@ -21,6 +22,13 @@ for (let i = 0; i < values.length; i += 2) {
 const source = await program('js');
 const python = await program('py');
 const ruby = await program('rb');
+const binaryInputs = await binaries(
+  {
+    java: await readFile(new URL('quarter-square/Main.java', root), 'utf8'),
+    wat: await program('wat'),
+  },
+  { machineHost: true }
+);
 const existing = await readFile(fixture, 'utf8').then(JSON.parse, (error) => {
   if (error.code !== 'ENOENT') {
     throw error;
@@ -32,6 +40,7 @@ const test = {
   revision: task.revision,
   source,
   sources: { ...existing.sources, python, ruby },
+  binaries: binaryInputs,
   runs: [
     { randomDraws: { bound: 256, values }, stdout: [...lines, ''].join('\n') },
   ],

@@ -237,7 +237,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   bun experiments/issue-57-session/integer-comparison-wasm.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison-jvm.mjs "$translator"
   bun experiments/issue-57-session/build-quarter-square.mjs --check
-  bun scripts/check-rosetta.mjs probe-text 22873 javascript,python,ruby "$translator"
+  bun scripts/check-rosetta.mjs probe 22873 javascript,python,ruby "$translator"
   bun scripts/check-rosetta.mjs probe 8845 javascript,c,java,python,ruby,typescript,wat "$translator"
   bun experiments/issue-57-session/wasm-pretested-loop.mjs "$translator"
 fi
