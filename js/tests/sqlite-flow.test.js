@@ -570,3 +570,42 @@ for (let i = 0; i < 5; i++) {
   assert.throws(() => check(source.replace('total += k;', 'return k;')));
   assert.throws(() => check(source.replace('return total;', 'return k;')));
 });
+
+it('reuses SQLite columns for separate lexical lifetimes', () => {
+  for (const [source, expected] of [
+    [
+      `let n = 0;
+while (n < 2) {
+  let slot = n + 4;
+  console.log(slot);
+  n++;
+}
+if (n === 2) {
+  let slot = n + 6;
+  console.log(slot);
+}`,
+      '4\n5\n8\n',
+    ],
+    [
+      `let total = 0;
+for (let i = 0; i < 2; i++) {
+  let value = i + 1;
+  total += value;
+}
+for (let i = 0; i < 3; i++) {
+  let value = i + 2;
+  total += value;
+}
+console.log(total);`,
+      '12\n',
+    ],
+  ]) {
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const recovered = translator.toMeta(report.translation, 'sql');
+    assert.equal(observePortableOutput(recovered), expected);
+  }
+  const outside =
+    'let n = 0;\nif (n === 0) { let slot = 4; }\nconsole.log(slot);';
+  assert.throws(() => check(outside));
+});

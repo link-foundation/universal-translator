@@ -1664,3 +1664,49 @@ for (let i = 0; i < 5; i++) {
         );
     }
 }
+
+#[test]
+fn sqlite_reuses_columns_for_separate_lexical_lifetimes() {
+    let translator = Translator::new();
+    for source in [
+        "let n = 0;
+while (n < 2) {
+  let slot = n + 4;
+  console.log(slot);
+  n++;
+}
+if (n === 2) {
+  let slot = n + 6;
+  console.log(slot);
+}",
+        "let total = 0;
+for (let i = 0; i < 2; i++) {
+  let value = i + 1;
+  total += value;
+}
+for (let i = 0; i < 3; i++) {
+  let value = i + 2;
+  total += value;
+}
+console.log(total);",
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+    let outside = "let n = 0;\nif (n === 0) { let slot = 4; }\nconsole.log(slot);";
+    assert!(
+        check_equivalence(
+            &translator,
+            (outside, "javascript"),
+            (None, "sql"),
+            Options::default()
+        )
+        .is_err()
+    );
+}

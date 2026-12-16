@@ -101,6 +101,13 @@ function compile(statements) {
   const steps = [];
   const counters = new Set();
   function declare(scope, key) {
+    // A previous sibling can leave a value in this column. The initializer
+    // dominates all reads in the new scope. Reject overlapping lifetimes.
+    requireFlow(!scope.has(key));
+    if (names.has(key)) {
+      scope.set(key, key);
+      return;
+    }
     requireFlow(
       /^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/u.test(key) &&
         ![...names].some(
@@ -138,6 +145,7 @@ function compile(statements) {
     visit((item.body ?? item.then).statements, new Map(scope), depth + 1);
     requireFlow(steps.length > start + 1);
     if (counted) {
+      counters.delete(key);
       requireStableEnd(steps, start);
       add({ key, value: binary('add', name(key), number(1)), next: start });
     } else if (loop(item)) {
@@ -216,17 +224,20 @@ function recoverControl(rows, start, end, lifted, read) {
 // Infer block boundaries from the SQL successors. Recompilation checks
 // dominance, the complete control graph and the precise counter increment.
 export function readFlowBlock(plan, types = new Map(), returns = false) {
-  const declared = new Set();
   const { steps } = plan;
-  function read(start, end, depth = 0) {
+  function read(start, end, depth = 0, declared = new Set()) {
     requireFlow(depth <= 16);
     const items = [];
     for (let i = start; i < end; ) {
       const { key, value, guard, next } = steps[i];
       if (guard) {
-        items.push(
-          recoverControl(steps, i, end, items, (a, b) => read(a, b, depth + 1))
+        const control = recoverControl(steps, i, end, items, (a, b) =>
+          read(a, b, depth + 1, new Set(declared))
         );
+        if (control.kind === 'CountingLoop') {
+          declared.delete(control.variable);
+        }
+        items.push(control);
         i = next;
         continue;
       }

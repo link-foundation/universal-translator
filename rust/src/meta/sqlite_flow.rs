@@ -121,6 +121,14 @@ struct Builder<'a> {
 
 impl<'a> Builder<'a> {
     fn declare(&mut self, scope: &mut Scope<'a>, key: &'a str) -> Option<()> {
+        // Reuse a sibling's column only after its binding has expired.
+        if scope.contains_key(key) {
+            return None;
+        }
+        if self.plan.names.iter().any(|name| name == key) {
+            scope.insert(key, key);
+            return Some(());
+        }
         if key.is_empty()
             || !key.as_bytes()[0].is_ascii_lowercase()
             || key.split(['-', '_']).any(|part| {
@@ -187,6 +195,7 @@ impl<'a> Builder<'a> {
         if counted {
             stable_end(&self.plan.steps[start..])?;
             let key = item.str("variable")?;
+            self.counters.remove(key);
             self.add(Some(key), binary("add", name(key), number(1.0)));
             self.plan.steps.last_mut()?.next = start;
         } else if is_loop(item) {
@@ -263,7 +272,7 @@ pub(crate) fn plan(program: &Node) -> Option<Flow> {
     compile(closed_main(program)?)
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Bindings<'a> {
     declared: BTreeSet<String>,
     types: Option<&'a BTreeMap<String, String>>,
@@ -300,14 +309,14 @@ impl Flow {
         }
         let last = &self.steps[next - 1];
         if last.next != start {
-            return Some(
-                Node::new("If")
-                    .with("condition", guard.clone())
-                    .with("then", self.read(start + 1, next, bindings, depth + 1)?),
-            );
+            return Some(Node::new("If").with("condition", guard.clone()).with(
+                "then",
+                self.read(start + 1, next, &mut bindings.clone(), depth + 1)?,
+            ));
         }
-        let body = self.read(start + 1, next - 1, bindings, depth + 1)?;
+        let body = self.read(start + 1, next - 1, &mut bindings.clone(), depth + 1)?;
         if let Some(key) = &last.key {
+            bindings.declared.remove(key);
             let initial = items.pop()?;
             if !initial.is("Declaration") || initial.str("name")? != key {
                 return None;
