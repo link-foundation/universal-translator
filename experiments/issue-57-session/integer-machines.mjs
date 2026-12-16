@@ -5,7 +5,25 @@ import halves from '../../examples/rosetta/1172.json' with { type: 'json' };
 
 const digit = (value) => /^-?\d+$/u.test(value);
 const exit = { '<': 'ge', '<=': 'gt', '>': 'le', '==': 'ne', '!=': 'eq' };
-const arithmetic = { '+': 'add', '-': 'sub', '*': 'mul', '%': 'rem' };
+const arithmetic = {
+  '+': 'add',
+  '-': 'sub',
+  '*': 'mul',
+  '%': 'rem',
+  '//': 'div',
+};
+
+function x86Arithmetic(op, gas) {
+  if (op === 'rem' || op === 'div') {
+    const lines = gas ? ['cqto', 'idivq %rcx'] : ['cqo', 'idiv rcx'];
+    if (op === 'rem') {
+      lines.push(gas ? 'movq %rdx, %rax' : 'mov rax, rdx');
+    }
+    return lines;
+  }
+  const instruction = op === 'mul' ? 'imul' : op;
+  return [gas ? `${instruction}q %rcx, %rax` : `${instruction} rax, rcx`];
+}
 
 const assembly = {
   arm64: {
@@ -26,7 +44,7 @@ const assembly = {
     binary: (op) => [
       ...(op === 'rem'
         ? ['sdiv x2, x0, x1', 'msub x0, x2, x1, x0']
-        : [`${op} x0, x0, x1`]),
+        : [`${op === 'div' ? 'sdiv' : op} x0, x0, x1`]),
       'str x0, [sp, #-16]!',
     ],
     save: (n) => ['ldr x0, [sp], #16', `str x0, [x29, #main.${n}]`],
@@ -38,12 +56,7 @@ const assembly = {
     input: (v) => [digit(v) ? `pushq $${v}` : `pushq main.${v}(%rbp)`],
     operands: ['popq %rcx', 'popq %rax'],
     compare: 'cmpq %rcx, %rax',
-    binary: (op) => [
-      ...(op === 'rem'
-        ? ['cqto', 'idivq %rcx', 'movq %rdx, %rax']
-        : [`${op === 'mul' ? 'imul' : op}q %rcx, %rax`]),
-      'pushq %rax',
-    ],
+    binary: (op) => [...x86Arithmetic(op, true), 'pushq %rax'],
     save: (n) => ['popq %rax', `movq %rax, main.${n}(%rbp)`],
     print: ['popq %rdi', 'call print_integer', 'call print_newline'],
   },
@@ -53,12 +66,7 @@ const assembly = {
     input: (v) => [digit(v) ? `push ${v}` : `push %$${v}`],
     operands: ['pop rcx', 'pop rax'],
     compare: 'cmp rax, rcx',
-    binary: (op) => [
-      ...(op === 'rem'
-        ? ['cqo', 'idiv rcx', 'mov rax, rdx']
-        : [`${op === 'mul' ? 'imul' : op} rax, rcx`]),
-      'push rax',
-    ],
+    binary: (op) => [...x86Arithmetic(op, false), 'push rax'],
     save: (n) => ['pop rax', `mov %$${n}, rax`],
     print: ['pop rdi', 'call print_integer', 'call print_newline'],
   },
@@ -232,7 +240,7 @@ function llvm({ statements, names }) {
       emit(`call i32 (ptr, ...) @printf(ptr @number_line, i64 ${value})`);
     } else {
       if (op) {
-        const code = op === '%' ? 'srem' : arithmetic[op];
+        const code = { '%': 'srem', '//': 'sdiv' }[op] ?? arithmetic[op];
         emit(`%result${index} = ${code} i64 ${value}, ${atom(right)}`);
         value = `%result${index}`;
       }
@@ -259,6 +267,9 @@ export function machineSources(program) {
 function rocqValue({ left, op, right }) {
   if (!op) {
     return left;
+  }
+  if (op === '//') {
+    return `Z.quot ${left} ${right}`;
   }
   if (op === '%') {
     return `Z.rem ${left} ${right}`;
@@ -362,7 +373,7 @@ function sqlite({ statements, names: locals }) {
     { name, left, op, right, output, back, exit: stop },
   ] of lines.entries()) {
     const expr = op
-      ? `(${atom(left)} ${op === '==' ? '=' : op} ${atom(right)})`
+      ? `(${atom(left)} ${{ '==': '=', '//': '/' }[op] ?? op} ${atom(right)})`
       : atom(left);
     const next =
       stop === undefined

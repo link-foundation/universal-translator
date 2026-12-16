@@ -14,6 +14,7 @@ const operators = {
   '-': ['subtract', 'sub'],
   '*': ['multiply', 'mul'],
   '%': ['remainder', 'rem_s'],
+  '//': ['divide', 'div_s'],
   '==': ['equal', 'eq', 'ne'],
   '!=': ['not-equal', 'ne', 'eq'],
   '<': ['less', 'lt_s', 'ge_s'],
@@ -403,7 +404,35 @@ export const aliases = {
   'python@3.13': 'python',
 };
 
-function formalValue(left, op, right, syntax, atom) {
+// The fixture domain is nonnegative, with a strictly positive divisor.
+// This keeps floor and truncation identical in the older language editions.
+const quotient = {
+  dart: 'A ~/ B',
+  gml: 'A div B',
+  groovy: 'A.intdiv(B)',
+  'javascript@es5': '~~(A / B)',
+  julia: 'div(A, B)',
+  lean: 'Int.tdiv A B',
+  lua: 'A // B',
+  'lua@5.1': 'math.floor(A / B)',
+  matlab: 'fix(A / B)',
+  nim: 'A div B',
+  pascal: 'A div B',
+  perl: 'int(A / B)',
+  php: 'intdiv(A, B)',
+  'php@5': '(int) (A / B)',
+  r: 'A %/% B',
+  typescript: 'Math.trunc(A / B)',
+  vb: 'A \\ B',
+  zig: '@divTrunc(A, B)',
+};
+
+function formalValue(left, op, right, syntax, atom, id) {
+  if (op === '//') {
+    return (quotient[id] ?? 'A / B')
+      .replace('A', atom(left))
+      .replace('B', atom(right));
+  }
   const ops = {
     '%': syntax.remainder,
     '==': syntax.equal,
@@ -429,7 +458,7 @@ function formalStatement(
     const close = control === 'if' ? syntax.endIf : syntax.endWhile;
     return close ?? syntax.close ?? '}';
   }
-  const value = formalValue(left, op, right, syntax, atom);
+  const value = formalValue(left, op, right, syntax, atom, id);
   if (control) {
     return (syntax[control] ?? `${control} (%s) {`).replace('%s', value);
   }
@@ -483,7 +512,9 @@ export function independentSources(python) {
     print: 'println(%s)',
   });
   for (const [id, base] of Object.entries(aliases)) {
-    sources[id] = sources[base];
+    sources[id] = quotient[id]
+      ? structured(program, id, languages[base])
+      : sources[base];
   }
   for (const id of naturalLanguageIds()) {
     sources[id] = sentences(program, naturalLanguage(id));

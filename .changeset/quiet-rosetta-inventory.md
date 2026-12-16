@@ -225,3 +225,5 @@ Complete independent source fixtures for Loops/Foreach, Leap year and Even or od
 Reject writes to JavaScript and TypeScript constants before inferring mutability. Preserve writes through mutable shadowing bindings and indexed arrays.
 
 Initialize local integer columns in declaration order when translating repeated closed function calls to SQLite. Validate each input and all reachable updates.
+
+Complete Sum digits of an integer source fixtures across 123 profiles. Verify ordered mixed-base calls including zero and the maximum positive signed 32-bit integer.
