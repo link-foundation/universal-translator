@@ -67,6 +67,7 @@ export function supportsStandardInput(target) {
       'php',
       'bash',
       'matlab',
+      'zig',
       'c',
       'objc',
       'cpp',
@@ -99,6 +100,7 @@ export function supportsFileBytes(target) {
       'php',
       'bash',
       'matlab',
+      'zig',
       'c',
       'objc',
       'cpp',
@@ -143,6 +145,14 @@ export const matlabLibrary =
   "source(fullfile(fileparts(mfilename('fullpath')),'common_library.m'));";
 
 const libraryBindings = {
+  zig: {
+    names: [
+      'common_library.readLine',
+      'common_library.readFileBytes',
+      'common_library.writeFileBytes',
+    ],
+    pattern: /^const common_library = @ import \( common_library\.zig \) ;$/u,
+  },
   ada: {
     names: ['Read_File_Bytes', 'Write_File_Bytes'],
     pattern: /^with common_library$/iu,
@@ -346,6 +356,13 @@ export function writeIo(emitter, expression) {
     return `ut_write_array(${emitter.expression(path)}, (${emitter.callArgument(array)}))`;
   }
   const values = expression.arguments.map((value, index) => {
+    if (
+      emitter.id === 'zig' &&
+      expression.kind === 'WriteFileBytes' &&
+      index === 1
+    ) {
+      return emitter.callArgument(value);
+    }
     if (expression.kind === 'ThreadStart') {
       const signature = functionSignature(value.type);
       if (

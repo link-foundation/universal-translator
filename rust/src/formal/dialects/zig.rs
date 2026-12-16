@@ -711,6 +711,14 @@ fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
             e.expression(field(value, "fill")?)?
         ));
     }
+    if !value.is("ArrayLiteral") {
+        let binding = if statement.flag("mutable") == Some(true) {
+            "var"
+        } else {
+            "const"
+        };
+        return Ok(format!("{binding} {name} = {};", e.expression(value)?));
+    }
     let changes =
         statement.flag("mutable") == Some(true) || statement.flag("elementsAssigned") == Some(true);
     let count = value.nodes("elements").len();
@@ -726,6 +734,7 @@ fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
 #[derive(Default)]
 struct Writing {
     writes: bool,
+    reads: bool,
     allocates: bool,
     scopes: Vec<HashSet<String>>,
 }
@@ -951,12 +960,14 @@ impl EmitterDialect for Zig {
     }
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
-        let (mut writes, mut allocates) = (false, false);
+        let (mut writes, mut reads, mut allocates) = (false, false, false);
         walk(program, |current| {
             writes |= current.is("Print");
+            reads |= current.is("ReadLine") || current.is("ReadFileBytes");
             allocates |= current.is("NewArray");
         });
         e.state::<Writing>().writes = writes;
+        e.state::<Writing>().reads = reads;
         e.state::<Writing>().allocates = allocates;
         e.base_program(program)
     }
@@ -969,6 +980,9 @@ impl EmitterDialect for Zig {
         } else {
             "pub fn main() void"
         });
+        if e.state::<Writing>().reads {
+            e.line("defer common_library.releaseInput();");
+        }
         if e.built_text {
             e.line(&format!("defer {}_arena.deinit();", e.text_builder));
         }
@@ -992,9 +1006,12 @@ impl EmitterDialect for Zig {
         if writes
             || allocates
             || e.built_text
-            || e.runtime_operations
-                .iter()
-                .any(|(kind, _)| matches!(*kind, "TextLength" | "RandomBelow"))
+            || e.runtime_operations.iter().any(|(kind, _)| {
+                matches!(
+                    *kind,
+                    "TextLength" | "TextItem" | "TextUtf16Length" | "TextCompare" | "RandomBelow"
+                )
+            })
         {
             lines.push("const std = @import(\"std\");".to_owned());
         }

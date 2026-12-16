@@ -1168,6 +1168,7 @@ export function observePrograms(source, target, fixtures) {
       'vb',
       'swift',
       'go',
+      'zig',
       'rust',
       'nim',
       'd',

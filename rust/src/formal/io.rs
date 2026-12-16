@@ -45,6 +45,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
             "php"
                 | "bash"
                 | "matlab"
+                | "zig"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -79,6 +80,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "php"
                 | "bash"
                 | "matlab"
+                | "zig"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -148,6 +150,16 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
+        "zig" => {
+            return matches!(
+                callee,
+                "common_library.readLine"
+                    | "common_library.readFileBytes"
+                    | "common_library.writeFileBytes"
+            ) && imports
+                .iter()
+                .any(|line| line == "const common_library = @ import ( common_library.zig ) ;");
+        }
         "bash" | "matlab" => {
             let library = if language == "bash" {
                 BASH_LIBRARY
@@ -377,6 +389,9 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
         .into_iter()
         .enumerate()
         .map(|(index, value)| {
+            if e.id() == "zig" && expression.is("WriteFileBytes") && index == 1 {
+                return e.dialect.call_argument(e, value);
+            }
             if expression.is("ThreadStart") {
                 if value.is("FunctionReference")
                     && value.str("type").and_then(function_signature).is_some_and(

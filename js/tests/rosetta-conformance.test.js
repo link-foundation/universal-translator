@@ -6,6 +6,7 @@ import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
 import { runCli } from '../../bin/universal-translator.js';
 import { runGroovy } from '../../examples/programs/java-source.mjs';
+import { runZigSource } from '../../examples/programs/compiled-source.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { inspectRevision } from '../../experiments/issue-57-session/rosetta-pinned-coverage.mjs';
 import { checkText, naturalLanguageIds } from '../src/index.js';
@@ -337,6 +338,21 @@ describe('Rosetta Code task catalog', () => {
     });
     await rejects(checkCatalog(pinned.slice(0, 1), options), /added: Task 2/);
   });
+});
+
+it('reuses the built Zig executable for a batch of independent input fixtures', () => {
+  const commands = [];
+  const launched = [];
+  const driver = {
+    run: (command, args) => commands.push([command, ...args]),
+    executeNativeReplay: (_file, command) => launched.push(command),
+  };
+  runZigSource('zig', 'example.zig', { onCompiled() {} }, driver);
+  runZigSource('zig', 'example.zig', {}, driver);
+  expect(commands.length).toBe(1);
+  expect(commands[0].slice(0, 3)).toEqual(['zig', 'build-exe', 'example.zig']);
+  expect(commands[0]).toContain('-femit-bin=example.zig.out');
+  expect(launched).toEqual(['example.zig.out', 'zig']);
 });
 
 it('compiles once while isolating native inputs, arguments, stderr and written files', () => {

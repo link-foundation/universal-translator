@@ -100,6 +100,11 @@ export function runZigSource(zig, file, execution, dependencies) {
     '--global-cache-dir',
     join(dirname(directory), 'zig-global-cache'),
   ];
+  if (execution?.onCompiled && !execution.randomDraws) {
+    const binary = `${file}.out`;
+    run(zig, ['build-exe', file, ...cache, `-femit-bin=${binary}`]);
+    return executeNativeReplay(file, binary, [], execution);
+  }
   if (!execution?.randomDraws) {
     return executeNativeReplay(
       file,

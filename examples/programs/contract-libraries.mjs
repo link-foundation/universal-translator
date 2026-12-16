@@ -7,6 +7,7 @@ import {
 export const adjacentLibraryModules = new Set([
   'bash',
   'matlab',
+  'zig',
   'javascript',
   'typescript',
   'python',
