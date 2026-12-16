@@ -323,7 +323,27 @@ function instructions(body, variables, result, fail) {
   const steps = [];
   const integer = (expression) =>
     integerExpression(expression, variables, fail, false);
-  const test = (expression) => condition(expression, variables, fail, false);
+  // Give the right operand its own instruction so only the reached side
+  // of a short-circuit expression is evaluated, even for nested guards.
+  const branch = (expression, yes, no) => {
+    const op = expression.operator;
+    if (expression.kind === 'Binary' && (op === 'and' || op === 'or')) {
+      if (steps.length === instructionLimit) {
+        return fail('too many instructions in the closed integer function');
+      }
+      const step = {};
+      const next = steps.push(step);
+      step.jump = branch(expression.right, yes, no);
+      return op === 'and'
+        ? branch(expression.left, next, no)
+        : branch(expression.left, yes, next);
+    }
+    return choice(
+      condition(expression, variables, fail, false),
+      number(yes),
+      number(no)
+    );
+  };
   const buildBlock = (body_, successor) => {
     if (body_?.kind !== 'Block') {
       return fail('expected a closed integer block');
@@ -364,16 +384,12 @@ function instructions(body, variables, result, fail) {
             ? buildStep(otherwise, successor)
             : buildBlock(otherwise, successor);
       }
-      step.jump = choice(
-        test(statement.condition),
-        number(whenTrue),
-        number(whenFalse)
-      );
+      step.jump = branch(statement.condition, whenTrue, whenFalse);
     } else if (statement.kind === 'While') {
-      step.jump = choice(
-        test(statement.condition),
-        number(buildBlock(statement.body, location)),
-        number(successor)
+      step.jump = branch(
+        statement.condition,
+        buildBlock(statement.body, location),
+        successor
       );
     } else {
       return fail('unsupported statement in a closed integer function');

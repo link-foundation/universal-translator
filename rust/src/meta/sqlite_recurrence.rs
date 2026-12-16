@@ -438,6 +438,41 @@ struct InstructionBuilder<'a> {
 }
 
 impl<'a> InstructionBuilder<'a> {
+    // Give each right operand a separate instruction so short-circuit
+    // evaluation follows the same path even for nested guards.
+    fn branch(&mut self, expr: &Node, yes: i32, no: i32) -> Result<Node> {
+        if expr.is("Binary")
+            && let Some(op @ ("and" | "or")) = expr.str("operator")
+        {
+            let index = self.instructions.len();
+            if index == INSTRUCTION_LIMIT {
+                return Err((self.fail)(
+                    "too many instructions in the closed integer function",
+                ));
+            }
+            self.instructions.push(Instruction {
+                jump: number(0.0),
+                write: None,
+            });
+            let next = index as i32 + 1;
+            let operand = |key| {
+                expr.node(key)
+                    .ok_or_else(|| (self.fail)("missing guard operand"))
+            };
+            let left = operand("left")?;
+            let right = operand("right")?;
+            let jump = self.branch(right, yes, no)?;
+            self.instructions[index].jump = jump;
+            return if op == "and" {
+                self.branch(left, next, no)
+            } else {
+                self.branch(left, yes, next)
+            };
+        }
+        let test = condition(expr, &self.variables, self.fail, false)?;
+        Ok(choice(test, number(yes as f64), number(no as f64)))
+    }
+
     fn block(&mut self, body: &Node, mut successor: i32) -> Result<i32> {
         if !body.is("Block") {
             return Err((self.fail)("expected a closed integer block"));
@@ -486,7 +521,6 @@ impl<'a> InstructionBuilder<'a> {
                 instruction.jump = number(0.0);
             }
             "If" => {
-                let test = condition(operand("condition")?, &self.variables, fail, false)?;
                 let when_true = self.block(operand("then")?, successor)?;
                 let when_false = match statement.node("otherwise") {
                     Some(otherwise) if otherwise.is("If") => {
@@ -495,13 +529,11 @@ impl<'a> InstructionBuilder<'a> {
                     Some(otherwise) => self.block(otherwise, successor)?,
                     None => successor,
                 };
-                instruction.jump =
-                    choice(test, number(when_true as f64), number(when_false as f64));
+                instruction.jump = self.branch(operand("condition")?, when_true, when_false)?;
             }
             "While" => {
-                let test = condition(operand("condition")?, &self.variables, fail, false)?;
                 let when_true = self.block(operand("body")?, location)?;
-                instruction.jump = choice(test, number(when_true as f64), number(successor as f64));
+                instruction.jump = self.branch(operand("condition")?, when_true, successor)?;
             }
             _ => return Err(fail("unsupported statement in a closed integer function")),
         }

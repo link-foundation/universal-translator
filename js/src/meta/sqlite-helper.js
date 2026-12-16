@@ -24,6 +24,17 @@ function returning(value, inside) {
   ];
 }
 
+function guardedReturn(item) {
+  const statements = item.then?.statements;
+  return (
+    item.kind === 'If' &&
+    !item.otherwise &&
+    statements.length === 1 &&
+    statements[0].kind === 'Return' &&
+    statements[0].value
+  );
+}
+
 // An early return guards the entire suffix, keeping its declarations
 // visible to subsequent statements. Only one loop is permitted here.
 function specialize(items, inside = false) {
@@ -37,16 +48,14 @@ function specialize(items, inside = false) {
       result.push(...returning(item.value, inside));
       continue;
     }
-    if (
-      item.kind === 'If' &&
-      !item.otherwise &&
-      item.then.statements.length === 1 &&
-      item.then.statements[0].kind === 'Return' &&
-      item.then.statements[0].value
-    ) {
-      result.push(
-        when(item.condition, returning(item.then.statements[0].value, inside))
-      );
+    const value = guardedReturn(item);
+    if (value) {
+      result.push(when(item.condition, returning(value, inside)));
+    } else if (item.kind === 'If' && !item.otherwise) {
+      // Ordinary guarded writes are checked by the flow compiler, which
+      // also rejects any unhandled return inside this arm.
+      result.push(item);
+      continue;
     } else if (!inside && item.kind === 'While') {
       const body = specialize(item.body.statements, true);
       result.push(
@@ -77,7 +86,7 @@ function bindings(fn, main) {
   let count = 0;
   let loops = 0;
   walk(fn.body, (item) => {
-    if (item.kind === 'Call') {
+    if (item.kind === 'Call' || item.kind === 'Print') {
       unsupported();
     }
     if (item.kind === 'Declaration') {

@@ -48,15 +48,15 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
             }
             "If" if item.node("otherwise").is_none() => {
                 let then = item.node("then")?.nodes("statements");
-                let [exit] = then.as_slice() else {
-                    return None;
-                };
-                if !exit.is("Return") {
-                    return None;
+                // Flow compilation checks guarded writes and rejects any
+                // unhandled return nested inside the arm.
+                if then.len() != 1 || !then[0].is("Return") {
+                    result.push(item.clone());
+                    continue;
                 }
                 result.push(when(
                     item.node("condition")?.clone(),
-                    returning(exit.node("value")?, inside),
+                    returning(then[0].node("value")?, inside),
                 ));
             }
             "While" if !inside => {
@@ -97,7 +97,7 @@ fn bindings(function: &Node, main: &Node) -> Option<()> {
     let mut count = 0;
     let mut loops = 0;
     walk(body, |item| {
-        if item.is("Call") {
+        if item.is("Call") || item.is("Print") {
             valid = false;
         }
         if item.is("Declaration") {

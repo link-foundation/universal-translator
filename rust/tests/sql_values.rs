@@ -208,11 +208,19 @@ fn sqlite_scalar_recurrences_keep_independent_state_and_script_order() {
     let reversed = format!("{second}\n{first};");
     assert!(!compare(Some(&reversed)).equivalent);
     let linked = source.replace("let multiple = 0;", "let multiple = term;");
-    assert!(
-        translator
-            .translate(&linked, "javascript", "sql", Mode::Literal)
-            .is_err()
-    );
+    assert_linked_state(&translator, &linked);
+}
+
+fn assert_linked_state(translator: &Translator, source: &str) {
+    let result = check_equivalence(
+        translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
 }
 
 #[test]
@@ -266,8 +274,12 @@ fn sqlite_parallel_recurrence_reads_one_prior_row_and_partitions_bindings() {
 
     for (before, after) in [
         ("const nextB = a + b;", "const nextB = nextA + b;"),
-        ("const nextA = b;", "const a = b;"),
         ("a = nextA;", "a = b;"),
+    ] {
+        assert_linked_state(&translator, &source.replace(before, after));
+    }
+    for (before, after) in [
+        ("const nextA = b;", "const a = b;"),
         ("let b = 1;", "let b = -0;"),
     ] {
         assert!(
@@ -1346,6 +1358,73 @@ console.log(digits(1234, 10));";
                     Mode::Literal
                 )
                 .is_err()
+        );
+    }
+}
+
+#[test]
+fn sqlite_factor_searches_preserve_loop_bounds_updates_and_short_circuit_guards() {
+    let translator = Translator::new();
+    let nested = "for (let n = 1; n < 4; n++) {
+        for (let d = 1; d <= n; d++) {
+            if (n % d === 0) { console.log(d); }
+        }
+    }";
+    let consecutive = "let n = 1;
+    let sum = 0;
+    while (n < 5) { sum += n; n++; }
+    while (sum > 8) { console.log(sum); sum--; }";
+    let factors = "function count(n) {
+        let total = 0;
+        let divisor = 2;
+        while (n > 1) {
+            if (n % divisor === 0) {
+                n = Math.trunc(n / divisor);
+                divisor--;
+                total++;
+            }
+            divisor++;
+        }
+        return total;
+    }
+    for (let i = 2; i < 6; i++) { console.log(count(i)); }";
+    let multiples = "function multiples(n) {
+        let sum = 0;
+        while (n > 0) {
+            if (n % 3 === 0 || n % 5 === 0) { sum += n; }
+            n--;
+        }
+        return sum;
+    }
+    console.log(multiples(15));";
+    let skipped = "function test(n) {
+        if (n === 0 || (n > 0 && 5 % n === 0)) { return 1; }
+        return 0;
+    }
+    console.log(test(0));
+    console.log(test(2));";
+    for source in [nested, consecutive, factors, multiples, skipped] {
+        let checked = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(checked.equivalent, "{:?}", checked.differences);
+    }
+    for source in [
+        nested.replace("console.log(d);", "n++; console.log(d);"),
+        consecutive.replace("sum--;", "sum = Math.trunc(sum / 0);"),
+        factors.replace("total++;", "console.log(total); total++;"),
+        multiples.replace("n % 5", "n % 0"),
+        skipped.replace("n === 0 || (n > 0", "n !== 0 || (n === 0"),
+    ] {
+        assert!(
+            translator
+                .translate(&source, "javascript", "sql", Mode::Literal)
+                .is_err(),
+            "{source}"
         );
     }
 }

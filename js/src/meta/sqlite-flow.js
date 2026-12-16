@@ -96,17 +96,17 @@ function compile(statements) {
     let test;
     const key = item.variable;
     if (counted) {
-      requireFlow(!item.step && item.end.kind === 'Number');
+      requireFlow(!item.step);
+      // Only enclosing counters are stable throughout this loop. In
+      // particular, a bound cannot depend on the counter being declared.
+      const stable = new Map([...scope].filter(([id]) => counters.has(id)));
+      const end = integerExpression(item.end, stable, fail, false);
       const value = integerExpression(item.start, scope, fail, false);
       scope = new Map(scope);
       declare(scope, key);
       counters.add(key);
       add({ key, value });
-      test = binary(
-        'less',
-        name(key),
-        integerExpression(item.end, scope, fail, false)
-      );
+      test = binary('less', name(key), end);
     } else {
       requireFlow(!item.otherwise);
       test = flowGuard(item.condition, scope, fail, false);
@@ -147,7 +147,7 @@ function compile(statements) {
       }
     }
   }
-  requireFlow(statements.filter(loop).length === 1);
+  requireFlow(statements.some(loop));
   visit(statements, new Map(), 0);
   requireFlow(names.size && steps.some((row) => row.value && !row.key));
   bounded(steps);

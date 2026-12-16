@@ -135,18 +135,18 @@ impl<'a> Builder<'a> {
         let guard = if counted {
             let key = item.str("variable")?;
             let end = item.node("end")?;
-            if item.node("step").is_some() || !end.is("Number") {
+            if item.node("step").is_some() {
                 return None;
             }
+            // Only enclosing counters are stable throughout this loop.
+            let mut stable = scope.clone();
+            stable.retain(|name, _| self.counters.contains(*name));
+            let end = integer_expression(end, &stable, &fail, false).ok()?;
             let value = integer_expression(item.node("start")?, &scope, &fail, false).ok()?;
             self.declare(&mut scope, key)?;
             self.counters.insert(key);
             self.add(Some(key), value);
-            binary(
-                "less",
-                name(key),
-                integer_expression(end, &scope, &fail, false).ok()?,
-            )
+            binary("less", name(key), end)
         } else {
             if item.node("otherwise").is_some() {
                 return None;
@@ -224,13 +224,7 @@ impl<'a> Builder<'a> {
 }
 
 fn compile(main: &Node) -> Option<Flow> {
-    if main
-        .nodes("statements")
-        .into_iter()
-        .filter(|item| is_loop(item))
-        .count()
-        != 1
-    {
+    if !main.nodes("statements").into_iter().any(is_loop) {
         return None;
     }
     let mut builder = Builder::default();

@@ -2,6 +2,7 @@ import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import {
   createTranslator,
   checkText,
@@ -460,15 +461,8 @@ describe('SQLite output from each scalar loop iteration', () => {
       assert.equal(result.translation.match(/WITH RECURSIVE/gu).length, 2);
     }
     assert.equal(compare(`${second}\n${first};`).equivalent, false);
-    assert.throws(
-      () =>
-        translator.translate(
-          stepped.replace('let multiple = 0;', 'let multiple = term;'),
-          'javascript',
-          'sql'
-        ),
-      /non-query-program/u
-    );
+    const linked = stepped.replace('let multiple = 0;', 'let multiple = term;');
+    assertLinkedState(linked, '-4\n-1\n2\n5\n8\n');
   });
 
   it('requires a deterministic ordinal, guarded output and portable arithmetic', () => {
@@ -501,6 +495,23 @@ describe('SQLite output from each scalar loop iteration', () => {
     );
   });
 });
+
+// A dependency between loops or between assignments in one iteration must
+// use ordered updates. Independent recurrence queries lose that dependency.
+function assertLinkedState(source, expected) {
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+  });
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  assert.match(result.translation, /WITH RECURSIVE ut_run/u);
+  const back = translator.translate(result.translation, 'sql', 'javascript');
+  assert.equal(
+    observePortableOutput(translator.toMeta(back, 'javascript')),
+    expected
+  );
+}
 
 describe('SQLite output from parallel loop state', () => {
   it('updates several columns from one prior row and keeps later queries independent', () => {
@@ -552,16 +563,23 @@ describe('SQLite output from parallel loop state', () => {
       () => translator.translate(rebound, 'javascript', 'sql'),
       /Cannot reassign constant a/u
     );
-    for (const unsafe of [
+    assertLinkedState(
       source.replace('const nextB = a + b;', 'const nextB = nextA + b;'),
+      '1\n2\n4\n2\n1\n'
+    );
+    assertLinkedState(
       source.replace('a = nextA;', 'a = b;'),
-      source.replace('let b = 1;', 'let b = -0;'),
-    ]) {
-      assert.throws(
-        () => translator.translate(unsafe, 'javascript', 'sql'),
-        /non-query-program/u
-      );
-    }
+      '1\n1\n2\n3\n2\n1\n'
+    );
+    assert.throws(
+      () =>
+        translator.translate(
+          source.replace('let b = 1;', 'let b = -0;'),
+          'javascript',
+          'sql'
+        ),
+      /non-query-program/u
+    );
   });
 });
 

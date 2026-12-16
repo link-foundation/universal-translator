@@ -195,3 +195,83 @@ describe('SQLite local integer initializers', () => {
     }
   });
 });
+
+describe('SQLite factor searches', () => {
+  const cases = [
+    [
+      `for (let n = 1; n < 4; n++) {
+  for (let d = 1; d <= n; d++) {
+    if (n % d === 0) { console.log(d); }
+  }
+}`,
+      '1\n1\n2\n1\n3\n',
+    ],
+    [
+      `let n = 1;
+let sum = 0;
+while (n < 5) { sum += n; n++; }
+while (sum > 8) { console.log(sum); sum--; }`,
+      '10\n9\n',
+    ],
+    [
+      `function count(n) {
+  let total = 0;
+  let divisor = 2;
+  while (n > 1) {
+    if (n % divisor === 0) {
+      n = Math.trunc(n / divisor);
+      divisor--;
+      total++;
+    }
+    divisor++;
+  }
+  return total;
+}
+for (let i = 2; i < 6; i++) { console.log(count(i)); }`,
+      '1\n1\n2\n1\n',
+    ],
+    [
+      `function multiples(n) {
+  let sum = 0;
+  while (n > 0) {
+    if (n % 3 === 0 || n % 5 === 0) { sum += n; }
+    n--;
+  }
+  return sum;
+}
+console.log(multiples(15));`,
+      '60\n',
+    ],
+    [
+      `function test(n) {
+      if (n === 0 || (n > 0 && 5 % n === 0)) { return 1; }
+      return 0;
+    }
+    console.log(test(0));
+    console.log(test(2));`,
+      '1\n0\n',
+    ],
+  ];
+  for (const [source, expected] of cases) {
+    it(`preserves values in ${source.split('\n')[0]}`, () => {
+      const result = check(source);
+      assert.ok(result.equivalent, JSON.stringify(result.differences));
+      const js = translator.translate(result.translation, 'sql', 'javascript');
+      assert.equal(
+        observePortableOutput(translator.toMeta(js, 'javascript')),
+        expected
+      );
+    });
+  }
+  it('rejects counter writes, unsafe arithmetic in later loops and effects in a helper', () => {
+    for (const source of [
+      cases[0][0].replace('console.log(d);', 'n++; console.log(d);'),
+      cases[1][0].replace('sum--;', 'sum = Math.trunc(sum / 0);'),
+      cases[2][0].replace('total++;', 'console.log(total); total++;'),
+      cases[3][0].replace('n % 5', 'n % 0'),
+      cases[4][0].replace('n === 0 || (n > 0', 'n !== 0 || (n === 0'),
+    ]) {
+      assert.throws(() => check(source));
+    }
+  });
+});

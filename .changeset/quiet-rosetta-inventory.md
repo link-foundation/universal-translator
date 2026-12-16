@@ -227,3 +227,5 @@ Reject writes to JavaScript and TypeScript constants before inferring mutability
 Initialize local integer columns in declaration order when translating repeated closed function calls to SQLite. Validate each input and all reachable updates.
 
 Complete Sum digits of an integer source fixtures across 123 profiles. Verify ordered mixed-base calls including zero and the maximum positive signed 32-bit integer.
+
+Preserve dependent loop state, outer counter bounds, guarded helper updates and short-circuit conditions in recursive SQLite queries. Recover nested JVM conditions that jump to the same loop header.
