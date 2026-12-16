@@ -207,3 +207,5 @@ Read and write ordered recursive SQLite queries for bounded integer searches. Re
 Specialize a closed integer helper inside a SQLite search. Preserve early returns and reset local bindings for each call.
 
 Support compound guards and multiword bindings in SQLite integer loops. Preserve the mandatory first iteration of post-tested loops.
+
+Recover nested machine branches that finish at a counting loop update.

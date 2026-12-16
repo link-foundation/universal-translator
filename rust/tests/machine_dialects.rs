@@ -2148,3 +2148,23 @@ fn reports_code_it_does_not_recognize() {
         "{error}"
     );
 }
+
+#[test]
+fn nested_joins_at_the_advance_of_a_counted_machine_loop() {
+    let source = include_str!("../../experiments/issue-57-session/JasminGuardedRange.j");
+    let expected = "for (let n = 0; n < 4; n++) { if (n > 0) { if (n < 3) { console.log(n); } } }";
+    assert_eq!(
+        translate(source, "jvm", "javascript"),
+        translate(expected, "javascript", "javascript")
+    );
+    assert!(
+        Translator::new()
+            .translate(
+                &source.replace("ifle advance", "ifle done"),
+                "jvm",
+                "javascript",
+                Mode::default()
+            )
+            .is_err()
+    );
+}

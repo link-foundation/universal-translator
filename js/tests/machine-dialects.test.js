@@ -791,3 +791,25 @@ it('lifts a macro-free NASM entry point and direct puts calls', () => {
     'no %pop for the function'
   );
 });
+
+it('lifts nested joins at the advance of a counted machine loop', () => {
+  const jasmin = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/JasminGuardedRange.j',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const expected =
+    'for (let n = 0; n < 4; n++) { if (n > 0) { if (n < 3) { console.log(n); } } }';
+  expect(translator.translate(jasmin, 'jvm', 'javascript')).toBe(
+    translator.translate(expected, 'javascript', 'javascript')
+  );
+  expect(() =>
+    translator.translate(
+      jasmin.replace('ifle advance', 'ifle done'),
+      'jvm',
+      'javascript'
+    )
+  ).toThrow();
+});

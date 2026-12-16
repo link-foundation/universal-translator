@@ -806,17 +806,28 @@ class FunctionLifting {
     );
   }
 
-  // condition → O; then; jump D; label O; otherwise; label D
   // A single arm can end in a return, break or complete statement.
-  // Its false label must be inside the current block.
-  branch({ condition, end, falseLabel }, lifted, limit, loop) {
+  // A nested arm may end at its own join. The enclosing arm can join
+  // at the exact range update label even though it ends the body.
+  singleArm({ end, falseLabel }, otherwise, limit, loop) {
+    const [jump, done] = this.at(otherwise - 1);
+    return (
+      otherwise > end &&
+      (otherwise < limit ||
+        (otherwise === limit && loop?.get(falseLabel) === 'continue')) &&
+      (['return', 'return-nothing', 'store', 'print-newline', 'label'].includes(
+        jump
+      ) ||
+        (jump === 'jump' && loop?.get(done) === 'break'))
+    );
+  }
+
+  // condition → O; then; jump D; label O; otherwise; label D
+  branch(found, lifted, limit, loop) {
+    const { condition, end, falseLabel } = found;
     const otherwise = this.labelIndex(falseLabel);
     const [jump, done] = this.at(otherwise - 1);
-    const singleArm =
-      otherwise > end &&
-      otherwise < limit &&
-      (['return', 'return-nothing', 'store', 'print-newline'].includes(jump) ||
-        (jump === 'jump' && loop?.get(done) === 'break'));
+    const singleArm = this.singleArm(found, otherwise, limit, loop);
     if (jump !== 'jump' && !singleArm) {
       throw liftError(`the "if" before "${falseLabel}" has no jump to its end`);
     }

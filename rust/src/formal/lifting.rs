@@ -959,7 +959,8 @@ impl<'a> FunctionLifting<'a> {
 
     /// condition → O; then; jump D; label O; otherwise; label D
     /// A single arm can end in a return, break or complete statement.
-    /// Its false label must be inside the current block.
+    /// A nested arm may end at its own join. The enclosing arm can join
+    /// at the exact range update label even though it ends the body.
     fn branch(
         &self,
         found: Found,
@@ -968,10 +969,13 @@ impl<'a> FunctionLifting<'a> {
         targets: Option<LoopTargets<'_>>,
     ) -> Result<usize> {
         let otherwise = self.label_index(&found.false_label)?;
+        let inside = otherwise < limit
+            || (otherwise == limit
+                && targets.and_then(|scope| scope.action(&found.false_label)) == Some("continue"));
         let (then_end, done_index) = match otherwise.checked_sub(1).and_then(|at| self.at(at)) {
             Some(Instruction::Jump(target))
                 if found.end < otherwise
-                    && otherwise < limit
+                    && inside
                     && targets.and_then(|scope| scope.action(target)) == Some("break") =>
             {
                 (otherwise, otherwise)
@@ -981,8 +985,9 @@ impl<'a> FunctionLifting<'a> {
                 Instruction::Return
                 | Instruction::ReturnNothing
                 | Instruction::Store(_)
-                | Instruction::PrintNewline,
-            ) if found.end < otherwise && otherwise < limit => (otherwise, otherwise),
+                | Instruction::PrintNewline
+                | Instruction::Label(_),
+            ) if found.end < otherwise && inside => (otherwise, otherwise),
             _ => {
                 return Err(lift_error(format!(
                     "the \"if\" before \"{}\" has no jump to its end",
