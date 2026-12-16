@@ -219,3 +219,5 @@ Add fourteen prime sequence and number theory tasks with independent checks in 1
 Preserve iteration order and repeated values in SQLite list queries. Translate text classification predicates with checked integer arithmetic in both engines.
 
 Keep initialized, zero-based Ada arrays in the declarative part of a procedure. Avoid shadowing the Fortran PARITY intrinsic.
+
+Complete independent source fixtures for Loops/Foreach, Leap year and Even or odd, including the managed and native machine targets.

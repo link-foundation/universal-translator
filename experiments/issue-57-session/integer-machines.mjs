@@ -3,7 +3,7 @@
 // is a single binary operation whose inputs are variables or constants.
 import halves from '../../examples/rosetta/1172.json' with { type: 'json' };
 
-const digit = (value) => /^\d+$/u.test(value);
+const digit = (value) => /^-?\d+$/u.test(value);
 const exit = { '<': 'ge', '<=': 'gt', '>': 'le', '==': 'ne', '!=': 'eq' };
 const arithmetic = { '+': 'add', '-': 'sub', '*': 'mul', '%': 'rem' };
 
@@ -64,7 +64,7 @@ const assembly = {
   },
 };
 
-function cpu(names, id) {
+export function cpu(names, id) {
   const nasm = id === 'nasm';
   const size = 16 * Math.ceil(names.length / 2);
   const template = halves.sources[id];
@@ -85,7 +85,7 @@ function cpu(names, id) {
   };
 }
 
-function managed(names, id) {
+export function managed(names, id) {
   if (id === 'jvm') {
     const slot = (n) => names.indexOf(n) * 2 + 1;
     return {

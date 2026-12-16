@@ -176,7 +176,7 @@ const c = {
   declare: 'int %s = 0;',
   print: 'printf("%d\\n", %s);',
 };
-const languages = {
+export const languages = {
   c,
   objc: c,
   cpp: {
@@ -391,7 +391,7 @@ const languages = {
     term: '',
   },
 };
-const aliases = {
+export const aliases = {
   'php@5': 'php',
   'csharp@5': 'csharp',
   'lua@5.1': 'lua',
