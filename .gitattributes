@@ -4,3 +4,6 @@ vendor/meta-language-grammar/src/** -text -whitespace
 data/grammars/*/scanner.c -text
 data/grammars/*/LICENSE -text
 data/grammars/*/*.lino text eol=lf
+# The Jasmin inputs are pinned byte for byte, including mixed indentation.
+data/grammars/jvm/*.java -text -whitespace
+data/grammars/jvm/parser.cup -text -whitespace

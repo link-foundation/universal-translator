@@ -1207,6 +1207,11 @@
           "sha256": "20dcc404209f6fb271d9e540a3d4c011c45dbf02d32ed89432c03fcc8099eb77"
         },
         {
+          "name": "InsnInfo.java",
+          "url": "https://raw.githubusercontent.com/davidar/jasmin/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/InsnInfo.java",
+          "sha256": "880e6e28d1b36b1a0a9af7d8dfb20d220d60e5610d4fe4688eaf4f103ddfe4a5"
+        },
+        {
           "name": "ReservedWords.java",
           "url": "https://raw.githubusercontent.com/davidar/jasmin/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/ReservedWords.java",
           "sha256": "fa41d288187641ed52e8d6b83c4ac442619d12bae14f8852d42716360cee01dc"

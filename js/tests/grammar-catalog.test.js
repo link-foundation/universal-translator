@@ -1,3 +1,6 @@
+import { isJasminWord } from '../src/formal/machine.js';
+import { jasminSamples } from '../../experiments/issue-57-session/jasmin-samples.mjs';
+import { importJasminGrammar } from '../../scripts/jasmin-grammar.mjs';
 import phpSamples from '../../data/grammars/php/scanner-samples.json' with { type: 'json' };
 import { importPhpTreeSitterGrammar } from '../../scripts/php-tree-sitter-grammar.mjs';
 import csharpSamples from '../../data/grammars/csharp/scanner-samples.json' with { type: 'json' };
@@ -1048,3 +1051,57 @@ for (const [language, importer, samples, description] of [
     }
   });
 }
+
+it('binds Jasmin CUP terminals and preserves concrete source through Links', async () => {
+  const descriptor = catalog.sources.find(({ id }) => id === 'jvm');
+  const files = new Map();
+  for (const name of [
+    descriptor.source,
+    'ReservedWords.java',
+    'InsnInfo.java',
+  ]) {
+    const source = await readFile(
+      new URL(`../../data/grammars/jvm/${name}`, import.meta.url),
+      'utf8'
+    );
+    const artifact = descriptor.artifacts.find((file) => file.name === name);
+    expect(createHash('sha256').update(source).digest('hex')).toBe(
+      artifact.sha256
+    );
+    files.set(name, source);
+  }
+  for (const source of [
+    files.get('ReservedWords.java'),
+    files.get('InsnInfo.java'),
+  ]) {
+    for (const [, word] of source.matchAll(
+      /(?:reserved_words\.put|addInfo)\("(\w+)"/gu
+    )) {
+      expect([word, isJasminWord(word)]).toEqual([word, true]);
+    }
+  }
+  const { links, diagnostics } = await importJasminGrammar(
+    files.get(descriptor.source),
+    files
+  );
+  expect(diagnostics.actions.length).toBe(116);
+  const workspace = createGrammarWorkspace();
+  const entry = workspace.import({
+    id: 'jasmin',
+    language: 'jvm',
+    format: 'links',
+    source: links,
+  });
+  expect(entry.grammar.undefinedNonterminals()).toEqual([]);
+  expect(entry.grammar.externalTokens()).toEqual([]);
+  const options = { sourceId: 'jasmin', limits: { stepLimit: 800_000 } };
+  const restored = grammarEngine.parseGrammarLinks(
+    workspace.export('links', options)
+  );
+  expect(restored.normalized()).toEqual(entry.grammar.normalized());
+  for (const { source, ok } of jasminSamples()) {
+    const result = workspace.parse(source, options);
+    expect([source, result.ok]).toEqual([source, ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(source);
+  }
+});

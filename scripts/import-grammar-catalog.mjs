@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { importJasminGrammar } from './jasmin-grammar.mjs';
 import { importPhpTreeSitterGrammar } from './php-tree-sitter-grammar.mjs';
 import { importCSharpTreeSitterGrammar } from './csharp-tree-sitter-grammar.mjs';
 import { importRTreeSitterGrammar } from './r-tree-sitter-grammar.mjs';
@@ -201,6 +202,12 @@ async function prepareGrammar(entry, inputs, directory, result) {
     const native = await importAntlrParts(entry, parts);
     result.diagnostics = native.diagnostics;
     result.lowering = native.report;
+    return { ...entry, format: 'links', source: native.links };
+  }
+  if (entry.id === 'jvm' && entry.format === 'java-cup') {
+    const native = await importJasminGrammar(source, inputs);
+    result.diagnostics = native.diagnostics;
+    result.lowering = native.lowering;
     return { ...entry, format: 'links', source: native.links };
   }
   if (['bison', 'java-cup', 'pegjs'].includes(entry.format)) {

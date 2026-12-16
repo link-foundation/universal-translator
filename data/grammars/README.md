@@ -397,3 +397,25 @@ command passes each sample to PHP on standard input with execution disabled.
 node experiments/issue-57-session/verify-scanner.mjs php CACHE/php/grammar.json
 node experiments/issue-57-session/php-scanner-oracle.mjs
 ```
+
+## Jasmin assembly
+
+The [JVM catalog entry](catalog.json) pins the Java CUP grammar, two
+vocabulary tables and the scanner sources. The three parser inputs stored
+[here](jvm) for offline regression tests retain the [Jasmin notice](jvm/LICENSE).
+The importer reads the tables as data. It never evaluates Java initializers
+or CUP actions. The [scanner](jvm/scanner.lino) and
+[substitutions](jvm/substitutions.lino) bind the terminal names, check
+limits and handle a missing final newline. The parser reports the original
+action offsets for separate semantic verification.
+
+To check against the same upstream build, use the Jasmin jar from
+[8c74d99](https://github.com/davidar/jasmin/tree/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0)
+with SHA-256 `090016d6d934c357e406d889a18a04a22d01e6424024c3ce147ede425e192335`.
+Use the catalog output directory in place of `CACHE`.
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t Jasmin
+javac -cp jasmin.jar -d CACHE experiments/issue-57-session/JasminSyntax.java
+node experiments/issue-57-session/jasmin-oracle.mjs CACHE/jvm/executable.lino jasmin.jar CACHE
+```
