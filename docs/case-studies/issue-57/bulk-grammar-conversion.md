@@ -1105,3 +1105,73 @@ marks a trailing sign before checking for digits. The grammar rejects
 `B'2'`, `O'8'` and `2e+` and preserves the complete `'11'B` span.
 These comparisons cover free-form syntax. Fixed-form columns and full
 semantic lowering still need separate verification.
+
+### MATLAB
+
+On December 16, [the first probes](data/2026-12-16-continuation/ml2-matlab.log.gz)
+lost assignments, functions and formatting. The
+[single-letter control](data/2026-12-16-continuation/ml2-tr-alpha.log.gz)
+accepted just a, e, g, m, p and s. A prediction based on literal prefixes
+had excluded identifier starts. Giving identifiers an explicit lexical
+rule restored all letters. In `'%d'` the comment scanner ate the rest of the
+line. [The nested grammar](../../../data/grammars/matlab) disables comment
+trivia while inside quotes and distinguishes transpose from a quote
+using the preceding token and any space. At 0c93ec02 all
+[102 cases](data/2026-12-16-continuation/ml6-matlab.jsonl.gz) meet their
+expectations. [Span checks](data/2026-12-16-continuation/ml7-matlab.log.gz)
+include command arguments and signed columns in arrays.
+
+[Page 780](data/2026-12-16-continuation/ml5-replay.jsonl.gz) exceeded
+200,000 memo cells. A [bounded retry](data/2026-12-16-continuation/ml6-replay.log.gz)
+at 350,000 cells exhausted a 208 MiB JavaScript heap. Grouping operators
+with the same precedence and operands reduces 14 recursive alternatives
+to five in both expression and indexing contexts. The default memo budget
+then sufficed. The page exceeded the [default step budget](data/2026-12-16-continuation/ml8-replay.jsonl.gz).
+With a four million step ceiling, [all 168 programs](data/2026-12-16-continuation/ml9-replay.jsonl.gz)
+round-tripped 103,676 fragments. The [catalog](data/2026-12-16-continuation/ml9-catalog-report.json.gz)
+reached 38 conversions.
+
+[Tree-sitter MATLAB 1.3.4](data/2026-12-16-continuation/ml11-ts.jsonl.gz)
+agreed on 100 cases. [Controls](data/2026-12-16-continuation/ml12-controls.log.gz)
+separate a continued command from a continued addition.
+[Issue 180](https://github.com/acristoffers/tree-sitter-matlab/issues/180)
+shows how the scanner classifies a command head as an identifier when it
+sees `...` before the filename. Inspect the first argument after the
+continuation, or keep the command on one line.
+[Issue 181](https://github.com/acristoffers/tree-sitter-matlab/issues/181)
+shows an unterminated block comment recognized at EOF. Require the
+nesting depth to return to zero. See the [replay commands](../../../data/grammars/README.md#matlab).
+
+### ILAsm
+
+At 2b79245b the [importer](../../../scripts/cil-grammar.mjs) binds the
+pinned Bison grammar using the keyword and opcode definitions. It groups
+294 OPDEF entries and 12 aliases by operand kind and reads 260 keywords.
+The combined grammar has 489 rules and no unbound terminals. The
+[regression](../../../js/tests/grammar-catalog.test.js) checks the source
+hashes, the shared vocabulary, 786 embedded action locations, a grammar
+export and the lossless parse. Embedded C++ actions are retained for
+inspection. Parsing alone cannot validate a method stack, resolve
+metadata or perform preprocessing.
+
+[Two early failures](data/2026-12-16-continuation/cil2-cil.jsonl.gz)
+showed that an alias captured leading space. The scanner now records the
+name alone and restores the intervening stack entries after a lookup.
+All [109 syntax cases](data/2026-12-16-continuation/cil14-cil.jsonl.gz)
+and [174 programs](data/2026-12-16-continuation/cil13-replay.jsonl.gz)
+passed, preserving 96,273 program fragments. The
+[59 tests](data/2026-12-16-continuation/cil14-tests.log.gz) passed.
+The [catalog](data/2026-12-16-continuation/cil13-catalog-report.json.gz)
+has 39 converted sources. Bash, Kotlin, Nim, Perl, Ruby, Scala, Swift
+and Visual Basic remain incomplete. Semantic equivalence requires
+separate verification.
+
+[ILAsm 8.0.0](data/2026-12-16-continuation/cil14-native.jsonl.gz)
+disagreed on four cases. A zero-byte file fails to open, although the
+grammar permits an empty document. ILAsm also accepts `0x` with no digits
+and 2⁶⁴ in decimal or hexadecimal. [Direct byte inspection](data/2026-12-16-continuation/cil15-literals.jsonl.gz)
+shows zero in all three immediates, and one for 2⁶⁴ + 1. The
+[scanner](../../../data/grammars/cil/grammar_after.cpp#L365-L385)
+accumulates modulo 2⁶⁴, and the prefix check at lines 1237–1249 accepts
+an empty digit span. Our lexical rules require digits and compare
+magnitudes before conversion. See the [reproduction](../../../data/grammars/README.md#common-intermediate-language).

@@ -463,3 +463,41 @@ CACHE/fortran-scan
 ```
 
 See the [comparison and known differences](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#free-form-fortran).
+
+## MATLAB
+
+The [MATLAB grammar](matlab) keeps the pinned MIT notice. The
+[scanner](matlab/scanner.lino) and [layout](matlab/layout.lino) distinguish
+commands, matrix column boundaries, operators, strings and transpose.
+Use the same cache as the catalog importer for the generator input.
+The optional comparison uses tree-sitter 0.27.0 and tree-sitter-matlab 1.3.4.
+
+```sh
+node experiments/issue-57-session/verify-scanner.mjs matlab CACHE/matlab/grammar.json
+python3 experiments/issue-57-session/matlab-tree-sitter-oracle.py
+```
+
+See the [comparison and known differences](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#matlab).
+
+## Common Intermediate Language
+
+The [ILAsm files](cil) retain the .NET runtime MIT license. The converter
+reads the Bison grammar, keyword and opcode tables as data. It composes
+the [scanner](cil/scanner.lino) with [substitutions](cil/substitutions.lino)
+for lexical context and typedefs. Both translators use the
+[reserved word list](../runtime/cil-words.json) from those tables.
+
+The two optional native comparisons use Microsoft.NETCore.ILAsm 8.0.0.
+Set `ILASM` to the assembler path if it isn't on PATH. The literal probe
+reads compiled bytes without executing the assembly.
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t ILAsm
+bun test js/tests/machine-dialects.test.js -t 'quotes ILAsm'
+node experiments/issue-57-session/verify-cil.mjs
+node experiments/issue-57-session/cil-words.mjs | diff - data/runtime/cil-words.json
+node experiments/issue-57-session/cil-oracle.mjs
+python3 experiments/issue-57-session/cil-literal-oracle.py
+```
+
+See the [ILAsm analysis](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#ilasm).

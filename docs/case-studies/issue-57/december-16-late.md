@@ -46,3 +46,51 @@ passed 144 checks across 12 profiles. [Parity](data/2026-12-16-continuation/sort
 still has 33 known gaps. The [inventory](data/2026-12-16-continuation/sort6-inventory.log.gz)
 has 168 populated tasks and 1,625 missing. Full native and Rust verification
 remain open.
+
+## 23:13–23:45 UTC Assembly and grammar checks
+
+The [20d54924 checks](https://github.com/link-foundation/universal-translator/actions/runs/49922270387)
+finished with 61 successes, 11 skips and three failures. The
+[inventory](data/2026-12-16-continuation/job-153863764951.log.gz)
+reported 1,642 gaps at line 231. Both engines failed to assemble
+Pandigital prime, page 13854. The [native job](data/2026-12-16-continuation/job-153870131706.log.gz)
+at lines 2036 and 2042 shows the same diagnostic about `variant` in
+`.locals` at line 52. The [aggregate](data/2026-12-16-continuation/job-153896402931.log.gz)
+reported both failed jobs at line 270.
+
+The CIL writers passed identifiers through even when ILAsm would
+recognize a keyword. Run `bun test js/tests/machine-dialects.test.js -t 'quotes ILAsm'`.
+It [failed](data/2026-12-16-continuation/cil4-regression.log.gz) on line 11.
+At 34219234 the [test](data/2026-12-16-continuation/cil9-regression.log.gz)
+and [JavaScript native probe](data/2026-12-16-continuation/cil9-native-13854.log.gz)
+pass. Both writers quote reserved names using the same 290 spellings
+derived from the pinned tables. The readers recognize quoted method
+references. Verify the Rust change in the hosted `rosetta-modular` phase.
+
+See the [MATLAB](bulk-grammar-conversion.md#matlab) and
+[ILAsm](bulk-grammar-conversion.md#ilasm) grammar checks for the scanner
+reproductions, upstream comparisons and limits. [Parity](data/2026-12-16-continuation/cil14-parity.log.gz)
+records 4,444 entries and 33 known gaps.
+
+## 23:25–23:33 UTC Six additional sorts
+
+Run `bash scripts/check-cross-language.sh rosetta-recursive-sorts`.
+The [first audit](data/2026-12-16-continuation/rs2-audit.jsonl.gz)
+reported a SQL round-trip failure for strand sort. Line 10 of the
+[trace](data/2026-12-16-continuation/rs2-trace.log.gz) shows the
+declaration check at `sqlite-flow.js:111`. The example required 17 names.
+Comparing the run heads directly eliminated the extra temporary within
+the 16-column limit. The [repeat audit](data/2026-12-16-continuation/rs4-audit.jsonl.gz)
+and [native check](data/2026-12-16-continuation/rs4-native-6938.log.gz)
+then passed.
+
+At 26d5d1f4 the [six cases](data/2026-12-16-continuation/rs2-tests.log.gz)
+cover 123 text profiles, both binaries and 113 recovered executions in
+JavaScript. [Array checks](data/2026-12-16-continuation/rs5-cases.log.gz)
+exercise all 18 sorts with six more inputs. The
+[78 grammar checks](data/2026-12-16-continuation/rs3-replay.jsonl.gz)
+include [a final rerun](data/2026-12-16-continuation/rs5-replay.jsonl.gz)
+of the updated page. [ILAsm](data/2026-12-16-continuation/cil9-native-6938.log.gz)
+also passed on all six programs. The [inventory](data/2026-12-16-continuation/rs3-inventory.log.gz)
+contains 174 populated contracts and 1,619 missing. Full native and Rust
+coverage remain open.

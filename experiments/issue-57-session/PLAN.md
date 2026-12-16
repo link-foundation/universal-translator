@@ -131,8 +131,16 @@ adds the following checks to the same PR.
 - [x] R1–R9. Exercise twelve sorting algorithms, check both control-flow
       regressions and replay 144 inputs. At 20cf37d5 the inventory has
       168 populated sets and 1,625 missing. See the [evidence](../../docs/case-studies/issue-57/december-16-late.md).
-- [ ] R10/R15. Bind the MATLAB scanner, compare command and expression
-      syntax and replay the sources. Verify the remaining nine grammars.
+- [x] R10/R15. Compose MATLAB and ILAsm and check 102 and 109 samples.
+      Replay 168 and 174 programs. Preserve both native comparisons and
+      investigate disagreements. See [the analysis](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#matlab).
+- [x] R1–R9. Add six sorts, exercise all 18 on additional arrays and
+      reproduce both ILAsm writer failures in the hosted logs. Check
+      JavaScript against the assembler on the seven affected examples.
+- [ ] R1–R9. Verify both CIL writers in hosted checks. Extend automation
+      for the 1,619 missing contracts and preserve the full inventory gate.
+- [ ] R10–R15. Complete the eight unbound grammars and verify semantics,
+      provenance and translation in both directions across the codebase.
 
 ### December 16 verification record
 
