@@ -1,0 +1,301 @@
+// Standalone input solutions. Only the syntax table and Unicode primitives
+// are shared. No translator, generated translation or meta tree is used.
+import { readFile, writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import operations from '../../data/runtime/runtime-operations.json' with { type: 'json' };
+import { inputMachines } from './input-machines.mjs';
+import { languages, aliases } from './integer-fixtures.mjs';
+
+const bindings = {
+  typescript: [
+    "import { readLine } from './common-library.ts';",
+    'readLine',
+    'const %s',
+    'let %s',
+  ],
+  rust: [
+    'mod common_library;\nuse common_library::read_line;',
+    'read_line',
+    'let %s',
+    'let mut %s: i64',
+  ],
+  lua: [
+    'local common_library = require("common_library")',
+    'common_library.read_line',
+    'local %s',
+    'local %s',
+    '--',
+  ],
+  php: [
+    "<?php\nrequire_once __DIR__ . '/common_library.php';",
+    'utReadLine',
+    '%s',
+    '%s',
+  ],
+  cpp: [
+    '#include "common_library.hpp"\n#include <iostream>\n#include <string>',
+    'read_line',
+    'std::string %s',
+    'int %s',
+  ],
+  csharp: [
+    'using System;\n\nclass Program {',
+    'global::UniversalTranslator.CommonLibrary.StandardInput.ReadLine',
+    'string %s',
+    'int %s',
+  ],
+  java: ['class Main {', 'CommonLibrary.readLine', 'String %s', 'int %s'],
+  go: [
+    'package main\n\nimport "fmt"',
+    'utReadLine',
+    'var %s string',
+    'var %s int',
+  ],
+  kotlin: ['', 'utReadLine', 'val %s', 'var %s: Int'],
+  swift: ['', 'utReadLine', 'let %s', 'var %s'],
+  perl: [
+    'use strict;\nuse warnings;\nrequire "common_library.pl";',
+    'read_line',
+    'my %s',
+    'my %s',
+    '#',
+  ],
+  dart: ["import 'common_library.dart';", 'readLine', 'String %s', 'int %s'],
+  scala: [
+    'object Main {',
+    'CommonLibrary.readLine',
+    'val %s: String',
+    'var %s: Long',
+  ],
+  julia: ['include("common_library.jl")', 'read_line', '%s', '%s', '#'],
+  groovy: ['', 'CommonLibrary.readLine', 'String %s', 'long %s'],
+  nim: ['import common_library', 'readLine', 'let %s', 'var %s: int', '#'],
+  d: [
+    'import std.stdio;\nimport common_library;',
+    'readLine',
+    'string %s',
+    'long %s',
+  ],
+  vb: [
+    'Module Program',
+    'CommonLibrary.ReadLine',
+    'Dim %s As String',
+    'Dim %s As Long',
+    "'",
+  ],
+};
+
+function library(target, id, comment, indent) {
+  const methods = operations[target] ?? operations[id];
+  return Object.entries({
+    TextLength: 'ut_scalar_length',
+    TextItem: 'ut_scalar_at',
+    TextCompare: 'ut_scalar_compare',
+  })
+    .map(([key, name]) => {
+      const definition = methods[key].replaceAll('@NAME@', name);
+      const full = `${comment} Universal Translator Unicode scalar operation: ${name}\n${definition}`;
+      return full
+        .split('\n')
+        .map((line) => (line ? indent + line : ''))
+        .join('\n');
+    })
+    .join('\n\n');
+}
+
+const wide = {
+  cpp: 'long long %s',
+  csharp: 'long %s',
+  java: 'long %s',
+  kotlin: 'var %s: Long',
+};
+const headers = {
+  cpp: 'int main() {',
+  csharp: '    static void Main() {',
+  java: '    public static void main(String[] args) {',
+  go: 'func main() {',
+  kotlin: 'fun main() {',
+  rust: 'fn main() {',
+  dart: 'void main() {',
+  d: 'void main() {',
+  scala: '    def main(args: Array[String]): Unit = {',
+  vb: '    Sub Main()',
+  julia: 'function main()',
+};
+
+function writer(target) {
+  const id = aliases[target] ?? target;
+  const [imports, read, text, integer, comment = '//'] = bindings[id];
+  const syntax = languages[id];
+  const level = syntax.level ?? Number(Boolean(headers[id]));
+  const lines = [
+    imports,
+    library(target, id, comment, level === 2 ? '    ' : ''),
+    headers[id],
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+    .split('\n');
+  const name = (key) => (syntax.prefix ?? '') + key;
+  let depth = level;
+  const line = (value) => {
+    if (value) {
+      lines.push('    '.repeat(depth) + value);
+    }
+  };
+  const set = (key, expr, type = '%s') =>
+    line(`${type.replace('%s', name(key))} = ${expr}${syntax.term ?? ';'}`);
+  const begin = (kind, condition) => {
+    line((syntax[kind] ?? `${kind} (%s) {`).replace('%s', condition));
+    depth++;
+  };
+  const close = (kind) => {
+    depth--;
+    line(syntax[kind] ?? syntax.close ?? '}');
+  };
+  const print = (value) =>
+    line(
+      id === 'perl'
+        ? `print("${value}\\n");`
+        : syntax.print.replace('%s', `"${value}"`)
+    );
+  const finish = () => {
+    assert.equal(depth, level);
+    if (headers[id]) {
+      lines.push(id === 'julia' ? 'end\n\nmain()' : syntax.tail);
+    }
+    return `${lines.join('\n')}\n`;
+  };
+  const scalar = (text, index) =>
+    `ut_scalar_at(${id === 'rust' ? '&' : ''}${text}, ${index})`;
+  const length = (key) =>
+    `ut_scalar_length(${id === 'rust' ? '&' : ''}${name(key)})`;
+  const compare = (a, b) =>
+    id === 'rust'
+      ? `ut_scalar_compare(&${a}, &${b})`
+      : `ut_scalar_compare(${a}, ${b})`;
+  return {
+    name,
+    set,
+    print,
+    finish,
+    scalar,
+    length,
+    compare,
+    input: (key) => set(key, `${read}()`, text),
+    number: (key, value, big = false) =>
+      set(key, value, big ? (wide[id] ?? integer) : integer),
+    equal: syntax.equal ?? '==',
+    different: syntax.different ?? '!=',
+    test: (condition) => begin('if', condition),
+    loop: (condition) => begin('while', condition),
+    endTest: () => close('endIf'),
+    endLoop: () => close('endWhile'),
+  };
+}
+
+// Move inward from both ends. Accumulate all mismatches so the result
+// does not rely on early returns or the empty-string edge case.
+function palindrome(target) {
+  const w = writer(target);
+  const { name: n } = w;
+  w.input('phrase');
+  w.number('low', '0');
+  w.number('high', `${w.length('phrase')} - 1`);
+  w.number('mismatches', '0');
+  w.loop(`${n('low')} < ${n('high')}`);
+  const at = (key) => w.scalar(n('phrase'), n(key));
+  w.test(`${w.compare(at('low'), at('high'))} ${w.different} 0`);
+  w.set('mismatches', `${n('mismatches')} + 1`);
+  w.endTest();
+  w.set('high', `${n('high')} - 1`);
+  w.set('low', `${n('low')} + 1`);
+  w.endLoop();
+  w.test(`${n('mismatches')} > 0`);
+  w.print('no');
+  w.endTest();
+  w.test(`${n('mismatches')} ${w.equal} 0`);
+  w.print('yes');
+  w.endTest();
+  return w.finish();
+}
+
+// Accumulate the magnitude from right to left in decimal place order.
+// Prefix signs do not match a digit, so they never advance the multiplier.
+function magnitude(w, key) {
+  const { name: n } = w;
+  const row = `row${key}`,
+    column = `column${key}`,
+    place = `place${key}`,
+    digit = `digit${key}`;
+  w.input(row);
+  w.number(key, '0', true);
+  w.number(place, '1', true);
+  w.number(column, w.length(row));
+  w.number(digit, '0');
+  w.loop(`${n(column)} > 0`);
+  w.set(column, `${n(column)} - 1`);
+  w.set(digit, '0');
+  w.loop(`${n(digit)} < 10`);
+  const character = w.scalar(n(row), n(column));
+  const numeral = w.scalar('"0123456789"', n(digit));
+  w.test(`${w.compare(character, numeral)} ${w.equal} 0`);
+  w.set(key, `${n(key)} + ${n(place)} * ${n(digit)}`);
+  w.set(place, `${n(place)} * 10`);
+  w.endTest();
+  w.set(digit, `${n(digit)} + 1`);
+  w.endLoop();
+  w.endLoop();
+  w.test(`${w.compare(w.scalar(n(row), '0'), '"-"')} ${w.equal} 0`);
+  w.set(key, `0 - ${n(key)}`);
+  w.endTest();
+}
+
+function comparison(target) {
+  const w = writer(target);
+  magnitude(w, 'alpha');
+  magnitude(w, 'beta');
+  for (const [sign, answer] of [
+    [w.equal, 'equal'],
+    ['>', 'greater'],
+    ['<', 'less'],
+  ]) {
+    w.test(`${w.name('alpha')} ${sign} ${w.name('beta')}`);
+    w.print(answer);
+    w.endTest();
+  }
+  return w.finish();
+}
+
+for (const [pageid, revision, render] of [
+  [469, 418199, comparison],
+  [1541, 420273, palindrome],
+]) {
+  const path = new URL(
+    `../../examples/rosetta/${pageid}.json`,
+    import.meta.url
+  );
+  const task = JSON.parse(await readFile(path));
+  assert.equal(task.revision, revision);
+  const targets = [...Object.keys(bindings), ...Object.keys(aliases)].filter(
+    (t) =>
+      t !== 'python@2' &&
+      !(pageid === 469 && ['typescript', 'rust'].includes(t))
+  );
+  const machines = inputMachines(pageid);
+  targets.push(...Object.keys(machines));
+  for (const target of targets) {
+    const code = target.startsWith('python@')
+      ? task.sources.python
+      : (machines[target] ?? render(target));
+    if (process.argv.includes('--check')) {
+      assert.equal(task.sources[target], code, target);
+    } else {
+      task.sources[target] = code;
+    }
+  }
+  if (!process.argv.includes('--check')) {
+    await writeFile(path, `${JSON.stringify(task, null, 2)}\n`);
+  }
+  console.log('Checked', targets.length, 'input programs for', pageid);
+}
