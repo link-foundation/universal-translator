@@ -90,6 +90,10 @@ adds the following checks to the same PR.
 - [x] R15. Report both D scanner issues with isolated reproducers and
       workarounds in [75](https://github.com/gdamore/tree-sitter-d/issues/75)
       and [76](https://github.com/gdamore/tree-sitter-d/issues/76).
+- [x] R10/R15. Verify 79 Python scanner cases and 29 nested documents.
+      Report Python [prefixes](https://github.com/tree-sitter/tree-sitter-python/issues/372)
+      and [dedents](https://github.com/tree-sitter/tree-sitter-python/issues/373).
+      Six profiles pass 750 fixture checks. Of 47 sources, 16 remain incomplete.
 - [ ] R1–R15. Verify the latest Rust and native jobs, continue the missing
       contracts, grammar conversions and self-translation checks. Keep the
       full hosted gate and the draft status until all requirements pass.

@@ -1092,3 +1092,42 @@ entries with 33 known gaps. [Actionlint](data/2026-12-16-continuation/job-153766
 lines 35–43 show Docker Hub rate limiting all three image pull attempts
 before analysis. The separate [inventory job](data/2026-12-16-continuation/job-153765871076.log.gz)
 at line 240 still counted 1,676 missing contracts at that revision.
+
+## 20:28–20:44 UTC on December 16
+
+On `4ffca4c3` the [checks log](data/2026-12-16-continuation/aggregate-49890735418.log.gz)
+identifies the inventory at line 104844 and the aggregate failure at line 271. The [superseded run](data/2026-12-16-continuation/aggregate-49897030685.log.gz)
+shows cancellation at line 3223 and the inventory failure at line 10985.
+
+Another [Docker Hub failure](data/2026-12-16-continuation/job-153773419958.log.gz)
+at lines 35–43 prevented workflow linting. At `7a46e87a` the job verifies
+the SHA-256 digest of the official [actionlint archive](https://github.com/rhysd/actionlint/releases/tag/v1.7.12)
+and requires ShellCheck and Pyflakes at explicit paths. Compare [two failing
+tests](data/2026-12-16-continuation/lint8-before.log.gz) with [73 passing
+checks](data/2026-12-16-continuation/lint8-all.log.gz) and [hosted verification](https://github.com/link-foundation/universal-translator/actions/runs/49897812474).
+
+A separate [image build](data/2026-12-16-continuation/job-153776129680.log.gz)
+hit the same registry limit at lines 250–256. The mirror worked at line
+294, then [setup-buildx](https://github.com/docker/setup-buildx-action/blob/f87e5991a6d7451dcb8d9637bfbc97413f497069/src/main.ts#L134-L147)
+pulled the original reference again at lines 427–431. Related reports
+include [360](https://github.com/docker/setup-buildx-action/issues/360)
+and [510](https://github.com/docker/setup-buildx-action/issues/510).
+Commits `b113967e` and `f4e0aa56` pass the selected reference through
+the step output to the driver and configure the base image mirror.
+[Two failures](data/2026-12-16-continuation/buildx1-before.log.gz) preceded
+[13 tests](data/2026-12-16-continuation/buildx2-after.log.gz) and [16 offline
+checks](data/2026-12-16-continuation/buildx5-experiment.log.gz) passing.
+The full ShellCheck scan exceeded Bun's five-second test default in two
+standalone probes. The [standard Node test](data/2026-12-16-continuation/buildx4-shell.log.gz)
+passed 20 checks without extending timeouts. Hosted image verification
+remains open.
+
+At `7a46e87a` [Rust](data/2026-12-16-continuation/job-153776837415.log.gz)
+passed at line 12277. The [dispatch](data/2026-12-16-continuation/job-153776128483.log.gz)
+line 229 and [PR](data/2026-12-16-continuation/job-153776208850.log.gz)
+line 240 still find 1,668 missing tasks. At `ff4878e6` the
+[Python scanner](bulk-grammar-conversion.md#python-layout-and-strings)
+passed [60 focused tests](data/2026-12-16-continuation/python9-tests.log.gz).
+The Rust formatter read 165 grammar statements and four scanner statements.
+The [new inventory](data/2026-12-16-continuation/job-153784116386.log.gz)
+at line 241 confirms the same 1,668 missing tasks.

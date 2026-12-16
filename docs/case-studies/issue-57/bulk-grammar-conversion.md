@@ -861,3 +861,39 @@ defines [binary digits](https://github.com/dlang/dmd/blob/368ebc98de32c15620be5c
 and [optional contents](https://github.com/dlang/dmd/blob/368ebc98de32c15620be5c548862c5e802dc096e/spec/lex.dd#L387-L393).
 Archived reports cover [digits](data/2026-12-16-continuation/d-bin.md.gz)
 and [delimiters](data/2026-12-16-continuation/d-empty.md.gz).
+
+## Python layout and strings
+
+At `ff4878e6` the importer composes the pinned rules with a nested scanner
+and [named substitutions](../../../data/grammars/python/substitutions.lino).
+A newline can end a statement while leaving a comment available for source
+reconstruction. The scanner tracks block levels in two columns, expanding
+a tab to the next multiple of eight in one and counting it as one in the
+other. A stack tracks quote delimiters and raw, byte and interpolation
+modes. This permits an expression inside an interpolated string to open
+another string and resume the enclosing string.
+
+The [first layout run](data/2026-12-16-continuation/python2-native.jsonl.gz)
+accepted a missing indent and a dedent between block levels. The inline
+suite consumed a newline as trivia and siblings could start on the wrong
+level. Require an inline suite to start on the same line and block siblings
+to match their level. Keep recovery rules available in the original import
+but require nonempty blocks for a complete program. Further probes isolated
+[repeated and incompatible prefixes](data/2026-12-16-continuation/python4-native.jsonl.gz)
+and [ambiguous tab mixtures](data/2026-12-16-continuation/python7-native.jsonl.gz).
+
+Follow the [reproduction instructions](../../../data/grammars/README.md#python-layout-and-strings).
+Of [79 cases](data/2026-12-16-continuation/python8-native.jsonl.gz), 54
+are positive and 25 negative. The blank input alone passed the unbound
+grammar. [CPython 3.15.2](data/2026-12-16-continuation/python8-oracle.jsonl.gz)
+agrees except for legacy Python 2 backticks. Template strings require
+Python 3.14 or later. [Tree-sitter](data/2026-12-16-continuation/python8-compare.jsonl.gz)
+agrees on 61 cases including selected spans. It accepts 17 invalid inputs
+(two prefix cases and 15 layout cases) and rejects one valid continuation
+([upstream 370](https://github.com/tree-sitter/tree-sitter-python/issues/370)).
+The [minimal examples](data/2026-12-16-continuation/python9-repro.log.gz)
+accompany [prefix report 372](https://github.com/tree-sitter/tree-sitter-python/issues/372)
+and [layout report 373](https://github.com/tree-sitter/tree-sitter-python/issues/373).
+Pinned revision `293fdc02` and upstream `26855eab` both use scanner blob
+`1fc77cdb`. The [catalog](data/2026-12-16-continuation/python9-catalog-report.json.gz)
+now converts 31 sources with 16 still incomplete.

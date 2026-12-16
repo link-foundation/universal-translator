@@ -154,3 +154,11 @@ The [eight arithmetic cases](data/2026-12-16-continuation/arith6-replay.jsonl.gz
 in `8cbe9669` add 40 inputs to the previous 585. All 625 preserve bytes
 and meaning. JavaScript, TypeScript and Rust account for 375 inputs with
 two successful readings. Julia and D account for 250 with one each.
+
+## Python as a sixth profile
+
+[Python replay](data/2026-12-16-continuation/python9-replay.jsonl.gz)
+adds 125 successful byte and meaning checks. Together with the preceding
+five profiles this gives 750 successes. Half the programs have two
+successful grammar readings. Python, Julia and D each contribute 125 with
+one reading. A fixture replay does not establish full language support.
