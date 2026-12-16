@@ -64,9 +64,15 @@ pub(crate) fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Optio
 fn bounded(steps: &[Step]) -> Option<()> {
     let mut values = BTreeMap::new();
     let mut pc = 0;
-    let mut remaining = 600_000_usize;
+    // Separate control transfers and outputs from ordinary assignments.
+    // The total row cap also bounds straight-line arithmetic.
+    let mut transitions = 600_000_usize;
+    let mut rows = 2_400_000_usize;
     while let Some(step) = steps.get(pc) {
-        remaining = remaining.checked_sub(1)?;
+        rows = rows.checked_sub(1)?;
+        if step.key.is_none() || step.next != pc + 1 {
+            transitions = transitions.checked_sub(1)?;
+        }
         if let Some(guard) = &step.guard {
             pc = if evaluate_guard(guard, &values)? {
                 pc + 1

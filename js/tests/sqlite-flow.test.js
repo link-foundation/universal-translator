@@ -32,6 +32,40 @@ describe('SQLite integer control flow', () => {
     assert.equal(reasons.length, 1);
     assert.match(reasons[0], /exceeds 600000 transitions at statement \d+/u);
   });
+  it('checks long straight-line arithmetic inside bounded loops', () => {
+    const source = `let n = 0;
+let sum = 0;
+while (n < 160000) {
+  n++;
+  sum += n;
+}
+console.log(sum);`;
+    const program = translator.toMeta(source, 'javascript');
+    const reasons = [];
+    const plan = planIntegerFlow(program, {
+      onRejection: (error) => reasons.push(error.message),
+    });
+    assert.deepEqual(reasons, []);
+    assert.ok(plan);
+    assert.throws(() =>
+      check(source.replace('sum += n;', 'sum += Math.trunc(1 / (159999 - n));'))
+    );
+  });
+  it('caps recursive rows even for assignment-heavy loops', () => {
+    const source = `let n = 0;
+while (n < 2000000) {
+${'  n++;\n'.repeat(10)}}
+console.log(n);`;
+    const program = translator.toMeta(source, 'javascript');
+    const reasons = [];
+    assert.equal(
+      planIntegerFlow(program, {
+        onRejection: (error) => reasons.push(error.message),
+      }),
+      undefined
+    );
+    assert.match(reasons[0], /exceeds 2400000 rows at statement/u);
+  });
   for (const { source, revision } of [squares, divisors, gap]) {
     it(`round trips the ordered recurrence at revision ${revision}`, () => {
       const result = check(source);

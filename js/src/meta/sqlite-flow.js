@@ -52,14 +52,23 @@ function bounded(steps) {
   const values = new Map();
   const evaluate = (expr) => evaluateInteger(expr, values, fail);
   let pc = 0;
-  let left = 600000;
+  // Count guards, jumps (including counter increments) and output separately
+  // from straight-line assignments. Every arithmetic operation is still
+  // evaluated and a second cap bounds the total number of recursive rows.
+  let transitions = 600_000;
+  let rows = 2_400_000;
   while (pc < steps.length) {
-    if (--left < 0) {
+    const row = steps[pc];
+    if (--rows < 0) {
+      throw new RangeError(
+        `SQLite flow exceeds 2400000 rows at statement ${pc}`
+      );
+    }
+    if ((!row.key || row.next !== pc + 1) && --transitions < 0) {
       throw new RangeError(
         `SQLite flow exceeds 600000 transitions at statement ${pc}`
       );
     }
-    const row = steps[pc];
     if (row.guard) {
       pc = evaluateGuard(row.guard, evaluate) ? pc + 1 : row.next;
     } else {

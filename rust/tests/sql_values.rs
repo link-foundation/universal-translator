@@ -1137,6 +1137,19 @@ fn sqlite_terminal_bytes_use_print_commands() {
 }
 
 #[test]
+fn sqlite_checks_late_arithmetic_in_bounded_loops() {
+    let translator = Translator::new();
+    let source =
+        "let n = 0;\nlet sum = 0;\nwhile (n < 160000) {\n  n++;\n  sum += n;\n}\nconsole.log(sum);";
+    let translate = |code: &str| translator.translate(code, "javascript", "sql", Mode::default());
+    assert!(translate(source).unwrap().contains("WITH RECURSIVE ut_run"));
+    assert!(
+        translate(&source.replace("sum += n;", "sum += Math.trunc(1 / (159999 - n));")).is_err()
+    );
+    assert!(translate("let i = 0;\nwhile (i < 200001) { console.log(i); i++; }").is_err());
+}
+
+#[test]
 fn sqlite_integer_flow_preserves_order_and_checks_control_edges() {
     let translator = Translator::new();
     for fixture in [
