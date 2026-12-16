@@ -41,3 +41,23 @@ fn joins_the_last_conditional_of_a_pretested_javac_loop() {
             .contains("outside the enclosing forward region")
     );
 }
+
+#[test]
+fn joins_nested_conditionals_only_at_the_matching_javac_header() {
+    let source = include_bytes!("../../examples/rosetta/integer-search/Harshad.class");
+    read_jvm_class(source).unwrap();
+    // if_icmpne at 82 branches to 20. The completed inner loop starts at 33.
+    let mut broken = source.to_vec();
+    let position = source
+        .windows(3)
+        .position(|code| code == [0xa0, 0xff, 0xc2])
+        .unwrap();
+    broken[position + 2] = 0xcf;
+    assert!(
+        read_jvm_class(&broken)
+            .err()
+            .unwrap()
+            .to_string()
+            .contains("outside the enclosing forward region")
+    );
+}

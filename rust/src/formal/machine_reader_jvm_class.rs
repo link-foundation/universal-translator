@@ -1194,7 +1194,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
             .copied()
             .filter(|&jump| jump <= limit && self.frames.frame_at(jump).is_some())
             .or(shared_exit);
-        let join = self.section(target, Some(limit), None, then_exit)?;
+        // Nested branches can share a threaded backedge only when this
+        // arm extends all the way to the same loop's goto.
+        let tail_loop = cycle.filter(|active| active.backedge == target);
+        let join = self.section(target, Some(limit), tail_loop, then_exit)?;
         self.require_empty_stack()?;
         let then = std::mem::replace(&mut self.locals, incoming);
         self.code.extend([

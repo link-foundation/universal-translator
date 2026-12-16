@@ -1240,7 +1240,10 @@ class MethodBody {
       trailingJump <= limit && this.frames.frameAt(trailingJump)
         ? trailingJump
         : sharedExit;
-    const join = this.section(target, limit, undefined, thenExit);
+    // A nested branch can share the outer branch's threaded backedge
+    // only when the arm extends all the way to that same goto.
+    const tailLoop = cycle?.backedge === target ? cycle : undefined;
+    const join = this.section(target, limit, tailLoop, thenExit);
     requireEmptyJvmStack(this);
     const then = this.locals;
     this.locals = incoming;

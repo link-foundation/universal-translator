@@ -1026,3 +1026,49 @@ it('joins the last conditional of a javac loop at its backward goto', () => {
     'outside the enclosing forward region'
   );
 });
+
+it('merges nested branches threaded through the same javac loop header', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/integer-search/Harshad.class',
+      import.meta.url
+    )
+  );
+  const js = createTranslator().translateJvmClass(source, 'javascript');
+  expect(
+    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+  ).toBe(
+    [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      12,
+      18,
+      20,
+      21,
+      24,
+      27,
+      30,
+      36,
+      40,
+      42,
+      1002,
+      '',
+    ].join('\n')
+  );
+  const wrongHeader = replaceBytes(
+    [0xa0, 0xff, 0xc2],
+    [0xa0, 0xff, 0xcf],
+    source
+  );
+  expect(() => readJvmClass(wrongHeader)).toThrow(
+    'outside the enclosing forward region'
+  );
+});
