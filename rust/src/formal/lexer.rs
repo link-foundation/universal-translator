@@ -75,6 +75,13 @@ pub struct Token {
 }
 
 impl Token {
+    /// The raw spelling includes the variable sigil, the rename span excludes it.
+    pub(crate) fn sigiled(&self) -> bool {
+        self.kind == TokenType::Name
+            && self.quote.is_none()
+            && matches!((self.raw_span, self.span), (Some((raw, _)), Some((start, _))) if raw < start)
+    }
+
     /// The value, or the token type when the value is empty, as error
     /// messages show it.
     pub fn shown(&self) -> &str {
@@ -1038,7 +1045,7 @@ impl<'a> Lexer<'a> {
         true
     }
 
-    /// PHP's `$` before variable names carries no meaning of its own.
+    /// Read the variable in the same step to retain its sigil in `raw_span`.
     fn sigil(&mut self) -> bool {
         if self.syntax.variable_sigil.is_none()
             || self.syntax.variable_sigil != self.at(0)
@@ -1047,7 +1054,7 @@ impl<'a> Lexer<'a> {
             return false;
         }
         self.index += 1;
-        true
+        self.name()
     }
 
     fn symbol(&mut self) -> Result<bool, GrammarError> {

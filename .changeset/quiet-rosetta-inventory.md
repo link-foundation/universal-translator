@@ -279,3 +279,5 @@ Convert Lua block strings and comments to executable Links rules and preserve th
 Convert Dart template strings and nested comments into executable Links grammar rules.
 
 Recognize GNU directives, addresses and relocations in x86-64 and AArch64 assembly grammars.
+
+Keep PHP and Perl variable sigils distinct from control words and Boolean literals.

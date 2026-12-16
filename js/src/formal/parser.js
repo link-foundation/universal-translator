@@ -139,6 +139,18 @@ const controlWords = new Set([
   'throw',
 ]);
 
+// A sigil distinguishes Perl and PHP variables from reserved words.
+function sigiled(token) {
+  return (
+    token.type === 'name' &&
+    !token.quote &&
+    token.rawSpan?.[0] < token.span?.[0]
+  );
+}
+
+const keyword = (token) =>
+  token.type === 'name' && !sigiled(token) ? token.value : '';
+
 class BaseParser {
   constructor(tokens, syntax) {
     this.tokens = tokens;
@@ -190,7 +202,7 @@ class BaseParser {
   }
   is(value, offset = 0) {
     const token = this.peek(offset);
-    if (this.syntax.id === 'sql' && token.quote) {
+    if (sigiled(token) || (this.syntax.id === 'sql' && token.quote)) {
       return false;
     }
     if (token.type === 'name' && this.syntax.caseInsensitive) {
@@ -802,7 +814,7 @@ class BaseParser {
       this.next();
       return node('Print', { value: text(token.value), newline: false });
     }
-    const word = token.type === 'name' ? token.value : '';
+    const word = keyword(token);
     const action = readLoopControl(this, word);
     if (action) {
       return node('LoopControl', { action });
@@ -1320,6 +1332,9 @@ class BaseParser {
       case 'text':
         return this.textLiteral(token);
       case 'name':
+        if (sigiled(token)) {
+          return name(token.value);
+        }
         for (const value of [true, false]) {
           const spellings = [String(value), this.syntax.words?.[value]];
           if (spellings.includes(token.value)) {

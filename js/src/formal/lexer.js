@@ -687,7 +687,7 @@ class Lexer {
     return true;
   }
 
-  // PHP's $ before variable names carries no meaning of its own.
+  // Keep the sigil in rawSpan but outside the identifier's rename span.
   sigil() {
     if (
       this.syntax.variableSigil !== this.source[this.index] ||
@@ -696,7 +696,7 @@ class Lexer {
       return false;
     }
     this.index += 1;
-    return true;
+    return this.name();
   }
 
   symbol() {

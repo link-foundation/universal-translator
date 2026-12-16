@@ -134,3 +134,30 @@ describe('identifier language', () => {
     expect(output).not.toContain('total');
   });
 });
+
+describe('variable sigils', () => {
+  for (const [language, input, variable] of [
+    [
+      'perl',
+      'my $last = 1;\nwhile ($last < 3) { $last = $last + 1; last; }\nprint $last, "\\n";\n',
+      'last',
+    ],
+    [
+      'php',
+      '<?php\n$echo = 1;\nwhile ($echo < 3) { $echo = $echo + 1; break; }\necho $echo, "\\n";\n',
+      'echo',
+    ],
+  ]) {
+    it(`keeps ${language} variables distinct from control words`, () => {
+      const result = translate(input, language, 'javascript');
+      expect(result).toContain(`${variable} += 1;`);
+      expect(result).toContain('break;');
+      expect(result).toContain(`console.log(${variable});`);
+    });
+  }
+  it('keeps Boolean spellings after a sigil as variable names', () => {
+    expect(
+      translate('<?php\n$true = 12;\necho $true, "\\n";\n', 'php', 'javascript')
+    ).toMatch(/console.log\(true_+\);/u);
+  });
+});

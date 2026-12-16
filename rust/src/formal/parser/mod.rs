@@ -237,7 +237,7 @@ impl Parser {
     /// Whether the token at `offset` is the symbol or word `value`.
     pub(crate) fn is_at(&self, value: &str, offset: usize) -> bool {
         let token = self.peek(offset);
-        if self.syntax.id == "sql" && token.quote.is_some() {
+        if token.sigiled() || (self.syntax.id == "sql" && token.quote.is_some()) {
             return false;
         }
         if token.kind == TokenType::Name && self.syntax.case_insensitive {
@@ -839,7 +839,7 @@ impl Parser {
         if self.is_exception_start() {
             return self.exception_statement();
         }
-        let word = if self.kind(0) == TokenType::Name {
+        let word = if self.kind(0) == TokenType::Name && !self.current().sigiled() {
             self.value(0).to_owned()
         } else {
             String::new()
@@ -1499,6 +1499,7 @@ impl Parser {
             }
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
+            TokenType::Name if token.sigiled() => return Ok(name(token.value)),
             TokenType::Name => {
                 return Ok(match token.value.as_str() {
                     "true" => Node::new("Boolean").with("value", true),
