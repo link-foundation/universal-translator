@@ -78,20 +78,19 @@ jobs:
         with:
           persist-credentials: false
 
-      # The Docker image bundles shellcheck and pyflakes, so this also lints
-      # every `run:` block. A native actionlint binary without shellcheck on
-      # PATH silently skips the shell checks and exits 0 - worth knowing when
-      # reproducing a failure locally:
-      #   docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
-      # Pinned by digest because a mutable tag of a repository we do not
-      # control is arbitrary code execution in any job that holds
-      # credentials (the same reasoning as the `'*': hash-pin` policy in
-      # .github/zizmor.yml). Re-resolve when bumping:
-      #   docker pull rhysd/actionlint:<tag> &&
-      #   docker inspect --format='{{index .RepoDigests 0}}' rhysd/actionlint:<tag>
-      - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
-        with:
-          args: -color -ignore "unexpected key .queue. for .concurrency. section"
+      # Pin the upstream archive and verify it before extraction. Docker Hub
+      # rate limits can stop container actions before any job step runs.
+      - name: Check workflows and embedded scripts
+        run: |
+          tools="$RUNNER_TEMP/actionlint"
+          python3 -m venv "$tools"
+          bash scripts/run-with-budget-warning.sh 120 "Actionlint helpers" "$tools/bin/pip" install --quiet --disable-pip-version-check shellcheck-py==0.11.0.1 pyflakes==3.4.0
+          bash scripts/run-with-budget-warning.sh 120 "Actionlint download" curl --fail --silent --show-error --location --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$tools/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tools/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$tools/actionlint.tar.gz" -C "$tools/bin" actionlint
+          "$tools/bin/shellcheck" --version
+          "$tools/bin/pyflakes" --version
+          "$tools/bin/actionlint" -shellcheck "$tools/bin/shellcheck" -pyflakes "$tools/bin/pyflakes" -color -ignore "unexpected key .queue. for .concurrency. section"
 
   # actionlint runs ShellCheck on `run:` blocks only. Scripts and hooks that
   # the workflows call by path need their own pass.

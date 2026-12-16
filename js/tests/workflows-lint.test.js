@@ -43,34 +43,29 @@ describe('workflow linting job', () => {
     expect(unpinned).toEqual([]);
   });
 
-  // This job is what reports the shellcheck findings asserted below.
-  it('runs actionlint from the Docker image that bundles shellcheck', () => {
-    expect(workflowsWorkflow).toContain('uses: docker://rhysd/actionlint@');
-    expect(workflowsWorkflow).toContain('shellcheck');
-  });
-
-  // A mutable tag of a repository we do not control is arbitrary code
-  // execution in any job that holds credentials; the tag form also evades
-  // the `'*': hash-pin` policy in .github/zizmor.yml, because the audit
-  // that covers container references (unpinned-images) is Pedantic-persona.
-  it('pins the actionlint image to a digest, not a tag', () => {
-    const uses = Array.from(
-      workflowsWorkflow.matchAll(
-        /^\s*- uses: (docker:\/\/rhysd\/actionlint@\S+) # (.+)$/gm
-      ),
-      (match) => `${match[1]} # ${match[2]}`
+  it('pins and checks the upstream actionlint archive before extracting it', () => {
+    const job = workflowsWorkflow.slice(
+      workflowsWorkflow.indexOf('\n  actionlint:\n'),
+      workflowsWorkflow.indexOf('\n  shellcheck:\n')
     );
-
-    expect(uses.length).toBe(1);
-    expect(uses[0]).toMatch(
-      /^docker:\/\/rhysd\/actionlint@sha256:[0-9a-f]{64} # v\d+\.\d+\.\d+$/
+    expect(job).not.toContain('docker://');
+    expect(job).toContain(
+      'https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz'
+    );
+    expect(job).toMatch(
+      /echo "[0-9a-f]{64} {2}\$tools\/actionlint\.tar\.gz" \| sha256sum --check\n\s+tar -xzf "\$tools\/actionlint\.tar\.gz"/u
     );
   });
 
-  it('documents the local actionlint reproduction against the pinned release', () => {
+  it('requires both embedded script linters before running actionlint', () => {
     expect(workflowsWorkflow).toContain(
-      'docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color'
+      'shellcheck-py==0.11.0.1 pyflakes==3.4.0'
     );
+    for (const helper of ['shellcheck', 'pyflakes']) {
+      expect(workflowsWorkflow).toContain(`"$tools/bin/${helper}" --version`);
+      expect(workflowsWorkflow).toContain(`-${helper} "$tools/bin/${helper}"`);
+    }
+    expect(workflowsWorkflow).toContain('"$tools/bin/actionlint" -shellcheck');
   });
 
   it('runs zizmor against the repository configuration', () => {
