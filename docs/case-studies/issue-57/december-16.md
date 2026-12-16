@@ -770,3 +770,137 @@ The regular runs on [6d650a11](data/2026-12-16-continuation/ci-49839313550.log.g
   The [three-task audit](data/2026-12-16-continuation/basht5-audit.jsonl.gz)
   still lacks 15 independent inputs and the same 15 reference translations
   across MATLAB, Zig, GML, SQL and Swift 1.
+
+## 16:30–18:39 UTC · Restoring native runs and the final three partial sets
+
+The counts below refer to fixture completeness. Each task also needs the
+two engines to agree on the recursive ontology and produce the specified
+observations when executed independently in every profile.
+
+### Hosted failures and recovery
+
+- The run on `98c365d6` ([49847193487](https://github.com/link-foundation/universal-translator/actions/runs/49847193487))
+  flagged an extra blank line in this document at lines 2356–2358 of the
+  combined log. After formatting, [49848921271](data/2026-12-16-continuation/ci-49848921271.log.gz)
+  on `e456884e` failed only the inventory and aggregate (241 and 12442).
+- In [49845760811](https://github.com/link-foundation/universal-translator/actions/runs/49845760811),
+  ten jobs failed. [The setup log](data/2026-12-16-continuation/job-153592167124.log.gz)
+  records the new cache key at 343, a 469 MB package download at 517
+  and slow compiler packages at 619–621. An installer change invalidated
+  the key even though a 483,657,714-byte cache existed for the same
+  distribution and architecture. The same 420-second limit stopped jobs
+  153599557302 (924), 153599557458 (994), 153599557468 (913),
+  153599557555 (1016) and 153599557570 (994). Two mirrors were out of
+  sync with the signed indexes ([security](data/2026-12-16-continuation/job-153599557413.log.gz)
+  line 687 and [updates](data/2026-12-16-continuation/job-153599557324.log.gz)
+  line 686). The remaining failures were the inventory and its aggregate
+  (153591198699 line 228 and 153617863466 line 270).
+- Reuse the matching platform cache prefix, check packages against the
+  current signed hashes and retry the same suites through the other mirror
+  when any index fails. Run `bun test js/tests/native-setup-scripts.test.js`
+  for the simulated mirror failure. The [checks run on e456884e](https://github.com/link-foundation/universal-translator/actions/runs/49856866263)
+  completed at 17:59 with 55 successes, seven skips and two failures.
+  The [inventory](data/2026-12-16-continuation/job-153630833316.log.gz)
+  line 241 and [aggregate](data/2026-12-16-continuation/job-153663322533.log.gz)
+  line 292 still report the contract gap. All installation jobs passed
+  under the same time limit.
+- At 17:16 the [session launcher](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7779346720)
+  reported `EEXIST` at `codex-task-scope.lib.mjs:70`. The branch at
+  restart lacked the local GameMaker and Zig edits. The advertised
+  recovery commit `74b41e20` covered earlier string repetition. Its
+  implementation and regressions were already present. The additional
+  objects were unavailable through the branch and commit endpoints.
+  The replacements below were recreated and tested on the prepared branch.
+
+### Following each input through both translation directions
+
+Use `bun experiments/issue-57-session/standard-input.mjs - sql`,
+`ROSETTA_FILE_IO_TARGET=sql bun experiments/issue-57-session/verify-file-input-output.mjs -`
+and `bun scripts/check-rosetta.mjs probe-text 469 sql`. Repeat the last
+command with page 1541. Substitute each installed target for `sql`.
+The dash selects JavaScript alone. Pass a matching Rust executable to run
+the second engine. The file suite uses raw bytes, aliases and independent
+input programs including JVM class and WebAssembly.
+
+- MATLAB via GNU Octave 8.4.0 split a line on bare carriage returns.
+  Reading one byte at a time into a growing buffer preserves embedded
+  zero and removes CR only before LF. The implementation and independent
+  tests in `af355b35` and `98c365d6` removed three missing inputs.
+- The [GameMaker failures](data/2026-12-16-continuation/gml-before.log.gz)
+  at lines 11 and 28 required passing stdin to the runner, distinguishing
+  empty buffers from allocation capacity and preserving the integer type
+  through loop increments. Native tests cover [file contents](data/2026-12-16-continuation/gml6-native.log.gz),
+  [line boundaries](data/2026-12-16-continuation/gml-stream.log.gz)
+  and comparison across the signed 32-bit boundary. The upstream reports
+  reproduce [ARM64 compilation](https://github.com/maiple/opengml/issues/22),
+  [counter narrowing](https://github.com/maiple/opengml/issues/23) and
+  [64 spurious zero bytes](https://github.com/maiple/opengml/issues/24).
+  The [audit](data/2026-12-16-continuation/gml-audit.jsonl.gz) left nine
+  missing inputs. CI then detected stale declaration and function fragments
+  using `i++` ([153658270797](data/2026-12-16-continuation/job-153658270797.log.gz),
+  lines 2596–2603). Regenerating both fixtures restored
+  [all 19 fragment tests](data/2026-12-16-continuation/frag-after.log.gz).
+- The independent Wasm file reader reassigned a byte slice emitted as a
+  Zig constant ([failure](data/2026-12-16-continuation/zig-native.log.gz)
+  lines 17–18). Preserve mutability when adapting machine locals. The
+  [native checks](data/2026-12-16-continuation/zig2-native.log.gz)
+  passed with Zig 0.17.1 and the [audit](data/2026-12-16-continuation/zig2-audit.jsonl.gz)
+  left six missing inputs. Swift 1.2 now links its own Darwin byte and
+  segmented string functions. Its [source audit](data/2026-12-16-continuation/swift-audit.jsonl.gz)
+  left just SQL missing. Native Swift 1 still requires a matching compiler.
+- SQLite must evaluate a read once before any write to an alias. Both
+  engines materialize byte vectors and paths in temporary tables and
+  require a non-null status from the write. Correcting mutable machine
+  locals and retaining Java imports made [the file suite](data/2026-12-16-continuation/sql3-native.log.gz)
+  pass. At `6fc21b58` the [inventory](data/2026-12-16-continuation/job-153682094109.log.gz)
+  line 241 counted 1,707 incomplete tasks.
+- For line input, the SQLite shell reads the script separately from
+  standard input. Count explicit byte lengths in the extension to retain
+  NUL. The recursive query stores the program counter, observation and
+  locals per step. A separate scalar query per call handles early returns.
+  The readers rebuild and compare transitions to reject altered control
+  flow. See [stream](data/2026-12-16-continuation/stream4-stream.log.gz),
+  [integer comparison](data/2026-12-16-continuation/stream4-469.log.gz)
+  and [palindrome detection](data/2026-12-16-continuation/stream4-1541.log.gz).
+  Run `node --test --test-concurrency=1 js/tests/io.test.js js/tests/sqlite-flow.test.js js/tests/rosetta-conformance.test.js`
+  ([94 passes](data/2026-12-16-continuation/stream6-tests.log.gz)).
+  During the temporary GitHub and crates.io outage,
+  `python3 experiments/issue-57-session/sqlite-port-smoke.py`
+  [reconstructed all three sources](data/2026-12-16-continuation/port.log.gz)
+  with the Rust planners and readers and a limited test tokenizer.
+  The hosted tests must also check lexing, type inference, adaptation
+  and runtime behavior through the real CLI.
+- At `90aac1b8`, `bun experiments/issue-57-session/audit-contracts.mjs - 16 469 1541`
+  [reported](data/2026-12-16-continuation/stream4-audit.jsonl.gz) no missing
+  targets or round-trip failures and 51, 152 and 144 recovered executions.
+  All 88 existing fixture sets are populated. The [strict gate](data/2026-12-16-continuation/stream5-gate.log.gz)
+  at line 13 still rejects 1,705 absent contracts out of 1,793.
+
+### Grammar feedback at 17:00–18:10 UTC
+
+The [review](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7778637854)
+requested nested meta-language syntax, licensing and composition by substitution.
+
+- Both engines read the two-space `grammar-document` root and legacy
+  records. Run `node experiments/issue-57-session/nest-grammars.mjs --check`
+  for the migrated grammar data. The [Rust replay](data/2026-12-16-continuation/nested-rust.log.gz)
+  uses the actual Links parser and formatter. The upstream loader rejected
+  the identified root ([reproducer](data/2026-12-16-continuation/ml-repro.log.gz)).
+  [Meta-language issue 269](https://github.com/link-foundation/meta-language/issues/269)
+  requests the same default upstream.
+- Original grammar contributions carry the repository Unlicense. Each
+  conversion also retains the source text's notices. Fourteen vendored
+  imports have thirteen distinct MIT notices since TS and TSX share one.
+  Nim uses MPL 2.0 and WAT and JVM use BSD-3-Clause in this catalog.
+  `experiments/issue-57-session/grammar-notices.mjs` checks the pinned
+  sources. [The tests](data/2026-12-16-continuation/notice-pins.log.gz)
+  verify the snapshot. Conversion alone supplies no evidence of permission
+  to remove these third-party terms.
+- The JavaScript and Rust workspaces now apply qualified `start`, `extend`
+  and `replace` bindings over named productions without modifying the
+  inputs. Run `bun test js/tests/grammar-workspace.test.js` for ambiguity,
+  cycles, source recovery and a merged EBNF and BNF parser. The
+  [catalog replay](data/2026-12-16-continuation/notice-catalog.log.gz)
+  completed 24 sources with 23 incomplete. Checking substitutions in a
+  grammar pair leaves general catalog composition, lowering and behavioral
+  verification open.

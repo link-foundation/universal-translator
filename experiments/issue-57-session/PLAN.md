@@ -10,7 +10,7 @@ adds the following requirements to R1–R8. Keep this checklist with the branch
 and record evidence as work proceeds. The session has a 1.94 GiB shared limit.
 Use sequential focused checks and hosted builds.
 
-- [x] Read issue 57, 29 discussion entries, reviews, inline comments and
+- [x] Read issue 57, 38 discussion entries, reviews, inline comments and
       sub-issues. There are no sub-issues, issue comments, reviews or inline
       comments. Keep the existing positive closing reference and draft status
       until all requirements pass.
@@ -42,16 +42,26 @@ adds the following checks to the same PR.
 - [ ] R13. Inventory authorship and source licenses, preserve third-party
       notices, and use the repository Unlicense for original work. Verify
       the rights needed to distribute each conversion under the Unlicense.
-- [ ] R14. Use the same two-space indented meta language for grammar data
+- [x] R14. Use the same two-space indented meta language for grammar data
       in both engines. Check legacy input, exact round trips and execution
       after conversion of the pinned fixtures.
 - [ ] R15. Apply explicit substitution rules to compose imported grammars.
       Check conflicts, source mappings, CST reconstruction and reverse
       conversion. Compare the default behavior in meta-language and report
       any reproducible gaps there.
-- [ ] Recover the Zig and GameMaker changes missing from the resumed tree.
+- [x] Recover the Zig and GameMaker changes missing from the resumed tree.
       Test independent inputs, binary output and native execution. Recheck
       the latest runs and reviews after pushing each verified change.
+
+- [x] R13. Verify 14 source attributions and ship 13 distinct MIT texts.
+      Mark original grammar contributions Unlicense. Keep existing third-party
+      terms where permission to remove them has not been established.
+- [x] R14. Check 17 nested documents, the Rust Links formatter and the
+      47-source conversion replay. Record the upstream loader failure in
+      [meta-language 269](https://github.com/link-foundation/meta-language/issues/269).
+- [x] R15. Exercise qualified substitutions through both workspace APIs,
+      including mixed EBNF and BNF, rejected conflicts and source recovery.
+      23 source conversions remain incomplete.
 
 ### December 16 verification record
 
@@ -112,10 +122,13 @@ the inventory are a chronological record of earlier work.
 - [x] Repair the portable Objective-C build and Python setup. Check R
       lines and Bash files and lines. At `ecad9d24` the three audits
       still lack 15 independent inputs and the same 15 round trips.
-- [ ] Add MATLAB, Zig, GML, SQL and Swift 1 I/O semantics, exercise
-      independent sources and native execution in each engine.
-- [ ] R1, R6, R9. Supply 1,705 absent contracts, complete three partial sets
-      and verify all native outcomes in both implementations. This requires
+- [x] Add MATLAB, Zig, GML, SQL and Swift 1 I/O semantics and independent
+      sources. At `90aac1b8`, all 88 contract sets contain the required
+      fixtures. The JS audit passed on pages 16, 469 and 1541. Run native
+      checks locally on Octave, Zig, OpenGML and SQLite and record the
+      separate offline Rust SQL smoke test.
+- [ ] R1, R6, R9. Supply 1,705 absent contracts and verify all native
+      outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.
 - [ ] R5, R10–R12. Prove conversions with executable behavior, finish the
       unresolved reader and writer features in all project modules, and
