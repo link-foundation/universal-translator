@@ -13,6 +13,7 @@ import { grammarEngine } from '../src/index.js';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import cppRawStringSamples from '../../data/grammars/cpp/raw-string-samples.json' with { type: 'json' };
 import luaBracketSamples from '../../data/grammars/lua/bracket-samples.json' with { type: 'json' };
+import dartStringSamples from '../../data/grammars/dart/string-samples.json' with { type: 'json' };
 import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
 import goReservedSamples from '../../data/grammars/go/reserved-word-samples.json' with { type: 'json' };
 import sqlDollarQuoteSamples from '../../data/grammars/sql/dollar-quote-samples.json' with { type: 'json' };
@@ -126,6 +127,33 @@ it('round-trips the pinned Go identifier and its reserved keywords in Links', as
     grammar.normalized()
   );
   for (const { feature, source: sample, ok } of goReservedSamples) {
+    const result = workspace.parse(sample, options);
+    expect([feature, result.ok]).toEqual([feature, ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
+});
+
+it('round-trips the Dart template and nested comment scanners in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/dart/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = {
+    sourceId: 'dart',
+    limits: { maxDepth: 128, stepLimit: 160_000 },
+  };
+  const { grammar } = workspace.import({
+    id: 'dart',
+    language: 'dart',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  for (const { feature, source: sample, ok } of dartStringSamples) {
     const result = workspace.parse(sample, options);
     expect([feature, result.ok]).toEqual([feature, ok]);
     expect(reconstructConcrete(result.syntax)).toBe(sample);

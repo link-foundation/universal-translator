@@ -102,6 +102,18 @@ The concrete writer preserves tokens, trivia, and text retained during error
 recovery. The existing semantic translators remain the default entry points
 for cross-language translation.
 
+## Dart templates and comments
+
+The [Dart grammar](dart/grammar.lino) uses [Links expressions](../../scripts/dart-tree-sitter-grammar.mjs)
+for all seven external tokens in the pinned Tree-sitter grammar. Immediate
+tokens preserve spaces and comment markers within quoted text. The nested
+comment rule replaces the non-recursive fallback so that a single closing
+marker cannot end two nested comments. Run the catalog command below and
+compare `dart/executable.lino` with `data/grammars/dart/grammar.lino`.
+Both engine suites use the [same cases](dart/string-samples.json).
+`bun experiments/issue-57-session/dart-strings.mjs` compares them with
+the Dart formatter without executing the sample programs.
+
 ## Lua long brackets
 
 The [Lua grammar](lua/grammar.lino) comes from the pinned Tree-sitter JSON

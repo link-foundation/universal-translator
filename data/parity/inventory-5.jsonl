@@ -100,6 +100,8 @@
 {"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"8519035551699579b5cb8d0a8720d46b2abc3509391564574fdc6ab28e016a19"}]}}
 {"id":"rule-set:data/grammars/cpp/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cpp/grammar.lino","sha256":"4691f615dc79ef82d84d318977d2096be8aebf8d7060fe31ff395162edb1c642"}]}}
 {"id":"rule-set:data/grammars/cpp/raw-string-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cpp/raw-string-samples.json","sha256":"ba7c80fdd9a380350c6ab56fe4d9e3e1e99bbcfe653b53585a4e22baaeb67193"}]}}
+{"id":"rule-set:data/grammars/dart/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/dart/grammar.lino","sha256":"ff0dae1eb27f10b05cbd9ce5f786767f48e62cf8221e54038301b3555fd73fc9"}]}}
+{"id":"rule-set:data/grammars/dart/string-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/dart/string-samples.json","sha256":"9bcbee829579a8394a24fa7a13d32aedcd5882455644061a67b8a895863d7d3c"}]}}
 {"id":"rule-set:data/grammars/gml/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/grammar.lino","sha256":"68b048aee0dde2999bc580b148a4c82f2e1b8bb21dcc0d2b5d580a36075b73d5"}]}}
 {"id":"rule-set:data/grammars/gml/syntax-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/syntax-samples.json","sha256":"9e069727bc11d5c4cab5a1f0277a2f575a3d082757d88072b4aee7c979cbde27"}]}}
 {"id":"rule-set:data/grammars/go/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/go/grammar.lino","sha256":"8faeb1ac7bc657bf9f7f65ab85c0bc0170e3b8c710e86fd3d196da7eab0342f2"}]}}

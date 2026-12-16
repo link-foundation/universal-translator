@@ -264,6 +264,47 @@ fn pinned_go_global_reserved_words_round_trip_in_links() {
 }
 
 #[test]
+fn pinned_dart_templates_and_nested_comments_round_trip_in_links() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/dart/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("dart", "dart", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "dart", "", Some("dart")).unwrap();
+    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+    let samples: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/dart/string-samples.json")).unwrap();
+    for sample in samples {
+        let source = sample["source"].as_str().unwrap();
+        let result = workspace
+            .parse(
+                source,
+                "dart",
+                "",
+                Some("dart"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(160_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            sample["ok"].as_bool().unwrap(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+    }
+}
+
+#[test]
 fn pinned_lua_long_brackets_round_trip_in_links() {
     fn strings<'a>(tree: &SyntaxTree, source: &'a str, values: &mut Vec<&'a str>) {
         if let SyntaxTree::Node { kind, children, .. } = tree {
