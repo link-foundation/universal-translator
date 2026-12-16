@@ -976,3 +976,24 @@ The 72 positive and 23 negative decisions agree. The
 [55 tests](data/2026-12-16-continuation/php7-tests.log.gz) also check
 concrete spans and the license. PHP lint checks some compile-time
 constraints beyond parsing. These cases do not establish completeness.
+
+### PHP comparison with the released parser
+
+The [oracle](../../../experiments/issue-57-session/php-tree-sitter-oracle.py)
+uses tree-sitter 0.27.0 and tree-sitter-php 0.25.2. The PHP tag for
+that release and the pinned grammar both resolve to c1e13490bd65.
+[Eight decisions](data/2026-12-16-continuation/php9-upstream.jsonl.gz)
+differ from PHP lint. Five concern [heredoc delimiters](https://github.com/tree-sitter/tree-sitter-php/issues/316).
+The scanner tests a possible end label after a variable even when the
+cursor is in the middle of a line. The start token also allows a leading
+digit and the two optional quotes can be chosen independently. The
+composed rules check the initial column, the first character and the
+pairing of quotes. Choosing a unique closing label works around the
+valid input rejected by the released parser.
+
+Two decisions concern [subscripts and dynamic variables](https://github.com/tree-sitter/tree-sitter-php/issues/317).
+The remaining [property name case](https://github.com/tree-sitter/tree-sitter-php/issues/315)
+already has a report. A simple key in an interpolated string can be a
+keyword. Using braces and a quoted key is a portable workaround.
+The expression inside a dynamic variable outside a string needs the
+ordinary keyword context. The scanner samples check both directions.

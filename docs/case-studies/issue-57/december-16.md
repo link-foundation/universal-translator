@@ -1368,3 +1368,11 @@ pass. [1,643 tasks remain](data/2026-12-16-continuation/pt4-inventory.log.gz).
 The [cancelled run at 513cc6f1](data/2026-12-16-continuation/ci-49913358950.log.gz)
 uses the available job logs from the Actions archive. The inventory
 job was preserved separately before cancellation.
+
+## 22:06–22:14 UTC PHP parser comparison
+
+The released PHP Tree-sitter parser disagreed with PHP lint on eight
+cases. The [comparison](bulk-grammar-conversion.md#php-comparison-with-the-released-parser)
+links the two new reports and one existing report. Each new report
+includes a minimal parser call, the expected behavior, verified workarounds
+and suggested code changes.
