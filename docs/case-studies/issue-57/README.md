@@ -2,7 +2,7 @@
 
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
-The conformance inventory has **1,792 incomplete contracts across 123 textual target IDs**. Of these, 1,765 lack pinned contracts and 27 have partial fixtures. Full conformance remains open and PR 58 remains a draft. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+The [December 16 investigation](december-16.md) records the current inventory of **1,793 tasks**. The newest member is Quarter square multiplication. At `890b0559`, 1,758 tasks lack a pinned contract and 14 have partial fixtures. The remaining 21 have complete fixture sets. Full native and recursive verification in both engines is open. [PR 58](https://github.com/link-foundation/universal-translator/pull/58) remains a draft.
 
 ## Timeline and archived evidence
 

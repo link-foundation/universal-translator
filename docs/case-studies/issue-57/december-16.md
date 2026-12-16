@@ -1,0 +1,182 @@
+# December 16 investigation of issue 57
+
+[Issue 57](https://github.com/link-foundation/universal-translator/issues/57)
+requires all tasks in all supported languages through both translators. The
+[feedback](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256)
+also asks for automated grammar conversion and merging, translation of the
+project itself and reuse of the two shared projects. [PR 58](https://github.com/link-foundation/universal-translator/pull/58)
+is a draft. The inventory and native gates are required for acceptance.
+
+## What was measured
+
+The December 16 [catalog](data/task-catalog.jsonl) contains 1,364 programming
+tasks and 429 draft tasks. The live comparison added
+[Quarter square multiplication](https://rosettacode.org/wiki/Special:PermanentLink/422831).
+The prior 1,792 revision pins are unchanged. The two translator listings
+contain 123 textual profiles, including 71 controlled languages and 11
+non-default editions. WebAssembly binary and JVM class inputs are separate.
+
+At `890b0559`, 1,758 pages have no behavioral contract, 14 have partial
+fixtures and 21 have all required fixture fields. In the 35 checked-in
+contracts, the
+[JavaScript audit](data/2026-12-16-continuation/audit-next.jsonl.gz)
+tested 4,305 reference translations. Of those, 109 failed when writing,
+reading or comparing results. All supplied independent textual and binary
+sources passed recursive comparison and execution of the recovered JavaScript.
+There are still 440 missing independent textual sources for these 35 pages.
+The [verbose report](data/2026-12-16-continuation/audit-next.err.gz) gives
+the failing revision, stage, target and first diagnostic. An inventory pass
+only means that fixtures exist. Native execution and the Rust audit remain
+separate requirements.
+
+| Pinned task or group                                                                             | Evidence and remaining work                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File input/output                                                                                | 29 independent texts missing. Twenty-eight writers lack the required host operations. Carry exact byte reads, writes and relative paths into each runtime.                                                                                                                                                                                                                |
+| Integer comparison and Palindrome detection                                                      | 46 and 47 texts missing. Each has 35 failing round trips. Provide line input and Unicode scalar indexing where missing, then verify the exact streams.                                                                                                                                                                                                                    |
+| Sum of squares                                                                                   | Nine missing texts. Bash requires a real-number representation and SQL requires real arithmetic and array lowering. Check shortest round-tripping decimal output in each runtime.                                                                                                                                                                                         |
+| String length and Hello world/Standard error                                                     | Each lacks an independent Swift 1 source. Check scalar counting and byte-exact stderr on a historical compiler.                                                                                                                                                                                                                                                           |
+| Loops/Break                                                                                      | Requires a Swift 1 bounded-draw implementation and native replay.                                                                                                                                                                                                                                                                                                         |
+| Loops/Foreach, Loops/Do-while, Repeat a string, Leap year, Even or odd, Sum digits of an integer | The missing text counts are 37, 42, 49, 42, 42 and 45. Each still fails generated SQLite round trip. Extend verified query lowering for these operations and add independent programs.                                                                                                                                                                                    |
+| Quarter square multiplication                                                                    | 49 missing texts plus both binary formats. SQLite and Swift 1 lack this random-draw program. All 65,536 pairs pass the exhaustive arithmetic test. The contract replays ten draws of pairs, including endpoints, through JavaScript, Python, Ruby and the controlled profiles.                                                                                            |
+| Seven terminal tasks                                                                             | All 123 textual profiles and both binary inputs passed JavaScript ontology and recovered behavior checks. Native observations covered JavaScript, Python, Ruby, C, SQLite, WebAssembly text, AArch64 and the two binary formats. These test terminal control bytes including the final line feed. Visual effects on a particular terminal are outside these observations. |
+
+## Sequence and diagnosis
+
+The [evidence directory](data/2026-12-16-continuation) contains gzip logs,
+the issue, all 29 conversation entries and the four empty endpoint results
+for issue comments, required sub-issues, inline comments and reviews. Line
+numbers refer to the uncompressed files. Addresses and query credentials
+are redacted in CI logs. The
+[session manifest](data/2026-12-16-continuation/historical-sessions.json)
+identifies all eight linked Gists and the public log by digest and byte
+length. The downloads totaled 150,120,464 bytes and include overlapping
+sessions. The manifest retains event counts, times and final exit codes.
+Worker transcripts and environment dumps stay at the original links in the
+[discussion](data/2026-12-16-continuation/issues-58-comments.json).
+The [indexer](../../../experiments/issue-57-session/session-evidence.py)
+streams each download and can reproduce the manifest.
+
+- December 4–5. The [earlier investigation](README.md#timeline-and-archived-evidence)
+  documents the initial inventory and gate. Recovery commit `74b41e20`
+  predates the December 8 head. Nine of its 14 files already matched.
+  The native runner and grammar test contain later changes. The other
+  three are generated parity files. Reapplying that tree would discard
+  later work. The current generator checked 4,301 entries and reported
+  33 known cross-engine gaps.
+- December 8 at 19:23 UTC. The public session log ends with code 137 after
+  `d9dc09da`. This alone cannot distinguish an out-of-memory kill from
+  another SIGKILL. The two runs after the commit explain the seven failed
+  checks. [PR run 48141435493](https://github.com/link-foundation/universal-translator/actions/runs/48141435493)
+  reports incomplete inventory at lines 241–243, a Bun machine-array error
+  at 7902–7917 and aggregate failure at 11853.
+  [Checks run 48141442358](https://github.com/link-foundation/universal-translator/actions/runs/48141442358)
+  has inventory failure at 508, the same Bun error at 16305–16320, the Rust
+  panic at 31649–31650 and aggregation at 33146. A numeric-array argument
+  guard rejected targets whose allocation headers already carry lengths.
+  Both implementations now use that convention and keep integer array
+  parameter types during lifting. The AArch64 output was exactly
+  `9.25\n7\n0\n8\n`. See [hosted Rust and parity](https://github.com/link-foundation/universal-translator/actions/runs/49752197288/job/153266623046).
+- December 16 at 08:13 UTC. The next live check detected a new task. A
+  package export also needed formatting. Commits `985c6ffb` and `a0fb28b3`
+  address those findings. The local live check matched all 1,793 members.
+  A hosted Cloudflare challenge remains distinct from missing local fixtures.
+- At 08:20 UTC, [run 49752197288](https://github.com/link-foundation/universal-translator/actions/runs/49752197288)
+  exposed a Bun data-URL import problem and a native execution selection
+  error. The documented [Bun issue 48323](https://github.com/oven-sh/bun/issues/48323)
+  covers the parser behavior. A base64 URL preserves the module in Bun
+  and Node. The Arabic profile passed to a native runner in job
+  153273273038 at lines 2275–2283 belongs in controlled-language replay.
+  The shared focused selector retains Swift 1 whenever its compiler is
+  installed. The full verifier always requires it.
+- Repeated native installers exhausted 420 seconds in jobs 153266623007,
+  153273273004, 153273273194 and 153273272989. Those jobs repeatedly
+  downloaded the same packages. A warm cache now restores files only
+  after checking their names and SHA-256 against fresh signed package
+  indexes. Job 153273273171 lines 344–351 completed five groups of 71
+  profiles in 1,085 seconds before hitting 1,200 seconds. Distribute the
+  nine tasks across three jobs. Separate the seven terminal audits from
+  their native tool setup. The original budgets still apply.
+- At 08:36 UTC, [run 49755006578](https://github.com/link-foundation/universal-translator/actions/runs/49755006578)
+  lines 230, 2958 and 4863 recorded missing contracts and fixture
+  formatting. Commit `3af88bf2` restores formatting.
+  [Security](https://github.com/link-foundation/universal-translator/actions/runs/49754998885)
+  passed after pinning a reachable Rust toolchain action commit.
+- At 08:55 UTC, [the checks-only run](https://github.com/link-foundation/universal-translator/actions/runs/49758143998)
+  started on `890b0559`. The current inventory requires 1,772 additional
+  complete fixture sets. Keep this release and merge blocked.
+
+## Automated extraction and verification
+
+The wiki categories define membership. The external
+[RosettaCodeData mirror](https://github.com/acmeism/RosettaCodeData)
+is useful for discovery but does not guarantee every revision. The cache
+checks page, revision and SHA-1 before use. The
+[published-example report](data/2026-12-16-continuation/published-machine.jsonl.gz)
+records a row for every revision, including pages without a suitable pair.
+It stores hashes of code blocks instead of republishing the wiki corpus.
+The extractor pairs only adjacent labeled output. It includes typed assembly,
+SQL, LLVM and WebAssembly sections and leaves ambiguous x86 syntax unclassified.
+
+At `c4b492da`, 1,643 pages yielded 17,439 pairs. Of these, 133 exceeded
+size limits, 16,614 failed strict translation, 127 failed equivalence,
+515 could not be observed with the bounded portable interpreter, 22 differed
+in output and 10 differed by a final newline. Only 18 matched exactly.
+Of these, three preserved output through all 123 textual targets in the
+JavaScript engine. The interpreter runs the existing lowering with bounded
+memory and operation counts and no host calls. The scanner never executes
+downloaded code natively. One published example cannot cover the full task.
+
+Among reviewed sources, the Indonesian reverse dictionary could map both
+`digit` and `digits` to one name. Quoting the ambiguous component in
+both writers restores injectivity for that pair. MATLAB used parentheses
+for both calls and subscripts. Both parsers now resolve the local inferred
+array parameter before assigning a meaning to its index. The terminal
+suite exposed 18 SQL and JVM failures. SQLite shell octal escapes preserve
+control bytes, and the class readers now accept bell and escape in validated
+strings. Both ECMAScript readers decode two-digit hex escapes.
+
+The [Swift language history](https://github.com/swiftlang/swift/blob/swift-2.2-RELEASE/CHANGELOG.md#L872-L889)
+distinguishes early free-function parameters from modern labels. The
+[Swift 2.2 release announcement](https://github.com/swiftlang/swift-org-website/blob/main/_posts/2016-03-21-swift-2.2-released.md)
+dates the first official open-source release. A current Linux compiler
+does not exercise the 1.x runtime. Sixteen sources passed JavaScript
+read-back, including early array constructors and free functions. The
+adapter requires a `swiftc-1` reporting version 1.x. A compatible runtime
+is unavailable here and in the current Ubuntu setup.
+
+## Acceptance and reproduction
+
+The [checklist](../../../experiments/issue-57-session/PLAN.md) tracks R1–R12.
+R1, R6, R7 and R9 use the catalogs, fixture and native checks above. R2
+and R8 require green CI and an unmerged draft until all checks pass. R3
+and R4 use the archived failure reports, opt-in diagnostics and
+[upstream cases](bulk-grammar-conversion.md). R5 and R10 have
+[grammar replay with CST provenance](grammar-roundtrip.md) and 47 pinned
+grammar sources. Twenty-eight conversions are incomplete. Even complete
+syntactic conversions still need semantic verification. R11 and R12 use
+[shared ontology and meta-language data](self-translation.md). The
+[whole-project audit](data/2026-12-16-continuation/project-audit.jsonl.gz)
+round-trips one module pair. It reports 203 JavaScript and 201 Rust files
+blocked while reading and lists 13 declarations separately. Imports, scope,
+types, host operations and module visibility must be recovered before full
+self-translation can be verified. No additional upstream failure has been
+isolated from those local gaps.
+
+Run the following at the repository root. The full audit, inventory and
+self-translation commands return nonzero while these requirements are open.
+Use a Rust translator built from the same commit in place of the audit's
+`-` argument for cross-engine verification.
+
+```sh
+node scripts/rosetta-catalog.mjs check
+node experiments/issue-57-session/cache-pinned-revisions.mjs
+(ulimit -s 4096; node --max-old-space-size=192 --stack-size=896 experiments/issue-57-session/published-examples.mjs)
+bun test js/tests/real-numbers.test.js js/tests/machine-dialects.test.js js/tests/rosetta-published.test.js
+bun test js/tests/language-versions.test.js js/tests/swift-one.test.js js/tests/self-translation*.test.js
+bun experiments/issue-57-session/swift-1.mjs --check
+ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs -
+node --max-old-space-size=192 experiments/issue-57-session/audit-self-translation.mjs
+node scripts/build-parity-inventory.mjs --check
+bun scripts/check-rosetta.mjs inventory
+bun scripts/check-rosetta.mjs verify target/debug/universal-translator
+```

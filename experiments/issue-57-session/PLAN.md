@@ -34,6 +34,29 @@ Use sequential focused checks and hosted builds.
       run targeted checks, push only the prepared branch, verify the hosted
       matrix and review feedback, then check every criterion before readiness.
 
+### December 16 verification record
+
+See the [case study and archived evidence](../../docs/case-studies/issue-57/december-16.md)
+for line numbers, reproduction and remaining requirements. The sections below
+the inventory are a chronological record of earlier work.
+
+- [x] Verify membership of 1,364 programming and 429 draft tasks. Check the
+      downloaded SHA-1 for every revision. Scan 17,439 labeled examples.
+- [x] Compare all 35 contracts through JavaScript across the 123 profiles
+      and supplied binaries. The audit reports 109 failed round trips and 440
+      missing independent textual fixtures. All supplied independent inputs
+      passed the recovered JavaScript checks at `890b0559`.
+- [x] Check 16 Swift 1 programs against their expected behavior through
+      JavaScript. Keep the 1.x compiler requirement for native verification.
+- [x] Exercise CST replay, merged spans, project source inventory and pinned
+      upstream arithmetic grammar. Record remaining lowering gaps.
+- [ ] R1, R6, R9. Supply 1,758 absent contracts, complete 14 partial sets
+      and verify all native outcomes in both implementations. This requires
+      genuine Swift 1 execution, the missing host capabilities and semantics.
+- [ ] R5, R10–R12. Prove conversions with executable behavior, finish the
+      unresolved reader and writer features in all project modules, and
+      verify cross-engine parity on the final revision.
+
 ## Requirements inventory (issue body and all feedback read before assessment)
 
 - R1. Support every programming and draft Rosetta Code task, in every supported
