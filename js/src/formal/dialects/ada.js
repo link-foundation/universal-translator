@@ -187,17 +187,13 @@ const statements = (Base) =>
         this.expect(':');
         this.accept('constant');
         const arrayType = this.expectName().toLowerCase();
-        this.expect('(');
-        this.expression();
-        this.expect('..');
-        const last = this.expression();
-        this.expect(')');
+        const length = arrayConstraint(this);
         this.expect(':=');
         statements.push(
           node('Declaration', {
             name: variable,
             type: arrayType === 'real_array' ? 'array<real>' : 'array',
-            value: this.aggregate(offset(last, 1)),
+            value: this.aggregate(length),
           })
         );
         this.expect(';');
@@ -375,6 +371,20 @@ const expressions = (Base) =>
     }
   };
 
+// The meta language indexes arrays from zero. Do not silently shift
+// the declared range while leaving element accesses unchanged.
+function arrayConstraint(parser) {
+  parser.expect('(');
+  const first = parser.next();
+  if (first.type !== 'number' || first.value !== '0') {
+    throw new SyntaxError('Ada array indices must start at zero', first.line);
+  }
+  parser.expect('..');
+  const last = parser.expression();
+  parser.expect(')');
+  return offset(last, 1);
+}
+
 // Read the initializers of objects whose types the portable ontology knows.
 function objectDeclaration(parser, items) {
   let end = 0;
@@ -384,11 +394,14 @@ function objectDeclaration(parser, items) {
   const mutable = !parser.is('constant', end + 2);
   const typeOffset = end + (mutable ? 2 : 3);
   const type = parser.typeOf(parser.peek(typeOffset).value);
+  const bounded =
+    ['array','array<real>'].includes(type) &&
+    parser.is('(', typeOffset + 1);
   if (
     parser.peek(end).type !== 'name' ||
     !parser.is(':', end + 1) ||
     !type ||
-    !parser.is(':=', typeOffset + 1)
+    (!bounded && !parser.is(':=', typeOffset + 1))
   ) {
     parser.skipDeclaration();
     return;
@@ -397,8 +410,13 @@ function objectDeclaration(parser, items) {
   for (let index = 0; index <= end; index += 2) {
     names.push(parser.peek(index).value);
   }
-  parser.position += typeOffset + 2;
-  const value = parser.expression();
+  parser.position += typeOffset + 1;
+  const length = bounded ? arrayConstraint(parser) : undefined;
+  if (!parser.accept(':=')) {
+    parser.expect(';');
+    return;
+  }
+  const value = bounded ? parser.aggregate(length) : parser.expression();
   parser.expect(';');
   for (const name of names) {
     items.push(node('Declaration', { name, type, value, mutable }));
@@ -820,7 +838,7 @@ const statementEmitter = (Base) =>
     variables(body) {
       const variables = declaredVariables(body, { loops: false });
       for (const [variable, type] of variables) {
-        if (type === 'array' || type === 'array<real>') {
+        if ['array','array<real>'].includes(type) {
           variables.delete(variable);
           continue;
         }

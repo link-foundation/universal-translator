@@ -307,13 +307,9 @@ fn declare_block(p: &mut Parser) -> Parsed {
         p.expect(":")?;
         p.accept("constant");
         let array_type = p.expect_name()?;
-        p.expect("(")?;
-        p.expression()?;
-        p.expect("..")?;
-        let last = p.expression()?;
-        p.expect(")")?;
+        let length = array_constraint(p)?;
         p.expect(":=")?;
-        let value = aggregate(p, offset(last, 1))?;
+        let value = aggregate(p, length)?;
         found.push(
             Node::new("Declaration")
                 .with("name", variable)
@@ -496,6 +492,22 @@ fn skip_declaration(p: &mut Parser) -> Parsed<()> {
     Ok(())
 }
 
+// Array indices in the meta language start at zero.
+fn array_constraint(p: &mut Parser) -> Parsed {
+    p.expect("(")?;
+    let first = p.next()?;
+    if first.kind != TokenType::Number || first.value != "0" {
+        return Err(GrammarError::syntax(
+            "Ada array indices must start at zero",
+            first.line,
+        ));
+    }
+    p.expect("..")?;
+    let last = p.expression()?;
+    p.expect(")")?;
+    Ok(offset(last, 1))
+}
+
 /// Read the initializers of objects whose types the portable ontology knows.
 fn object_declaration(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<()> {
     let mut end = 0;
@@ -507,15 +519,27 @@ fn object_declaration(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<()> {
     let Some(kind) = ada_type(p, p.value(type_offset)) else {
         return skip_declaration(p);
     };
-    if p.kind(end) != TokenType::Name || !p.is_at(":", end + 1) || !p.is_at(":=", type_offset + 1) {
+    let bounded = matches!(kind, "array" | "array<real>") && p.is_at("(", type_offset + 1);
+    if p.kind(end) != TokenType::Name
+        || !p.is_at(":", end + 1)
+        || (!bounded && !p.is_at(":=", type_offset + 1))
+    {
         return skip_declaration(p);
     }
     let names: Vec<_> = (0..=end)
         .step_by(2)
         .map(|offset| p.value(offset).to_owned())
         .collect();
-    p.position += type_offset + 2;
-    let value = p.expression()?;
+    p.position += type_offset + 1;
+    let length = bounded.then(|| array_constraint(p)).transpose()?;
+    if !p.accept(":=") {
+        p.expect(";")?;
+        return Ok(());
+    }
+    let value = match length {
+        Some(n) => aggregate(p, n)?,
+        None => p.expression()?,
+    };
     p.expect(";")?;
     items.extend(names.into_iter().map(|name| {
         Node::new("Declaration")

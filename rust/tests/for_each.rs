@@ -419,3 +419,38 @@ fn lowers_the_loop_in_the_controlled_languages_without_a_sentence() {
     let back = translator.to_meta(&german, "german").unwrap();
     assert_eq!(meaning_difference(&meta, &back), None);
 }
+
+#[test]
+fn keeps_bounded_arrays_before_the_ada_procedure_body() {
+    let ada = "procedure Main is
+    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;
+    samples : constant Integer_Array (0 .. 2) := [3, -1, 3];
+begin
+    for pos in Long_Long_Integer range 0 .. samples'Length - 1 loop
+        Put (samples (pos), 0); New_Line;
+    end loop;
+end Main;
+";
+    let js = translate(ada, "ada", "javascript");
+    assert!(js.contains("samples = [3, -1, 3]"));
+    assert!(js.contains("samples[pos]"));
+    assert!(
+        Translator::new()
+            .translate(
+                &ada.replace("0 .. 2", "1 .. 3"),
+                "ada",
+                "javascript",
+                Mode::ContextDependent
+            )
+            .is_err()
+    );
+}
+
+#[test]
+fn avoids_shadowing_the_fortran_parity_intrinsic() {
+    let source = "function parity(n) { return n % 2; }\nconsole.log(parity(4));\n";
+    let fortran = translate(source, "javascript", "fortran");
+    assert!(fortran.contains("function parity_("));
+    assert!(fortran.contains("parity_(4"));
+    assert!(translate(&fortran, "fortran", "javascript").contains("parity(4)"));
+}

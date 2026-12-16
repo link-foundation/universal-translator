@@ -321,3 +321,32 @@ describe('Python stepped range', () => {
     }
   });
 });
+
+it('keeps bounded arrays declared before the Ada procedure body', () => {
+  const ada = `procedure Main is
+    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;
+    samples : constant Integer_Array (0 .. 2) := [3, -1, 3];
+begin
+    for pos in Long_Long_Integer range 0 .. samples'Length - 1 loop
+        Put (samples (pos), 0); New_Line;
+    end loop;
+end Main;
+`;
+  const js = translator.translate(ada, 'ada', 'javascript');
+  expect(js).toContain('samples = [3, -1, 3]');
+  expect(js).toContain('samples[pos]');
+  expect(() =>
+    translator.translate(ada.replace('0 .. 2', '1 .. 3'), 'ada', 'javascript')
+  ).toThrow();
+});
+
+it('avoids shadowing the Fortran PARITY intrinsic in declarations and calls', () => {
+  const source =
+    'function parity(n) { return n % 2; }\nconsole.log(parity(4));\n';
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('function parity_(');
+  expect(fortran).toContain('parity_(4');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toContain(
+    'parity(4)'
+  );
+});
