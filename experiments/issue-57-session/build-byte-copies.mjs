@@ -2,6 +2,7 @@
 // then pass the read result directly to the writer, with no mutable locals.
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
+import { inputProvers } from './input-provers.mjs';
 
 const operations = ['text_value', 'read_file_bytes', 'write_file_bytes'];
 
@@ -89,6 +90,7 @@ const scala = `object Main {
 }
 `;
 const copies = {
+  ...inputProvers(16),
   'javascript@es5': `var utCommon = require('./common-library.cjs');
 utCommon.writeFileBytes("output.txt", utCommon.readFileBytes("input.txt"));
 `,

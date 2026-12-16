@@ -61,12 +61,19 @@ for executable translations and expected output.
 ## File bytes
 
 JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,
-R, Nim, D and the ARM64, x86-64, LLVM, JVM, CIL and WebAssembly hosts
+R, Nim, D, Go, Kotlin, current Swift, Visual Basic, Groovy, Scala, Perl,
+Lean, Rocq and the ARM64, x86-64, LLVM, JVM, CIL and WebAssembly hosts
 implement `read-file-bytes(path)` and
 `write-file-bytes(path, contents)`. A read returns the complete file as an
 array of integers from 0 to 255. A write validates that same range, then
 creates or replaces the file. The operations preserve zero bytes and byte
 sequences that cannot be decoded as UTF-8. [Copy example](../examples/programs/library/copy-file-bytes.js)
+
+The ES5 profile uses `var utCommon = require('./common-library.cjs');` before
+the first operation and calls `utCommon.readLine()`, `utCommon.readFileBytes`
+and `utCommon.writeFileBytes`. Keep the module beside the script. Lean uses
+`Array Int` with the binary file API. Rocq uses `list Z` and checks the
+unsigned byte bounds before converting to the OCaml host's integer type.
 
 Generated R byte-file programs load `common_library.R` from the working
 directory by default. To run one from another working directory, set

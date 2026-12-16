@@ -88,6 +88,8 @@ export function supportsFileBytes(target) {
       'dart',
       'julia',
       'r',
+      'lean',
+      'rocq',
       ...machineTargetIds,
     ].includes(id)
   );

@@ -62,6 +62,8 @@ jobs:
             budget: 1200
           - group: rosetta-palindrome
             budget: 1200
+          - group: rosetta-file-io
+            budget: 900
           - group: rosetta-quarter-square
             budget: 1200
           - group: rosetta-sum-of-squares

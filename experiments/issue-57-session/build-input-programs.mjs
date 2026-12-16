@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import operations from '../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { inputMachines } from './input-machines.mjs';
+import { inputProvers } from './input-provers.mjs';
 import { languages, aliases } from './integer-fixtures.mjs';
 
 const python2 = {
@@ -302,13 +303,13 @@ for (const [pageid, revision, render] of [
     ...Object.keys(bindings),
     ...Object.keys(aliases).filter((t) => !bindings[t]),
   ].filter((t) => !(pageid === 469 && ['typescript', 'rust'].includes(t)));
-  const machines = inputMachines(pageid);
-  targets.push(...Object.keys(machines));
+  const specialized = { ...inputMachines(pageid), ...inputProvers(pageid) };
+  targets.push(...Object.keys(specialized));
   for (const target of targets) {
     const code =
       aliases[target] === 'python' && !bindings[target]
         ? task.sources.python
-        : (machines[target] ?? render(target));
+        : (specialized[target] ?? render(target));
     if (process.argv.includes('--check')) {
       assert.equal(task.sources[target], code, target);
     } else {

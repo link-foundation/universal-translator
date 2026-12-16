@@ -32,6 +32,19 @@ let write_file path contents =
     output_string output contents;
     flush output)
 
+let read_file_bytes path =
+  let bytes = read_file path in
+  List.init (String.length bytes) (fun i ->
+    Uint63.of_int64 (Int64.of_int (Char.code bytes.[i])))
+
+let write_file_bytes path contents =
+  let bytes = Buffer.create 128 in
+  List.iter (fun byte ->
+    let value = Uint63.to_int64 byte in
+    if value < 0L || value > 255L then invalid_arg "invalid unsigned byte";
+    Buffer.add_char bytes (Char.chr (Int64.to_int value))) contents;
+  write_file path (Buffer.contents bytes)
+
 let write_error contents =
   output_string stderr contents;
   flush stderr

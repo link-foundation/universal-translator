@@ -779,11 +779,13 @@ impl EmitterDialect for Lean {
                 expression.nodes("arguments")
             };
             let written = call(e, callee, &args, 0.0)?;
-            return Ok(if expression.is("WriteFile") {
-                written
-            } else {
-                format!("(← {written})")
-            });
+            return Ok(
+                if expression.is("WriteFile") || expression.is("WriteFileBytes") {
+                    written
+                } else {
+                    format!("(← {written})")
+                },
+            );
         }
         match expression.kind.as_str() {
             "Call" => {

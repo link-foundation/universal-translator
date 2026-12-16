@@ -276,7 +276,8 @@ export const ioEmitter = (Base) =>
         );
         if (
           (ioBindings.has(expression.kind) &&
-            (!directWrite || expression.kind !== 'WriteFile')) ||
+            (!directWrite ||
+              !['WriteFile', 'WriteFileBytes'].includes(expression.kind))) ||
           (expression.kind === 'Call' &&
             this.ioFunctions.has(expression.callee))
         ) {

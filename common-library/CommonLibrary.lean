@@ -24,6 +24,18 @@ def readFileLines (path : String) : IO (Array String) := IO.FS.lines path
 
 def writeFile (path contents : String) : IO Unit := IO.FS.writeFile path contents
 
+def readFileBytes (path : String) : IO (Array Int) := do
+  let bytes ← IO.FS.readBinFile path
+  return bytes.data.map (fun b => Int.ofNat b.toNat)
+
+def writeFileBytes (path : String) (contents : Array Int) : IO Unit := do
+  let mut bytes := ByteArray.empty
+  for value in contents do
+    if value < 0 || value > 255 then
+      throw (IO.userError "invalid unsigned byte")
+    bytes := bytes.push value.toNat.toUInt8
+  IO.FS.writeBinFile path bytes
+
 initialize invocationArguments : IO.Ref (Array String) ← IO.mkRef #[]
 
 def setProcessArguments (args : List String) : IO Unit :=

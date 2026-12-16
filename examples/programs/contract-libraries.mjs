@@ -48,6 +48,7 @@ export function usesContractLibrary(base, source) {
       source.includes(csharpInputPrefix));
   return (
     usesLinkedIo(base, source) ||
+    (base === 'lean' && /^import CommonLibrary$/mu.test(source)) ||
     importsDLibrary ||
     usesCsharpLibrary ||
     (base === 'java' &&

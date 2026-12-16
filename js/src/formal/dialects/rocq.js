@@ -401,7 +401,11 @@ const statementParser = (Base) =>
         this.expect(';;');
         return node('Evaluate', { expression });
       }
-      if (this.is('HostIO') && this.is('.', 1) && this.is('write_file', 2)) {
+      if (
+        this.is('HostIO') &&
+        this.is('.', 1) &&
+        (this.is('write_file', 2) || this.is('write_file_bytes', 2))
+      ) {
         const expression = this.expression();
         this.expect(';;');
         return node('Evaluate', { expression });
@@ -1016,7 +1020,7 @@ const statementEmitter = (Base) =>
     }
 
     evaluate(expression) {
-      if (expression.kind === 'WriteFile') {
+      if (['WriteFile', 'WriteFileBytes'].includes(expression.kind)) {
         return this.line(`${this.ioAction(expression)} ;;`);
       }
       // A value nobody reads is bound to _.

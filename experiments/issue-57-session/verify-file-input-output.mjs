@@ -57,6 +57,8 @@ const byteTargets = [
   'vb',
   'perl',
   'r',
+  'lean',
+  'rocq',
   'ruby',
   'wat',
   'nasm',
@@ -70,31 +72,34 @@ const selected = process.env.ROSETTA_FILE_IO_TARGET;
 if (selected && !byteTargets.includes(selected)) {
   throw new Error(`No native file-byte fixture for ${selected}`);
 }
-// Each native shard retains all fixtures for its targets. The two-engine
-// job and local default run the union.
+// The native job partitions by compiler family. The cross-language jobs
+// partition by availability of the larger toolchains. Locally run the union.
 const group = process.env.ROSETTA_FILE_IO_GROUP;
-if (group && !['managed', 'other'].includes(group)) {
+if (group && !['managed', 'other', 'standard', 'extended'].includes(group)) {
   throw new Error('Invalid byte I/O group');
 }
-const outputTargets = selected
-  ? [selected]
-  : byteTargets.filter((target) => {
-      const managed = [
-        'groovy',
-        'kotlin',
-        'scala',
-        'csharp',
-        'vb',
-        'cil',
-        'java',
-        'jvm',
-      ].includes(target.split('@')[0]);
-      return !group || (group === 'managed') === managed;
-    });
+function inGroup(target) {
+  const [base] = target.split('@');
+  if (group === 'standard' || group === 'extended') {
+    return (group === 'extended') === ['lean', 'rocq'].includes(base);
+  }
+  const managed = [
+    'groovy',
+    'kotlin',
+    'scala',
+    'csharp',
+    'vb',
+    'cil',
+    'java',
+    'jvm',
+  ].includes(base);
+  return !group || (group === 'managed') === managed;
+}
+const outputTargets = selected ? [selected] : byteTargets.filter(inGroup);
 if (phase !== 'binaries') {
   const sourceCases = selected
     ? [[selected, sources[selected]]]
-    : Object.entries(sources);
+    : Object.entries(sources).filter(([target]) => inGroup(target));
   for (const [target, source] of sourceCases) {
     if (!natural.has(target)) {
       assertBehavior(observeProgram, source, target, test.runs);
@@ -207,7 +212,7 @@ if (phase !== 'sources') {
   }
 }
 
-if (phase !== 'sources' && group !== 'managed') {
+if (phase !== 'sources' && inGroup('wat')) {
   const mutateBytes = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");
 contents[0] = 255;

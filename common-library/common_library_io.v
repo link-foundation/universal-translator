@@ -11,6 +11,8 @@ Parameter input_line : unit -> string.
 Parameter input_file : string -> string.
 Parameter input_file_lines : string -> list string.
 Parameter output_file : string -> string -> unit.
+Parameter input_bytes : string -> list PrimInt63.int.
+Parameter output_bytes : string -> list PrimInt63.int -> unit.
 Parameter output_error : string -> unit.
 Parameter argv : bool -> list string.
 Parameter draw_below : PrimInt63.int -> PrimInt63.int.
@@ -25,6 +27,11 @@ Definition process_arguments {Result} (include_program : bool) : Action Result (
   fun output => Going (argv include_program) output.
 Definition write_file {Result} (path contents : string) : Action Result unit :=
   fun output => match output_file path contents with tt => Going tt output end.
+Definition read_file_bytes {Result} (path : string) : Action Result (list Z) :=
+  fun output => Going (List.map Uint63.to_Z (input_bytes path)) output.
+Definition write_file_bytes {Result} (path : string) (contents : list Z) : Action Result unit :=
+  let byte := fun b => Uint63.of_Z (if (0 <=? b) && (b <=? 255) then b else 256) in
+  fun output => match output_bytes path (List.map byte contents) with tt => Going tt output end.
 Definition print_error {Result} (text : string) : Action Result unit :=
   fun output => match output_error text with tt => Going tt output end.
 Definition print_error_line {Result} (text : string) : Action Result unit :=
@@ -89,6 +96,8 @@ Extract Constant input_line => "Rocq_host_io.read_line".
 Extract Constant input_file => "Rocq_host_io.read_file".
 Extract Constant input_file_lines => "Rocq_host_io.read_file_lines".
 Extract Constant output_file => "Rocq_host_io.write_file".
+Extract Constant input_bytes => "Rocq_host_io.read_file_bytes".
+Extract Constant output_bytes => "Rocq_host_io.write_file_bytes".
 Extract Constant output_error => "Rocq_host_io.write_error".
 Extract Constant argv => "Rocq_host_io.process_arguments".
 Extract Constant draw_below => "Rocq_host_io.random_below".

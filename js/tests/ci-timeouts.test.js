@@ -379,6 +379,7 @@ const crossLanguageGroups = [
   'rosetta-arithmetic',
   'rosetta-integer-comparison',
   'rosetta-palindrome',
+  'rosetta-file-io',
   'rosetta-quarter-square',
   'rosetta-sum-of-squares',
   'controlled-length',

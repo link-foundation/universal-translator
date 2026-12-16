@@ -9,6 +9,23 @@ import { meaningDifference } from '../src/meta/tree.js';
 const translator = createTranslator();
 
 describe('program input and output', () => {
+  for (const target of ['lean', 'rocq']) {
+    it(`round-trips byte copies and Unicode indexing in ${target}`, () => {
+      for (const source of [
+        readFileSync('examples/programs/library/copy-file-bytes.js', 'utf8'),
+        'import { readFileBytes, writeFileBytes } from "./common-library.mjs";\nwriteFileBytes("out", readFileBytes("in"));',
+        readFileSync('examples/programs/palindrome-detection.js', 'utf8'),
+      ]) {
+        const meta = translator.toMeta(source, 'javascript');
+        const output = translator.fromMeta(meta, target, {
+          from: 'javascript',
+        });
+        expect(meaningDifference(meta, translator.toMeta(output, target))).toBe(
+          undefined
+        );
+      }
+    });
+  }
   it('round-trips the I/O concepts through controlled natural language', () => {
     for (const task of ioFixtures.keys()) {
       const source = readFileSync(`examples/programs/${task}.js`, 'utf8');

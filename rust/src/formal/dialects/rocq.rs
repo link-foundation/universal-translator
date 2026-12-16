@@ -979,7 +979,10 @@ impl ParserDialect for Rocq {
             p.expect(";;")?;
             return Ok(Node::new("Evaluate").with("expression", expression));
         }
-        if p.is("HostIO") && p.is_at(".", 1) && p.is_at("write_file", 2) {
+        if p.is("HostIO")
+            && p.is_at(".", 1)
+            && (p.is_at("write_file", 2) || p.is_at("write_file_bytes", 2))
+        {
             let expression = p.expression()?;
             p.expect(";;")?;
             return Ok(Node::new("Evaluate").with("expression", expression));
@@ -1150,7 +1153,9 @@ fn bind_expression(
                 .fields
                 .insert(field, bind_value(e, value, lines)?);
         }
-        if (host_primitive(&expression) && (!direct_write || !expression.is("WriteFile")))
+        if (host_primitive(&expression)
+            && (!direct_write
+                || !matches!(expression.kind.as_str(), "WriteFile" | "WriteFileBytes")))
             || host_call(&expression, &e.state::<Writing>().io_functions)
         {
             io_action(e, &expression)?
@@ -1760,7 +1765,7 @@ impl EmitterDialect for Rocq {
             "Evaluate" => {
                 // A value nobody reads is bound to _.
                 let expression = field(statement, "expression")?;
-                let line = if expression.is("WriteFile") {
+                let line = if matches!(expression.kind.as_str(), "WriteFile" | "WriteFileBytes") {
                     format!("{} ;;", io_action(e, expression)?)
                 } else if expression.is("RocqBoundValue")
                     || expression.str("type").is_some_and(|kind| kind != "nothing")

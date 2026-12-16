@@ -1195,6 +1195,8 @@ export function observePrograms(source, target, fixtures) {
     fixtures.length > 1 &&
     [
       ...compiledMachines,
+      'lean',
+      'rocq',
       'java',
       'scala',
       'kotlin',

@@ -2347,7 +2347,7 @@ fn scalar_indexing_and_ordering_use_unicode_values() {
     let source =
         "word = \"a😀é\"\nprint(len(word))\nprint(word[1])\nprint(\"😀\" > \"\u{e000}\")\n";
     let meta = translator.to_meta(source, "python").unwrap();
-    for target in ["nim", "julia", "d"] {
+    for target in ["nim", "julia", "d", "lean", "rocq"] {
         let written = translator
             .from_meta(&meta, target, Some("python"), Mode::default())
             .unwrap_or_else(|error| panic!("{target}: {error}"));
@@ -2356,6 +2356,24 @@ fn scalar_indexing_and_ordering_use_unicode_values() {
             assert!(terms_of(&back).contains(term), "{term} in {target}");
         }
         assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+    }
+}
+
+#[test]
+fn prover_host_bindings_preserve_nested_and_named_byte_arrays() {
+    let translator = Translator::new();
+    for source in [
+        include_str!("../../examples/programs/library/copy-file-bytes.js"),
+        "import { readFileBytes, writeFileBytes } from './common-library.mjs';\nwriteFileBytes(\"out\", readFileBytes(\"in\"));",
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        for target in ["lean", "rocq"] {
+            let written = translator
+                .from_meta(&meta, target, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = translator.to_meta(&written, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+        }
     }
 }
 

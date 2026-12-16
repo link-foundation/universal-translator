@@ -535,6 +535,7 @@ describe('translation checks', () => {
       'group: rosetta-arithmetic',
       'group: rosetta-integer-comparison',
       'group: rosetta-palindrome',
+      'group: rosetta-file-io',
       'group: rosetta-quarter-square',
       'group: rosetta-sum-of-squares',
       'group: controlled-length',
@@ -633,6 +634,8 @@ describe('translation checks', () => {
       'bun scripts/check-rosetta.mjs probe-text 2206 "$profiles" "$translator"',
       'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" sources',
       'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries',
+      '"$phase" == rosetta-file-io',
+      'ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"',
       'bun experiments/verify-syntax-exchange.mjs',
     ]);
   });

@@ -67,6 +67,8 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "dart"
                 | "julia"
                 | "r"
+                | "lean"
+                | "rocq"
         )
 }
 

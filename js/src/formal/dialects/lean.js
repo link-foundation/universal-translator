@@ -772,7 +772,9 @@ function ioApplication(writer, expression) {
       ? [node('Boolean', { value: expression.includeProgram })]
       : expression.arguments;
   const written = writer.application(expression.callee, values, 0);
-  return expression.kind === 'WriteFile' ? written : `(← ${written})`;
+  return ['WriteFile', 'WriteFileBytes'].includes(expression.kind)
+    ? written
+    : `(← ${written})`;
 }
 
 const emitter = (Base) =>
