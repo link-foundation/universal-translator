@@ -2,6 +2,37 @@
 
 Objective: implement and verify every issue 57 requirement in PR 58 on
 `issue-57-e3577fb80f73`, with no reduction of the strict conformance gate.
+## December 16 working plan for PR 58
+
+[Latest feedback](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256)
+adds the following requirements to R1–R8. Keep this checklist with the branch
+and record evidence as work proceeds. The session has a 1.94 GiB shared limit.
+Use sequential focused checks and hosted builds.
+
+- [x] Read issue 57, 29 discussion entries, reviews, inline comments and
+      sub-issues. There are no sub-issues, issue comments, reviews or inline
+      comments. Keep the existing positive closing reference and draft status
+      until all requirements pass.
+- [ ] R3/R7. Check the recovery delta against d9dc09da, preserve the current
+      logs and diagnose each failed job from the matching SHA. Add regressions.
+- [ ] R9. Automate bulk extraction and behavioral verification against the
+      complete task inventory. Measure independent source, semantic and
+      execution gaps by language and task. Do not count parsing as behavior.
+- [ ] R10. Automate formal grammar conversions including PEG, ANTLR and
+      Tree-sitter. Merge concrete syntax with provenance, preserve concrete
+      details and verify translation between grammar and source in both
+      directions. Require executable tests for every supported language.
+- [ ] R11. Verify the project's own JavaScript to Rust and Rust to JavaScript
+      through the shared meta language, including meaning and behavior.
+- [ ] R12. Check meta-language and meta-ontology integration in both projects.
+      Use the shared core where applicable and report reproduced upstream
+      limitations with examples, workarounds and suggested changes.
+- [ ] Use up to two low-effort GPT Astra 6.3 agents for independent components
+      as requested. Integrate their work into this same branch and session.
+- [ ] R1–R8. Update the case study, parity and release data. Review the diff,
+      run targeted checks, push only the prepared branch, verify the hosted
+      matrix and review feedback, then check every criterion before readiness.
+
 
 ## Requirements inventory (issue body and all feedback read before assessment)
 
