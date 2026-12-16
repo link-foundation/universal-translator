@@ -2,6 +2,7 @@
 // Exercise both translation directions and the JS behavior of every reviewed
 // textual fixture, even while the strict all-native job is blocked by gaps.
 // Never use this script on downloaded or generated wiki programs.
+import { performance } from 'node:perf_hooks';
 import { readFile, readdir } from 'node:fs/promises';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
@@ -37,6 +38,11 @@ function checkTask(test, engine) {
     return executions.get(key);
   }
   function check(phase, id, run) {
+    const trace = process.env.ROSETTA_TIMINGS === '1';
+    const started = trace ? performance.now() : 0;
+    if (trace) {
+      console.error(test.revision, engine.name, phase, id, 'start');
+    }
     try {
       run();
     } catch (error) {
@@ -49,6 +55,11 @@ function checkTask(test, engine) {
           id,
           JSON.stringify(error.message.slice(0, 240))
         );
+      }
+    } finally {
+      if (trace) {
+        const elapsed = Math.round(performance.now() - started);
+        console.error(test.revision, engine.name, phase, id, elapsed, 'ms');
       }
     }
   }
