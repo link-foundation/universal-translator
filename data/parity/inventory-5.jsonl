@@ -164,6 +164,9 @@
 {"id":"rule-set:data/grammars/python/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/grammar.lino","sha256":"7b9935b23665732d66e49960cebf0fe00a240e66175a5458b88e9803402f22a8"}]}}
 {"id":"rule-set:data/grammars/python/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/mapping.lino","sha256":"e95b671ebf740edd3d27b44044995de31484c336c0dcdfe9131500b6631757e0"}]}}
 {"id":"rule-set:data/grammars/python/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/node-types.lino","sha256":"8edf72b3826bbf2cc612837409f95700a0e5cfce6dec640422f9c416507c8b90"}]}}
+{"id":"rule-set:data/grammars/python/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/scanner-samples.json","sha256":"53826a1e9a47e587a78324cc3654eb1fc0e2ca614722e69cb93271e9967c622a"}]}}
+{"id":"rule-set:data/grammars/python/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/scanner.lino","sha256":"aff96098157e8fd0d9796d416b4d8c3f2d9b28abc55a5d18823d91d5912c388b"}]}}
+{"id":"rule-set:data/grammars/python/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/substitutions.lino","sha256":"3c29d0781a3bcc05f563a5cb8a10cbc2195cf804ce9df99df84be6c475312769"}]}}
 {"id":"rule-set:data/grammars/rust/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/coverage.lino","sha256":"4bdfeeadb09c0de1c48907042570a61cf1162865c9463abe816691d0e976de82"}]}}
 {"id":"rule-set:data/grammars/rust/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/grammar.lino","sha256":"e89634c6de21807f7764cf4780d4e2416ed0f74054890bee7f06320f25d8aa99"}]}}
 {"id":"rule-set:data/grammars/rust/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/mapping.lino","sha256":"503731b6e5060bd47405cd961f37ada8815ea03c3dbbca7518125dcadea04500"}]}}

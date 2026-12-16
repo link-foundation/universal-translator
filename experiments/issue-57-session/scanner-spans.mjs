@@ -1,5 +1,16 @@
 import { Buffer } from 'node:buffer';
 
+const python = new Set([
+  'string_start',
+  'string_content',
+  'escape_sequence',
+  'interpolation',
+  'escape_interpolation',
+  'string_end',
+  'comment',
+  'block',
+]);
+
 const julia = new Set([
   'block_comment',
   'line_comment',
@@ -22,7 +33,7 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { julia, d }[language];
+  const kinds = { julia, d, python }[language];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {

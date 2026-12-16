@@ -1,3 +1,5 @@
+import { importPythonTreeSitterGrammar } from '../../scripts/python-tree-sitter-grammar.mjs';
+import pythonSamples from '../../data/grammars/python/scanner-samples.json' with { type: 'json' };
 import { scannerSpans } from '../../experiments/issue-57-session/scanner-spans.mjs';
 import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mjs';
 import dSamples from '../../data/grammars/d/scanner-samples.json' with { type: 'json' };
@@ -955,6 +957,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'python',
+    importPythonTreeSitterGrammar,
+    pythonSamples,
+    'Python indentation, quotes and f-string contexts',
+  ],
   [
     'julia',
     importJuliaTreeSitterGrammar,

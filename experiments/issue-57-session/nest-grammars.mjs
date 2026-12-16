@@ -34,6 +34,7 @@ for (const file of [
     (language) => `data/grammars/${language}/grammar.lino`
   ),
   'data/grammars/rust/scanner.lino',
+  'data/grammars/python/scanner.lino',
   'data/grammars/d/scanner.lino',
   'data/grammars/d/comments.lino',
   'data/grammars/julia/scanner.lino',

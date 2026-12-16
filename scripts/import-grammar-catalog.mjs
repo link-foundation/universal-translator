@@ -21,6 +21,7 @@ import { importDartTreeSitterGrammar } from './dart-tree-sitter-grammar.mjs';
 import { importGnuAssemblyGrammar } from './gnu-assembly-grammar.mjs';
 import { importDTreeSitterGrammar } from './d-tree-sitter-grammar.mjs';
 import { importJuliaTreeSitterGrammar } from './julia-tree-sitter-grammar.mjs';
+import { importPythonTreeSitterGrammar } from './python-tree-sitter-grammar.mjs';
 import { importLuaTreeSitterGrammar } from './lua-tree-sitter-grammar.mjs';
 import {
   applyEcmaScriptWords,
@@ -184,6 +185,7 @@ const scannerImporters = new Map([
   ['dart', importDartTreeSitterGrammar],
   ['d', importDTreeSitterGrammar],
   ['julia', importJuliaTreeSitterGrammar],
+  ['python', importPythonTreeSitterGrammar],
 ]);
 
 async function prepareGrammar(entry, inputs, directory, result) {

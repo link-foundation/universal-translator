@@ -2,6 +2,7 @@ import { scannerSpans } from './scanner-spans.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { importJuliaTreeSitterGrammar } from '../../scripts/julia-tree-sitter-grammar.mjs';
+import { importPythonTreeSitterGrammar } from '../../scripts/python-tree-sitter-grammar.mjs';
 import {
   createGrammarWorkspace,
   reconstructConcrete,
@@ -14,6 +15,7 @@ import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mj
 
 const [, , language, path, output] = process.argv;
 const importer = {
+  python: importPythonTreeSitterGrammar,
   julia: importJuliaTreeSitterGrammar,
   d: importDTreeSitterGrammar,
 }[language];

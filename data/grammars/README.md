@@ -308,3 +308,31 @@ cc -I CACHE/d -I experiments/issue-57-session/d-probe \
 The probe compares the original scanner's byte boundaries for binary
 digits, the identity operator and empty quoted delimiters. It does not
 exercise the full Tree-sitter parser.
+
+## Python layout and strings
+
+[Python's scanner](python/scanner.lino) stores indentation and delimiter
+stacks in meta-language operations. Layout checks look past blank lines
+and comments without consuming them. The scanner records columns with
+eight-column tab stops and a second count with one column per tab to
+detect ambiguous indentation. It uses the whitespace before an explicit
+line continuation. The complete-program adapter requires nonempty
+suites and compares each sibling's indentation with the stack.
+[String and comment rules](python/substitutions.lino) use the upstream
+[MIT-licensed grammar](python/LICENSE). The comment substitution keeps
+the carriage return of CRLF outside the comment.
+
+Use the catalog cache to reproduce the conversion and comparison.
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t 'Python indentation'
+node experiments/issue-57-session/verify-scanner.mjs python CACHE/python/grammar.json
+python3 experiments/issue-57-session/python-scanner-oracle.py
+python3 experiments/issue-57-session/python-tree-sitter-oracle.py
+```
+
+The first oracle compiles the samples with CPython 3.14 or newer. It
+expects rejection of the legacy backtick expression. The second uses
+`tree-sitter==0.27.0` and `tree-sitter-python==0.25.0` and records parser
+acceptance and byte spans. See [the comparison](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#python-layout-and-strings)
+for deliberate differences.
