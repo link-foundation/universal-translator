@@ -1,5 +1,22 @@
 # Tree-sitter grammar data
 
+## Licensing
+
+Original grammar rules, mappings and changes by Universal Translator
+contributors are released under the repository's [Unlicense](LICENSE).
+Keep the notices for incorporated upstream material with every conversion.
+Converting a grammar to Links Notation preserves its upstream terms.
+
+The [catalog](catalog.json) pins inputs and license artifacts. The importer
+writes those artifacts, including any secondary notices, beside each generated
+grammar. Its `conversion.json` identifies the source terms and the separate
+`translator.LICENSE` for original contributions. For WebAssembly text, the
+notice is in the source header. The [native index](native/sources.json)
+records the Tree-sitter inputs of the vendored meta-language rules, including
+the notice shared by TypeScript and TSX. Regenerate that index and the notices
+with `node experiments/issue-57-session/grammar-notices.mjs` after updating
+the vendored revision.
+
 ## Executable grammar documents
 
 The workspace writes the same two-space indentation as a meta program.

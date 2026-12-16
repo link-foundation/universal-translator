@@ -35,6 +35,9 @@ const meta = JSON.parse(
     'utf8'
   )
 );
+const native = JSON.parse(
+  await readFile(new URL('native/sources.json', destination))
+);
 const aliases = { csharp: 'c_sharp', gas: 'asm', arm64: 'asm' };
 parsers.set('vb', {
   url: 'https://github.com/govindbanura/tree-sitter-vbnet',
@@ -114,6 +117,7 @@ for (const language of [
       source: 'grammar.lino',
       paths: {
         'grammar.lino': `${base}js/src/data/native-grammars/${language}.lino`,
+        'grammar.LICENSE': `${base}parity/grammars/sources/${native.sources.find((source) => source.language === language).licenseFile}`,
         NOTICE: `${base}js/src/vendor/grammars/NOTICE.md`,
       },
       licenseBase: base,
@@ -194,6 +198,9 @@ for (const language of [
       artifacts.push(artifact);
       break;
     }
+  }
+  if (descriptor.format === 'links') {
+    license = 'grammar.LICENSE';
   }
   // The ANTLR source files carry individual license notices.
   if (

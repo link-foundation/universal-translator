@@ -320,6 +320,9 @@ export async function importGrammarCatalog(
     ids.add(entry.id);
   }
   await mkdir(output, { recursive: true });
+  const contributions = await readFile(
+    new URL('../data/grammars/LICENSE', import.meta.url)
+  );
   const results = [];
   for (const entry of catalog.sources) {
     const directory = join(output, entry.id);
@@ -380,6 +383,11 @@ export async function importGrammarCatalog(
       ) {
         throw new Error('Executable grammar round-trip changed');
       }
+      await writeFile(join(directory, 'translator.LICENSE'), contributions);
+      result.licenses = {
+        originalContributions: 'translator.LICENSE',
+        sourceGrammar: entry.license,
+      };
       await writeFile(join(directory, 'executable.lino'), links);
       Object.assign(
         result,

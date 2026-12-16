@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { it } from 'test-anywhere';
+
+const directory = new URL('../../data/grammars/', import.meta.url);
+const read = (file) => readFileSync(new URL(file, directory));
+const digest = (file) => createHash('sha256').update(read(file)).digest('hex');
+const { sources } = JSON.parse(read('catalog.json'));
+const artifact = (entry, name = entry.license) =>
+  entry.artifacts.find((part) => part.name === name);
+
+it('ships the Unlicense for original work alongside pinned source notices', () => {
+  assert.deepEqual(read('LICENSE'), read('../../LICENSE'));
+  for (const entry of sources) {
+    assert.match(artifact(entry).sha256, /^[a-f0-9]{64}$/u);
+    const folder = {
+      cpp: 'cpp',
+      dart: 'dart',
+      gml: 'gml',
+      lua: 'lua',
+      sql: 'sql',
+      'native-go': 'go',
+      arm64: 'gnu-asm',
+      gas: 'gnu-asm',
+    }[entry.id];
+    if (folder) {
+      assert.equal(
+        digest(`${folder}/LICENSE`),
+        artifact(entry).sha256,
+        entry.id
+      );
+    }
+    if (entry.id === 'gml') {
+      assert.equal(
+        digest('gml/PEGJS-LICENSE'),
+        artifact(entry, 'PEGJS-LICENSE').sha256
+      );
+    }
+  }
+});
+
+it('preserves the upstream notices for every imported native grammar', () => {
+  const vendor = '../../vendor/meta-language-grammar/';
+  const meta = JSON.parse(read(`${vendor}SOURCE.json`));
+  const index = JSON.parse(read('native/sources.json'));
+  assert.equal(index.revision, meta.revision);
+  assert.equal(index.repository, meta.repository);
+  assert.equal(index.sources.length, 14);
+  for (const source of index.sources) {
+    const path = `src/data/native-grammars/${source.language}.lino`;
+    assert.equal(digest(vendor + path), meta.files[path].upstreamSha256);
+    assert.equal(digest(`native/${source.licenseFile}`), source.licenseSha256);
+  }
+  for (const entry of sources.filter(({ format }) => format === 'links')) {
+    const pin = index.sources.find(
+      ({ language }) => language === entry.language
+    );
+    assert.equal(artifact(entry).sha256, pin.licenseSha256);
+    assert.ok(artifact(entry).url.endsWith(`/${pin.licenseFile}`));
+    const registry = artifact(entry, 'grammar-sources.json');
+    if (registry) {
+      assert.equal(registry.sha256, index.registrySha256);
+    }
+  }
+});

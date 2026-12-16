@@ -964,12 +964,17 @@
       "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
       "url": "https://github.com/link-foundation/meta-language",
       "source": "grammar.lino",
-      "license": "LICENSE",
+      "license": "grammar.LICENSE",
       "artifacts": [
         {
           "name": "grammar.lino",
           "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/js/src/data/native-grammars/lean.lino",
           "sha256": "47b1810a4d04b2c37c5c00b59b34590fc953935d0005f5a2f719e4994a0c209c"
+        },
+        {
+          "name": "grammar.LICENSE",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/parity/grammars/sources/tree-sitter-lean4-0.3.0.LICENSE",
+          "sha256": "86a1bb8325269d1c32fca7af28000fbd1a7e2034e9869607f788ec89304ad836"
         },
         {
           "name": "NOTICE",
@@ -990,12 +995,17 @@
       "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
       "url": "https://github.com/link-foundation/meta-language",
       "source": "grammar.lino",
-      "license": "LICENSE",
+      "license": "grammar.LICENSE",
       "artifacts": [
         {
           "name": "grammar.lino",
           "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/js/src/data/native-grammars/rocq.lino",
           "sha256": "10d786039923e35a8c4d853623eabf4b00aaf9519368dad39cb369c2e67b5842"
+        },
+        {
+          "name": "grammar.LICENSE",
+          "url": "https://raw.githubusercontent.com/link-foundation/meta-language/a79782093cae3b33606483ac9f3e1d05faf36de0/parity/grammars/sources/tree-sitter-rocq-300fe33.LICENSE",
+          "sha256": "28d7187126e898919578860785fc179f1485b8867330378cdd253006e2cb8baa"
         },
         {
           "name": "NOTICE",

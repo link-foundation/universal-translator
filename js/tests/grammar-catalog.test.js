@@ -361,6 +361,16 @@ it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', asy
     expect(report.incomplete).toBe(1);
     expect(report.failed).toBe(1);
     expect(report.sources[1].error).toBe('Unknown catalog start rule missing');
+    const licenses = report.sources[0].licenses;
+    expect(
+      await readFile(join(directory, 'toy', licenses.sourceGrammar), 'utf8')
+    ).toBe(files.LICENSE);
+    expect(
+      await readFile(
+        join(directory, 'toy', licenses.originalContributions),
+        'utf8'
+      )
+    ).toBe(await readFile(new URL('../../LICENSE', import.meta.url), 'utf8'));
     expect(report.sources[0].startRule).toBe('start');
     expect(report.sources[0].undefinedRules).toEqual([]);
     expect(report.sources[0].lowering.unsupported.length).toBe(1);
