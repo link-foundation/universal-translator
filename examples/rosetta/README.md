@@ -1146,12 +1146,13 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 109 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 114 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
 [modular.mjs](integer-search/modular.mjs),
 [matrices.mjs](integer-search/matrices.mjs),
+[collections.mjs](integer-search/collections.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
@@ -1166,6 +1167,20 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+The coprime triplets on page 13603 stop when no unused integer below
+50 is coprime to both predecessors. The two programs use different bit
+sets and compare a Euclidean GCD with separate divisor tests. Page
+13729 visits the given matrix by rows and by columns. The inputs for
+14056 and 14125 are packed into groups of three or four integers. The
+reference counts occurrences of successive squares or primes. The
+independent search extracts each successive minimum before testing it,
+preserving both copies of 36 on page 14056.
+
+Page 14097 takes the middle six digits of a twelve-digit square, padded
+on the left with zeroes. Splitting the seed into two three-digit parts
+keeps all arithmetic within 32 signed bits on every target. A string
+slice of the full square checks the five values from seed 675248.
 
 The matrix programs emit one integer per cell in row order. The display
 helper accepts that stream from any target, checks the shape and aligns
@@ -1241,6 +1256,7 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-collections
 bash scripts/check-cross-language.sh rosetta-matrices
 bash scripts/check-cross-language.sh rosetta-modular
 bash scripts/check-cross-language.sh rosetta-decimal
