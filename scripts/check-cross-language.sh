@@ -94,9 +94,9 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-post-test ]]
   bun experiments/issue-57-session/build-post-test.mjs --check
   bun experiments/issue-57-session/build-list-programs.mjs --check
   bun experiments/issue-57-session/build-digit-sums.mjs --check
-  bun scripts/check-rosetta.mjs probe 2710 sql "$translator"
+  bun experiments/issue-57-session/build-repetitions.mjs --check
   bun experiments/issue-57-session/do-while.mjs "$translator"
-  for page in 1173 5330 8088 8845; do
+  for page in 1173 5330 8088 8845 2710; do
     bun scripts/check-rosetta.mjs probe "$page" sql,fortran,ada,arm64,gas,nasm,llvm,jvm,cil,wat "$translator"
   done
 fi
