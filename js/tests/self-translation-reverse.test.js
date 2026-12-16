@@ -19,7 +19,9 @@ const forward = (source) =>
   translateStaticModule(parseModule(source, 'module.js'), translator);
 const reverse = (source) => reverseStaticModule(source, translator);
 const load = (source) =>
-  import(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`);
+  import(
+    `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
+  );
 
 describe('bidirectional engine translation', () => {
   it('runs the JS recovered from each independent Rust module and regenerates both ways', async () => {
