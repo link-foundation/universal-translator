@@ -1091,3 +1091,27 @@ it('lifts a tail loop whose exit jumps straight to its outer header', () => {
   const inside = replaceBytes([0xa3, 0xff, 0xca], [0xa3, 0xff, 0xcb], source);
   expect(() => readJvmClass(inside)).toThrow();
 });
+
+it('keeps the guard on a conditional tail loop threaded by javac', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/integer-search/Cocktail.class',
+      import.meta.url
+    )
+  );
+  const js = createTranslator().translateJvmClass(source, 'javascript');
+  expect(
+    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+  ).toBe('1\n1\n2\n3\n4\n6\n7\n');
+  for (const [opcode, offset] of [
+    [0x9e, 0x9b],
+    [0xa4, 0x8e],
+  ]) {
+    const broken = replaceBytes(
+      [opcode, 0xff, offset],
+      [opcode, 0xff, offset + 1],
+      source
+    );
+    expect(() => readJvmClass(broken)).toThrow();
+  }
+});

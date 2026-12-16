@@ -22,7 +22,7 @@ import {
   jvmForwardTarget,
   jvmThenExit,
   liftJvmBranch,
-  liftJvmLoop,
+  liftJvmLoopAt,
   readJvmLongComparison,
   readJvmReturn,
   requireEmptyJvmStack,
@@ -1271,9 +1271,7 @@ class MethodBody {
     while (reader.offset < end) {
       this.validateFrame();
       const position = reader.offset;
-      const loop = this.flow.loops.get(position);
-      if (loop && position !== currentLoop?.header) {
-        liftJvmLoop(this, loop, end);
+      if (liftJvmLoopAt(this, position, end, currentLoop)) {
         continue;
       }
       const opcode = this.nextOpcode();

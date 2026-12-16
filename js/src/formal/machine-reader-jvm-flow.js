@@ -142,24 +142,30 @@ function loopCycles(starts, branches, backedges, hasHeaderFrame, inferTypes) {
       loops.set(header, { header, condition: guards[0], backedge, exit });
     }
   }
+  // A guard around a final inner loop may also jump to the outer
+  // header. Multiple backedges are candidates only for that pattern.
+  const headers = [];
   for (const [header, incoming] of branches) {
     const backward = incoming.filter((position) => position > header);
     if (
-      backward.length === 1 &&
+      backward.length > 0 &&
       starts.has(header) &&
       hasHeaderFrame(header) &&
       !loops.has(header) &&
       !unconditionalHeaders.has(header)
     ) {
-      const [backedge] = backward;
+      const backedge = backward.at(-1);
       const exit = backedge + 3;
       if (starts.has(exit)) {
-        loops.set(header, { header, condition: backedge, backedge, exit });
+        if (backward.length === 1) {
+          loops.set(header, { header, condition: backedge, backedge, exit });
+        }
+        headers.push([header, backward]);
       }
     }
   }
   if (!inferTypes) {
-    matchTailLoops(loops, branches, backedges, starts, hasHeaderFrame);
+    matchTailLoops(loops, branches, backedges, starts, hasHeaderFrame, headers);
   }
   return loops;
 }
@@ -168,7 +174,7 @@ function loopCycles(starts, branches, backedges, hasHeaderFrame, inferTypes) {
 // Its conditional backedge then looks like a post-test, but the outer
 // guard skips the entire nested loop. Require both framed headers and
 // the unique forward exit just past the inner goto.
-function matchTailLoops(loops, branches, backedges, starts, hasFrame) {
+function matchTailLoops(loops, branches, backedges, starts, hasFrame, headers) {
   for (const [inner, jump] of backedges) {
     const exit = jump + 3;
     const guards = branches.get(exit);
@@ -182,23 +188,27 @@ function matchTailLoops(loops, branches, backedges, starts, hasFrame) {
       continue;
     }
     const [condition] = guards;
-    const candidates = [...loops.values()].filter(
-      (cycle) =>
-        cycle.header <= condition &&
-        cycle.condition === cycle.backedge &&
-        cycle.condition >= inner &&
-        cycle.condition < jump
-    );
+    const candidates = headers.filter(([header, incoming]) => {
+      const test = incoming.at(-1);
+      return (
+        header <= condition &&
+        condition < incoming[0] &&
+        (incoming.length === 1 || incoming.at(-2) < inner) &&
+        inner <= test &&
+        test < jump &&
+        !loops.get(header)?.tail
+      );
+    });
     if (candidates.length === 1) {
-      const outer = candidates[0];
+      const [[header, incoming]] = candidates;
       const tail = {
         header: inner,
-        condition: outer.condition,
+        condition: incoming.at(-1),
         backedge: jump,
         exit,
       };
-      loops.set(outer.header, {
-        header: outer.header,
+      loops.set(header, {
+        header,
         condition,
         backedge: exit,
         exit,
@@ -478,18 +488,25 @@ function liftJvmRange(body, range, header, exit, entry) {
 
 function liftLoopBody(body, loop) {
   const { reader } = body;
-  const { backedge, exit } = loop;
-  if (
-    body.section(loop.tail?.header ?? backedge, undefined, loop) !== undefined
-  ) {
+  if (body.section(loop.backedge, undefined, loop) !== undefined) {
     throw reader.error('loop body must reach the backedge');
   }
-  if (loop.tail) {
-    liftJvmLoop(body, loop.tail, exit, true);
-  } else {
+  if (!loop.tail) {
     body.validateFrame();
     reader.take(3);
   }
+}
+
+// Lift a threaded tail inside the arm that actually reaches it.
+export function liftJvmLoopAt(body, position, end, currentLoop) {
+  const tail = currentLoop?.tail;
+  const threaded = tail?.header === position;
+  const loop = threaded ? tail : body.flow.loops.get(position);
+  if (!loop || position === currentLoop?.header) {
+    return false;
+  }
+  liftJvmLoop(body, loop, end, threaded);
+  return true;
 }
 
 export function liftJvmLoop(body, loop, limit, threaded = false) {

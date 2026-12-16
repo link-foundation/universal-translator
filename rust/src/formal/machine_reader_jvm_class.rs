@@ -1249,6 +1249,11 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         while self.reader.offset < end {
             self.validate_frame()?;
             let position = self.reader.offset;
+            if let Some(cycle) = current_loop
+                && self.lift_tail(cycle, end)?
+            {
+                continue;
+            }
             if let Some(cycle) = self.flow.loops.get(&position).copied()
                 && current_loop.is_none_or(|current| position != current.header)
             {

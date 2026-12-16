@@ -175,32 +175,41 @@ pub(super) fn read(
             );
         }
     }
+    // A guard around a final inner loop may also jump to the outer
+    // header. Multiple backedges are candidates only for that pattern.
+    let mut headers = Vec::new();
     for (&header, incoming) in &branches {
-        let mut backward = incoming
-            .iter()
-            .copied()
-            .filter(|&position| position > header);
-        // A modern conditional backedge has a verified join at the header.
-        if let (Some(backedge), None) = (backward.next(), backward.next())
+        let backward = &incoming[incoming.partition_point(|&position| position <= header)..];
+        if let Some(&backedge) = backward.last()
             && starts.contains(&header)
             && (infer_types || has_header_frame(header))
             && starts.contains(&(backedge + 3))
             && !unconditional_headers.contains(&header)
         {
-            loops.insert(
-                header,
-                Loop {
+            if backward.len() == 1 {
+                loops.insert(
                     header,
-                    condition: backedge,
-                    backedge,
-                    exit: backedge + 3,
-                    tail: None,
-                },
-            );
+                    Loop {
+                        header,
+                        condition: backedge,
+                        backedge,
+                        exit: backedge + 3,
+                        tail: None,
+                    },
+                );
+            }
+            headers.push((header, backward));
         }
     }
     if !infer_types {
-        match_tail_loops(&mut loops, &branches, &backedges, &starts, has_header_frame);
+        match_tail_loops(
+            &mut loops,
+            &branches,
+            &backedges,
+            &starts,
+            has_header_frame,
+            &headers,
+        );
     }
     Ok(ControlFlow {
         loops,
@@ -220,6 +229,7 @@ fn match_tail_loops(
     backedges: &[(usize, usize)],
     starts: &BTreeSet<usize>,
     has_frame: impl Fn(usize) -> bool,
+    headers: &[(usize, &[usize])],
 ) {
     for &(inner, jump) in backedges {
         let exit = jump + 3;
@@ -233,20 +243,24 @@ fn match_tail_loops(
         {
             continue;
         }
-        let mut candidates = loops.values().copied().filter(|cycle| {
-            cycle.header <= condition
-                && cycle.condition == cycle.backedge
-                && (inner..jump).contains(&cycle.condition)
+        let mut candidates = headers.iter().filter_map(|&(header, incoming)| {
+            let (&test, guards) = incoming.split_last()?;
+            (header <= condition
+                && condition < incoming[0]
+                && guards.last().is_none_or(|&guard| guard < inner)
+                && (inner..jump).contains(&test)
+                && loops.get(&header).is_none_or(|cycle| cycle.tail.is_none()))
+            .then_some((header, test))
         });
-        if let (Some(outer), None) = (candidates.next(), candidates.next()) {
+        if let (Some((header, test)), None) = (candidates.next(), candidates.next()) {
             loops.insert(
-                outer.header,
+                header,
                 Loop {
-                    header: outer.header,
+                    header,
                     condition,
                     backedge: exit,
                     exit,
-                    tail: Some((inner, outer.condition)),
+                    tail: Some((inner, test)),
                 },
             );
         }
@@ -480,6 +494,28 @@ impl MainBody<'_, '_, '_> {
         Ok(true)
     }
 
+    // Lift a threaded tail inside the arm that actually reaches it.
+    pub(super) fn lift_tail(&mut self, cycle: Loop, limit: usize) -> Result<bool> {
+        let Some((header, condition)) = cycle.tail else {
+            return Ok(false);
+        };
+        if self.reader.offset != header {
+            return Ok(false);
+        }
+        self.lift_cycle(
+            Loop {
+                header,
+                condition,
+                backedge: cycle.exit - 3,
+                exit: cycle.exit,
+                tail: None,
+            },
+            limit,
+            true,
+        )?;
+        Ok(true)
+    }
+
     pub(super) fn lift_loop(&mut self, cycle: Loop, limit: usize) -> Result<()> {
         self.lift_cycle(cycle, limit, false)
     }
@@ -575,29 +611,12 @@ impl MainBody<'_, '_, '_> {
             ]);
         } else {
             self.code.push(CompareJump(relation, stop.clone()));
-            let body_exit = self.section(
-                tail.map_or(backedge, |(inner, _)| inner),
-                None,
-                Some(cycle),
-                None,
-            )?;
+            let body_exit = self.section(backedge, None, Some(cycle), None)?;
             self.reader.expect(
                 body_exit == SectionExit::FallThrough,
                 "loop body must reach the backedge",
             )?;
-            if let Some((inner, test)) = tail {
-                self.lift_cycle(
-                    Loop {
-                        header: inner,
-                        condition: test,
-                        backedge: exit - 3,
-                        exit,
-                        tail: None,
-                    },
-                    exit,
-                    true,
-                )?;
-            } else {
+            if tail.is_none() {
                 self.validate_frame()?;
                 self.reader.take(3)?;
             }

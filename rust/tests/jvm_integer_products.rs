@@ -75,3 +75,16 @@ fn joins_a_tail_loop_only_at_the_matching_outer_header() {
     broken[position + 2] += 1;
     assert!(read_jvm_class(&broken).is_err());
 }
+
+#[test]
+fn joins_both_tests_of_a_guarded_tail_loop_only_at_the_outer_header() {
+    let source = include_bytes!("../../examples/rosetta/integer-search/Cocktail.class");
+    read_jvm_class(source).unwrap();
+    // ifle at 151 and if_icmple at 164 must both jump to 50.
+    for branch in [[0x9e, 0xff, 0x9b], [0xa4, 0xff, 0x8e]] {
+        let mut broken = source.to_vec();
+        let position = source.windows(3).position(|code| code == branch).unwrap();
+        broken[position + 2] += 1;
+        assert!(read_jvm_class(&broken).is_err());
+    }
+}
