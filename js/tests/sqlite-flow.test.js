@@ -156,3 +156,42 @@ console.log(label(2004));`;
     }
   });
 });
+
+describe('SQLite local integer initializers', () => {
+  const local = `function digits(n, base) {
+    let remaining = n;
+    let total = 0;
+    while (remaining > 0) {
+      total += remaining % base;
+      remaining = Math.trunc(remaining / base);
+    }
+    return total;
+  }
+  console.log(digits(3854, 16));
+  console.log(digits(0, 7));
+  console.log(digits(1234, 10));`;
+  it('initializes state from the arguments of each call in order', () => {
+    const report = check(local);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const js = translator.translate(report.translation, 'sql', 'javascript');
+    assert.equal(
+      observePortableOutput(translator.toMeta(js, 'javascript')),
+      '29\n0\n10\n'
+    );
+    const changed = check(
+      local.replace('let total = 0;', 'let total = remaining;')
+    );
+    assert.equal(check(local, changed.translation).equivalent, false);
+  });
+  it('rejects forward references, self references, immutable writes and unbounded arithmetic', () => {
+    for (const [before, after] of [
+      ['remaining = n', 'remaining = total'],
+      ['remaining = n', 'remaining = remaining'],
+      ['let total', 'const total'],
+      ['total = 0', 'total = Math.trunc(n / 0)'],
+      ['total = 0', 'total = n * 9007199254740991'],
+    ]) {
+      assert.throws(() => check(local.replace(before, after)));
+    }
+  });
+});

@@ -658,6 +658,74 @@ fn countdown_plan(function: &Node, rows: &[Vec<f64>]) -> Option<Plan> {
     })
 }
 
+// Initializers execute in source order. The extra columns are unobservable
+// until initialized, so an earlier declaration cannot read a later seed.
+fn local_plan(function: &Node, rows: &[Vec<f64>], fail: Diagnostic) -> Option<Plan> {
+    let body = function.node("body")?;
+    let statements = body
+        .nodes("statements")
+        .into_iter()
+        .filter(|item| !item.is("Blank"))
+        .collect::<Vec<_>>();
+    if !statements.first()?.is("Declaration") {
+        return None;
+    }
+    let mut parameters = function.node_list("parameters");
+    let mut scope = function
+        .nodes("parameters")
+        .into_iter()
+        .map(|p| p.str("name").map(|key| (key, key)))
+        .collect::<Option<BTreeMap<_, _>>>()?;
+    let mut constants = BTreeSet::new();
+    let mut updates = Vec::new();
+    for item in statements.iter().take_while(|item| item.is("Declaration")) {
+        let key = item.str("name")?;
+        if key.is_empty()
+            || item.str("type") != Some("integer")
+            || scope.contains_key(key)
+            || parameters.len() >= 12
+        {
+            return None;
+        }
+        let value = item.node("value")?;
+        integer_expression(value, &scope, fail, false).ok()?;
+        scope.insert(key, key);
+        parameters.push(
+            Node::new("Parameter")
+                .with("name", key)
+                .with("type", "integer"),
+        );
+        updates.push(assignment(key, value.clone()));
+        if item.flag("mutable") != Some(true) {
+            constants.insert(key);
+        }
+    }
+    let mut immutable_write = false;
+    super::tree::walk(body, |item| {
+        immutable_write |=
+            item.is("Assignment") && item.str("name").is_some_and(|key| constants.contains(key));
+    });
+    if immutable_write {
+        return None;
+    }
+    let count = updates.len();
+    updates.extend(statements.into_iter().skip(count).cloned());
+    let lowered = function
+        .clone()
+        .with("parameters", parameters)
+        .with("body", block(updates));
+    let rows = rows
+        .iter()
+        .map(|row| {
+            row.iter()
+                .copied()
+                .chain(std::iter::repeat_n(0.0, count))
+                .collect()
+        })
+        .collect();
+    control_plan(&lowered, rows, fail)
+}
+
 fn control_plan(function: &Node, mut rows: Vec<Vec<f64>>, fail: Diagnostic) -> Option<Plan> {
     let parameters = function.nodes("parameters");
     let arity = parameters.len();
@@ -1322,6 +1390,7 @@ pub(crate) fn plans(program: &Node) -> Option<Vec<Plan>> {
             None => (
                 countdown_plan(function, &rows)
                     .or_else(|| counted_plan(function, &rows, &fail))
+                    .or_else(|| local_plan(function, &rows, &fail))
                     .or_else(|| control_plan(function, rows, &fail))?,
                 true,
             ),

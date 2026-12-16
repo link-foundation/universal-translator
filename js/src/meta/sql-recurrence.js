@@ -4,7 +4,7 @@ import { isCompleteLineRange, restartOutput } from './counted-line-output.js';
 import { planIntegerList, liftIntegerList } from './sqlite-list.js';
 import { asciiLowercase } from './names.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
-import { block, name, node, number, text } from './tree.js';
+import { block, name, node, number, text, walk } from './tree.js';
 
 const arithmetic = new Map([
   ['add', (left, right) => left + right],
@@ -566,6 +566,53 @@ function countdownReduction(inputs, lower, base, operator) {
   };
 }
 
+// Reserve a state column for each leading local, then run its initializer
+// as an ordinary instruction. Each initializer can see earlier bindings
+// only. The zero seed is never observable, even when calls are interleaved.
+function localPlan(fn, inputs, fail) {
+  const statements = fn.body.statements.filter((item) => item.kind !== 'Blank');
+  if (statements[0]?.kind !== 'Declaration') {
+    return undefined;
+  }
+  const parameters = [...fn.parameters];
+  const scope = new Map(parameters.map(({ name: key }) => [key, key]));
+  const constants = new Set();
+  const updates = [];
+  for (const item of statements) {
+    if (item.kind !== 'Declaration') {
+      break;
+    }
+    const key = item.name;
+    if (
+      !key ||
+      item.type !== 'integer' ||
+      scope.has(key) ||
+      parameters.length >= 12
+    ) {
+      return fail('expected a distinct local integer binding');
+    }
+    integerExpression(item.value, scope, fail, false);
+    scope.set(key, key);
+    parameters.push({ name: key, type: 'integer' });
+    updates.push(assignment(key, item.value));
+    if (item.mutable !== true) {
+      constants.add(key);
+    }
+  }
+  walk(fn.body, (item) => {
+    if (item.kind === 'Assignment' && constants.has(item.name)) {
+      fail('cannot reassign a constant local');
+    }
+  });
+  const body = block([...updates, ...statements.slice(updates.length)]);
+  const seeds = updates.map(() => 0);
+  const rows = inputs.map(({ key, arguments: args }) => ({
+    key,
+    arguments: [...args, ...seeds],
+  }));
+  return controlPlan({ ...fn, parameters, body }, rows, fail);
+}
+
 function controlPlan(function_, inputs, fail) {
   if (function_.parameters.length > 12) {
     return undefined;
@@ -962,6 +1009,7 @@ export function planSqliteRecurrences(program) {
       recurrence ??
       countdownPlan(function_, rows) ??
       countedPlan(function_, rows, fail) ??
+      localPlan(function_, rows, fail) ??
       controlPlan(function_, rows, fail);
     if (plan) {
       validateTransitions(plan, fail, !recurrence);

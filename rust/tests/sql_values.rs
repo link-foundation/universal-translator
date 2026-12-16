@@ -1306,3 +1306,46 @@ console.log(label(2004));"#;
         assert!(check(&invalid, None).is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn sqlite_initializes_locals_for_each_integer_call_in_order() {
+    let translator = Translator::new();
+    let source = "function digits(n, base) {
+    let remaining = n;
+    let total = 0;
+    while (remaining > 0) {
+        total += remaining % base;
+        remaining = Math.trunc(remaining / base);
+    }
+    return total;
+}
+console.log(digits(3854, 16));
+console.log(digits(0, 7));
+console.log(digits(1234, 10));";
+    let checked = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(checked.equivalent, "{:?}", checked.differences);
+    for (before, after) in [
+        ("remaining = n", "remaining = total"),
+        ("remaining = n", "remaining = remaining"),
+        ("let total", "const total"),
+        ("total = 0", "total = Math.trunc(n / 0)"),
+        ("total = 0", "total = n * 9007199254740991"),
+    ] {
+        assert!(
+            translator
+                .translate(
+                    &source.replace(before, after),
+                    "javascript",
+                    "sql",
+                    Mode::Literal
+                )
+                .is_err()
+        );
+    }
+}

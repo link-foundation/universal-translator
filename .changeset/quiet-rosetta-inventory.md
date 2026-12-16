@@ -223,3 +223,5 @@ Keep initialized, zero-based Ada arrays in the declarative part of a procedure. 
 Complete independent source fixtures for Loops/Foreach, Leap year and Even or odd, including the managed and native machine targets.
 
 Reject writes to JavaScript and TypeScript constants before inferring mutability. Preserve writes through mutable shadowing bindings and indexed arrays.
+
+Initialize local integer columns in declaration order when translating repeated closed function calls to SQLite. Validate each input and all reachable updates.
