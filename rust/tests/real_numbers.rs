@@ -189,6 +189,21 @@ fn preserves_a_named_empty_array_without_a_companion_count() {
 }
 
 #[test]
+fn respects_remainder_spelling_in_compound_assignments() {
+    let source = "let n = 988; n = n % 200; n += 1; console.log(n);";
+    for (target, line) in [
+        ("vb", "n = n Mod 200"),
+        ("nim", "n = n mod 200"),
+        ("c", "n %= 200"),
+    ] {
+        let written = translate(source, "javascript", target);
+        assert!(written.contains(line), "{target}: {written}");
+        assert!(written.contains("n += 1"), "{target}: {written}");
+        read_back(source, target);
+    }
+}
+
+#[test]
 fn round_trips_visual_basic_real_array_parameters_and_zero_length_arrays() {
     let contract: serde_json::Value =
         serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();

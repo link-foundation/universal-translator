@@ -902,7 +902,7 @@ class BaseEmitter {
       original.kind === 'Binary'
         ? withRealOperands(original, this.syntax)
         : original;
-    const compound = compoundOperators[value.operator];
+    const compound = compoundOperator(this.syntax, value.operator);
     // Languages that spell integer division as a call or a wrapper, or with
     // an operator of its own, would lose the truncation with `/=`; `/=` of
     // an integer variable divides integers where `/` depends on the types.
@@ -1435,14 +1435,17 @@ const isLiteralRange = (start, end) =>
   end.kind === 'Number' &&
   Number(start.value) < Number(end.value);
 
-const compoundOperators = {
-  add: '+=',
-  subtract: '-=',
-  multiply: '*=',
-  divide: '/=',
-  realDivide: '/=',
-  remainder: '%=',
-};
+// A word operator such as Mod has no corresponding %= assignment.
+function compoundOperator(syntax, operator) {
+  if (
+    ['add', 'subtract', 'multiply', 'divide', 'realDivide'].includes(operator)
+  ) {
+    return `${symbols[operator]}=`;
+  }
+  return operator === 'remainder' && operatorSpelling(syntax, operator) === '%'
+    ? '%='
+    : undefined;
+}
 
 // Arrays are written by a mixin of their own, which the dialects inherit.
 const Emitter = withRealPrinting(

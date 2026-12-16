@@ -1090,6 +1090,7 @@ impl Emitter {
         let compound = value.str("operator").and_then(compound_operator);
         let plain_division = self.plain_division(value);
         if let Some(compound) = compound
+            && (compound != "%=" || self.syntax.operator("remainder").unwrap_or("%") == "%")
             && plain_division
             && !needs_binary64_operands(value, &self.syntax)
             && self.syntax.compound_assignment

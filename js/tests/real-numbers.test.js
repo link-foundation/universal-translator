@@ -98,7 +98,26 @@ describe('real numbers', () => {
   });
 });
 
-describe('integer division wrappers', () => {
+describe('integer division and remainder', () => {
+  it('respects the remainder spelling in compound assignments', () => {
+    const source = 'let n = 988; n = n % 200; n += 1; console.log(n);';
+    for (const [target, line] of [
+      ['vb', 'n = n Mod 200'],
+      ['nim', 'n = n mod 200'],
+      ['c', 'n %= 200'],
+    ]) {
+      const written = translate(source, 'javascript', target);
+      expect(written).toContain(line);
+      expect(written).toContain('n += 1');
+      expect(
+        sameMeaning(
+          translator.toMeta(source, 'javascript'),
+          translator.toMeta(written, target)
+        )
+      ).toBe(true);
+    }
+  });
+
   it('preserves grouped numerator and denominator operations in every wrapper grammar', () => {
     const source = readFileSync(
       new URL('../../examples/arithmetic/division.c', import.meta.url),
