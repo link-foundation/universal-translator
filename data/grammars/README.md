@@ -257,3 +257,24 @@ export them again and check the same samples for exact byte reconstruction.
 Regenerate both files from the catalog's `gas` and `arm64` entries using
 `scripts/import-grammar-catalog.mjs`. Each file comes from the respective
 `executable.lino` output. The original source license is in [gnu-asm](gnu-asm/LICENSE).
+
+## Julia strings, commands and comments
+
+[The Julia fixture](julia) stores the nested grammar and node type data
+for the revision in [the catalog](catalog.json), together with its
+[MIT notice](julia/LICENSE). The scanner reads five zero-width adjacency
+tests, nested comments, and interpolating and raw contents. The adapter
+splits the two end tokens by delimiter width at each use, retaining the
+context when an interpolation contains another string. Explicit
+[substitutions](julia/substitutions.lino) guard the short openers against
+falling back from an unfinished long opener.
+
+Run `bun test js/tests/grammar-catalog.test.js -t Julia`. The 29 cases
+compare concrete source bytes and the spans of comments, content,
+escapes, interpolations and prefixed literals. With tree-sitter 0.27.0
+and tree-sitter-julia 0.23.1 installed,
+`python3 experiments/issue-57-session/julia-scanner-oracle.py` verifies
+the same expectations with the independent parser. To compare the raw
+and composed imports, run
+`node experiments/issue-57-session/julia-scanner.mjs CACHE/julia/grammar.json`
+with the directory produced by `scripts/import-grammar-catalog.mjs`.

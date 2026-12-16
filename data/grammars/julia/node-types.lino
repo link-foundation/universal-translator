@@ -1,0 +1,3934 @@
+tree-sitter-node-types:
+  node:
+    type:
+      string: _expression
+    named:
+      boolean: true
+    subtypes:
+      array:
+        object:
+          type:
+            string: abstract_definition
+          named:
+            boolean: true
+        object:
+          type:
+            string: adjoint_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: arrow_function_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: binary_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: boolean_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: break_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: broadcast_call_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: call_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: character_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: command_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: compound_assignment_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: compound_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: comprehension_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: const_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: continue_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: curly_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: export_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: field_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: float_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: for_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: function_definition
+          named:
+            boolean: true
+        object:
+          type:
+            string: global_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: identifier
+          named:
+            boolean: true
+        object:
+          type:
+            string: if_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: import_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: index_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: integer_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: interpolation_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: juxtaposition_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: let_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: local_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: macro_definition
+          named:
+            boolean: true
+        object:
+          type:
+            string: macrocall_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: matrix_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: module_definition
+          named:
+            boolean: true
+        object:
+          type:
+            string: operator
+          named:
+            boolean: true
+        object:
+          type:
+            string: parametrized_type_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: parenthesized_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: prefixed_command_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: prefixed_string_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: primitive_definition
+          named:
+            boolean: true
+        object:
+          type:
+            string: public_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: quote_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: quote_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: range_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: return_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: splat_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: string_literal
+          named:
+            boolean: true
+        object:
+          type:
+            string: struct_definition
+          named:
+            boolean: true
+        object:
+          type:
+            string: ternary_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: try_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: tuple_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: typed_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: unary_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: unary_typed_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: using_statement
+          named:
+            boolean: true
+        object:
+          type:
+            string: vector_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: where_expression
+          named:
+            boolean: true
+        object:
+          type:
+            string: while_statement
+          named:
+            boolean: true
+  node:
+    type:
+      string: abstract_definition
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: type_head
+              named:
+                boolean: true
+  node:
+    type:
+      string: adjoint_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: argument_list
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: generator
+              named:
+                boolean: true
+  node:
+    type:
+      string: arrow_function_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: argument_list
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+  node:
+    type:
+      string: assignment
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: binary_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: block
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: block_comment
+    named:
+      boolean: true
+    extra:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: boolean_literal
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: broadcast_call_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: argument_list
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: do_clause
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: call_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: argument_list
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: do_clause
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: catch_clause
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+  node:
+    type:
+      string: command_literal
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: content
+              named:
+                boolean: true
+            object:
+              type:
+                string: escape_sequence
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_interpolation
+              named:
+                boolean: true
+  node:
+    type:
+      string: compound_assignment_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: compound_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: comprehension_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: for_clause
+              named:
+                boolean: true
+            object:
+              type:
+                string: if_clause
+              named:
+                boolean: true
+  node:
+    type:
+      string: const_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: curly_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+  node:
+    type:
+      string: do_clause
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: else_clause
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: elseif_clause
+    named:
+      boolean: true
+    fields:
+      object:
+        condition:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: _expression
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: export_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+  node:
+    type:
+      string: field_expression
+    named:
+      boolean: true
+    fields:
+      object:
+        value:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: adjoint_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: boolean_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: broadcast_call_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: character_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: command_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: comprehension_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: curly_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: field_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: index_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: interpolation_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: macrocall_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: matrix_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parametrized_type_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: prefixed_command_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: prefixed_string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: quote_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: tuple_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: vector_expression
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: finally_clause
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: float_literal
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: for_binding
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: for_clause
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: for_binding
+              named:
+                boolean: true
+  node:
+    type:
+      string: for_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+            object:
+              type:
+                string: for_binding
+              named:
+                boolean: true
+  node:
+    type:
+      string: function_definition
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+            object:
+              type:
+                string: signature
+              named:
+                boolean: true
+  node:
+    type:
+      string: generator
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: for_clause
+              named:
+                boolean: true
+            object:
+              type:
+                string: if_clause
+              named:
+                boolean: true
+  node:
+    type:
+      string: global_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: identifier
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: if_clause
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: if_statement
+    named:
+      boolean: true
+    fields:
+      object:
+        alternative:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: else_clause
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: elseif_clause
+                  named:
+                    boolean: true
+        condition:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: _expression
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: import_alias
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: import_path
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+  node:
+    type:
+      string: import_path
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: import_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: import_alias
+              named:
+                boolean: true
+            object:
+              type:
+                string: import_path
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: selected_import
+              named:
+                boolean: true
+  node:
+    type:
+      string: index_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: integer_literal
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: interpolation_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: integer_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: juxtaposition_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: integer_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: let_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: line_comment
+    named:
+      boolean: true
+    extra:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: local_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: macro_argument_list
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: macro_definition
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+            object:
+              type:
+                string: signature
+              named:
+                boolean: true
+  node:
+    type:
+      string: macro_identifier
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+  node:
+    type:
+      string: macrocall_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: argument_list
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: do_clause
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_argument_list
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: matrix_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: matrix_row
+              named:
+                boolean: true
+  node:
+    type:
+      string: matrix_row
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+  node:
+    type:
+      string: module_definition
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: interpolation_expression
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: open_tuple
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: operator
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: parametrized_type_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: parenthesized_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: generator
+              named:
+                boolean: true
+  node:
+    type:
+      string: prefixed_command_literal
+    named:
+      boolean: true
+    fields:
+      object:
+        prefix:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+        suffix:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: content
+              named:
+                boolean: true
+            object:
+              type:
+                string: escape_sequence
+              named:
+                boolean: true
+  node:
+    type:
+      string: prefixed_string_literal
+    named:
+      boolean: true
+    fields:
+      object:
+        prefix:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+        suffix:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: content
+              named:
+                boolean: true
+            object:
+              type:
+                string: escape_sequence
+              named:
+                boolean: true
+  node:
+    type:
+      string: primitive_definition
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: integer_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: type_head
+              named:
+                boolean: true
+  node:
+    type:
+      string: public_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+  node:
+    type:
+      string: quote_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: integer_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: quote_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: range_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: return_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: selected_import
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: import_alias
+              named:
+                boolean: true
+            object:
+              type:
+                string: import_path
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+  node:
+    type:
+      string: signature
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: argument_list
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: typed_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: where_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: source_file
+    named:
+      boolean: true
+    root:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: open_tuple
+              named:
+                boolean: true
+  node:
+    type:
+      string: splat_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: string_interpolation
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+  node:
+    type:
+      string: string_literal
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: content
+              named:
+                boolean: true
+            object:
+              type:
+                string: escape_sequence
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_interpolation
+              named:
+                boolean: true
+  node:
+    type:
+      string: struct_definition
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+            object:
+              type:
+                string: type_head
+              named:
+                boolean: true
+  node:
+    type:
+      string: ternary_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+  node:
+    type:
+      string: try_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+            object:
+              type:
+                string: catch_clause
+              named:
+                boolean: true
+            object:
+              type:
+                string: else_clause
+              named:
+                boolean: true
+            object:
+              type:
+                string: finally_clause
+              named:
+                boolean: true
+  node:
+    type:
+      string: tuple_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+            object:
+              type:
+                string: generator
+              named:
+                boolean: true
+  node:
+    type:
+      string: type_head
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: typed_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: unary_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: unary_typed_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: adjoint_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: boolean_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: broadcast_call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: character_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: comprehension_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: curly_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: field_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: index_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macrocall_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: matrix_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parametrized_type_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_command_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: prefixed_string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: quote_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: tuple_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: vector_expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: using_statement
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: import_alias
+              named:
+                boolean: true
+            object:
+              type:
+                string: import_path
+              named:
+                boolean: true
+            object:
+              type:
+                string: interpolation_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: macro_identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: selected_import
+              named:
+                boolean: true
+  node:
+    type:
+      string: vector_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: assignment
+              named:
+                boolean: true
+  node:
+    type:
+      string: where_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: _expression
+              named:
+                boolean: true
+  node:
+    type:
+      string: while_statement
+    named:
+      boolean: true
+    fields:
+      object:
+        condition:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: _expression
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: block
+              named:
+                boolean: true
+  node:
+    type:
+      string: '"'
+    named:
+      boolean: false
+  node:
+    type:
+      string: '"""'
+    named:
+      boolean: false
+  node:
+    type:
+      string: $
+    named:
+      boolean: false
+  node:
+    type:
+      string: $=
+    named:
+      boolean: false
+  node:
+    type:
+      string: "'"
+    named:
+      boolean: false
+  node:
+    type:
+      string: '('
+    named:
+      boolean: false
+  node:
+    type:
+      string: ')'
+    named:
+      boolean: false
+  node:
+    type:
+      string: ,
+    named:
+      boolean: false
+  node:
+    type:
+      string: ->
+    named:
+      boolean: false
+  node:
+    type:
+      string: .
+    named:
+      boolean: false
+  node:
+    type:
+      string: ...
+    named:
+      boolean: false
+  node:
+    type:
+      string: .=
+    named:
+      boolean: false
+  node:
+    type:
+      string: ':'
+    named:
+      boolean: false
+  node:
+    type:
+      string: '::'
+    named:
+      boolean: false
+  node:
+    type:
+      string: ':='
+    named:
+      boolean: false
+  node:
+    type:
+      string: ;
+    named:
+      boolean: false
+  node:
+    type:
+      string: ?
+    named:
+      boolean: false
+  node:
+    type:
+      string: @
+    named:
+      boolean: false
+  node:
+    type:
+      string: [
+    named:
+      boolean: false
+  node:
+    type:
+      string: ]
+    named:
+      boolean: false
+  node:
+    type:
+      string: '`'
+    named:
+      boolean: false
+  node:
+    type:
+      string: '```'
+    named:
+      boolean: false
+  node:
+    type:
+      string: abstract
+    named:
+      boolean: false
+  node:
+    type:
+      string: as
+    named:
+      boolean: false
+  node:
+    type:
+      string: baremodule
+    named:
+      boolean: false
+  node:
+    type:
+      string: begin
+    named:
+      boolean: false
+  node:
+    type:
+      string: break_statement
+    named:
+      boolean: true
+  node:
+    type:
+      string: catch
+    named:
+      boolean: false
+  node:
+    type:
+      string: character_literal
+    named:
+      boolean: true
+  node:
+    type:
+      string: const
+    named:
+      boolean: false
+  node:
+    type:
+      string: content
+    named:
+      boolean: true
+  node:
+    type:
+      string: continue_statement
+    named:
+      boolean: true
+  node:
+    type:
+      string: do
+    named:
+      boolean: false
+  node:
+    type:
+      string: else
+    named:
+      boolean: false
+  node:
+    type:
+      string: elseif
+    named:
+      boolean: false
+  node:
+    type:
+      string: end
+    named:
+      boolean: false
+  node:
+    type:
+      string: escape_sequence
+    named:
+      boolean: true
+  node:
+    type:
+      string: export
+    named:
+      boolean: false
+  node:
+    type:
+      string: false
+    named:
+      boolean: false
+  node:
+    type:
+      string: finally
+    named:
+      boolean: false
+  node:
+    type:
+      string: for
+    named:
+      boolean: false
+  node:
+    type:
+      string: function
+    named:
+      boolean: false
+  node:
+    type:
+      string: global
+    named:
+      boolean: false
+  node:
+    type:
+      string: if
+    named:
+      boolean: false
+  node:
+    type:
+      string: import
+    named:
+      boolean: false
+  node:
+    type:
+      string: let
+    named:
+      boolean: false
+  node:
+    type:
+      string: local
+    named:
+      boolean: false
+  node:
+    type:
+      string: macro
+    named:
+      boolean: false
+  node:
+    type:
+      string: module
+    named:
+      boolean: false
+  node:
+    type:
+      string: mutable
+    named:
+      boolean: false
+  node:
+    type:
+      string: outer
+    named:
+      boolean: false
+  node:
+    type:
+      string: primitive
+    named:
+      boolean: false
+  node:
+    type:
+      string: public
+    named:
+      boolean: false
+  node:
+    type:
+      string: quote
+    named:
+      boolean: false
+  node:
+    type:
+      string: return
+    named:
+      boolean: false
+  node:
+    type:
+      string: struct
+    named:
+      boolean: false
+  node:
+    type:
+      string: true
+    named:
+      boolean: false
+  node:
+    type:
+      string: try
+    named:
+      boolean: false
+  node:
+    type:
+      string: type
+    named:
+      boolean: false
+  node:
+    type:
+      string: using
+    named:
+      boolean: false
+  node:
+    type:
+      string: where
+    named:
+      boolean: false
+  node:
+    type:
+      string: while
+    named:
+      boolean: false
+  node:
+    type:
+      string: {
+    named:
+      boolean: false
+  node:
+    type:
+      string: }
+    named:
+      boolean: false

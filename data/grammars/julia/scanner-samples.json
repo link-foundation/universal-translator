@@ -1,0 +1,201 @@
+[
+  {
+    "feature": "nested comment",
+    "source": "#= outer #= inner =# more =#\nx=1",
+    "ok": true,
+    "spans": [["block_comment", "#= outer #= inner =# more =#"]]
+  },
+  {
+    "feature": "unterminated nested comment",
+    "source": "#= outer #= inner =#",
+    "ok": false
+  },
+  {
+    "feature": "comment with equals",
+    "source": "#= é ==#",
+    "ok": true,
+    "spans": [["block_comment", "#= é ==#"]]
+  },
+  {
+    "feature": "adjacent comments",
+    "source": "#==##==#",
+    "ok": true,
+    "spans": [
+      ["block_comment", "#==#"],
+      ["block_comment", "#==#"]
+    ]
+  },
+  {
+    "feature": "end of line comment",
+    "source": "x = 2 # \"text\"",
+    "ok": true,
+    "spans": [["line_comment", "# \"text\""]]
+  },
+  {
+    "feature": "parenthesis",
+    "source": "f(1)",
+    "ok": true
+  },
+  {
+    "feature": "bracket",
+    "source": "items[i]",
+    "ok": true
+  },
+  {
+    "feature": "brace",
+    "source": "Vector{Int}",
+    "ok": true
+  },
+  {
+    "feature": "unicode string",
+    "source": "x = \" café #= 😀 =# \"",
+    "ok": true,
+    "spans": [["content", " café #= 😀 =# "]]
+  },
+  {
+    "feature": "empty string",
+    "source": "x = \"\"",
+    "ok": true
+  },
+  {
+    "feature": "simple interpolation",
+    "source": "x = \"$name!\"",
+    "ok": true,
+    "spans": [["string_interpolation", "$name!"]]
+  },
+  {
+    "feature": "embedded interpolation",
+    "source": "s = \"echo $(\"inner\")!\"",
+    "ok": true,
+    "spans": [
+      ["content", "echo "],
+      ["string_interpolation", "$(\"inner\")"],
+      ["content", "inner"],
+      ["content", "!"]
+    ]
+  },
+  {
+    "feature": "escaped quote",
+    "source": "s = \"a\\\"b\"",
+    "ok": true,
+    "spans": [
+      ["content", "a"],
+      ["escape_sequence", "\\\""],
+      ["content", "b"]
+    ]
+  },
+  {
+    "feature": "raw string",
+    "source": "raw\"$name\\u0041\"",
+    "ok": true,
+    "spans": [
+      ["prefixed_string_literal", "raw\"$name\\u0041\""],
+      ["content", "$name\\u0041"]
+    ]
+  },
+  {
+    "feature": "raw escaped quote",
+    "source": "raw\"ok\\\"x\"",
+    "ok": true,
+    "spans": [
+      ["prefixed_string_literal", "raw\"ok\\\"x\""],
+      ["content", "ok"],
+      ["escape_sequence", "\\\""],
+      ["content", "x"]
+    ]
+  },
+  {
+    "feature": "separate prefix",
+    "source": "raw \"bad\"",
+    "ok": false
+  },
+  {
+    "feature": "empty triple string",
+    "source": "\"\"\"\"\"\"",
+    "ok": true
+  },
+  {
+    "feature": "quotes in triple string",
+    "source": "\"\"\"a\"\"b\"c\"\"\"",
+    "ok": true,
+    "spans": [["content", "a\"\"b\"c"]]
+  },
+  {
+    "feature": "embedded string in triple",
+    "source": "\"\"\"a $(\"c\") b\"\"\"",
+    "ok": true,
+    "spans": [
+      ["content", "a "],
+      ["string_interpolation", "$(\"c\")"],
+      ["content", "c"],
+      ["content", " b"]
+    ]
+  },
+  {
+    "feature": "prefixed triple string",
+    "source": "raw\"\"\"a \" $ b\"\"\"",
+    "ok": true,
+    "spans": [
+      ["prefixed_string_literal", "raw\"\"\"a \" $ b\"\"\""],
+      ["content", "a \" $ b"]
+    ]
+  },
+  {
+    "feature": "unfinished triple string",
+    "source": "\"\"\"abc\"",
+    "ok": false
+  },
+  {
+    "feature": "unfinished string",
+    "source": "\"abc",
+    "ok": false
+  },
+  {
+    "feature": "unfinished interpolation",
+    "source": "\"$(x\"",
+    "ok": false
+  },
+  {
+    "feature": "command",
+    "source": "`ls $path`",
+    "ok": true,
+    "spans": [
+      ["content", "ls "],
+      ["string_interpolation", "$path"]
+    ]
+  },
+  {
+    "feature": "raw command",
+    "source": "cmd`echo $($!)`",
+    "ok": true,
+    "spans": [
+      ["prefixed_command_literal", "cmd`echo $($!)`"],
+      ["content", "echo $($!)"]
+    ]
+  },
+  {
+    "feature": "triple command",
+    "source": "```echo `one` two```",
+    "ok": true,
+    "spans": [["content", "echo `one` two"]]
+  },
+  {
+    "feature": "raw triple command",
+    "source": "cmd```echo $$ `` hello```",
+    "ok": true,
+    "spans": [
+      ["prefixed_command_literal", "cmd```echo $$ `` hello```"],
+      ["content", "echo $$ `` hello"]
+    ]
+  },
+  {
+    "feature": "unclosed command",
+    "source": "`ls",
+    "ok": false
+  },
+  {
+    "feature": "unclosed triple command",
+    "source": "```abc`",
+    "ok": false
+  }
+]

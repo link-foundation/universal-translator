@@ -18,6 +18,7 @@ it('ships the Unlicense for original work alongside pinned source notices', () =
       cpp: 'cpp',
       dart: 'dart',
       gml: 'gml',
+      julia: 'julia',
       lua: 'lua',
       sql: 'sql',
       'native-go': 'go',
