@@ -76,16 +76,40 @@ const decode = (text) =>
     .replaceAll('&#39;', "'")
     .replaceAll('&amp;', '&');
 
+function* languageSections(wikitext) {
+  for (const section of wikitext.split(/^==\s*\{\{header\|/mu).slice(1)) {
+    const name = /^([^}|]+)/u.exec(section)?.[1].trim().toLowerCase();
+    const id = byHeader.get(name);
+    if (id) {
+      yield { id, section };
+    }
+  }
+}
+
+// Only pair a complete code block with its immediately following labeled
+// output. Preserve spaces and line endings except for the opening pre newline.
+// This is evidence for an example, never a substitute for a task contract.
+export function* publishedExamples(wikitext) {
+  for (const { id, section } of languageSections(wikitext)) {
+    const blocks = /<(syntaxhighlight|lang)\b([^>]*)>([\s\S]*?)<\/\1>/giu;
+    const label = /^\s*\{\{(?:out|output)\}\}\s*<pre>\n?([\s\S]*?)<\/pre>/iu;
+    for (const match of section.matchAll(blocks)) {
+      if (/\blang\s*=\s*["']?(?:text|output|console)\b/iu.test(match[2])) {
+        continue;
+      }
+      const after = section.slice(match.index + match[0].length);
+      const output = label.exec(after);
+      if (output && output[1] && match[3].trim()) {
+        yield { id, source: decode(match[3]), stdout: decode(output[1]) };
+      }
+    }
+  }
+}
+
 // The solutions of one task page: { language: [code, ...] }, in page order.
 export function extractSolutions(wikitext) {
   const solutions = {};
-  const sections = wikitext.split(/^==\s*\{\{header\|/mu).slice(1);
-  for (const section of sections) {
-    const name = /^([^}|]+)/u.exec(section)?.[1].trim().toLowerCase();
-    const id = byHeader.get(name);
-    if (!id) {
-      continue;
-    }
+  for (const { id, section } of languageSections(wikitext)) {
     const code = [
       ...section.matchAll(/<(syntaxhighlight|lang)\b[^>]*>([\s\S]*?)<\/\1>/giu),
     ]
