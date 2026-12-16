@@ -525,6 +525,7 @@ describe('translation checks', () => {
       'group: rosetta-digit-searches',
       'group: rosetta-divisibility',
       'group: rosetta-prime-pairs',
+      'group: rosetta-divisor-counts',
       'group: rosetta-binaries',
       'group: rosetta-loops',
       'group: rosetta-newline-omission',

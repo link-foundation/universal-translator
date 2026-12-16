@@ -1146,11 +1146,12 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 53 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 58 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
-[divisibility.mjs](integer-search/divisibility.mjs) and
-[prime-pairs.mjs](integer-search/prime-pairs.mjs) compare a JavaScript reference
+[divisibility.mjs](integer-search/divisibility.mjs),
+[prime-pairs.mjs](integer-search/prime-pairs.mjs) and
+[divisor-counts.mjs](integer-search/divisor-counts.mjs) compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
@@ -1167,7 +1168,14 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-divisor-counts
 ```
+
+Pages 12167, 12307, 12315 and 13316 compare prime exponents with counts
+of complementary divisor pairs. A sieve supplies an independent check.
+An odd divisor count requires a square, so the two minimum searches
+can skip non-squares on alternate terms. Only 12307 requires increasing
+terms. Page 12308 counts prime factors with multiplicity through 120.
 
 The Bash commands require the tested Rust executable and native toolchains.
 Pass one or more page IDs after `--check` to rebuild only those contracts.

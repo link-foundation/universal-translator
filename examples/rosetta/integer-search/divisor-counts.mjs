@@ -1,0 +1,240 @@
+// An independent sieve counts divisors by visiting their multiples once.
+// The bound is for constructing and checking the expected rows only.
+import { indent, prime, sequence, trialDivision } from './primes.mjs';
+
+const counts = new Uint16Array(10001);
+for (let d = 1; d < counts.length; d++) {
+  for (let n = d; n < counts.length; n += d) {
+    counts[n]++;
+  }
+}
+
+function leastDivisors(increasing) {
+  let previous = 0;
+  return sequence(15).map((count) => {
+    const next = counts.indexOf(count, increasing ? previous + 1 : 1);
+    if (next === -1) {
+      throw new Error('Divisor sieve exhausted');
+    }
+    previous = next;
+    return next;
+  });
+}
+
+// Product of one plus each prime exponent. The last unfactored prime
+// contributes two choices, including the empty product for the divisor 1.
+const divisorCount = `function divisorCount(value) {
+  let rest = value;
+  let total = 1;
+  for (let d = 2; d * d <= rest; d++) {
+    let choices = 1;
+    while (rest % d === 0) {
+      rest = Math.trunc(rest / d);
+      choices++;
+    }
+    total *= choices;
+  }
+  if (rest > 1) {
+    total *= 2;
+  }
+  return total;
+}
+
+`;
+
+// Count complementary divisor pairs. A square root contributes once.
+const pairs = `trial = 1
+tally = 0
+square = 1
+while square <= value:
+    residue = value % trial
+    if residue == 0:
+        tally = tally + 1
+        if square < value:
+            tally = tally + 1
+    trial = trial + 1
+    square = trial * trial`;
+
+// Divisor pairs leave an odd count precisely at a square. The two
+// implementations skip the non-squares when the desired count is odd.
+function leastSearch(increasing) {
+  return {
+    expected: leastDivisors(increasing),
+    js: `${divisorCount}let previous = 0;
+for (let wanted = 1; wanted <= 15; wanted++) {
+  let n = ${increasing ? 'previous + 1' : '1'};
+  let root = 1;
+  if (wanted % 2 === 1) {
+    while (root * root < n) {
+      root++;
+    }
+    n = root * root;
+  }
+  let tally = 0;
+  while (tally !== wanted) {
+    tally = divisorCount(n);
+    if (tally !== wanted) {
+      n++;
+      if (wanted % 2 === 1) {
+        root++;
+        n = root * root;
+      }
+    }
+  }
+  previous = n;
+  console.log(previous);
+}`,
+    python: `wanted = 1
+value = 1
+while wanted <= 15:
+    odd = wanted % 2
+    if odd == 1:
+        step = 1
+        limit = value
+        value = 0
+        while value < limit:
+            value = value + step
+            step = step + 2
+${indent(pairs)}
+    value = value + 1
+    if tally == wanted:
+        answer = value - 1
+        print(answer)
+        wanted = wanted + 1${increasing ? '' : '\n        value = 1'}`,
+  };
+}
+
+function records() {
+  const values = [];
+  let record = 0;
+  for (let n = 1; n < counts.length && values.length < 20; n++) {
+    if (counts[n] > record) {
+      record = counts[n];
+      values.push(n);
+    }
+  }
+  if (values.length !== 20) {
+    throw new Error('Missing divisor records');
+  }
+  return values;
+}
+
+function attractive(n) {
+  let factors = 0;
+  for (const p of sequence(n).filter(prime)) {
+    for (let power = p; n % power === 0; power *= p) {
+      factors++;
+    }
+  }
+  return prime(factors);
+}
+
+// A record has consecutive prime factors (substituting any missing
+// smaller prime gives the same count sooner). For k >= 3, 3 * 2^(k-2)
+// already has 2(k-1) >= k+1 divisors before 2^k. Thus beyond 4 only
+// multiples of 6 can set records.
+export const divisorCounts = [
+  {
+    pageid: 12167,
+    revision: 420349,
+    expected: records(),
+    js: `${divisorCount}let best = 0;
+let remaining = 20;
+let n = 1;
+while (remaining > 0) {
+  const tally = divisorCount(n);
+  if (tally > best) {
+    console.log(n);
+    best = tally;
+    remaining--;
+  }
+  let delta = 1;
+  if (n >= 6) {
+    delta = 6;
+  }
+  n += delta;
+}`,
+    python: `value = 1
+recorded = 0
+minimum = 1
+while recorded < 20:
+${indent(pairs)}
+    if minimum <= tally:
+        print(value)
+        minimum = tally + 1
+        recorded = recorded + 1
+    advance = 1
+    if 6 <= value:
+        advance = 6
+    value = value + advance`,
+  },
+  { pageid: 12307, revision: 419679, ...leastSearch(true) },
+  { pageid: 12315, revision: 417613, ...leastSearch(false) },
+  {
+    pageid: 13316,
+    revision: 414543,
+    expected: sequence(2000)
+      .filter((n) => n % counts[n] === 0)
+      .slice(0, 100),
+    js: `${divisorCount}let n = 1;
+let found = 0;
+while (found < 100) {
+  const divisors = divisorCount(n);
+  if (n % divisors === 0) {
+    console.log(n);
+    found++;
+  }
+  n++;
+}`,
+    python: `value = 1
+pending = 100
+while pending > 0:
+${indent(pairs)}
+    residue = value % tally
+    if residue == 0:
+        print(value)
+        pending = pending - 1
+    value = value + 1`,
+  },
+  {
+    pageid: 12308,
+    revision: 420368,
+    expected: sequence(120).filter(attractive),
+    js: `${trialDivision}for (let n = 1; n <= 120; n++) {
+  let rest = n;
+  let factors = 0;
+  let d = 2;
+  while (rest > 1) {
+    if (rest % d === 0) {
+      rest = Math.trunc(rest / d);
+      factors++;
+      d--;
+    }
+    d++;
+  }
+  if (isPrime(factors) === 1) {
+    console.log(n);
+  }
+}`,
+    // At most six factors since 2^7 > 120.
+    python: `value = 4
+while value <= 120:
+    rest = value
+    trial = 2
+    tally = 0
+    while trial <= rest:
+        residue = rest % trial
+        while residue == 0:
+            rest = rest // trial
+            tally = tally + 1
+            residue = rest % trial
+        trial = trial + 1
+    if tally == 2:
+        print(value)
+    if tally == 3:
+        print(value)
+    if tally == 5:
+        print(value)
+    value = value + 1`,
+  },
+];
