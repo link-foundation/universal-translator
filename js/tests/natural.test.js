@@ -3,6 +3,8 @@ import { describe, expect, it } from 'test-anywhere';
 
 import { runCli } from '../../bin/universal-translator.js';
 import { programFiles } from '../../examples/programs/verify-native.mjs';
+import { SentenceReader } from '../src/natural/reader.js';
+import { tokenize } from '../src/natural/tokens.js';
 import { meaningDifference, sameMeaning } from '../src/meta/tree.js';
 import {
   checkDescription,
@@ -334,4 +336,33 @@ it('distinguishes a neutral name from the localized spelling of another name', (
       )
     ).toBe(true);
   }
+});
+
+describe('natural sentence slots', () => {
+  it('only reads spans that can still match the template', () => {
+    const language = naturalLanguage('english');
+    const template = tokenize('{left} plus {right}', language, {
+      templates: true,
+    });
+    const tokens = tokenize('a plus (b plus c) plus d e', language);
+    const spans = [];
+    const result = new SentenceReader(language).match(
+      template,
+      tokens,
+      0,
+      tokens.length,
+      (slot, from, to) => {
+        spans.push([slot, from, to]);
+        // Reject the longest split and backtrack to the first operator.
+        return slot === 'right' && from === 8 ? undefined : from;
+      }
+    );
+    expect(result).toEqual({ left: 0, right: 2 });
+    expect(spans).toEqual([
+      ['left', 0, 7],
+      ['right', 8, 10],
+      ['left', 0, 1],
+      ['right', 2, 10],
+    ]);
+  });
 });

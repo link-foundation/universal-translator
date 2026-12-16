@@ -106,17 +106,21 @@ export class SentenceReader {
       }
       // A slot spans at least one token; try the longest span first so
       // left-associative operators split at their rightmost occurrence.
-      const last = templateIndex === template.length - 1;
-      for (let stop = last ? end : end - 1; stop > position; stop -= 1) {
-        if (levels0[stop] !== levels0[start] && stop !== end) {
+      // Check the next literal before parsing or inflecting a candidate.
+      // Only a span reaching the end can satisfy the final slot.
+      const following = template[templateIndex + 1];
+      const grammaticalCase = slotCase(this.language, template, templateIndex);
+      const minimum = following ? position + 1 : Math.max(end, position + 1);
+      for (let stop = following ? end - 1 : end; stop >= minimum; stop -= 1) {
+        if (
+          following &&
+          (levels0[stop] !== levels0[start] ||
+            (following.type !== 'slot' &&
+              !sameLiteral(following, tokens[stop])))
+        ) {
           continue;
         }
-        const value = slot(
-          current.value,
-          position,
-          stop,
-          slotCase(this.language, template, templateIndex)
-        );
+        const value = slot(current.value, position, stop, grammaticalCase);
         if (value !== undefined) {
           captured[current.value] = value;
           if (step(templateIndex + 1, stop)) {

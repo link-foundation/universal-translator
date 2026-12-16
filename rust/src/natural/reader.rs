@@ -251,18 +251,25 @@ impl<'a> SentenceReader<'a> {
         }
         // A slot spans at least one token; try the longest span first so
         // left-associative operators split at their rightmost occurrence.
-        let last = template_index == template.len() - 1;
-        let mut stop = if last { end } else { end.saturating_sub(1) };
-        while stop > position {
-            if (stop == end || levels[stop] == levels[start])
-                && let Some(value) = slot(template, &current.value, position, stop)
+        // Check the next literal before parsing or inflecting a candidate.
+        // Only a span reaching the end can satisfy the final slot.
+        let following = template.get(template_index + 1);
+        let spans = if following.is_some() {
+            position + 1..=end.saturating_sub(1)
+        } else {
+            end.max(position + 1)..=end
+        };
+        for stop in spans.rev() {
+            if following.is_none_or(|literal| {
+                levels[stop] == levels[start]
+                    && (literal.kind == Kind::Slot || same_literal(literal, &tokens[stop]))
+            }) && let Some(value) = slot(template, &current.value, position, stop)
             {
                 captured.insert(current.value.clone(), value);
                 if next(captured, slot, stop) {
                     return true;
                 }
             }
-            stop -= 1;
         }
         false
     }
@@ -1221,4 +1228,44 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
             Ok(raise_for_each(program))
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_reads_spans_that_can_still_match_the_template() {
+        let template = [
+            Token::new(Kind::Slot, "left"),
+            Token::word("plus"),
+            Token::new(Kind::Slot, "right"),
+        ];
+        let tokens = [
+            Token::word("a"),
+            Token::word("plus"),
+            Token::new(Kind::Open, "("),
+            Token::word("b"),
+            Token::word("plus"),
+            Token::word("c"),
+            Token::new(Kind::Close, ")"),
+            Token::word("plus"),
+            Token::word("d"),
+            Token::word("e"),
+        ];
+        let mut spans = Vec::new();
+        let result = SentenceReader::match_flat(
+            &template,
+            &tokens,
+            0,
+            tokens.len(),
+            &mut |_, slot, from, to| {
+                spans.push((from, to));
+                // Reject the longest split and backtrack to the first operator.
+                (slot != "right" || from != 8).then(|| Slot::Name(from.to_string()))
+            },
+        );
+        assert!(result.is_some());
+        assert_eq!(spans, [(0, 7), (8, 10), (0, 1), (2, 10)]);
+    }
 }
