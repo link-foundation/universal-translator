@@ -34,6 +34,8 @@ for (const file of [
     (language) => `data/grammars/${language}/grammar.lino`
   ),
   'data/grammars/rust/scanner.lino',
+  'data/grammars/d/scanner.lino',
+  'data/grammars/d/comments.lino',
   'data/grammars/julia/scanner.lino',
   'data/grammars/julia/openers.lino',
   'data/grammars/wat/comments.lino',
@@ -51,7 +53,7 @@ for (const entry of cases) {
 }
 await update(generators, `${JSON.stringify(cases, null, 2)}\n`);
 
-for (const language of ['javascript', 'rust', 'python', 'julia']) {
+for (const language of ['javascript', 'rust', 'python', 'julia', 'd']) {
   const grammar = `data/grammars/${language}/grammar.lino`;
   const nodes = `data/grammars/${language}/node-types.lino`;
   const before = readTreeSitterData(await read(grammar), await read(nodes));

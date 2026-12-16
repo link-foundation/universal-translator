@@ -1,0 +1,29 @@
+grammar-document:
+  grammar
+    start D_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule D_COMMENT silent
+    choice unordered
+      seq
+        literal %2F%2F
+        repeat0
+          class negated
+            char %0A
+            char %0D
+            char %E2%80%A8
+            char %E2%80%A9
+      seq
+        literal %2F%2A
+        repeat0
+          seq (not (literal %2A%2F)) any
+        literal %2A%2F
+      ref D_NESTED
+  rule D_NESTED silent
+    seq
+      literal %2F%2B
+      repeat0
+        choice ordered
+          ref D_NESTED
+          seq (not (literal %2F%2B)) (not (literal %2B%2F)) any
+      literal %2B%2F

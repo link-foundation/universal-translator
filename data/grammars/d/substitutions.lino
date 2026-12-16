@@ -1,0 +1,3 @@
+grammar-substitutions:
+  start d source_file
+  replace d comment d-comments D_COMMENT

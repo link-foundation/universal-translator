@@ -1,6 +1,6 @@
-import { juliaScannerSpans } from './trace-julia.mjs';
+import { scannerSpans } from './scanner-spans.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { importJuliaTreeSitterGrammar } from '../../scripts/julia-tree-sitter-grammar.mjs';
 import {
   createGrammarWorkspace,
@@ -10,15 +10,33 @@ import {
   importTreeSitterNative,
   renderTreeSitterNative,
 } from '../../scripts/tree-sitter-native.mjs';
-import samples from '../../data/grammars/julia/scanner-samples.json' with { type: 'json' };
+import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mjs';
 
-const source = readFileSync(process.argv[2], 'utf8');
+const [, , language, path, output] = process.argv;
+const importer = {
+  julia: importJuliaTreeSitterGrammar,
+  d: importDTreeSitterGrammar,
+}[language];
+const samples = JSON.parse(
+  readFileSync(
+    new URL(
+      `../../data/grammars/${language}/scanner-samples.json`,
+      import.meta.url
+    ),
+    'utf8'
+  )
+);
+
+const source = readFileSync(path, 'utf8');
 const workspace = createGrammarWorkspace();
-const { links, report } = await importJuliaTreeSitterGrammar(source);
+const { links, report } = await importer(source);
 assert.deepEqual(report, { approximations: [], unsupported: [] });
 const original = renderTreeSitterNative(importTreeSitterNative(source));
-for (const [id, text] of Object.entries({ original, julia: links })) {
-  workspace.import({ id, language: 'julia', format: 'links', source: text });
+for (const [id, text] of Object.entries({ original, [language]: links })) {
+  workspace.import({ id, language, format: 'links', source: text });
+}
+if (output) {
+  writeFileSync(output, links);
 }
 const failures = [];
 for (const { feature, source: program, ok } of samples) {
@@ -33,15 +51,15 @@ for (const { feature, source: program, ok } of samples) {
       },
     });
     assert.equal(reconstructConcrete(parsed.syntax), program);
-    if (process.env.ROSETTA_VERBOSE && sourceId === 'julia' && parsed.ok) {
+    if (process.env.ROSETTA_VERBOSE && sourceId === language && parsed.ok) {
       console.error(
         feature,
-        JSON.stringify(juliaScannerSpans(parsed.tree, program))
+        JSON.stringify(scannerSpans(language, parsed.tree, program))
       );
     }
     if (
       process.env.ROSETTA_VERBOSE &&
-      sourceId === 'julia' &&
+      sourceId === language &&
       parsed.ok !== ok
     ) {
       console.error(JSON.stringify(parsed).slice(0, 600));
@@ -52,7 +70,7 @@ for (const { feature, source: program, ok } of samples) {
     feature,
     ok,
     original: check('original'),
-    links: check('julia'),
+    links: check(language),
   };
   console.log(JSON.stringify(observation));
   if (ok !== observation.links) {

@@ -1,16 +1,4 @@
-import { readFile } from 'node:fs/promises';
-import { Parser } from 'links-notation';
-import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
-import {
-  importTreeSitterNative,
-  renderTreeSitterNative,
-} from './tree-sitter-native.mjs';
-
-const read = (file) =>
-  readFile(
-    new URL(`../data/grammars/julia/${file}.lino`, import.meta.url),
-    'utf8'
-  );
+import { composeTreeSitterScanner } from './tree-sitter-native.mjs';
 
 // The C scanner chooses the width from valid_symbols, even when the
 // literal has no content. Carry that context in the enclosing alternative
@@ -37,32 +25,10 @@ function splitEndTokens(grammar) {
   }
 }
 
-export async function importJuliaTreeSitterGrammar(source) {
+export function importJuliaTreeSitterGrammar(source) {
   const grammar = JSON.parse(source);
   splitEndTokens(grammar);
-  const [document] = new Parser({ comments: false }).parse(
-    await read('scanner'),
-    { syntax: false }
-  );
-  const externals = Object.fromEntries(
-    document.values
-      .slice(1)
-      .map(({ values: [, name, , body] }) => [name.id, body.format()])
-  );
-  const native = importTreeSitterNative(grammar, { externals });
-  const workspace = createGrammarWorkspace();
-  const entry = { id: 'julia', language: 'julia', format: 'links' };
-  workspace.import({ ...entry, source: renderTreeSitterNative(native) });
   // Neither an unfinished block comment nor a triple-quoted string may
   // fall back to the shorter opener when the long alternative fails.
-  workspace.import({
-    ...entry,
-    id: 'julia-openers',
-    source: await read('openers'),
-  });
-  const composed = workspace.compose(await read('substitutions'), entry);
-  return {
-    links: grammarEngine.renderGrammarLinks(composed),
-    report: native.report,
-  };
+  return composeTreeSitterScanner(grammar, 'julia', 'openers');
 }

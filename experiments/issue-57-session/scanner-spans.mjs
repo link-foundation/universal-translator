@@ -1,0 +1,40 @@
+import { Buffer } from 'node:buffer';
+
+const julia = new Set([
+  'block_comment',
+  'line_comment',
+  'content',
+  'escape_sequence',
+  'string_interpolation',
+  'prefixed_string_literal',
+  'prefixed_command_literal',
+]);
+
+const d = new Set([
+  'directive',
+  'comment',
+  'int_literal',
+  'float_literal',
+  'string_literal',
+  'not_is',
+  'not_in',
+  'template_instance',
+]);
+
+export function scannerSpans(language, tree, source) {
+  const kinds = { julia, d }[language];
+  const bytes = Buffer.from(source);
+  const spans = [];
+  function visit(node) {
+    if (kinds.has(node.kind)) {
+      const span = bytes.subarray(node.start, node.end).toString();
+      // D expression nodes own any preceding whitespace in the concrete tree.
+      spans.push([node.kind, language === 'd' ? span.trimStart() : span]);
+    }
+    for (const child of node.children ?? []) {
+      visit(child);
+    }
+  }
+  visit(tree);
+  return spans;
+}

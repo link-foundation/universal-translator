@@ -19,6 +19,7 @@ import { importPegjsGrammar } from './pegjs-grammar.mjs';
 import { importCppTreeSitterGrammar } from './cpp-tree-sitter-grammar.mjs';
 import { importDartTreeSitterGrammar } from './dart-tree-sitter-grammar.mjs';
 import { importGnuAssemblyGrammar } from './gnu-assembly-grammar.mjs';
+import { importDTreeSitterGrammar } from './d-tree-sitter-grammar.mjs';
 import { importJuliaTreeSitterGrammar } from './julia-tree-sitter-grammar.mjs';
 import { importLuaTreeSitterGrammar } from './lua-tree-sitter-grammar.mjs';
 import {
@@ -181,6 +182,7 @@ const scannerImporters = new Map([
   ['gas', importGnuAssemblyGrammar],
   ['arm64', importGnuAssemblyGrammar],
   ['dart', importDartTreeSitterGrammar],
+  ['d', importDTreeSitterGrammar],
   ['julia', importJuliaTreeSitterGrammar],
 ]);
 

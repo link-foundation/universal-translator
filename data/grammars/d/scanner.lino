@@ -1,0 +1,320 @@
+grammar-document:
+  grammar
+    start int_literal
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule _after_eof silent
+    immediateToken
+      repeat0 any
+  rule directive token
+    seq
+      predicate empty
+        equal column
+          integer 0
+      repeat0
+        class plain
+          char %20
+          char %09
+      literal %23
+      not
+        literal %21
+      repeat1
+        seq (not (ref D_EOL)) any
+  rule D_EOL silent
+    class plain
+      char %0A
+      char %0D
+      char %E2%80%A8
+      char %E2%80%A9
+  rule D_LETTER silent
+    class plain
+      category Lu
+      category Ll
+      category Lt
+      category Lm
+      category Lo
+      category Nl
+      char _
+  rule D_WORD silent
+    choice unordered
+      ref D_LETTER
+      class plain
+        category Mn
+        category Mc
+        category Nd
+        category Pc
+  rule not_in token
+    seq
+      literal %21
+      ref D_SPACE
+      literal in
+      not
+        ref D_WORD
+  rule not_is token
+    seq
+      literal %21
+      ref D_SPACE
+      literal is
+      not
+        ref D_WORD
+  rule D_SPACE silent
+    repeat0
+      class plain
+        char %20
+        char %09
+        char %0A
+        char %0D
+        char %0B
+        char %0C
+        char %E2%80%A8
+        char %E2%80%A9
+  rule int_literal token
+    seq
+      choice unordered
+        ref D_INTEGER
+        ref D_BINARY
+        ref D_HEX
+      optional
+        choice unordered
+          seq
+            class plain
+              char u
+              char U
+            optional
+              literal L
+          seq
+            literal L
+            optional
+              class plain
+                char u
+                char U
+      not
+        ref D_WORD
+  rule D_INTEGER silent
+    seq
+      class plain
+        range 0 9
+      repeat0
+        class plain
+          range 0 9
+          char _
+  rule D_BINARY silent
+    seq
+      literal 0
+      class plain
+        char b
+        char B
+      repeat0
+        literal _
+      class plain
+        char 0
+        char 1
+      repeat0
+        class plain
+          char 0
+          char 1
+          char _
+  rule D_HEX silent
+    seq
+      literal 0
+      class plain
+        char x
+        char X
+      repeat0
+        literal _
+      ref D_HEX_DIGITS
+  rule D_HEX_DIGITS silent
+    seq
+      class plain
+        range 0 9
+        range a f
+        range A F
+      repeat0
+        class plain
+          range 0 9
+          range a f
+          range A F
+          char _
+  rule float_literal token
+    seq
+      choice unordered
+        seq
+          choice unordered
+            seq
+              ref D_FRACTION
+              optional
+                ref D_EXPONENT
+            seq
+              ref D_INTEGER
+              ref D_EXPONENT
+            seq
+              ref D_HEX
+              optional
+                seq
+                  literal .
+                  optional
+                    ref D_HEX_DIGITS
+              class plain
+                char p
+                char P
+              ref D_POWER
+          optional
+            class plain
+              char f
+              char F
+              char L
+          optional
+            literal i
+        seq
+          ref D_INTEGER
+          choice unordered
+            seq
+              class plain
+                char f
+                char F
+              optional
+                literal i
+            seq
+              optional
+                literal L
+              literal i
+      not
+        ref D_WORD
+  rule D_FRACTION silent
+    choice unordered
+      seq
+        ref D_INTEGER
+        literal .
+        choice unordered
+          ref D_INTEGER
+          seq
+            not
+              literal .
+            not
+              ref D_WORD
+      seq
+        literal .
+        ref D_INTEGER
+  rule D_EXPONENT silent
+    seq
+      class plain
+        char e
+        char E
+      ref D_POWER
+  rule D_POWER silent
+    seq
+      optional
+        class plain
+          char %2B
+          char -
+      ref D_INTEGER
+  rule _string silent
+    token
+      seq
+        literal q%22
+        choice ordered
+          ref D_ROUND
+          ref D_SQUARE
+          ref D_CURLY
+          ref D_ANGLE
+          ref D_HEREDOC
+          ref D_DELIMITED
+        literal %22
+        optional
+          class plain
+            char c
+            char d
+            char w
+  rule D_ROUND silent
+    seq
+      literal %28
+      repeat0
+        choice ordered
+          ref D_ROUND
+          class negated
+            char %28
+            char %29
+      literal %29
+  rule D_SQUARE silent
+    seq
+      literal %5B
+      repeat0
+        choice ordered
+          ref D_SQUARE
+          class negated
+            char %5B
+            char %5D
+      literal %5D
+  rule D_CURLY silent
+    seq
+      literal %7B
+      repeat0
+        choice ordered
+          ref D_CURLY
+          class negated
+            char %7B
+            char %7D
+      literal %7D
+  rule D_ANGLE silent
+    seq
+      literal %3C
+      repeat0
+        choice ordered
+          ref D_ANGLE
+          class negated
+            char %3C
+            char %3E
+      literal %3E
+  rule D_DELIMITED silent
+    seq
+      ref D_OPEN
+      repeat0
+        seq (not (ref D_CLOSE)) any
+      ref D_CLOSE
+  rule D_OPEN silent
+    seq
+      not
+        ref D_WORD
+      not
+        ref D_EOL
+      class negated
+        char %28
+        char %5B
+        char %7B
+        char %3C
+        char %20
+        char %09
+    action
+      set d_delimiter matched
+  rule D_CLOSE silent
+    predicate any
+      equal matched
+        variable d_delimiter
+  rule D_HEREDOC silent
+    seq
+      ref D_TAG
+      repeat0
+        seq
+          ref D_EOL
+          not
+            ref D_TERMINATOR
+          repeat0
+            seq (not (ref D_EOL)) any
+      ref D_EOL
+      ref D_TERMINATOR
+  rule D_TAG silent
+    seq
+      ref D_LETTER
+      repeat0
+        ref D_WORD
+    action
+      set d_tag matched
+  rule D_TERMINATOR silent
+    seq
+      predicate
+        repeat1
+          ref D_WORD
+        equal matched
+          variable d_tag
+      and
+        literal %22

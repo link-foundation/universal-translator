@@ -276,5 +276,35 @@ and tree-sitter-julia 0.23.1 installed,
 `python3 experiments/issue-57-session/julia-scanner-oracle.py` verifies
 the same expectations with the independent parser. To compare the raw
 and composed imports, run
-`node experiments/issue-57-session/julia-scanner.mjs CACHE/julia/grammar.json`
+`node experiments/issue-57-session/verify-scanner.mjs julia CACHE/julia/grammar.json`
 with the directory produced by `scripts/import-grammar-catalog.mjs`.
+
+## D lexical rules
+
+[The D fixture](d) includes the nested grammar, node types and [MIT
+notice](d/LICENSE) for the catalog revision of gdamore/tree-sitter-d.
+The upstream scanner is copyright 2024 Garrett D'Amore. Seven consuming
+external symbols have [Links rules](d/scanner.lino). The adapter checks
+that the eighth symbol remains an unused recovery flag. The scanner
+tracks identifier and punctuation delimiters in parser state and uses
+recursive rules for paired delimiters. [Substitutions](d/substitutions.lino)
+replace the expanded comment pattern with recursive nesting. Parser
+resource limits still apply.
+
+Run `bun test js/tests/grammar-catalog.test.js -t 'D numbers'` to verify
+acceptance, UTF-8 spans and concrete reconstruction. Run
+`node experiments/issue-57-session/verify-scanner.mjs d CACHE/d/grammar.json`
+to compare with the raw import. Set `ROSETTA_VERBOSE=1` for spans.
+
+For a separate check of the original C scanner, build the small ASCII
+callback fixture with the cached, hash-verified scanner.
+
+```sh
+cc -I CACHE/d -I experiments/issue-57-session/d-probe \
+  experiments/issue-57-session/d-scanner-reference.c -o /tmp/d-reference
+/tmp/d-reference
+```
+
+The probe compares the original scanner's byte boundaries for binary
+digits, the identity operator and empty quoted delimiters. It does not
+exercise the full Tree-sitter parser.

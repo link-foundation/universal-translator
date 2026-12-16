@@ -131,6 +131,12 @@
 {"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"e01cd5669afa5751998e01469afb2bfd1277d57cab5cac4ced6a1402e2a0f8c7"}]}}
 {"id":"rule-set:data/grammars/cpp/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cpp/grammar.lino","sha256":"1f92994595457db34f477a74a38ee5c43069489592d4a2f614b765bf4fd3fa1b"}]}}
 {"id":"rule-set:data/grammars/cpp/raw-string-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cpp/raw-string-samples.json","sha256":"ba7c80fdd9a380350c6ab56fe4d9e3e1e99bbcfe653b53585a4e22baaeb67193"}]}}
+{"id":"rule-set:data/grammars/d/comments.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/d/comments.lino","sha256":"c9badd6b48082a730e627218605e94e435ee3dd18006ce78d4562c80ebb50138"}]}}
+{"id":"rule-set:data/grammars/d/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/d/grammar.lino","sha256":"c7e45a22777bdc7ba3c110d7c3bbc9ca67a9dd158ddb0e5807e5104347d5961c"}]}}
+{"id":"rule-set:data/grammars/d/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/d/node-types.lino","sha256":"146699e747ceab5f7dba33af3a31692f00714e21c6c1165c4b42e8f34d0cfab6"}]}}
+{"id":"rule-set:data/grammars/d/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/d/scanner-samples.json","sha256":"2da031dc2c2f96232df0d6682b31c2b79bcf6cd1fdc5c3be3111c0769b626e5d"}]}}
+{"id":"rule-set:data/grammars/d/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/d/scanner.lino","sha256":"e9ad0c729c0c3fe475ee2f37a0a9ea2c6f18176c49af55810715e49eba6b7bd1"}]}}
+{"id":"rule-set:data/grammars/d/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/d/substitutions.lino","sha256":"496fadf35006c4953d566a503eca860fe08a4bf50f71a85f7982bcb2b16fa07f"}]}}
 {"id":"rule-set:data/grammars/dart/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/dart/grammar.lino","sha256":"baf2ff0cf62836df987b49f44176912bd3123c173052cca1ac41509b8764256e"}]}}
 {"id":"rule-set:data/grammars/dart/string-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/dart/string-samples.json","sha256":"9bcbee829579a8394a24fa7a13d32aedcd5882455644061a67b8a895863d7d3c"}]}}
 {"id":"rule-set:data/grammars/gml/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/grammar.lino","sha256":"1b78f985a51290c2b0393f2ff28ce76cbc72f6e9eefaf6a55c5da662d0a73b79"}]}}

@@ -1,4 +1,6 @@
-import { juliaScannerSpans } from '../../experiments/issue-57-session/trace-julia.mjs';
+import { scannerSpans } from '../../experiments/issue-57-session/scanner-spans.mjs';
+import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mjs';
+import dSamples from '../../data/grammars/d/scanner-samples.json' with { type: 'json' };
 import { importJuliaTreeSitterGrammar } from '../../scripts/julia-tree-sitter-grammar.mjs';
 import juliaSamples from '../../data/grammars/julia/scanner-samples.json' with { type: 'json' };
 import { it, expect } from 'test-anywhere';
@@ -952,49 +954,65 @@ for (const variant of [
   });
 }
 
-it('preserves Julia comment boundaries, interpolation and immediate delimiters', async () => {
-  const read = (file) =>
-    readFile(
-      new URL(`../../data/grammars/julia/${file}.lino`, import.meta.url),
-      'utf8'
+for (const [language, importer, samples, description] of [
+  [
+    'julia',
+    importJuliaTreeSitterGrammar,
+    juliaSamples,
+    'Julia comment boundaries, interpolation and immediate delimiters',
+  ],
+  [
+    'd',
+    importDTreeSitterGrammar,
+    dSamples,
+    'D numbers, operators, strings, comments and directives',
+  ],
+]) {
+  it(`preserves ${description}`, async () => {
+    const read = (file) =>
+      readFile(
+        new URL(
+          `../../data/grammars/${language}/${file}.lino`,
+          import.meta.url
+        ),
+        'utf8'
+      );
+    const { grammar } = readTreeSitterData(
+      await read('grammar'),
+      await read('node-types')
     );
-  const { grammar } = readTreeSitterData(
-    await read('grammar'),
-    await read('node-types')
-  );
-  const { links, report } = await importJuliaTreeSitterGrammar(
-    JSON.stringify(grammar)
-  );
-  expect(report).toEqual({ approximations: [], unsupported: [] });
-  const workspace = createGrammarWorkspace();
-  const options = {
-    sourceId: 'julia',
-    limits: {
-      maxDepth: 128,
-      stepLimit: 800_000,
-      memoLimit: 35000,
-      memoryLimit: 60000,
-    },
-  };
-  const entry = workspace.import({
-    id: 'julia',
-    language: 'julia',
-    format: 'links',
-    source: links,
-  });
-  const restored = grammarEngine.parseGrammarLinks(
-    workspace.export('links', options)
-  );
-  expect(restored.normalized()).toEqual(entry.grammar.normalized());
-  for (const { feature, source, ok, spans = [] } of juliaSamples) {
-    const result = workspace.parse(source, options);
-    expect([feature, result.ok]).toEqual([feature, ok]);
-    expect(reconstructConcrete(result.syntax)).toBe(source);
-    if (ok) {
-      expect([feature, juliaScannerSpans(result.tree, source)]).toEqual([
-        feature,
-        spans,
-      ]);
+    const { links, report } = await importer(JSON.stringify(grammar));
+    expect(report).toEqual({ approximations: [], unsupported: [] });
+    const workspace = createGrammarWorkspace();
+    const options = {
+      sourceId: language,
+      limits: {
+        maxDepth: 128,
+        stepLimit: 800_000,
+        memoLimit: 35000,
+        memoryLimit: 60000,
+      },
+    };
+    const entry = workspace.import({
+      id: language,
+      language,
+      format: 'links',
+      source: links,
+    });
+    const restored = grammarEngine.parseGrammarLinks(
+      workspace.export('links', options)
+    );
+    expect(restored.normalized()).toEqual(entry.grammar.normalized());
+    for (const { feature, source, ok, spans = [] } of samples) {
+      const result = workspace.parse(source, options);
+      expect([feature, result.ok]).toEqual([feature, ok]);
+      expect(reconstructConcrete(result.syntax)).toBe(source);
+      if (ok) {
+        expect([feature, scannerSpans(language, result.tree, source)]).toEqual([
+          feature,
+          spans,
+        ]);
+      }
     }
-  }
-});
+  });
+}
