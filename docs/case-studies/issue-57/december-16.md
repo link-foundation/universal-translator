@@ -65,6 +65,40 @@ include JavaScript, Python, C, Ruby, WAT, AArch64 and the two binaries.
 [SQLite](data/2026-12-16-continuation/flow-native.log.gz) also passed. Object
 assembly on this AArch64 host cannot prove x86-64 execution.
 
+### Prime sequence and loop audit at `a63a100b`
+
+The [58-task audit](data/2026-12-16-continuation/audit-58.jsonl.gz)
+covers 7,134 reference translations through JavaScript. The
+[diagnostics](data/2026-12-16-continuation/audit-58.err.gz) give 106 failures.
+Of these, 28 involve file input and output and 70 involve line input or
+text operations. Sum of squares has two failures and six other tasks have
+one each, all in SQL. All supplied independent inputs and binary fixtures
+passed the JavaScript checks. The [inventory](data/2026-12-16-continuation/inventory-58.log.gz)
+finds 48 complete fixture sets. Another 10 lack 394 independent textual
+programs in total. Quarter square multiplication still lacks binary inputs.
+There are 1,735 tasks without any contract.
+
+The post-tested loop needs a mandatory first iteration. Its SQL control
+flow uses a sentinel and a compound guard. The independent program prints
+a counter and tests its remainder after the increment. All 123 profiles
+passed the JavaScript audit, with [native checks](data/2026-12-16-continuation/post-native.log.gz)
+for fifteen textual profiles and both binary formats.
+
+The [first fourteen sequence checks](data/2026-12-16-continuation/seq-before.err.gz)
+exposed 118 failures. Nested machine branches ended exactly at the range
+update, a location the lifter rejected. The machine regression now accepts
+that join and rejects a jump to the loop exit. Two sibling loops initialized
+the same temporary in implicit-declaration languages. The writer assigned
+that name out of scope in the second loop. The declaration pass now tracks
+names introduced in each block. SQL needs a common column declared before
+both blocks, in the order of its first assignment. Lastly, a chain of
+Boolean tests came back from a machine branch ladder with right grouping.
+The equivalence test accepts regrouping of the same operator and rejects
+reordering or operator changes. The [native checks](data/2026-12-16-continuation/seq-native.log.gz)
+covered seven textual profiles and both binaries on all fourteen tasks.
+The expected rows use a sieve, number-theoretic identities and separate
+searches as described in the [fixture notes](../../../examples/rosetta/README.md#integer-searches).
+
 ## Sequence and diagnosis
 
 The [evidence directory](data/2026-12-16-continuation) contains gzip logs,
@@ -225,7 +259,8 @@ node experiments/issue-57-session/cache-pinned-revisions.mjs
 bun test js/tests/real-numbers.test.js js/tests/machine-dialects.test.js js/tests/rosetta-published.test.js
 bun test js/tests/language-versions.test.js js/tests/swift-one.test.js js/tests/self-translation*.test.js
 bun experiments/issue-57-session/swift-1.mjs --check
-bun test js/tests/rosetta-integer-search.test.js js/tests/sqlite-flow.test.js
+bun test js/tests/rosetta-integer-search.test.js js/tests/sqlite-flow.test.js js/tests/equivalence.test.js
+node experiments/issue-57-session/build-post-test.mjs --check
 node experiments/issue-57-session/build-integer-search.mjs --check
 bun scripts/check-rosetta.mjs probe 13490 javascript,python,c,ruby,sql,wat,arm64
 ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs -

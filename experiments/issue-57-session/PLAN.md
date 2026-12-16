@@ -53,7 +53,11 @@ the inventory are a chronological record of earlier work.
       execution in seven textual profiles and both binary formats.
 - [x] Exercise CST replay, merged spans, project source inventory and pinned
       upstream arithmetic grammar. Record remaining lowering gaps.
-- [ ] R1, R6, R9. Supply 1,749 absent contracts, complete 11 partial sets
+- [x] Add fourteen prime and number theory tasks, complete Loops/Do-while,
+      and recheck all 58 contracts through JavaScript. At `a63a100b`, 48
+      sets have all fixture fields. There are 394 missing independent
+      textual fixtures and 106 failing reference translations.
+- [ ] R1, R6, R9. Supply 1,735 absent contracts, complete 10 partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.
 - [ ] R5, R10–R12. Prove conversions with executable behavior, finish the
