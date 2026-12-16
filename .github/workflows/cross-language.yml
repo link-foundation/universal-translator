@@ -112,9 +112,10 @@ jobs:
           node-version: '24.x'
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31
         if: ${{ !startsWith(matrix.group, 'controlled') }}
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
