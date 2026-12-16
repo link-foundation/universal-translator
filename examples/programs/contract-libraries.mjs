@@ -41,20 +41,22 @@ function usesLinkedIo(base, source) {
   );
 }
 
+const libraryImports = {
+  ada: /^\s*with\s+Common_Library\b/imu,
+  fortran: /^\s*use\s+common_library\b/imu,
+  pascal: /^\s*uses\s+[^;]*\bCommonLibrary\b/imu,
+  lean: /^import CommonLibrary$/mu,
+  d: /^\s*import\s+common_library\s*;/mu,
+};
+
 export function usesContractLibrary(base, source) {
-  const importsDLibrary =
-    base === 'd' && /^\s*import\s+common_library\s*;/mu.test(source);
   const usesCsharpLibrary =
     base === 'csharp' &&
     (source.includes(csharpFileBytesPrefix) ||
       source.includes(csharpInputPrefix));
   return (
     usesLinkedIo(base, source) ||
-    (base === 'fortran' && /^\s*use\s+common_library\b/imu.test(source)) ||
-    (base === 'pascal' &&
-      /^\s*uses\s+[^;]*\bCommonLibrary\b/imu.test(source)) ||
-    (base === 'lean' && /^import CommonLibrary$/mu.test(source)) ||
-    importsDLibrary ||
+    libraryImports[base]?.test(source) ||
     usesCsharpLibrary ||
     (base === 'java' &&
       /\bCommonLibrary\.(?:readLine|(?:read|write)FileBytes)\s*\(/u.test(

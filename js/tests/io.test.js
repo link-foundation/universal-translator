@@ -8,6 +8,13 @@ import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createTranslator();
 
+it('preserves a numeric status without an implicit Ada line terminator', () => {
+  const status = 'process.stdout.write(String(0));';
+  expect(translator.translate(status, 'javascript', 'ada')).toContain(
+    'GNAT.IO.Put (GNAT.IO.Standard_Output, 0);'
+  );
+});
+
 describe('C file buffers', () => {
   for (const target of ['c', 'objc']) {
     it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
@@ -33,7 +40,7 @@ describe('C file buffers', () => {
 });
 
 describe('program input and output', () => {
-  for (const target of ['lean', 'rocq', 'fortran', 'pascal']) {
+  for (const target of ['lean', 'rocq', 'fortran', 'pascal', 'ada']) {
     it(`round-trips byte copies and Unicode indexing in ${target}`, () => {
       for (const source of [
         readFileSync('examples/programs/library/copy-file-bytes.js', 'utf8'),

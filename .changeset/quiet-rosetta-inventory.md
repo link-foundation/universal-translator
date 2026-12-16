@@ -291,3 +291,5 @@ Preserve line boundaries, Unicode scalar comparisons and binary file contents in
 Keep logical lengths on byte buffers in C and Objective-C. Avoid allocating unused globals when translating WebAssembly binaries.
 
 Read UTF-8 lines with embedded zero bytes in C and Objective-C, count UTF-16 code units and compare signed decimal input beyond 32 bits.
+
+Read UTF-8 input lines and binary files in Ada. Preserve unterminated integer status output from translated WebAssembly programs.

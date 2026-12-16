@@ -375,6 +375,17 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
                 .node("main")
                 .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load)));
     let recognized = rewrite(program, |current| {
+        if id == "ada"
+            && current.is("Name")
+            && let Some(name) = current
+                .str("name")
+                .filter(|name| name.eq_ignore_ascii_case("common_library.read_line"))
+            && imports.iter().any(|line| line == "with common_library")
+        {
+            return Node::new("ReadLine")
+                .with("arguments", Vec::<Node>::new())
+                .with("sourceMember", name);
+        }
         if current.is("Declaration")
             && let Some(value) = current
                 .node("value")

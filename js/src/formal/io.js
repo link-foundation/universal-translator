@@ -76,6 +76,7 @@ export function supportsStandardInput(target) {
       'julia',
       'fortran',
       'pascal',
+      'ada',
     ].includes(splitVersion(target).id)
   );
 }
@@ -103,6 +104,7 @@ export function supportsFileBytes(target) {
       'julia',
       'fortran',
       'pascal',
+      'ada',
       'r',
       'lean',
       'rocq',
@@ -132,6 +134,10 @@ const bindings = {
 };
 
 const libraryBindings = {
+  ada: {
+    names: ['Read_File_Bytes', 'Write_File_Bytes'],
+    pattern: /^with common_library$/iu,
+  },
   c: {
     names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
     pattern: /^#\s*include\s+"common_library\.h"$/u,

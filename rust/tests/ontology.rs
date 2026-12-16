@@ -565,6 +565,15 @@ fn round_trips_ada_fragments_with_explicit_standard_output() {
         assert!(result.equivalent, "{:?}", result.differences);
     }
     let other_stream = source.replace("Standard_Output", "Other_Stream");
+    let status = translator
+        .translate(
+            "process.stdout.write(String(0));",
+            "javascript",
+            "ada",
+            Mode::Literal,
+        )
+        .unwrap();
+    assert!(status.contains("GNAT.IO.Put (GNAT.IO.Standard_Output, 0);"));
     let output = translator
         .translate(&other_stream, "ada", "javascript", Mode::Literal)
         .unwrap();
@@ -2295,6 +2304,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
         "perl",
         "fortran",
         "pascal",
+        "ada",
     ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())
@@ -2398,7 +2408,7 @@ fn host_bindings_preserve_nested_and_named_byte_arrays() {
         "import { readFileBytes, writeFileBytes } from './common-library.mjs';\nwriteFileBytes(\"out\", readFileBytes(\"in\"));",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
-        for target in ["lean", "rocq", "fortran", "pascal"] {
+        for target in ["lean", "rocq", "fortran", "pascal", "ada"] {
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::default())
                 .unwrap();

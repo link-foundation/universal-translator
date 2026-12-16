@@ -307,6 +307,14 @@ export function recognizeCommonLibrary(program, { from } = {}) {
   const mayRead = (call) =>
     call?.kind === 'Call' && !ownFunctions.has(call.callee);
   const recognized = rewrite(program, (current) => {
+    if (
+      id === 'ada' &&
+      current.kind === 'Name' &&
+      current.name.toLowerCase() === 'common_library.read_line' &&
+      program.imports.includes('with common_library')
+    ) {
+      return node('ReadLine', { arguments: [], sourceMember: current.name });
+    }
     const collection = imported && recognizeCollection(current, mayRead);
     const io =
       (imported || id === 'csharp' || hasLinkedIo(id)) &&

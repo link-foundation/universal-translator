@@ -52,6 +52,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
                 | "julia"
                 | "fortran"
                 | "pascal"
+                | "ada"
         )
 }
 
@@ -81,6 +82,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "julia"
                 | "fortran"
                 | "pascal"
+                | "ada"
                 | "r"
                 | "lean"
                 | "rocq"
@@ -161,6 +163,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "php" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes" | "utReadLine")
                 && imports.iter().any(|line| PHP.is_match(line));
+        }
+        "ada" => {
+            return matches!(callee, "Read_File_Bytes" | "Write_File_Bytes")
+                && imports
+                    .iter()
+                    .any(|line| line.eq_ignore_ascii_case("with common_library"));
         }
         "fortran" => {
             return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")

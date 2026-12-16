@@ -315,7 +315,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             emitter.runtime_operations.push((operation.kind, binding));
         }
     }
-    if emitter.id() == "ada" && used.contains("TextLength") {
+    if emitter.id() == "ada" && (used.contains("TextLength") || used.contains("TextItem")) {
         emitter.uses.insert("ada-utf8-encoding");
     }
     if emitter.id() == "ada" && used.contains("RandomBelow") {
@@ -432,14 +432,24 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
             emitter.expression(value)?
         };
         args.push(
-            if emitter.id() == "ada" && emitter.built_text && !expression.is("RandomBelow") {
+            if emitter.id() == "ada"
+                && emitter.built_text
+                && (index == 0 || expression.is("TextCompare"))
+                && !expression.is("RandomBelow")
+            {
                 format!("Ada.Strings.Unbounded.To_String ({written})")
             } else {
                 written
             },
         );
     }
-    Ok(format!("{binding}({})", args.join(", ")))
+    let call = format!("{binding}({})", args.join(", "));
+    if emitter.id() == "ada" && emitter.built_text && expression.is("TextItem") {
+        return Ok(format!(
+            "Ada.Strings.Unbounded.To_Unbounded_String ({call})"
+        ));
+    }
+    Ok(call)
 }
 
 pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {

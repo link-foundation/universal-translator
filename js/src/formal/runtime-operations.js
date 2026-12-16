@@ -282,6 +282,7 @@ function nativeCppLengthReceiver(target, expression) {
 
 const operationImports = [
   ['ada', 'TextLength', 'ada-utf8-encoding'],
+  ['ada', 'TextItem', 'ada-utf8-encoding'],
   ['ada', 'RandomBelow', 'ada-discrete-random'],
   ['go', 'RandomBelow', 'math/rand'],
 ];
@@ -423,11 +424,17 @@ export function writeRuntimeOperation(emitter, expression) {
     );
     return emitter.id === 'ada' &&
       emitter.builtText &&
+      (index === 0 || expression.kind === 'TextCompare') &&
       expression.kind !== 'RandomBelow'
       ? emitter.asString(written)
       : written;
   });
-  return `${binding}(${arguments_.join(', ')})`;
+  const call = `${binding}(${arguments_.join(', ')})`;
+  return emitter.id === 'ada' &&
+    emitter.builtText &&
+    expression.kind === 'TextItem'
+    ? emitter.asText(call)
+    : call;
 }
 
 // Legacy Length and Index nodes can carry a text receiver. Keep the array

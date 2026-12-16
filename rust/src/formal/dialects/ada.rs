@@ -307,9 +307,12 @@ fn declare_block(p: &mut Parser) -> Parsed {
         p.expect(":")?;
         p.accept("constant");
         let array_type = p.expect_name()?;
-        let length = array_constraint(p)?;
+        let length = p.is("(").then(|| array_constraint(p)).transpose()?;
         p.expect(":=")?;
-        let value = aggregate(p, length)?;
+        let value = match length {
+            Some(length) => aggregate(p, length)?,
+            None => p.expression()?,
+        };
         found.push(
             Node::new("Declaration")
                 .with("name", variable)
@@ -695,6 +698,30 @@ impl EmitterDialect for Ada {
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("ReadLine") {
+            let call = "Common_Library.Read_Line";
+            return Ok(if e.built_text {
+                as_text(call)
+            } else {
+                call.to_owned()
+            });
+        }
+        if matches!(expression.kind.as_str(), "ReadFileBytes" | "WriteFileBytes") {
+            let arguments = expression.nodes("arguments");
+            let file = arguments
+                .first()
+                .ok_or_else(|| GrammarError::new("Expected a file path"))?;
+            let path = e.expression(file)?;
+            let mut args = vec![if e.built_text { as_string(&path) } else { path }];
+            if let Some(contents) = arguments.get(1) {
+                args.push(e.expression(contents)?);
+            }
+            return Ok(format!(
+                "{} ({})",
+                expression.str("callee").unwrap_or_default(),
+                args.join(", ")
+            ));
+        }
         if expression.is("ArrayLiteral") {
             let kind = expression.str("type").unwrap_or("array");
             if !matches!(kind, "array" | "array<integer>" | "array<real>") {
@@ -753,6 +780,19 @@ impl EmitterDialect for Ada {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
         let newline = statement.flag("newline") == Some(true);
+        // GNAT.IO writes the integer without Ada.Text_IO closing the line at exit.
+        if !newline
+            && value.is("Number")
+            && value.number("value").is_some_and(|x| {
+                x.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&x)
+            })
+        {
+            e.uses.insert("gnat_io");
+            return Ok(format!(
+                "GNAT.IO.Put (GNAT.IO.Standard_Output, {});",
+                e.expression(value)?
+            ));
+        }
         if e.uses.contains("gnat_stdout") {
             let call = if newline { "Put_Line" } else { "Put" };
             let value = e.quote(value.str("value").unwrap_or_default());
@@ -904,6 +944,14 @@ impl EmitterDialect for Ada {
     /// The subprograms come first, announced by their specifications when
     /// an earlier one calls them, then the variables of the main procedure.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        walk(program, |current| {
+            if current.is("ReadFileBytes")
+                || current.is("WriteFileBytes")
+                || current.str("library") == Some("common")
+            {
+                e.uses.insert("ada-library-use");
+            }
+        });
         // Ada.Text_IO may terminate an open line at program exit.
         if literal_output_only(program) {
             e.uses.insert("gnat_io");
@@ -1016,6 +1064,14 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     e.uses.insert(if real { "real_array" } else { "array" });
     let name = statement.str("name").unwrap_or_default();
     let value = field(statement, "value")?;
+    if matches!(value.kind.as_str(), "ReadFileBytes" | "Name") {
+        let qualifier = if constant { "constant " } else { "" };
+        let kind = if real { "Real_Array" } else { "Integer_Array" };
+        return Ok(format!(
+            "{name} : {qualifier}{kind} := {};",
+            e.expression(value)?
+        ));
+    }
     let elements = value.node_list("elements");
     let length = if value.is("NewArray") {
         field(value, "length")?.clone()
@@ -1107,7 +1163,14 @@ fn prelude(e: &mut Emitter, program: &Node) {
     }
     units.extend(program.texts("libraryImports"));
     for unit in &units {
-        e.line(&format!("with {unit}; use {unit};"));
+        if unit == "Common_Library"
+            && !e.uses.contains("ada-library-use")
+            && !e.uses.contains("array")
+        {
+            e.line(&format!("with {unit};"));
+        } else {
+            e.line(&format!("with {unit}; use {unit};"));
+        }
     }
     // The routine that writes a real names what it uses in full.
     let routine = routine_lines(e);
@@ -1146,7 +1209,7 @@ fn prelude(e: &mut Emitter, program: &Node) {
         e.line("    package Long_IO is new Integer_IO (Long_Long_Integer); use Long_IO;");
         e.line("");
     }
-    if e.uses.contains("array") {
+    if e.uses.contains("array") && !units.iter().any(|unit| unit == "Common_Library") {
         e.line(
             "    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;",
         );

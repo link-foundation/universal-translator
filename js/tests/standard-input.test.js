@@ -38,6 +38,7 @@ const targets = [
   'perl',
   'fortran',
   'pascal',
+  'ada',
 ];
 
 describe('common-library standard input', () => {
