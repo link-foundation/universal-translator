@@ -58,6 +58,8 @@ jobs:
             budget: 660
           - group: rosetta-arithmetic
             budget: 1200
+          - group: rosetta-quarter-square
+            budget: 1200
           - group: rosetta-sum-of-squares
             budget: 1200
           - group: controlled-length

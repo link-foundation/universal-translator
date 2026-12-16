@@ -377,6 +377,7 @@ const crossLanguageGroups = [
   'rosetta-loop-break',
   'rosetta-loop-break-jvm',
   'rosetta-arithmetic',
+  'rosetta-quarter-square',
   'rosetta-sum-of-squares',
   'controlled-length',
   'controlled-gcd',

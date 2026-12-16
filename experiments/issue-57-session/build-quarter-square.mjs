@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { quarterPrograms } from './quarter-programs.mjs';
 import { binaries } from './fixture-binaries.mjs';
 
 const root = new URL('../../examples/rosetta/', import.meta.url);
@@ -39,7 +40,7 @@ const test = {
   ...existing,
   revision: task.revision,
   source,
-  sources: { ...existing.sources, python, ruby },
+  sources: { ...existing.sources, python, ruby, ...quarterPrograms(python) },
   binaries: binaryInputs,
   runs: [
     { randomDraws: { bound: 256, values }, stdout: [...lines, ''].join('\n') },
@@ -48,5 +49,9 @@ const test = {
 if (process.argv.includes('--check')) {
   assert.deepEqual(existing, test);
 } else {
-  await writeFile(fixture, `${JSON.stringify(test, null, 2)}\n`);
+  const { format } = await import('prettier');
+  await writeFile(
+    fixture,
+    await format(JSON.stringify(test), { parser: 'json' })
+  );
 }
