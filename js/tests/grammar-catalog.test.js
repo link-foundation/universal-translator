@@ -1,4 +1,6 @@
+import csharpSamples from '../../data/grammars/csharp/scanner-samples.json' with { type: 'json' };
 import rSamples from '../../data/grammars/r/scanner-samples.json' with { type: 'json' };
+import { importCSharpTreeSitterGrammar } from '../../scripts/csharp-tree-sitter-grammar.mjs';
 import { importRTreeSitterGrammar } from '../../scripts/r-tree-sitter-grammar.mjs';
 import { importPythonTreeSitterGrammar } from '../../scripts/python-tree-sitter-grammar.mjs';
 import pythonSamples from '../../data/grammars/python/scanner-samples.json' with { type: 'json' };
@@ -959,6 +961,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'csharp',
+    importCSharpTreeSitterGrammar,
+    csharpSamples,
+    'C# raw and interpolated strings, lambda parameters and directives',
+  ],
   [
     'r',
     importRTreeSitterGrammar,

@@ -1,5 +1,14 @@
 import { Buffer } from 'node:buffer';
 
+const csharp = new Set([
+  'comment',
+  'interpolation',
+  'interpolated_string_expression',
+  'raw_string_literal',
+  'lambda_expression',
+  'preproc_if',
+]);
+
 const r = new Set(['string_open', 'string_content', 'string_close', 'comment']);
 
 const python = new Set([
@@ -35,14 +44,17 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { julia, d, python, r }[language];
+  const kinds = { csharp, julia, d, python, r }[language];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {
     if (kinds.has(node.kind)) {
       const span = bytes.subarray(node.start, node.end).toString();
-      // D expression nodes own any preceding whitespace in the concrete tree.
-      spans.push([node.kind, language === 'd' ? span.trimStart() : span]);
+      // D and C# expression nodes own any preceding whitespace in the concrete tree.
+      spans.push([
+        node.kind,
+        ['d', 'csharp'].includes(language) ? span.trimStart() : span,
+      ]);
     }
     for (const child of node.children ?? []) {
       visit(child);

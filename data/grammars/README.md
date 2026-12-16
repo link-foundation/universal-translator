@@ -362,3 +362,21 @@ cc -I CACHE/r -I experiments/issue-57-session/r-probe \
 
 The native R check parses each program from a byte connection without
 executing it. Compare the [acceptance and delimiter evidence](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#r-layout-and-strings).
+
+## C# strings and declarations
+
+The [C# scanner](csharp/scanner.lino) stores string style, quote count
+and dollar count on stacks so a nested interpolation restores its
+parent's delimiter widths. The [substitution](csharp/substitutions.lino)
+keeps C# comment boundaries at Unicode line terminators. The importer
+uses grammar productions for optional semicolons, modified lambda
+parameters and a conditional directive before an else clause. The
+pinned grammar and node types retain their [MIT notice](csharp/LICENSE).
+
+Compare the 60 samples with Roslyn using the installed .NET SDK.
+Both commands parse without executing the examples.
+
+```sh
+node experiments/issue-57-session/verify-scanner.mjs csharp CACHE/csharp/grammar.json
+bash experiments/issue-57-session/csharp-scanner-oracle.sh
+```

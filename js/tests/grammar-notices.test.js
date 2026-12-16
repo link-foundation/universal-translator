@@ -16,6 +16,7 @@ it('ships the Unlicense for original work alongside pinned source notices', () =
     assert.match(artifact(entry).sha256, /^[a-f0-9]{64}$/u);
     const folder = {
       cpp: 'cpp',
+      csharp: 'csharp',
       d: 'd',
       dart: 'dart',
       gml: 'gml',

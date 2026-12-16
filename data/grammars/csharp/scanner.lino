@@ -1,0 +1,249 @@
+grammar-document:
+  grammar
+    start CS_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  scanner directive
+    tokens _preproc_else_if_start
+    operations
+      consume
+        literal %23
+      consume
+        repeat0
+          class plain
+            char %20
+            char %09
+      consume
+        literal if
+      if
+        next
+          class plain
+            range a z
+            range A Z
+            range 0 9
+            char _
+        then fail
+      emit _preproc_else_if_start
+  scanner raw
+    tokens raw_string_start raw_string_content raw_string_end
+    operations (set count (integer 0)) (if (valid raw_string_start) (then (while (next (literal %22)) (do advance (set count (add (variable count) (integer 1))))) (if (less (variable count) (integer 3)) (then fail)) (push widths (variable count)) (emit raw_string_start))) (if (valid raw_string_end) (then (while (next (literal %22)) (do advance (set count (add (variable count) (integer 1))))) (if (not (equal (variable count) (top widths))) (then fail)) (pop widths) (emit raw_string_end))) (while (not atEnd) (do (if (next (literal %22)) (then mark (set count (integer 0)) (while (next (literal %22)) (do advance (set count (add (variable count) (integer 1))))) (if (greater (variable count) (top widths)) (then fail)) (if (equal (variable count) (top widths)) (then (emit raw_string_content)))) (else advance)))) fail
+  scanner prefixes
+    tokens interpolation_regular_start interpolation_verbatim_start interpolation_raw_start interpolation_start_quote interpolation_end_quote
+    operations
+      if
+        valid interpolation_regular_start
+        then
+          consume
+            literal %24
+          if
+            next
+              literal %22%22%22
+            then fail
+          push styles
+            integer 1
+          push braces
+            integer 1
+          emit interpolation_regular_start
+      if
+        valid interpolation_verbatim_start
+        then
+          consume
+            choice ordered
+              literal %24%40
+              literal %40%24
+          push styles
+            integer 2
+          push braces
+            integer 1
+          emit interpolation_verbatim_start
+      set count
+        integer 0
+      if
+        valid interpolation_raw_start
+        then
+          while
+            next
+              literal %24
+            do advance
+              set count
+                add
+                  variable count
+                  integer 1
+          if
+            equal
+              variable count
+              integer 0
+            then fail
+          push styles
+            integer 3
+          push braces
+            variable count
+          emit interpolation_raw_start
+      if
+        equal
+          top styles
+          integer 3
+        then
+          while
+            next
+              literal %22
+            do advance
+              set count
+                add
+                  variable count
+                  integer 1
+          if
+            less
+              variable count
+              integer 3
+            then fail
+        else
+          consume
+            literal %22
+          set count
+            integer 1
+      if
+        valid interpolation_start_quote
+        then
+          push quotes
+            variable count
+          emit interpolation_start_quote
+      if
+        not
+          equal
+            variable count
+            top quotes
+        then fail
+      if
+        all
+          equal
+            top styles
+            integer 2
+          next
+            literal %22
+        then fail
+      pop styles
+      pop quotes
+      pop braces
+      emit interpolation_end_quote
+  scanner holes
+    tokens interpolation_open_brace interpolation_close_brace
+    operations
+      set count
+        top braces
+      if
+        valid interpolation_open_brace
+        then
+          while
+            greater
+              variable count
+              integer 0
+            do
+              consume
+                literal %7B
+              set count
+                subtract
+                  variable count
+                  integer 1
+          if
+            next
+              literal %7B
+            then fail
+          emit interpolation_open_brace
+      while
+        greater
+          variable count
+          integer 0
+        do
+          consume
+            literal %7D
+          set count
+            subtract
+              variable count
+              integer 1
+      emit interpolation_close_brace
+  scanner content
+    tokens interpolation_string_content
+    operations
+      if
+        equal
+          top styles
+          integer 1
+        then
+          if
+            next
+              class plain
+                char %5C
+                char %0A
+                char %0D
+                char %22
+                char %C2%85
+                char %E2%80%A8
+                char %E2%80%A9
+            then fail
+      if
+        less
+          top styles
+          integer 3
+        then
+          consume
+            choice ordered
+              literal %22%22
+              literal %7B%7B
+              literal %7D%7D
+              repeat1
+                class negated
+                  char %22
+                  char %7B
+                  char %7D
+                  char %5C
+                  char %0A
+                  char %0D
+                  char %C2%85
+                  char %E2%80%A8
+                  char %E2%80%A9
+              class plain
+                char %5C
+                char %0A
+                char %0D
+                char %C2%85
+                char %E2%80%A8
+                char %E2%80%A9
+          emit interpolation_string_content
+      set count
+        integer 0
+      if
+        next
+          literal %22
+        then (while (next (literal %22)) (do advance (set count (add (variable count) (integer 1))))) (if (less (variable count) (top quotes)) (then (emit interpolation_string_content))) fail
+      if
+        next
+          literal %7B
+        then advance mark (set count (integer 1)) (while (next (literal %7B)) (do advance (set count (add (variable count) (integer 1))))) (if (equal (variable count) (top braces)) (then fail)) (if (less (variable count) (multiply (top braces) (integer 2))) (then (emit interpolation_string_content))) fail
+      if
+        next
+          literal %7D
+        then (while (next (literal %7D)) (do advance (set count (add (variable count) (integer 1))))) (if (less (variable count) (top braces)) (then (emit interpolation_string_content))) fail
+      consume
+        repeat1
+          class negated
+            char %22
+            char %7B
+            char %7D
+      emit interpolation_string_content
+  rule CS_COMMENT token
+    choice ordered
+      seq
+        literal %2F%2F
+        repeat0
+          class negated
+            char %0A
+            char %0D
+            char %C2%85
+            char %E2%80%A8
+            char %E2%80%A9
+      seq
+        literal %2F%2A
+        repeat0
+          seq (not (literal %2A%2F)) any
+        literal %2A%2F
