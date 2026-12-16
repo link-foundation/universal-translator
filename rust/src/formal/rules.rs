@@ -899,11 +899,25 @@ impl Declarer {
     }
 
     fn visit_block(&mut self, mut current: Node) -> Node {
+        // Implicit declarations are local to the block that initializes
+        // them. Writes to names already bound outside the block persist.
+        let mut introduced = Vec::new();
         let statements: Vec<Node> = current
             .node_list("statements")
             .into_iter()
-            .map(|statement| self.visit_statement(statement))
+            .map(|statement| {
+                let assignment = statement.is("Assignment");
+                let next = self.visit_statement(statement);
+                if assignment && next.is("Declaration") {
+                    introduced.extend(next.str("name").map(str::to_owned));
+                }
+                next
+            })
             .collect();
+        for name in introduced {
+            self.scope.remove(&name);
+            self.read.remove(&name);
+        }
         current.set("statements", statements);
         current
     }

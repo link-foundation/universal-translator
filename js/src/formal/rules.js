@@ -602,10 +602,23 @@ export function declareOnFirstAssignment(program) {
   const declareIn = (body, known) => {
     const scope = new Set(known);
     const read = new Set();
-    const visitBlock = (current) => ({
-      ...current,
-      statements: mapOrigins(current.statements, visitStatement),
-    });
+    const visitBlock = (current) => {
+      // Only implicit declarations introduced here need a new declaration
+      // if another block initializes the same name. Outer writes persist.
+      const introduced = [];
+      const statements = mapOrigins(current.statements, (statement) => {
+        const next = visitStatement(statement);
+        if (statement.kind === 'Assignment' && next.kind === 'Declaration') {
+          introduced.push(next.name);
+        }
+        return next;
+      });
+      for (const name of introduced) {
+        scope.delete(name);
+        read.delete(name);
+      }
+      return { ...current, statements };
+    };
     const visitStatement = (statement) => {
       if (statement.kind === 'If') {
         addReadNames(statement.condition, read);

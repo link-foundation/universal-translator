@@ -209,3 +209,5 @@ Specialize a closed integer helper inside a SQLite search. Preserve early return
 Support compound guards and multiword bindings in SQLite integer loops. Preserve the mandatory first iteration of post-tested loops.
 
 Recover nested machine branches that finish at a counting loop update.
+
+Declare implicit locals again when sibling loops initialize the same name. Preserve changes to outer variables.

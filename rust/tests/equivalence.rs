@@ -322,3 +322,22 @@ fn keeps_the_example_programs_through_a_round_trip_in_rust() {
         );
     }
 }
+
+#[test]
+fn declares_reused_implicit_locals_in_sibling_loops_without_shadowing_the_accumulator() {
+    let python = "total = 0
+while total < 2:
+    scratch = total + 1
+    total = scratch
+while total < 5:
+    scratch = total + 1
+    total = scratch
+print(total)
+";
+    let result = translate(python, "python", "javascript", Mode::default()).unwrap();
+    assert_eq!(
+        result.matches("const scratch =").count() + result.matches("let scratch =").count(),
+        2
+    );
+    assert_eq!(result.matches("let total =").count(), 1);
+}

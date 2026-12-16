@@ -309,3 +309,18 @@ describe('check-equivalence command', () => {
     ]);
   });
 });
+
+it('declares reused implicit locals in sibling loops without shadowing the accumulator', () => {
+  const python = `total = 0
+while total < 2:
+    scratch = total + 1
+    total = scratch
+while total < 5:
+    scratch = total + 1
+    total = scratch
+print(total)
+`;
+  const result = translate(python, 'python', 'javascript');
+  expect(result.match(/(?:let|const) scratch =/gu).length).toBe(2);
+  expect(result.match(/let total =/gu).length).toBe(1);
+});
