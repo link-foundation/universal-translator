@@ -367,6 +367,7 @@ const crossLanguageGroups = [
   'rosetta-digit-searches',
   'rosetta-divisibility',
   'rosetta-prime-pairs',
+  'rosetta-prime-patterns',
   'rosetta-numeric-puzzles',
   'rosetta-recurrences',
   'rosetta-constrained',

@@ -1146,10 +1146,11 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 90 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 93 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
+[prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
 [divisor-counts.mjs](integer-search/divisor-counts.mjs),
 [prime-digits.mjs](integer-search/prime-digits.mjs),
@@ -1162,6 +1163,12 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+Pages 13722, 13734 and 13748 include both the requested lists and the
+counts below one million. The searches enumerate decimal patterns before
+trial division. A separate sieve tests every integer below one million and
+filters decimal strings to check ordering, uniqueness and the final counts.
+
 Run the following checks from the repository root.
 
 ```sh
@@ -1173,6 +1180,7 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-prime-patterns
 bash scripts/check-cross-language.sh rosetta-numeric-puzzles
 bash scripts/check-cross-language.sh rosetta-recurrences
 bash scripts/check-cross-language.sh rosetta-constrained

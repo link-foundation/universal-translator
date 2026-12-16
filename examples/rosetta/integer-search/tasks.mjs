@@ -14,6 +14,7 @@ import { recurrences } from './recurrences.mjs';
 import { arithmetic } from './arithmetic.mjs';
 import { constrained } from './constrained.mjs';
 import { primePairs } from './prime-pairs.mjs';
+import { primePatterns } from './prime-patterns.mjs';
 import { divisorCounts } from './divisor-counts.mjs';
 import { representations } from './representations.mjs';
 import { digitPrimes, primeSeries, squareTwins } from './prime-digits.mjs';
@@ -252,6 +253,7 @@ ${indent(composite)}
   ...recurrences,
   ...arithmetic,
   ...primePairs,
+  ...primePatterns,
   ...divisorCounts,
   ...representations,
   ...digitPrimes,
