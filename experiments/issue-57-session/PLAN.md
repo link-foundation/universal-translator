@@ -1277,3 +1277,6 @@ count. Sum of squares covers 114 textual targets and both binary formats.
 - [x] R1–R10. Verify the 10,001st prime in JavaScript, nine grammars
       and eight native profiles. Measure the recursive query before and
       after optimization. At 5e29f806, 150 sets are populated and 1,643 absent.
+- [x] R1–R10. Verify the magic constant task including the stretch through
+      10²⁰ in JavaScript, nine grammars and ten native profiles. At 1aabdc57
+      151 sets are populated and 1,642 absent. Rust execution remains open.

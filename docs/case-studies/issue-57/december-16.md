@@ -1376,3 +1376,19 @@ cases. The [comparison](bulk-grammar-conversion.md#php-comparison-with-the-relea
 links the two new reports and one existing report. Each new report
 includes a minimal parser call, the expected behavior, verified workarounds
 and suggested code changes.
+
+## 22:15 UTC Magic constant
+
+At 1aabdc57, two bounded searches compute the smallest orders for all
+twenty powers of ten. The statement counts from order 3 and labels its
+1,000th term order 1003. We use its explicit order. The
+[focused test](data/2026-12-16-continuation/mg1-tests.log.gz) compares
+both implementations with exact integer boundary checks.
+[JavaScript](data/2026-12-16-continuation/mg1-audit.jsonl.gz) recovered
+all profiles and the two binaries. [Nine grammar checks](data/2026-12-16-continuation/mg2-replay.jsonl.gz),
+[eight native profiles](data/2026-12-16-continuation/mg1-native-13974.log.gz)
+and [VB and Zig](data/2026-12-16-continuation/mg2-probe-13974.log.gz) passed.
+The hosted inventory failed with 1,644 missing contracts at 24c267d4
+(job 153846030338, line 242) and 1,643 at ca9339d3 (job 153848824983,
+line 240). The [local inventory](data/2026-12-16-continuation/mg2-inventory.log.gz)
+now reports 1,642 missing contracts.
