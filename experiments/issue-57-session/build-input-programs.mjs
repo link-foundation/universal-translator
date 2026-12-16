@@ -19,6 +19,12 @@ const python2 = {
 const cPrelude = (header) =>
   `${header}\n#include <stdarg.h>\n\n${builders.c.replaceAll('$TEXT$', 'ut_text').trimEnd()}`;
 const bindings = {
+  zig: [
+    'const std = @import("std");\nconst common_library = @import("common_library.zig");',
+    'common_library.readLine',
+    'const %s',
+    'var %s: i64',
+  ],
   gml: [
     `// Universal Translator I/O operation: ut_read_line\n${operations.gml.ReadLine.replaceAll(
       '@NAME@',
@@ -198,6 +204,7 @@ const wide = {
   kotlin: 'var %s: Long',
 };
 const headers = {
+  zig: 'pub fn main() void {\n    defer common_library.releaseInput();',
   ada: 'begin',
   c: 'int main(void) {',
   objc: 'int main(void) {',
@@ -263,6 +270,9 @@ function writer(target) {
     line(syntax[kind] ?? syntax.close ?? '}');
   };
   const print = (value) => {
+    if (id === 'zig') {
+      return line(`common_library.printLine("${value}");`);
+    }
     if (id === 'matlab') {
       return line(`fprintf('${value}\\n');`);
     }

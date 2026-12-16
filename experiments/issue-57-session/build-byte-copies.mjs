@@ -92,6 +92,13 @@ const scala = `object Main {
 `;
 const copies = {
   ...inputProvers(16),
+  zig: `const common_library = @import("common_library.zig");
+
+pub fn main() void {
+    defer common_library.releaseInput();
+    common_library.writeFileBytes("output.txt", common_library.readFileBytes("input.txt"));
+}
+`,
   gml: `// Universal Translator I/O operation: ut_read_file_bytes
 ${runtime.gml.ReadFileBytes.replaceAll('@NAME@', 'ut_read_file_bytes')}
 
