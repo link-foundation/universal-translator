@@ -1040,3 +1040,36 @@ strings from words. A [bare dollar sign](https://github.com/davidar/jasmin/issue
 leaves an empty string after removing the prefix. The scanner can
 check its length before indexing. [Quoting the name](data/2026-12-16-continuation/jvm12-cli.log.gz)
 preserves it. The comparison suite tracks both rejections.
+
+### GameMaker functions, arrays and interpolation
+
+The [replay before composition](data/2026-12-16-continuation/gml0-replay.jsonl.gz)
+stopped at ten named functions, three arrays and a template string.
+The 2016 grammar recognizes array access but lacks array constructors.
+It parses `function` as an identifier and treats a dollar sign as the
+start of a hexadecimal number. [The upstream report](https://github.com/ThomasHickman/gml-pegjs/issues/1)
+gives an example of each. The [newer syntax](../../../data/grammars/gml/modern.lino)
+imports expression, block, identifier and trivia rules by substitution.
+The [new replay](data/2026-12-16-continuation/gml4-replay.jsonl.gz)
+preserves all 133,361 fragments on 156 programs.
+
+[Run the comparison](../../../data/grammars/README.md#gamemaker-syntax)
+to check the original productions against Peggy without the constructor
+actions. The [46 cases](data/2026-12-16-continuation/gml7-oracle.jsonl.gz)
+agree with Peggy before adding the newer dialect. The extension adds
+13 accepted programs and rejects one declaration that uses the new
+keyword as a variable. The [round trips](data/2026-12-16-continuation/gml7-verify.jsonl.gz)
+also preserve rejected input, including a supplementary character in
+an incomplete comment. AST construction still needs verification.
+
+The headless OpenGML AST reader differs from the extended grammar on
+ten inputs. Four are [interpolated strings](https://github.com/maiple/opengml/issues/19).
+Its default lexer also reads a hex literal with a dollar prefix, rejects
+`0XFF` and accepts an identifier outside the PEG grammar's BMP ranges.
+It allows a trailing comma in a parameter list and accepted a malformed
+template. We also [reproduced](data/2026-12-16-continuation/gml7-cli.log.gz)
+two missing diagnostics. The [array reader](https://github.com/maiple/opengml/issues/25)
+falls through to the next expression when neither comma nor closing
+bracket is present. The [comment reader](https://github.com/maiple/opengml/issues/26)
+returns a normal token on EOF even without a closing delimiter. The
+tests require both delimiters.

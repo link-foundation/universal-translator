@@ -1289,3 +1289,7 @@ count. Sum of squares covers 114 textual targets and both binary formats.
       binary formats via JavaScript, 40 native probes and 50 grammar
       replays. At 137fbdc9 there are 156 sets and 1,637 missing tasks.
       The two-engine native matrix still needs verification.
+- [x] R3/R7/R10/R15. At b187c4cc compare 46 GameMaker syntax cases,
+      replay 156 programs and report three upstream findings. The
+      catalog has 36 converted entries and 11 incomplete. Keep AST
+      verification separate from syntax.

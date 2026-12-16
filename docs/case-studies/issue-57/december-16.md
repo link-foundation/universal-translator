@@ -1439,3 +1439,16 @@ reported 1,642 missing contracts at line 240 and failed the aggregate
 at line 12,715. The hosted [inventory job](data/2026-12-16-continuation/job-153863764951.log.gz)
 agrees at line 231. After these additions the [local inventory](data/2026-12-16-continuation/lst2-inventory.log.gz)
 reports 156 fixture sets and 1,637 gaps.
+
+## 22:41–22:48 UTC GameMaker grammar
+
+Commit b187c4cc adds [GameMaker syntax and independent comparisons](bulk-grammar-conversion.md#gamemaker-functions-arrays-and-interpolation).
+The [catalog](data/2026-12-16-continuation/gml6-catalog-report.json.gz)
+reports 36 converted sources, 11 incomplete and no import failures.
+The [four grammar suites](data/2026-12-16-continuation/gml6-tests.log.gz)
+passed 56 tests. The [focused test](data/2026-12-16-continuation/gml7-peg-test.log.gz)
+rechecks the pinned grammar after extracting the common parser-generator
+dispatch. The [earlier hosted Rust suite](data/2026-12-16-continuation/job-153864459430.log.gz)
+passed at 20d54924 in 389 seconds (line 12,296). It predates the list
+and GameMaker commits. At eea190b6 the [inventory](data/2026-12-16-continuation/job-153867777960.log.gz)
+confirms 1,637 gaps at line 240.
