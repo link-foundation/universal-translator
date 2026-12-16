@@ -895,12 +895,16 @@ describe('native translation tool setup', () => {
       'signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main universe',
       '-o "Dir::Etc::sourcelist=$apt_sources" -o \'Dir::Etc::sourceparts=-\'',
       'sudo apt-get "${apt_options[@]}" update --error-on=any',
+      'Acquire::ForceHash=SHA256 --print-uris',
+      'bash scripts/restore-native-packages.sh "$cache" "$archives"',
       'sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"',
       'ilasm',
     ]);
     expectOrdered(toolchains, [
+      'name: Restore Ubuntu native package downloads',
       'name: Install native tools',
       'bash scripts/install-native-tools.sh',
+      'name: Save Ubuntu native package downloads',
       'name: Extract the pinned Rosetta Code runtimes',
       'bash experiments/issue-57-session/install-legacy-runtimes.sh',
     ]);

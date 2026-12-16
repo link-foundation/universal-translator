@@ -25,11 +25,26 @@ runs:
       with:
         dotnet-version: '8.0.x'
 
+    - name: Restore Ubuntu native package downloads
+      if: inputs.scope == 'all'
+      id: apt-cache
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/native-debs
+        key: native-debs-noble-${{ runner.arch }}-${{ hashFiles('scripts/install-native-tools.sh') }}
+
     - name: Install native tools
       if: inputs.scope == 'all'
       # Free Pascal, GNAT and Octave are the largest packages.
       shell: bash
       run: bash scripts/run-with-budget-warning.sh 420 "Native tool installation" bash scripts/install-native-tools.sh
+
+    - name: Save Ubuntu native package downloads
+      if: inputs.scope == 'all' && steps.apt-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/native-debs
+        key: ${{ steps.apt-cache.outputs.cache-primary-key }}
 
     - name: Extract the pinned Rosetta Code runtimes
       if: inputs.scope == 'all' && env.INSTALL_ROSETTA_LEGACY == 'true'

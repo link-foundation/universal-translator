@@ -335,3 +335,44 @@ describe('Docker image smoke test', () => {
     }
   );
 });
+
+itUnless(sandboxed, notLinux)(
+  'reuses only APT packages with current SHA-256 digests',
+  () => {
+    const root = mkdtempSync(join(tmpdir(), 'apt-replay-'));
+    const archives = join(root, 'archives');
+    try {
+      mkdirSync(archives);
+      const digest =
+        'SHA256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+      const rows = [
+        ['valid_1%3a2_amd64.deb', digest, 'abc'],
+        ['other.deb', digest, 'bad'],
+        ['stale.deb', 'MD5Sum:900150983cd24fb0d6963f7d28e17f72', 'abc'],
+      ];
+      for (const [file, , contents] of rows) {
+        writeFileSync(join(root, file), contents);
+      }
+      const result = spawnSync(
+        'bash',
+        ['scripts/restore-native-packages.sh', root, archives],
+        {
+          encoding: 'utf8',
+          input: rows
+            .map(
+              ([file, hash]) =>
+                `'https://example.invalid/a' ${file} 3 ${hash}\n`
+            )
+            .join(''),
+        }
+      );
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('Verified 1 cached');
+      expect(readFileSync(join(archives, rows[0][0]), 'utf8')).toBe('abc');
+      expect(existsSync(join(archives, 'other.deb'))).toBe(false);
+      expect(existsSync(join(archives, 'stale.deb'))).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+);

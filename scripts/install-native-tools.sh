@@ -22,5 +22,20 @@ if [ "${INSTALL_OPENGML:-true}" != false ]; then
   packages+=(g++ libffi-dev patch pkg-config scons)
 fi
 sudo apt-get "${apt_options[@]}" update --error-on=any
+# Each matrix job otherwise fetches the same half gigabyte of archives.
+# Install through APT as usual so missing and updated packages are fetched.
+archives=$(mktemp -d "$RUNNER_TEMP/apt-archives.XXXXXXXX")
+chmod 755 "$archives"
+cache="$RUNNER_TEMP/native-debs"
+apt_options+=(-o "Dir::Cache::archives=$archives")
+if [[ -d "$cache" ]]; then
+  apt-get "${apt_options[@]}" -o Acquire::ForceHash=SHA256 --print-uris \
+    install --yes --no-install-recommends "${packages[@]}" |
+    bash scripts/restore-native-packages.sh "$cache" "$archives"
+fi
 sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"
+if [[ ! -e "$cache" ]]; then
+  mkdir "$cache"
+  find "$archives" -maxdepth 1 -type f -name '*.deb' -exec mv -t "$cache" -- {} +
+fi
 bash scripts/install-ilasm.sh
