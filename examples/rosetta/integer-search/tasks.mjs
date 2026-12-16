@@ -8,6 +8,7 @@ import {
   indent,
 } from './primes.mjs';
 import { searches } from './sequences.mjs';
+import { digitSearches } from './digit-searches.mjs';
 
 const squares = sequence(31).map((n) => n * n);
 export const tasks = [
@@ -237,4 +238,5 @@ ${indent(composite)}
     candidate = nextterm`,
   },
   ...searches,
+  ...digitSearches,
 ];
