@@ -36,7 +36,10 @@ it('separates the dialect readers and writers from the shared lexer', () => {
     assert.equal(chunkFor(file.replaceAll('/', '\\')), 'translator-dialects');
   }
   for (const entry of ['lexer.js', 'dialects/objc.js']) {
-    assert.equal(chunkFor(resolve('js/src/formal', entry)), 'translator-formal');
+    assert.equal(
+      chunkFor(resolve('js/src/formal', entry)),
+      'translator-formal'
+    );
   }
 });
 
