@@ -180,7 +180,9 @@ jobs:
           key: cli-file-io-dart3.6.0-julia1.11.2-scala3.3.4-groovy4.0.24-linux-x64
       - name: Install Dart and Julia for native comparisons
         if: startsWith(matrix.group, 'file-io-')
-        run: bash scripts/install-native-archives.sh --file-io-only
+        run: |
+          bash scripts/install-native-archives.sh --file-io-only
+          bash scripts/install-native-archives.sh --jvm-dotnet-only
 
       - name: Install ILAsm for byte-array comparisons
         if: startsWith(matrix.group, 'file-io-')

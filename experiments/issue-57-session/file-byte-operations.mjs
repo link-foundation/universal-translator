@@ -45,6 +45,14 @@ for (const engine of engines) {
     'd',
     'dart',
     'julia',
+    'vb',
+    'scala',
+    'scala@2.9',
+    'groovy',
+    'kotlin',
+    'go',
+    'swift',
+    'perl',
     'r',
   ]) {
     const translated = engine.translate(source, 'javascript', target);
@@ -55,6 +63,7 @@ for (const engine of engines) {
           'input.bin': bytes,
           'output.bin': Buffer.alloc(512, 0x5a),
           'common_library.php': '<?php echo "fixture file was executed";',
+          'common_library.pl': 'die "fixture file was executed";',
           'common_library.R': 'stop("fixture file was executed")',
         },
         written: ['output.bin'],

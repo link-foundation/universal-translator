@@ -20,6 +20,14 @@ const targets = selection?.split(',') ?? [
   'd',
   'nim',
   'julia',
+  'go',
+  'kotlin',
+  'swift',
+  'scala',
+  'scala@2.9',
+  'groovy',
+  'vb',
+  'perl',
 ];
 const task = {
   source: `import { readLine } from './common-library.mjs';

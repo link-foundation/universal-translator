@@ -82,7 +82,40 @@ main:
   ].join('\n');
 }
 
+const scala = `object Main {
+    def main(args: Array[String]): Unit = {
+        CommonLibrary.writeFileBytes("output.txt", CommonLibrary.readFileBytes("input.txt"))
+    }
+}
+`;
 const copies = {
+  scala,
+  'scala@2.9': scala,
+  groovy:
+    'CommonLibrary.writeFileBytes("output.txt", CommonLibrary.readFileBytes("input.txt"))\n',
+  go: `package main
+
+func main() {
+\tutWriteFileBytes("output.txt", utReadFileBytes("input.txt"))
+}
+`,
+  swift: 'utWriteFileBytes("output.txt", utReadFileBytes("input.txt"))\n',
+  kotlin: `fun main() {
+    utWriteFileBytes("output.txt", utReadFileBytes("input.txt"))
+}
+`,
+  perl: `use strict;
+use warnings;
+require "common_library.pl";
+
+write_file_bytes("output.txt", read_file_bytes("input.txt"));
+`,
+  vb: `Module Program
+    Sub Main()
+        CommonLibrary.WriteFileBytes("output.txt", CommonLibrary.ReadFileBytes("input.txt"))
+    End Sub
+End Module
+`,
   'java@1.4': `class Main {
     public static void main(String[] args) {
         CommonLibrary.writeFileBytes("output.txt", CommonLibrary.readFileBytes("input.txt"));

@@ -633,7 +633,10 @@ jobs:
           LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs
           bun experiments/issue-57-session/rocq-literal-output.mjs
           bun experiments/issue-57-session/opengml-headless.mjs
-          PATH="$RUNNER_TEMP/rosetta-legacy/bin:$PATH" LUA=lua5.3 bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output" bun experiments/issue-57-session/verify-file-input-output.mjs
+          export LUA=lua5.3
+          bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output sources" bun experiments/issue-57-session/verify-file-input-output.mjs - sources
+          ROSETTA_FILE_IO_GROUP=managed bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output managed binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - binaries
+          ROSETTA_FILE_IO_GROUP=other bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output other binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - binaries
 
       - name: Run native verification for focused examples and experiments
         if: matrix.target-group == 'other'

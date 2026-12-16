@@ -4,6 +4,7 @@ import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { naturalLanguageIds } from '../../js/src/index.js';
 import {
   assertBehavior,
+  checkedTranslation,
   javascriptEngine,
   rustEngine,
   verifyPair,
@@ -17,9 +18,10 @@ const [binary, phase = 'all'] = process.argv.slice(2);
 if (!['all', 'sources', 'binaries'].includes(phase)) {
   throw new Error(`Unknown file input/output phase ${phase}`);
 }
-const engines = binary
-  ? [javascriptEngine(), rustEngine(binary)]
-  : [javascriptEngine()];
+const engines =
+  binary && binary !== '-'
+    ? [javascriptEngine(), rustEngine(binary)]
+    : [javascriptEngine()];
 
 const sources = { javascript: test.source, ...test.sources };
 const natural = new Set(naturalLanguageIds());
@@ -45,6 +47,14 @@ const byteTargets = [
   'd',
   'dart',
   'julia',
+  'go',
+  'kotlin',
+  'swift',
+  'scala',
+  'scala@2.9',
+  'groovy',
+  'vb',
+  'perl',
   'r',
   'ruby',
   'wat',
@@ -59,7 +69,27 @@ const selected = process.env.ROSETTA_FILE_IO_TARGET;
 if (selected && !byteTargets.includes(selected)) {
   throw new Error(`No native file-byte fixture for ${selected}`);
 }
-const outputTargets = selected ? [selected] : byteTargets;
+// Each native shard retains all fixtures for its targets. The two-engine
+// job and local default run the union.
+const group = process.env.ROSETTA_FILE_IO_GROUP;
+if (group && !['managed', 'other'].includes(group)) {
+  throw new Error('Invalid byte I/O group');
+}
+const outputTargets = selected
+  ? [selected]
+  : byteTargets.filter((target) => {
+      const managed = [
+        'groovy',
+        'kotlin',
+        'scala',
+        'csharp',
+        'vb',
+        'cil',
+        'java',
+        'jvm',
+      ].includes(target.split('@')[0]);
+      return !group || (group === 'managed') === managed;
+    });
 if (phase !== 'binaries') {
   const sourceCases = selected
     ? [[selected, sources[selected]]]
@@ -82,17 +112,19 @@ if (phase !== 'binaries') {
 
 if (phase !== 'sources') {
   for (const [format, binaries] of Object.entries(test.binaries)) {
-    for (const [index, bytes] of binaries.entries()) {
+    assert.equal(binaries.length, test.runs.length);
+    // Equal byte streams are one program. Validate it once per engine and
+    // run every matching input independently on the same executable.
+    for (const bytes of new Set(binaries)) {
       const sample = Buffer.from(bytes, 'base64');
-      const runs = [test.runs[index]];
+      const runs = test.runs.filter((_, index) => binaries[index] === bytes);
       assertBehavior(observeProgram, sample, format, runs);
       for (const engine of engines) {
         for (const target of outputTargets) {
-          const output = engine.binary(sample, format, target);
-          engine.assertMeaning(sample, output, format, target);
+          const output = checkedTranslation(engine, sample, format, target);
           assertBehavior(observeProgram, output, target, runs);
           console.log(
-            `Verified File input/output for ${format} case ${index + 1} to ${target} with ${engine.name}`
+            `Verified File input/output for ${format} (${runs.length} cases) to ${target} with ${engine.name}`
           );
         }
       }
@@ -164,11 +196,7 @@ if (phase !== 'sources') {
     assertBehavior(observeProgram, source, from, runs);
     for (const engine of engines) {
       for (const target of outputTargets) {
-        const output =
-          from === 'java'
-            ? engine.translate(source, from, target)
-            : engine.binary(source, from, target);
-        engine.assertMeaning(source, output, from, target);
+        const output = checkedTranslation(engine, source, from, target);
         assertBehavior(observeProgram, output, target, runs);
         console.log(
           `Verified ${label} and ordered I/O to ${target} with ${engine.name}`
@@ -176,7 +204,9 @@ if (phase !== 'sources') {
       }
     }
   }
+}
 
+if (phase !== 'sources' && group !== 'managed') {
   const mutateBytes = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");
 contents[0] = 255;
