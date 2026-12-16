@@ -2291,6 +2291,8 @@ fn standard_input_preserves_order_independently_of_file_support() {
         "groovy",
         "vb",
         "perl",
+        "fortran",
+        "pascal",
     ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())
@@ -2360,14 +2362,15 @@ fn scalar_indexing_and_ordering_use_unicode_values() {
 }
 
 #[test]
-fn prover_host_bindings_preserve_nested_and_named_byte_arrays() {
+fn host_bindings_preserve_nested_and_named_byte_arrays() {
     let translator = Translator::new();
     for source in [
         include_str!("../../examples/programs/library/copy-file-bytes.js"),
+        include_str!("../../examples/programs/palindrome-detection.js"),
         "import { readFileBytes, writeFileBytes } from './common-library.mjs';\nwriteFileBytes(\"out\", readFileBytes(\"in\"));",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
-        for target in ["lean", "rocq"] {
+        for target in ["lean", "rocq", "fortran", "pascal"] {
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::default())
                 .unwrap();

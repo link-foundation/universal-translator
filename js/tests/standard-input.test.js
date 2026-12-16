@@ -34,6 +34,8 @@ const targets = [
   'groovy',
   'vb',
   'perl',
+  'fortran',
+  'pascal',
 ];
 
 describe('common-library standard input', () => {

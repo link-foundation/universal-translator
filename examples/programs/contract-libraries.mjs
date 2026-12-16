@@ -48,6 +48,9 @@ export function usesContractLibrary(base, source) {
       source.includes(csharpInputPrefix));
   return (
     usesLinkedIo(base, source) ||
+    (base === 'fortran' && /^\s*use\s+common_library\b/imu.test(source)) ||
+    (base === 'pascal' &&
+      /^\s*uses\s+[^;]*\bCommonLibrary\b/imu.test(source)) ||
     (base === 'lean' && /^import CommonLibrary$/mu.test(source)) ||
     importsDLibrary ||
     usesCsharpLibrary ||

@@ -285,3 +285,5 @@ Keep PHP and Perl variable sigils distinct from control words and Boolean litera
 Compare numeric predicates with recovered truth values when every call tests zero and all returns are bits.
 
 Cover ten more Rosetta Code searches for prime pairs, triplets, decimal substrings and hexadecimal digits.
+
+Preserve line boundaries, Unicode scalar comparisons and binary file contents in Fortran and Pascal.

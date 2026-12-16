@@ -9,7 +9,7 @@ import { meaningDifference } from '../src/meta/tree.js';
 const translator = createTranslator();
 
 describe('program input and output', () => {
-  for (const target of ['lean', 'rocq']) {
+  for (const target of ['lean', 'rocq', 'fortran', 'pascal']) {
     it(`round-trips byte copies and Unicode indexing in ${target}`, () => {
       for (const source of [
         readFileSync('examples/programs/library/copy-file-bytes.js', 'utf8'),

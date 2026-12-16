@@ -273,7 +273,9 @@ fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<
 pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), GrammarError> {
     let mut used = HashSet::new();
     let mut taken = HashSet::new();
+    let mut reads_line = false;
     walk(program, |node| {
+        reads_line |= node.is("ReadLine");
         if let Some(operation) = operation(&node.kind)
             && native_cpp_length_receiver(emitter.id(), node).is_none()
             && !(emitter.id() == "rocq" && node.is("RandomBelow"))
@@ -323,7 +325,11 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
-    if emitter.id() == "pascal" && (used.contains("TextLength") || used.contains("TextUtf8Length"))
+    if emitter.id() == "pascal"
+        && (reads_line
+            || ["TextLength", "TextUtf8Length", "TextItem", "TextCompare"]
+                .iter()
+                .any(|kind| used.contains(*kind)))
     {
         emitter.uses.insert("utf8-strings");
     }

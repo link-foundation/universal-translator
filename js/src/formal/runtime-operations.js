@@ -307,7 +307,9 @@ function operationBindings(language, used, taken) {
 export function prepareRuntimeOperations(emitter, program) {
   const used = new Set();
   const taken = new Set();
+  let readsLine = false;
   walk(program, (current) => {
+    readsLine ||= current.kind === 'ReadLine';
     if (
       runtimeOperations[current.kind] &&
       !nativeCppLengthReceiver(emitter.id, current) &&
@@ -338,7 +340,10 @@ export function prepareRuntimeOperations(emitter, program) {
   }
   if (
     emitter.id === 'pascal' &&
-    (used.has('TextLength') || used.has('TextUtf8Length'))
+    (readsLine ||
+      ['TextLength', 'TextUtf8Length', 'TextItem', 'TextCompare'].some((kind) =>
+        used.has(kind)
+      ))
   ) {
     emitter.uses.add('utf8-strings');
   }

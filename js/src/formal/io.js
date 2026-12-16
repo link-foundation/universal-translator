@@ -62,9 +62,18 @@ export function supportsStandardInput(target) {
     target === 'javascript@es5' ||
     target === 'python@2' ||
     supportsLinkedIo(target) ||
-    ['php', 'cpp', 'csharp', 'java', 'nim', 'd', 'dart', 'julia'].includes(
-      splitVersion(target).id
-    )
+    [
+      'php',
+      'cpp',
+      'csharp',
+      'java',
+      'nim',
+      'd',
+      'dart',
+      'julia',
+      'fortran',
+      'pascal',
+    ].includes(splitVersion(target).id)
   );
 }
 
@@ -87,6 +96,8 @@ export function supportsFileBytes(target) {
       'd',
       'dart',
       'julia',
+      'fortran',
+      'pascal',
       'r',
       'lean',
       'rocq',
@@ -116,6 +127,14 @@ const bindings = {
 };
 
 const libraryBindings = {
+  fortran: {
+    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    pattern: /^use common_library$/iu,
+  },
+  pascal: {
+    names: ['ReadLine', 'ReadFileBytes', 'WriteFileBytes'],
+    pattern: /^uses CommonLibrary$/iu,
+  },
   perl: {
     names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
     pattern: /^require\s+["'](?:\.\/)?common_library\.pl["'];?$/u,
