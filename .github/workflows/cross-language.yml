@@ -38,6 +38,8 @@ jobs:
             budget: 1380
           - group: rosetta-prime-pairs
             budget: 1380
+          - group: rosetta-decimal
+            budget: 1380
           - group: rosetta-prime-patterns
             budget: 1380
           - group: rosetta-numeric-puzzles

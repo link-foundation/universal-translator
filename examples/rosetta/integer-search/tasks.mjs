@@ -10,6 +10,7 @@ import {
 import { searches } from './sequences.mjs';
 import { digitSearches } from './digit-searches.mjs';
 import { divisibility } from './divisibility.mjs';
+import { decimal } from './decimal.mjs';
 import { recurrences } from './recurrences.mjs';
 import { arithmetic } from './arithmetic.mjs';
 import { constrained } from './constrained.mjs';
@@ -249,6 +250,7 @@ ${indent(composite)}
   ...searches,
   ...digitSearches,
   ...divisibility,
+  ...decimal,
   ...constrained,
   ...recurrences,
   ...arithmetic,

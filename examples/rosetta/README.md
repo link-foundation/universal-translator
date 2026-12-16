@@ -1146,9 +1146,10 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 93 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 97 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
+[decimal.mjs](integer-search/decimal.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
@@ -1169,6 +1170,31 @@ counts below one million. The searches enumerate decimal patterns before
 trial division. A separate sieve tests every integer below one million and
 filters decimal strings to check ordering, uniqueness and the final counts.
 
+Page 14026 asks for every gap among sums of distinct positive squares.
+Suppose the first n squares generate all values in [a, b], where n ≥ 3
+and the interval contains at least (n + 1)² integers. Using the next
+square gives a second interval shifted by (n + 1)². These intervals
+overlap or touch. Their union has length at least 2(n + 1)² ≥ (n + 2)².
+By induction it eventually covers every integer from a onward.
+
+Both searches start with three squares. When a sum k is missing, they
+include another square and retry k unless the next square exceeds k.
+In that case all larger squares are also too large and k is a genuine
+gap. Previous successes remain valid when a square is added. A long
+enough run proves termination without an assumed last gap. JavaScript
+updates a subset sum by flipping bits. Python tests higher squares
+against the eight sums of 1, 4 and 9. An independent set union finds
+the same 31 gaps, ending at 128.
+
+For 13806, a permutation of decimal digits preserves the residue modulo
+nine. Comparing n and 2n restricts the search to multiples of nine.
+The width of 6n gives the upper bound for each digit count. Digit
+removal and base-seven frequency counts agree on 142857. For 13965,
+seven digits cannot work because 7 × 9⁵ < 10⁶, and the bound on powers
+grows more slowly thereafter. Both searches enumerate six-digit
+multisets with leading zeros and exclude one. The six matches sum to 443839. For 18177, the searches subtract or add a number made of ones
+and exclude zero digits. They find 1, 36, 3136, 24336 and 118336.
+
 Run the following checks from the repository root.
 
 ```sh
@@ -1180,6 +1206,7 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-decimal
 bash scripts/check-cross-language.sh rosetta-prime-patterns
 bash scripts/check-cross-language.sh rosetta-numeric-puzzles
 bash scripts/check-cross-language.sh rosetta-recurrences
