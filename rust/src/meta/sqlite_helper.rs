@@ -1,7 +1,7 @@
 //! Specialize one closed, non-recursive integer helper at a single eager
 //! call site. Copy parameters once and stop an active loop on return.
 use super::{Node, binary, block, name, number, rewrite, walk};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn declare(key: &str, value: Node) -> Node {
     Node::new("Declaration")
@@ -216,18 +216,80 @@ fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<
     Some(block(items))
 }
 
-pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
-    let functions = program.nodes("functions");
-    let [function] = functions.as_slice() else {
+// Substitution only copies a name, never an expression that could fail
+// or have side effects. Keep the replacement under its original guards.
+fn scalar_leaf(function: &Node) -> Option<&Node> {
+    let params = function.nodes("parameters");
+    let [param] = params.as_slice() else {
         return None;
     };
-    let main = program.node("main")?;
+    let statements = function.node("body")?.nodes("statements");
+    let [result] = statements.as_slice() else {
+        return None;
+    };
+    let value = result.node("value")?;
+    let key = param.str("name")?;
+    let mut size = 0;
+    let mut valid = true;
+    let mut used = false;
+    walk(value, |part| {
+        size += 1;
+        if part.is_name(key) {
+            used = true;
+        } else if !matches!(part.kind.as_str(), "Binary" | "Unary" | "Number") {
+            valid = false;
+        }
+    });
+    (size <= 32 && valid && used).then_some(value)
+}
+
+fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
+    let mut by_name = functions
+        .iter()
+        .map(|&f| Some((f.str("name")?, f)))
+        .collect::<Option<BTreeMap<_, _>>>()?;
+    let mut roots = BTreeSet::new();
+    walk(main, |part| {
+        if part.is("Call") {
+            roots.insert(part.str("callee").unwrap_or_default().to_owned());
+        }
+    });
+    if roots.len() != 1 || by_name.len() != functions.len() {
+        return None;
+    }
+    let root = by_name.remove(roots.first()?.as_str())?;
+    let leaves = by_name
+        .iter()
+        .map(|(&id, &f)| Some((id, scalar_leaf(f)?)))
+        .collect::<Option<BTreeMap<_, _>>>()?;
+    let mut valid = true;
+    let body = rewrite(root.node("body")?.clone(), |part| {
+        if !part.is("Call") {
+            return part;
+        }
+        let callee = part.str("callee").unwrap_or_default();
+        let args = part.nodes("arguments");
+        if let (Some(&expr), [arg]) = (leaves.get(callee), args.as_slice())
+            && arg.is("Name")
+        {
+            by_name.remove(callee);
+            return rewrite(expr.clone(), |term| {
+                if term.is("Name") {
+                    (*arg).clone()
+                } else {
+                    term
+                }
+            });
+        }
+        valid = false;
+        part
+    });
+    (valid && by_name.is_empty()).then(|| root.clone().with("body", body))
+}
+
+fn integer_function(function: &Node) -> Option<()> {
     if !function.is("Function")
         || function.str("returnType")? != "integer"
-        || ["definitions", "imports", "mainParameters"]
-            .iter()
-            .any(|field| !program.nodes(field).is_empty())
-        || !main.nodes("parameters").is_empty()
         || function.fields.keys().any(|key| {
             !matches!(
                 key.as_str(),
@@ -246,6 +308,31 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     {
         return None;
     }
+    Some(())
+}
+
+pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
+    let functions = program.nodes("functions");
+    let main = program.node("main")?;
+    if functions.is_empty()
+        || functions.len() > 16
+        || ["definitions", "imports", "mainParameters"]
+            .iter()
+            .any(|field| !program.nodes(field).is_empty())
+        || !main.nodes("parameters").is_empty()
+    {
+        return None;
+    }
+    for function in &functions {
+        integer_function(function)?;
+    }
+    let composed;
+    let function = if let [single] = functions.as_slice() {
+        *single
+    } else {
+        composed = compose(&functions, main)?;
+        &composed
+    };
     bindings(function, main)?;
     let mut used = false;
     let mut statements = Vec::new();

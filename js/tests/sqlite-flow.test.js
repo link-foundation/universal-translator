@@ -498,3 +498,49 @@ for (let i=0;i<2;i++) { console.log(echo(readLine())); }`;
     );
   });
 });
+
+it('round trips straight line arithmetic through SQLite', () => {
+  const source = `let x = Math.trunc((0 - 19 - 3) / (2 + 3 * 3));
+let y = 0 - 1 - 3 * x;
+console.log(x);
+console.log(y);`;
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const recovered = translator.translate(
+    report.translation,
+    'sql',
+    'javascript'
+  );
+  assert.equal(
+    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+    '-2\n5\n'
+  );
+  assert.throws(() => check(source.replace('2 + 3 * 3', '0')));
+});
+
+it('round trips composed integer calls through SQLite', () => {
+  const source = `function half(x) { return Math.trunc(x / 2); }
+function twice(x) { return x + x; }
+function odd(n) {
+  let left = half(n);
+  return n - twice(left);
+}
+for (let i = 0; i < 4; i++) {
+  console.log(odd(i));
+}`;
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const recovered = translator.translate(
+    report.translation,
+    'sql',
+    'javascript'
+  );
+  assert.equal(
+    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+    '0\n1\n0\n1\n'
+  );
+  for (const expression of ['x + n', 'twice(x)', 'half(x)']) {
+    assert.throws(() => check(source.replace('x + x', expression)));
+  }
+  assert.throws(() => check(source.replace('twice(left)', 'twice(left + 1)')));
+});

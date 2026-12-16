@@ -243,9 +243,6 @@ impl<'a> Builder<'a> {
 }
 
 fn compile(main: &Node) -> Option<Flow> {
-    if !main.nodes("statements").into_iter().any(is_loop) {
-        return None;
-    }
     let mut builder = Builder::default();
     builder.visit(main, BTreeMap::new(), 0)?;
     let plan = builder.plan;

@@ -212,20 +212,98 @@ function expand(program, fn) {
     : undefined;
 }
 
-export function inlineIntegerHelper(program, functionFields) {
-  const [fn] = program.functions;
+function integerFunction(fn, fields) {
+  return (
+    fn.kind === 'Function' &&
+    Object.keys(fn).every((key) => fields.has(key)) &&
+    fn.returnType === 'integer' &&
+    fn.parameters?.every((p) => p.type === 'integer') &&
+    fn.body?.statements?.at(-1)?.kind === 'Return'
+  );
+}
+
+// A leaf may read its sole parameter several times. Only substitute a name,
+// so evaluation cannot duplicate an effect or hide a failing expression.
+// Keep the replacement at the original call inside its guard or loop.
+function scalarLeaf(fn) {
+  const [parameter] = fn.parameters;
+  const [result] = fn.body.statements;
   if (
-    program.functions.length !== 1 ||
-    fn.kind !== 'Function' ||
+    fn.parameters.length !== 1 ||
+    fn.body.statements.length !== 1 ||
+    !result.value
+  ) {
+    unsupported();
+  }
+  let size = 0;
+  let used = false;
+  walk(result.value, (part) => {
+    if (++size > 32) {
+      unsupported();
+    }
+    if (part.kind === 'Name' && part.name === parameter.name) {
+      used = true;
+    } else if (!['Binary', 'Unary', 'Number'].includes(part.kind)) {
+      unsupported();
+    }
+  });
+  if (!used) {
+    unsupported();
+  }
+  return result.value;
+}
+
+function compose(program) {
+  const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
+  const roots = new Set();
+  walk(program.main, (item) => {
+    if (item.kind === 'Call') {
+      roots.add(item.callee);
+    }
+  });
+  const [key] = roots;
+  const root = functions.get(key);
+  if (
+    !root ||
+    roots.size !== 1 ||
+    functions.size !== program.functions.length
+  ) {
+    unsupported();
+  }
+  functions.delete(key);
+  const leaves = new Map(
+    [...functions].map(([id, fn]) => [id, scalarLeaf(fn)])
+  );
+  const body = rewrite(root.body, (part) => {
+    if (part.kind !== 'Call') {
+      return part;
+    }
+    const expr = leaves.get(part.callee);
+    const [arg] = part.arguments;
+    if (!expr || part.arguments.length !== 1 || arg.kind !== 'Name') {
+      unsupported();
+    }
+    functions.delete(part.callee);
+    return rewrite(expr, (term) => (term.kind === 'Name' ? arg : term));
+  });
+  if (functions.size) {
+    unsupported();
+  }
+  return { ...root, body };
+}
+
+export function inlineIntegerHelper(program, functionFields) {
+  const functions = program.functions;
+  if (
+    !functions.length ||
+    functions.length > 16 ||
     program.mainParameters?.length ||
-    !Object.keys(fn).every((key) => functionFields.has(key)) ||
-    fn.returnType !== 'integer' ||
-    !fn.parameters?.every((p) => p.type === 'integer') ||
-    fn.body?.statements?.at(-1)?.kind !== 'Return'
+    !functions.every((fn) => integerFunction(fn, functionFields))
   ) {
     return undefined;
   }
   try {
+    const fn = functions.length === 1 ? functions[0] : compose(program);
     return expand(program, fn);
   } catch (error) {
     if (!(error instanceof RangeError)) {

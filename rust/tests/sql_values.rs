@@ -1572,3 +1572,62 @@ fn sqlite_reconstructs_bounded_repetition_in_key_order() {
         assert!(check(&invalid, None).is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn sqlite_round_trips_straight_line_arithmetic() {
+    let source = r#"let x = Math.trunc((0 - 19 - 3) / (2 + 3 * 3));
+let y = 0 - 1 - 3 * x;
+console.log(x);
+console.log(y);"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+    let invalid = source.replace("2 + 3 * 3", "0");
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
+fn sqlite_round_trips_composed_integer_calls() {
+    let source = r#"function half(x) { return Math.trunc(x / 2); }
+function twice(x) { return x + x; }
+function odd(n) {
+  let left = half(n);
+  return n - twice(left);
+}
+for (let i = 0; i < 4; i++) {
+  console.log(odd(i));
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+    for invalid in [
+        source.replace("x + x", "x + n"),
+        source.replace("x + x", "twice(x)"),
+        source.replace("x + x", "half(x)"),
+        source.replace("twice(left)", "twice(left + 1)"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

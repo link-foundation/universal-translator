@@ -170,7 +170,6 @@ function compile(statements) {
       }
     }
   }
-  requireFlow(statements.some(loop));
   visit(statements, new Map(), 0);
   requireFlow(names.size && steps.some((row) => row.value && !row.key));
   bounded(steps);
