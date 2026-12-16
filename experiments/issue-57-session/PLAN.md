@@ -34,6 +34,24 @@ Use sequential focused checks and hosted builds.
       run targeted checks, push only the prepared branch, verify the hosted
       matrix and review feedback, then check every criterion before readiness.
 
+### December 16 grammar and licensing follow-up
+
+[The 16:51 review](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7778637854)
+adds R13–R15 and reaffirms R9–R12. Keep verification and changes on this PR.
+
+- [ ] R13. Inventory authorship, notices, provenance and redistribution terms
+      for each stored grammar. Apply the repository Unlicense to original work.
+      Keep required third-party notices and track any rights needed for an
+      Unlicense-only distribution. Check both derived data and source grammars.
+- [ ] R14. Emit the shared indented Links syntax for grammar conversions.
+      Test exact semantic read-back, nested forms, imported files, executable
+      rules and concrete reconstruction. Check JS and Rust consumers.
+- [ ] R15. Use explicit substitution rules for composing converted grammars.
+      Verify rule selection, conflicts and provenance. Compare the upstream
+      meta-language defaults and report reproducible missing behavior there.
+- [ ] Re-run the catalog, fixture audits, regressions, parity checks and CI,
+      update the evidence, review the PR diff and recheck all feedback.
+
 ### December 16 verification record
 
 See the [case study and archived evidence](../../docs/case-studies/issue-57/december-16.md)
