@@ -120,7 +120,8 @@ export function jvmFlow(reader, limit, inferTypes, frames) {
       starts,
       branches,
       backedges,
-      (header) => inferTypes || frames.frameAt(header)
+      (header) => inferTypes || frames.frameAt(header),
+      inferTypes
     ),
     forwardJumps,
     inferTypes,
@@ -129,7 +130,7 @@ export function jvmFlow(reader, limit, inferTypes, frames) {
   };
 }
 
-function loopCycles(starts, branches, backedges, hasHeaderFrame) {
+function loopCycles(starts, branches, backedges, hasHeaderFrame, inferTypes) {
   const loops = new Map();
   const unconditionalHeaders = new Set(backedges.map(([header]) => header));
   for (const [header, backedge] of backedges) {
@@ -157,7 +158,54 @@ function loopCycles(starts, branches, backedges, hasHeaderFrame) {
       }
     }
   }
+  if (!inferTypes) {
+    matchTailLoops(loops, branches, backedges, starts, hasHeaderFrame);
+  }
   return loops;
+}
+
+// javac may thread the last inner while's exit through the outer goto.
+// Its conditional backedge then looks like a post-test, but the outer
+// guard skips the entire nested loop. Require both framed headers and
+// the unique forward exit just past the inner goto.
+function matchTailLoops(loops, branches, backedges, starts, hasFrame) {
+  for (const [inner, jump] of backedges) {
+    const exit = jump + 3;
+    const guards = branches.get(exit);
+    if (
+      guards?.length !== 1 ||
+      guards[0] >= inner ||
+      loops.has(inner) ||
+      !starts.has(inner) ||
+      !hasFrame(inner)
+    ) {
+      continue;
+    }
+    const [condition] = guards;
+    const candidates = [...loops.values()].filter(
+      (cycle) =>
+        cycle.header <= condition &&
+        cycle.condition === cycle.backedge &&
+        cycle.condition >= inner &&
+        cycle.condition < jump
+    );
+    if (candidates.length === 1) {
+      const outer = candidates[0];
+      const tail = {
+        header: inner,
+        condition: outer.condition,
+        backedge: jump,
+        exit,
+      };
+      loops.set(outer.header, {
+        header: outer.header,
+        condition,
+        backedge: exit,
+        exit,
+        tail,
+      });
+    }
+  }
 }
 
 // javac can give both arms of a nested conditional its enclosing join.
@@ -428,7 +476,23 @@ function liftJvmRange(body, range, header, exit, entry) {
   body.branchDepth -= 1;
 }
 
-export function liftJvmLoop(body, loop, limit) {
+function liftLoopBody(body, loop) {
+  const { reader } = body;
+  const { backedge, exit } = loop;
+  if (
+    body.section(loop.tail?.header ?? backedge, undefined, loop) !== undefined
+  ) {
+    throw reader.error('loop body must reach the backedge');
+  }
+  if (loop.tail) {
+    liftJvmLoop(body, loop.tail, exit, true);
+  } else {
+    body.validateFrame();
+    reader.take(3);
+  }
+}
+
+export function liftJvmLoop(body, loop, limit, threaded = false) {
   const { header, condition, backedge, exit } = loop;
   const { reader, code } = body;
   const frame = loopFrame(body, header, exit, limit);
@@ -474,9 +538,8 @@ export function liftJvmLoop(body, loop, limit) {
   }
   body.validateFrame();
   const opcode = reader.u1();
-  // The flow scan has already matched this guard to the instruction after the backedge.
-  if (postTested) {
-    // The scan matched this conditional backedge to the loop header.
+  if (postTested || threaded) {
+    // The scan matched this branch to the current or enclosing header.
     reader.take(2);
   } else if (frame) {
     jvmForwardTarget(body, condition, exit);
@@ -491,11 +554,7 @@ export function liftJvmLoop(body, loop, limit) {
     code.push(['jump', stop], ['label', again], ['label', stop]);
   } else {
     code.push(['compare-jump', relation, stop]);
-    if (body.section(backedge, undefined, loop) !== undefined) {
-      throw reader.error('loop body must reach the backedge');
-    }
-    body.validateFrame();
-    reader.take(3);
+    liftLoopBody(body, loop);
     code.push(['jump', again], ['label', stop], ['push', 0], ['store', guard]);
     code.push(['label', again]);
   }

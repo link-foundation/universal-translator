@@ -1072,3 +1072,22 @@ it('merges nested branches threaded through the same javac loop header', () => {
     'outside the enclosing forward region'
   );
 });
+
+it('lifts a tail loop whose exit jumps straight to its outer header', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/14189.json', import.meta.url))
+  );
+  const source = readFileSync(
+    new URL(
+      '../../examples/rosetta/integer-search/EqualSums.class',
+      import.meta.url
+    )
+  );
+  expect(source.toString('base64')).toBe(task.binaries['jvm-class'][0]);
+  const js = createTranslator().translateJvmClass(source, 'javascript');
+  expect(
+    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+  ).toBe(task.runs[0].stdout);
+  const inside = replaceBytes([0xa3, 0xff, 0xca], [0xa3, 0xff, 0xcb], source);
+  expect(() => readJvmClass(inside)).toThrow();
+});

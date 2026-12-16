@@ -20,6 +20,7 @@ pub(super) struct Loop {
     pub(super) condition: usize,
     pub(super) backedge: usize,
     pub(super) exit: usize,
+    tail: Option<(usize, usize)>,
 }
 
 pub(super) struct ControlFlow {
@@ -150,7 +151,7 @@ pub(super) fn read(
     }
     let mut loops = BTreeMap::new();
     let unconditional_headers: BTreeSet<_> = backedges.iter().map(|&(header, _)| header).collect();
-    for (header, backedge) in backedges {
+    for &(header, backedge) in &backedges {
         let exit = backedge + 3;
         let mut guards = branches
             .get(&exit)
@@ -169,12 +170,16 @@ pub(super) fn read(
                     condition,
                     backedge,
                     exit,
+                    tail: None,
                 },
             );
         }
     }
-    for (header, incoming) in branches {
-        let mut backward = incoming.into_iter().filter(|&position| position > header);
+    for (&header, incoming) in &branches {
+        let mut backward = incoming
+            .iter()
+            .copied()
+            .filter(|&position| position > header);
         // A modern conditional backedge has a verified join at the header.
         if let (Some(backedge), None) = (backward.next(), backward.next())
             && starts.contains(&header)
@@ -189,9 +194,13 @@ pub(super) fn read(
                     condition: backedge,
                     backedge,
                     exit: backedge + 3,
+                    tail: None,
                 },
             );
         }
+    }
+    if !infer_types {
+        match_tail_loops(&mut loops, &branches, &backedges, &starts, has_header_frame);
     }
     Ok(ControlFlow {
         loops,
@@ -200,6 +209,48 @@ pub(super) fn read(
         local_writes,
         starts: starts.into_iter().collect(),
     })
+}
+
+// A final inner while can jump directly to the outer header on exit.
+// Distinguish this from a post-test by the forward guard skipping both
+// bodies and a framed inner header targeted by the final goto.
+fn match_tail_loops(
+    loops: &mut BTreeMap<usize, Loop>,
+    branches: &BTreeMap<usize, Vec<usize>>,
+    backedges: &[(usize, usize)],
+    starts: &BTreeSet<usize>,
+    has_frame: impl Fn(usize) -> bool,
+) {
+    for &(inner, jump) in backedges {
+        let exit = jump + 3;
+        let Some(&[condition]) = branches.get(&exit).map(Vec::as_slice) else {
+            continue;
+        };
+        if condition >= inner
+            || loops.contains_key(&inner)
+            || !starts.contains(&inner)
+            || !has_frame(inner)
+        {
+            continue;
+        }
+        let mut candidates = loops.values().copied().filter(|cycle| {
+            cycle.header <= condition
+                && cycle.condition == cycle.backedge
+                && (inner..jump).contains(&cycle.condition)
+        });
+        if let (Some(outer), None) = (candidates.next(), candidates.next()) {
+            loops.insert(
+                outer.header,
+                Loop {
+                    header: outer.header,
+                    condition,
+                    backedge: exit,
+                    exit,
+                    tail: Some((inner, outer.condition)),
+                },
+            );
+        }
+    }
 }
 
 fn validate_legacy_backedge(reader: &Reader<'_>, entry: &[Local], actual: &[Local]) -> Result<()> {
@@ -430,12 +481,17 @@ impl MainBody<'_, '_, '_> {
     }
 
     pub(super) fn lift_loop(&mut self, cycle: Loop, limit: usize) -> Result<()> {
+        self.lift_cycle(cycle, limit, false)
+    }
+
+    fn lift_cycle(&mut self, cycle: Loop, limit: usize, threaded: bool) -> Result<()> {
         use Instruction::{CompareJump, Jump, Label, Load, Push, Store};
         let Loop {
             header,
             condition,
             backedge,
             exit,
+            tail,
         } = cycle;
         let post_tested = condition == backedge;
         let frame = self.frames.frame_at(header).cloned();
@@ -497,9 +553,8 @@ impl MainBody<'_, '_, '_> {
         )?;
         self.validate_frame()?;
         let opcode = self.reader.u1()?;
-        // The flow scan has already matched this guard to the instruction after the backedge.
-        if post_tested {
-            // The scan matched this conditional backedge to the loop header.
+        if post_tested || threaded {
+            // The scan matched the branch to the current or enclosing header.
             self.reader.take(2)?;
         } else if frame.is_some() {
             self.forward_target(condition, exit, None, None)?;
@@ -520,13 +575,32 @@ impl MainBody<'_, '_, '_> {
             ]);
         } else {
             self.code.push(CompareJump(relation, stop.clone()));
-            let body_exit = self.section(backedge, None, Some(cycle), None)?;
+            let body_exit = self.section(
+                tail.map_or(backedge, |(inner, _)| inner),
+                None,
+                Some(cycle),
+                None,
+            )?;
             self.reader.expect(
                 body_exit == SectionExit::FallThrough,
                 "loop body must reach the backedge",
             )?;
-            self.validate_frame()?;
-            self.reader.take(3)?;
+            if let Some((inner, test)) = tail {
+                self.lift_cycle(
+                    Loop {
+                        header: inner,
+                        condition: test,
+                        backedge: exit - 3,
+                        exit,
+                        tail: None,
+                    },
+                    exit,
+                    true,
+                )?;
+            } else {
+                self.validate_frame()?;
+                self.reader.take(3)?;
+            }
             self.code.extend([
                 Jump(again.clone()),
                 Label(stop),

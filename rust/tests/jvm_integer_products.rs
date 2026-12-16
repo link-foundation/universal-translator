@@ -61,3 +61,17 @@ fn joins_nested_conditionals_only_at_the_matching_javac_header() {
             .contains("outside the enclosing forward region")
     );
 }
+
+#[test]
+fn joins_a_tail_loop_only_at_the_matching_outer_header() {
+    let source = include_bytes!("../../examples/rosetta/integer-search/EqualSums.class");
+    read_jvm_class(source).unwrap();
+    // if_icmpgt at 114 jumps to 60, the entry of the enclosing loop.
+    let mut broken = source.to_vec();
+    let position = source
+        .windows(3)
+        .position(|code| code == [0xa3, 0xff, 0xca])
+        .unwrap();
+    broken[position + 2] += 1;
+    assert!(read_jvm_class(&broken).is_err());
+}
