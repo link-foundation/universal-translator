@@ -1,0 +1,222 @@
+grammar-document:
+  grammar
+    start decls
+    matching generalized
+  extra
+    ref IL_SPACE
+  extra
+    ref IL_COMMENT
+  rule IL_SPACE token
+    repeat1
+      class plain (char %20) (char %09) (char %0A) (char %0D) (char %0C)
+  rule IL_COMMENT token
+    choice ordered
+      seq
+        literal %2F%2F
+        repeat0
+          class negated (char %0A) (char %0D)
+      seq
+        literal %2F%2A
+        repeat0
+          seq
+            not (literal %2A%2F)
+            any
+        literal %2A%2F
+  rule IL_START silent
+    class plain (range a z) (range A Z) (char _) (char %24) (char %40)
+  rule IL_CONTINUE silent
+    class plain (range a z) (range A Z) (range 0 9) (char _) (char %24) (char %40) (char %3F) (char %60)
+  rule IL_BOUNDARY silent
+    not
+      choice ordered
+        ref IL_CONTINUE
+        seq (literal .) (ref IL_CONTINUE)
+  rule IL_IDENTIFIER silent
+    seq
+      not (ref IL_RESERVED)
+      choice ordered
+        ref IL_START
+        seq (literal %3F) (and (ref IL_CONTINUE))
+      repeat0 (ref IL_CONTINUE)
+  rule IL_SUFFIX silent
+    seq
+      literal .
+      not (ref IL_DIGIT)
+      repeat1 (ref IL_CONTINUE)
+  rule ID token
+    seq
+      ref IL_IDENTIFIER
+      ref IL_BOUNDARY
+  rule DOTTEDNAME token
+    seq
+      ref IL_IDENTIFIER
+      repeat1 (ref IL_SUFFIX)
+      ref IL_BOUNDARY
+  rule DCOLON token
+    literal %3A%3A
+  rule ELLIPSIS token
+    literal ...
+  rule IL_ESCAPE silent
+    seq
+      literal %5C
+      choice ordered
+        literal %0D%0A
+        any
+  rule QSTRING token
+    seq
+      literal %22
+      repeat0
+        choice ordered
+          ref IL_ESCAPE
+          class negated (char %5C) (char %22) (char %0A) (char %0D) (char %00)
+      literal %22
+  rule SQSTRING token
+    seq
+      literal %27
+      repeat0
+        choice ordered
+          ref IL_ESCAPE
+          class negated (char %5C) (char %27) (char %0A) (char %0D) (char %00)
+      literal %27
+  rule IL_HEX silent
+    class plain (range 0 9) (range a f) (range A F)
+  rule HEXBYTE token
+    seq
+      ref IL_HEX
+      optional (ref IL_HEX)
+  rule IL_OCTAL silent
+    class plain (range 0 7)
+  rule IL_DIGIT silent
+    class plain (range 0 9)
+  rule IL_END_NUMBER silent
+    not
+      choice ordered
+        ref IL_CONTINUE
+        seq (literal .) (not (literal .))
+  rule INT32_V token
+    ref IL_INT32
+  rule INT64_V token
+    seq
+      not (ref IL_INT32)
+      ref IL_INT64
+  rule IL_EXPONENT silent
+    seq
+      class plain (char E) (char e)
+      optional
+        class plain (char %2B) (char -)
+      repeat1 (ref IL_DIGIT)
+  rule FLOAT64 token
+    seq
+      choice ordered
+        seq
+          literal .
+          repeat1 (ref IL_DIGIT)
+          optional (ref IL_EXPONENT)
+        seq
+          optional (literal -)
+          choice ordered
+            seq
+              literal 0
+              and (literal .)
+            seq
+              class plain (range 1 9)
+              repeat0 (ref IL_DIGIT)
+          choice ordered
+            seq
+              literal .
+              not (literal .)
+              repeat0 (ref IL_DIGIT)
+              optional (ref IL_EXPONENT)
+            ref IL_EXPONENT
+      ref IL_END_NUMBER
+  rule BAD_LITERAL_ silent
+    not empty
+  rule BAD_COMMENT_ silent
+    not empty
+  rule _IMPORT silent
+    not empty
+  rule IL_TYPEDEF normal
+    seq
+      ref _TYPEDEF
+      choice unordered
+        seq
+          ref type
+          ref AS_
+          ref IL_BIND_TS
+        seq
+          ref className
+          ref AS_
+          ref IL_BIND_T
+        seq
+          and (ref FIELD_)
+          ref memberRef
+          ref AS_
+          ref IL_BIND_F
+        seq
+          not (choice ordered (ref FIELD_) (ref MDTOKEN_))
+          ref memberRef
+          ref AS_
+          ref IL_BIND_M
+        seq
+          ref mdtoken
+          ref AS_
+          ref IL_BIND_MR
+        seq
+          choice unordered (ref customDescr) (ref customDescrWithOwner)
+          ref AS_
+          ref IL_BIND_CA
+  rule IL_BIND_T token
+    choice ordered (ref DOTTEDNAME) (ref ID) (ref SQSTRING)
+    action (push aliases matched) (push kinds (text T))
+  rule IL_BIND_TS token
+    choice ordered (ref DOTTEDNAME) (ref ID) (ref SQSTRING)
+    action (push aliases matched) (push kinds (text TS))
+  rule IL_BIND_M token
+    choice ordered (ref DOTTEDNAME) (ref ID) (ref SQSTRING)
+    action (push aliases matched) (push kinds (text M))
+  rule IL_BIND_F token
+    choice ordered (ref DOTTEDNAME) (ref ID) (ref SQSTRING)
+    action (push aliases matched) (push kinds (text F))
+  rule IL_BIND_MR token
+    choice ordered (ref DOTTEDNAME) (ref ID) (ref SQSTRING)
+    action (push aliases matched) (push kinds (text MR))
+  rule IL_BIND_CA token
+    choice ordered (ref DOTTEDNAME) (ref ID) (ref SQSTRING)
+    action (push aliases matched) (push kinds (text CA))
+  rule IL_ALIAS token
+    token
+      seq
+        ref IL_IDENTIFIER
+        repeat0 (ref IL_SUFFIX)
+        ref IL_BOUNDARY
+    action
+      while
+        all
+          greater (depth aliases) (integer 0)
+          not (equal matched (top aliases))
+        do
+          push saved (top aliases)
+          push tags (top kinds)
+          pop aliases
+          pop kinds
+      if (equal (depth aliases) (integer 0)) (then fail)
+      set kind (top kinds)
+      while
+        greater (depth saved) (integer 0)
+        do
+          push aliases (top saved)
+          push kinds (top tags)
+          pop saved
+          pop tags
+  rule TYPEDEF_T normal
+    predicate (ref IL_ALIAS) (equal (variable kind) (text T))
+  rule TYPEDEF_TS normal
+    predicate (ref IL_ALIAS) (equal (variable kind) (text TS))
+  rule TYPEDEF_M normal
+    predicate (ref IL_ALIAS) (equal (variable kind) (text M))
+  rule TYPEDEF_F normal
+    predicate (ref IL_ALIAS) (equal (variable kind) (text F))
+  rule TYPEDEF_MR normal
+    predicate (ref IL_ALIAS) (equal (variable kind) (text MR))
+  rule TYPEDEF_CA normal
+    predicate (ref IL_ALIAS) (equal (variable kind) (text CA))

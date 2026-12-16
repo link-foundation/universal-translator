@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { importCilGrammar } from './cil-grammar.mjs';
 import { importMatlabTreeSitterGrammar } from './matlab-tree-sitter-grammar.mjs';
 import { importGameMakerGrammar } from './gml-grammar.mjs';
 import { importJasminGrammar } from './jasmin-grammar.mjs';
@@ -201,6 +202,9 @@ const scannerImporters = new Map([
 ]);
 
 function importGeneratorSyntax({ format, id }, source, inputs) {
+  if (format === 'bison' && id === 'cil') {
+    return importCilGrammar(source, inputs);
+  }
   if (format === 'pegjs') {
     return id === 'gml'
       ? importGameMakerGrammar(source)

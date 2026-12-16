@@ -1,3 +1,10 @@
+import cilWords from '../../data/runtime/cil-words.json' with { type: 'json' };
+import {
+  cilInputs,
+  reservedNames,
+} from '../../experiments/issue-57-session/cil-words.mjs';
+import { cilSamples } from '../../experiments/issue-57-session/cil-samples.mjs';
+import { importCilGrammar } from '../../scripts/cil-grammar.mjs';
 import matlabSamples from '../../data/grammars/matlab/scanner-samples.json' with { type: 'json' };
 import { importMatlabTreeSitterGrammar } from '../../scripts/matlab-tree-sitter-grammar.mjs';
 import fortranSamples from '../../data/grammars/fortran/scanner-samples.json' with { type: 'json' };
@@ -1148,6 +1155,41 @@ it('binds Jasmin CUP terminals and preserves concrete source through Links', asy
   );
   expect(restored.normalized()).toEqual(entry.grammar.normalized());
   for (const { source, ok } of jasminSamples()) {
+    const result = workspace.parse(source, options);
+    expect([source, result.ok]).toEqual([source, ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(source);
+  }
+});
+
+it('binds ILAsm Bison terminals and shares the pinned vocabulary with CIL emitters', async () => {
+  const descriptor = catalog.sources.find(({ id }) => id === 'cil');
+  for (const [name, source] of cilInputs) {
+    const artifact = descriptor.artifacts.find((file) => file.name === name);
+    expect(createHash('sha256').update(source).digest('hex')).toBe(
+      artifact.sha256
+    );
+  }
+  expect(reservedNames).toEqual(cilWords);
+  const { links, diagnostics } = await importCilGrammar(
+    cilInputs.get(descriptor.source),
+    cilInputs
+  );
+  expect(diagnostics.actions.length).toBe(786);
+  const workspace = createGrammarWorkspace();
+  const entry = workspace.import({
+    id: 'cil',
+    language: 'cil',
+    format: 'links',
+    source: links,
+  });
+  expect(entry.grammar.undefinedNonterminals()).toEqual([]);
+  expect(entry.grammar.externalTokens()).toEqual([]);
+  const options = { sourceId: 'cil', limits: { stepLimit: 800_000 } };
+  const restored = grammarEngine.parseGrammarLinks(
+    workspace.export('links', options)
+  );
+  expect(restored.normalized()).toEqual(entry.grammar.normalized());
+  for (const { source, ok } of cilSamples()) {
     const result = workspace.parse(source, options);
     expect([source, result.ok]).toEqual([source, ok]);
     expect(reconstructConcrete(result.syntax)).toBe(source);
