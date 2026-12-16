@@ -58,6 +58,16 @@ jobs:
             budget: 1200
           - group: controlled-tasks
             budget: 1200
+          - group: controlled-integers
+            budget: 1200
+          - group: controlled-text
+            budget: 1200
+          - group: controlled-terminal
+            budget: 1200
+          - group: controlled-terminal-cursor
+            budget: 1200
+          - group: controlled-terminal-colour
+            budget: 1200
           - group: controlled-sum-of-squares
             budget: 720
           - group: controlled-loops-for

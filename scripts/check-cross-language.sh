@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-terminal|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-terminal|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-terminal|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-terminal|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -35,7 +35,6 @@ fi
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-terminal ]]; then
   pages=(5908 5909 5994 6076 6077 6078 7753)
   bun experiments/issue-57-session/build-terminal-programs.mjs --check
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" "${pages[@]}"
   for page in "${pages[@]}"; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,ruby,c,sql,wat,arm64 "$translator"
   done
@@ -231,7 +230,25 @@ fi
 if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-tasks ]]; then
   bun experiments/issue-57-session/build-controlled-tasks.mjs --check
   bun experiments/issue-57-session/swift-1.mjs --check "$translator"
-  bun experiments/issue-57-session/verify-controlled-tasks.mjs "$translator"
+  bun experiments/issue-57-session/verify-controlled-tasks.mjs "$translator" 1173 1175 5330
+fi
+if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-integers ]]; then
+  bun experiments/issue-57-session/verify-controlled-tasks.mjs "$translator" 8088 8845 22873
+fi
+if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-text ]]; then
+  bun experiments/issue-57-session/verify-controlled-tasks.mjs "$translator" 2710 1541 469
+fi
+
+# Check all 123 profiles and both binary inputs. Only the native terminal
+# executions above require the complete set of native toolchains.
+if [[ "$phase" == all || "$phase" == rosetta ]]; then
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5909 5994 6076 6077 6078 7753
+elif [[ "$phase" == controlled-terminal ]]; then
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5994 6077
+elif [[ "$phase" == controlled-terminal-cursor ]]; then
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5909 6076
+elif [[ "$phase" == controlled-terminal-colour ]]; then
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 6078 7753
 fi
 
 if [[ "$phase" == all || "$phase" == controlled-arithmetic ]]; then
