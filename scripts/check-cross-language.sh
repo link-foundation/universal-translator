@@ -324,6 +324,7 @@ if [[ "$phase" == all || "$phase" == controlled-loop-control || "$phase" == cont
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; then
+  node experiments/issue-57-session/build-byte-copies.mjs --check
   bun experiments/issue-57-session/file-byte-operations.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" sources
 fi

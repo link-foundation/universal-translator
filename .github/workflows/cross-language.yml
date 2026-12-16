@@ -182,6 +182,10 @@ jobs:
         if: startsWith(matrix.group, 'file-io-')
         run: bash scripts/install-native-archives.sh --file-io-only
 
+      - name: Install ILAsm for byte-array comparisons
+        if: startsWith(matrix.group, 'file-io-')
+        run: bash scripts/install-ilasm.sh
+
       - uses: actions/setup-dotnet@v5
         if: startsWith(matrix.group, 'file-io-') || matrix.group == 'portable'
         with:

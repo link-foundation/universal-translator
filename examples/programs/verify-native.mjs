@@ -932,7 +932,7 @@ function editionRunner(tool, extension, probe, version, runSource) {
   return {
     tool,
     extension,
-    run(file, _library, execution) {
+    run(file, library, execution) {
       if (!verified) {
         const reported = run(tool, probe).trim();
         const matches =
@@ -944,7 +944,7 @@ function editionRunner(tool, extension, probe, version, runSource) {
         }
         verified = true;
       }
-      return runSource(tool, file, execution);
+      return runSource(tool, file, execution, library);
     },
   };
 }
@@ -1012,16 +1012,16 @@ const observationRunners = {
     '.java',
     ['-version'],
     /Engine: Interpreter +Version: 1\.1\.8 +Java Version: 1\.4\b/u,
-    (tool, file, execution) =>
-      runJava(tool, file, [], execution, { run, execute })
+    (tool, file, execution, library) =>
+      runJava(tool, file, library, execution, { run, execute })
   ),
   'scala@2.9': editionRunner(
     'scalac-2.9',
     '.scala',
     ['-version'],
     /^Scala compiler version 2\.9\.\d+\b/u,
-    (tool, file, execution) =>
-      runScala(tool, file, [], execution, { run, execute })
+    (tool, file, execution, library) =>
+      runScala(tool, file, library, execution, { run, execute })
   ),
   'python@2': pythonEdition('2.7'),
   'python@3.5': pythonEdition('3.5'),

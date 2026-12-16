@@ -1006,6 +1006,8 @@ Both binaries, the Python source and the Java source print the expected lines na
 
 ## File input/output
 
+Run `node experiments/issue-57-session/build-byte-copies.mjs --check` to verify the independent Java 1.4, NASM, GNU assembly, ARM64, LLVM, CIL and JVM sources. Each passes the read result directly to the writer. Both CI file groups compile the common library alongside the program when required, including Java 1.4.
+
 The contract reads `input.txt` as bytes and writes the same contents to `output.txt`. The runs copy UTF-8 data with a BOM, CRLF, a blank line and a NUL, create an empty file, and overwrite an existing file with all 256 byte values. Java has an independent source program using `Files.readAllBytes` and `Files.write`. The independent WebAssembly text source reads into a mutable integer array and writes from that array. The native runners resolve common-library modules beside the source and keep input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly binary source](file-input-output/copy.c) · [WebAssembly text](file-input-output/copy.wat) · [Java and JVM source](file-input-output/Main.java)
 
 ```sh

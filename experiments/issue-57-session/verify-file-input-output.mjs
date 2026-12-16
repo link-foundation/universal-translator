@@ -33,6 +33,7 @@ const byteTargets = [
   'python@3.13',
   'rust',
   'java',
+  'java@1.4',
   'lua',
   'lua@5.1',
   'php',
@@ -47,6 +48,12 @@ const byteTargets = [
   'r',
   'ruby',
   'wat',
+  'nasm',
+  'gas',
+  'arm64',
+  'llvm',
+  'jvm',
+  'cil',
 ];
 const selected = process.env.ROSETTA_FILE_IO_TARGET;
 if (selected && !byteTargets.includes(selected)) {
