@@ -2,6 +2,7 @@
 
 Objective: implement and verify every issue 57 requirement in PR 58 on
 `issue-57-e3577fb80f73`, with no reduction of the strict conformance gate.
+
 ## December 16 working plan for PR 58
 
 [Latest feedback](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256)
@@ -13,7 +14,7 @@ Use sequential focused checks and hosted builds.
       sub-issues. There are no sub-issues, issue comments, reviews or inline
       comments. Keep the existing positive closing reference and draft status
       until all requirements pass.
-- [ ] R3/R7. Check the recovery delta against d9dc09da, preserve the current
+- [x] R3/R7. Check the recovery delta against d9dc09da, preserve the current
       logs and diagnose each failed job from the matching SHA. Add regressions.
 - [ ] R9. Automate bulk extraction and behavioral verification against the
       complete task inventory. Measure independent source, semantic and
@@ -27,12 +28,11 @@ Use sequential focused checks and hosted builds.
 - [ ] R12. Check meta-language and meta-ontology integration in both projects.
       Use the shared core where applicable and report reproduced upstream
       limitations with examples, workarounds and suggested changes.
-- [ ] Use up to two low-effort GPT Astra 6.3 agents for independent components
+- [x] Use up to two low-effort GPT Astra 6.3 agents for independent components
       as requested. Integrate their work into this same branch and session.
 - [ ] R1–R8. Update the case study, parity and release data. Review the diff,
       run targeted checks, push only the prepared branch, verify the hosted
       matrix and review feedback, then check every criterion before readiness.
-
 
 ## Requirements inventory (issue body and all feedback read before assessment)
 

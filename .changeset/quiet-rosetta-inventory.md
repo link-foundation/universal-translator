@@ -187,3 +187,5 @@ Enable typed CIL numeric array parameters and verify an independent backward tra
 Preserve JVM local-slot widths for numeric array and scalar parameters. Verify independent Jasmin code with packed locals in both translators.
 
 Pass numeric array arguments to AArch64, NASM and GNU x86-64 procedures and preserve integer array parameter types in WebAssembly text and assembly in both engines.
+
+Replay imported grammars through Links Notation and align concrete syntax by UTF-8 byte spans in both grammar workspaces. Check JavaScript and Rust module translation in both directions and record source-level limitations across the project.
