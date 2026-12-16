@@ -19,7 +19,14 @@ for (const page of pages) {
     `Unknown integer search ${page}`
   );
 }
-for (const { pageid, revision, expected, js, python } of tasks) {
+for (const {
+  pageid,
+  revision,
+  sqlTemporaries,
+  expected,
+  js,
+  python,
+} of tasks) {
   if (pages.size && !pages.has(pageid)) {
     continue;
   }
@@ -29,7 +36,7 @@ for (const { pageid, revision, expected, js, python } of tasks) {
     `../../examples/rosetta/${pageid}.json`,
     import.meta.url
   );
-  const sources = independentSources(python);
+  const sources = independentSources(python, sqlTemporaries);
   const contract = {
     revision,
     source: `${js}\n`,

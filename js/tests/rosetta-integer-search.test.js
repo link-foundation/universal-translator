@@ -12,7 +12,14 @@ import {
 
 const engine = javascriptEngine();
 describe('pinned integer searches', () => {
-  for (const { pageid, revision, js, python, expected } of tasks) {
+  for (const {
+    pageid,
+    revision,
+    sqlTemporaries,
+    js,
+    python,
+    expected,
+  } of tasks) {
     it(`reproduces the independent sources and rows of page ${pageid}`, () => {
       const fixture = JSON.parse(
         readFileSync(
@@ -22,7 +29,9 @@ describe('pinned integer searches', () => {
       );
       expect(fixture.revision).toBe(revision);
       expect(fixture.source).toBe(`${js}\n`);
-      expect(fixture.sources).toEqual(independentSources(python));
+      expect(fixture.sources).toEqual(
+        independentSources(python, sqlTemporaries)
+      );
       expect(fixture.runs).toEqual([{ stdout: [...expected, ''].join('\n') }]);
       for (const target of [
         'javascript',
@@ -73,6 +82,26 @@ describe('pinned integer searches', () => {
           );
         }
       }
+    }
+  });
+  it('folds only immediate single uses into independent SQLite rows', () => {
+    const source = 'n = 9\nt = n + 4\nu = t % 5\na = n + u\nprint(a)';
+    const temps = ['t', 'u'];
+    const compact = independentSources(source, temps);
+    expect(compact.sql).toContain('(v_n + ((v_n + 4) % 5))');
+    expect(compact.sql).not.toContain('v_t');
+    expect(compact.sql).not.toContain('v_u');
+    expect(independentSources(source).sql).toContain('v_t');
+    expect(compact.python).toBe(independentSources(source).python);
+    for (const invalid of [
+      't = 1',
+      't = 1\na = t + t',
+      't = 1\na = t\nb = t',
+      't = 1\na = 4\nb = t',
+      't = 1\nif t == 1:\n    a = t',
+      't = 1\nt = 2\na = t',
+    ]) {
+      expect(() => independentSources(invalid, temps)).toThrow(/temporary/u);
     }
   });
   it('avoids reserved fixture names without capturing an existing local', () => {

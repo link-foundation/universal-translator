@@ -499,12 +499,12 @@ function structured(program, id, syntax) {
   return [...rows, ''].join('\n');
 }
 
-export function independentSources(python) {
+export function independentSources(python, sqlTemporaries) {
   const program = instructions(python);
   const sources = {
     python: `${python}\n`,
     wat: wat(program),
-    ...machineSources(program),
+    ...machineSources(program, sqlTemporaries),
   };
   for (const [id, syntax] of Object.entries(languages)) {
     sources[id] = structured(program, id, syntax);

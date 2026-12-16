@@ -1146,7 +1146,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 114 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 115 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
@@ -1167,6 +1167,19 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+For 13996, both programs count primes until they reach index 10,001.
+The reference visits integers congruent to 1 or 5 modulo 6. The second
+program starts after the eleven primes through 31 and rotates the eight
+gaps between residues coprime to 30. It screens small divisors before
+entering the trial division loop. In the independent SQL fixture, a
+temporary can be substituted only if the next assignment consumes it
+exactly once. The measurement below counts actual SQLite rows and
+control transfers for this finite query.
+
+```sh
+node experiments/issue-57-session/measure-integer-rows.mjs 13996
+```
 
 The coprime triplets on page 13603 stop when no unused integer below
 50 is coprime to both predecessors. The two programs use different bit

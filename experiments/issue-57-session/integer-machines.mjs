@@ -287,11 +287,11 @@ function llvm({ statements, names }) {
   return [...rows, '  ret i32 0', '}', ''].join('\n');
 }
 
-export function machineSources(program) {
+export function machineSources(program, sqlTemporaries = []) {
   const sources = {
     llvm: llvm(program),
     rocq: rocq(fixtureLocals(program, 'rocq')),
-    sql: sqlite(program),
+    sql: sqlite(program, sqlTemporaries),
   };
   for (const id of ['arm64', 'gas', 'nasm', 'jvm', 'cil']) {
     sources[id] = stackProgram(program, id);
@@ -380,11 +380,58 @@ function sharedColumns(statements) {
   return [...shared].map((name) => ({ name, left: '0' }));
 }
 
-function sqlite({ statements, names: locals }) {
+// A designated temporary in the independent Python program stands
+// for an intermediate expression. SQLite can evaluate it in the same row
+// as its only use. Require adjacent assignments and reject stale reads,
+// skipped uses and captures across a branch or loop boundary.
+function sqliteExpressions(statements, temporaries) {
+  const temporary = (key) => temporaries.includes(key);
+  const result = [];
+  let pending;
+  for (const item of statements) {
+    const uses = [item.left, item.right].filter(temporary);
+    const binds = temporary(item.name);
+    if (pending || uses.length) {
+      if (
+        !pending ||
+        !item.name ||
+        uses.length !== 1 ||
+        uses[0] !== pending.name
+      ) {
+        throw new Error('Expected one immediate use of a temporary');
+      }
+    }
+    const row = { ...item, temporary: pending };
+    pending = binds ? row : undefined;
+    if (!binds) {
+      result.push(row);
+    }
+  }
+  if (pending) {
+    throw new Error('Unused temporary');
+  }
+  return result;
+}
+
+function sqlite(program, temporaries) {
+  const statements = temporaries.length
+    ? sqliteExpressions(program.statements, temporaries)
+    : program.statements;
+  const locals = program.names.filter((key) => !temporaries.includes(key));
   const lines = sharedColumns(statements);
   const names = [...new Set([...lines.map(({ name }) => name), ...locals])];
   const variable = (n) => `v_${n}`;
-  const atom = (v) => (digit(v) ? v : variable(v));
+  function expression({ left, op, right, temporary }) {
+    const atom = (v) =>
+      temporary && v === temporary.name
+        ? expression(temporary)
+        : digit(v)
+          ? v
+          : variable(v);
+    return op
+      ? `(${atom(left)} ${{ '==': '=', '//': '/' }[op] ?? op} ${atom(right)})`
+      : atom(left);
+  }
   const columns = names.map(variable);
   const rows = [
     `WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row, ${columns.join(', ')}) AS (`,
@@ -405,13 +452,9 @@ function sqlite({ statements, names: locals }) {
       lines.push({ ...item });
     }
   }
-  for (const [
-    index,
-    { name, left, op, right, output, back, exit: stop },
-  ] of lines.entries()) {
-    const expr = op
-      ? `(${atom(left)} ${{ '==': '=', '//': '/' }[op] ?? op} ${atom(right)})`
-      : atom(left);
+  for (const [index, row] of lines.entries()) {
+    const { name, output, back, exit: stop } = row;
+    const expr = expression(row);
     const next =
       stop === undefined
         ? (back ?? index + 1)

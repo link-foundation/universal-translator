@@ -102,7 +102,80 @@ if candidate > 0:
     total = total + 1`;
 }
 
+// Strides from 7 through one period of the residues coprime to 30.
+// Each divisor temporary is consumed by exactly the next remainder.
+// The first eight trial divisors are fixed. Their first five remainders
+// have product at most 6*10*12*16*18, safely below 2^31.
+const initialScreen = [
+  [7, 11, 13, 17, 19],
+  [23, 29, 31],
+]
+  .map((group) =>
+    [
+      ...group.flatMap((divisor, i) =>
+        i === 0
+          ? [`product = number % ${divisor}`]
+          : [`residue = number % ${divisor}`, 'product = product * residue']
+      ),
+      'if product == 0:',
+      '    candidate = 0',
+    ].join('\n')
+  )
+  .join('\n');
+const wheelScreen = screen.replaceAll('other', 'divisor');
 export const primePatterns = [
+  {
+    pageid: 13996,
+    revision: 420635,
+    expected: [104743],
+    sqlTemporaries: ['divisor', 'residue'],
+    js: `let total = 3;
+let n = 7;
+let stride = 4;
+while (total < 10001) {
+  let value = n;
+  if (n % 5 === 0) {
+    value = 0;
+  }
+  for (let factor = 7; factor * factor <= value; factor += 30) {
+    if (${screenPairs}) {
+      value = 0;
+    }
+  }
+  if (value > 0) {
+    total++;
+    if (total === 10001) {
+      console.log(n);
+    }
+  }
+  n += stride;
+  stride = 6 - stride;
+}`,
+    // Eleven primes through 31 precede the first residue of the next wheel.
+    python: `left = 9990
+number = 37
+strides = 62642424
+answer = 0
+while left > 0:
+    candidate = number
+${indent(initialScreen)}
+    factor = 30
+    square = 1369
+    while square <= candidate:
+${indent(wheelScreen, 2)}
+        factor = factor + 30
+        other = factor + 7
+        square = other * other
+    if candidate > 0:
+        left = left - 1
+        answer = candidate
+    stride = strides % 10
+    number = number + stride
+    strides = strides // 10
+    stride = stride * 10000000
+    strides = strides + stride
+print(answer)`,
+  },
   {
     pageid: 13722,
     revision: 420748,
