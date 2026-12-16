@@ -3,7 +3,7 @@
 use super::sqlite_recurrence::{
     Diagnostic, closed_main, condition, evaluate_condition, evaluate_integer, integer_expression,
 };
-use super::{GrammarError, Node, binary, block, name, number};
+use super::{GrammarError, Node, binary, block, name, number, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const FLOW_LIMIT: usize = 96;
@@ -92,6 +92,20 @@ fn is_loop(node: &Node) -> bool {
     matches!(node.kind.as_str(), "While" | "CountingLoop")
 }
 
+// Re-evaluating the bound in SQL is safe only when the entire loop
+// body (including conditional writes) leaves its operands unchanged.
+fn stable_end(steps: &[Step]) -> Option<()> {
+    let (test, body) = steps.split_first()?;
+    let writes: BTreeSet<_> = body.iter().filter_map(|row| row.key.as_deref()).collect();
+    let mut stable = true;
+    walk(test.guard.as_ref()?.node("right")?, |part| {
+        if part.is("Name") && part.str("name").is_some_and(|id| writes.contains(id)) {
+            stable = false;
+        }
+    });
+    stable.then_some(())
+}
+
 type Scope<'a> = BTreeMap<&'a str, &'a str>;
 #[derive(Default)]
 struct Builder<'a> {
@@ -138,10 +152,8 @@ impl<'a> Builder<'a> {
             if item.node("step").is_some() {
                 return None;
             }
-            // Only enclosing counters are stable throughout this loop.
-            let mut stable = scope.clone();
-            stable.retain(|name, _| self.counters.contains(*name));
-            let end = integer_expression(end, &stable, &fail, false).ok()?;
+            // The new counter is not in scope in its own bound.
+            let end = integer_expression(end, &scope, &fail, false).ok()?;
             let value = integer_expression(item.node("start")?, &scope, &fail, false).ok()?;
             self.declare(&mut scope, key)?;
             self.counters.insert(key);
@@ -167,6 +179,7 @@ impl<'a> Builder<'a> {
             return None;
         }
         if counted {
+            stable_end(&self.plan.steps[start..])?;
             let key = item.str("variable")?;
             self.add(Some(key), binary("add", name(key), number(1.0)));
             self.plan.steps.last_mut()?.next = start;

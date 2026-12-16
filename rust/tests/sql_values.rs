@@ -1441,6 +1441,10 @@ fn sqlite_factor_searches_preserve_loop_bounds_updates_and_short_circuit_guards(
             if (n % d === 0) { console.log(d); }
         }
     }";
+    let local = "for (let n = 1; n <= 3; n++) {
+        let limit = n % 3;
+        for (let k = 0; k < limit + 1; k++) { console.log(k); }
+    }";
     let consecutive = "let n = 1;
     let sum = 0;
     while (n < 5) { sum += n; n++; }
@@ -1474,7 +1478,7 @@ fn sqlite_factor_searches_preserve_loop_bounds_updates_and_short_circuit_guards(
     }
     console.log(test(0));
     console.log(test(2));";
-    for source in [nested, consecutive, factors, multiples, skipped] {
+    for source in [nested, local, consecutive, factors, multiples, skipped] {
         let checked = check_equivalence(
             &translator,
             (source, "javascript"),
@@ -1486,6 +1490,7 @@ fn sqlite_factor_searches_preserve_loop_bounds_updates_and_short_circuit_guards(
     }
     for source in [
         nested.replace("console.log(d);", "n++; console.log(d);"),
+        local.replace("console.log(k);", "if (k > 0) { limit--; } console.log(k);"),
         consecutive.replace("sum--;", "sum = Math.trunc(sum / 0);"),
         factors.replace("total++;", "console.log(total); total++;"),
         multiples.replace("n % 5", "n % 0"),

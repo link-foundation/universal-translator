@@ -59,6 +59,29 @@ while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
       check(source.replace('stepCount > 5', 'stepCount % 0 > 5'))
     );
   });
+  it('accepts a computed local bound only when it stays fixed in the body', () => {
+    const source = `for (let n = 1; n <= 3; n++) {
+  let limit = n % 3;
+  for (let k = 0; k < limit + 1; k++) {
+    console.log(k);
+  }
+}`;
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const js = translator.translate(report.translation, 'sql', 'javascript');
+    assert.equal(
+      observePortableOutput(translator.toMeta(js, 'javascript')),
+      '0\n1\n0\n1\n2\n0\n'
+    );
+    assert.throws(() =>
+      check(
+        source.replace(
+          'console.log(k);',
+          'if (k > 0) { limit--; } console.log(k);'
+        )
+      )
+    );
+  });
   it('checks successor labels, updates, output order and termination', () => {
     const sql = check(gap.source).translation;
     for (const [before, after] of [

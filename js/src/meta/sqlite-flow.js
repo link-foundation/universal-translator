@@ -7,7 +7,7 @@ import {
   evaluateInteger,
   integerExpression,
 } from './sql-recurrence.js';
-import { block, name, node, number } from './tree.js';
+import { block, name, node, number, walk } from './tree.js';
 
 export const flowLimit = 96;
 const fail = () => {
@@ -76,6 +76,17 @@ function bounded(steps) {
   }
 }
 
+// A counting loop evaluates its end once, while a recursive query
+// repeats the test. Include writes in nested loops and conditional arms.
+function requireStableEnd(steps, start) {
+  const writes = new Set(steps.slice(start + 1).map((row) => row.key));
+  walk(steps[start].guard.right, (part) => {
+    if (part.kind === 'Name') {
+      requireFlow(!writes.has(part.name));
+    }
+  });
+}
+
 function compile(statements) {
   const names = new Set();
   const steps = [];
@@ -101,10 +112,8 @@ function compile(statements) {
     const key = item.variable;
     if (counted) {
       requireFlow(!item.step);
-      // Only enclosing counters are stable throughout this loop. In
-      // particular, a bound cannot depend on the counter being declared.
-      const stable = new Map([...scope].filter(([id]) => counters.has(id)));
-      const end = integerExpression(item.end, stable, fail, false);
+      // Resolve the bound before introducing the counter itself.
+      const end = integerExpression(item.end, scope, fail, false);
       const value = integerExpression(item.start, scope, fail, false);
       scope = new Map(scope);
       declare(scope, key);
@@ -120,6 +129,7 @@ function compile(statements) {
     visit((item.body ?? item.then).statements, new Map(scope), depth + 1);
     requireFlow(steps.length > start + 1);
     if (counted) {
+      requireStableEnd(steps, start);
       add({ key, value: binary('add', name(key), number(1)), next: start });
     } else if (loop(item)) {
       add({ next: start });
