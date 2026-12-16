@@ -388,6 +388,7 @@ describe('CI execution budgets', () => {
       'rosetta-cubes',
       'rosetta-newline-omission',
       'rosetta-standard-error',
+      'rosetta-post-test',
       'rosetta-loop-control',
       'rosetta-loop-continue',
       'rosetta-loop-break',
