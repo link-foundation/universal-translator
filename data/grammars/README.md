@@ -439,3 +439,27 @@ bun test js/tests/grammar-catalog.test.js -t Jasmin
 javac -cp jasmin.jar -d CACHE experiments/issue-57-session/JasminSyntax.java
 node experiments/issue-57-session/jasmin-oracle.mjs CACHE/jvm/executable.lino jasmin.jar CACHE
 ```
+
+## Free-form Fortran
+
+The [Fortran snapshot](fortran) retains the grammar, node types and
+[pinned license](fortran/LICENSE). The [scanner](fortran/scanner.lino)
+keeps newlines between statements, consumes continuation lines and
+compares a DO label with the innermost matching loop. A shared terminal
+statement can finish more than one loop. The literal rules check the
+radix of BOZ digits and the length of a Hollerith constant. The accepted
+dialect includes suffix BOZ literals and Hollerith constants in PRINT.
+
+From the repository root, use the same source cache for all comparisons.
+The optional Python comparison uses tree-sitter 0.27.0 and
+tree-sitter-fortran 0.6.0. The native check uses gfortran.
+
+```sh
+node experiments/issue-57-session/verify-scanner.mjs fortran CACHE/fortran/grammar.json
+node experiments/issue-57-session/fortran-scanner-oracle.mjs
+python3 experiments/issue-57-session/fortran-tree-sitter-oracle.py
+cc -I CACHE/fortran -I experiments/issue-57-session/r-probe experiments/issue-57-session/fortran-scanner-reference.c -o CACHE/fortran-scan
+CACHE/fortran-scan
+```
+
+See the [comparison and known differences](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#free-form-fortran).

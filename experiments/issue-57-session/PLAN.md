@@ -122,8 +122,17 @@ adds the following checks to the same PR.
       native text profiles and the Visual Basic regression. The inventory
       still lacks 1,657 tasks. Verify the Bun runner and both remainder
       writers on the hosted matrix.
-- [ ] R10/R15. Check the pinned PHP scanner dependency, compose it with
+- [x] R10/R15. Check the pinned PHP scanner dependency, compose it with
       nested syntax, compare with the native PHP parser and replay fixtures.
+
+- [x] R10/R15. Compose Jasmin and modern GML. Check the Fortran
+      scanner on 79 samples and replay 156 programs. At 2d13b427 there
+      are 37 converted grammars and 10 incomplete.
+- [x] R1–R9. Exercise twelve sorting algorithms, check both control-flow
+      regressions and replay 144 inputs. At 20cf37d5 the inventory has
+      168 populated sets and 1,625 missing. See the [evidence](../../docs/case-studies/issue-57/december-16-late.md).
+- [ ] R10/R15. Bind the MATLAB scanner, compare command and expression
+      syntax and replay the sources. Verify the remaining nine grammars.
 
 ### December 16 verification record
 

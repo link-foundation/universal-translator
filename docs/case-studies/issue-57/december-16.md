@@ -1452,3 +1452,5 @@ dispatch. The [earlier hosted Rust suite](data/2026-12-16-continuation/job-15386
 passed at 20d54924 in 389 seconds (line 12,296). It predates the list
 and GameMaker commits. At eea190b6 the [inventory](data/2026-12-16-continuation/job-153867777960.log.gz)
 confirms 1,637 gaps at line 240.
+
+[Continue with Fortran and sorting](december-16-late.md).

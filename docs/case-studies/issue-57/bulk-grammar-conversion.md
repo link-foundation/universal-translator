@@ -1073,3 +1073,35 @@ falls through to the next expression when neither comma nor closing
 bracket is present. The [comment reader](https://github.com/maiple/opengml/issues/26)
 returns a normal token on EOF even without a closing delimiter. The
 tests require both delimiters.
+
+## Free-form Fortran
+
+The [initial replay](data/2026-12-16-continuation/f0-replay.jsonl.gz)
+lost the line break after PROGRAM on all 156 inputs. The upstream whitespace
+rule consumed newlines before the end-of-statement token could see them.
+The [adapter](../../../scripts/fortran-tree-sitter-grammar.mjs) restricts
+implicit trivia to horizontal spaces and escaped newlines. It pairs a
+labelled DO with its matching termination rule. The [scanner](../../../data/grammars/fortran/scanner.lino)
+tracks shared labels and lets one labelled statement terminate nested loops.
+[All 156 sources](data/2026-12-16-continuation/f6-replay.jsonl.gz)
+retained their 106,324 fragments. The [catalog](data/2026-12-16-continuation/f6-catalog-report.json.gz)
+now has 37 converted and 10 incomplete sources.
+
+The [79 samples](data/2026-12-16-continuation/f10-fortran.jsonl.gz)
+exercise line boundaries, comments, quote doubling, numeric delimiters,
+radices and DO statements. See [reproduction commands](../../../data/grammars/README.md#free-form-fortran).
+[GNU Fortran 13.3](data/2026-12-16-continuation/f10-native.jsonl.gz)
+differs on four samples. It rejects two suffix BOZ examples by default,
+allows a missing leading ampersand in a continued string and accepts a
+Hollerith value padded past the physical line. The Links grammar requires
+the ampersand and all counted characters. It accepts both suffix forms.
+
+The [Python wheel](data/2026-12-16-continuation/f10-ts.jsonl.gz)
+disagrees on 16 examples. A [direct C probe](data/2026-12-16-continuation/f9-reference.log.gz)
+isolated two scanner bugs. The [BOZ scanner](https://github.com/stadelmanma/tree-sitter-fortran/issues/208)
+accepts digits outside the selected radix and marks the token end before
+a suffix letter. The [exponent scanner](https://github.com/stadelmanma/tree-sitter-fortran/issues/209)
+marks a trailing sign before checking for digits. The grammar rejects
+`B'2'`, `O'8'` and `2e+` and preserves the complete `'11'B` span.
+These comparisons cover free-form syntax. Fixed-form columns and full
+semantic lowering still need separate verification.
