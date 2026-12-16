@@ -644,6 +644,9 @@ fn call_free(expression: &Node) -> bool {
 /// Bash and others, as `array_fill` in languages.rs says) create the array
 /// and fill it with a counting loop.
 pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
+    if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
+        return program;
+    }
     let Some(style) = language_syntax(&settings.target)
         .ok()
         .and_then(|syntax| syntax.array_fill)

@@ -1,3 +1,4 @@
+import { normalizeReduction } from '../meta/real-reductions.js';
 // Whether a translation does what its source does, as far as the meta
 // language can tell: both texts are read into meta programs, and the two
 // must be the same when the parts without an effect on a run are left out.
@@ -164,7 +165,10 @@ export function checkEquivalence(
       splitVersion(to).id
     );
   }
-  const lowered = lowerSqlOutput(program, splitVersion(to).id);
+  const lowered = lowerSqlOutput(
+    normalizeReduction(program, splitVersion(to).id),
+    splitVersion(to).id
+  );
   const normalize =
     usesConditionalRestart(splitVersion(from).id) ||
     usesConditionalRestart(splitVersion(to).id)

@@ -65,6 +65,7 @@ pub(crate) mod questions;
 mod quotes;
 mod random_integers;
 mod real_printing;
+mod real_reductions;
 mod record_instances;
 pub(crate) mod records;
 pub mod rocq_runtime;

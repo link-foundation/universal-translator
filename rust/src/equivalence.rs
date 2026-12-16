@@ -199,7 +199,11 @@ pub fn check_equivalence(
         split_version(from).0,
         split_version(to).0,
     );
-    let program = if split_version(to).0 == "sql" {
+    let program = if matches!(split_version(to).0, "sql" | "bash")
+        && let Some(plan) = crate::meta::real_reductions::plan(&program)
+    {
+        crate::meta::real_reductions::lift(plan)
+    } else if split_version(to).0 == "sql" {
         crate::meta::sqlite_recurrence::normalize(crate::meta::sql_values::lower_output(program))
     } else {
         program

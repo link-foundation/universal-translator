@@ -642,3 +642,62 @@ fn c_family_binary64_output_uses_independent_text_results() {
         );
     }
 }
+
+#[test]
+fn ordered_real_reductions_preserve_empty_and_repeated_vectors() {
+    let source = r#"function norm(data) {
+  let total = 0.0;
+  for (const x of data) {
+    total += x * x;
+  }
+  return total;
+}
+const a = Array(0).fill(0.0);
+const b = [-2.5, 0.25, 4.0];
+console.log(norm(a));
+console.log(norm(b));
+console.log(norm(b));
+"#;
+    let translator = Translator::new();
+    for target in ["bash", "sql"] {
+        for program in [source.to_owned(), source.replace("x * x", "x")] {
+            let check = |written: Option<&str>| {
+                universal_translator::check_equivalence(
+                    &translator,
+                    (&program, "javascript"),
+                    (written, target),
+                    Options::default(),
+                )
+                .unwrap()
+            };
+            let result = check(None);
+            assert!(result.equivalent, "{:?}", result.differences);
+            let written = result.translation;
+            assert!(!check(Some(&written.replacen("-2.5", "-2.75", 1))).equivalent);
+            let forged = if target == "bash" {
+                written.replace("i <= NF", "i < NF")
+            } else {
+                written.replace("ORDER BY ut_key", "ORDER BY ut_key DESC")
+            };
+            for changed in [
+                forged,
+                written.replace("-2.5", "-0.1"),
+                format!("{written}echo forged\n"),
+            ] {
+                assert!(translator.to_meta(&changed, target).is_err());
+            }
+        }
+        for altered in [
+            source.replace("return total;", "console.log(total); return total;"),
+            source.replace("x * x", "x * x + 1.0"),
+            source.replace("-2.5", "0.1"),
+            source.replace("Array(0)", "Array(9999999)"),
+        ] {
+            assert!(
+                translator
+                    .translate(&altered, "javascript", target, Mode::default())
+                    .is_err()
+            );
+        }
+    }
+}

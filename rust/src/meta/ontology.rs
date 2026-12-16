@@ -1002,6 +1002,9 @@ pub fn unsupported_concepts(
     let (present, member_spellings) = evidence_of(meta);
     let sqlite_script =
         target == "sql" && route.ways.is_empty() && present.contains("non-query-program");
+    let reduction = matches!(target, "bash" | "sql")
+        && route.ways.is_empty()
+        && super::real_reductions::plan(meta).is_some();
     let sqlite_draw_loop = sqlite_script && super::sqlite_draw_loop::plan(meta).is_some();
     let sqlite_recurrence = sqlite_script
         && (super::sqlite_recurrence::plans(meta).is_some()
@@ -1015,8 +1018,13 @@ pub fn unsupported_concepts(
     present
         .into_iter()
         .filter_map(|term| {
-            if (sqlite_recurrence
-                && matches!(term.as_str(), "non-query-program" | "absolute-value"))
+            if (reduction
+                && matches!(
+                    (target, term.as_str()),
+                    ("bash", "real-number") | ("sql", "non-query-program")
+                ))
+                || (sqlite_recurrence
+                    && matches!(term.as_str(), "non-query-program" | "absolute-value"))
                 || (sqlite_draw_loop
                     && matches!(term.as_str(), "non-query-program" | "random-below"))
             {

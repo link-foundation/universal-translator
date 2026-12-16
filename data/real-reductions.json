@@ -1,0 +1,30 @@
+{
+  "bash": {
+    "script": [
+      "LC_ALL=C awk '{",
+      "    total = 0.0",
+      "    for (i = 1; i <= NF; ++i) total += @term",
+      "    printf \"%.17g\\n\", total",
+      "}' <<'UT_VECTORS'",
+      "@rows",
+      "UT_VECTORS"
+    ],
+    "value": "$i"
+  },
+  "sql": {
+    "script": [
+      "WITH RECURSIVE ut_vectors(ut_key, ut_data) AS (",
+      "  VALUES",
+      "@rows",
+      "), ut_fold(ut_key, ut_data, ut_step, ut_total) AS (",
+      "  SELECT ut_key, ut_data, 0, 0.0 FROM ut_vectors",
+      "  UNION ALL",
+      "  SELECT ut_key, ut_data, ut_step + 1, ut_total + @term",
+      "  FROM ut_fold WHERE ut_step < json_array_length(ut_data)",
+      ")",
+      "SELECT printf('%!.17g', ut_total) FROM ut_fold",
+      "WHERE ut_step = json_array_length(ut_data) ORDER BY ut_key;"
+    ],
+    "value": "json_extract(ut_data, printf('$[%d]', ut_step))"
+  }
+}

@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { sameMeaning } from '../src/meta/tree.js';
 
-import { createTranslator, formatMeta, translate } from '../src/index.js';
+import {
+  checkEquivalence,
+  createTranslator,
+  formatMeta,
+  translate,
+} from '../src/index.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { machineTargetIds } from '../src/formal/machine.js';
 
@@ -562,4 +567,66 @@ describe('real arithmetic and arrays across grammars', () => {
       }
     }
   });
+});
+
+describe('closed real vector reductions', () => {
+  const cases = `function norm(data) {
+  let total = 0.0;
+  for (const x of data) {
+    total += x * x;
+  }
+  return total;
+}
+const a = Array(0).fill(0.0);
+const b = [-2.5, 0.25, 4.0];
+console.log(norm(a));
+console.log(norm(b));
+console.log(norm(b));
+`;
+  for (const to of ['bash', 'sql']) {
+    it(`round trips ordered sums and sums of squares in ${to}`, () => {
+      for (const source of [cases, cases.replace('x * x', 'x')]) {
+        const result = checkEquivalence(translator, {
+          source,
+          from: 'javascript',
+          to,
+        });
+        assert.ok(result.equivalent, JSON.stringify(result.differences));
+        assert.match(
+          result.translation,
+          to === 'bash' ? /awk/u : /WITH RECURSIVE/u
+        );
+        const changed = result.translation.replace('-2.5', '-2.75');
+        assert.equal(
+          checkEquivalence(translator, {
+            source,
+            from: 'javascript',
+            to,
+            translation: changed,
+          }).equivalent,
+          false
+        );
+        for (const forged of [
+          result.translation.replace(
+            to === 'bash' ? 'i <= NF' : 'ORDER BY ut_key',
+            to === 'bash' ? 'i < NF' : 'ORDER BY ut_key DESC'
+          ),
+          result.translation.replace('-2.5', '-0.1'),
+          `${result.translation}echo forged\n`,
+        ]) {
+          assert.throws(() => translator.toMeta(forged, to));
+        }
+      }
+    });
+    it(`rejects effects and inexact or oversized vectors in ${to}`, () => {
+      for (const source of [
+        cases.replace('return total;', 'console.log(total); return total;'),
+        cases.replace('x * x', 'x * x + 1.0'),
+        cases.replace('-2.5', '0.1'),
+        cases.replace('Array(0)', 'Array(9999999)'),
+      ]) {
+        assert.throws(() => translator.translate(source, 'javascript', to));
+      }
+    });
+  }
 });

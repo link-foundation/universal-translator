@@ -241,3 +241,5 @@ Check bounded text repetition through an ordered recursive SQLite query and reco
 Resolve WebAssembly text imports by host field and signature in both readers, including aliased text operations. Reject duplicate function bindings.
 
 Preserve repeated typed bindings within a Rocq action and add independent Repeat a string programs for the remaining textual profiles.
+
+Translate closed sums and sums of squares of exact binary fractions to Bash and SQLite. Validate vector order, bounds, loop operations and empty vectors in both translators.

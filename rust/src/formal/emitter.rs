@@ -1770,6 +1770,9 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
             },
         )?;
     }
+    if let Some(written) = super::real_reductions::write(program, language) {
+        return Ok(written);
+    }
     let carried = super::c_array_lengths::carry(program, &syntax)?;
     let (program, prelude) = carried
         .as_ref()

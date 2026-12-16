@@ -1,3 +1,4 @@
+import { planReduction } from './real-reductions.js';
 import { functionSignature } from './callables.js';
 // The ontology of the meta language, described as data in data/ontology/.
 //
@@ -836,6 +837,13 @@ export function unsupportedConcepts(meta, target, route = {}) {
   const found = [];
   const { present, memberSpellings } = evidenceOf(meta);
   const supported = sqliteScriptCapabilities(meta, target, route, present);
+  if (
+    ['bash', 'sql'].includes(target) &&
+    !route.ways?.length &&
+    planReduction(meta)
+  ) {
+    supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
+  }
   for (const term of present) {
     if (supported.includes(term)) {
       continue;

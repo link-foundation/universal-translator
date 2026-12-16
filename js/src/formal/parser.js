@@ -1,3 +1,4 @@
+import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
 // languages.js. It produces the meta tree described in meta.js, keeping the
 // surface concepts (calls, imports, classes) that later rule layers
@@ -104,7 +105,10 @@ const modifiers = new Set([
 ]);
 
 export function parseProgram(source, syntax) {
-  return parseSource(source, syntax, parserFor(syntax));
+  return (
+    readReduction(source, syntax.id) ??
+    parseSource(source, syntax, parserFor(syntax))
+  );
 }
 
 // Dialects extend the shared parser and retain its expression and token helpers.

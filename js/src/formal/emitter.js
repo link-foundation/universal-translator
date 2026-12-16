@@ -1,3 +1,4 @@
+import { writeReduction } from './real-reductions.js';
 import { carryCArrayLengths } from './c-array-lengths.js';
 import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
@@ -1455,6 +1456,10 @@ export function emitProgram(program, languageId) {
   const LanguageEmitter = emitterFor(languageId);
   const syntax = languageSyntax(languageId);
   requireProgramWriterSupport(program, languageId, syntax);
+  const reduction = writeReduction(program, languageId);
+  if (reduction) {
+    return reduction;
+  }
   const carried = carryCArrayLengths(program, syntax);
   return (
     carried.prelude +

@@ -22,6 +22,7 @@ pub mod notation;
 pub mod ontology;
 pub(crate) mod queries;
 pub(crate) mod questions;
+pub(crate) mod real_reductions;
 pub(crate) mod runtime_operations;
 pub(crate) mod sql_values;
 pub(crate) mod sqlite_draw_loop;

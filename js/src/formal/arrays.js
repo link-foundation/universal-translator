@@ -1,3 +1,4 @@
+import { planReduction } from '../meta/real-reductions.js';
 // Arrays of integers in the meta language (see meta.js): the rules that read
 // each language's array spellings into ArrayLiteral, NewArray, Index and
 // Length, and the rules that move between NewArray and the fill loop that
@@ -641,6 +642,9 @@ const callFree = (expression) => {
 // values yet (C's variable-length arrays); "nonzero": it starts with
 // zeros; "empty": the array is empty and grows as the loop fills it.
 export function expandArrayFills(program, { to, target = to }) {
+  if (to === 'bash' && planReduction(program)) {
+    return program;
+  }
   const style = languageSyntax(target).arrayFill;
   if (!style) {
     return program;

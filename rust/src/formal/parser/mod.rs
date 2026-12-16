@@ -66,6 +66,9 @@ pub(crate) type Parsed<T = Node> = Result<T, GrammarError>;
 
 /// Parse a whole source text into a `SourceProgram` tree.
 pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
+    if let Some(tree) = super::real_reductions::read(source, syntax.id)? {
+        return Ok(tree);
+    }
     concrete::parse_program(source, syntax)
 }
 
