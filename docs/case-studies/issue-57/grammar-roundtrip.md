@@ -134,3 +134,16 @@ digests match across runs. [Six more tasks](data/2026-12-16-continuation/con9-re
 add 18 programs. Both readings and the JavaScript semantic comparison
 now pass for these 330 inputs across 110 tasks. This measures only three
 profiles and does not prove semantic lowering for arbitrary concrete trees.
+
+### Five profiles and 117 programs each
+
+The [Julia replay](data/2026-12-16-continuation/julia3-replay.jsonl.gz)
+adds 110 inputs. [Seven recurrence tasks](data/2026-12-16-continuation/rec3-replay.jsonl.gz)
+add 28 readings across JavaScript, TypeScript, Rust and Julia. The
+[D replay](data/2026-12-16-continuation/d5-replay.jsonl.gz) adds 117 inputs.
+Together with the previous 330 inputs, all 585 combinations reconstructed
+the source and passed the independent semantic comparison in JavaScript.
+Only JavaScript, TypeScript and Rust in this set have two grammar sources.
+Reproduce with `node experiments/issue-57-session/replay-catalog.mjs CACHE --steps=4000000`
+using a catalog restricted to these five targets. These are fixture
+programs and do not provide evidence about arbitrary modules.

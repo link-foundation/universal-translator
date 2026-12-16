@@ -1012,3 +1012,39 @@ the other two generators in that job and the [semantic audit](data/2026-12-16-co
 pass. Native probes for [8088](data/2026-12-16-continuation/even-native-8088.log.gz)
 and [8845](data/2026-12-16-continuation/even-native-8845.log.gz) each
 include ARM64.
+
+## 19:49–20:16 UTC. Recurrences and external scanners
+
+At `4ffca4c3` the [PR inventory](data/2026-12-16-continuation/job-153750779860.log.gz)
+at line 241 and the [dispatched check](data/2026-12-16-continuation/job-153750743117.log.gz)
+at line 230 recorded 1,683 missing contracts. The live inventory check
+succeeded on the same revision. The missing contracts were local.
+
+At `fabde1f3` seven tasks added non-squares, happy numbers, two ways to
+compute Catalan numbers, least common multiples and both digital root
+variants. The [first run](data/2026-12-16-continuation/rec1-tests.log.gz)
+failed on page 9502 at line 15. Tracking the constant first Pascal column
+as mutable state used 17 variables where the SQLite reader allows 16.
+Keeping that column as the literal one leaves fourteen updated columns,
+a row and an answer. The [retest](data/2026-12-16-continuation/rec2-tests.log.gz)
+passed. Convolution supplies independent expectations for both Catalan
+variants. The [first four](data/2026-12-16-continuation/rec1-audit.jsonl.gz)
+and [other three](data/2026-12-16-continuation/rec2-audit.jsonl.gz)
+passed JavaScript semantic checks for all 123 profiles and both binary
+inputs. The eight native text profiles include SQLite, LLVM and ARM64.
+For instance, [page 9502](data/2026-12-16-continuation/rec2-native-9502.log.gz)
+checks both directions. The [workflow tests](data/2026-12-16-continuation/rec3-workflow.log.gz)
+include the new group. [Inventory](data/2026-12-16-continuation/rec3-inventory.log.gz)
+at line 13 reports 117 populated contracts and 1,676 missing.
+
+```sh
+bun experiments/issue-57-session/audit-contracts.mjs - 1357 2034 6685 6828 8848 9502 10091
+bun scripts/check-rosetta.mjs probe 9502 javascript,python,c,ruby,wat,arm64,llvm,sql
+```
+
+Commits `4ffca4c3` and `ec443462` bind Julia and D tokens through
+[grammar composition](bulk-grammar-conversion.md#julia-and-d-scanner-composition).
+The [replay](grammar-roundtrip.md#five-profiles-and-117-programs-each)
+covers 585 inputs in five profiles. All [28 nested documents](data/2026-12-16-continuation/d7-nested.log.gz)
+checked cleanly. The hosted matrix, remaining grammar sources and
+self-translation are still open requirements.

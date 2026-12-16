@@ -78,6 +78,12 @@ adds the following checks to the same PR.
       bounds and JVM threaded-loop regressions. At e18ef190 there are
       110 populated contracts and 1,683 missing. Regenerate the two stale
       ARM64 fixtures in 35ff4024 and run both native probes.
+- [x] R10/R15. Compose Julia and D scanner overlays. Check 72 scanner cases,
+      28 nested documents and 585 fixture programs across five profiles.
+      The conversion inventory has 30 converted and 17 incomplete sources.
+- [x] R1–R9. Exercise seven recurrence tasks in 123 profiles and both
+      binaries with JavaScript and eight native text profiles. At fabde1f3
+      there are 117 populated contracts and 1,676 missing.
 - [ ] R1–R15. Verify the latest Rust and native jobs, continue the missing
       contracts, grammar conversions and self-translation checks. Keep the
       full hosted gate and the draft status until all requirements pass.

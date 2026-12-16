@@ -806,3 +806,47 @@ covers the four exported documents. The [conversion report](data/2026-12-16-cont
 has 28 converted sources, 19 incomplete and zero import failures.
 The remaining work includes 16 external scanner sets and actions in
 the GameMaker, CIL and JVM sources.
+
+## Julia and D scanner composition
+
+The raw Julia import [disagreed on 19 of 29 inputs](data/2026-12-16-continuation/julia4-native.jsonl.gz).
+The missing context includes zero-width adjacency checks, nested comments,
+command interpolation and the closing delimiter of a triple-quoted literal.
+A single mutable delimiter width cannot represent a literal within an
+interpolation. The adapter splits the end token at each use by the width of
+the corresponding opener. Explicit [substitutions](../../../data/grammars/julia/substitutions.lino)
+stop an incomplete long opener falling back to a short one. For example,
+an unterminated `#=` block must not become a line comment. The
+[reference parser](data/2026-12-16-continuation/julia2-oracle.log.gz) checks
+acceptance and named spans. The [Rust formatter](data/2026-12-16-continuation/julia3-rust.log.gz)
+round-trips the scanner, guarded openers and assembled grammar.
+
+The [D comparison](data/2026-12-16-continuation/d7-native.jsonl.gz) has
+28 mismatches in the raw import and zero in the assembled import across
+43 tests. Of eight external tokens, seven read input. The eighth is a flag
+for parser recovery. The importer refuses changes to its position or use.
+The rules preserve string delimiters in parser state, check the boundary
+after `!is` and `!in` and handle nested comments by recursion. In
+`bool b = a !isfoo;` the expression is a template instance. The identity
+operator does not match the prefix of `isfoo`. The tests compare exact
+source bytes and selected named spans with the authored expectations.
+
+[Eight isolated calls](data/2026-12-16-continuation/d8-oracle.log.gz)
+to the pinned [D scanner](https://github.com/gdamore/tree-sitter-d/blob/64f27931b4e6fdd75af1102c79bacbca68a8dacc/src/scanner.c)
+show two differences. The digit branch at lines 341–351 allows 2 through
+9 in binary constants via the general decimal path. The `!first` guard
+in `match_delimited_string` requires content before a closer, so `q"()"`
+is rejected. The Links scanner excludes those digits and allows zero
+characters between a pair. This comparator isolates scanner behavior.
+It cannot establish agreement with a complete compiler.
+See the [reproduction commands](../../../data/grammars/README.md#d-lexical-rules).
+The [Rust formatter](data/2026-12-16-continuation/d5-rust.log.gz)
+round-trips all 415 assembled statements plus the two input documents.
+
+The [catalog replay](data/2026-12-16-continuation/d5-catalog-report.json.gz)
+reports 30 converted, 17 incomplete and no import failures. Python, Ruby,
+PHP, C#, Kotlin, Swift, Perl, Scala, R, Nim, Fortran, VB, Bash and MATLAB
+still have scanner gaps. The remaining three sources need action support.
+The [focused tests](data/2026-12-16-continuation/d7-tests.log.gz)
+cover import, composition and reconstruction. These counts do not measure
+the accuracy of lowering every source construct to the recursive ontology.
