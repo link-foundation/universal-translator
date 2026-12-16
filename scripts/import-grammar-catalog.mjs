@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { importGameMakerGrammar } from './gml-grammar.mjs';
 import { importJasminGrammar } from './jasmin-grammar.mjs';
+import { importFortranTreeSitterGrammar } from './fortran-tree-sitter-grammar.mjs';
 import { importPhpTreeSitterGrammar } from './php-tree-sitter-grammar.mjs';
 import { importCSharpTreeSitterGrammar } from './csharp-tree-sitter-grammar.mjs';
 import { importRTreeSitterGrammar } from './r-tree-sitter-grammar.mjs';
@@ -191,6 +192,7 @@ const scannerImporters = new Map([
   ['d', importDTreeSitterGrammar],
   ['julia', importJuliaTreeSitterGrammar],
   ['python', importPythonTreeSitterGrammar],
+  ['fortran', importFortranTreeSitterGrammar],
   ['php', importPhpTreeSitterGrammar],
   ['csharp', importCSharpTreeSitterGrammar],
   ['r', importRTreeSitterGrammar],

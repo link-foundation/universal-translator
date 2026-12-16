@@ -1,0 +1,484 @@
+[
+  {
+    "feature": "blank lines",
+    "source": "\n! header\n\nprogram p\n\nend program p\n! final\n",
+    "ok": true
+  },
+  {
+    "feature": "CRLF",
+    "source": "program p\r\n! pause\r\nprint *,42 ! answer\r\nend\r\n",
+    "ok": true,
+    "spans": [["number_literal", "42"]]
+  },
+  {
+    "feature": "line comment",
+    "source": "! hello\nend ! trailing",
+    "ok": true
+  },
+  {
+    "feature": "semicolon",
+    "source": "program p; print *,1; end",
+    "ok": true,
+    "spans": [["number_literal", "1"]]
+  },
+  {
+    "feature": "join",
+    "source": "print *, 2 + & ! a\n ! gap\n\n &3\nend\n",
+    "ok": true,
+    "spans": [
+      ["number_literal", "2"],
+      ["number_literal", "& ! a\n ! gap\n\n &3"]
+    ]
+  },
+  {
+    "feature": "join without leader",
+    "source": "print *, 1 + &\n2\nend\n",
+    "ok": true,
+    "spans": [
+      ["number_literal", "1"],
+      ["number_literal", "&\n2"]
+    ]
+  },
+  {
+    "feature": "break without splice",
+    "source": "print *, 1 +\n2\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "dangling splice",
+    "source": "print *, 1 + & 2\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "missing separator",
+    "source": "print *, 1 print *, 2\nend",
+    "ok": false
+  },
+  {
+    "feature": "operator !",
+    "source": "#if !defined(FOO)\nprogram p\n#endif\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "operator ~",
+    "source": "#if ~FOO\nprogram p\n#endif\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "label",
+    "source": "do 10 i=1,3\n  print *,i\n10 continue\nend",
+    "ok": true,
+    "spans": [
+      ["statement_label_reference", "10"],
+      ["number_literal", "1"],
+      ["number_literal", "3"]
+    ]
+  },
+  {
+    "feature": "leading zero label",
+    "source": "do 0010 i=1,3\n10 continue\nend",
+    "ok": true,
+    "spans": [
+      ["statement_label_reference", "0010"],
+      ["number_literal", "1"],
+      ["number_literal", "3"]
+    ]
+  },
+  {
+    "feature": "unmatched label",
+    "source": "do 10 i=1,3\n20 continue\nend",
+    "ok": false
+  },
+  {
+    "feature": "missing label",
+    "source": "do 10 i=1,3\nend do\nend",
+    "ok": false
+  },
+  {
+    "feature": "zero label",
+    "source": "do 0 i=1,3\n0 continue\nend",
+    "ok": false
+  },
+  {
+    "feature": "plain loop",
+    "source": "do i=1,3\nend do\nend",
+    "ok": true,
+    "spans": [
+      ["number_literal", "1"],
+      ["number_literal", "3"]
+    ]
+  },
+  {
+    "feature": "shared label",
+    "source": "do 10 i=1,3\ndo 10 j=1,2\n10 continue\nend",
+    "ok": true,
+    "spans": [
+      ["statement_label_reference", "10"],
+      ["number_literal", "1"],
+      ["number_literal", "3"],
+      ["statement_label_reference", "10"],
+      ["number_literal", "1"],
+      ["number_literal", "2"],
+      ["do_label_virtual", ""]
+    ]
+  },
+  {
+    "feature": "triple label",
+    "source": "do 10 i=1,3\ndo 10 j=1,2\ndo 10 k=1,4\n10 continue\nend",
+    "ok": true,
+    "spans": [
+      ["statement_label_reference", "10"],
+      ["number_literal", "1"],
+      ["number_literal", "3"],
+      ["statement_label_reference", "10"],
+      ["number_literal", "1"],
+      ["number_literal", "2"],
+      ["statement_label_reference", "10"],
+      ["number_literal", "1"],
+      ["number_literal", "4"],
+      ["do_label_virtual", ""],
+      ["do_label_virtual", ""]
+    ]
+  },
+  {
+    "feature": "nested labels",
+    "source": "do 10 i=1,3\ndo 20 j=1,2\n20 continue\n10 continue\nend",
+    "ok": true,
+    "spans": [
+      ["statement_label_reference", "10"],
+      ["number_literal", "1"],
+      ["number_literal", "3"],
+      ["statement_label_reference", "20"],
+      ["number_literal", "1"],
+      ["number_literal", "2"]
+    ]
+  },
+  {
+    "feature": "crossed labels",
+    "source": "do 10 i=1,3\ndo 20 j=1,2\n10 continue\n20 continue\nend",
+    "ok": false
+  },
+  {
+    "feature": "numeric test",
+    "source": "if(1.eq.2) print *,0\nend",
+    "ok": true,
+    "spans": [
+      ["number_literal", "1"],
+      ["number_literal", "2"],
+      ["number_literal", "0"]
+    ]
+  },
+  {
+    "feature": "integer",
+    "source": "print *, 123\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "123"]]
+  },
+  {
+    "feature": "kind",
+    "source": "print *, 15_8\nend\n",
+    "ok": true,
+    "spans": [
+      ["number_literal", "15_8"],
+      ["number_literal", "8"]
+    ]
+  },
+  {
+    "feature": "real",
+    "source": "print *, .12\nend\n",
+    "ok": true,
+    "spans": [["number_literal", ".12"]]
+  },
+  {
+    "feature": "trailing dot",
+    "source": "print *, 123.\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "123."]]
+  },
+  {
+    "feature": "exponent",
+    "source": "print *, 2d-2\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "2d-2"]]
+  },
+  {
+    "feature": "kind exponent",
+    "source": "print *, 3.45e+2_8\nend\n",
+    "ok": true,
+    "spans": [
+      ["number_literal", "3.45e+2_8"],
+      ["number_literal", "8"]
+    ]
+  },
+  {
+    "feature": "quad",
+    "source": "print *, 1.q1\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "1.q1"]]
+  },
+  {
+    "feature": "split digits",
+    "source": "print *, 2&\n&3\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "2&\n&3"]]
+  },
+  {
+    "feature": "split exponent",
+    "source": "print *, 4.e&\n&-2\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "4.e&\n&-2"]]
+  },
+  {
+    "feature": "missing digits",
+    "source": "print *, 2e+\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "stray point",
+    "source": "print *, .\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "invalid real",
+    "source": "print *, 2.3.4\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "binary",
+    "source": "print *, int(B'101')\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "B'101'"]]
+  },
+  {
+    "feature": "octal",
+    "source": "print *, int(o\"17\")\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "o\"17\""]]
+  },
+  {
+    "feature": "hex",
+    "source": "print *, int(z'ff')\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "z'ff'"]]
+  },
+  {
+    "feature": "suffix",
+    "source": "print *, int('ff'Z)\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "'ff'Z"]]
+  },
+  {
+    "feature": "bad binary",
+    "source": "print *, int(b'2')\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "bad octal",
+    "source": "print *, int(o'8')\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "bad hex",
+    "source": "print *, int(z'G')\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "empty boz",
+    "source": "print *, int(z'')\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "mixed boz",
+    "source": "print *, int(z'1\")\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "empty string",
+    "source": "print *, ''\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "''"]]
+  },
+  {
+    "feature": "whitespace",
+    "source": "print *, \" hi! \"\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "\" hi! \""]]
+  },
+  {
+    "feature": "other quote",
+    "source": "print *, 'a\"b'\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'a\"b'"]]
+  },
+  {
+    "feature": "escaped quote",
+    "source": "print *, 'don''t'\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'don''t'"]]
+  },
+  {
+    "feature": "double quotes",
+    "source": "print *, \"\"\"\"\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "\"\"\"\""]]
+  },
+  {
+    "feature": "quote sequence",
+    "source": "print *, 'a''''b'\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'a''''b'"]]
+  },
+  {
+    "feature": "wide character",
+    "source": "print *, 'é'\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'é'"]]
+  },
+  {
+    "feature": "string kind",
+    "source": "print *, 1_'yes'\nend\n",
+    "ok": true,
+    "spans": [
+      ["string_literal", "1_'yes'"],
+      ["number_literal", "1"]
+    ]
+  },
+  {
+    "feature": "named kind",
+    "source": "integer, parameter :: my_kind=1\nprint *, my_kind_'abc'\nend\n",
+    "ok": true,
+    "spans": [
+      ["number_literal", "1"],
+      ["string_literal", "my_kind_'abc'"]
+    ]
+  },
+  {
+    "feature": "continued string",
+    "source": "print *, 'a&\n &b'\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'a&\n &b'"]]
+  },
+  {
+    "feature": "missing leader",
+    "source": "print *, 'a&\n b'\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "unterminated",
+    "source": "print *, 'abc\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "wrong end",
+    "source": "print *, 'abc\"\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "Hollerith",
+    "source": "print *, 4Hab c\nend\n",
+    "ok": true,
+    "spans": [["hollerith_constant", "4Hab c"]]
+  },
+  {
+    "feature": "Hollerith short",
+    "source": "print *, 4Habc\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "Hollerith long",
+    "source": "print *, 2Habc\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "zero Hollerith",
+    "source": "print *, 0H\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "legacy format",
+    "source": "10 format(4Habc!)\nend\n",
+    "ok": true,
+    "spans": [["hollerith_constant", "4Habc!"]]
+  },
+  {
+    "feature": "format short",
+    "source": "10 format(5Habc!)\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "format overrun",
+    "source": "10 format(2Habc!)\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "continued Hollerith",
+    "source": "print *, 4Hab&\n&cd\nend\n",
+    "ok": true,
+    "spans": [["hollerith_constant", "4Hab&\n&cd"]]
+  },
+  {
+    "feature": "bare ampersand",
+    "source": "print *, 'a&b'\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'a&b'"]]
+  },
+  {
+    "feature": "continued quote",
+    "source": "print *, 'a'&\n&'b'\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'a'&\n&'b'"]]
+  },
+  {
+    "feature": "doubled at end",
+    "source": "print *, 'ab'''\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'ab'''"]]
+  },
+  {
+    "feature": "unpaired escape",
+    "source": "print *, 'ab''\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "binary blanks",
+    "source": "print *, int(b'10 01')\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "leading comments",
+    "source": "! first\n! second\n\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "comment with bang",
+    "source": "print *, 'a!b' ! ignored\nend\n",
+    "ok": true,
+    "spans": [["string_literal", "'a!b'"]]
+  },
+  {
+    "feature": "unclosed DO",
+    "source": "do i=1,2\nprint *,i\nend",
+    "ok": false
+  },
+  {
+    "feature": "step sign",
+    "source": "do 99 i=2,1,-1\n99 continue\nend\n",
+    "ok": true,
+    "spans": [
+      ["statement_label_reference", "99"],
+      ["number_literal", "2"],
+      ["number_literal", "1"],
+      ["number_literal", "1"]
+    ]
+  },
+  {
+    "feature": "unclosed label",
+    "source": "do 10 i=1,3\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "lone CR",
+    "source": "end\r",
+    "ok": true
+  }
+]

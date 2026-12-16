@@ -1,5 +1,13 @@
 import { Buffer } from 'node:buffer';
 
+const fortran = new Set([
+  'string_literal',
+  'number_literal',
+  'statement_label_reference',
+  'do_label_virtual',
+  'hollerith_constant',
+]);
+
 const php = new Set([
   'heredoc_start',
   'heredoc_end',
@@ -59,16 +67,16 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { php, csharp, julia, d, python, r }[language];
+  const kinds = { fortran, php, csharp, julia, d, python, r }[language];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {
     if (kinds.has(node.kind)) {
       const span = bytes.subarray(node.start, node.end).toString();
-      // D and C# expression nodes own any preceding whitespace in the concrete tree.
+      // D, C# and Fortran expression nodes own any preceding whitespace in the concrete tree.
       spans.push([
         node.kind,
-        ['d', 'csharp'].includes(language) ? span.trimStart() : span,
+        ['d', 'csharp', 'fortran'].includes(language) ? span.trimStart() : span,
       ]);
     }
     for (const child of node.children ?? []) {

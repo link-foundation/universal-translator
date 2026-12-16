@@ -1,3 +1,4 @@
+import { importFortranTreeSitterGrammar } from '../../scripts/fortran-tree-sitter-grammar.mjs';
 import { importPhpTreeSitterGrammar } from '../../scripts/php-tree-sitter-grammar.mjs';
 import { importCSharpTreeSitterGrammar } from '../../scripts/csharp-tree-sitter-grammar.mjs';
 import { importRTreeSitterGrammar } from '../../scripts/r-tree-sitter-grammar.mjs';
@@ -19,6 +20,7 @@ import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mj
 const [, , language, path, output] = process.argv;
 const importer = {
   python: importPythonTreeSitterGrammar,
+  fortran: importFortranTreeSitterGrammar,
   php: importPhpTreeSitterGrammar,
   csharp: importCSharpTreeSitterGrammar,
   r: importRTreeSitterGrammar,

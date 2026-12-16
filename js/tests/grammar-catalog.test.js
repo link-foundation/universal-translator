@@ -1,3 +1,5 @@
+import fortranSamples from '../../data/grammars/fortran/scanner-samples.json' with { type: 'json' };
+import { importFortranTreeSitterGrammar } from '../../scripts/fortran-tree-sitter-grammar.mjs';
 import assert from 'node:assert/strict';
 import { importGameMakerGrammar } from '../../scripts/gml-grammar.mjs';
 import { isJasminWord } from '../src/formal/machine.js';
@@ -982,6 +984,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'fortran',
+    importFortranTreeSitterGrammar,
+    fortranSamples,
+    'Fortran statement boundaries, literals and labelled DO loops',
+  ],
   [
     'php',
     importPhpTreeSitterGrammar,
