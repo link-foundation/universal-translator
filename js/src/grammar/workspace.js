@@ -1,3 +1,5 @@
+import { mergeGrammarSyntax } from './roundtrip.js';
+import { reconstructConcrete } from '../translation/concrete-syntax.js';
 import {
   Grammar,
   GrammarParseError,
@@ -245,4 +247,43 @@ export function createGrammarWorkspace(hooks = {}) {
     },
   };
   return workspace;
+}
+
+/** Recompile each independent grammar from Links and replay its CST. */
+export function roundTripGrammars(descriptors, source, options = {}) {
+  const original = createGrammarWorkspace();
+  const restored = createGrammarWorkspace();
+  const links = new Map();
+  for (const descriptor of descriptors) {
+    const { id } = descriptor;
+    if (links.has(id)) {
+      throw new Error(`Duplicate grammar source ${id}`);
+    }
+    original.import(descriptor);
+    const serialized = original.export('links', { sourceId: id });
+    links.set(id, serialized);
+    restored.import({ ...descriptor, format: 'links', source: serialized });
+  }
+  const readings = descriptors.map(({ id }) => {
+    const selection = { sourceId: id, limits: options };
+    const before = original.parse(source, selection);
+    if (!before.ok) {
+      throw new GrammarParseError(before.rejection);
+    }
+    const after = restored.parse(reconstructConcrete(before.syntax), selection);
+    if (!after.ok) {
+      throw new GrammarParseError(after.rejection);
+    }
+    if (
+      ['children', 'productions', 'errors'].some(
+        (key) =>
+          JSON.stringify(before.syntax[key]) !==
+          JSON.stringify(after.syntax[key])
+      )
+    ) {
+      throw new Error(`Links changed the concrete syntax for ${id}`);
+    }
+    return after.syntax;
+  });
+  return { links, syntax: mergeGrammarSyntax(readings) };
 }

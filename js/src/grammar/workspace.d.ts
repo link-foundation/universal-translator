@@ -120,3 +120,15 @@ export interface GrammarWorkspace {
 export declare function createGrammarWorkspace(
   hooks?: GrammarHooks
 ): GrammarWorkspace;
+
+export interface MergedGrammarSyntax extends ConcreteSyntax {
+  readings: GrammarConcreteSyntax[];
+  children: (ConcreteSyntax['children'][number] & { leaves: number[] })[];
+  productions: (ConcreteSyntax['productions'][number] & { reading: number })[];
+}
+
+export declare function roundTripGrammars(
+  descriptors: GrammarDescriptor[],
+  source: string,
+  limits?: GrammarParseOptions
+): { links: Map<string, string>; syntax: MergedGrammarSyntax };
