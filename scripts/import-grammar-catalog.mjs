@@ -20,6 +20,10 @@ import { importCppTreeSitterGrammar } from './cpp-tree-sitter-grammar.mjs';
 import { importDartTreeSitterGrammar } from './dart-tree-sitter-grammar.mjs';
 import { importGnuAssemblyGrammar } from './gnu-assembly-grammar.mjs';
 import { importLuaTreeSitterGrammar } from './lua-tree-sitter-grammar.mjs';
+import {
+  composeRustGrammar,
+  importRustTreeSitterGrammar,
+} from './rust-tree-sitter-grammar.mjs';
 import { importSqlTreeSitterGrammar } from './sql-tree-sitter-grammar.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -162,6 +166,17 @@ async function prepareGrammar(entry, inputs, directory, result) {
     result.lowering = native.lowering;
     return { ...entry, format: 'links', source: native.links };
   }
+  if (entry.id === 'native-rust' && entry.format === 'links') {
+    result.diagnostics = {
+      syntaxCorrections: [
+        {
+          rule: 'raw_string_literal',
+          issue: 'https://github.com/link-foundation/meta-language/issues/270',
+        },
+      ],
+    };
+    return { ...entry, source: await composeRustGrammar(source) };
+  }
   if (entry.format !== 'tree-sitter-json') {
     return { ...entry, source };
   }
@@ -174,6 +189,17 @@ async function prepareGrammar(entry, inputs, directory, result) {
   }
   if (entry.id === 'dart') {
     const native = importDartTreeSitterGrammar(source);
+    result.lowering = native.report;
+    return { ...entry, format: 'links', source: native.links };
+  }
+  if (entry.id === 'rust') {
+    const native = await importRustTreeSitterGrammar(source);
+    result.diagnostics.syntaxCorrections = [
+      {
+        rule: 'raw_string_literal',
+        issue: 'https://github.com/tree-sitter/tree-sitter-rust/issues/325',
+      },
+    ];
     result.lowering = native.report;
     return { ...entry, format: 'links', source: native.links };
   }

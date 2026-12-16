@@ -5,6 +5,12 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { importAntlrParts } from '../../scripts/antlr-grammar.mjs';
+import {
+  composeRustGrammar,
+  importRustTreeSitterGrammar,
+} from '../../scripts/rust-tree-sitter-grammar.mjs';
+import { readTreeSitterData } from '../src/grammar/tree-sitter-data.js';
+import rustScannerSamples from '../../data/grammars/rust/scanner-samples.json' with { type: 'json' };
 import { importGrammarCatalog } from '../../scripts/import-grammar-catalog.mjs';
 import {
   createGrammarWorkspace,
@@ -777,5 +783,97 @@ it('bulk converts pinned sources, preserves generator data and reports failures'
     expect(missing).toBe(true);
   } finally {
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('binds Rust scanner operations and preserves raw text and documentation spans', async () => {
+  const read = (file) =>
+    readFile(
+      new URL(`../../data/grammars/rust/${file}.lino`, import.meta.url),
+      'utf8'
+    );
+  const input = readTreeSitterData(
+    await read('grammar'),
+    await read('node-types')
+  );
+  const { links, report } = await importRustTreeSitterGrammar(
+    JSON.stringify(input.grammar)
+  );
+  expect(report).toEqual({ approximations: [], unsupported: [] });
+  const workspace = createGrammarWorkspace();
+  const options = {
+    sourceId: 'rust',
+    limits: {
+      maxDepth: 128,
+      stepLimit: 800_000,
+      memoLimit: 35000,
+      memoryLimit: 60000,
+    },
+  };
+  const { grammar } = workspace.import({
+    id: 'rust',
+    language: 'rust',
+    format: 'links',
+    source: links,
+  });
+  expect(
+    grammarEngine
+      .parseGrammarLinks(workspace.export('links', options))
+      .normalized()
+  ).toEqual(grammar.normalized());
+  for (const {
+    feature,
+    source,
+    ok,
+    hashes = 0,
+    ...expected
+  } of rustScannerSamples) {
+    const text = source.replaceAll('@', '#'.repeat(hashes));
+    const result = workspace.parse(text, options);
+    expect([feature, result.ok]).toEqual([feature, ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(text);
+    for (const [kind, contents] of Object.entries(expected)) {
+      const spans = (node) =>
+        node?.kind === kind
+          ? [Buffer.from(text).subarray(node.start, node.end).toString()]
+          : (node?.children ?? []).flatMap(spans);
+      expect([feature, spans(result.tree)]).toEqual([feature, contents]);
+    }
+  }
+});
+
+it('applies the same raw delimiter bound to the shared Rust grammar', async () => {
+  const source = await readFile(
+    new URL(
+      '../../vendor/meta-language-grammar/src/data/native-grammars/rust.lino',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  workspace.import({
+    id: 'native-rust',
+    language: 'rust',
+    format: 'links',
+    source: await composeRustGrammar(source),
+  });
+  for (const {
+    feature,
+    source: program,
+    ok,
+    hashes = 0,
+  } of rustScannerSamples) {
+    const text = program.replaceAll('@', '#'.repeat(hashes));
+    const result = workspace.parse(text, {
+      sourceId: 'native-rust',
+      limits: {
+        maxDepth: 128,
+        stepLimit: 800_000,
+        memoLimit: 35000,
+        memoryLimit: 60000,
+      },
+    });
+    expect([feature, result.ok]).toEqual([feature, ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(text);
   }
 });

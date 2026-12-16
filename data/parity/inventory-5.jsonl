@@ -155,6 +155,9 @@
 {"id":"rule-set:data/grammars/rust/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/grammar.lino","sha256":"e89634c6de21807f7764cf4780d4e2416ed0f74054890bee7f06320f25d8aa99"}]}}
 {"id":"rule-set:data/grammars/rust/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/mapping.lino","sha256":"503731b6e5060bd47405cd961f37ada8815ea03c3dbbca7518125dcadea04500"}]}}
 {"id":"rule-set:data/grammars/rust/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/node-types.lino","sha256":"6014ff5f9424c88bebb15da3adf3673e36135b4bb5f68c4cdb725c94aab5f500"}]}}
+{"id":"rule-set:data/grammars/rust/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/scanner-samples.json","sha256":"cd1428599b37a81cf521abbd7c760076154dcc6351363ab3f5fc4e66e6e92f64"}]}}
+{"id":"rule-set:data/grammars/rust/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/scanner.lino","sha256":"c456e4f36d3243096b4d590f34c67802f523d116a2178065597d7d7efee1c135"}]}}
+{"id":"rule-set:data/grammars/rust/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/substitutions.lino","sha256":"940a86877457e7b0c10a6f564102436fbb7a8011b327bd69487cfcc185b8d4ac"}]}}
 {"id":"rule-set:data/grammars/sources.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sources.json","sha256":"c5358447c945cbc7ec59a9d11fdbad2753608edfc137899324a4ce97bd52e9d9"}]}}
 {"id":"rule-set:data/grammars/sql/dollar-quote-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/dollar-quote-samples.json","sha256":"ae750dc775dcf800a36b39d5cd1f0676eb82971bb7ecc18dab407eac00475c45"}]}}
 {"id":"rule-set:data/grammars/sql/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/grammar.lino","sha256":"b73fe387c50b49eee0befba3b79870df16800f72a661e2939a93f9ccaa56e8a9"}]}}
