@@ -1255,7 +1255,7 @@ change avoids those too. The Java and WAT inputs are identical. All
 translated back and produced the expected rows with JavaScript. Full
 native execution remains a separate requirement.
 
-## 21:30–21:53 UTC. Workflow runner and remainder operators
+## 21:30–21:49 UTC. Workflow runner and remainder operators
 
 The [Bun job on 6e44081e](data/2026-12-16-continuation/job-153817559297.log.gz)
 failed on line 322. The trace on line 317 identifies the assertion in
@@ -1293,3 +1293,13 @@ executions. Native probes used eight text profiles per task for
 [deceptive numbers](data/2026-12-16-continuation/mod2-native-14140.log.gz).
 The [inventory](data/2026-12-16-continuation/mod3-inventory.log.gz) still
 requires 1,657 more contracts and hosted verification remains open.
+
+## 21:51–21:59 UTC PHP scanner
+
+[Job 153832380870](data/2026-12-16-continuation/job-153832380870.log.gz)
+line 240 confirmed the 1,657 remaining gaps at 513cc6f1. The
+[PHP scanner](bulk-grammar-conversion.md#php-boundaries-and-interpolation)
+now passes 95 comparisons and [136 fixture checks](grammar-roundtrip.md#php-markup-regression).
+The [nested documents](data/2026-12-16-continuation/php8-nested.log.gz)
+round-trip. The [catalog](data/2026-12-16-continuation/php8-catalog-report.json.gz)
+reports 34 conversions, 13 incomplete sources and zero import errors.

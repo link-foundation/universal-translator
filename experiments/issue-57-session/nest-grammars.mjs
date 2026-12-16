@@ -36,6 +36,8 @@ for (const file of [
   'data/grammars/rust/scanner.lino',
   'data/grammars/python/scanner.lino',
   'data/grammars/csharp/scanner.lino',
+  'data/grammars/php/scanner.lino',
+  'data/grammars/php/tags.lino',
   'data/grammars/r/scanner.lino',
   'data/grammars/d/scanner.lino',
   'data/grammars/d/comments.lino',
@@ -64,6 +66,7 @@ for (const language of [
   'd',
   'r',
   'csharp',
+  'php',
 ]) {
   const grammar = `data/grammars/${language}/grammar.lino`;
   const nodes = `data/grammars/${language}/node-types.lino`;

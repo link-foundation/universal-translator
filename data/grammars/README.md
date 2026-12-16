@@ -380,3 +380,20 @@ Both commands parse without executing the examples.
 node experiments/issue-57-session/verify-scanner.mjs csharp CACHE/csharp/grammar.json
 bash experiments/issue-57-session/csharp-scanner-oracle.sh
 ```
+
+## PHP boundaries and interpolation
+
+PHP uses different word rules for ordinary identifiers, class names,
+variables and names within interpolated strings. The [scanner](php/scanner.lino)
+keeps the active heredoc and nowdoc names on a stack. The [substitution
+rules](php/substitutions.lino) bind the [markup rules](php/tags.lino)
+so an opening PHP tag inside markup always starts a program. Keep the
+[MIT notice](php/LICENSE) with the original grammar and node types.
+
+Compare the composed grammar with the PHP syntax checker. The second
+command passes each sample to PHP on standard input with execution disabled.
+
+```sh
+node experiments/issue-57-session/verify-scanner.mjs php CACHE/php/grammar.json
+node experiments/issue-57-session/php-scanner-oracle.mjs
+```

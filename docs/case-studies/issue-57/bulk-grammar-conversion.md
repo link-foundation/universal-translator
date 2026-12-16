@@ -958,3 +958,21 @@ valid programs parse and 20 invalid examples are rejected. The
 check byte spans, reproduction and the pinned license. Roslyn checks
 syntax only. A matching decision on these examples cannot establish
 complete C# syntax or successful name binding.
+
+## PHP boundaries and interpolation
+
+The pinned scanner entry point includes a second file. We now pin
+`common/scanner.h` too. A direct grammar import allowed markup to
+consume malformed PHP. All 23 invalid samples passed that import. The
+composed grammar stops markup before the opening tag and leaves the
+closing tag available to the automatic semicolon rule. It binds separate
+word contexts and compares closing heredoc and nowdoc labels to the
+innermost opening label.
+
+[Reproduce](../../../data/grammars/README.md#php-boundaries-and-interpolation)
+the [95 comparisons](data/2026-12-16-continuation/php8-native.jsonl.gz)
+with [PHP lint](data/2026-12-16-continuation/php8-oracle.jsonl.gz).
+The 72 positive and 23 negative decisions agree. The
+[55 tests](data/2026-12-16-continuation/php7-tests.log.gz) also check
+concrete spans and the license. PHP lint checks some compile-time
+constraints beyond parsing. These cases do not establish completeness.

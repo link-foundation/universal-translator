@@ -60,7 +60,7 @@ function readScannerRules(source) {
   return entries;
 }
 
-function importTreeSitterWithRules(grammar, source) {
+function importTreeSitterWithRules(grammar, source, transform) {
   const entries = readScannerRules(source);
   const externals = Object.create(null);
   for (const { name, body } of entries.values()) {
@@ -76,6 +76,7 @@ function importTreeSitterWithRules(grammar, source) {
       throw new Error(`Conflicting scanner rule ${rule.name}`);
     }
   }
+  transform?.(native.rules);
   return {
     links: renderTreeSitterNative(native, {
       annotate: ({ name }) => entries.get(name)?.fields ?? [],
@@ -84,13 +85,22 @@ function importTreeSitterWithRules(grammar, source) {
   };
 }
 
-export async function composeTreeSitterScanner(grammar, language, overlay) {
+export async function composeTreeSitterScanner(
+  grammar,
+  language,
+  overlay,
+  transform
+) {
   const read = (file) =>
     readFile(
       new URL(`../data/grammars/${language}/${file}.lino`, import.meta.url),
       'utf8'
     );
-  const native = importTreeSitterWithRules(grammar, await read('scanner'));
+  const native = importTreeSitterWithRules(
+    grammar,
+    await read('scanner'),
+    transform
+  );
   const workspace = createGrammarWorkspace();
   const entry = { id: language, language, format: 'links' };
   workspace.import({ ...entry, source: native.links });

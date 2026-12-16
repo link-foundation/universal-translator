@@ -1,0 +1,153 @@
+grammar-document:
+  grammar
+    start heredoc_start
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule _automatic_semicolon silent
+    token
+      not
+        not
+          literal %3F%3E
+  rule _eof silent
+    not any
+  rule PHP_FIRST silent
+    class negated
+      range %00 %40
+      range %5B %5E
+      char %60
+      range %7B %7F
+  rule PHP_REST silent
+    choice unordered
+      ref PHP_FIRST
+      class plain
+        range 0 9
+  rule PHP_WORD silent
+    seq
+      ref PHP_FIRST
+      repeat0
+        ref PHP_REST
+  rule PHP_END silent
+    seq
+      predicate empty
+        equal column
+          integer 0
+      repeat0
+        class plain
+          char %20
+          char %09
+      predicate
+        token
+          ref PHP_WORD
+        equal matched
+          top tags
+      not
+        ref PHP_REST
+  rule heredoc_start token
+    token
+      ref PHP_WORD
+    action
+      push tags matched
+  rule heredoc_end token
+    immediateToken
+      ref PHP_END
+    action
+      pop tags
+  rule PHP_EOL silent
+    class plain
+      char %0D
+      char %0A
+  rule nowdoc_string token
+    immediateToken
+      seq
+        not
+          ref PHP_END
+        repeat1
+          seq (not (ref PHP_EOL)) any
+  rule PHP_INTERPOLATION silent
+    choice unordered
+      literal %7B%24
+      seq
+        literal %24
+        choice unordered
+          literal %7B
+          ref PHP_FIRST
+  rule PHP_ESCAPE silent
+    seq
+      literal %5C
+      choice unordered
+        class plain
+          char n
+          char r
+          char t
+          char v
+          char e
+          char f
+          char %5C
+          char %24
+          char %22
+          range 0 7
+        seq
+          literal x
+          class plain
+            range 0 9
+            range a f
+            range A F
+        literal u%7B
+  rule PHP_NEXT silent
+    choice unordered
+      literal %5B
+      seq
+        literal -%3E
+        ref PHP_REST
+  rule PHP_TEXT_CHAR silent
+    seq (not (ref PHP_INTERPOLATION)) (not (ref PHP_ESCAPE)) any
+  rule PHP_QUOTED silent
+    repeat1
+      seq
+        not
+          literal %22
+        ref PHP_TEXT_CHAR
+  rule PHP_EXECUTION silent
+    repeat1
+      seq
+        not
+          literal %60
+        not
+          literal %5C%60
+        ref PHP_TEXT_CHAR
+  rule PHP_LINE silent
+    seq
+      not
+        ref PHP_END
+      repeat1
+        seq
+          not
+            ref PHP_EOL
+          ref PHP_TEXT_CHAR
+  rule encapsed_string_chars token
+    immediateToken
+      ref PHP_QUOTED
+  rule encapsed_string_chars_after_variable token
+    immediateToken
+      seq
+        not
+          ref PHP_NEXT
+        ref PHP_QUOTED
+  rule execution_string_chars token
+    immediateToken
+      ref PHP_EXECUTION
+  rule execution_string_chars_after_variable token
+    immediateToken
+      seq
+        not
+          ref PHP_NEXT
+        ref PHP_EXECUTION
+  rule encapsed_string_chars_heredoc token
+    immediateToken
+      ref PHP_LINE
+  rule encapsed_string_chars_after_variable_heredoc token
+    immediateToken
+      seq
+        not
+          ref PHP_NEXT
+        ref PHP_LINE

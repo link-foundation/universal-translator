@@ -1,3 +1,5 @@
+import phpSamples from '../../data/grammars/php/scanner-samples.json' with { type: 'json' };
+import { importPhpTreeSitterGrammar } from '../../scripts/php-tree-sitter-grammar.mjs';
 import csharpSamples from '../../data/grammars/csharp/scanner-samples.json' with { type: 'json' };
 import rSamples from '../../data/grammars/r/scanner-samples.json' with { type: 'json' };
 import { importCSharpTreeSitterGrammar } from '../../scripts/csharp-tree-sitter-grammar.mjs';
@@ -961,6 +963,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'php',
+    importPhpTreeSitterGrammar,
+    phpSamples,
+    'PHP tags, names, interpolation, heredoc and nowdoc delimiters',
+  ],
   [
     'csharp',
     importCSharpTreeSitterGrammar,

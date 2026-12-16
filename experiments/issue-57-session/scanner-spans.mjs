@@ -1,5 +1,20 @@
 import { Buffer } from 'node:buffer';
 
+const php = new Set([
+  'heredoc_start',
+  'heredoc_end',
+  'nowdoc_string',
+  'string_content',
+  'variable_name',
+  'escape_sequence',
+  'php_end_tag',
+  'php_tag',
+  'text',
+  'member_access_expression',
+  'subscript_expression',
+  'dynamic_variable_name',
+]);
+
 const csharp = new Set([
   'comment',
   'interpolation',
@@ -44,7 +59,7 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { csharp, julia, d, python, r }[language];
+  const kinds = { php, csharp, julia, d, python, r }[language];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {

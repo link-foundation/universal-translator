@@ -1266,3 +1266,5 @@ reads packed locals in independent programs. The previous Rust reader
 returned five zeros for the backward traversal that takes an array and a
 count. Sum of squares covers 114 textual targets and both binary formats.
 [JVM evidence](../../docs/case-studies/issue-57/array-parameters.md#jvm-assembly)
+- [x] R10/R15. Check 95 PHP samples against PHP lint and replay 136
+      programs with markup boundaries. Of 47 sources, 13 remain incomplete.

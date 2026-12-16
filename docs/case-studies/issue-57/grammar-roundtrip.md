@@ -194,3 +194,14 @@ complete that profile. Across eight profiles, 1,056 programs reconstruct
 the original bytes and pass the JavaScript engine's meaning check.
 [Native comparisons](december-16.md#reserved-fixture-names) confirm
 the rejection was warranted.
+
+## PHP markup regression
+
+A byte round trip can hide an opaque program. The
+[initial PHP replay](data/2026-12-16-continuation/php2-replay.jsonl.gz)
+returned only 905 concrete fragments across 136 fixtures. With opening
+tags and interpolation bound, the [same programs](data/2026-12-16-continuation/php8-replay.jsonl.gz)
+produce 68,402 fragments. All 136 regenerate their input and pass the
+separate JavaScript meaning check. Negative syntax tests guard against
+treating the entire program as markup. Fragment counts alone cannot
+verify semantic lowering.
