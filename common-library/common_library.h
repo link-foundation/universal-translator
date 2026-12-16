@@ -7,7 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-/* Numeric arrays use int elements. Keep a file's logical extent even for
+/* Keep declarations at the start of blocks for the Portable Object Compiler.
+ * Numeric arrays use int elements. Keep a file's logical extent even for
  * empty files, and retain every live buffer across subsequent reads. */
 typedef int *ut_file_bytes;
 
@@ -29,8 +30,9 @@ static inline void ut_file_cleanup(void) {
 }
 
 static inline struct ut_file_storage *ut_file_allocate(size_t count) {
+    struct ut_file_storage *file;
     if (count > INT_MAX || count > SIZE_MAX / sizeof(int)) exit(EXIT_FAILURE);
-    struct ut_file_storage *file = malloc(sizeof(*file));
+    file = malloc(sizeof(*file));
     if (file == NULL || (ut_files == NULL && atexit(ut_file_cleanup) != 0)) exit(EXIT_FAILURE);
     file->data = malloc((count ? count : 1) * sizeof(int));
     if (file->data == NULL) exit(EXIT_FAILURE);
@@ -41,7 +43,8 @@ static inline struct ut_file_storage *ut_file_allocate(size_t count) {
 }
 
 static inline int ut_file_length(const int *values) {
-    for (struct ut_file_storage *file = ut_files; file; file = file->next)
+    struct ut_file_storage *file;
+    for (file = ut_files; file; file = file->next)
         if (file->data == values) return file->length;
     exit(EXIT_FAILURE);
 }
@@ -52,16 +55,18 @@ static inline ut_file_bytes ut_empty_bytes(void) {
 
 static inline ut_file_bytes read_file_bytes(const char *path) {
     FILE *stream = fopen(path, "rb");
-    if (stream == NULL) exit(EXIT_FAILURE);
-    struct ut_file_storage *file = ut_file_allocate(0);
+    struct ut_file_storage *file;
     size_t capacity = 1;
     int byte;
+    if (stream == NULL) exit(EXIT_FAILURE);
+    file = ut_file_allocate(0);
     while ((byte = fgetc(stream)) != EOF) {
         if ((size_t)file->length == capacity) {
+            int *grown;
             if (capacity >= INT_MAX) exit(EXIT_FAILURE);
             capacity = capacity > INT_MAX / 2 ? INT_MAX : capacity * 2;
             if (capacity > SIZE_MAX / sizeof(int)) exit(EXIT_FAILURE);
-            int *grown = realloc(file->data, capacity * sizeof(int));
+            grown = realloc(file->data, capacity * sizeof(int));
             if (grown == NULL) exit(EXIT_FAILURE);
             file->data = grown;
         }
@@ -72,11 +77,13 @@ static inline ut_file_bytes read_file_bytes(const char *path) {
 }
 
 static inline void ut_write_bytes(const char *path, const int *values, size_t count) {
-    for (size_t i = 0; i < count; ++i)
+    FILE *stream;
+    size_t i;
+    for (i = 0; i < count; ++i)
         if (values[i] < 0 || values[i] > 255) exit(EXIT_FAILURE);
-    FILE *stream = fopen(path, "wb");
+    stream = fopen(path, "wb");
     if (stream == NULL) exit(EXIT_FAILURE);
-    for (size_t i = 0; i < count; ++i)
+    for (i = 0; i < count; ++i)
         if (fputc(values[i], stream) == EOF) exit(EXIT_FAILURE);
     if (fclose(stream) != 0) exit(EXIT_FAILURE);
 }
@@ -107,18 +114,19 @@ static inline void ut_line_cleanup(void) {
 
 static inline const char *read_line(void) {
     size_t capacity = 128, length = 0;
+    int byte;
     struct ut_input_line *line = malloc(sizeof(*line));
     if (line == NULL || (ut_lines == NULL && atexit(ut_line_cleanup) != 0)) exit(EXIT_FAILURE);
     line->text = malloc(capacity);
     if (line->text == NULL) exit(EXIT_FAILURE);
     line->next = ut_lines;
     ut_lines = line;
-    int byte;
     while ((byte = getchar()) != EOF && byte != '\n') {
         if (length == capacity - 1) {
+            char *grown;
             if (capacity > SIZE_MAX / 2) exit(EXIT_FAILURE);
             capacity *= 2;
-            char *grown = realloc(line->text, capacity);
+            grown = realloc(line->text, capacity);
             if (grown == NULL) exit(EXIT_FAILURE);
             line->text = grown;
         }
@@ -131,7 +139,8 @@ static inline const char *read_line(void) {
 }
 
 static inline void write_text(const char *text) {
-    for (const unsigned char *p = (const unsigned char *)text; *p; ++p)
+    const unsigned char *p = (const unsigned char *)text;
+    for (; *p; ++p)
         putchar(*p == 0xff ? 0 : *p);
 }
 
