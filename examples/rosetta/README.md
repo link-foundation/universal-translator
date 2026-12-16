@@ -1146,14 +1146,15 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 75 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 82 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
 [divisor-counts.mjs](integer-search/divisor-counts.mjs),
 [prime-digits.mjs](integer-search/prime-digits.mjs),
-[representations.mjs](integer-search/representations.mjs) and
+[representations.mjs](integer-search/representations.mjs),
+[recurrences.mjs](integer-search/recurrences.mjs) and
 [constrained.mjs](integer-search/constrained.mjs) compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
@@ -1171,11 +1172,39 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-recurrences
 bash scripts/check-cross-language.sh rosetta-constrained
 bash scripts/check-cross-language.sh rosetta-representations
 bash scripts/check-cross-language.sh rosetta-prime-digits
 bash scripts/check-cross-language.sh rosetta-divisor-counts
 ```
+
+Page 1357 prints the first 22 non-squares, then the number of verified
+indices below a million. Rounding the square root gives `k` for exactly
+`k² - k + 1 ≤ n ≤ k² + k`. Adding `k` maps this interval onto the gap
+between consecutive squares. Both programs check the endpoints of every
+interval, clipping the last at 999,999. One works forward from indices,
+the other backward from the gaps.
+
+Page 2034 finds the first eight happy numbers by recognizing the cycle
+through 4 or reducing to a single digit. Pages 6685 and 9502 each print
+15 Catalan numbers. The former compares the recurrence to direct binomial
+coefficients. The latter subtracts adjacent entries in even rows of
+Pascal's triangle. Its independent program uses addition for each new
+row, storing only columns 1 through 14. A convolution checks both outputs.
+
+Page 6828 prints least common multiples in row-major order for all ordered
+pairs of multiples of three from −18 through 18. The two programs use
+Euclid's algorithm and a search over multiples. An exhaustive search from
+one checks each nonzero pair.
+
+Page 8848 prints persistence and digital root in the example order. The
+12-digit example uses two six-digit blocks, retaining every digit while
+keeping intermediate values in the signed 32-bit range. Page 10091 prints
+persistence and multiplicative digital root for the four examples, then
+the first five integers for each root, preceded by that root. The
+independent search for root 1 steps through repunits. The reference and
+expected-value calculation both search all intervening numbers.
 
 Pages 14197 and 14210 visit the 511 nonempty subsets of digits 1 to 9
 in binary mask order. Strict order forces any zero to an endpoint, which
