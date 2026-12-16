@@ -24,6 +24,8 @@ pub(crate) struct Bash;
 const QUOTED_ESCAPES: &str = "$\"\\`";
 /// The variable a function leaves its value in.
 const REPLY: &str = "REPLY";
+const BYTE_REPLY: &str = "REPLY_BYTES";
+
 /// The statements whose values may use REPLY, and the fields that hold them.
 const STATEMENT_KINDS: [&str; 8] = [
     "Print",
@@ -937,7 +939,8 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
                 quoted(format!("${identifier}"))
             }
         }
-        "Call" | "RandomBelow" | "TextLength" | "TextUtf8Length" => quoted(e.expression(value)?),
+        "Call" | "RandomBelow" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
+        | "TextCompare" => quoted(e.expression(value)?),
         "Interpolation" => e.interpolation(&value.node_list("parts"))?,
         "ArrayLiteral" => {
             let mut words = Vec::new();
@@ -975,13 +978,28 @@ fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
-        "Call" | "ReadFileBytes" | "WriteFileBytes" => {
+        "TextItem" => {
+            let (_, binding) = e
+                .runtime_operations
+                .iter()
+                .find(|(kind, _)| *kind == "TextItem")
+                .ok_or_else(|| GrammarError::new("Missing Bash scalar indexing helper"))?;
+            let call = Node::new("Call")
+                .with("callee", binding.clone())
+                .with("arguments", expression.node_list("arguments"));
+            return lift(e, &call);
+        }
+        "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" | "Call"
+        | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|part| lift(e, part))
                 .collect::<Result<Vec<_>>>()?;
             lifted.set("arguments", values);
+            if expression.kind.starts_with("Text") {
+                return Ok(lifted);
+            }
             run(e, &lifted)?;
             let state = e.state::<Script>();
             state.placeholders += 1;
@@ -989,6 +1007,9 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.pending = Some(placeholder.clone());
             state.pending_array = expression.is("ReadFileBytes");
             return Ok(if state.pending_array {
+                state
+                    .moved
+                    .insert(placeholder.clone(), BYTE_REPLY.to_owned());
                 name(placeholder).with("type", "array")
             } else {
                 name(placeholder)
@@ -1042,7 +1063,7 @@ fn keep(e: &mut Emitter) {
         state.moved.insert(pending, kept.clone());
     }
     let value = if state.pending_array {
-        r#"("${REPLY[@]}")"#
+        r#"("${REPLY_BYTES[@]}")"#
     } else {
         "$REPLY"
     };
@@ -1114,7 +1135,7 @@ impl EmitterDialect for Bash {
                 "$({}; echo ${REPLY})",
                 command_line(e, expression, true)?
             )),
-            "TextLength" | "TextUtf8Length" => {
+            "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" => {
                 let Some((_, binding)) = e
                     .runtime_operations
                     .iter()
@@ -1179,7 +1200,7 @@ impl EmitterDialect for Bash {
             "Evaluate"
                 if matches!(
                     field(statement, "expression")?.kind.as_str(),
-                    "Call" | "ReadFileBytes" | "WriteFileBytes"
+                    "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
                 ) =>
             {
                 lift(e, field(statement, "expression")?)?;
@@ -1214,9 +1235,20 @@ impl EmitterDialect for Bash {
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
+        if e.uses.contains("input-lines") && !value.is("Text") {
+            let operation = if statement.flag("newline") == Some(true) {
+                "print_line"
+            } else {
+                "write_text"
+            };
+            return Ok(format!("{operation} {}", word_of(e, value, false)?));
+        }
         let empty = value.is("Text") && value.str("value") == Some("");
         if statement.flag("newline") == Some(true) {
-            if matches!(value.kind.as_str(), "TextLength" | "TextUtf8Length") {
+            if matches!(
+                value.kind.as_str(),
+                "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
+            ) {
                 return Ok(format!("printf '%s\\n' {}", word_of(e, value, false)?));
             }
             if empty {
@@ -1255,6 +1287,11 @@ impl EmitterDialect for Bash {
         };
         let value = statement.node("value").cloned().unwrap_or(number(0.0));
         let written = word_of(e, &value, true)?;
+        if !local.is_empty() && written.starts_with("$(") && !written.starts_with("$((") {
+            let name = statement.str("name").unwrap_or_default();
+            e.line(&format!("local {name}"));
+            return Ok(format!("{name}={written}"));
+        }
         Ok(format!(
             "{local}{}={written}",
             statement.str("name").unwrap_or_default()

@@ -100,7 +100,7 @@ int main(void) {
   bash: `#!/usr/bin/env bash
 source "$(dirname "$0")/common_library.sh"
 read_file_bytes 'input.txt'
-write_file_bytes 'output.txt' "\${REPLY[*]}"
+write_file_bytes 'output.txt' "\${REPLY_BYTES[*]}"
 `,
   objc: `#import "CommonLibrary.h"
 

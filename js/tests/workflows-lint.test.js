@@ -124,7 +124,7 @@ describe('standalone shell scripts under shellcheck', () => {
     );
     expect(job).toContain('shellcheck-py==0.11.0.1');
     expect(job).toContain(
-      `git ls-files -z '*.sh' '.husky/*' | xargs -0 "$RUNNER_TEMP/shellcheck-venv/bin/shellcheck"`
+      `git ls-files -z '*.sh' '.husky/*' | xargs -0 "$RUNNER_TEMP/shellcheck-venv/bin/shellcheck" -P common-library`
     );
     const gate = workflowsWorkflow.slice(
       workflowsWorkflow.indexOf('\n  pipeline-status:\n')
@@ -163,7 +163,7 @@ describe('standalone shell scripts under shellcheck', () => {
       .stdout.split('\n')
       .filter(Boolean);
     expect(files.length).toBeGreaterThan(0);
-    const result = spawnSync('shellcheck', files, {
+    const result = spawnSync('shellcheck', ['-P', 'common-library', ...files], {
       encoding: 'utf8',
       timeout: 60000,
     });

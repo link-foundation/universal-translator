@@ -337,7 +337,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
-    if reads_line && input_runtime(emitter.id()).is_some() {
+    if reads_line && (emitter.id() == "bash" || input_runtime(emitter.id()).is_some()) {
         emitter.uses.insert("input-lines");
     }
     if emitter.id() == "pascal"

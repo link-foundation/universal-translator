@@ -134,7 +134,7 @@ describe('program input and output', () => {
     expect(termsOf(meta).has('standard-input')).toBe(true);
     expect(
       translator
-        .unsupportedConcepts(source, 'javascript', 'bash')
+        .unsupportedConcepts(source, 'javascript', 'swift@1')
         .find(({ concept }) => concept === 'standard-input').reason
     ).toContain('"readLine"');
     const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });

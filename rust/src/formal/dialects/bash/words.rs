@@ -43,7 +43,11 @@ fn array_expansion<'a>(token: &'a Token, suffix: &str) -> Option<&'a str> {
         && identifier.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
         && identifier.chars().all(is_word_character)
     {
-        return Some(identifier);
+        return Some(if identifier == super::BYTE_REPLY {
+            super::REPLY
+        } else {
+            identifier
+        });
     }
     None
 }

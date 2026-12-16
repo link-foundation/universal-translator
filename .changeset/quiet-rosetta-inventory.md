@@ -297,3 +297,5 @@ Read UTF-8 input lines and binary files in Ada. Preserve unterminated integer st
 Preserve shared library compatibility with the Portable Object Compiler. Support UTF-8 input lines and wide decimal accumulation in R.
 
 Read and write binary files in Bash, including empty arrays and all 256 byte values.
+
+Preserve embedded zeros, scalar indexing, comparison and UTF-16 lengths on Bash input lines.

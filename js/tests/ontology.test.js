@@ -1110,12 +1110,12 @@ describe('translation by declared target support', () => {
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
     const text =
-      'word = "abc"\nprint(len(word))\nprint(word[0])\nfor letter in word:\n    print(letter)\n';
+      'word = "abc"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n';
     expect(
       translator
         .unsupportedConcepts(text, 'python', 'bash')
         .map(({ concept }) => concept)
-    ).toEqual(['text-character-iteration', 'text-indexing']);
+    ).toEqual(['text-character-iteration', 'unknown-member']);
     expect(() => translator.translate(text, 'python', 'bash')).toThrow(
       'bash does not support text-character-iteration'
     );

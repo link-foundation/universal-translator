@@ -41,6 +41,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
         || matches!(
             split_version(target).0,
             "php"
+                | "bash"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -144,7 +145,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     });
     let bindings = match language {
         "bash" => {
-            return matches!(callee, "read_file_bytes" | "write_file_bytes")
+            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
                 && imports.iter().any(|line| line == BASH_LIBRARY);
         }
         "c" => {

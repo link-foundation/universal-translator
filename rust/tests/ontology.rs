@@ -1636,10 +1636,10 @@ fn refuses_a_fragment_as_it_refuses_a_program_by_the_first_name() {
     );
     // Several declined capabilities are listed by name, so both engines
     // refuse with the same first one.
-    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\nfor letter in word:\n    print(letter)\n";
+    let text = "word = \"abc\"\nprint(len(word))\nprint(word[0])\nprint(word.foo)\nfor letter in word:\n    print(letter)\n";
     assert_eq!(
         declined(text, "python", "bash"),
-        ["text-character-iteration", "text-indexing"]
+        ["text-character-iteration", "unknown-member"]
     );
     let error = translator
         .translate(text, "python", "bash", Mode::default())
@@ -2091,7 +2091,7 @@ fn reports_the_standard_input_binding_in_a_refusal() {
         .unsupported_concepts(
             &example("user-input-text"),
             "javascript",
-            "bash",
+            "swift@1",
             Options::default(),
         )
         .unwrap();
@@ -2279,6 +2279,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
         .replace("readLine", "readFile");
     let file_meta = translator.to_meta(&file, "javascript").unwrap();
     for target in [
+        "bash",
         "php",
         "php@5",
         "python@2",

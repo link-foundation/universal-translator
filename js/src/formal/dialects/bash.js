@@ -30,6 +30,8 @@ function ansiQuoted(value) {
 // The variable a function leaves its value in, and the variables that keep
 // a value while the next call runs.
 const reply = 'REPLY';
+const byteReply = 'REPLY_BYTES';
+const arrayBinding = (name) => (name === byteReply ? reply : name);
 const isKept = (name) => /^REPLY_\d+$/.test(name);
 // REPLY_1=$REPLY keeps the value of the call before it.
 const keeps = ({ name, value }) =>
@@ -55,6 +57,18 @@ const shellUpdates = new Set([
   'Assignment',
   'IndexAssignment',
   'CountingLoop',
+]);
+const numericTextOperations = new Set([
+  'TextLength',
+  'TextUtf8Length',
+  'TextUtf16Length',
+  'TextCompare',
+]);
+const commands = new Set([
+  'Call',
+  'ReadLine',
+  'ReadFileBytes',
+  'WriteFileBytes',
 ]);
 
 const lazyDrawError =
@@ -242,7 +256,7 @@ function integerVector(parser) {
   if (token.type === 'text' && token.quote === '"') {
     const match = /^\$\{([a-zA-Z_]\w*)\[\*\]\}$/u.exec(token.value);
     if (match) {
-      return node('Name', { name: match[1] });
+      return node('Name', { name: arrayBinding(match[1]) });
     }
   }
   if (token.type === 'text' && token.quote === "'") {
@@ -347,7 +361,7 @@ const words = (Base) =>
         if (copy && this.is(')', 1)) {
           this.next();
           this.next();
-          return node('Name', { name: copy[1] });
+          return node('Name', { name: arrayBinding(copy[1]) });
         }
         const elements = [];
         while (!this.accept(')')) {
@@ -928,19 +942,17 @@ const wordEmitter = (Base) =>
       ) {
         throw new Error(lazyDrawError);
       }
+      if (numericTextOperations.has(expression.kind)) {
+        const callee = this.runtimeOperations?.get(expression.kind);
+        if (callee) {
+          return `$(${this.command({ callee, arguments: expression.arguments })})`;
+        }
+      }
       switch (expression.kind) {
         case 'RandomBelow':
           return this.expression(this.randomCall(expression), parent);
         case 'Call':
           return `$(${this.command(expression, true)}; echo $${reply})`;
-        case 'TextLength':
-        case 'TextUtf8Length': {
-          const callee = this.runtimeOperations?.get(expression.kind);
-          if (!callee) {
-            return super.expression(expression, parent);
-          }
-          return `$(${this.command({ callee, arguments: expression.arguments })})`;
-        }
         case 'Text':
         case 'Interpolation':
           throw new Error('Bash arithmetic cannot hold text');
@@ -968,6 +980,9 @@ const wordEmitter = (Base) =>
     // A value as one word.
     word(value, nested = false) {
       const quoted = (inner) => (nested ? inner : `"${inner}"`);
+      if (numericTextOperations.has(value.kind)) {
+        return quoted(this.expression(value));
+      }
       switch (value.kind) {
         case 'Number':
           return String(value.value);
@@ -979,8 +994,6 @@ const wordEmitter = (Base) =>
           return variableWord(value, nested);
         case 'Call':
         case 'RandomBelow':
-        case 'TextLength':
-        case 'TextUtf8Length':
           return quoted(this.expression(value));
         case 'Interpolation':
           return this.interpolation(value.parts);
@@ -1015,18 +1028,36 @@ const wordEmitter = (Base) =>
       });
       return `"${pieces.join('')}"`;
     }
+  };
 
+const commandEmitter = (Base) =>
+  class BashCommandEmitter extends wordEmitter(Base) {
     // Calls inside a value run first, innermost first; each leaves its
     // value in REPLY, which the next call or the statement reads.
     lift(expression) {
+      if (expression?.kind === 'TextItem') {
+        return this.lift(
+          node('Call', {
+            callee: this.runtimeOperations.get('TextItem'),
+            arguments: expression.arguments,
+          })
+        );
+      }
+      if (numericTextOperations.has(expression?.kind)) {
+        return {
+          ...expression,
+          arguments: expression.arguments.map((part) => this.lift(part)),
+        };
+      }
       switch (expression?.kind) {
+        case 'ReadLine':
         case 'ReadFileBytes':
         case 'WriteFileBytes':
         case 'Call': {
           const values = expression.arguments.map((part) => this.lift(part));
           this.run({ ...expression, arguments: values });
           this.pending = node('Name', {
-            name: reply,
+            name: expression.kind === 'ReadFileBytes' ? byteReply : reply,
             ...(expression.kind === 'ReadFileBytes' ? { type: 'array' } : {}),
           });
           return this.pending;
@@ -1072,7 +1103,7 @@ const wordEmitter = (Base) =>
 
 // Statements: assignments, if, while, for and output.
 const statementEmitter = (Base) =>
-  class BashStatementEmitter extends wordEmitter(Base) {
+  class BashStatementEmitter extends commandEmitter(Base) {
     statement(statement) {
       this.pending = undefined;
       this.kept = 0;
@@ -1083,11 +1114,7 @@ const statementEmitter = (Base) =>
               this.command(this.randomCall(statement.expression))
             );
           }
-          if (
-            !['Call', 'ReadFileBytes', 'WriteFileBytes'].includes(
-              statement.expression.kind
-            )
-          ) {
+          if (!commands.has(statement.expression.kind)) {
             break;
           }
           this.lift(statement.expression);
@@ -1136,9 +1163,12 @@ const statementEmitter = (Base) =>
     }
 
     print({ value, newline }) {
+      if (this.uses.has('input-lines') && value.kind !== 'Text') {
+        return `${newline ? 'print_line' : 'write_text'} ${this.word(value)}`;
+      }
       const empty = value.kind === 'Text' && value.value === '';
       if (newline) {
-        if (value.kind === 'TextLength' || value.kind === 'TextUtf8Length') {
+        if (numericTextOperations.has(value.kind)) {
           return `printf '%s\\n' ${this.word(value)}`;
         }
         return empty ? 'echo' : `echo ${this.word(value)}`;
@@ -1156,8 +1186,12 @@ const statementEmitter = (Base) =>
 
     // Variables of a function are local to it.
     declaration({ name, value }) {
-      const local = this.inFunction ? 'local ' : '';
-      return `${local}${name}=${this.word(value ?? number(0), true)}`;
+      const written = this.word(value ?? number(0), true);
+      if (this.inFunction && /^\$\([^(]/u.test(written)) {
+        this.line(`local ${name}`);
+        return `${name}=${written}`;
+      }
+      return `${this.inFunction ? 'local ' : ''}${name}=${written}`;
     }
 
     assignment({ name, value }) {

@@ -350,7 +350,7 @@ function prepareRuntimeImports(emitter, used, readsLine) {
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
   }
-  if (readsLine && inputRuntime[emitter.id]) {
+  if (readsLine && (emitter.id === 'bash' || inputRuntime[emitter.id])) {
     emitter.uses.add('input-lines');
   }
   if (
@@ -379,6 +379,7 @@ export function runtimeOperationDefinitions(emitter) {
       lines.push(
         `${lineComment} ${markerFor(kind)} ${binding}${markerSuffix(emitter.syntax)}`,
         ...((emitter.uses.has('input-lines') &&
+          inputRuntime[emitter.id] &&
           definition(inputRuntime[emitter.id], kind, binding)) ||
           definition(target, kind, binding, emitter.textBuilder)),
         ''

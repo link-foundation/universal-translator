@@ -65,6 +65,7 @@ export function supportsStandardInput(target) {
     supportsLinkedIo(target) ||
     [
       'php',
+      'bash',
       'c',
       'objc',
       'cpp',
@@ -189,7 +190,7 @@ function importsOperation(program, language, callee) {
   if (language === 'bash') {
     return (
       program.imports.includes(bashLibrary) &&
-      ['read_file_bytes', 'write_file_bytes'].includes(callee)
+      ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(callee)
     );
   }
   const binding = libraryBindings[language];
