@@ -32,6 +32,9 @@ runs:
       with:
         path: ${{ runner.temp }}/native-debs
         key: native-debs-noble-${{ runner.arch }}-${{ hashFiles('scripts/install-native-tools.sh') }}
+        # Older downloads are eligible only after matching the SHA-256
+        # supplied by the current signed Ubuntu indexes.
+        restore-keys: native-debs-noble-${{ runner.arch }}-
 
     - name: Install native tools
       if: inputs.scope == 'all'

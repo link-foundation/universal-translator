@@ -337,6 +337,38 @@ describe('Docker image smoke test', () => {
 });
 
 itUnless(sandboxed, notLinux)(
+  'retries a failed security index on the primary archive and stops if both fail',
+  () => {
+    const setup = step(toolchains, 'Restore Ubuntu native package downloads');
+    expect(setup).toContain(
+      'restore-keys: native-debs-noble-${{ runner.arch }}-'
+    );
+    for (const second of [0, 100]) {
+      // Stop after installation so the ILAsm download never runs.
+      const result = runWithStubs(
+        'scripts/install-native-tools.sh',
+        {
+          sudo: `case " $* " in
+            *" update "*)
+              grep -E 'noble-(security|updates)' "$RUNNER_TEMP/native-tools.list" >> "$CALLS"
+              grep -q 'security.ubuntu.com/ubuntu noble-security' "$RUNNER_TEMP/native-tools.list" && exit 100
+              exit $SECOND ;;
+            *" install "*) echo install >> "$CALLS"; exit 42 ;;
+            *) exit 99 ;;
+          esac`,
+        },
+        { env: { SECOND: String(second) } }
+      );
+      expect(result.status).toBe(second || 42);
+      expect(result.calls).toMatch(
+        /security\.ubuntu\.com.*noble-security.*\n.*security\.ubuntu\.com.*noble-updates.*\n.*archive\.ubuntu\.com.*noble-security/u
+      );
+      expect(result.calls.includes('install')).toBe(second === 0);
+    }
+  }
+);
+
+itUnless(sandboxed, notLinux)(
   'reuses only APT packages with current SHA-256 digests',
   () => {
     const root = mkdtempSync(join(tmpdir(), 'apt-replay-'));

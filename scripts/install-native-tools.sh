@@ -26,7 +26,14 @@ fi
 if [ "${INSTALL_OPENGML:-true}" != false ]; then
   packages+=(g++ libffi-dev patch pkg-config scons)
 fi
-sudo apt-get "${apt_options[@]}" update --error-on=any
+if ! sudo apt-get "${apt_options[@]}" update --error-on=any; then
+  # A mirror may publish InRelease before the corresponding package
+  # indexes. Each endpoint carries both signed suites on amd64.
+  echo "Retrying the Ubuntu update and security indexes on alternate mirrors" >&2
+  sed -i -e '/ noble-security /s|https://security.ubuntu.com/|https://archive.ubuntu.com/|' \
+    -e '/ noble-updates /s|https://archive.ubuntu.com/|https://security.ubuntu.com/|' "$apt_sources"
+  sudo apt-get "${apt_options[@]}" update --error-on=any
+fi
 # Each matrix job otherwise fetches the same half gigabyte of archives.
 # Install through APT as usual so missing and updated packages are fetched.
 archives=$(mktemp -d "$RUNNER_TEMP/apt-archives.XXXXXXXX")
@@ -39,8 +46,11 @@ if [[ -d "$cache" ]]; then
     bash scripts/restore-native-packages.sh "$cache" "$archives"
 fi
 sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"
-if [[ ! -e "$cache" ]]; then
-  mkdir "$cache"
-  find "$archives" -maxdepth 1 -type f -name '*.deb' -exec mv -t "$cache" -- {} +
+# On a prefix match the action saves a fresh key. Include any new downloads
+# and drop stale files from the previous key.
+if [[ -d "$cache" ]]; then
+  mv -- "$cache" "$archives/previous"
 fi
+mkdir "$cache"
+find "$archives" -maxdepth 1 -type f -name '*.deb' -exec mv -t "$cache" -- {} +
 bash scripts/install-ilasm.sh
