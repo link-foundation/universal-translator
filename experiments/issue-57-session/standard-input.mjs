@@ -12,6 +12,7 @@ const [rust, selection] = process.argv
   .slice(2)
   .filter((arg) => arg !== '--stream-only');
 const targets = selection?.split(',') ?? [
+  'bash',
   'php',
   'php@5',
   'python@2',
@@ -93,10 +94,12 @@ for (const engine of [
 ]) {
   for (const target of targets) {
     try {
-      if (['c', 'objc', 'r'].includes(target)) {
+      if (['c', 'objc', 'r', 'bash'].includes(target)) {
         verifyPair(embeddedZero, target, engine);
       }
-      if (['c', 'objc', 'fortran', 'pascal', 'ada', 'r'].includes(target)) {
+      if (
+        ['c', 'objc', 'fortran', 'pascal', 'ada', 'r', 'bash'].includes(target)
+      ) {
         verifyPair(storedLines, target, engine);
       }
       for (const program of [task, ...examples]) {

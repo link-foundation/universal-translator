@@ -381,6 +381,85 @@ function comparison(target) {
   return w.finish();
 }
 
+// Keep each character in a variable before the next command replaces REPLY.
+function bashInput(page) {
+  const prelude = `#!/usr/bin/env bash
+source "$(dirname "$0")/common_library.sh"
+
+${library('bash', 'bash', '#', '')}
+
+`;
+  if (page === 1541) {
+    return `${prelude}read_line
+phrase=$REPLY
+low=0
+high=$(ut_scalar_length "$phrase")
+high=$((high - 1))
+mismatches=0
+while (( low < high )); do
+    ut_scalar_at "$phrase" "$low"
+    first=$REPLY
+    ut_scalar_at "$phrase" "$high"
+    last=$REPLY
+    if (( $(ut_scalar_compare "$first" "$last") != 0 )); then
+        mismatches=$((mismatches + 1))
+    fi
+    low=$((low + 1))
+    high=$((high - 1))
+done
+if (( mismatches == 0 )); then
+    echo 'yes'
+else
+    echo 'no'
+fi
+`;
+  }
+  return `${prelude}magnitude() {
+    local row=$1
+    local result=0
+    local place=1
+    local column=$(ut_scalar_length "$row")
+    while (( column > 0 )); do
+        column=$((column - 1))
+        ut_scalar_at "$row" "$column"
+        local character=$REPLY
+        local digit=0
+        while (( digit < 10 )); do
+            ut_scalar_at '0123456789' "$digit"
+            local numeral=$REPLY
+            if (( $(ut_scalar_compare "$character" "$numeral") == 0 )); then
+                result=$((result + place * digit))
+                place=$((place * 10))
+            fi
+            digit=$((digit + 1))
+        done
+    done
+    ut_scalar_at "$row" 0
+    local sign=$REPLY
+    if (( $(ut_scalar_compare "$sign" '-') == 0 )); then
+        result=$((0 - result))
+    fi
+    REPLY=$result; return
+}
+
+read_line
+magnitude "$REPLY"
+alpha=$REPLY
+read_line
+magnitude "$REPLY"
+beta=$REPLY
+if (( alpha == beta )); then
+    echo 'equal'
+fi
+if (( alpha > beta )); then
+    echo 'greater'
+fi
+if (( alpha < beta )); then
+    echo 'less'
+fi
+`;
+}
+
 for (const [pageid, revision, render] of [
   [469, 418199, comparison],
   [1541, 420273, palindrome],
@@ -395,7 +474,11 @@ for (const [pageid, revision, render] of [
     ...Object.keys(bindings),
     ...Object.keys(aliases).filter((t) => !bindings[t]),
   ].filter((t) => !(pageid === 469 && ['typescript', 'rust'].includes(t)));
-  const specialized = { ...inputMachines(pageid), ...inputProvers(pageid) };
+  const specialized = {
+    ...inputMachines(pageid),
+    ...inputProvers(pageid),
+    bash: bashInput(pageid),
+  };
   targets.push(...Object.keys(specialized));
   for (const target of targets) {
     const code =
