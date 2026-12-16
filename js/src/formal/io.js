@@ -95,6 +95,7 @@ export function supportsFileBytes(target) {
       'ruby',
       'java',
       'php',
+      'bash',
       'c',
       'objc',
       'cpp',
@@ -133,6 +134,8 @@ const bindings = {
   python: /^from\s+common_library\s+import\s+(.+)/u,
   rust: /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u,
 };
+
+export const bashLibrary = 'source "$(dirname "$0")/common_library.sh"';
 
 const libraryBindings = {
   ada: {
@@ -183,6 +186,12 @@ const libraryBindings = {
 };
 
 function importsOperation(program, language, callee) {
+  if (language === 'bash') {
+    return (
+      program.imports.includes(bashLibrary) &&
+      ['read_file_bytes', 'write_file_bytes'].includes(callee)
+    );
+  }
   const binding = libraryBindings[language];
   return program.imports.some((line) => {
     if (binding) {

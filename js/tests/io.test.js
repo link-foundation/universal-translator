@@ -15,8 +15,23 @@ it('preserves a numeric status without an implicit Ada line terminator', () => {
   );
 });
 
-describe('C file buffers', () => {
-  for (const target of ['c', 'objc']) {
+describe('file buffers', () => {
+  it('only treats an adjacent Bash library import as a file binding', () => {
+    for (const [prefix, bound] of [
+      ['source "$(dirname "$0")/common_library.sh"\n', true],
+      ['source "./common_library.sh"\n', false],
+      ['source \'$(dirname "$0")/common_library.sh\'\n', false],
+      ['', false],
+    ]) {
+      const meta = translator.toMeta(
+        `${prefix}read_file_bytes input\n`,
+        'bash'
+      );
+      expect(termsOf(meta).has('file-bytes')).toBe(bound);
+    }
+  });
+
+  for (const target of ['c', 'objc', 'bash']) {
     it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
       for (const body of [
         'writeFileBytes("out", readFileBytes("in"));',

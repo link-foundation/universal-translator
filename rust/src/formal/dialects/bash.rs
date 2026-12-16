@@ -4,11 +4,14 @@
 //! becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
 //! literal text, "$name" or $((arithmetic)).
 
+mod words;
+use words::{integer_vector, quoted, word};
+
 use std::collections::{HashMap, HashSet};
 
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
-use crate::formal::lexer::{Token, TokenType, bash_delimiter_end, tokenize};
+use crate::formal::lexer::{Token, TokenType};
 use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser, counting_loop};
 use crate::meta::GrammarError;
@@ -344,64 +347,6 @@ fn substitution(p: &mut Parser) -> Parsed {
     ))
 }
 
-/// One argument; a minus sign before a number belongs to it.
-fn word(p: &mut Parser) -> Parsed {
-    // (a b c): an array of the words.
-    if p.accept("(") {
-        let mut elements = Vec::new();
-        while !p.accept(")") {
-            elements.push(word(p)?);
-        }
-        return Ok(Node::new("ArrayLiteral").with("elements", elements));
-    }
-    if p.is("-") && p.kind(1) == TokenType::Number {
-        p.position += 1;
-        let value: f64 = p.next()?.value.parse().unwrap_or(0.0);
-        return Ok(number(-value));
-    }
-    if p.kind(0) == TokenType::Name {
-        return Ok(text(p.next()?.value));
-    }
-    p.primary()
-}
-
-// Only an array binding unpacks a space-separated word of integers.
-fn integer_vector(p: &mut Parser) -> Parsed {
-    let token = p.next()?;
-    if token.kind == TokenType::Text
-        && token.quote == Some('"')
-        && let Some(identifier) = token
-            .value
-            .strip_prefix("${")
-            .and_then(|s| s.strip_suffix("[*]}"))
-        && identifier.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        && identifier.chars().all(is_word_character)
-    {
-        return Ok(name(identifier));
-    }
-    if token.kind == TokenType::Text && token.quote == Some('\'') {
-        let mut elements = Vec::new();
-        for word in token.value.split(' ').filter(|_| !token.value.is_empty()) {
-            let Some(n) = word
-                .parse::<i64>()
-                .ok()
-                .filter(|n| n.unsigned_abs() <= 9_007_199_254_740_991 && n.to_string() == word)
-            else {
-                return Err(GrammarError::syntax(
-                    "Expected a packed Bash integer array",
-                    token.line,
-                ));
-            };
-            elements.push(number(n as f64));
-        }
-        return Ok(Node::new("ArrayLiteral").with("elements", elements));
-    }
-    Err(GrammarError::syntax(
-        "Expected a packed Bash integer array",
-        token.line,
-    ))
-}
-
 fn positional_local(p: &Parser) -> bool {
     let start = if p.is_at("(", 3) { 4 } else { 3 };
     p.is("local") && p.is_at("$", start) && p.kind(start + 1) == TokenType::Number
@@ -422,83 +367,6 @@ fn command(p: &mut Parser) -> Parsed {
     Ok(Node::new("Call")
         .with("callee", callee)
         .with("arguments", values))
-}
-
-/// "Text with $name, ${name} and $((arithmetic))".
-fn quoted(p: &mut Parser, token: &Token) -> Parsed {
-    let value = token.value.as_str();
-    let mut parts = Vec::new();
-    let mut literal = String::new();
-    let flush = |literal: &mut String, parts: &mut Vec<Node>| {
-        if !literal.is_empty() {
-            parts.push(text(std::mem::take(literal)));
-        }
-    };
-    let mut index = 0;
-    while index < value.len() {
-        let rest = &value[index..];
-        let mut characters = rest.chars();
-        let first = characters.next().unwrap_or_default();
-        let second = characters.next();
-        if first == '\\' {
-            match second {
-                Some(escaped) if QUOTED_ESCAPES.contains(escaped) => literal.push(escaped),
-                _ => literal.push_str(&rest[..1 + second.map_or(0, char::len_utf8)]),
-            }
-            index += 1 + second.map_or(0, char::len_utf8);
-        } else if rest.starts_with("$(") {
-            let start = index + 2;
-            let characters = value[start..]
-                .char_indices()
-                .map(|(index, character)| (start + index + character.len_utf8(), character));
-            let end = bash_delimiter_end(characters, ')')
-                .ok_or_else(|| GrammarError::syntax("Unclosed \"(\" in Bash text", token.line))?;
-            flush(&mut literal, &mut parts);
-            let syntax = p.syntax.clone();
-            let mut inner = Parser::new(tokenize(&value[index..end], &syntax)?, syntax);
-            *inner.state::<ReadScope>() = p.state::<ReadScope>().clone();
-            parts.push(substitution(&mut inner)?);
-            index = end;
-        } else if let Some((identifier, length)) = variable_reference(rest) {
-            flush(&mut literal, &mut parts);
-            parts.push(name(identifier));
-            index += length;
-        } else {
-            literal.push(first);
-            index += first.len_utf8();
-        }
-    }
-    flush(&mut literal, &mut parts);
-    if parts.len() <= 1 {
-        return Ok(parts.pop().unwrap_or_else(|| text("")));
-    }
-    Ok(Node::new("Interpolation").with("parts", parts))
-}
-
-/// $name or ${name} at the start of the text, with its length.
-fn variable_reference(rest: &str) -> Option<(&str, usize)> {
-    let after = rest.strip_prefix('$')?;
-    let (inside, braced) = match after.strip_prefix('{') {
-        Some(inside) => (inside, true),
-        None => (after, false),
-    };
-    if !inside
-        .chars()
-        .next()
-        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
-    {
-        return None;
-    }
-    let length = inside
-        .find(|character: char| !is_word_character(character))
-        .unwrap_or(inside.len());
-    let identifier = &inside[..length];
-    if !braced {
-        return Some((identifier, 1 + length));
-    }
-    inside[length..]
-        .starts_with('}')
-        .then_some((identifier, 3 + length))
 }
 
 // ---- reading statements ----
@@ -767,11 +635,22 @@ impl ParserDialect for Bash {
             if (p.is("source") || p.is(".")) && !p.is_at("=", 1) {
                 let start = p.position;
                 p.skip_line();
-                let used: Vec<&str> = p.tokens[start..p.position]
+                let used: Vec<String> = p.tokens[start..p.position]
                     .iter()
-                    .map(|token| token.value.as_str())
+                    .map(|token| match token.quote {
+                        Some(q) => format!("{q}{}{q}", token.value),
+                        None => token.value.clone(),
+                    })
                     .collect();
-                items.push(Node::new("Import").with("text", used.join(" ")));
+                let line = used.join(" ");
+                if line == crate::formal::io::BASH_LIBRARY
+                    && !has_builtin_override(p, "write_file_bytes")
+                {
+                    p.state::<ReadScope>()
+                        .vector_positions
+                        .insert("write_file_bytes".into(), HashSet::from([1]));
+                }
+                items.push(Node::new("Import").with("text", line));
             } else if p.is_at("(", 1) && p.is_at(")", 2) {
                 items.push(p.function_definition()?);
             } else {
@@ -980,6 +859,7 @@ impl ParserDialect for Bash {
 struct Script {
     in_function: bool,
     pending: Option<String>,
+    pending_array: bool,
     kept: usize,
     placeholders: usize,
     moved: HashMap<String, String>,
@@ -1051,7 +931,11 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         "Text" => e.quote(value.str("value").unwrap_or_default()),
         "Name" => {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
-            quoted(format!("${identifier}"))
+            if nested && value.str("type") == Some("array") {
+                format!("(\"${{{identifier}[@]}}\")")
+            } else {
+                quoted(format!("${identifier}"))
+            }
         }
         "Call" | "RandomBelow" | "TextLength" | "TextUtf8Length" => quoted(e.expression(value)?),
         "Interpolation" => e.interpolation(&value.node_list("parts"))?,
@@ -1091,7 +975,7 @@ fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
-        "Call" => {
+        "Call" | "ReadFileBytes" | "WriteFileBytes" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
@@ -1103,7 +987,12 @@ fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
             state.placeholders += 1;
             let placeholder = format!("{PLACEHOLDER}{}", state.placeholders);
             state.pending = Some(placeholder.clone());
-            return Ok(name(placeholder));
+            state.pending_array = expression.is("ReadFileBytes");
+            return Ok(if state.pending_array {
+                name(placeholder).with("type", "array")
+            } else {
+                name(placeholder)
+            });
         }
         "Binary" => {
             for key in ["left", "right"] {
@@ -1152,7 +1041,12 @@ fn keep(e: &mut Emitter) {
     if let Some(pending) = state.pending.take() {
         state.moved.insert(pending, kept.clone());
     }
-    e.line(&format!("{local}{kept}=${REPLY}"));
+    let value = if state.pending_array {
+        r#"("${REPLY[@]}")"#
+    } else {
+        "$REPLY"
+    };
+    e.line(&format!("{local}{kept}={value}"));
 }
 
 /// A function leaves its value in REPLY; `f x; return` returns the value f
@@ -1282,7 +1176,12 @@ impl EmitterDialect for Bash {
                 e.line(&line);
                 Ok(())
             }
-            "Evaluate" if field(statement, "expression")?.is("Call") => {
+            "Evaluate"
+                if matches!(
+                    field(statement, "expression")?.kind.as_str(),
+                    "Call" | "ReadFileBytes" | "WriteFileBytes"
+                ) =>
+            {
                 lift(e, field(statement, "expression")?)?;
                 e.state::<Script>().pending = None;
                 Ok(())

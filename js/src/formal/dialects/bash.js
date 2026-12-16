@@ -8,6 +8,7 @@ import { block, node, number, text, walk } from '../../meta/tree.js';
 import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { SyntaxError, bashDelimiterEnd, tokenize } from '../lexer.js';
 import { countingLoop } from '../loop-parser.js';
+import { bashLibrary } from '../io.js';
 import { keywordParser } from './shared.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
 import { mappedLine } from '../../translation/emission-map.js';
@@ -338,6 +339,16 @@ const words = (Base) =>
     word() {
       // (a b c): an array of the words.
       if (this.accept('(')) {
+        const token = this.peek();
+        const copy =
+          token.type === 'text' &&
+          token.quote === '"' &&
+          /^\$\{([a-zA-Z_]\w*)\[@\]\}$/u.exec(token.value);
+        if (copy && this.is(')', 1)) {
+          this.next();
+          this.next();
+          return node('Name', { name: copy[1] });
+        }
         const elements = [];
         while (!this.accept(')')) {
           elements.push(this.word());
@@ -386,6 +397,14 @@ const words = (Base) =>
             ? rest[1]
             : rest.slice(0, 2);
           index += 2;
+        } else if (rest.startsWith('${#')) {
+          const end = rest.indexOf('}');
+          if (end < 0) {
+            throw new SyntaxError('Unclosed Bash array length', token.line);
+          }
+          flush();
+          parts.push(this.inner(rest.slice(0, end + 1)).substitution());
+          index += end + 1;
         } else if (rest.startsWith('$(')) {
           const end = bashDelimiterEnd(value, index + 2, ')');
           if (end === undefined) {
@@ -736,9 +755,16 @@ const parser = (Base) =>
           const start = this.position;
           this.skipLine();
           const used = this.tokens.slice(start, this.position);
-          items.push(
-            node('Import', { text: used.map(({ value }) => value).join(' ') })
-          );
+          const line = used
+            .map(({ value, quote }) => (quote ? quote + value + quote : value))
+            .join(' ');
+          if (
+            line === bashLibrary &&
+            !this.hasBuiltinOverride('write_file_bytes')
+          ) {
+            this.vectorPositions.set('write_file_bytes', new Set([1]));
+          }
+          items.push(node('Import', { text: line }));
         } else if (this.is('(', 1) && this.is(')', 2)) {
           items.push(this.functionDefinition());
         } else {
@@ -864,6 +890,13 @@ function commandWord(emitter, value, nested) {
   return emitter.word(value, nested);
 }
 
+function variableWord(value, nested) {
+  if (nested && value.type === 'array') {
+    return `("\${${value.name}[@]}")`;
+  }
+  return nested ? `$${value.name}` : `"$${value.name}"`;
+}
+
 // Words: how a value is written as an argument, inside text, and inside
 // arithmetic.
 const wordEmitter = (Base) =>
@@ -943,7 +976,7 @@ const wordEmitter = (Base) =>
         case 'Text':
           return this.quote(value.value);
         case 'Name':
-          return quoted(`$${value.name}`);
+          return variableWord(value, nested);
         case 'Call':
         case 'RandomBelow':
         case 'TextLength':
@@ -987,10 +1020,15 @@ const wordEmitter = (Base) =>
     // value in REPLY, which the next call or the statement reads.
     lift(expression) {
       switch (expression?.kind) {
+        case 'ReadFileBytes':
+        case 'WriteFileBytes':
         case 'Call': {
           const values = expression.arguments.map((part) => this.lift(part));
           this.run({ ...expression, arguments: values });
-          this.pending = node('Name', { name: reply });
+          this.pending = node('Name', {
+            name: reply,
+            ...(expression.kind === 'ReadFileBytes' ? { type: 'array' } : {}),
+          });
           return this.pending;
         }
         case 'Binary':
@@ -1024,7 +1062,9 @@ const wordEmitter = (Base) =>
     keep() {
       this.kept += 1;
       const name = `${reply}_${this.kept}`;
-      this.line(`${this.inFunction ? 'local ' : ''}${name}=$${reply}`);
+      this.line(
+        `${this.inFunction ? 'local ' : ''}${name}=${this.word(this.pending, true)}`
+      );
       this.pending.name = name;
       this.pending = undefined;
     }
@@ -1043,7 +1083,11 @@ const statementEmitter = (Base) =>
               this.command(this.randomCall(statement.expression))
             );
           }
-          if (statement.expression.kind !== 'Call') {
+          if (
+            !['Call', 'ReadFileBytes', 'WriteFileBytes'].includes(
+              statement.expression.kind
+            )
+          ) {
             break;
           }
           this.lift(statement.expression);

@@ -73,6 +73,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "ruby"
                 | "java"
                 | "php"
+                | "bash"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -120,6 +121,8 @@ fn imports_file_buffer(imports: &[String], language: &str) -> bool {
     imports.iter().any(|line| pattern.is_match(line))
 }
 
+pub(crate) const BASH_LIBRARY: &str = r#"source "$(dirname "$0")/common_library.sh""#;
+
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     static ECMASCRIPT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*/common-library\.(?:mjs|ts)['"]"#)
@@ -140,6 +143,10 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
+        "bash" => {
+            return matches!(callee, "read_file_bytes" | "write_file_bytes")
+                && imports.iter().any(|line| line == BASH_LIBRARY);
+        }
         "c" => {
             return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
                 && imports_file_buffer(imports, language);

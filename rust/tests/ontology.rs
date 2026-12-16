@@ -2377,7 +2377,23 @@ fn scalar_indexing_and_ordering_use_unicode_values() {
 }
 
 #[test]
-fn c_file_buffers_retain_lengths_across_aliases_and_mutations() {
+fn bash_file_binding_requires_adjacent_library() {
+    let translator = Translator::new();
+    for (prefix, bound) in [
+        (r#"source "$(dirname "$0")/common_library.sh""#, true),
+        (r#"source "./common_library.sh""#, false),
+        (r#"source '$(dirname "$0")/common_library.sh'"#, false),
+        ("", false),
+    ] {
+        let meta = translator
+            .to_meta(&format!("{prefix}\nread_file_bytes input\n"), "bash")
+            .unwrap();
+        assert_eq!(terms_of(&meta).contains("file-bytes"), bound, "{prefix}");
+    }
+}
+
+#[test]
+fn file_buffers_retain_lengths_across_aliases_and_mutations() {
     let translator = Translator::new();
     for body in [
         "writeFileBytes(\"out\", readFileBytes(\"in\"));",
@@ -2392,7 +2408,7 @@ fn c_file_buffers_retain_lengths_across_aliases_and_mutations() {
             "import {{ readFileBytes, writeFileBytes }} from './common-library.mjs';\n{body}"
         );
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for target in ["c", "objc"] {
+        for target in ["c", "objc", "bash"] {
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::default())
                 .unwrap();

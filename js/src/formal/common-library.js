@@ -14,6 +14,7 @@ import { ioOperations } from '../meta/io.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import {
   csharpFileBytesPrefix,
+  bashLibrary,
   csharpInputPrefix,
   hasLinkedIo,
   linkedIoName,
@@ -105,7 +106,7 @@ export const commonLibraryAccess = {
   fortran: { imports: () => ['use common_library'] },
   ada: { imports: () => ['Common_Library'] },
   vb: { prefix: 'CommonLibrary.' },
-  bash: { imports: () => ['source "$(dirname "$0")/common_library.sh"'] },
+  bash: { imports: () => [bashLibrary] },
   matlab: { imports: () => ["source('common_library.m');"] },
   zig: {
     imports: () => ['const common_library = @import("common_library.zig");'],
