@@ -1,6 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { it, expect } from 'test-anywhere';
 import fixture from '../../examples/rosetta/22873.json' with { type: 'json' };
+import { runRustSource } from '../../examples/programs/compiled-source.mjs';
+
+it('links the native Rust replay object before its Linux runtime dependencies', () => {
+  const commands = [];
+  const driver = {
+    compileNativeRandomDriver: () => 'replay.o',
+    run: (tool, args) => commands.push([tool, ...args]),
+    executeNativeReplay: () => {},
+  };
+  runRustSource('test.rs', fixture.runs[0], driver);
+  runRustSource('test.rs', {}, driver);
+  const [replay, plain] = commands;
+  expect(replay).toContain('link-arg=replay.o');
+  if (process.platform === 'linux') {
+    expect(replay.slice(replay.indexOf('link-arg=replay.o') + 1)).toEqual([
+      '-C',
+      'link-arg=-lgcc',
+      '-C',
+      'link-arg=-lc',
+      'test.rs',
+    ]);
+  }
+  expect(plain).toEqual(['rustc', '-o', 'test.rs.out', 'test.rs']);
+});
 
 it('multiplies every pair of unsigned bytes using only quarter-square lookups', () => {
   const reference = readFileSync(

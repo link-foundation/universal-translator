@@ -37,6 +37,11 @@ export function runRustSource(file, execution, dependencies) {
         'ut_replay_random',
         '-C',
         `link-arg=${compileNativeRandomDriver(file)}`,
+        // rustc places link-arg objects after its own -lc. Resolve the
+        // GCC driver's atomics and stack guard after the object on Linux.
+        ...(process.platform === 'linux'
+          ? ['-C', 'link-arg=-lgcc', '-C', 'link-arg=-lc']
+          : []),
       ]
     : [];
   run('rustc', ['-o', binary, ...replay, file]);
