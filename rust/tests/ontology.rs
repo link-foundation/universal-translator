@@ -2101,14 +2101,19 @@ fn reports_the_declared_collection_capability_on_the_common_library_route() {
 #[test]
 fn reports_the_standard_input_binding_in_a_refusal() {
     let translator = Translator::new();
-    let reported = translator
-        .unsupported_concepts(
-            &example("user-input-text"),
-            "javascript",
-            "sql",
-            Options::default(),
-        )
-        .unwrap();
+    let unsupported = |source: &str| {
+        translator
+            .unsupported_concepts(source, "javascript", "sql", Options::default())
+            .unwrap()
+    };
+    // A top-level read is a supported SQLite stream. A read inside a
+    // helper still needs a binding, as in js/tests/io.test.js.
+    assert!(unsupported(&example("user-input-text")).is_empty());
+    let reported = unsupported(
+        r#"import { readLine } from "./common-library.mjs";
+function message() { return readLine(); }
+console.log(message());"#,
+    );
     assert!(
         reported
             .iter()
