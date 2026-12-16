@@ -1,3 +1,5 @@
+mod constant_writes;
+
 use super::{Parsed, Parser};
 use crate::formal::{
     c_array_lengths,
@@ -112,6 +114,9 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         }
     }
     crate::meta::loop_control::validate(&tree, false)?;
+    if matches!(syntax.id, "javascript" | "typescript") {
+        constant_writes::validate(&tree)?;
+    }
     if !library.bindings.is_empty() {
         tree.set("objpakBindings", library.bindings.clone());
     }

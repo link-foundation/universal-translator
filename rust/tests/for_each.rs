@@ -454,3 +454,27 @@ fn avoids_shadowing_the_fortran_parity_intrinsic() {
     assert!(fortran.contains("parity_(4"));
     assert!(translate(&fortran, "fortran", "javascript").contains("parity(4)"));
 }
+
+#[test]
+fn rejects_constant_writes_but_preserves_shadowed_locals_and_elements() {
+    for language in ["javascript", "typescript"] {
+        assert!(
+            Translator::new()
+                .translate(
+                    "const x = 1;\nwhile (x < 2) { x++; }",
+                    language,
+                    "python",
+                    Mode::Literal
+                )
+                .is_err()
+        );
+        let source = "const x = [2];
+x[0] = 4;
+if (x[0] > 0) {
+    let x = 1;
+    x += 2;
+    console.log(x);
+}";
+        assert!(translate(source, language, "python").contains("x[0] = 4"));
+    }
+}

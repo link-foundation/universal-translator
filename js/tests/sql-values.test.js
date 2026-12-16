@@ -545,11 +545,15 @@ describe('SQLite output from parallel loop state', () => {
         translation: formatted,
       }).equivalent
     );
+    const rebound = source
+      .replace('const nextA = b;', 'const a = b;')
+      .replace('a = nextA;', 'a = a;');
+    assert.throws(
+      () => translator.translate(rebound, 'javascript', 'sql'),
+      /Cannot reassign constant a/u
+    );
     for (const unsafe of [
       source.replace('const nextB = a + b;', 'const nextB = nextA + b;'),
-      source
-        .replace('const nextA = b;', 'const a = b;')
-        .replace('a = nextA;', 'a = a;'),
       source.replace('a = nextA;', 'a = b;'),
       source.replace('let b = 1;', 'let b = -0;'),
     ]) {

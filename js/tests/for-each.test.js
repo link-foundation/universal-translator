@@ -350,3 +350,21 @@ it('avoids shadowing the Fortran PARITY intrinsic in declarations and calls', ()
     'parity(4)'
   );
 });
+
+it('rejects constant rebinding before inferring mutability and keeps shadowed locals independent', () => {
+  for (const language of ['javascript', 'typescript']) {
+    expect(() =>
+      translator.toMeta('const x = 1;\nwhile (x < 2) { x++; }', language)
+    ).toThrow();
+    const source = `const x = [2];
+x[0] = 4;
+if (x[0] > 0) {
+  let x = 1;
+  x += 2;
+  console.log(x);
+}`;
+    expect(kinds(translator.toMeta(source, language))).toContain(
+      'IndexAssignment'
+    );
+  }
+});

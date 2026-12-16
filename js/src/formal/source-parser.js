@@ -1,4 +1,5 @@
 // Parsing and library contracts retain a separate lossless concrete record.
+import { validateConstantWrites } from './constant-writes.js';
 import { validateLoopControl } from '../meta/loop-control.js';
 import { tokenize } from './lexer.js';
 import { cArrayLengthSource, readCArrayLengths } from './c-array-lengths.js';
@@ -96,6 +97,7 @@ export function parseSource(source, syntax, LanguageParser) {
   }
   registerOrigins(tree, locations, source);
   validateLoopControl(tree);
+  validateConstantWrites(tree, syntax.id);
   const concreteTokens = tokens.filter(
     ({ rawSpan }) =>
       ![

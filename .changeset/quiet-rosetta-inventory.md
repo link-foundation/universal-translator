@@ -221,3 +221,5 @@ Preserve iteration order and repeated values in SQLite list queries. Translate t
 Keep initialized, zero-based Ada arrays in the declarative part of a procedure. Avoid shadowing the Fortran PARITY intrinsic.
 
 Complete independent source fixtures for Loops/Foreach, Leap year and Even or odd, including the managed and native machine targets.
+
+Reject writes to JavaScript and TypeScript constants before inferring mutability. Preserve writes through mutable shadowing bindings and indexed arrays.
