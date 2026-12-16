@@ -61,3 +61,43 @@ ES module reexports, imports and the asynchronous timer in `delay`. The
 local Rust writer records these limitations in `data/ontology/support.lino`.
 The tests for issue 32 retain the distinction between complete modules and
 fragments. Neither upstream grammar project failed on the arithmetic examples.
+
+## Whole-source audit
+
+Run the following command at the root. It writes one JSON record per file
+to stdout, totals to stderr, and exits 1 if any file is blocked. Append
+`1/2` and `2/2` in separate runs to split the sorted file list in two.
+
+```sh
+node --max-old-space-size=192 experiments/issue-57-session/audit-self-translation.mjs > /tmp/self-translation.jsonl
+```
+
+At commit `428efa14` the audit covered all 419 tracked files in both source
+trees. The two successful rows describe the same module pair.
+
+| Source                  | Files | Round trips | Blocked reading source | Declaration only |
+| ----------------------- | ----: | ----------: | ---------------------: | ---------------: |
+| JavaScript              |   204 |           1 |                    203 |                0 |
+| Rust                    |   202 |           1 |                    201 |                0 |
+| TypeScript declarations |    13 |           0 |                      0 |               13 |
+
+Each blocked row records its stage and the first diagnostic, capped at 320
+characters for engine exceptions. JavaScript rows also carry the issue 32
+inventory of potential obligations and source lines where available. In
+`js/src/meta/library-members.js` this inventory encounters an unclassified
+tagged template at line 139. The reader still runs and reports its own
+failure separately. An unexpected apostrophe was the first reader error in
+138 Rust files. Further failures can emerge after that token is supported.
+
+Every executable file goes through the closed static adapter if applicable
+or through the full program reader. The general route uses `toMeta` and
+`fromMeta` for both legs and compares `effectOf` on all three programs.
+It rejects unverified imports, module obligations, empty output, identity
+output and changes to the effect. It also checks returned source bytes to
+guard against omissions in the initial reading. A formatting change alone
+can therefore block the general route at `source-fidelity`. The static
+adapter checks canonical Rust bytes in both directions. The audit never
+substitutes fragments or copied source. Its structural results are separate
+from the execution checks above.
+
+Run the audit regression tests with `node --test js/tests/source-roundtrip.test.js`.
