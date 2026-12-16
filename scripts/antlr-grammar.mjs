@@ -183,13 +183,15 @@ export async function importAntlrParts(entry, parts) {
         new URL(`../data/grammars/wat/${file}.lino`, import.meta.url),
         'utf8'
       );
-    workspace.import({
-      id: 'wat-comments',
-      language: entry.language,
-      edition: entry.edition,
-      format: 'links',
-      source: await read('comments'),
-    });
+    for (const overlay of ['comments', 'strings']) {
+      workspace.import({
+        id: `wat-${overlay}`,
+        language: entry.language,
+        edition: entry.edition,
+        format: 'links',
+        source: await read(overlay),
+      });
+    }
     executable = workspace.compose(await read('substitutions'), entry);
     // Merge canonicalizes equal rules (FXX and MFXX). Keep annotations
     // from every source identity on the corresponding executable rule.
@@ -213,6 +215,10 @@ export async function importAntlrParts(entry, parts) {
       {
         rule: 'COMMENT',
         issue: 'https://github.com/antlr/grammars-v4/issues/5279',
+      },
+      {
+        rule: 'String_',
+        issue: 'https://github.com/antlr/grammars-v4/issues/5292',
       },
     ];
   }

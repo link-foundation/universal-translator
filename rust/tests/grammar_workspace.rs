@@ -213,7 +213,9 @@ fn pinned_antlr_wat_module_syntax_round_trips_in_links() {
         serde_json::from_str(include_str!("../../data/grammars/wat/syntax-samples.json")).unwrap();
     let comments: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../data/grammars/wat/comment-samples.json")).unwrap();
-    let comments = comments.iter().map(|comment| {
+    let strings: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/wat/string-samples.json")).unwrap();
+    let comments = comments.iter().chain(&strings).map(|comment| {
         (
             comment["source"].as_str().unwrap(),
             comment["ok"].as_bool().unwrap(),

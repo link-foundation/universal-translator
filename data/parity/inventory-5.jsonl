@@ -160,8 +160,10 @@
 {"id":"rule-set:data/grammars/sql/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/grammar.lino","sha256":"b73fe387c50b49eee0befba3b79870df16800f72a661e2939a93f9ccaa56e8a9"}]}}
 {"id":"rule-set:data/grammars/wat/comment-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/comment-samples.json","sha256":"9ee02bf927bc643841ce5d4f1ba45d72e45781f9fbeef60ccfa248cee29fc55b"}]}}
 {"id":"rule-set:data/grammars/wat/comments.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/comments.lino","sha256":"e81b2db30681224805bf3b0cfd95b2a0a6c2304674370393825e1fc7218135b9"}]}}
-{"id":"rule-set:data/grammars/wat/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/grammar.lino","sha256":"4b57378228b082e1016336c458ab4eb4fb8b0bc4b40eacefdc36ffabe25c8e69"}]}}
-{"id":"rule-set:data/grammars/wat/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/substitutions.lino","sha256":"fa1d73cfa69716ebc170f1e70c3afc6b7172f8696cf7f16fd9393c51a23771b9"}]}}
+{"id":"rule-set:data/grammars/wat/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/grammar.lino","sha256":"0b0f43198dfa777d6719265c7d8ef6bfe64854a7d43d104a6827131b559de5b2"}]}}
+{"id":"rule-set:data/grammars/wat/string-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/string-samples.json","sha256":"752fd3504cb38bdb6089d0271381e95f4df0cbfb1164061367a59e3b4577fc71"}]}}
+{"id":"rule-set:data/grammars/wat/strings.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/strings.lino","sha256":"69707d68bdbc7c00483f4d84ce2f2f9c1cbf090e1df4b87d38bf73f9536d9d60"}]}}
+{"id":"rule-set:data/grammars/wat/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/substitutions.lino","sha256":"2dace6cace683f90eba799a0cab36dc128d1c9d2c61d4f4d751487a06f41ce43"}]}}
 {"id":"rule-set:data/grammars/wat/syntax-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/syntax-samples.json","sha256":"ebcd06e343d854d8c2dc3ff466c03b12fc35229f051701712d8d8a6bb01c5d4b"}]}}
 {"id":"rule-set:data/integer-arithmetic.json","kind":"rule-set","files":{"shared":[{"path":"data/integer-arithmetic.json","sha256":"c6859c5c90881db4fef92f1adf41a4ba175f39b4f9b41e29b5c12f903c35b7a1"}]}}
 {"id":"rule-set:data/io-operations.json","kind":"rule-set","files":{"shared":[{"path":"data/io-operations.json","sha256":"eacf528313cf51e36ea413ce75116421292d9872ae698f04cf28567683164afd"}]}}

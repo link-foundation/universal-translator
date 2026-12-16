@@ -34,6 +34,7 @@ for (const file of [
     (language) => `data/grammars/${language}/grammar.lino`
   ),
   'data/grammars/wat/comments.lino',
+  'data/grammars/wat/strings.lino',
   'data/grammars/gnu-asm/arm64.lino',
   'data/grammars/gnu-asm/gas.lino',
 ]) {

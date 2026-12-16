@@ -166,6 +166,26 @@ try {
       `ANTLR ${upstream}, prior Links ${priorLinks}, WABT and corrected Links ${ok}: ${JSON.stringify(source)}`
     );
   }
+  const wabtVersion = spawnSync(wat2wasm, ['--version'], {
+    encoding: 'utf8',
+  }).stdout.trim();
+  for (const { source, ok, wabt139 } of JSON.parse(
+    await data('wat/string-samples.json')
+  )) {
+    const upstream = !antlr(source);
+    const prior = workspace.parse(source, {
+      sourceId: 'without-corrections',
+    }).ok;
+    const corrected = workspace.parse(source, options);
+    console.log(
+      JSON.stringify({ source, ok, upstream, prior, actual: corrected.ok })
+    );
+    // WABT 1.0.39 predates the fix for underscores between hex digits.
+    const assembler = wabtVersion === '1.0.39' ? (wabt139 ?? ok) : ok;
+    native(wat2wasm, ['-', '-o', 'module.wasm'], source, assembler ? 0 : 1);
+    assert.equal(corrected.ok, ok, source);
+    assert.equal(reconstructConcrete(corrected.syntax), source);
+  }
 } finally {
   await rm(directory, { recursive: true, force: true });
 }

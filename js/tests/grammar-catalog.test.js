@@ -426,13 +426,17 @@ it('links the named ANTLR token vocabulary and preserves skipped trivia', async 
 
 it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => {
   const [entry] = catalog.sources.filter(({ id }) => id === 'wat');
-  const [source, samples, comments] = await Promise.all(
-    ['grammar.lino', 'syntax-samples.json', 'comment-samples.json'].map(
-      (name) =>
-        readFile(
-          new URL(`../../data/grammars/wat/${name}`, import.meta.url),
-          'utf8'
-        )
+  const [source, samples, comments, strings] = await Promise.all(
+    [
+      'grammar.lino',
+      'syntax-samples.json',
+      'comment-samples.json',
+      'string-samples.json',
+    ].map((name) =>
+      readFile(
+        new URL(`../../data/grammars/wat/${name}`, import.meta.url),
+        'utf8'
+      )
     )
   );
   const workspace = createGrammarWorkspace();
@@ -454,6 +458,7 @@ it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => 
   for (const [sample, accepted] of [
     ...JSON.parse(samples),
     ...JSON.parse(comments).map(({ source, ok }) => [source, ok]),
+    ...JSON.parse(strings).map(({ source, ok }) => [source, ok]),
   ]) {
     const result = workspace.parse(sample, options);
     expect(result.ok).toBe(accepted);
