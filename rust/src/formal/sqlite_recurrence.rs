@@ -456,6 +456,7 @@ fn periodic_output(
 #[derive(Default)]
 pub(super) struct SqliteQueries {
     pub(super) draw_loop: bool,
+    pub(super) file_items: Option<usize>,
     pub(super) flow_items: Option<usize>,
     pub(super) indexed_array: bool,
     pub(super) fragment_rows: bool,

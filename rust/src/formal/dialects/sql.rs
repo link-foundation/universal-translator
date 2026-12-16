@@ -432,6 +432,21 @@ impl ParserDialect for Sql {
         let program = p.base_program()?;
         let items = program.nodes("items");
         let state = p.state::<SqliteQueries>();
+        if let Some(size) = state.file_items {
+            if state.directives_used
+                || items
+                    .iter()
+                    .filter(|n| !matches!(n.kind.as_str(), "Blank" | "Comment"))
+                    .count()
+                    != size
+            {
+                return Err(GrammarError::syntax(
+                    "SQLite file operations must be a standalone script",
+                    1,
+                ));
+            }
+            return Ok(program);
+        }
         if state.directives_used
             && items.iter().any(|item| {
                 !matches!(
@@ -518,6 +533,9 @@ impl ParserDialect for Sql {
                 }
             }
             return Ok(Node::new("Statements").with("statements", Vec::<Node>::new()));
+        }
+        if p.is("create") {
+            return crate::formal::sqlite_files::read(p, FRAGMENT_SEPARATOR, LINE_SEPARATOR);
         }
         if p.is("with") {
             return crate::formal::sqlite_recurrence::read(p);
@@ -810,7 +828,13 @@ impl EmitterDialect for Sql {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let main = field(program, "main")?;
         e.comments(program, "comments");
-        if let Some(plan) = crate::meta::sqlite_draw_loop::plan(program) {
+        if let Some(items) = crate::meta::sqlite_files::plan(program) {
+            e.lines.push(crate::formal::sqlite_files::write(
+                &items,
+                FRAGMENT_SEPARATOR,
+                LINE_SEPARATOR,
+            ));
+        } else if let Some(plan) = crate::meta::sqlite_draw_loop::plan(program) {
             e.lines
                 .push(crate::formal::sqlite_draw_loop::write(&plan, identifier));
         } else if let Some(plan) = crate::meta::sqlite_indexed_array::plan(program) {

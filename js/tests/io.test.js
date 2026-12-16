@@ -236,3 +236,37 @@ describe('program input and output', () => {
     ]);
   });
 });
+
+it('materializes SQLite BLOB snapshots and preserves a file status fragment', () => {
+  const source = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const path = "in'put";
+let fileData = readFileBytes(path);
+const copy = fileData;
+writeFileBytes(path, readFileBytes("other"));
+process.stdout.write(String(0));
+fileData = readFileBytes(path);
+writeFileBytes("old", copy);
+console.log(42);
+writeFileBytes("new", fileData);`;
+  const meta = translator.toMeta(source, 'javascript');
+  const sql = translator.translate(source, 'javascript', 'sql');
+  expect(sql).toContain("'in''put'");
+  expect(sql).toContain('UPDATE v_file_data SET value = readfile(');
+  expect(meaningDifference(meta, translator.toMeta(sql, 'sql'))).toBe(
+    undefined
+  );
+  for (const invalid of [
+    `SELECT 1;\n${sql}`,
+    `.output stderr\n${sql}`,
+    sql.replace('BLOB NOT NULL', 'BLOB'),
+    sql.replace('BLOB', 'TEXT'),
+    sql.replace('UPDATE v_file_data', 'UPDATE v_missing'),
+    sql.replace('INSERT INTO v_copy', 'INSERT INTO v_file_data'),
+    sql.replace('readfile(', 'length('),
+    sql.replace('SELECT 0;', "SELECT '0';"),
+    sql.replace('.separator "|" ""', '.separator "|" "x"'),
+    sql.replace('.separator "|" "\\n"', '.output stdout'),
+  ]) {
+    expect(() => translator.toMeta(invalid, 'sql')).toThrow();
+  }
+});

@@ -16,6 +16,8 @@ import {
 } from '../../meta/sql-recurrence.js';
 import { planRepetitions } from '../../meta/text-repetition.js';
 import { planIntegerList } from '../../meta/sqlite-list.js';
+import { planFileOperations } from '../../meta/sqlite-files.js';
+import { readSqliteFiles, writeSqliteFiles } from '../sqlite-files.js';
 import { planIntegerFlow } from '../../meta/sqlite-flow.js';
 import { writeIntegerFlow } from '../sqlite-flow.js';
 import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
@@ -472,6 +474,19 @@ function validateScriptDirectives(parser, items) {
 }
 
 function validateScriptProgram(parser, program) {
+  if (parser.fileItems) {
+    if (
+      parser.directivesUsed ||
+      program.items.filter(({ kind }) => !['Comment', 'Blank'].includes(kind))
+        .length !== parser.fileItems
+    ) {
+      throw new SyntaxError(
+        'SQLite file operations must be a standalone script',
+        1
+      );
+    }
+    return program;
+  }
   validateScriptDirectives(parser, program.items);
   if (
     parser.flowItems &&
@@ -571,6 +586,9 @@ const parser = (Base) =>
       }
       if (this.peek().type === 'directive') {
         return this.outputDirective();
+      }
+      if (this.is('create')) {
+        return readSqliteFiles(this, fragmentSeparator, lineSeparator);
       }
       if (this.is('with')) {
         return readSqliteRecurrence(
@@ -742,6 +760,13 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
+      const files = planFileOperations(program);
+      if (files) {
+        this.lines.push(
+          writeSqliteFiles(files, fragmentSeparator, lineSeparator)
+        );
+        return `${this.lines.join('\n')}\n`;
+      }
       const drawLoop = planDrawLoop(program);
       if (drawLoop) {
         this.lines.push(writeDrawLoop(drawLoop, identifier));

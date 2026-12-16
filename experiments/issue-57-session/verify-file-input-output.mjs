@@ -65,6 +65,7 @@ const byteTargets = [
   'bash',
   'matlab',
   'gml',
+  'sql',
   'zig',
   'ada',
   'c',

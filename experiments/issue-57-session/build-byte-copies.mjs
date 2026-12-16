@@ -91,6 +91,9 @@ const scala = `object Main {
 }
 `;
 const copies = {
+  sql: `CREATE TEMP TABLE ut_io(status INTEGER NOT NULL);
+INSERT INTO ut_io VALUES(writefile('output.txt',readfile('input.txt')));
+`,
   ...inputProvers(16),
   zig: `const common_library = @import("common_library.zig");
 

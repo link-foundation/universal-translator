@@ -2504,3 +2504,42 @@ fn integer_results_accumulated_from_text_keep_their_width() {
     assert!(written.contains("int answer = fold("));
     assert!(written.contains("int fold("));
 }
+
+#[test]
+fn sqlite_blob_snapshots_keep_the_file_status_fragment() {
+    let translator = Translator::new();
+    let source = r#"import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const path = "in'put";
+let fileData = readFileBytes(path);
+const copy = fileData;
+writeFileBytes(path, readFileBytes("other"));
+process.stdout.write(String(0));
+fileData = readFileBytes(path);
+writeFileBytes("old", copy);
+console.log(42);
+writeFileBytes("new", fileData);"#;
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let sql = translator
+        .translate(source, "javascript", "sql", Mode::default())
+        .unwrap();
+    assert!(sql.contains("'in''put'"));
+    assert!(sql.contains("UPDATE v_file_data SET value = readfile("));
+    assert_eq!(
+        meaning_difference(&meta, &translator.to_meta(&sql, "sql").unwrap()),
+        None
+    );
+    for invalid in [
+        format!("SELECT 1;\n{sql}"),
+        format!(".output stderr\n{sql}"),
+        sql.replace("BLOB NOT NULL", "BLOB"),
+        sql.replace("BLOB", "TEXT"),
+        sql.replace("UPDATE v_file_data", "UPDATE v_missing"),
+        sql.replace("INSERT INTO v_copy", "INSERT INTO v_file_data"),
+        sql.replace("readfile(", "length("),
+        sql.replace("SELECT 0;", "SELECT '0';"),
+        sql.replace(r#".separator "|" """#, r#".separator "|" "x""#),
+        sql.replace(r#".separator "|" "\n""#, ".output stdout"),
+    ] {
+        assert!(translator.to_meta(&invalid, "sql").is_err(), "{invalid}");
+    }
+}
