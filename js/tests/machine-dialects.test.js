@@ -923,3 +923,20 @@ it('resolves WAT text imports by field and signature under local aliases', () =>
     expect(() => readWat(wat.replace(before, after))).toThrow();
   }
 });
+
+it('escapes Jasmin keywords in local variable declarations', () => {
+  for (const name of [
+    'offset',
+    'stack',
+    'locals',
+    'bridge',
+    'visible',
+    'offsets',
+  ]) {
+    const source = `const ${name} = 7;\nconsole.log(${name});\n`;
+    const jvm = translator.translate(source, 'javascript', 'jvm');
+    const local = name === 'offsets' ? name : `${name}_`;
+    expect(jvm).toContain(`.var 1 is ${local} J`);
+    expect(translator.translate(jvm, 'jvm', 'javascript')).toBe(source);
+  }
+});

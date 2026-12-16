@@ -2312,3 +2312,23 @@ fn wraps_portable_i64_operands_to_signed_low_words() {
             .contains("expected")
     );
 }
+
+#[test]
+fn escapes_jasmin_keywords_in_local_variable_declarations() {
+    let translator = Translator::new();
+    for name in ["offset", "stack", "locals", "bridge", "visible", "offsets"] {
+        let source = format!("const {name} = 7;\nconsole.log({name});\n");
+        let jvm = translator
+            .translate(&source, "javascript", "jvm", Mode::default())
+            .unwrap();
+        let suffix = if name == "offsets" { "" } else { "_" };
+        assert!(
+            jvm.contains(&format!(".var 1 is {name}{suffix} J")),
+            "{jvm}"
+        );
+        let recovered = translator
+            .translate(&jvm, "jvm", "javascript", Mode::default())
+            .unwrap();
+        assert_eq!(recovered, source);
+    }
+}

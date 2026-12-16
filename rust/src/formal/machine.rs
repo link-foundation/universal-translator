@@ -801,6 +801,10 @@ const JASMIN_WORDS: &str = "
     lstore_2 lstore_3 lsub lushr lxor method monitorenter monitorexit multianewarray native new
     newarray nop pop pop2 private public putfield putstatic ret ret_w return saload sastore
     sipush static strictfp swap synchronized tableswitch to using volatile wide
+    aload_w astore_w bridge class dload_w dstore_w field fload_w fpstrict
+    fstore_w iinc_w iload_w inner invisible invisibleparam istore_w lload_w
+    locals lstore_w offset outer protected signature stack synthetic transient
+    use varargs visible visibleparam
 ";
 
 fn is_jasmin_word(name: &str) -> bool {

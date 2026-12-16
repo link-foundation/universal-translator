@@ -6,7 +6,7 @@
     .limit locals 9
     .var 1 is line J
     .var 3 is length J
-    .var 5 is offset J
+    .var 5 is offset_ J
     .var 7 is differences J
     ; @types void text _ _ _
     invokestatic MachineHostIO/read_line()J

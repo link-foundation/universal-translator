@@ -1,6 +1,7 @@
 // Independent integer fixtures share the entry points and print helpers
 // from Loops/While. Allocate all locals in a fixed frame. Every expression
 // is a single binary operation whose inputs are variables or constants.
+import { isJasminWord } from '../../js/src/formal/machine.js';
 import { fixtureLocals } from './integer-locals.mjs';
 import halves from '../../examples/rosetta/1172.json' with { type: 'json' };
 
@@ -110,7 +111,9 @@ export function managed(names, id) {
       footer: '    return\n.end method\n',
       init: [
         `.limit locals ${names.length * 2 + 1}`,
-        ...names.map((n) => `.var ${slot(n)} is ${n} J`),
+        ...names.map(
+          (n) => `.var ${slot(n)} is ${n}${isJasminWord(n) ? '_' : ''} J`
+        ),
       ],
       input: (v) => [digit(v) ? `ldc2_w ${v}` : `lload ${slot(v)}`],
       save: (n) => [`lstore ${slot(n)}`],

@@ -64,15 +64,21 @@ const jasminWords = new Set(
   monitorenter monitorexit multianewarray native new newarray nop pop pop2
   private public putfield putstatic ret ret_w return saload sastore sipush
   static strictfp swap synchronized tableswitch to using volatile wide
+  aload_w astore_w bridge class dload_w dstore_w field fload_w fpstrict fstore_w
+  iinc_w iload_w inner invisible invisibleparam istore_w lload_w locals lstore_w
+  offset outer protected signature stack synthetic transient use varargs visible
+  visibleparam
 `
     .trim()
     .split(/\s+/)
 );
 
-export const jasminName = (name) => (jasminWords.has(name) ? `${name}_` : name);
+export const isJasminWord = (name) => jasminWords.has(name);
+
+export const jasminName = (name) => (isJasminWord(name) ? `${name}_` : name);
 
 export const jasminVariable = (name) =>
-  name.endsWith('_') && jasminWords.has(name.slice(0, -1))
+  name.endsWith('_') && isJasminWord(name.slice(0, -1))
     ? name.slice(0, -1)
     : name;
 
