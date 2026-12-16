@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { Parser } from 'links-notation';
-import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
+import {
+  bindTerminals,
+  boundedDigits,
+  parts,
+  rule,
+} from './parser-generator-scanner.mjs';
 import { nestGrammarLinks } from '../js/src/grammar/links.js';
 import { percentEncodeLinksText as encode } from '../vendor/meta-language-grammar/src/grammar-links.js';
 import { importParserGenerator } from './parser-generator-grammar.mjs';
@@ -10,19 +14,8 @@ const read = (file) =>
     new URL(`../data/grammars/jvm/${file}.lino`, import.meta.url),
     'utf8'
   );
-function parts(text) {
-  const [document, ...rest] = new Parser({ comments: false }).parse(text, {
-    syntax: false,
-  });
-  if (document?.id !== 'grammar-document' || rest.length) {
-    throw new Error('Expected a single Jasmin grammar document');
-  }
-  return document.values;
-}
 const literal = (word) => `(literal ${encode(word)})`;
 const boundary = '(ref JVM_BOUNDARY)';
-const rule = (name, body, kind = 'silent') =>
-  `(rule ${name} ${kind} ${body.replace(/\s+/gu, ' ')})`;
 
 // Scanner.java looks up a whole word in ReservedWords before consulting
 // InsnInfo. In particular lookupswitch and tableswitch have their own CUP
@@ -63,32 +56,9 @@ function vocabulary(inputs) {
   ];
 }
 
-// Java chooses the terminal Int or Num by range. Compare the significant
-// digits with the exact positive and negative bounds without converting a
-// 64-bit number through the host's floating-point representation.
 function magnitude(max, base) {
   const digit = base === 16 ? '(ref JVM_HEX)' : '(class plain (range 0 9))';
-  const limit = max.toString(base);
-  const width = Array(limit.length).fill(digit).join(' ');
-  const higher = [];
-  for (let i = 0; i < limit.length; i++) {
-    // All non-decimal digits in these particular bounds are f.
-    const n = parseInt(limit[i], base);
-    if (n === base - 1) {
-      continue;
-    }
-    const prefix = i === 0 ? '' : literal(limit.slice(0, i));
-    const decimal = n < 9 ? `(range ${n + 1} 9)` : '';
-    const hex = base === 16 ? '(range A F) (range a f)' : '';
-    higher.push(`(seq ${prefix} (class plain ${decimal} ${hex}))`);
-  }
-  const check = higher.length
-    ? `(not (choice ordered ${higher.join(' ')}))`
-    : 'empty';
-  return `(seq (and ${digit}) (repeat0 (literal 0))
-    (choice ordered
-      (seq (not (seq ${width})) (repeat0 ${digit}) ${boundary})
-      (seq ${check} ${width} ${boundary})))`;
+  return boundedDigits(max, base, digit, boundary);
 }
 
 function integerRules(bits) {
@@ -129,19 +99,11 @@ export async function importJasminGrammar(source, inputs) {
       ...integerRules(64),
     ].join('\n')
   );
-  const workspace = createGrammarWorkspace();
-  const entry = { id: 'jvm', language: 'jvm', format: 'links' };
-  const grammar = workspace.import({ ...entry, source: links }).grammar;
-  for (const name of scanner.values[2].values.slice(1)) {
-    if (!grammar.rule(name.id)) {
-      throw new Error(`Unbound Jasmin token ${name.id}`);
-    }
-  }
-  workspace.import({ ...entry, id: 'jvm-end', source: await read('end') });
-  const result = workspace.compose(await read('substitutions'), entry);
   return {
     diagnostics: cup.diagnostics,
-    links: grammarEngine.renderGrammarLinks(result),
+    links: bindTerminals('jvm', links, scanner, await read('substitutions'), [
+      { id: 'jvm-end', source: await read('end') },
+    ]),
     lowering: { approximations: [], unsupported: [] },
   };
 }
