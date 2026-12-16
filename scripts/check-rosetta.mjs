@@ -5,7 +5,10 @@ import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { observeProgram } from '../examples/programs/verify-native.mjs';
+import {
+  observeProgram,
+  observePrograms,
+} from '../examples/programs/verify-native.mjs';
 import {
   compareExecution,
   fixtureFileBytes,
@@ -212,7 +215,15 @@ export function selectTaskShard(tasks, shard = '1/1') {
 }
 
 export function assertBehavior(observe, code, target, runs) {
-  for (const run of runs) {
+  const fixtures = runs.map((run) => ({
+    ...run,
+    written: Object.keys(run.written ?? {}),
+  }));
+  const observations =
+    observe === observeProgram
+      ? observePrograms(code, target, fixtures)
+      : undefined;
+  for (const [index, run] of runs.entries()) {
     const written = Object.entries(run.written ?? {});
     const expected = {
       stdout: run.stdout,
@@ -221,10 +232,9 @@ export function assertBehavior(observe, code, target, runs) {
         fixtureFileBytes(contents),
       ]),
     };
-    const actual = observe(code, target, {
-      ...run,
-      written: written.map(([name]) => name),
-    });
+    const actual = observations
+      ? observations[index]
+      : observe(code, target, fixtures[index]);
     if (actual.files.length !== expected.files.length) {
       throw new Error('observed file count differs');
     }

@@ -52,9 +52,9 @@ import { createSqliteRunner } from './sqlite-source.mjs';
 import { runSwiftSource, swiftOneRunner } from './swift-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import {
-  csharpFileBytesPrefix,
-  csharpInputPrefix,
-} from '../../js/src/formal/io.js';
+  adjacentLibraryModules,
+  usesContractLibrary,
+} from './contract-libraries.mjs';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
@@ -302,8 +302,9 @@ function machineHostSources(file, execution) {
   return [...cRandomReplayArgs(execution), ...sources];
 }
 
-const execute = (command, args, execution, options) =>
-  execution
+const execute = (command, args, execution, options) => {
+  execution?.onCompiled?.((next) => execute(command, args, next, options));
+  return execution
     ? run(command, [...args, ...execution.args], {
         ...options,
         cwd: execution.cwd,
@@ -311,6 +312,7 @@ const execute = (command, args, execution, options) =>
         observeStderr: execution.observeStderr,
       })
     : run(command, args, options);
+};
 
 function executeWithRandomFixture(command, args, execution, replayEnv) {
   const fixture = execution?.randomDraws;
@@ -564,7 +566,16 @@ export const runners = {
         'perl',
         file,
         execution,
-        { args: ['-I', join(folder, 'drivers'), '-MReplayPerlRandom'] },
+        {
+          defaultArgs: ['-I', dirname(file)],
+          args: [
+            '-I',
+            dirname(file),
+            '-I',
+            join(folder, 'drivers'),
+            '-MReplayPerlRandom',
+          ],
+        },
         { cwd: dirname(file) }
       ),
   },
@@ -1083,24 +1094,6 @@ function hasFixtureIO({ input, args, files, written, stderr }) {
   );
 }
 
-// These runners resolve the common-library module next to the executable
-// source, independently of the working directory supplied by a contract.
-const adjacentLibraryModules = new Set([
-  'javascript',
-  'typescript',
-  'python',
-  'ruby',
-  'rust',
-  'lua',
-  'php',
-  'cpp',
-  'nim',
-  'dart',
-  'julia',
-  'r',
-  'rocq',
-]);
-
 function nativeSourceFile(target, runner, randomDraws) {
   const [base] = target.split('@');
   if (base === 'kotlin' && randomDraws) {
@@ -1113,28 +1106,6 @@ function nativeSourceFile(target, runner, randomDraws) {
       ada: 'main.adb',
     }[base] ?? `program${runner.extension ?? extensions[target]}`
   );
-}
-
-function runContractSource(runner, source, base, file, execution) {
-  const importsDLibrary =
-    base === 'd' && /^\s*import\s+common_library\s*;/mu.test(source);
-  const usesCsharpLibrary =
-    base === 'csharp' &&
-    (source.includes(csharpFileBytesPrefix) ||
-      source.includes(csharpInputPrefix));
-  if (
-    importsDLibrary ||
-    usesCsharpLibrary ||
-    (base === 'java' &&
-      /\bCommonLibrary\.(?:readLine|(?:read|write)FileBytes)\s*\(/u.test(
-        source
-      ) &&
-      !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))
-  ) {
-    const library = copyLibraries(dirname(file), base);
-    return runner.run(file, library, execution);
-  }
-  return runner.run(file, [], execution);
 }
 
 function prepareContractExecution(binary, workdir, fixture, target) {
@@ -1215,6 +1186,37 @@ function observeContractProcess(runProgram, execution, fixture, target) {
 // Run a reviewed conformance program with the same toolchains as the
 // existing native translation checks. A missing runtime fails the caller.
 export function observeProgram(source, target, fixture) {
+  return observeBatch(source, target, [fixture])[0];
+}
+
+// Only reuse a compiled launch for ordinary input cases. Random replay
+// can change driver code and setup between runs, even with identical source.
+export function observePrograms(source, target, fixtures) {
+  const [base] = target.split('@');
+  if (
+    fixtures.length > 1 &&
+    [
+      'java',
+      'scala',
+      'kotlin',
+      'csharp',
+      'vb',
+      'swift',
+      'go',
+      'rust',
+      'nim',
+      'd',
+      'cpp',
+    ].includes(base) &&
+    fixtures.every((f) => !f.randomDraws && hasFixtureIO(f))
+  ) {
+    return observeBatch(source, target, fixtures);
+  }
+  return fixtures.map((f) => observeProgram(source, target, f));
+}
+
+function observeBatch(source, target, fixtures) {
+  const [fixture] = fixtures;
   const binary = binaryRunners[target];
   const runner = binary ?? observationRunners[target] ?? runners[target];
   if (!runner || runner.unavailable || !available(runner.tool)) {
@@ -1225,7 +1227,6 @@ export function observeProgram(source, target, fixture) {
   const [base] = target.split('@');
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
   try {
-    const workdir = join(directory, 'files');
     const prepared = binary?.prepare(source, directory);
     const file =
       prepared?.file ??
@@ -1234,20 +1235,31 @@ export function observeProgram(source, target, fixture) {
     if (adjacentLibraryModules.has(base)) {
       copyLibraries(directory, base);
     }
-    const execution = prepareContractExecution(
-      binary,
-      workdir,
-      fixture,
-      target
-    );
-    const runProgram = (io) =>
-      prepared
-        ? prepared.run(io)
-        : runContractSource(runner, source, base, file, io);
-    return {
-      ...observeContractProcess(runProgram, execution, fixture, target),
-      files: observeFiles(workdir, fixture),
-    };
+    const library = usesContractLibrary(base, source)
+      ? copyLibraries(directory, base)
+      : [];
+    let launch;
+    return fixtures.map((sample, index) => {
+      const workdir = join(directory, index === 0 ? 'files' : `files-${index}`);
+      const execution = prepareContractExecution(
+        binary,
+        workdir,
+        sample,
+        target
+      );
+      if (fixtures.length > 1 && !launch) {
+        execution.onCompiled = (runProgram) => {
+          launch = runProgram;
+        };
+      }
+      const runProgram =
+        launch ??
+        ((io) => (prepared ? prepared.run(io) : runner.run(file, library, io)));
+      return {
+        ...observeContractProcess(runProgram, execution, sample, target),
+        files: observeFiles(workdir, sample),
+      };
+    });
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

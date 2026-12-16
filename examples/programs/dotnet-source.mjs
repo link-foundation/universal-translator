@@ -69,6 +69,11 @@ export function runDotNetSource(
   for (const path of library) {
     copyFileSync(path, join(project, basename(path)));
   }
+  if (execution?.onCompiled) {
+    const output = join(project, 'out');
+    build(project, output, run);
+    return execute('dotnet', [join(output, 'Program.dll')], execution);
+  }
   if (!execution?.randomDraws) {
     return execute('dotnet', ['run', '--project', project, '--'], execution);
   }

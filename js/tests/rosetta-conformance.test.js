@@ -339,6 +339,47 @@ describe('Rosetta Code task catalog', () => {
   });
 });
 
+it('compiles once while isolating native inputs, arguments, stderr and written files', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-compile-'));
+  const path = process.env.PATH;
+  try {
+    writeFileSync(
+      join(directory, 'swiftc'),
+      `#!/bin/sh
+echo build >> "$(dirname "$0")/builds"
+cat > "$2" <<'END'
+#!/bin/sh
+test ! -e stale || exit 1
+touch stale
+cat
+printf '%s' "$1" >&2
+cp input.txt output.txt
+END
+chmod +x "$2"
+`,
+      { mode: 0o755 }
+    );
+    process.env.PATH = directory + delimiter + path;
+    assertBehavior(
+      observeProgram,
+      '',
+      'swift',
+      ['first', 'second'].map((line) => ({
+        input: line,
+        args: [line],
+        stdout: line,
+        stderr: line,
+        files: { 'input.txt': line },
+        written: { 'output.txt': line },
+      }))
+    );
+    expect(readFileSync(join(directory, 'builds'), 'utf8')).toBe('build\n');
+  } finally {
+    process.env.PATH = path;
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 describe('Rosetta Code language editions', () => {
   for (const [target, tool, version, probe, extension] of [
     ['javascript@es5', 'node-es5', 'v0.10', '-p', 'js'],
