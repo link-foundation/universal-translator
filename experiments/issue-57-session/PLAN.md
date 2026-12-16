@@ -1271,3 +1271,6 @@ count. Sum of squares covers 114 textual targets and both binary formats.
 - [x] R1–R10. Exercise eight matrix programs, 72 grammar replays, 123
       text profiles and both binaries through JavaScript, and eight native
       profiles per task. At bc0f9013, 144 sets are populated and 1,649 absent.
+- [x] R1–R10. Check five integer programs, including 45 grammar inputs,
+      123 profiles and both binaries through JavaScript. At b0701042,
+      149 sets are populated and 1,644 absent. Verify both engines in CI.

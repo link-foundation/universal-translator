@@ -1325,3 +1325,21 @@ task passed, including SQLite and ARM64. The logs are named
 `mx1-native-<page>.log.gz` in the same directory. The new
 `rosetta-matrices` group passes [workflow tests](data/2026-12-16-continuation/mx2-ci.log.gz).
 The full hosted matrix is still required.
+
+## 22:05–22:07 UTC collections and middle-square iteration
+
+The [five added programs](../../../examples/rosetta/integer-search/collections.mjs)
+at b0701042 cover coprime triplets, the lower triangle sum, sorting
+squares with repetitions, middle-square numbers and sorting primes.
+The reference for 14125 initially used the same local name as a parameter
+of its primality test. The [first trace](data/2026-12-16-continuation/lst1-trace.log.gz)
+retained a function. Separating the bindings permits
+[SQLite lowering](data/2026-12-16-continuation/lst2-trace.log.gz) to 42
+statements. The [tests](data/2026-12-16-continuation/lst2-tests.log.gz),
+[workflow checks](data/2026-12-16-continuation/lst2-ci.log.gz) and
+[45 grammar checks](data/2026-12-16-continuation/lst2-replay.jsonl.gz)
+pass. [JavaScript](data/2026-12-16-continuation/lst2-audit.jsonl.gz)
+checked all 123 profiles, the binaries and 75 recovered executions.
+The five `lst2-native-<page>.log.gz` files in the same directory record
+eight native profiles per task. The [inventory](data/2026-12-16-continuation/lst2-inventory.log.gz)
+still requires 1,644 contracts and full hosted checks.
