@@ -1048,3 +1048,47 @@ The [replay](grammar-roundtrip.md#five-profiles-and-117-programs-each)
 covers 585 inputs in five profiles. All [28 nested documents](data/2026-12-16-continuation/d7-nested.log.gz)
 checked cleanly. The hosted matrix, remaining grammar sources and
 self-translation are still open requirements.
+
+## 20:17 to 20:28 UTC, arithmetic and helper scopes
+
+The [first SQLite regression](data/2026-12-16-continuation/arith1-before.log.gz)
+at line 11 exposes a filter requiring a loop in a closed arithmetic
+program. The other failure comes from calls to the named halving, doubling
+and evenness functions in Ethiopian multiplication. Commit `a2caa9fd`
+admits bounded straight-line computation with bindings and output. It
+specializes only pure single-expression integer helpers on named operands.
+This avoids duplicating side effects. See the [retest](data/2026-12-16-continuation/arith2-after.log.gz).
+
+The [first eight-page audit](data/2026-12-16-continuation/arith4-audit.jsonl.gz)
+lost the counter scope when reading Leonardo numbers and ISBN13 through
+SQLite. A [focused failure](data/2026-12-16-continuation/arith5-before.log.gz)
+at line 11 reproduces the rejection. Commit `8fd9810c` checks the loop
+body with its local counter bound and restores the outer scope. Both
+engines have regressions. [All 76 Bun tests](data/2026-12-16-continuation/arith8-sql-tests.log.gz)
+pass. The [second audit](data/2026-12-16-continuation/arith6-audit.jsonl.gz)
+and native probes for [11638](data/2026-12-16-continuation/arith6-native-11638.log.gz)
+and [12659](data/2026-12-16-continuation/arith6-native-12659.log.gz) pass.
+
+Commit `8cbe9669` adds these and five other arithmetic and digit tasks.
+The [new cases](data/2026-12-16-continuation/arith4-tests.log.gz)
+exercise 123 text profiles, JVM classes and WebAssembly through JavaScript.
+The [workflow tests](data/2026-12-16-continuation/arith7-workflow.log.gz)
+cover the new group. The [inventory](data/2026-12-16-continuation/arith6-inventory.log.gz)
+at line 13 reports 125 populated contracts and 1,668 missing.
+The [five-profile replay](grammar-roundtrip.md#five-profiles-and-125-programs-each)
+adds 40 successful readings. Full Rust and native verification remain open.
+
+```sh
+bun test js/tests/sqlite-flow.test.js js/tests/sql-values.test.js
+bun experiments/issue-57-session/audit-contracts.mjs - 1341 2407 11638 11641 12659 13424 13963 13972
+bun scripts/check-rosetta.mjs probe 11638 javascript,python,c,ruby,wat,arm64,llvm,sql
+```
+
+At `c1117ae2`, [Bun](data/2026-12-16-continuation/job-153769411735.log.gz)
+lines 1608 and 3572 identify the same stale D scanner sample digest
+after JSON formatting. Regenerating the inventory in `a2caa9fd` fixes it.
+[Parity](data/2026-12-16-continuation/arith7-parity.log.gz) checked 4,405
+entries with 33 known gaps. [Actionlint](data/2026-12-16-continuation/job-153766888952.log.gz)
+lines 35–43 show Docker Hub rate limiting all three image pull attempts
+before analysis. The separate [inventory job](data/2026-12-16-continuation/job-153765871076.log.gz)
+at line 240 still counted 1,676 missing contracts at that revision.

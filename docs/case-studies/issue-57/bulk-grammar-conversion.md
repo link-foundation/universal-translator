@@ -850,3 +850,14 @@ still have scanner gaps. The remaining three sources need action support.
 The [focused tests](data/2026-12-16-continuation/d7-tests.log.gz)
 cover import, composition and reconstruction. These counts do not measure
 the accuracy of lowering every source construct to the recursive ontology.
+
+At 20:19 UTC on December 16, the scanner on the upstream default branch
+still matched the pinned blob `50024dbdb3cbbe5bccdad470ac5a0e80dd6d9ab8`.
+[Binary digits](https://github.com/gdamore/tree-sitter-d/issues/75) and
+[empty delimited strings](https://github.com/gdamore/tree-sitter-d/issues/76)
+have separate upstream reports. Each contains the minimal scanner call,
+a workaround and a proposed code change. The D lexical specification
+defines [binary digits](https://github.com/dlang/dmd/blob/368ebc98de32c15620be5c548862c5e802dc096e/spec/lex.dd#L733-L753)
+and [optional contents](https://github.com/dlang/dmd/blob/368ebc98de32c15620be5c548862c5e802dc096e/spec/lex.dd#L387-L393).
+Archived reports cover [digits](data/2026-12-16-continuation/d-bin.md.gz)
+and [delimiters](data/2026-12-16-continuation/d-empty.md.gz).

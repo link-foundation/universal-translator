@@ -147,3 +147,10 @@ Only JavaScript, TypeScript and Rust in this set have two grammar sources.
 Reproduce with `node experiments/issue-57-session/replay-catalog.mjs CACHE --steps=4000000`
 using a catalog restricted to these five targets. These are fixture
 programs and do not provide evidence about arbitrary modules.
+
+## Five profiles and 125 programs each
+
+The [eight arithmetic cases](data/2026-12-16-continuation/arith6-replay.jsonl.gz)
+in `8cbe9669` add 40 inputs to the previous 585. All 625 preserve bytes
+and meaning. JavaScript, TypeScript and Rust account for 375 inputs with
+two successful readings. Julia and D account for 250 with one each.

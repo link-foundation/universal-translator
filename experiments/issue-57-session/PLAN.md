@@ -84,6 +84,12 @@ adds the following checks to the same PR.
 - [x] R1–R9. Exercise seven recurrence tasks in 123 profiles and both
       binaries with JavaScript and eight native text profiles. At fabde1f3
       there are 117 populated contracts and 1,676 missing.
+- [x] R1–R10. Verify eight arithmetic contracts after correcting SQLite helper
+      scope in both engines. At 8cbe9669 there are 125 populated contracts
+      and 1,668 missing. Five grammar profiles pass 625 fixture checks.
+- [x] R15. Report both D scanner issues with isolated reproducers and
+      workarounds in [75](https://github.com/gdamore/tree-sitter-d/issues/75)
+      and [76](https://github.com/gdamore/tree-sitter-d/issues/76).
 - [ ] R1–R15. Verify the latest Rust and native jobs, continue the missing
       contracts, grammar conversions and self-translation checks. Keep the
       full hosted gate and the draft status until all requirements pass.
