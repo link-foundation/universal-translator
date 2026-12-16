@@ -1007,3 +1007,22 @@ describe('JVM conditional stack values', () => {
     );
   });
 });
+
+it('joins the last conditional of a javac loop at its backward goto', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/13490.json', import.meta.url))
+  );
+  const source = readFileSync(
+    new URL('../../examples/rosetta/integer-search/Main.class', import.meta.url)
+  );
+  expect(source.toString('base64')).toBe(task.binaries['jvm-class'][0]);
+  const translator = createTranslator();
+  const js = translator.translateJvmClass(source, 'javascript');
+  expect(
+    execFileSync(process.execPath, ['-'], { input: js, encoding: 'utf8' })
+  ).toBe(task.runs[0].stdout);
+  const inside = replaceBytes([0xa0, 0xff, 0xd7], [0xa0, 0xff, 0xd8], source);
+  expect(() => readJvmClass(inside)).toThrow(
+    'outside the enclosing forward region'
+  );
+});

@@ -1221,9 +1221,9 @@ class MethodBody {
     );
   }
 
-  branch(opcode, position, limit, sharedExit) {
+  branch(opcode, position, limit, sharedExit, cycle) {
     this.enterRegion();
-    const target = jvmForwardTarget(this, position, limit);
+    const target = jvmForwardTarget(this, position, limit, undefined, cycle);
     const relation = this.branchCondition(opcode);
     if (this.constantBranch(relation, position, target, limit)) {
       this.branchDepth -= 1;

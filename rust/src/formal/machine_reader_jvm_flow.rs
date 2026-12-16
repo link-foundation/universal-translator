@@ -502,7 +502,7 @@ impl MainBody<'_, '_, '_> {
             // The scan matched this conditional backedge to the loop header.
             self.reader.take(2)?;
         } else if frame.is_some() {
-            self.forward_target(condition, exit, None)?;
+            self.forward_target(condition, exit, None, None)?;
         } else {
             self.reader.take(2)?;
         }

@@ -160,10 +160,20 @@ function loopCycles(starts, branches, backedges, hasHeaderFrame) {
   return loops;
 }
 
-export function jvmForwardTarget(body, position, limit, sharedExit) {
+export function jvmForwardTarget(body, position, limit, sharedExit, cycle) {
   const { reader } = body;
   const delta = Number(BigInt.asIntN(16, BigInt(reader.u2())));
   const target = position + delta;
+  // javac can thread the final if directly through the goto at the end of
+  // a pre-tested loop. Both paths must re-enter the exact same header.
+  if (
+    cycle?.backedge === limit &&
+    position > cycle.condition &&
+    target === cycle.header &&
+    body.frames.frameAt(target)
+  ) {
+    return limit;
+  }
   if (
     target < reader.offset ||
     (target > limit && target !== sharedExit) ||
@@ -238,7 +248,7 @@ export function liftJvmBranch(body, opcode, position, limit, sharedExit, loop) {
   ) {
     return;
   }
-  return body.branch(opcode, position, limit, sharedExit);
+  return body.branch(opcode, position, limit, sharedExit, loop);
 }
 
 function loopFrame(body, header, exit, limit) {

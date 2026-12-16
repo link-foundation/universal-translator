@@ -1100,10 +1100,21 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         position: usize,
         limit: usize,
         shared_exit: Option<usize>,
+        cycle: Option<flow::Loop>,
     ) -> Result<usize> {
         let delta = isize::from(i16::from_be_bytes(self.reader.bytes()?));
-        let target = position
-            .checked_add_signed(delta)
+        let destination = position.checked_add_signed(delta);
+        // javac can thread a final if through the pre-tested loop's goto.
+        // Merge the paths at that goto, then validate the common backedge.
+        if let Some(active) = cycle
+            && active.backedge == limit
+            && position > active.condition
+            && destination == Some(active.header)
+            && self.frames.frame_at(active.header).is_some()
+        {
+            return Ok(limit);
+        }
+        let target = destination
             .filter(|target| {
                 *target >= self.reader.offset
                     && (*target <= limit || Some(*target) == shared_exit)
@@ -1160,9 +1171,10 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         position: usize,
         limit: usize,
         shared_exit: Option<usize>,
+        cycle: Option<flow::Loop>,
     ) -> Result<Option<usize>> {
         self.enter_region()?;
-        let target = self.forward_target(position, limit, None)?;
+        let target = self.forward_target(position, limit, None, cycle)?;
         let relation = self.branch_condition(opcode)?;
         if self.constant_branch(relation, position, target, limit)? {
             self.branch_depth -= 1;
@@ -1264,6 +1276,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                             position,
                             jump_limit.expect("a trailing jump is allowed"),
                             shared_exit,
+                            None,
                         )
                         .map(SectionExit::Jump);
                 }
@@ -1274,7 +1287,9 @@ impl<'pool> MainBody<'_, 'pool, '_> {
                     {
                         continue;
                     }
-                    if let Some(exit) = self.branch(opcode, position, end, shared_exit)? {
+                    if let Some(exit) =
+                        self.branch(opcode, position, end, shared_exit, current_loop)?
+                    {
                         return Ok(SectionExit::Jump(exit));
                     }
                 }

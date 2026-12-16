@@ -6,12 +6,38 @@ const PRODUCTS: &[u8] = include_bytes!("../../examples/programs/binary/IntegerPr
 #[test]
 fn lifts_variable_i32_products_with_the_wrapping_helper() {
     let machine = read_jvm_class(PRODUCTS).unwrap();
-    let product = machine.functions.iter().find(|f| f.name == "jvm_method1").unwrap();
+    let product = machine
+        .functions
+        .iter()
+        .find(|f| f.name == "jvm_method1")
+        .unwrap();
     assert!(product.code.iter().any(|instruction| {
         matches!(instruction, Instruction::Call(binding, 2) if binding == "jvm_i32_multiply")
     }));
-    let helper = machine.functions.iter().find(|f| f.name == "jvm_i32_multiply").unwrap();
+    let helper = machine
+        .functions
+        .iter()
+        .find(|f| f.name == "jvm_i32_multiply")
+        .unwrap();
     assert!(helper.code.iter().any(|instruction| {
         matches!(instruction, Instruction::Call(binding, 2) if binding == "jvm_i32_add")
     }));
+}
+
+#[test]
+fn joins_the_last_conditional_of_a_pretested_javac_loop() {
+    let source = include_bytes!("../../examples/rosetta/integer-search/Main.class");
+    read_jvm_class(source).unwrap();
+    // if_icmpne at 89 targets 48, the header of the inner loop.
+    let mut broken = source.to_vec();
+    let position = source
+        .windows(3)
+        .position(|code| code == [0xa0, 0xff, 0xd7])
+        .unwrap();
+    broken[position + 2] += 1;
+    let err = read_jvm_class(&broken).err().unwrap();
+    assert!(
+        err.to_string()
+            .contains("outside the enclosing forward region")
+    );
 }
