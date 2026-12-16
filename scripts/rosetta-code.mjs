@@ -60,6 +60,13 @@ export const headers = {
   lean: ['Lean'],
   rocq: ['Rocq', 'Coq'],
   gml: ['GML'],
+  sql: ['SQL', 'SQLite'],
+  wat: ['WebAssembly'],
+  llvm: ['LLVM'],
+  arm64: ['AArch64 Assembly'],
+  nasm: ['NASM'],
+  jvm: ['Jasmin'],
+  cil: ['CIL', 'MSIL'],
 };
 
 const byHeader = new Map(
@@ -76,12 +83,43 @@ const decode = (text) =>
     .replaceAll('&#39;', "'")
     .replaceAll('&amp;', '&');
 
-function* languageSections(wikitext) {
-  for (const section of wikitext.split(/^==\s*\{\{header\|/mu).slice(1)) {
+function blockLanguage(name, attributes) {
+  const tag =
+    /\blang\s*=\s*["']?([\w+.-]+)/iu.exec(attributes)?.[1] ??
+    /^\s*([\w+.-]+)\s*$/u.exec(attributes)?.[1];
+  const language = tag?.toLowerCase();
+  if (['text', 'output', 'console'].includes(language)) {
+    return undefined;
+  }
+  // The x86 section mixes dialects and helper programs. An "asm" block
+  // alone cannot establish whether the author used NASM or GNU syntax.
+  if (name === 'x86-64 assembly') {
+    return ['nasm', 'gas'].includes(language) ? language : undefined;
+  }
+  const id = byHeader.get(name);
+  if (id === 'llvm' && language && language !== 'llvm') {
+    return undefined;
+  }
+  return id;
+}
+
+function* sourceBlocks(wikitext) {
+  for (const section of wikitext.split(/^==\s*\{\{header\|/imu).slice(1)) {
     const name = /^([^}|]+)/u.exec(section)?.[1].trim().toLowerCase();
-    const id = byHeader.get(name);
-    if (id) {
-      yield { id, section };
+    if (!byHeader.has(name) && name !== 'x86-64 assembly') {
+      continue;
+    }
+    const blocks = /<(syntaxhighlight|lang)\b([^>]*)>([\s\S]*?)<\/\1>/giu;
+    for (const match of section.matchAll(blocks)) {
+      const id = blockLanguage(name, match[2]);
+      if (id && match[3].trim()) {
+        yield {
+          id,
+          source: decode(match[3]),
+          section,
+          end: match.index + match[0].length,
+        };
+      }
     }
   }
 }
@@ -90,18 +128,11 @@ function* languageSections(wikitext) {
 // output. Preserve spaces and line endings except for the opening pre newline.
 // This is evidence for an example, never a substitute for a task contract.
 export function* publishedExamples(wikitext) {
-  for (const { id, section } of languageSections(wikitext)) {
-    const blocks = /<(syntaxhighlight|lang)\b([^>]*)>([\s\S]*?)<\/\1>/giu;
-    const label = /^\s*\{\{(?:out|output)\}\}\s*<pre>\n?([\s\S]*?)<\/pre>/iu;
-    for (const match of section.matchAll(blocks)) {
-      if (/\blang\s*=\s*["']?(?:text|output|console)\b/iu.test(match[2])) {
-        continue;
-      }
-      const after = section.slice(match.index + match[0].length);
-      const output = label.exec(after);
-      if (output && output[1] && match[3].trim()) {
-        yield { id, source: decode(match[3]), stdout: decode(output[1]) };
-      }
+  const label = /^\s*\{\{(?:out|output)\}\}\s*<pre>\n?([\s\S]*?)<\/pre>/iu;
+  for (const { id, source, section, end } of sourceBlocks(wikitext)) {
+    const output = label.exec(section.slice(end));
+    if (output?.[1]) {
+      yield { id, source, stdout: decode(output[1]) };
     }
   }
 }
@@ -109,16 +140,8 @@ export function* publishedExamples(wikitext) {
 // The solutions of one task page: { language: [code, ...] }, in page order.
 export function extractSolutions(wikitext) {
   const solutions = {};
-  for (const { id, section } of languageSections(wikitext)) {
-    const code = [
-      ...section.matchAll(/<(syntaxhighlight|lang)\b[^>]*>([\s\S]*?)<\/\1>/giu),
-    ]
-      .map((match) => decode(match[2]).replace(/^\n+|\s+$/gu, ''))
-      .filter((text) => text.trim())
-      .map((text) => `${text}\n`);
-    if (code.length) {
-      (solutions[id] ??= []).push(...code);
-    }
+  for (const { id, source } of sourceBlocks(wikitext)) {
+    (solutions[id] ??= []).push(source.replace(/^\n+|\s+$/gu, '') + '\n');
   }
   return solutions;
 }

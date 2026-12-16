@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
-import { publishedExamples } from '../../scripts/rosetta-code.mjs';
+import {
+  extractSolutions,
+  publishedExamples,
+} from '../../scripts/rosetta-code.mjs';
 import { inspectExample } from '../../experiments/issue-57-session/published-examples.mjs';
 import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 
@@ -23,6 +26,35 @@ describe('pinned source and published output', () => {
     expect([...publishedExamples(page)]).toEqual([
       { id: 'python', source: 'print("later")', stdout: 'later\n' },
       { id: 'javascript', source: 'console.log("<");', stdout: '< ' },
+    ]);
+  });
+  it('reads machine sections and excludes output and build commands', () => {
+    const page = [
+      '== {{Header|AArch64 Assembly}} ==',
+      '<syntaxhighlight lang="gas">adr x0, text</syntaxhighlight>{{out}}<pre>OK</pre>',
+      '=={{header|LLVM}}==',
+      '<syntaxhighlight lang="llvm">ret i32 0</syntaxhighlight>',
+      '<syntaxhighlight lang="make">run:</syntaxhighlight>',
+      '=={{header|X86-64 Assembly}}==',
+      '<syntaxhighlight lang="nasm">mov rdi, rsi</syntaxhighlight>',
+      '<syntaxhighlight lang="gas">mov %rsi, %rdi</syntaxhighlight>',
+      '<syntaxhighlight lang="asm">ambiguous</syntaxhighlight>',
+      '=={{header|WebAssembly}}==',
+      '<lang wat>(module)</lang>',
+      '=={{header|SQLite}}==',
+      '<syntaxhighlight lang="sqlite3">SELECT 1;</syntaxhighlight>',
+      '<lang text>1</lang>{{out}}<pre>1</pre>',
+    ].join('\n');
+    expect(extractSolutions(page)).toEqual({
+      arm64: ['adr x0, text\n'],
+      llvm: ['ret i32 0\n'],
+      nasm: ['mov rdi, rsi\n'],
+      gas: ['mov %rsi, %rdi\n'],
+      wat: ['(module)\n'],
+      sql: ['SELECT 1;\n'],
+    });
+    expect([...publishedExamples(page)]).toEqual([
+      { id: 'arm64', source: 'adr x0, text', stdout: 'OK' },
     ]);
   });
   it('requires a byte match before checking the target round trips', () => {
