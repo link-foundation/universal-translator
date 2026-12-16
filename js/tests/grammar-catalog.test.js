@@ -6,6 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { importAntlrParts } from '../../scripts/antlr-grammar.mjs';
 import {
+  applyEcmaScriptWords,
+  importEcmaScriptGrammar,
+} from '../../scripts/ecmascript-tree-sitter-grammar.mjs';
+import ecmaScannerSamples from '../../data/grammars/javascript/scanner-samples.json' with { type: 'json' };
+import {
   composeRustGrammar,
   importRustTreeSitterGrammar,
 } from '../../scripts/rust-tree-sitter-grammar.mjs';
@@ -877,3 +882,69 @@ it('applies the same raw delimiter bound to the shared Rust grammar', async () =
     expect(reconstructConcrete(result.syntax)).toBe(text);
   }
 });
+
+for (const variant of [
+  'javascript',
+  'native-javascript',
+  'native-typescript',
+]) {
+  it(`uses context-specific property words and scanner tokens in ${variant}`, async () => {
+    const language = variant.replace(/^native-/u, '');
+    const read = (path) =>
+      readFile(new URL(`../../${path}`, import.meta.url), 'utf8');
+    let source;
+    if (variant === language) {
+      const input = readTreeSitterData(
+        await read('data/grammars/javascript/grammar.lino'),
+        await read('data/grammars/javascript/node-types.lino')
+      );
+      const { links, report } = await importEcmaScriptGrammar(
+        JSON.stringify(input.grammar),
+        language
+      );
+      expect(report).toEqual({ approximations: [], unsupported: [] });
+      source = links;
+    } else {
+      source = await applyEcmaScriptWords(
+        await read(
+          `vendor/meta-language-grammar/src/data/native-grammars/${language}.lino`
+        )
+      );
+    }
+    const workspace = createGrammarWorkspace();
+    workspace.import({ id: variant, language, format: 'links', source });
+    const options = {
+      sourceId: variant,
+      limits: {
+        maxDepth: 128,
+        stepLimit: 800_000,
+        memoLimit: 35_000,
+        memoryLimit: 60_000,
+      },
+    };
+    for (const {
+      feature,
+      source: text,
+      ok,
+      language: only,
+    } of ecmaScannerSamples) {
+      if (
+        only &&
+        only !== language &&
+        !(language === 'javascript' && only === 'jsx')
+      ) {
+        continue;
+      }
+      const result = workspace.parse(text, options);
+      expect([feature, result.ok]).toEqual([feature, ok]);
+      expect(reconstructConcrete(result.syntax)).toBe(text);
+      if (feature === 'reserved object property') {
+        const keys = (node) =>
+          node?.kind === 'property_identifier'
+            ? [Buffer.from(text).subarray(node.start, node.end).toString()]
+            : (node?.children ?? []).flatMap(keys);
+        expect(keys(result.tree)).toEqual(['class', 'return', 'default']);
+      }
+    }
+  });
+}

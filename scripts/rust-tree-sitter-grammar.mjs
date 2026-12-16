@@ -1,23 +1,12 @@
 import { readFile } from 'node:fs/promises';
-import { Parser } from 'links-notation';
 import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
 import {
   importTreeSitterNative,
+  nativeScanners,
   renderTreeSitterNative,
 } from './tree-sitter-native.mjs';
 
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
-
-export async function nativeScanners(language) {
-  const text = await read(
-    `vendor/meta-language-grammar/src/data/native-grammars/${language}.lino`
-  );
-  return new Parser({ comments: false })
-    .parse(text, { syntax: false })
-    .filter(({ values }) => values[0]?.id === 'scanner')
-    .map((link) => link.format())
-    .join('\n');
-}
 
 export async function importRustTreeSitterGrammar(source) {
   const names = JSON.parse(source).externals.map(({ name }) => name);

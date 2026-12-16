@@ -102,6 +102,9 @@ for (const language of [
       paths: {
         'grammar.json': `${base}${location}src/grammar.json`,
         'node-types.json': `${base}${location}src/node-types.json`,
+        ...(language === 'typescript'
+          ? { 'scanner.h': `${base}common/scanner.h` }
+          : {}),
       },
       licenseBase: base,
       scanner: `${base}${location}src/scanner.c`,

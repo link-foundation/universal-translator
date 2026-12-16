@@ -21,6 +21,10 @@ import { importDartTreeSitterGrammar } from './dart-tree-sitter-grammar.mjs';
 import { importGnuAssemblyGrammar } from './gnu-assembly-grammar.mjs';
 import { importLuaTreeSitterGrammar } from './lua-tree-sitter-grammar.mjs';
 import {
+  applyEcmaScriptWords,
+  importEcmaScriptGrammar,
+} from './ecmascript-tree-sitter-grammar.mjs';
+import {
   composeRustGrammar,
   importRustTreeSitterGrammar,
 } from './rust-tree-sitter-grammar.mjs';
@@ -148,6 +152,30 @@ function grammarParts(entry, inputs) {
   return parts;
 }
 
+const ecmaWordsCorrection = {
+  rule: 'identifier',
+  issue: 'https://github.com/link-foundation/meta-language/issues/271',
+};
+
+async function prepareLinks(entry, source, result) {
+  if (['native-javascript', 'native-typescript'].includes(entry.id)) {
+    result.diagnostics = { syntaxCorrections: [ecmaWordsCorrection] };
+    return { ...entry, source: await applyEcmaScriptWords(source) };
+  }
+  if (entry.id === 'native-rust') {
+    result.diagnostics = {
+      syntaxCorrections: [
+        {
+          rule: 'raw_string_literal',
+          issue: 'https://github.com/link-foundation/meta-language/issues/270',
+        },
+      ],
+    };
+    return { ...entry, source: await composeRustGrammar(source) };
+  }
+  return { ...entry, source };
+}
+
 async function prepareGrammar(entry, inputs, directory, result) {
   const parts = grammarParts(entry, inputs);
   const source = parts.join('\n');
@@ -166,16 +194,8 @@ async function prepareGrammar(entry, inputs, directory, result) {
     result.lowering = native.lowering;
     return { ...entry, format: 'links', source: native.links };
   }
-  if (entry.id === 'native-rust' && entry.format === 'links') {
-    result.diagnostics = {
-      syntaxCorrections: [
-        {
-          rule: 'raw_string_literal',
-          issue: 'https://github.com/link-foundation/meta-language/issues/270',
-        },
-      ],
-    };
-    return { ...entry, source: await composeRustGrammar(source) };
+  if (entry.format === 'links') {
+    return prepareLinks(entry, source, result);
   }
   if (entry.format !== 'tree-sitter-json') {
     return { ...entry, source };
@@ -189,6 +209,12 @@ async function prepareGrammar(entry, inputs, directory, result) {
   }
   if (entry.id === 'dart') {
     const native = importDartTreeSitterGrammar(source);
+    result.lowering = native.report;
+    return { ...entry, format: 'links', source: native.links };
+  }
+  if (['javascript', 'typescript'].includes(entry.id)) {
+    const native = await importEcmaScriptGrammar(source, entry.id);
+    result.diagnostics.syntaxCorrections = [ecmaWordsCorrection];
     result.lowering = native.report;
     return { ...entry, format: 'links', source: native.links };
   }

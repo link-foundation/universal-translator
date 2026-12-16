@@ -1,0 +1,89 @@
+[
+  {
+    "feature": "reserved object property",
+    "source": "const o={class:1,return:2}; o.default;",
+    "ok": true
+  },
+  {
+    "feature": "optional reserved property",
+    "source": "a?.delete();",
+    "ok": true
+  },
+  { "feature": "longer binding", "source": "const className = 1;", "ok": true },
+  {
+    "feature": "keyword as binding",
+    "source": "const class = 1;",
+    "ok": false
+  },
+  {
+    "feature": "reserved shorthand",
+    "source": "const o = {return};",
+    "ok": false
+  },
+  {
+    "feature": "reserved computed property",
+    "source": "const o = {[return]:1};",
+    "ok": false
+  },
+  {
+    "feature": "automatic semicolons",
+    "source": "let n = 1\nn++\nconsole.log(n)",
+    "ok": true
+  },
+  {
+    "feature": "continued expression",
+    "source": "const n = 1\n+2;",
+    "ok": true
+  },
+  {
+    "feature": "escaped template",
+    "source": "const s=`  a\\` ${x} b`;",
+    "ok": true
+  },
+  {
+    "feature": "unclosed substitution",
+    "source": "const s=`a${b`;",
+    "ok": false
+  },
+  { "feature": "ternary", "source": "const x = ok ? .2 : .3;", "ok": true },
+  {
+    "feature": "null coalescing",
+    "source": "const x = o?.x ?? 0;",
+    "ok": true
+  },
+  {
+    "feature": "regular expression",
+    "source": "const m = /a[b\\/]c/.test(s);",
+    "ok": true
+  },
+  {
+    "feature": "JSX text",
+    "source": "const el = <p>Hi &amp; {x}</p>;",
+    "ok": true,
+    "language": "jsx"
+  },
+  {
+    "feature": "HTML comment",
+    "source": "<!-- before\nlet a=1;",
+    "ok": true,
+    "language": "javascript"
+  },
+  {
+    "feature": "typed signature",
+    "source": "interface Box<T> { value: T }\nfunction id<T>(x:T):T { return x }",
+    "ok": true,
+    "language": "typescript"
+  },
+  {
+    "feature": "overloads",
+    "source": "function f(x: string): string\nfunction f(x: string) { return x }",
+    "ok": true,
+    "language": "typescript"
+  },
+  {
+    "feature": "missing type",
+    "source": "const x: = 3;",
+    "ok": false,
+    "language": "typescript"
+  }
+]
