@@ -470,3 +470,127 @@ bun test js/tests/real-numbers.test.js js/tests/ontology.test.js js/tests/quarte
 bun scripts/check-rosetta.mjs probe 16 arm64,llvm,cil,jvm
 bun scripts/check-rosetta.mjs probe 22873 sql
 ```
+
+## Input programs and divisibility searches, 13:00 to 14:35 UTC
+
+The [78-task audit at bf398137](data/2026-12-16-continuation/audit-div.jsonl.gz)
+found 75 complete fixture sets, three partial ones and 1,715 tasks without
+a contract. The three partial sets have 35 missing independent texts and
+[35 failed reference round trips](data/2026-12-16-continuation/audit-div.err.gz).
+Every supplied independent source and binary passed its JavaScript
+translation, recursive meaning and recovered behavior checks. This audit
+does not run every output natively or use the Rust translator. R1, R6 and
+R9 require both. The [443-file project audit](data/2026-12-16-continuation/project-div.jsonl.gz)
+found two static modules that round-trip, 215 JavaScript and 213 Rust
+source failures and 13 declaration files.
+
+### Hosted verification and resource use
+
+- At `8564e4b5` the [Bun job, lines 310–317](data/2026-12-16-continuation/job-153437403203.log.gz)
+  flagged Node invocations in two Bun workflow scripts. `7f93c722` runs
+  the same checks with Bun. The [native file job, lines 4151–4153](data/2026-12-16-continuation/job-153437403362.log.gz)
+  ran out of its 300 seconds while translating independent JVM byte inputs.
+  The [binary group](data/2026-12-16-continuation/job-153448918849.log.gz)
+  took 1,173 seconds of 1,200. The same run verified the repaired
+  [quarter-square](data/2026-12-16-continuation/job-153448918538.log.gz)
+  and [sum-of-squares](data/2026-12-16-continuation/job-153448918570.log.gz)
+  programs in both engines.
+- [The regression at line 11](data/2026-12-16-continuation/batch-before.log.gz)
+  records two compiler starts for identical inputs. `efb55bdc` and
+  `3ff9cadf` reuse compiled artifacts across ordinary input cases within
+  one observation. They start a fresh process in an isolated directory
+  each time. Random replay remains separate. [The test](data/2026-12-16-continuation/batch-after.log.gz)
+  also checks arguments, standard error and written files. Split the
+  probes by toolchain and source format. In [run 49811924932](data/2026-12-16-continuation/ci-49811924932.log.gz)
+  lines 27523, 27593 and 27763 show the groups finishing in 82, 197 and
+  28 seconds with the same 300-second limits.
+- On `7782d3bb` the same log at lines 23565–23566 shows a Rust rejection of
+  Python 2 standard input. The ontological support group still appended
+  two editions unconditionally. `67e2ed2d` computes missing capabilities by
+  edition. [Rust tests and parity](https://github.com/link-foundation/universal-translator/actions/runs/49817357209/job/153490733930)
+  passed on `e23784f2`.
+- [ShellCheck line 423](data/2026-12-16-continuation/ci-49813119929.log.gz)
+  identified a masked exit code in the ES5 test launcher. `12cfb72c`
+  separates assignment from export. [The web build, lines 480–488](data/2026-12-16-continuation/ci-49813119907.log.gz)
+  reported a minified formal chunk over the 500 kB limit. `b50f83c0`
+  separates the parser and emitter from shared lexer dependencies. The
+  [rebuilt chunks at lines 275–278](data/2026-12-16-continuation/job-153485661914.log.gz)
+  measure 195.71 and 319.64 kB. [The regular workflow](data/2026-12-16-continuation/ci-49816016801.log.gz)
+  still failed the inventory requirement at lines 507 and 12323.
+
+### Behavior and reproducible failures
+
+- Add line and byte bindings for eight profiles in `24ad4fc9` and `9f96eb02`.
+  [Five native targets](data/2026-12-16-continuation/reads8-batch.log.gz)
+  checked CRLF, bare CR, NUL and repeated EOF. `29514d76` adds independent
+  comparisons by right-to-left place value and palindrome detection by
+  counting mismatches. [Integer comparison](data/2026-12-16-continuation/inputs-batch-469.log.gz)
+  and [palindrome detection](data/2026-12-16-continuation/inputs-batch-1541.log.gz)
+  passed native machine and binary probes. Java, C++, C# and Kotlin
+  [returned less at lines 13, 19, 25 and 31](data/2026-12-16-continuation/wide-before.log.gz)
+  when comparing 2147483648 with 2147483647. The digit accumulator
+  overflowed before comparison. `3a3a5d19` widens its result and consumers
+  without changing index types. [Fourteen targets and both binary inputs](data/2026-12-16-continuation/wide-binaries.log.gz)
+  passed all eight cases.
+- `7782d3bb` uses UTF-32 scalar boundaries for Python 2 text and decodes
+  input as UTF-8. [Python 2.7](data/2026-12-16-continuation/py27-native.log.gz)
+  ran the examples including supplementary and combining characters.
+  `8abe723d` adds an ES5 CommonJS binding. [Node 0.10.48](data/2026-12-16-continuation/es5-stream.log.gz)
+  ran under QEMU on ARM64. `45124b95` adds byte streams and scalar
+  operations in Lean and Rocq. [The native probe](data/2026-12-16-continuation/prover-extended.log.gz)
+  verifies ordered reads and writes from both independent binary formats.
+- The [first ten-task pass](data/2026-12-16-continuation/div-all.jsonl.gz)
+  exposed three SQL failures and 21 failed JavaScript readings of Coprimes.
+  A helper inside a guarded search [failed to specialize](data/2026-12-16-continuation/div-sql-before.log.gz).
+  `de4d2572` keeps the helper inside the guard and refuses unsafe movement
+  past a short circuit. JavaScript block scope hid an implicit local
+  [at line 19](data/2026-12-16-continuation/div-scope-before.log.gz).
+  `b17314da` preserves function scope only for implicit locals needed
+  outside the assigning branch. [All 165 focused tests passed](data/2026-12-16-continuation/div-scope-after.log.gz).
+- The [second semantic pass](data/2026-12-16-continuation/div-recheck.jsonl.gz)
+  did not expose a JVM verifier failure. Native Java [rejected register
+  pair 3/4 at lines 16–18](data/2026-12-16-continuation/div-native-13596.log.gz).
+  Independent guards exhausted all input pairs, but a control-flow path
+  could bypass all stores. `db8d2289` rejects a reachable uninitialized load
+  in both Jasmin readers. `bf398137` initializes the two affected slots.
+  [All 215 focused tests](data/2026-12-16-continuation/div-jvm-after.log.gz)
+  and [the native Coprimes rerun](data/2026-12-16-continuation/div-native-coprimes.log.gz)
+  passed. The ten new contracts use 123 profiles and both binary formats.
+
+```sh
+bun experiments/issue-57-session/build-input-programs.mjs --check
+bun experiments/issue-57-session/build-integer-search.mjs --check 13596
+bun scripts/check-rosetta.mjs probe 13596 javascript,python,c,ruby,wat,arm64,llvm,jvm,cil,sql
+bun test js/tests/machine-dialects.test.js js/tests/rosetta-integer-search.test.js
+bun test js/tests/sqlite-flow.test.js js/tests/equivalence.test.js
+bun test js/tests/standard-input.test.js js/tests/rosetta-conformance.test.js
+ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs -
+```
+
+### Lua grammar automation
+
+At `9a3f6f4f` the [catalog conversion](data/2026-12-16-continuation/grammar-catalog-lua.json.gz)
+produced 23 conversions, 24 incomplete sources and zero failed downloads.
+The importer replaces all six long-bracket scanner tokens in the pinned
+Lua grammar. [The original executable](data/2026-12-16-continuation/lua-before.log.gz)
+could not read `return [[abc]]`. The pinned C scanner also wraps its
+one-byte delimiter counter. [The scanner test](data/2026-12-16-continuation/lua-scanner.log.gz)
+accepts a mismatched closer with 256 equals signs in the opener.
+[Lua 5.4.4](data/2026-12-16-continuation/lua-reference.log.gz) rejects it.
+[Upstream PR 83](https://github.com/tree-sitter-grammars/tree-sitter-lua/pull/83)
+already proposes widening the counter and serialization. Our Links rule
+records the width of the actual opener and accepts the first matching end.
+The [14-sample check](data/2026-12-16-continuation/lua-bun-native.log.gz)
+compares accepted and rejected examples to the native compiler and
+reconstructs the exact bytes. [71 tests](data/2026-12-16-continuation/lua-tests.log.gz)
+passed including checks on the UTF-8 byte ranges of string contents.
+The upstream scanner probe uses the pinned
+[tree-sitter-lua source](https://github.com/tree-sitter-grammars/tree-sitter-lua/tree/10fe0054734eec83049514ea2e718b2a56acd0c9)
+and returns nonzero on the original defect.
+
+```sh
+cc -std=c11 -Ipath/to/tree-sitter-lua/src experiments/issue-57-session/lua-brackets.c -o /tmp/lua-brackets
+/tmp/lua-brackets
+LUA=lua5.4 bun experiments/issue-57-session/lua-brackets.mjs
+bun test js/tests/grammar-catalog.test.js js/tests/grammar-roundtrip.test.js
+```

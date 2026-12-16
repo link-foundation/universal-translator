@@ -69,7 +69,20 @@ the inventory are a chronological record of earlier work.
       and the project inventory of 439 files including 13 declarations. Two
       project modules currently round-trip. Record the native compiler and
       CI failures and rerun the affected checks.
-- [ ] R1, R6, R9. Supply 1,725 absent contracts, complete three partial sets
+- [x] Add eight library profiles, Python 2 scalar operations, ES5 input,
+      Lean and Rocq host I/O. Run both independent line-input algorithms.
+      Preserve integer comparison past 32 bits and isolate native runs
+      while compiling the same bytes once. Verify the hosted Rust suite on
+      `e23784f2` and keep monitoring all native groups.
+- [x] Verify ten more divisibility searches. Fix nested SQLite calls,
+      implicit branch locals and the JVM verifier failure on Coprimes.
+      The 78-task audit at `bf398137` found 75 complete sets and 35 missing
+      independent texts with 35 failed round trips on three partial sets.
+- [x] Convert all six Lua long bracket tokens. Check 14 syntax samples
+      against Lua 5.4 and regenerate all 47 grammars. At `9a3f6f4f` the
+      catalog has 23 converted and 24 incomplete sources. The project
+      audit now covers 443 files, with 428 unreadable source modules.
+- [ ] R1, R6, R9. Supply 1,715 absent contracts, complete three partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.
 - [ ] R5, R10–R12. Prove conversions with executable behavior, finish the
