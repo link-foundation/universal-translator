@@ -5,6 +5,7 @@ import {
 // These runners resolve the common-library module next to the executable
 // source, independently of the working directory supplied by a contract.
 export const adjacentLibraryModules = new Set([
+  'bash',
   'javascript',
   'typescript',
   'python',

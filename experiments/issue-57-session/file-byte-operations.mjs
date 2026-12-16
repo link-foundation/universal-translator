@@ -56,6 +56,7 @@ for (const engine of engines) {
     'perl',
     'fortran',
     'pascal',
+    'bash',
     'ada',
     'c',
     'objc',
@@ -72,6 +73,7 @@ for (const engine of engines) {
           'common_library.pl': 'die "fixture file was executed";',
           'common-library.cjs': 'throw Error("fixture file was executed");',
           'common_library.R': 'stop("fixture file was executed")',
+          'common_library.sh': 'exit 1',
         },
         written: ['output.bin'],
       });

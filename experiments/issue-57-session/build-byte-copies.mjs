@@ -97,6 +97,11 @@ int main(void) {
     write_file_bytes("output.txt", read_file_bytes("input.txt"));
 }
 `,
+  bash: `#!/usr/bin/env bash
+source "$(dirname "$0")/common_library.sh"
+read_file_bytes 'input.txt'
+write_file_bytes 'output.txt' "\${REPLY[*]}"
+`,
   objc: `#import "CommonLibrary.h"
 
 int main(void) {

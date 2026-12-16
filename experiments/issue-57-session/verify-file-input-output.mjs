@@ -58,6 +58,7 @@ const byteTargets = [
   'perl',
   'fortran',
   'pascal',
+  'bash',
   'ada',
   'c',
   'objc',
@@ -234,7 +235,7 @@ writeFileBytes("output.bin", contents);
 writeFileBytes("output.bin", [0, 128, 255]);
 `;
     for (const target of outputTargets.filter((id) =>
-      ['c', 'objc'].includes(id)
+      ['c', 'objc', 'bash'].includes(id)
     )) {
       const source = mutateBytes.replace(
         'contents[0]',
