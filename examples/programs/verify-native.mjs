@@ -49,7 +49,7 @@ import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
 import { createRocqRunner } from './rocq-source.mjs';
 import { createSqliteRunner } from './sqlite-source.mjs';
-import { runSwiftSource } from './swift-source.mjs';
+import { runSwiftSource, swiftOneRunner } from './swift-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -981,6 +981,7 @@ function runOpenGml(file, _library, execution) {
 }
 
 const observationRunners = {
+  'swift@1': swiftOneRunner({ run, execute }),
   // OpenGML's headless script profile writes directly to stdout.
   gml: { tool: ogm, run: runOpenGml },
   'javascript@es5': editionRunner(

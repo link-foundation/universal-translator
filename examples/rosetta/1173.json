@@ -85,7 +85,8 @@
     "turkish": "Entries değişkenini liste (7, -4, 7, 0) değeriyle oluştur.\nHer offset için 0 ile entries uzunluğu eksi 1 arasında şunu tekrarla:\n  Entries listesinin offset öğesi yaz ve satırı bitir.\n",
     "ukrainian": "Створити entries зі значенням список (7, -4, 7, 0).\nДля кожного offset від 0 до довжина entries мінус 1 повторювати це:\n  Написати елемент offset списку entries і завершити рядок.\n",
     "urdu": "Entries کو قدر فہرست (7، -4، 7، 0) کے ساتھ بنائیں۔\nہر offset کے لیے 0 سے entries کی لمبائی تفریق 1 تک یہ دہرائیں:\n  Entries میں عنصر offset لکھیں اور سطر ختم کریں۔\n",
-    "vietnamese": "Tạo entries với giá trị danh sách (7, -4, 7, 0).\nVới mỗi offset từ 0 đến độ dài entries trừ 1, lặp lại điều này:\n  Viết phần tử offset trong entries và xuống dòng.\n"
+    "vietnamese": "Tạo entries với giá trị danh sách (7, -4, 7, 0).\nVới mỗi offset từ 0 đến độ dài entries trừ 1, lặp lại điều này:\n  Viết phần tử offset trong entries và xuống dòng.\n",
+    "swift@1": "let sample = [7, -4, 7, 0]\nfor item in sample {\n    println(item)\n}\n"
   },
   "runs": [
     {

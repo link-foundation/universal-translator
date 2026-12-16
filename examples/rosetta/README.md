@@ -1063,3 +1063,20 @@ node experiments/issue-57-session/build-quarter-square.mjs --check
 bun test js/tests/quarter-square.test.js
 bun scripts/check-rosetta.mjs probe-text 22873 javascript,python,ruby target/debug/universal-translator
 ```
+
+### Swift 1
+
+The edition runner requires a `swiftc-1` executable on PATH reporting Swift 1.x.
+It checks both version output streams before invoking the compiler. A current
+Swift compiler cannot provide this edition. The eight programs in the
+[fixture builder](../../experiments/issue-57-session/swift-1.mjs) exercise Swift
+1 line and fragment output, empty input, branches, ranges and arrays. The first
+probe below checks the ontology and recovered JavaScript. Only the second
+command exercises the Swift 1 runtime. The historical toolchain is unavailable
+in the Linux development and hosted environments, so native verification
+remains open even for tasks with a source for every target.
+
+```sh
+bun experiments/issue-57-session/swift-1.mjs --check target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe-text 19 swift@1 target/debug/universal-translator
+```

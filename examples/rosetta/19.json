@@ -122,7 +122,8 @@
     "dart": "void main() {\n  const greeting = 'Hello world!';\n  print(greeting);\n}\n",
     "julia": "println(\"Hello world!\")\n",
     "matlab": "disp('Hello world!');\n",
-    "sql": "SELECT 'Hello world!';\n"
+    "sql": "SELECT 'Hello world!';\n",
+    "swift@1": "let greeting = \"Hello world!\"\nprintln(greeting)\n"
   },
   "runs": [
     {

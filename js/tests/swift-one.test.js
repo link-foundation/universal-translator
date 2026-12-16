@@ -1,0 +1,38 @@
+import { it, expect } from 'test-anywhere';
+import { swiftOneRunner } from '../../examples/programs/swift-source.mjs';
+
+it('requires Swift 1 and runs the binary with the original input', () => {
+  const commands = [];
+  const runner = swiftOneRunner({
+    run(tool, args, options) {
+      commands.push([tool, ...args]);
+      options?.observeStderr(
+        'Apple Swift version 1.2 (swiftlang-602.0.49.6)\n'
+      );
+      return '';
+    },
+    execute(binary, args, execution) {
+      commands.push([binary, ...args]);
+      return execution.input;
+    },
+  });
+  expect(runner.run('main.swift', [], { input: 'a b\n' })).toBe('a b\n');
+  expect(commands).toEqual([
+    ['swiftc-1', '-version'],
+    ['swiftc-1', '-o', 'main.swift.out', 'main.swift'],
+    ['main.swift.out'],
+  ]);
+});
+
+it('rejects modern and unknown drivers before compiling Swift 1 source', () => {
+  for (const version of [
+    'Swift version 6.2',
+    'Swift version 10.1',
+    'unknown',
+  ]) {
+    const runner = swiftOneRunner({ run: () => version });
+    expect(() => runner.run('main.swift', [], {})).toThrow(
+      'must report Swift version 1.x'
+    );
+  }
+});

@@ -122,7 +122,8 @@
     "turkish": "Her term için “range” (-4) (8) (3) arasında şunu tekrarla:\n  Term yaz ve satırı bitir.\nHer kat için “range” (0) (11) (5) arasında şunu tekrarla:\n  Kat yaz ve satırı bitir.\n",
     "ukrainian": "Для кожного term від «range» (-4) (8) (3) повторювати це:\n  Написати term і завершити рядок.\nДля кожного кратне від «range» (0) (11) (5) повторювати це:\n  Написати кратне і завершити рядок.\n",
     "urdu": "ہر term کے لیے “range” (-4) (8) (3) تک یہ دہرائیں:\n  Term لکھیں اور سطر ختم کریں۔\nہر مضرب کے لیے “range” (0) (11) (5) تک یہ دہرائیں:\n  مضرب لکھیں اور سطر ختم کریں۔\n",
-    "vietnamese": "Với mỗi term từ “range” (-4) (8) (3), lặp lại điều này:\n  Viết term và xuống dòng.\nVới mỗi bội_số từ “range” (0) (11) (5), lặp lại điều này:\n  Viết bội_số và xuống dòng.\n"
+    "vietnamese": "Với mỗi term từ “range” (-4) (8) (3), lặp lại điều này:\n  Viết term và xuống dòng.\nVới mỗi bội_số từ “range” (0) (11) (5), lặp lại điều này:\n  Viết bội_số và xuống dòng.\n",
+    "swift@1": "var first = -4\nwhile first < 8 {\n    println(first)\n    first += 3\n}\nvar second = 0\nwhile second < 11 {\n    println(second)\n    second += 5\n}\n"
   },
   "runs": [
     {

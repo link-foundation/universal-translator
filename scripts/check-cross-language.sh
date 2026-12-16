@@ -228,6 +228,7 @@ fi
 
 if [[ "$phase" == all || "$phase" == controlled || "$phase" == controlled-tasks ]]; then
   bun experiments/issue-57-session/build-controlled-tasks.mjs --check
+  bun experiments/issue-57-session/swift-1.mjs --check "$translator"
   bun experiments/issue-57-session/verify-controlled-tasks.mjs "$translator"
 fi
 
