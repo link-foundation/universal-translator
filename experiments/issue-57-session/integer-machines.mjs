@@ -25,6 +25,15 @@ function x86Arithmetic(op, gas) {
   return [gas ? `${instruction}q %rcx, %rax` : `${instruction} rax, rcx`];
 }
 
+function armLoad(value) {
+  if (!digit(value)) {
+    return `ldr x0, [x29, #main.${value}]`;
+  }
+  return Number(value) >= -65536 && Number(value) <= 65535
+    ? `mov x0, #${value}`
+    : `ldr x0, =${value}`;
+}
+
 const assembly = {
   arm64: {
     slot: (n, i) => `.set main.${n}, ${i * 8}`,
@@ -33,10 +42,7 @@ const assembly = {
       `sub sp, sp, #${size}`,
       'mov x29, sp',
     ],
-    input: (v) => [
-      digit(v) ? `mov x0, #${v}` : `ldr x0, [x29, #main.${v}]`,
-      'str x0, [sp, #-16]!',
-    ],
+    input: (v) => [armLoad(v), 'str x0, [sp, #-16]!'],
     operands: ['ldr x1, [sp], #16', 'ldr x0, [sp], #16'],
     compare: 'cmp x0, x1',
     branch: (op) => `b.${op}`,

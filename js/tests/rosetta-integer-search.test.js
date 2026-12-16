@@ -33,6 +33,13 @@ describe('pinned integer searches', () => {
       }
     });
   }
+  it('loads wide ARM64 literals from the literal pool', () => {
+    const { arm64 } = independentSources(
+      'n = 65535\nm = 1000000\nprint(n)\nprint(m)'
+    );
+    expect(arm64).toContain('mov x0, #65535');
+    expect(arm64).toContain('ldr x0, =1000000');
+  });
   it('refuses expressions and control flow outside the fixture language', () => {
     for (const source of [
       'print(missing)',
