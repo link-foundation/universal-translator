@@ -395,8 +395,7 @@ function objectDeclaration(parser, items) {
   const typeOffset = end + (mutable ? 2 : 3);
   const type = parser.typeOf(parser.peek(typeOffset).value);
   const bounded =
-    ['array','array<real>'].includes(type) &&
-    parser.is('(', typeOffset + 1);
+    ['array', 'array<real>'].includes(type) && parser.is('(', typeOffset + 1);
   if (
     parser.peek(end).type !== 'name' ||
     !parser.is(':', end + 1) ||
@@ -838,7 +837,7 @@ const statementEmitter = (Base) =>
     variables(body) {
       const variables = declaredVariables(body, { loops: false });
       for (const [variable, type] of variables) {
-        if ['array','array<real>'].includes(type) {
+        if (type === 'array' || type === 'array<real>') {
           variables.delete(variable);
           continue;
         }
