@@ -55,7 +55,7 @@ function usage() {
     'Commands:',
     '  add       Add two numbers',
     '  multiply  Multiply two numbers',
-    '  translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>]  Translate through the meta language',
+    '  translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--check-equivalence] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>]  Translate through the meta language',
     '            --common-library prints through common-library/ calls',
     '            --fragment translates statements or definitions on their own',
     '            --comment-language <natural> translates the comments too (only them when <from> is <to>)',
@@ -191,6 +191,7 @@ const flagOptions = {
   '--common-library': 'commonLibrary',
   '--fragment': 'fragment',
   '--all-or-nothing': 'allOrNothing',
+  '--check-equivalence': 'checkEquivalence',
   '--candidates': 'candidates',
 };
 
@@ -264,6 +265,17 @@ const binaryTranslation = new Map([
   ],
 ]);
 
+function validateWholeProgram(options, binary) {
+  if (options.fragment || options.candidates) {
+    if (options.checkEquivalence) {
+      throw new Error('--check-equivalence requires one complete program');
+    }
+    if (binary) {
+      throw new Error(binary[1]);
+    }
+  }
+}
+
 // --fragment translates statements, definitions or a
 // whole program into the same kind of fragment. By default every part that
 // can be translated is, and the others are marked and listed on standard
@@ -286,12 +298,28 @@ function translateCommand(
     indent: options.indent,
   };
   const binary = binaryTranslation.get(from);
-  if (binary) {
-    const [method, usage] = binary;
-    if (options.fragment || options.candidates) {
-      throw new Error(usage);
+  validateWholeProgram(options, binary);
+  function writeChecked(source, language) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: language,
+      to,
+      options: settings,
+    });
+    if (!result.equivalent) {
+      throw new Error(
+        `Ontology read-back differs: ${JSON.stringify(result.differences)}`
+      );
     }
-    write(translator[method](readBytes(file), to, settings));
+    write(result.translation);
+  }
+  if (binary) {
+    const [method] = binary;
+    if (options.checkEquivalence) {
+      writeChecked(readBytes(file), from);
+    } else {
+      write(translator[method](readBytes(file), to, settings));
+    }
     return;
   }
   const source = read(file);
@@ -302,6 +330,10 @@ function translateCommand(
   }
   if (from === 'auto') {
     stderr(`Detected language: ${language}`);
+  }
+  if (options.checkEquivalence) {
+    writeChecked(source, language);
+    return;
   }
   if (options.candidates) {
     write(

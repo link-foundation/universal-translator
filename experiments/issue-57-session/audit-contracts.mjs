@@ -5,6 +5,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
+  checkedTranslation,
   javascriptEngine,
   rustEngine,
   rosettaTargets,
@@ -54,10 +55,8 @@ function checkTask(test, engine) {
   assertBehavior(observe, test.source, 'javascript', test.runs);
   for (const id of rosettaTargets) {
     check('roundTrip', id, () => {
-      const output = engine.translate(test.source, 'javascript', id);
-      engine.assertMeaning(test.source, output, 'javascript', id);
-      const back = engine.translate(output, id, 'javascript');
-      engine.assertMeaning(output, back, id, 'javascript');
+      const output = checkedTranslation(engine, test.source, 'javascript', id);
+      const back = checkedTranslation(engine, output, id, 'javascript');
       assertBehavior(observe, back, 'javascript', test.runs);
     });
     if (id !== 'javascript' && Object.hasOwn(test.sources, id)) {
@@ -68,8 +67,12 @@ function checkTask(test, engine) {
     check('binary', format, () => {
       for (const [index, input] of inputs.entries()) {
         const bytes = Buffer.from(input, 'base64');
-        const translated = engine.binary(bytes, format);
-        engine.assertMeaning(bytes, translated, format);
+        const translated = checkedTranslation(
+          engine,
+          bytes,
+          format,
+          'javascript'
+        );
         assertBehavior(observe, translated, 'javascript', [test.runs[index]]);
       }
     });

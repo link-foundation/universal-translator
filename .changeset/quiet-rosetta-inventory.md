@@ -243,3 +243,5 @@ Resolve WebAssembly text imports by host field and signature in both readers, in
 Preserve repeated typed bindings within a Rocq action and add independent Repeat a string programs for the remaining textual profiles.
 
 Translate closed sums and sums of squares of exact binary fractions to Bash and SQLite. Validate vector order, bounds, loop operations and empty vectors in both translators.
+
+Check complete translations with `translate --check-equivalence` in both CLIs and avoid redundant translator launches during Rosetta Code verification.

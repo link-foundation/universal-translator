@@ -345,3 +345,37 @@ it('compares short-circuit chains in evaluation order across machine branches', 
     expect(compare(source.replace(op, op === '||' ? '&&' : '||'))).toBe(false);
   }
 });
+
+it('writes only a complete checked translation in the requested mode', () => {
+  function checked(source, ...flags) {
+    let output = '';
+    const status = runCli(
+      [
+        'translate',
+        'javascript',
+        'python',
+        '-',
+        '--mode',
+        'literal',
+        '--check-equivalence',
+        ...flags,
+      ],
+      {
+        read: () => source,
+        write: (text) => {
+          output += text;
+        },
+        stderr: () => {},
+      }
+    );
+    return { status, output };
+  }
+  expect(checked(SUM)).toEqual({
+    status: 0,
+    output: translate(SUM, 'javascript', 'python', { mode: 'literal' }),
+  });
+  for (const flag of ['--fragment', '--candidates']) {
+    expect(checked(SUM, flag)).toEqual({ status: 1, output: '' });
+  }
+  expect(checked(`${SUM}const broken = ;`)).toEqual({ status: 1, output: '' });
+});

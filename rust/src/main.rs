@@ -13,7 +13,7 @@ use universal_translator::{
 };
 
 const USAGE: &str = "Usage:
-  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
   universal-translator meta <language> [file|-] [--json] [--shallow]
   universal-translator check-equivalence <from> <to> [file|-] [translation] [--json]
   universal-translator coverage <language> [file|-] [--json]
@@ -384,6 +384,17 @@ fn candidates_report(
         .collect())
 }
 
+fn checked_output(result: Equivalence) -> Result<String, String> {
+    if result.equivalent {
+        Ok(result.translation)
+    } else {
+        Err(format!(
+            "Ontology read-back differs: {}",
+            equivalence_report(&result, true)
+        ))
+    }
+}
+
 fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String> {
     let mut file = None;
     let mut mode = None;
@@ -391,6 +402,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     let mut common_library = false;
     let mut fragment = false;
     let mut all_or_nothing = false;
+    let mut verify = false;
     let mut candidates = false;
     let mut rules = None;
     let mut comment_language = None;
@@ -417,6 +429,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             "--common-library" => common_library = true,
             "--fragment" => fragment = true,
             "--all-or-nothing" => all_or_nothing = true,
+            "--check-equivalence" => verify = true,
             "--candidates" => candidates = true,
             "--rules" => {
                 let value = arguments
@@ -465,6 +478,9 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             _ => return Err(format!("Unexpected argument {argument}")),
         }
     }
+    if verify && (fragment || candidates) {
+        return Err("--check-equivalence requires one complete program".into());
+    }
     let mut translator = Translator::new().with_rules(rules.unwrap_or_default());
     if trace {
         // Every pipeline stage as JSON, so a translation can be followed
@@ -502,6 +518,11 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             .into());
         }
         let source = source_bytes(file)?;
+        if verify {
+            return check_binary_equivalence(&translator, (&source, from), (None, to), options)
+                .map_err(|error| error.to_string())
+                .and_then(checked_output);
+        }
         return if from == "wasm" {
             translator.translate_wasm(&source, to, options)
         } else {
@@ -522,6 +543,11 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     } else {
         from.to_owned()
     };
+    if verify {
+        return check_equivalence(&translator, (&source, &language), (None, to), options)
+            .map_err(|error| error.to_string())
+            .and_then(checked_output);
+    }
     if candidates {
         return candidates_report(
             &translator,

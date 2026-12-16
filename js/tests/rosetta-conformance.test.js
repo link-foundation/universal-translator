@@ -949,3 +949,36 @@ describe('Rosetta Code conformance', () => {
     );
   });
 });
+
+it('runs one checked translation per leg and propagates independent input failures', () => {
+  const calls = [];
+  const observed = [];
+  const test = {
+    source: 'original',
+    sources: { python: 'independent' },
+    runs: [{ stdout: 'expected' }],
+  };
+  const engine = {
+    translateChecked(source, from, to) {
+      calls.push([source, from, to]);
+      if (source === 'independent') {
+        throw new Error('Ontology read-back differs');
+      }
+      return to === 'python' ? 'outbound' : 'inbound';
+    },
+  };
+  const observe = (source) => {
+    observed.push(source);
+    return { stdout: 'expected', files: [] };
+  };
+  verifyPair(test, 'python', engine, observe);
+  expect(() => verifySource(test, 'python', engine, observe)).toThrow(
+    'Ontology read-back differs'
+  );
+  expect(calls).toEqual([
+    ['original', 'javascript', 'python'],
+    ['outbound', 'python', 'javascript'],
+    ['independent', 'python', 'javascript'],
+  ]);
+  expect(observed).toEqual(['inbound', 'outbound']);
+});

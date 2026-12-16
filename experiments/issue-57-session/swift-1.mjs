@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from 'node:fs/promises';
 import {
+  checkedTranslation,
   javascriptEngine,
   rustEngine,
   verifySource,
@@ -260,10 +261,13 @@ for (const [page, source] of inputs) {
     ...(binary ? [rustEngine(binary)] : []),
   ]) {
     verifySource(contract, target, engine);
-    const swift = engine.translate(contract.source, 'javascript', target);
-    engine.assertMeaning(contract.source, swift, 'javascript', target);
-    const back = engine.translate(swift, target, 'javascript');
-    engine.assertMeaning(swift, back, target, 'javascript');
+    const swift = checkedTranslation(
+      engine,
+      contract.source,
+      'javascript',
+      target
+    );
+    const back = checkedTranslation(engine, swift, target, 'javascript');
     assertBehavior(observeProgram, back, 'javascript', contract.runs);
     console.log(page, engine.name, 'Swift 1 ontology and JavaScript behavior');
   }

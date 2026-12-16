@@ -370,3 +370,48 @@ fn compares_short_circuit_chains_in_evaluation_order_across_machine_branches() {
         assert!(!compare(Some(&source.replacen(op, other, 1)), "javascript"));
     }
 }
+
+#[test]
+fn cli_outputs_only_a_complete_checked_translation() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let checked = |source: &str, flags: &[&str]| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_universal-translator"))
+            .args([
+                "translate",
+                "javascript",
+                "python",
+                "-",
+                "--mode",
+                "literal",
+                "--check-equivalence",
+            ])
+            .args(flags)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(source.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    };
+    let output = checked(SUM, &[]);
+    assert!(output.status.success(), "{:?}", output.stderr);
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        translate(SUM, "javascript", "python", Mode::Literal).unwrap()
+    );
+    for result in [
+        checked("", &["--fragment"]),
+        checked("", &["--candidates"]),
+        checked(&format!("{SUM}const broken = ;"), &[]),
+    ] {
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+    }
+}

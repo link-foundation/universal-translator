@@ -247,16 +247,32 @@ export function assertBehavior(observe, code, target, runs) {
   }
 }
 
+// A CLI can translate and check the same program in one process. Keep the
+// separate steps for in-process engines and for checking supplied output.
+export function checkedTranslation(engine, source, from, to) {
+  if (engine.translateChecked) {
+    return engine.translateChecked(source, from, to);
+  }
+  const output = binaryFormats.includes(from)
+    ? engine.binary(source, from, to)
+    : engine.translate(source, from, to);
+  engine.assertMeaning(source, output, from, to);
+  return output;
+}
+
 // Each engine must emit a strict translation and be able to read it back.
 // Check the model for source/target equivalence and use an independent
 // expected result for executions. Controlled natural languages are
 // executable by reading them back to JavaScript.
 export function verifyPair(test, target, engine, observe = observeProgram) {
   const { source, runs } = test;
-  const translation = engine.translate(source, 'javascript', target);
-  engine.assertMeaning(source, translation, 'javascript', target);
-  const roundTrip = engine.translate(translation, target, 'javascript');
-  engine.assertMeaning(translation, roundTrip, target, 'javascript');
+  const translation = checkedTranslation(engine, source, 'javascript', target);
+  const roundTrip = checkedTranslation(
+    engine,
+    translation,
+    target,
+    'javascript'
+  );
   assertBehavior(observe, roundTrip, 'javascript', runs);
   if (!natural.has(target)) {
     assertBehavior(observe, translation, target, runs);
@@ -268,8 +284,7 @@ export function verifySource(test, from, engine, observe = observeProgram) {
   if (!isString(source)) {
     throw new Error(`Missing independent ${from} source fixture`);
   }
-  const translation = engine.translate(source, from, 'javascript');
-  engine.assertMeaning(source, translation, from);
+  const translation = checkedTranslation(engine, source, from, 'javascript');
   assertBehavior(observe, translation, 'javascript', test.runs);
 }
 
@@ -314,15 +329,26 @@ export function javascriptEngine() {
 export function rustEngine(path) {
   const binary = resolve(path);
   requireMatchingTargets(JSON.parse(command(binary, ['languages', '--json'])));
-  const translate = (source, from, to) =>
+  const translate = (source, from, to, ...flags) =>
     command(
       binary,
-      ['translate', from, to, '-', '--mode', 'literal', '--all-or-nothing'],
+      [
+        'translate',
+        from,
+        to,
+        '-',
+        '--mode',
+        'literal',
+        '--all-or-nothing',
+        ...flags,
+      ],
       source
     );
   return {
     name: 'Rust',
     translate,
+    translateChecked: (source, from, to) =>
+      translate(source, from, to, '--check-equivalence'),
     assertMeaning(source, translation, from = 'javascript', to = 'javascript') {
       const directory = mkdtempSync(join(tmpdir(), 'rosetta-meaning-'));
       try {
@@ -365,8 +391,12 @@ function verifyBinaryFixtures(
     for (const engine of engines) {
       check(`${engine.name} ${format} source`, () => {
         for (const [index, sample] of samples.entries()) {
-          const output = engine.binary(sample, format);
-          engine.assertMeaning(sample, output, format);
+          const output = checkedTranslation(
+            engine,
+            sample,
+            format,
+            'javascript'
+          );
           assertBehavior(observe, output, 'javascript', [test.runs[index]]);
         }
       });
