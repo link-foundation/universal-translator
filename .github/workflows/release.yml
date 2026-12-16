@@ -479,7 +479,7 @@ jobs:
       - name: Regenerate and compare derived Rust modules
         run: |
           bun experiments/issue-32/self-translate.mjs --check-derived
-          node experiments/issue-57-session/self-translation-rust.mjs
+          bun experiments/issue-57-session/self-translation-rust.mjs
 
       # Test driven: fails while any requirement of issue 1 is neither done
       # (with its evidence and check) nor reported as blocked with a reason.
