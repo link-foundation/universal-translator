@@ -350,3 +350,123 @@ node scripts/build-parity-inventory.mjs --check
 bun scripts/check-rosetta.mjs inventory
 bun scripts/check-rosetta.mjs verify target/debug/universal-translator
 ```
+
+## December 16 follow-up from 11:17 to 12:59 UTC
+
+The [inventory](data/2026-12-16-continuation/byte-status.log.gz) after the
+SQLite lookup changes rejects 1,728 of 1,793 tasks. Of the 68 existing
+contracts, 65 have all fixture fields. In the [JavaScript audit](data/2026-12-16-continuation/audit-byte.jsonl.gz)
+started on `3dffd5b2`, every supplied independent text and binary passed
+recursive comparison and execution of recovered JavaScript. The
+[diagnostics](data/2026-12-16-continuation/audit-byte.err.gz) distinguish
+unsupported operations from missing examples. The last row, Quarter square
+multiplication, was also checked separately after editing the Ada and
+GameMaker examples. The full native and Rust matrix remains open.
+
+| Contract             | Missing independent texts | Failed JavaScript reference round trips |
+| -------------------- | ------------------------: | --------------------------------------: |
+| File input/output    |                        22 |                                      22 |
+| Integer comparison   |                        46 |                                      24 |
+| Palindrome detection |                        47 |                                      24 |
+| Other 65 contracts   |                         0 |                                       0 |
+| Total                |                       115 |                                      70 |
+
+### Changes and reproduction
+
+- `60b82582` adds the remaining 48 independent Repeat a string inputs.
+  WAT host aliases need their field and function type, and consecutive
+  Rocq bindings for the same text must preserve their order. The
+  [reference and independent audit](data/2026-12-16-continuation/repeats-after.jsonl.gz)
+  passed. See the [native machine checks](data/2026-12-16-continuation/repeats-machine-after.log.gz)
+  and the [Objective-C rerun with clang](data/2026-12-16-continuation/repeats-objc-clang.log.gz).
+- `de878e66` completes Sum of squares. A verified reduction over closed
+  vectors of bounded binary fractions gives exact additions and products
+  in either traversal order. The proof checks the full typed function,
+  input sizes, representability and absence of additional effects. SQLite
+  orders recursive rows by input key. Bash runs an ordered awk fold.
+  The [reader checks](data/2026-12-16-continuation/reduction-780-after.jsonl.gz)
+  and [native Bash and SQLite](data/2026-12-16-continuation/reduction-native.log.gz)
+  passed. Native GameMaker output exposed a separate printing error below.
+- `099f9d23` completes Quarter square multiplication. The reference checks
+  all 65,536 ordered byte pairs. The independent programs compute the
+  table from alternating increments. Java and WebAssembly supply separate
+  binaries. The [wraparound regression](data/2026-12-16-continuation/quarter-wrap-before.log.gz)
+  required a typed signed low word for `i32.wrap_i64`. Native execution
+  exposed moved Rust vectors, scalar Bash arguments and a Fortran intrinsic
+  name collision. The [updated checks](data/2026-12-16-continuation/quarter-call-suite.log.gz)
+  exercise repeated calls. SQLite checks the two seeds, recurrence,
+  index bounds and both random draws before selecting a recursive table.
+  Materializing draws preserves order and evaluation count. The
+  [native SQL probe](data/2026-12-16-continuation/quarter-sql-native.log.gz)
+  compares both queries and binaries with replayed draws.
+- `ade17f6d` checks the Cargo package against static includes in Rust tests.
+  It found [78 missing files](data/2026-12-16-continuation/quarter-package-before.log.gz).
+  All [195 inputs](data/2026-12-16-continuation/quarter-package-after.log.gz)
+  were present after updating the package list.
+- `7c3990d2` and `0f938f14` preserve mutable byte arrays on all six remaining
+  native and managed machine targets. LLVM checks the declaration, operand
+  types, return type and use of the effectful result. The host checks all
+  bytes before opening the destination. Java 1.4 and the six machine inputs
+  use a nested write of the read result. The [local probes](data/2026-12-16-continuation/machine-byte-probe.log.gz)
+  passed ARM64, LLVM, CIL and JVM. Both x86 sources assembled locally.
+  Native x86 and Java 1.4 execution require their hosted runtimes.
+
+### Hosted failures and fixes
+
+- [Job 153362588796](data/2026-12-16-continuation/job-153362588796.log.gz),
+  lines 392–396, exceeded 1,200 seconds after completing two sets of
+  71 controlled profiles. Generating and checking the same translation
+  in separate Rust processes doubled CLI launches. `85fe0b66` adds
+  `translate --check-equivalence` to both CLIs and returns the checked
+  translation only after verification. [The hosted rerun](https://github.com/link-foundation/universal-translator/actions/runs/49794953459/job/153420313281)
+  passed without changing the budget.
+- [Job 153379327404](data/2026-12-16-continuation/job-153379327404.log.gz),
+  lines 668–682, reported missing generated examples after the standard
+  input expansion. `8f6af1b2` generated the files. [Job 153387589200](data/2026-12-16-continuation/job-153387589200.log.gz)
+  then found a stale parity shard at line 723. Regeneration fixed it.
+  The [Rust tests and parity](https://github.com/link-foundation/universal-translator/actions/runs/49794953459/job/153413030093)
+  passed on `75505b94`.
+- On `75505b94`, the [inventory](data/2026-12-16-continuation/job-153411892934.log.gz)
+  reported 1,729 incomplete contracts at line 233. Membership passed at
+  line 246. The [aggregate](data/2026-12-16-continuation/job-153436573337.log.gz)
+  failed on inventory and native comparisons at lines 270–271.
+  [Post-test lines 2069–2071](data/2026-12-16-continuation/job-153420313122.log.gz)
+  show Ada rejecting an unused integer formatter in a text-only program.
+  `5c072fe9` removes it. [File I/O lines 1256–1263 and 1274–1281](data/2026-12-16-continuation/job-153420313343.log.gz)
+  show that the Java 1.4 runner dropped `CommonLibrary.java` from the
+  compiler arguments. `0f938f14` forwards the selected library sources.
+- [Sum of squares lines 2075–2090](data/2026-12-16-continuation/job-153420313413.log.gz)
+  show OpenGML printing 17.82 for 17.828125. The
+  [pinned string conversion](https://github.com/maiple/opengml/blob/8c128dcccb03beadfa0e5a11230adb2fd301594b/src/interpreter/library/fn_string.cpp#L119-L148)
+  takes only two fractional digits. `3dffd5b2` uses the project's
+  decimal midpoint algorithm for binary64 with explicit digits.
+  [Focused checks](data/2026-12-16-continuation/gml-real-suite2.log.gz)
+  include subnormal and maximum finite values.
+- [Quarter square multiplication lines 2080–2123](data/2026-12-16-continuation/job-153420313256.log.gz)
+  show OpenGML parser error P0105 for modern interpolated strings, and Ada
+  rejecting the reserved word `delta`. `5ca602c9` writes string joins and
+  keeps the reader for both spellings. The independent Ada program uses
+  `increment`. The [new audit](data/2026-12-16-continuation/quarter-reserved.jsonl.gz)
+  and [256 focused tests](data/2026-12-16-continuation/gml-template-suite.log.gz)
+  passed. [Run 49801447435](data/2026-12-16-continuation/ci-49801447435.log.gz)
+  reports 1,728 incomplete tasks at line 241 and ESLint complexity 17 at
+  line 861. `8564e4b5` separates the list header from loop rendering.
+  [The new checks-only run](https://github.com/link-foundation/universal-translator/actions/runs/49802174911)
+  must verify the compiler and native changes.
+
+The [439-file self-translation audit](data/2026-12-16-continuation/project-byte.jsonl.gz)
+records one successful module in each direction, 213 JavaScript and 211
+Rust source-reader failures, and 13 TypeScript declarations. The increase
+in unsupported modules reflects the new readers and writers. The grammar
+and self-translation requirements remain open.
+
+```sh
+node experiments/issue-57-session/build-repetitions.mjs --check
+node experiments/issue-57-session/build-sum-of-squares.mjs --check
+node experiments/issue-57-session/build-quarter-square.mjs --check
+node experiments/issue-57-session/build-byte-copies.mjs --check
+node experiments/issue-57-session/check-cargo-fixtures.mjs
+bun test js/tests/real-numbers.test.js js/tests/ontology.test.js js/tests/quarter-square.test.js
+bun scripts/check-rosetta.mjs probe 16 arm64,llvm,cil,jvm
+bun scripts/check-rosetta.mjs probe 22873 sql
+```

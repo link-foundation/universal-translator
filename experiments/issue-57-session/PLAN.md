@@ -62,7 +62,14 @@ the inventory are a chronological record of earlier work.
       At `1c5e6df1`, 80 round trips fail. Rechecking Repeat a string
       at `c4cb013a` removes one failure and one missing independent text.
       The combined reports leave 227 missing texts and 79 failed reads.
-- [ ] R1, R6, R9. Supply 1,725 absent contracts, complete six partial sets
+- [x] Complete Repeat a string, Sum of squares and Quarter square multiplication.
+      At `3dffd5b2`, the audit finds 65 complete sets, 115 missing independent
+      texts and 70 failed reference translations across the three partial sets.
+      Check six machine targets with byte streams, both quarter-square binaries,
+      and the project inventory of 439 files including 13 declarations. Two
+      project modules currently round-trip. Record the native compiler and
+      CI failures and rerun the affected checks.
+- [ ] R1, R6, R9. Supply 1,725 absent contracts, complete three partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.
 - [ ] R5, R10–R12. Prove conversions with executable behavior, finish the
