@@ -255,6 +255,23 @@ it('lifts direct Jasmin local loads for integer print and println', () => {
   }
 });
 
+it('retains an ordinary loop counter copied into a mutable local', () => {
+  const source = `for (let index = 1; index < 4; index++) {
+  let rest = index;
+  rest--;
+  console.log(rest);
+}`;
+  for (const to of machineTargetIds) {
+    const report = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(report.differences).toEqual([]);
+    expect(report.equivalent).toBe(true);
+  }
+});
+
 it('round trips signed literal ranges with a separate iteration variable', () => {
   const source = readFileSync(
     new URL(

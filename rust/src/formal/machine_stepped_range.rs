@@ -118,6 +118,9 @@ pub(super) fn read_machine_range<'a>(
     let (variable, step, body_start) = if index + 6 <= body_end
         && let [Load(copied), Store(variable)] = &item.code[index + 4..index + 6]
         && copied == cursor
+        // At unit stride distinguish a private cursor allocated after
+        // the term from a normal counter copied into a later local.
+        && (!step.is_number(1.0) || variable < cursor)
         && cursor_span.count == 5
         && *variable >= item.parameter_count
         && spans

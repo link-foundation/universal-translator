@@ -37,6 +37,12 @@ const matchesOperations = (instructions, operations) =>
     (operation, index) => instructions[index]?.[0] === operation
   );
 
+// For unit strides the copy could also be the first declaration
+// of an ordinary loop. Lowering allocates a private cursor after
+// the visible term, but allocates a normal counter before its copy.
+const privateCursor = (cursor, variable, step) =>
+  step.value !== 1 || variable < cursor;
+
 function localTerm(item, spans, variable, first, end) {
   const term = spans.get(variable);
   return (
@@ -100,6 +106,7 @@ function readRangeBody(item, spans, index, exit, controls) {
     index + 6 <= bodyEnd &&
     matchesOperations(copy, ['load', 'store']) &&
     copied === cursor &&
+    privateCursor(cursor, variable, step) &&
     cursorSpan?.count === 5 &&
     localTerm(item, spans, variable, index + 5, bodyEnd)
   ) {

@@ -56,6 +56,26 @@ fn requires_matching_aarch64_page_and_offset_symbols_for_printed_text() {
 }
 
 #[test]
+fn keeps_a_loop_counter_copied_into_a_mutable_local() {
+    let source = r#"for (let index = 1; index < 4; index++) {
+  let rest = index;
+  rest--;
+  console.log(rest);
+}"#;
+    let translator = Translator::new();
+    for target in machine_target_ids() {
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{target}: {:?}", report.differences);
+    }
+}
+
+#[test]
 fn round_trips_signed_literal_ranges_with_a_separate_iteration_variable() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/issue-57-session/machine-stepped-range.py");
