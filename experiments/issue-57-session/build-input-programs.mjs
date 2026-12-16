@@ -223,7 +223,12 @@ const headers = {
 };
 
 function writer(target) {
-  const id = bindings[target] ? target : (aliases[target] ?? target);
+  const id =
+    target === 'swift@1'
+      ? 'swift'
+      : bindings[target]
+        ? target
+        : (aliases[target] ?? target);
   const [imports, read, text, integer, comment = '//'] = bindings[id];
   const syntax = id === 'python@2' ? python2 : languages[id];
   const fortran = id === 'fortran';
@@ -270,6 +275,9 @@ function writer(target) {
     line(syntax[kind] ?? syntax.close ?? '}');
   };
   const print = (value) => {
+    if (target === 'swift@1') {
+      return line(`println("${value}")`);
+    }
     if (id === 'zig') {
       return line(`common_library.printLine("${value}");`);
     }
@@ -502,6 +510,7 @@ for (const [pageid, revision, render] of [
   assert.equal(task.revision, revision);
   const targets = [
     ...Object.keys(bindings),
+    'swift@1',
     ...Object.keys(aliases).filter((t) => !bindings[t]),
   ].filter((t) => !(pageid === 469 && ['typescript', 'rust'].includes(t)));
   const specialized = {

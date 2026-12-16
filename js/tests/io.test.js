@@ -65,7 +65,15 @@ describe('file buffers', () => {
     }
   });
 
-  for (const target of ['c', 'objc', 'bash', 'matlab', 'gml', 'zig']) {
+  for (const target of [
+    'c',
+    'objc',
+    'bash',
+    'matlab',
+    'gml',
+    'zig',
+    'swift@1',
+  ]) {
     it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
       for (const body of [
         'writeFileBytes("out", readFileBytes("in"));',
@@ -168,7 +176,7 @@ describe('program input and output', () => {
     expect(termsOf(meta).has('standard-input')).toBe(true);
     expect(
       translator
-        .unsupportedConcepts(source, 'javascript', 'swift@1')
+        .unsupportedConcepts(source, 'javascript', 'sql')
         .find(({ concept }) => concept === 'standard-input').reason
     ).toContain('"readLine"');
     const lean = translator.fromMeta(meta, 'lean', { from: 'javascript' });

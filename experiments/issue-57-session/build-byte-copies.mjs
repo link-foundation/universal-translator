@@ -160,6 +160,7 @@ func main() {
 \tutWriteFileBytes("output.txt", utReadFileBytes("input.txt"))
 }
 `,
+  'swift@1': 'utWriteFileBytes("output.txt", utReadFileBytes("input.txt"))\n',
   swift: 'utWriteFileBytes("output.txt", utReadFileBytes("input.txt"))\n',
   kotlin: `fun main() {
     utWriteFileBytes("output.txt", utReadFileBytes("input.txt"))

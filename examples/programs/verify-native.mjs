@@ -1202,7 +1202,7 @@ function observeBatch(source, target, fixtures) {
       copyLibraries(directory, base);
     }
     const library = usesContractLibrary(base, source)
-      ? copyLibraries(directory, base)
+      ? copyLibraries(directory, target === 'swift@1' ? target : base)
       : [];
     let launch;
     return fixtures.map((sample, index) => {

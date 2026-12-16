@@ -32,8 +32,8 @@ pub(crate) fn has_linked_io(id: &str) -> bool {
 }
 
 fn supports_linked_io(target: &str) -> bool {
-    let (id, version) = split_version(target);
-    (has_linked_io(id) || id == "perl") && !(id == "swift" && version == Some("1"))
+    let (id, _) = split_version(target);
+    has_linked_io(id) || id == "perl"
 }
 
 pub(crate) fn supports_standard_input(target: &str) -> bool {

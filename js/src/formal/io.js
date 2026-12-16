@@ -43,10 +43,8 @@ export function hasLinkedIo(id) {
 }
 
 function supportsLinkedIo(target) {
-  const { id, version } = splitVersion(target);
-  return (
-    (hasLinkedIo(id) || id === 'perl') && !(id === 'swift' && version === '1')
-  );
+  const { id } = splitVersion(target);
+  return hasLinkedIo(id) || id === 'perl';
 }
 
 export function linkedIoName(kind, id) {

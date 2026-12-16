@@ -61,7 +61,7 @@ for executable translations and expected output.
 ## File bytes
 
 JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,
-R, Nim, D, Go, Kotlin, current Swift, Visual Basic, Groovy, Scala, Perl,
+R, Nim, D, Go, Kotlin, Swift (including Swift 1.2), Visual Basic, Groovy, Scala, Perl,
 Lean, Rocq and the ARM64, x86-64, LLVM, JVM, CIL and WebAssembly hosts
 implement `read-file-bytes(path)` and
 `write-file-bytes(path, contents)`. A read returns the complete file as an
@@ -133,9 +133,10 @@ The PHP binding is `utReadLine()` to avoid the built-in interactive
 `global::UniversalTranslator.CommonLibrary.StandardInput.ReadLine()`.
 Use `read_line()` in C++ and Julia and `readLine()` in Dart, D and Nim.
 
-Go, Kotlin and current Swift link the matching common library source and
-use `utReadLine`, `utReadFileBytes` and `utWriteFileBytes`. Scala and Groovy
-call the lower camel case operations on `CommonLibrary`, including Scala
+Go, Kotlin and Swift (including Swift 1.2) link the matching common library source and
+use `utReadLine`, `utReadFileBytes` and `utWriteFileBytes`. Compile Swift 1.2 programs with
+`CommonLibrarySwift1.swift` and the matching Darwin compiler. The current
+profile links `CommonLibrary.swift`. Scala and Groovy call the lower camel case operations on `CommonLibrary`, including Scala
 2.9 with Java 7. Visual Basic uses the same module with Pascal case names.
 Perl uses `read_line`, `read_file_bytes` and `write_file_bytes`. Pass
 `-I /path/to/common-library` to Perl so that `require "common_library.pl"`

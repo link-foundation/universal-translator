@@ -89,6 +89,7 @@ export const libraryFiles = {
   rust: 'common_library.rs',
   kotlin: 'CommonLibrary.kt',
   swift: 'CommonLibrary.swift',
+  'swift@1': 'CommonLibrarySwift1.swift',
   perl: 'common_library.pl',
   dart: 'common_library.dart',
   scala: 'CommonLibrary.scala',

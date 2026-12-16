@@ -2105,7 +2105,7 @@ fn reports_the_standard_input_binding_in_a_refusal() {
         .unsupported_concepts(
             &example("user-input-text"),
             "javascript",
-            "swift@1",
+            "sql",
             Options::default(),
         )
         .unwrap();
@@ -2315,6 +2315,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
         "go",
         "kotlin",
         "swift",
+        "swift@1",
         "scala",
         "scala@2.9",
         "groovy",
@@ -2439,7 +2440,7 @@ fn file_buffers_retain_lengths_across_aliases_and_mutations() {
             "import {{ readFileBytes, writeFileBytes }} from './common-library.mjs';\n{body}"
         );
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for target in ["c", "objc", "bash", "matlab", "gml", "zig"] {
+        for target in ["c", "objc", "bash", "matlab", "gml", "zig", "swift@1"] {
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::default())
                 .unwrap();

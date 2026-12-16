@@ -35,6 +35,7 @@ const targets = [
   'go',
   'kotlin',
   'swift',
+  'swift@1',
   'scala',
   'scala@2.9',
   'groovy',

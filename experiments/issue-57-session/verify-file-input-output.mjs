@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import {
+  available,
+  observeProgram,
+} from '../../examples/programs/verify-native.mjs';
 import { naturalLanguageIds } from '../../js/src/index.js';
 import {
   assertBehavior,
@@ -51,6 +54,7 @@ const byteTargets = [
   'go',
   'kotlin',
   'swift',
+  ...(available('swiftc-1') ? ['swift@1'] : []),
   'scala',
   'scala@2.9',
   'groovy',
@@ -113,6 +117,23 @@ if (phase !== 'binaries') {
     ? [[selected, sources[selected]]]
     : Object.entries(sources).filter(([target]) => inGroup(target));
   for (const [target, source] of sourceCases) {
+    if (target === 'swift@1' && !available('swiftc-1')) {
+      for (const engine of engines) {
+        verifySource(test, target, engine);
+        const swift = checkedTranslation(
+          engine,
+          test.source,
+          'javascript',
+          target
+        );
+        const back = checkedTranslation(engine, swift, target, 'javascript');
+        assertBehavior(observeProgram, back, 'javascript', test.runs);
+      }
+      console.log(
+        'Checked Swift 1 ontology and recovered behavior, native compiler unavailable'
+      );
+      continue;
+    }
     if (!natural.has(target)) {
       assertBehavior(observeProgram, source, target, test.runs);
     }
