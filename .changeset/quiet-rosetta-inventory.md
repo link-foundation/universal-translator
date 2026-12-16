@@ -283,3 +283,5 @@ Recognize GNU directives, addresses and relocations in x86-64 and AArch64 assemb
 Keep PHP and Perl variable sigils distinct from control words and Boolean literals.
 
 Compare numeric predicates with recovered truth values when every call tests zero and all returns are bits.
+
+Cover ten more Rosetta Code searches for prime pairs, triplets, decimal substrings and hexadecimal digits.

@@ -1125,10 +1125,11 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 43 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 53 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
-[digit-searches.mjs](integer-search/digit-searches.mjs) and
-[divisibility.mjs](integer-search/divisibility.mjs) compare a JavaScript reference
+[digit-searches.mjs](integer-search/digit-searches.mjs),
+[divisibility.mjs](integer-search/divisibility.mjs) and
+[prime-pairs.mjs](integer-search/prime-pairs.mjs) compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
@@ -1144,9 +1145,10 @@ bash scripts/check-cross-language.sh rosetta-prime-sequences
 bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
+bash scripts/check-cross-language.sh rosetta-prime-pairs
 ```
 
-The five Bash commands require the tested Rust executable and native toolchains.
+The Bash commands require the tested Rust executable and native toolchains.
 Pass one or more page IDs after `--check` to rebuild only those contracts.
 For page 12044 the requested sequence starts at the first positive square
 that is not a cube. Page 14085 includes zero, whose square ends in zero.
@@ -1170,3 +1172,18 @@ The Python solution tries every possible common divisor while JavaScript
 uses Euclid's algorithm. For 13567 the two programs use direct remainders
 and a sum of quotients respectively. The oracle sums the digits of the
 binary and ternary strings.
+
+The prime pair cases include palindromes among the reversible primes on
+page 13502 and zero in the digit sum search on 13591. On 13586 only the
+first prime must be less than 500. The next prime after 499 is 503. On
+13780 both primes must be below 100. Each result occupies three lines
+with the two primes followed by their sum minus one. For 13751 each ordered
+pair and its concatenation also occupy three lines. This preserves different
+ways to split the same prime. Page 13587 prints the three members of each
+triple while 13622 prints the number that generates it.
+
+The reference searches stop checking a triple as soon as one member is
+composite. The Python searches skip candidates with a middle term divisible
+by three. Both versions must stay within the SQLite transition limit. Run
+`ROSETTA_VERBOSE=1 bun experiments/issue-57-session/trace-sqlite-flow.mjs 13587 13622 13751`
+to inspect both the JavaScript control flow and the independent SQLite input.
