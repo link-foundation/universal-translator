@@ -25,3 +25,24 @@ for (const [source, from, to] of [
 console.log(
   'SQLite and JavaScript preserve quotes, path separators, Unicode and literal line breaks'
 );
+
+const stream = `CREATE TEMP TABLE lines AS SELECT ut_read_line() AS first;
+SELECT ut_scalar_length(first), ut_utf16_length(first), hex(ut_scalar_at(first, 1)),
+       ut_compare(first, '😀'), ut_compare(first, '😀a') FROM lines;
+SELECT hex(ut_read_line());
+SELECT length(ut_read_line());
+`;
+assert.equal(
+  observeProgram(stream, 'sql', { input: '😀\0z\r\nx\ry\r' }).stdout,
+  '3|4|00|1|-1\n780D790D\n0\n'
+);
+assert.throws(
+  () =>
+    observeProgram("SELECT 'ut_read_line()'; -- ut_emit(42)", 'sql', {
+      input: 'unused',
+    }),
+  /do not accept process input/u
+);
+console.log(
+  'SQLite reads standard input independently of SQL and counts embedded zero'
+);
