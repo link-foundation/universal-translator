@@ -91,6 +91,17 @@ it('lifts a machine conditional whose first arm returns directly', () => {
   expect(translator.translate(jasmin, 'jvm', 'javascript')).toBe(
     translator.translate(expected, 'javascript', 'javascript')
   );
+  const assigned = jasmin.replace(
+    '    lreturn\nwithin_limit:',
+    '    lstore 0\nwithin_limit:'
+  );
+  expect(translator.translate(assigned, 'jvm', 'javascript')).toBe(
+    translator.translate(
+      expected.replace('return maximum;', 'value = maximum;'),
+      'javascript',
+      'javascript'
+    )
+  );
   expect(() =>
     translator.translate(
       jasmin.replace('    lreturn\nwithin_limit:', '    pop2\nwithin_limit:'),

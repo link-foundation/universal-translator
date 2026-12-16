@@ -807,22 +807,23 @@ class FunctionLifting {
   }
 
   // condition → O; then; jump D; label O; otherwise; label D
-  // A terminal true arm needs no jump over the false label.
+  // A single arm can end in a return, break or complete statement.
+  // Its false label must be inside the current block.
   branch({ condition, end, falseLabel }, lifted, limit, loop) {
     const otherwise = this.labelIndex(falseLabel);
     const [jump, done] = this.at(otherwise - 1);
-    const terminal =
+    const singleArm =
       otherwise > end &&
       otherwise < limit &&
-      (['return', 'return-nothing'].includes(jump) ||
+      (['return', 'return-nothing', 'store', 'print-newline'].includes(jump) ||
         (jump === 'jump' && loop?.get(done) === 'break'));
-    if (jump !== 'jump' && !terminal) {
+    if (jump !== 'jump' && !singleArm) {
       throw liftError(`the "if" before "${falseLabel}" has no jump to its end`);
     }
-    const doneIndex = terminal ? otherwise : this.labelIndex(done);
+    const doneIndex = singleArm ? otherwise : this.labelIndex(done);
     const then = this.block(
       end,
-      terminal ? otherwise : otherwise - 1,
+      singleArm ? otherwise : otherwise - 1,
       lifted.scope,
       loop
     );
@@ -835,7 +836,7 @@ class FunctionLifting {
         ),
       ])
     );
-    if (!terminal) {
+    if (!singleArm) {
       const rest = this.block(otherwise + 1, doneIndex, lifted.scope, loop);
       if (rest.statements.length === 1 && rest.statements[0].kind === 'If') {
         statement.otherwise = rest.statements[0];

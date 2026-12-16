@@ -958,7 +958,8 @@ impl<'a> FunctionLifting<'a> {
     }
 
     /// condition → O; then; jump D; label O; otherwise; label D
-    /// A terminal true arm needs no jump over the false label.
+    /// A single arm can end in a return, break or complete statement.
+    /// Its false label must be inside the current block.
     fn branch(
         &self,
         found: Found,
@@ -976,11 +977,12 @@ impl<'a> FunctionLifting<'a> {
                 (otherwise, otherwise)
             }
             Some(Instruction::Jump(done)) => (otherwise - 1, self.label_index(done)?),
-            Some(Instruction::Return | Instruction::ReturnNothing)
-                if found.end < otherwise && otherwise < limit =>
-            {
-                (otherwise, otherwise)
-            }
+            Some(
+                Instruction::Return
+                | Instruction::ReturnNothing
+                | Instruction::Store(_)
+                | Instruction::PrintNewline,
+            ) if found.end < otherwise && otherwise < limit => (otherwise, otherwise),
             _ => {
                 return Err(lift_error(format!(
                     "the \"if\" before \"{}\" has no jump to its end",

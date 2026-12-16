@@ -94,6 +94,20 @@ fn lifts_a_machine_conditional_whose_first_arm_returns_directly() {
             .translate(expected, "javascript", "javascript", Mode::default())
             .unwrap()
     );
+    let assigned = jasmin.replace("    lreturn\nwithin_limit:", "    lstore 0\nwithin_limit:");
+    assert_eq!(
+        translator
+            .translate(&assigned, "jvm", "javascript", Mode::default())
+            .unwrap(),
+        translator
+            .translate(
+                &expected.replace("return maximum;", "value = maximum;"),
+                "javascript",
+                "javascript",
+                Mode::default()
+            )
+            .unwrap()
+    );
     let falls_through = jasmin.replace("    lreturn\nwithin_limit:", "    pop2\nwithin_limit:");
     let error = translator
         .translate(&falls_through, "jvm", "javascript", Mode::default())
