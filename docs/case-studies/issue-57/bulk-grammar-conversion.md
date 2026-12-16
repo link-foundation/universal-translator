@@ -763,3 +763,46 @@ uses hexadecimal numbers in Unicode escapes. WABT 1.0.39 rejects digit
 separators there. [The later WABT lexer](https://github.com/WebAssembly/wabt/blob/4fdb5de2550cb2816fbeb2c84de5d7b55d469257/src/wast-lexer.cc#L416-L449)
 accepts them. The replay records this version difference separately from
 the expected Links behavior.
+
+## Rust and ECMAScript scanners
+
+The pinned Rust external scanner counts the delimiter hashes in a byte.
+At the boundary it can accept an opener with 256 hashes and a closing
+quote with no hashes. The native Links scanner at meta-language revision
+`bf0b8463` accepts a matched pair of 256. The Rust compiler rejects both.
+See [tree-sitter-rust 325](https://github.com/tree-sitter/tree-sitter-rust/issues/325)
+and [meta-language 270](https://github.com/link-foundation/meta-language/issues/270).
+The import now binds the 11 external tokens to native declarations and
+uses a qualified rule replacement for `raw_string_literal` on both paths.
+The replacement in `data/grammars/rust` records zero through 255 opener
+hashes and compares the closing count. Doc comment markers also have to
+consume the right number of UTF-8 bytes.
+
+Run `node experiments/issue-57-session/rust-scanner.mjs CACHE/rust/grammar.json`
+with the catalog cache and rustc. The [27 cases](data/2026-12-16-continuation/rust4-native.log.gz)
+include 17 failures before composition. The [independent parser](data/2026-12-16-continuation/rust3-oracle.log.gz)
+runs via `rust-scanner-oracle.py` with tree-sitter 0.27.0 and
+tree-sitter-rust 0.24.2. The [Rust Links check](data/2026-12-16-continuation/rust5-rust.log.gz)
+re-emits the overlay and both executable grammars exactly.
+
+The ECMAScript imports bind templates, automatic semicolons and JSX
+through the same native scanner loader. The TypeScript scanner also
+includes a shared header, now pinned in the catalog. A reserved word can
+be a literal property name, while shorthand and computed properties
+require valid expressions. Giving the unrestricted spelling a second
+lexical token disabled the keyword guard. The import now separates
+the lexical helper from guarded identifiers. It applies the JavaScript
+reserved-word table to TypeScript and both native entries. The
+[upstream replay](data/2026-12-16-continuation/es4-upstream.log.gz)
+shows the three false acceptances reported in
+[meta-language 271](https://github.com/link-foundation/meta-language/issues/271).
+
+Run `node experiments/issue-57-session/ecmascript-scanners.mjs CACHE`.
+The [31 checks](data/2026-12-16-continuation/es4-native.log.gz) exercise
+15 JavaScript and 16 TypeScript cases against original, composed and
+Links-restored grammars. Node parses the non-JSX witnesses. The JSX
+cases have explicit expectations. The [Rust round trip](data/2026-12-16-continuation/es5-rust.log.gz)
+covers the four exported documents. The [conversion report](data/2026-12-16-continuation/es6-catalog-report.json.gz)
+has 28 converted sources, 19 incomplete and zero import failures.
+The remaining work includes 16 external scanner sets and actions in
+the GameMaker, CIL and JVM sources.

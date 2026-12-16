@@ -958,3 +958,57 @@ plus both binaries. The [inventory](data/2026-12-16-continuation/new11-inventory
 at line 13 leaves 1,689 of 1,793 tasks missing. All 104 existing contracts
 have their fixture fields populated. Both engines still require full native
 and semantic verification.
+
+## 19:05–19:49 UTC. Hosted failures, language scanners and six more searches
+
+The package check progressed past the missing assets in the previous
+run. The [Rust job](data/2026-12-16-continuation/job-153705050128.log.gz)
+at lines 11938–11939 now failed in `rust/tests/ontology.rs:2112`. Direct
+standard input had become supported in SQLite, so diagnostics were empty.
+Commit `bb779a31` checks positive translation and moves the refusal
+assertion to a helper with nested input, matching the JavaScript test.
+The [next Rust job](data/2026-12-16-continuation/job-153723318219.log.gz)
+passed, including that test at line 11899. Its [inventory](data/2026-12-16-continuation/job-153718913785.log.gz)
+still failed with 1,689 missing tasks at line 228.
+
+The [Rust and ECMAScript scanner analysis](bulk-grammar-conversion.md#rust-and-ecmascript-scanners)
+records three more converted grammars and two upstream parser discrepancies.
+The [program replay](grammar-roundtrip.md#reusing-parsers-for-javascript-typescript-and-rust)
+now verifies both readings on 110 programs per profile.
+
+The six new tasks at `e18ef190` cover primality flags, equal prime and
+composite sums, ascending and descending digit subsets, O'Halloran numbers
+and forbidden numbers. The equal-sum loop exposed two independent faults.
+
+1. SQLite used a single recursion bound for assignments and transfers.
+   A [160,000-iteration reproducer](data/2026-12-16-continuation/con3-red.log.gz)
+   exhausted it. Commit `30b2c0c7` separates 600,000 control steps from
+   a 2.4 million row cap. Every arithmetic assignment is still checked.
+   The [regressions](data/2026-12-16-continuation/con5-green.log.gz)
+   include late overflow and both bounds.
+2. `javac --release 8 -g:none` can thread a nested loop's exit directly
+   to the enclosing header. The [disassembly](data/2026-12-16-continuation/con4-javap.log.gz)
+   shows the test at 114 jumping to 60 while the inner back edge at 153
+   goes to 110. Both readers now require matching headers, exit and
+   back edges. The [initial failure](data/2026-12-16-continuation/con5-jvm-red.log.gz)
+   and [44 passing checks](data/2026-12-16-continuation/con6-jvm-all.log.gz)
+   include a jump one byte off the correct target.
+
+The [first five](data/2026-12-16-continuation/con2-audit.jsonl.gz) and
+[recovered case](data/2026-12-16-continuation/con6-audit.jsonl.gz) pass
+the JavaScript audit for 123 text profiles plus JVM and Wasm binaries.
+The local native probes cover the same eight text profiles as the last
+batch. [Package checks](data/2026-12-16-continuation/con7-package.log.gz)
+cover 209 statically referenced fixtures. The [offline inventory](data/2026-12-16-continuation/con8-inventory.log.gz)
+at line 13 reports 1,683 missing tasks out of 1,793.
+
+At 19:36 the [hosted post-test job](data/2026-12-16-continuation/job-153730996009.log.gz)
+failed at lines 2082–2109. The shared ARM64 generator in `639e35f8` used
+literal loads for large constants, but Even or odd and Sum digits of an
+integer still contained `mov`. Reproduce with `bun experiments/issue-57-session/build-list-programs.mjs --check`
+and `bun experiments/issue-57-session/build-digit-sums.mjs --check`.
+Commit `35ff4024` regenerates only the two affected sources. Both checks,
+the other two generators in that job and the [semantic audit](data/2026-12-16-continuation/even-audit.jsonl.gz)
+pass. Native probes for [8088](data/2026-12-16-continuation/even-native-8088.log.gz)
+and [8845](data/2026-12-16-continuation/even-native-8845.log.gz) each
+include ARM64.

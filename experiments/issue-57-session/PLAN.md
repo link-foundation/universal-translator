@@ -70,6 +70,18 @@ adds the following checks to the same PR.
       both binaries. At b1186273 there are 104 populated contracts and
       1,689 missing tasks. Verify the remaining matrix before readiness.
 
+- [x] R10/R15. Bind Rust, JavaScript and TypeScript scanners and verify
+      keyword contexts, nested comments, raw delimiters and Links round trips.
+      Reuse parser pairs across 330 inputs in three profiles. Of 47 sources,
+      28 convert and 19 remain incomplete.
+- [x] R1–R9. Add six independent search contracts and check the SQLite
+      bounds and JVM threaded-loop regressions. At e18ef190 there are
+      110 populated contracts and 1,683 missing. Regenerate the two stale
+      ARM64 fixtures in 35ff4024 and run both native probes.
+- [ ] R1–R15. Verify the latest Rust and native jobs, continue the missing
+      contracts, grammar conversions and self-translation checks. Keep the
+      full hosted gate and the draft status until all requirements pass.
+
 ### December 16 verification record
 
 See the [case study and archived evidence](../../docs/case-studies/issue-57/december-16.md)

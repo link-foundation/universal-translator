@@ -113,3 +113,24 @@ including 1,339 that exhausted the existing step budget. One grammar can
 reject a program that another accepts. Consequently 2,472 programs lack
 a successful reading. Preserving bytes still requires the separate
 language reader to recover the program's meaning.
+
+## Reusing parsers for JavaScript, TypeScript and Rust
+
+`createGrammarRoundTrip` compiles the original and the Links-restored
+grammar independently once per profile. Each invocation parses a fresh
+program with both parsers, compares concrete structure and re-emits the
+source. Reusing the grammar avoids repeating the conversion for every
+file. `experiments/issue-57-session/replay-catalog.mjs` groups the work
+by profile to keep only one pair of parsers live.
+
+The initial [312 inputs](data/2026-12-16-continuation/es6-replay.jsonl.gz)
+hit the previous 120,000-step probe limit in 481 of 624 readings. At the
+workspace default of one million steps, the [same inputs](data/2026-12-16-continuation/batch3-replay.jsonl.gz)
+hit that limit 50 times. Replaying only the two affected
+[Rust](data/2026-12-16-continuation/rust-batch4-replay.jsonl.gz) and
+24 [TypeScript](data/2026-12-16-continuation/typescript-batch4-replay.jsonl.gz)
+programs with `--steps=4000000` recovered all of them. The program
+digests match across runs. [Six more tasks](data/2026-12-16-continuation/con9-replay.jsonl.gz)
+add 18 programs. Both readings and the JavaScript semantic comparison
+now pass for these 330 inputs across 110 tasks. This measures only three
+profiles and does not prove semantic lowering for arbitrary concrete trees.
