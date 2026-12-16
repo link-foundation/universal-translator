@@ -56,6 +56,7 @@ for (const engine of engines) {
     'perl',
     'fortran',
     'pascal',
+    'ada',
     'c',
     'objc',
     'r',

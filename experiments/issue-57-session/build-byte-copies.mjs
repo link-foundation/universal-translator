@@ -104,6 +104,12 @@ int main(void) {
     return 0;
 }
 `,
+  ada: `with Common_Library; use Common_Library;
+procedure Main is
+begin
+    Write_File_Bytes ("output.txt", Read_File_Bytes ("input.txt"));
+end Main;
+`,
   fortran: `program copy_file
     use common_library
     implicit none

@@ -58,6 +58,7 @@ const byteTargets = [
   'perl',
   'fortran',
   'pascal',
+  'ada',
   'c',
   'objc',
   'r',

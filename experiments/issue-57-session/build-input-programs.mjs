@@ -19,6 +19,13 @@ const python2 = {
 const cPrelude = (header) =>
   `${header}\n#include <stdarg.h>\n\n${builders.c.replaceAll('$TEXT$', 'ut_text').trimEnd()}`;
 const bindings = {
+  ada: [
+    'with Common_Library;\nwith Ada.Text_IO; use Ada.Text_IO;\nwith Ada.Strings.UTF_Encoding.Wide_Wide_Strings;\n\nprocedure Main is',
+    'Common_Library.Read_Line',
+    '%s : constant String',
+    '%s : Long_Long_Integer;',
+    '--',
+  ],
   c: [
     cPrelude('#include "common_library.h"'),
     'read_line',
@@ -166,6 +173,7 @@ const wide = {
   kotlin: 'var %s: Long',
 };
 const headers = {
+  ada: 'begin',
   c: 'int main(void) {',
   objc: 'int main(void) {',
   pascal: 'var',
@@ -187,13 +195,14 @@ function writer(target) {
   const [imports, read, text, integer, comment = '//'] = bindings[id];
   const syntax = id === 'python@2' ? python2 : languages[id];
   const fortran = id === 'fortran';
+  const ada = id === 'ada';
   const pascal = id === 'pascal';
   const level = syntax.level ?? Number(fortran || Boolean(headers[id]));
   const definitions = library(
     target,
     id,
     comment,
-    level === 2 || fortran ? '    ' : ''
+    level === 2 || fortran || ada ? '    ' : ''
   );
   const declarations = [];
   const lines = [imports, !fortran && definitions, headers[id]]
@@ -211,12 +220,12 @@ function writer(target) {
     }
   };
   const set = (key, expr, type = '%s') => {
-    if ((fortran || pascal) && type !== '%s') {
+    if ((fortran || pascal || ada) && type !== '%s') {
       declarations.push(`    ${type.replace('%s', name(key))}`);
       type = '%s';
     }
     line(
-      `${type.replace('%s', name(key))} ${pascal ? ':=' : '='} ${expr}${syntax.term ?? ';'}`
+      `${type.replace('%s', name(key))} ${pascal || ada ? ':=' : '='} ${expr}${syntax.term ?? ';'}`
     );
   };
   const begin = (kind, condition) => {
@@ -228,6 +237,9 @@ function writer(target) {
     line(syntax[kind] ?? syntax.close ?? '}');
   };
   const print = (value) => {
+    if (ada) {
+      return line(`Put_Line ("${value}");`);
+    }
     if (['c', 'objc'].includes(id)) {
       return line(`printf("${value}\\n");`);
     }
@@ -242,7 +254,12 @@ function writer(target) {
   const finish = () => {
     assert.equal(depth, level);
     if (declarations.length) {
-      lines.splice(start, 0, ...declarations, pascal ? 'begin' : '');
+      lines.splice(
+        ada ? start - 1 : start,
+        0,
+        ...declarations,
+        pascal ? 'begin' : ''
+      );
     }
     if (fortran) {
       lines.push('', 'contains', '', definitions, syntax.tail);
@@ -267,7 +284,10 @@ function writer(target) {
     scalar,
     length,
     compare,
-    input: (key) => set(key, `${read}()`, text),
+    input: (key) =>
+      ada
+        ? declarations.push(`    ${text.replace('%s', name(key))} := ${read};`)
+        : set(key, `${read}()`, text),
     number: (key, value, big = false) =>
       set(key, value, big ? (wide[id] ?? integer) : integer),
     equal: syntax.equal ?? '==',

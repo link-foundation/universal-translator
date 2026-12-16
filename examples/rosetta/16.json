@@ -116,7 +116,8 @@
     "fortran": "program copy_file\n    use common_library\n    implicit none\n    call write_file_bytes('output.txt', read_file_bytes('input.txt'))\nend program copy_file\n",
     "pascal": "program CopyFile;\nuses CommonLibrary;\nbegin\n    WriteFileBytes('output.txt', ReadFileBytes('input.txt'));\nend.\n",
     "c": "#include \"common_library.h\"\n\nint main(void) {\n    write_file_bytes(\"output.txt\", read_file_bytes(\"input.txt\"));\n}\n",
-    "objc": "#import \"CommonLibrary.h\"\n\nint main(void) {\n    writeFileBytes(\"output.txt\", readFileBytes(\"input.txt\"));\n    return 0;\n}\n"
+    "objc": "#import \"CommonLibrary.h\"\n\nint main(void) {\n    writeFileBytes(\"output.txt\", readFileBytes(\"input.txt\"));\n    return 0;\n}\n",
+    "ada": "with Common_Library; use Common_Library;\nprocedure Main is\nbegin\n    Write_File_Bytes (\"output.txt\", Read_File_Bytes (\"input.txt\"));\nend Main;\n"
   },
   "runs": [
     {
