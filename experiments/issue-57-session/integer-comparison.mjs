@@ -1,3 +1,4 @@
+import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
 import { readFileSync } from 'node:fs';
 import pinned from '../../examples/rosetta/469.json' with { type: 'json' };
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
@@ -9,15 +10,19 @@ import {
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 
+// The controlled-tasks group exercises these profiles via JavaScript.
+const controlled = new Set(naturalLanguageIds());
 const [rust, selection, candidates] = process.argv.slice(2);
 const task = candidates
   ? { ...pinned, ...JSON.parse(readFileSync(candidates, 'utf8')) }
   : pinned;
-const targets = selection?.split(',') ?? Object.keys(task.sources);
+const targets =
+  selection?.split(',') ??
+  Object.keys(task.sources).filter((id) => !controlled.has(id));
 assertBehavior(observeProgram, task.source, 'javascript', task.runs);
 for (const target of targets) {
   const source = task.sources[target];
-  if (source) {
+  if (source && !controlled.has(target)) {
     assertBehavior(observeProgram, source, target, task.runs);
   }
 }

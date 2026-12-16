@@ -1,3 +1,4 @@
+import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -11,6 +12,8 @@ import {
   verifyContract,
 } from '../../scripts/check-rosetta.mjs';
 
+// The controlled-tasks group exercises these profiles via JavaScript.
+const controlled = new Set(naturalLanguageIds());
 const folder = new URL(
   '../../examples/rosetta/loops-do-while/',
   import.meta.url
@@ -47,7 +50,7 @@ const report = (error) => {
 };
 verifyContract(task, { title: 'Loops/Do-while' }, engines, report, [
   'javascript',
-  ...Object.keys(task.sources),
+  ...Object.keys(task.sources).filter((id) => !controlled.has(id)),
 ]);
 
 const cases = [
