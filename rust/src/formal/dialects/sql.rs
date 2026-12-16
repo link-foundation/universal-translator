@@ -839,6 +839,11 @@ impl EmitterDialect for Sql {
                 self.quote(e, value)
             });
             e.lines.push(query);
+        } else if let Some(rows) = crate::meta::text_repetition::plan(program) {
+            let query = crate::formal::sqlite_recurrence::write_repetitions(rows, |value| {
+                self.quote(e, value)
+            });
+            e.lines.push(query);
         } else if let Some(plan) = crate::meta::sqlite_list::plan(program) {
             let query =
                 crate::formal::sqlite_recurrence::write_list(plan, |value| self.quote(e, value));

@@ -1,6 +1,7 @@
 // Plan and normalize a closed recursive SQLite query through portable integer
 // expressions. Bounded evaluation proves numeric safety only.
 import { isCompleteLineRange, restartOutput } from './counted-line-output.js';
+import { planRepetitions, liftRepetitions } from './text-repetition.js';
 import { planIntegerList, liftIntegerList } from './sqlite-list.js';
 import { asciiLowercase } from './names.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
@@ -1333,6 +1334,15 @@ export function liftPeriodicOutput({ start, end, period, separator }) {
 }
 
 export function normalizeSqliteRecurrence(program) {
+  const repetitions = planRepetitions(program);
+  if (repetitions) {
+    const [fn, ...statements] = liftRepetitions(repetitions);
+    return {
+      ...program,
+      functions: [fn],
+      main: { ...program.main, statements },
+    };
+  }
   const list = planIntegerList(program);
   if (list) {
     return {

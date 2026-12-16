@@ -507,6 +507,9 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     parser.expect("with")?;
     parser.expect("recursive")?;
     let seed = cte(parser, &fail)?;
+    if seed.table == "ut_repeat" && seed.columns == ["ut_key", "ut_text", "ut_left", "ut_line"] {
+        return read_repetitions(parser, &fail);
+    }
     if seed.table == "ut_list" && seed.columns == ["ut_index", "ut_value"] {
         let values = seed_rows(parser, &seed, &fail)?
             .into_iter()
@@ -801,5 +804,91 @@ pub(crate) fn write(plan: Plan) -> String {
         .join(", ");
     format!(
         "WITH RECURSIVE\n  ut_seed({columns}) AS (VALUES {values}),\n  ut_step({columns}) AS (\n    SELECT {columns} FROM ut_seed\n    UNION ALL\n    SELECT {key_update}, {next}\n    FROM ut_step WHERE {guard}\n  )\nSELECT {result} FROM ut_step WHERE {selection} ORDER BY ut_key;"
+    )
+}
+
+fn read_repetitions(parser: &mut Parser, fail: Diagnostic) -> Parsed {
+    parser.expect("values")?;
+    let mut inputs = std::collections::BTreeMap::new();
+    loop {
+        parser.expect("(")?;
+        let key = read_index(parser, fail)?;
+        parser.expect(",")?;
+        let word = read_text(parser, fail)?;
+        parser.expect(",")?;
+        let count = read_index(parser, fail)?;
+        parser.expect(",")?;
+        if !read_text(parser, fail)?.is_empty() {
+            return Err(fail("expected an empty initial result"));
+        }
+        parser.expect(")")?;
+        if inputs.insert(key, (word, count as f64)).is_some() {
+            return Err(fail("expected distinct SQLite row keys"));
+        }
+        if !parser.accept(",") {
+            break;
+        }
+    }
+    let rows = inputs.into_values().collect::<Vec<_>>();
+    if !crate::meta::text_repetition::bounded(&rows) {
+        return Err(fail("unbounded or unsafe SQLite text repetition"));
+    }
+    for token in [
+        "union", "all", "select", "ut_key", ",", "ut_text", ",", "ut_left", "-",
+    ] {
+        parser.expect(token)?;
+    }
+    expect_index(parser, 1, fail)?;
+    for token in [
+        ",",
+        "ut_line",
+        "||",
+        "ut_text",
+        "from",
+        "ut_repeat",
+        "where",
+        "ut_left",
+        ">",
+    ] {
+        parser.expect(token)?;
+    }
+    expect_index(parser, 0, fail)?;
+    parser.expect(")")?;
+    parser.skip_newlines();
+    parser.expect("select")?;
+    expect_column(parser, "ut_line", fail)?;
+    parser.expect("from")?;
+    expect_column(parser, "ut_repeat", fail)?;
+    parser.expect("where")?;
+    expect_column(parser, "ut_left", fail)?;
+    parser.expect("=")?;
+    expect_index(parser, 0, fail)?;
+    parser.expect("order")?;
+    parser.expect("by")?;
+    expect_column(parser, "ut_key", fail)?;
+    parser.accept("asc");
+    parser.end_statement()?;
+    let statements = crate::meta::text_repetition::lift(rows);
+    parser.state::<SqliteQueries>().flow_items = Some(statements.len());
+    Ok(Node::new("Statements").with("statements", statements))
+}
+
+pub(crate) fn write_repetitions(
+    rows: crate::meta::text_repetition::Rows,
+    quote: impl Fn(&str) -> String,
+) -> String {
+    let values = rows
+        .iter()
+        .enumerate()
+        .map(|(i, (word, count))| format!("({i}, {}, {count}, '')", quote(word)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    format!(
+        "WITH RECURSIVE ut_repeat(ut_key, ut_text, ut_left, ut_line) AS (
+  VALUES {values}
+  UNION ALL
+  SELECT ut_key, ut_text, ut_left - 1, ut_line || ut_text FROM ut_repeat WHERE ut_left > 0
+)
+SELECT ut_line FROM ut_repeat WHERE ut_left = 0 ORDER BY ut_key;"
     )
 }

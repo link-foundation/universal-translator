@@ -1,64 +1,8 @@
 // Python evaluates both operands once, in source order. Ordinary functions
 // keep that order and express repetition through existing portable meta nodes.
-import { block, node, number, rewrite, text, walk } from '../meta/tree.js';
+import { node, rewrite, walk } from '../meta/tree.js';
 import { splitVersion } from './versions.js';
-
-const typedName = (name, type) => node('Name', { name, type });
-const returned = (value) => node('Return', { value });
-
-function definition(name, reversed, countType, fresh) {
-  const word = fresh('repeat-value');
-  const count = fresh('repeat-count');
-  const value = typedName(word, 'text');
-  const times = typedName(count, countType);
-  let statements;
-  if (countType === 'boolean') {
-    statements = [
-      node('If', { condition: times, then: block([returned(value)]) }),
-      returned({ ...text(''), type: 'text' }),
-    ];
-  } else {
-    const result = fresh('repeat-result');
-    const index = fresh('repeat-index');
-    const built = typedName(result, 'text');
-    statements = [
-      node('Declaration', {
-        name: result,
-        type: 'text',
-        value: { ...text(''), type: 'text' },
-        mutable: true,
-      }),
-      node('CountingLoop', {
-        variable: index,
-        start: { ...number(0), type: 'integer' },
-        end: times,
-        body: block([
-          node('Assignment', {
-            name: result,
-            operator: '=',
-            value: node('Interpolation', {
-              parts: [built, value],
-              type: 'text',
-            }),
-          }),
-        ]),
-      }),
-      returned(built),
-    ];
-  }
-  const parameters = [
-    { name: word, type: 'text' },
-    { name: count, type: countType },
-  ];
-  return node('Function', {
-    name,
-    parameters: reversed ? parameters.reverse() : parameters,
-    returnType: 'text',
-    blankAfter: true,
-    body: block(statements),
-    comments: [],
-  });
-}
+import { repetitionFunction } from '../meta/text-repetition.js';
 
 export function lowerTextRepetition(program, { from } = {}) {
   if (!from || splitVersion(from).id !== 'python') {
@@ -100,7 +44,7 @@ export function lowerTextRepetition(program, { from } = {}) {
       const name = fresh(
         `${base}${count.type === 'boolean' ? '-boolean' : ''}`
       );
-      helpers.set(key, definition(name, reversed, count.type, fresh));
+      helpers.set(key, repetitionFunction(name, reversed, count.type, fresh));
     }
     return node('Call', {
       callee: helpers.get(key).name,

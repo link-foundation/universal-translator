@@ -1453,6 +1453,14 @@ pub(crate) fn sql_binding(binding: &str) -> String {
 }
 
 pub(crate) fn normalize(program: Node) -> Node {
+    if let Some(rows) = super::text_repetition::plan(&program) {
+        let main = program.node("main").expect("checked SQLite main").clone();
+        let mut statements = super::text_repetition::lift(rows);
+        let function = statements.remove(0);
+        return program
+            .with("functions", vec![function])
+            .with("main", main.with("statements", statements));
+    }
     if let Some(plan) = super::sqlite_list::plan(&program) {
         let main = program.node("main").expect("checked SQLite main").clone();
         return program.with("functions", Vec::<Node>::new()).with(

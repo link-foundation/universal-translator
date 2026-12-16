@@ -275,3 +275,51 @@ console.log(multiples(15));`,
     }
   });
 });
+
+describe('ordered SQLite text repetition', () => {
+  const source = `function copy(token, amount) {
+    let output = '';
+    for (let i = 0; i < amount; i++) {
+      output += token;
+    }
+    return output;
+  }
+  console.log(copy("🍎's", 2));
+  console.log(copy("ok", 0));
+  console.log(copy("🍎's", 1));`;
+  it('reconstructs the append loop, including duplicate inputs and empty results', () => {
+    const report = check(source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const sql = report.translation;
+    assert.match(sql, /ut_line \|\| ut_text/u);
+    assert.match(sql, /🍎''s/u);
+    assert.equal(check(source, sql.replace('ok', 'xy')).equivalent, false);
+    for (const changed of [
+      sql.replace('ut_line || ut_text', 'ut_line || ut_line'),
+      sql.replace('ut_left - 1', 'ut_left + 1'),
+      sql.replace("1, 'ok'", "0, 'ok'"),
+      sql.replace('ut_left = 0', 'ut_left = 1'),
+      sql.replace('ORDER BY ut_key', 'ORDER BY ut_line'),
+      sql.replace("2, ''", "50000, ''"),
+      `${sql}SELECT 1;`,
+    ]) {
+      assert.notEqual(changed, sql);
+      assert.throws(() => translator.toMeta(changed, 'sql'));
+    }
+  });
+  it('refuses side effects, unsafe counts and non-repetition', () => {
+    for (const changed of [
+      source.replace('output += token;', 'output += output;'),
+      source.replace(
+        'output += token;',
+        'console.log(token); output += token;'
+      ),
+      source.replace('i < amount', 'i <= amount'),
+      source.replace('ok", 0', 'ok", 1000000000'),
+      source.replace('ok", 0', 'ok", 4096'),
+      source.replace('ok", 0', 'ok", 1.5'),
+    ]) {
+      assert.throws(() => check(changed));
+    }
+  });
+});

@@ -1428,3 +1428,58 @@ fn sqlite_factor_searches_preserve_loop_bounds_updates_and_short_circuit_guards(
         );
     }
 }
+
+#[test]
+fn sqlite_reconstructs_bounded_repetition_in_key_order() {
+    let source = r#"function copy(token, amount) {
+        let output = '';
+        for (let i = 0; i < amount; i++) {
+            output += token;
+        }
+        return output;
+    }
+    console.log(copy("🍎's", 2));
+    console.log(copy("ok", 0));
+    console.log(copy("🍎's", 1));"#;
+    let translator = Translator::new();
+    let check = |source: &str, translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "sql"),
+            Options::default(),
+        )
+    };
+    let report = check(source, None).unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    let sql = report.translation;
+    assert!(sql.contains("ut_line || ut_text"));
+    assert!(sql.contains("🍎''s"));
+    assert!(
+        !check(source, Some(&sql.replace("ok", "xy")))
+            .unwrap()
+            .equivalent
+    );
+    for invalid in [
+        sql.replace("ut_line || ut_text", "ut_line || ut_line"),
+        sql.replace("ut_left - 1", "ut_left + 1"),
+        sql.replace("1, 'ok'", "0, 'ok'"),
+        sql.replace("ut_left = 0", "ut_left = 1"),
+        sql.replace("ORDER BY ut_key", "ORDER BY ut_line"),
+        sql.replace("2, ''", "50000, ''"),
+        format!("{sql} SELECT 1;"),
+    ] {
+        assert_ne!(invalid, sql);
+        assert!(translator.to_meta(&invalid, "sql").is_err(), "{invalid}");
+    }
+    for invalid in [
+        source.replace("output += token;", "output += output;"),
+        source.replace("output += token;", "console.log(token); output += token;"),
+        source.replace("i < amount", "i <= amount"),
+        source.replace("ok\", 0", "ok\", 1000000000"),
+        source.replace("ok\", 0", "ok\", 4096"),
+        source.replace("ok\", 0", "ok\", 1.5"),
+    ] {
+        assert!(check(&invalid, None).is_err(), "{invalid}");
+    }
+}

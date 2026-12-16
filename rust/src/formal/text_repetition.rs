@@ -1,15 +1,7 @@
 //! Lower Python text repetition to the existing portable function and loop nodes.
 use super::versions::split_version;
-use crate::meta::{Node, Settings, block, number, rewrite, text, walk};
+use crate::meta::{Node, Settings, rewrite, text_repetition::definition, walk};
 use std::collections::{HashMap, HashSet};
-
-fn typed_name(name: &str, kind: &str) -> Node {
-    Node::new("Name").with("name", name).with("type", kind)
-}
-
-fn returned(value: Node) -> Node {
-    Node::new("Return").with("value", value)
-}
 
 fn fresh(used: &mut HashSet<String>, base: &str) -> String {
     let mut name = base.to_owned();
@@ -19,69 +11,6 @@ fn fresh(used: &mut HashSet<String>, base: &str) -> String {
         suffix += 1;
     }
     name
-}
-
-fn definition(name: &str, reversed: bool, count_type: &str, used: &mut HashSet<String>) -> Node {
-    let word = fresh(used, "repeat-value");
-    let count = fresh(used, "repeat-count");
-    let value = typed_name(&word, "text");
-    let times = typed_name(&count, count_type);
-    let statements = if count_type == "boolean" {
-        vec![
-            Node::new("If")
-                .with("condition", times)
-                .with("then", block(vec![returned(value)])),
-            returned(text("").with("type", "text")),
-        ]
-    } else {
-        let result = fresh(used, "repeat-result");
-        let index = fresh(used, "repeat-index");
-        let built = typed_name(&result, "text");
-        vec![
-            Node::new("Declaration")
-                .with("name", result.as_str())
-                .with("type", "text")
-                .with("value", text("").with("type", "text"))
-                .with("mutable", true),
-            Node::new("CountingLoop")
-                .with("variable", index)
-                .with("start", number(0.0).with("type", "integer"))
-                .with("end", times)
-                .with(
-                    "body",
-                    block(vec![
-                        Node::new("Assignment")
-                            .with("name", result)
-                            .with("operator", "=")
-                            .with(
-                                "value",
-                                Node::new("Interpolation")
-                                    .with("parts", vec![built.clone(), value])
-                                    .with("type", "text"),
-                            ),
-                    ]),
-                ),
-            returned(built),
-        ]
-    };
-    let mut parameters = vec![
-        Node::new("Parameter")
-            .with("name", word)
-            .with("type", "text"),
-        Node::new("Parameter")
-            .with("name", count)
-            .with("type", count_type),
-    ];
-    if reversed {
-        parameters.reverse();
-    }
-    Node::new("Function")
-        .with("name", name)
-        .with("parameters", parameters)
-        .with("returnType", "text")
-        .with("blankAfter", true)
-        .with("body", block(statements))
-        .with("comments", Vec::<String>::new())
 }
 
 pub(crate) fn lower(program: Node, settings: &Settings) -> Node {
@@ -128,7 +57,9 @@ pub(crate) fn lower(program: Node, settings: &Settings) -> Node {
                 ""
             };
             let name = fresh(&mut used, &format!("ut-repeat-text{order}{boolean}"));
-            definitions.push(definition(&name, reversed, count_type, &mut used));
+            definitions.push(definition(&name, reversed, count_type, |base| {
+                fresh(&mut used, base)
+            }));
             name
         });
         Node::new("Call")

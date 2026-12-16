@@ -235,3 +235,5 @@ Add ten integer tasks covering prime factors, common divisors and decimal digit 
 Translate ordered UTF-8 standard input in C++, C#, Java, PHP, Dart, D, Julia and Nim in both translators. Check line input independently of file access.
 
 Use Unicode scalar indexing and ordering for text comparisons in D, Nim and Julia.
+
+Check bounded text repetition through an ordered recursive SQLite query and recover the same append loop in both translators.

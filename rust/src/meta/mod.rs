@@ -30,6 +30,7 @@ mod sqlite_helper;
 pub(crate) mod sqlite_indexed_array;
 pub(crate) mod sqlite_list;
 pub(crate) mod sqlite_recurrence;
+pub(crate) mod text_repetition;
 pub mod tree;
 pub mod truth;
 pub mod types;

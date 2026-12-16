@@ -23,6 +23,7 @@ import {
   planSqliteProjection,
   planSqliteRecurrences,
 } from './sql-recurrence.js';
+import { planRepetitions } from './text-repetition.js';
 import { planIntegerList } from './sqlite-list.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { planIndexedArray } from './sqlite-indexed-array.js';
@@ -823,6 +824,7 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     planSqliteProjection,
     planIndexedArray,
     planIntegerList,
+    planRepetitions,
     planIntegerFlow,
   ].some((plan) => plan(meta));
   return recurrence ? ['non-query-program', 'absolute-value'] : [];

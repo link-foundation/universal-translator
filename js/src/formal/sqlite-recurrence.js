@@ -19,6 +19,10 @@ import {
 } from '../meta/sql-recurrence.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
+import {
+  boundedRepetitions,
+  liftRepetitions,
+} from '../meta/text-repetition.js';
 import { readIntegerList } from '../meta/sqlite-list.js';
 import { readIntegerFlow } from './sqlite-flow.js';
 import { readIndexedArray } from './sqlite-indexed-array.js';
@@ -445,6 +449,12 @@ export function readSqliteRecurrence(
   parser.expect('recursive');
   const seed = cte(parser, fail);
   if (
+    seed.table === 'ut_repeat' &&
+    seed.columns.join(',') === 'ut_key,ut_text,ut_left,ut_line'
+  ) {
+    return readRepetitions(parser, fail);
+  }
+  if (
     seed.table === 'ut_list' &&
     seed.columns.join(',') === 'ut_index,ut_value'
   ) {
@@ -688,4 +698,88 @@ export function writeSqliteRecurrence({
     '  )',
     `SELECT ${writeValue(result)} FROM ut_step WHERE ${writeValue(selection)} ORDER BY ut_key;`,
   ].join('\n');
+}
+
+function readRepetitions(parser, fail) {
+  parser.expect('values');
+  const inputs = new Map();
+  do {
+    parser.expect('(');
+    const key = readIndex(parser, fail);
+    if (inputs.has(key)) {
+      fail('expected distinct SQLite row keys');
+    }
+    parser.expect(',');
+    const word = expectText(parser, fail);
+    parser.expect(',');
+    const count = readIndex(parser, fail);
+    parser.expect(',');
+    if (expectText(parser, fail) !== '') {
+      fail('expected an empty initial result');
+    }
+    parser.expect(')');
+    inputs.set(key, [word, count]);
+  } while (parser.accept(','));
+  const rows = [...inputs].sort(([a], [b]) => a - b).map(([, row]) => row);
+  if (!boundedRepetitions(rows)) {
+    fail('unbounded or unsafe SQLite text repetition');
+  }
+  for (const token of [
+    'union',
+    'all',
+    'select',
+    'ut_key',
+    ',',
+    'ut_text',
+    ',',
+    'ut_left',
+    '-',
+  ]) {
+    parser.expect(token);
+  }
+  expectIndex(parser, 1, fail);
+  for (const token of [
+    ',',
+    'ut_line',
+    '||',
+    'ut_text',
+    'from',
+    'ut_repeat',
+    'where',
+    'ut_left',
+    '>',
+  ]) {
+    parser.expect(token);
+  }
+  expectIndex(parser, 0, fail);
+  parser.expect(')');
+  skipNewlines(parser);
+  parser.expect('select');
+  expectColumn(parser, 'ut_line', fail);
+  parser.expect('from');
+  expectColumn(parser, 'ut_repeat', fail);
+  parser.expect('where');
+  expectColumn(parser, 'ut_left', fail);
+  parser.expect('=');
+  expectIndex(parser, 0, fail);
+  parser.expect('order');
+  parser.expect('by');
+  expectColumn(parser, 'ut_key', fail);
+  parser.accept('asc');
+  parser.endStatement();
+  const statements = liftRepetitions(rows);
+  parser.flowItems = statements.length;
+  return node('Statements', { statements });
+}
+
+export function writeRepetitions(rows, quote) {
+  const values = rows.map(
+    ([word, count], i) => `(${i}, ${quote(word)}, ${count}, '')`
+  );
+  return `WITH RECURSIVE ut_repeat(ut_key, ut_text, ut_left, ut_line) AS (
+  VALUES ${values.join(', ')}
+  UNION ALL
+  SELECT ut_key, ut_text, ut_left - 1, ut_line || ut_text FROM ut_repeat WHERE ut_left > 0
+)
+SELECT ut_line FROM ut_repeat WHERE ut_left = 0 ORDER BY ut_key;`;
 }
