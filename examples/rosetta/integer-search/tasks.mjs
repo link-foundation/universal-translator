@@ -11,6 +11,7 @@ import { searches } from './sequences.mjs';
 import { digitSearches } from './digit-searches.mjs';
 import { divisibility } from './divisibility.mjs';
 import { recurrences } from './recurrences.mjs';
+import { arithmetic } from './arithmetic.mjs';
 import { constrained } from './constrained.mjs';
 import { primePairs } from './prime-pairs.mjs';
 import { divisorCounts } from './divisor-counts.mjs';
@@ -249,6 +250,7 @@ ${indent(composite)}
   ...divisibility,
   ...constrained,
   ...recurrences,
+  ...arithmetic,
   ...primePairs,
   ...divisorCounts,
   ...representations,

@@ -1146,7 +1146,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 82 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 90 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
@@ -1154,7 +1154,8 @@ The 82 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [divisor-counts.mjs](integer-search/divisor-counts.mjs),
 [prime-digits.mjs](integer-search/prime-digits.mjs),
 [representations.mjs](integer-search/representations.mjs),
-[recurrences.mjs](integer-search/recurrences.mjs) and
+[recurrences.mjs](integer-search/recurrences.mjs),
+[arithmetic.mjs](integer-search/arithmetic.mjs) and
 [constrained.mjs](integer-search/constrained.mjs) compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
@@ -1172,12 +1173,35 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-numeric-puzzles
 bash scripts/check-cross-language.sh rosetta-recurrences
 bash scripts/check-cross-language.sh rosetta-constrained
 bash scripts/check-cross-language.sh rosetta-representations
 bash scripts/check-cross-language.sh rosetta-prime-digits
 bash scripts/check-cross-language.sh rosetta-divisor-counts
 ```
+
+Page 1341 tests perfection on 1 through 40, 496 and 8128 using paired
+factors and proper divisors. Page 2407 defines named halving, doubling,
+evenness and product functions. The independent multiplication exchanges
+the operands and compares a doubled half with the starting value.
+
+Page 11638 prints 25 Leonardo numbers with initial values 1, 1 and
+increment 1, then 25 with 0, 1 and increment 0. Page 11641 prints all
+14 assignments of police, sanitation and fire numbers as successive triples.
+Page 12659 checks the four ISBN-13 examples in order, splitting them into
+four and nine digits or six and seven digits for 32-bit arithmetic.
+
+Page 13424 prints the 87 strange numbers strictly between 100 and 500,
+then counts ten-digit ones beginning with 1. Reflecting each digit `d`
+to `9 - d` preserves adjacency, so five counters suffice. One program
+counts possible suffixes and the other counts prefixes. An independent
+ten-counter recurrence checks the result without reflecting digits.
+
+Page 13963 finds the largest prime factor of 600851475143 by long
+division in two blocks. The two programs use different radices and
+trial divisors. Page 13972 prints x and y after solving the simultaneous
+equations by eliminating y or x respectively.
 
 Page 1357 prints the first 22 non-squares, then the number of verified
 indices below a million. Rounding the square root gives `k` for exactly
