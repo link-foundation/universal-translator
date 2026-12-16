@@ -47,6 +47,15 @@ fn fresh(base: &str, used: &mut HashSet<String>) -> String {
 }
 
 fn bindings_of(body: &Node, parameters: &Node, field: &str) -> Bindings {
+    bindings_retaining(body, parameters, field, |_, _| false)
+}
+
+fn bindings_retaining(
+    body: &Node,
+    parameters: &Node,
+    field: &str,
+    retains_type: impl Fn(&str, &Node) -> bool,
+) -> Bindings {
     let mut local: Bindings = parameters
         .nodes(field)
         .into_iter()
@@ -62,7 +71,7 @@ fn bindings_of(body: &Node, parameters: &Node, field: &str) -> Bindings {
                 };
                 local.insert(binding.to_owned(), kind.to_owned());
             }
-            if node.is("Assignment") {
+            if node.is("Assignment") && !retains_type(binding, node) {
                 local.insert(binding.to_owned(), String::new());
             }
         }
@@ -275,6 +284,124 @@ fn write_body(
         Some(storage) => write_empty_storage(calls, &local, storage),
         None => Ok(calls),
     }
+}
+
+fn empty_bytes(value: &Node) -> bool {
+    value.is("ArrayLiteral") && value.nodes("elements").is_empty()
+}
+
+fn file_buffer(value: &Node, managed: &HashSet<String>) -> bool {
+    value.is("ReadFileBytes")
+        || empty_bytes(value)
+        || (value.is("Name") && value.str("name").is_some_and(|name| managed.contains(name)))
+}
+
+fn bytes(value: &Node) -> Node {
+    if empty_bytes(value) {
+        Node::new("Call")
+            .with("callee", "ut_empty_bytes")
+            .with("arguments", Vec::<Node>::new())
+            .with("type", "array")
+    } else {
+        value.clone()
+    }
+}
+
+// sizeof is meaningful on a local array, but loses the extent of a read
+// buffer. Track the latter across aliases in each function separately.
+fn prepare_buffers(body: &Node, owner: &Node, parameters: &str) -> Result<Node> {
+    let mut managed = HashSet::new();
+    let mut local = HashSet::new();
+    walk(body, |item| {
+        if item.is("Declaration")
+            && let (Some(name), Some(value)) = (item.str("name"), item.node("value"))
+        {
+            if file_buffer(value, &managed) {
+                managed.insert(name.to_owned());
+            } else if value.is("ArrayLiteral") || value.is("NewArray") {
+                local.insert(name.to_owned());
+            }
+        }
+    });
+    let types = bindings_retaining(body, owner, parameters, |name, node| {
+        managed.contains(name)
+            && node
+                .node("value")
+                .is_some_and(|value| file_buffer(value, &managed))
+    });
+    let array = |name: &str| types.get(name).is_some_and(|kind| kind == "array");
+    rewrite_checked(body, |item| {
+        if item.is("Assignment") && item.str("name").is_some_and(|name| managed.contains(name)) {
+            item.set("value", bytes(item.node("value").expect("assigned buffer")));
+        } else if item.is("Declaration")
+            && let Some(name) = item.str("name")
+            && managed.contains(name)
+        {
+            if !array(name) {
+                return Err(invalid("a file buffer is shadowed or reassigned"));
+            }
+            item.set(
+                "value",
+                bytes(item.node("value").expect("buffer initializer")),
+            );
+            item.set("fileBytes", true);
+        } else if item.is("Length")
+            && let Some(value) = item.node("array")
+            && file_buffer(value, &managed)
+        {
+            *item = Node::new("Call")
+                .with("callee", "ut_file_length")
+                .with("arguments", vec![bytes(value)])
+                .with("type", "integer");
+        } else if item.is("WriteFileBytes")
+            && let [path, values] = item.nodes("arguments").as_slice()
+        {
+            if file_buffer(values, &managed) {
+                item.set("arguments", vec![(*path).clone(), bytes(values)]);
+            } else if values.is("ArrayLiteral")
+                || values
+                    .str("name")
+                    .is_some_and(|name| local.contains(name) && array(name))
+            {
+                item.set("localArray", true);
+            } else {
+                return Err(invalid("missing byte-buffer length"));
+            }
+        }
+        Ok(())
+    })
+}
+
+pub(super) fn prepare_file_bytes(program: &Node, syntax: &Syntax) -> Result<Option<Node>> {
+    if !family(syntax) {
+        return Ok(None);
+    }
+    let mut needed = false;
+    walk(program, |item| {
+        needed |= item.is("ReadFileBytes") || item.is("WriteFileBytes");
+    });
+    if !needed {
+        return Ok(None);
+    }
+    let main = prepare_buffers(
+        program.node("main").expect("program block"),
+        program,
+        "mainParameters",
+    )?;
+    let mut functions = Vec::new();
+    for function in program.nodes("functions") {
+        let mut prepared = function.clone();
+        if let Some(body) = function.node("body") {
+            prepared.set("body", prepare_buffers(body, function, "parameters")?);
+        }
+        functions.push(prepared);
+    }
+    Ok(Some(
+        program
+            .clone()
+            .with("main", main)
+            .with("functions", functions),
+    ))
 }
 
 pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, String)>> {

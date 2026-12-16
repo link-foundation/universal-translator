@@ -69,6 +69,8 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "ruby"
                 | "java"
                 | "php"
+                | "c"
+                | "objc"
                 | "cpp"
                 | "csharp"
                 | "nim"
@@ -98,6 +100,21 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
         || (!include_program && matches!(id, "python" | "rust"))
 }
 
+fn imports_file_buffer(imports: &[String], language: &str) -> bool {
+    static C: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^#\s*include\s+"common_library\.h"$"#).expect("C library import")
+    });
+    static OBJC: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^#\s*import\s+"CommonLibrary\.h"$"#).expect("Objective-C library import")
+    });
+    let pattern = match language {
+        "c" => &C,
+        "objc" => &OBJC,
+        _ => return false,
+    };
+    imports.iter().any(|line| pattern.is_match(line))
+}
+
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     static ECMASCRIPT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*/common-library\.(?:mjs|ts)['"]"#)
@@ -118,6 +135,14 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
+        "c" => {
+            return matches!(callee, "read_file_bytes" | "write_file_bytes")
+                && imports_file_buffer(imports, language);
+        }
+        "objc" => {
+            return matches!(callee, "readFileBytes" | "writeFileBytes")
+                && imports_file_buffer(imports, language);
+        }
         "perl" => {
             return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
                 && imports.iter().any(|line| {
@@ -203,6 +228,25 @@ pub(crate) fn recognize(
 ) -> Option<Node> {
     let (language, _) = split_version(language);
     let callee = current.str("callee")?;
+    if callee.starts_with("ut_") && imports_file_buffer(imports, language) {
+        let args = current.node_list("arguments");
+        match (callee, args.as_slice()) {
+            ("ut_file_length", [array]) => {
+                return Some(Node::new("Length").with("array", array.clone()));
+            }
+            ("ut_empty_bytes", []) => {
+                return Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+            }
+            ("ut_write_array", [_, array]) if array.is("Name") || array.is("ArrayLiteral") => {
+                return Some(
+                    Node::new("WriteFileBytes")
+                        .with("arguments", args)
+                        .with("sourceMember", callee),
+                );
+            }
+            _ => {}
+        }
+    }
     let operation = if matches!(language, "go" | "kotlin" | "swift") {
         operation.strip_prefix("ut-").unwrap_or(operation)
     } else if language == "php" && callee == "utReadLine" {
@@ -293,6 +337,13 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
             spec.name
         )));
     };
+    if expression.flag("localArray") == Some(true) && expression.is("WriteFileBytes") {
+        return Ok(format!(
+            "ut_write_array({}, ({}))",
+            e.expression(arguments[0])?,
+            e.array_call_argument(arguments[1])?
+        ));
+    }
     let values = arguments
         .into_iter()
         .enumerate()

@@ -1,5 +1,13 @@
-/* Standard-output operations of the common library for Objective-C. */
-#import <stdio.h>
+/* Standard output and binary files for Objective-C. */
+#import "common_library.h"
+
+static inline ut_file_bytes readFileBytes(const char *path) {
+    return read_file_bytes(path);
+}
+
+static inline void writeFileBytes(const char *path, const int *values) {
+    write_file_bytes(path, values);
+}
 
 static inline void printLine(const char *text) { printf("%s\n", text); }
 

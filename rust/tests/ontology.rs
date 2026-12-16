@@ -2362,6 +2362,32 @@ fn scalar_indexing_and_ordering_use_unicode_values() {
 }
 
 #[test]
+fn c_file_buffers_retain_lengths_across_aliases_and_mutations() {
+    let translator = Translator::new();
+    for body in [
+        "writeFileBytes(\"out\", readFileBytes(\"in\"));",
+        "const bytes = readFileBytes(\"in\");\nconsole.log(bytes.length);\nbytes[0] = 255;\nwriteFileBytes(\"out\", bytes);",
+        "const bytes = [0, 128, 255];\nwriteFileBytes(\"out\", bytes);",
+        "writeFileBytes(\"out\", [0, 128, 255]);",
+        "writeFileBytes(\"out\", []);",
+        "const bytes = [];\nwriteFileBytes(\"out\", bytes);",
+        "const bytes = readFileBytes(\"in\");\nconst saved = bytes;\nwriteFileBytes(\"out\", saved);",
+    ] {
+        let source = format!(
+            "import {{ readFileBytes, writeFileBytes }} from './common-library.mjs';\n{body}"
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        for target in ["c", "objc"] {
+            let written = translator
+                .from_meta(&meta, target, Some("javascript"), Mode::default())
+                .unwrap();
+            let back = translator.to_meta(&written, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &back), None, "{target} {written}");
+        }
+    }
+}
+
+#[test]
 fn host_bindings_preserve_nested_and_named_byte_arrays() {
     let translator = Translator::new();
     for source in [

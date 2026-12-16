@@ -13,6 +13,8 @@ export const adjacentLibraryModules = new Set([
   'lua',
   'php',
   'cpp',
+  'c',
+  'objc',
   'nim',
   'dart',
   'julia',
@@ -61,3 +63,45 @@ export function usesContractLibrary(base, source) {
       !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))
   );
 }
+
+// The common library implementation of each language.
+export const libraryFiles = {
+  javascript: ['common-library.mjs', 'common-library.cjs'],
+  typescript: [
+    'common-library.ts',
+    'common-library.mjs',
+    'common-library.d.mts',
+  ],
+  python: 'common_library.py',
+  ruby: 'common_library.rb',
+  lua: 'common_library.lua',
+  php: 'common_library.php',
+  c: 'common_library.h',
+  cpp: 'common_library.hpp',
+  csharp: 'CommonLibrary.cs',
+  java: 'CommonLibrary.java',
+  go: 'common_library.go',
+  rust: 'common_library.rs',
+  kotlin: 'CommonLibrary.kt',
+  swift: 'CommonLibrary.swift',
+  perl: 'common_library.pl',
+  dart: 'common_library.dart',
+  scala: 'CommonLibrary.scala',
+  julia: 'common_library.jl',
+  r: 'common_library.R',
+  groovy: 'CommonLibrary.groovy',
+  objc: ['CommonLibrary.h', 'common_library.h'],
+  nim: 'common_library.nim',
+  d: 'common_library.d',
+  pascal: 'CommonLibrary.pas',
+  fortran: 'common_library.f90',
+  // A package specification and its body.
+  ada: ['common_library.ads', 'common_library.adb'],
+  vb: 'CommonLibrary.vb',
+  bash: 'common_library.sh',
+  matlab: 'common_library.m',
+  zig: 'common_library.zig',
+  lean: 'CommonLibrary.lean',
+  rocq: ['common_library.v', 'common_library_io.v', 'rocq_host_io.ml'],
+  gml: 'common_library.gml',
+};

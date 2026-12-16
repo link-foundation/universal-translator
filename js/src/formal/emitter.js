@@ -1,6 +1,6 @@
 import { writeLookup } from './sqlite-lookup.js';
 import { writeReduction } from './real-reductions.js';
-import { carryCArrayLengths } from './c-array-lengths.js';
+import { carryCArrayLengths, prepareFileBytes } from './c-array-lengths.js';
 import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
@@ -1468,7 +1468,7 @@ export function emitProgram(program, languageId) {
   return (
     carried.prelude +
     mappedEmitter(new LanguageEmitter(syntax)).program(
-      wide.widen(carried.program, syntax.id)
+      wide.widen(prepareFileBytes(carried.program, syntax), syntax.id)
     )
   );
 }

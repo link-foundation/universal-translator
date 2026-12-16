@@ -34,6 +34,7 @@ export const csharpInputPrefix =
   'global::UniversalTranslator.CommonLibrary.StandardInput.';
 
 const packageIo = new Set(['go', 'kotlin', 'swift']);
+const prefixedIo = new Set([...packageIo, 'php']);
 const qualifiedIo = new Set(['vb', 'scala', 'groovy']);
 
 export function hasLinkedIo(id) {
@@ -90,6 +91,8 @@ export function supportsFileBytes(target) {
       'ruby',
       'java',
       'php',
+      'c',
+      'objc',
       'cpp',
       'csharp',
       'nim',
@@ -127,6 +130,14 @@ const bindings = {
 };
 
 const libraryBindings = {
+  c: {
+    names: ['read_file_bytes', 'write_file_bytes'],
+    pattern: /^#\s*include\s+"common_library\.h"$/u,
+  },
+  objc: {
+    names: ['readFileBytes', 'writeFileBytes'],
+    pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
+  },
   fortran: {
     names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
     pattern: /^use common_library$/iu,
@@ -235,6 +246,30 @@ function loadedOperation(id, callee) {
   return false;
 }
 
+function recognizeBuffer(current, program, id) {
+  if (
+    !['c', 'objc'].includes(id) ||
+    !program.imports.some((line) => libraryBindings[id].pattern.test(line))
+  ) {
+    return undefined;
+  }
+  const { callee, arguments: values } = current;
+  if (callee === 'ut_file_length' && values.length === 1) {
+    return node('Length', { array: values[0] });
+  }
+  if (callee === 'ut_empty_bytes' && !values.length) {
+    return node('ArrayLiteral', { elements: [] });
+  }
+  if (
+    callee === 'ut_write_array' &&
+    values.length === 2 &&
+    ['Name', 'ArrayLiteral'].includes(values[1].kind)
+  ) {
+    return node('WriteFileBytes', { arguments: values, sourceMember: callee });
+  }
+  return undefined;
+}
+
 export function recognizeIo(
   current,
   program,
@@ -244,8 +279,12 @@ export function recognizeIo(
 ) {
   const { id } = splitVersion(language ?? '');
   const values = current.arguments;
+  const buffer = recognizeBuffer(current, program, id);
+  if (buffer) {
+    return buffer;
+  }
   // The prefix also avoids PHP's case-insensitive readline built-in.
-  if (packageIo.has(id) || id === 'php') {
+  if (prefixedIo.has(id)) {
     operation = operation.replace(/^ut-/u, '');
   }
   const spec = operationsByName.get(operation);
@@ -278,6 +317,10 @@ export function writeIo(emitter, expression) {
     expression.arguments?.length !== spec.parameters.length
   ) {
     throw new Error(`Invalid or unsupported ${spec.name} expression`);
+  }
+  if (expression.localArray && expression.kind === 'WriteFileBytes') {
+    const [path, array] = expression.arguments;
+    return `ut_write_array(${emitter.expression(path)}, (${emitter.callArgument(array)}))`;
   }
   const values = expression.arguments.map((value, index) => {
     if (expression.kind === 'ThreadStart') {

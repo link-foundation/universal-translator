@@ -434,6 +434,12 @@ impl Emitter {
             return Ok(format!("var {name}: {kind} = {}", self.expression(value)?));
         }
         match self.id() {
+            "c" if statement.flag("fileBytes") == Some(true) => {
+                return Ok(format!(
+                    "ut_file_bytes {name} = {};",
+                    self.expression(value)?
+                ));
+            }
             "c" if created => {
                 let length = self.expression(field(value, "length")?)?;
                 return Ok(format!("{element} {name}[{length}];"));

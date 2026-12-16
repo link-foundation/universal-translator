@@ -25,13 +25,13 @@ function fresh(base, used) {
   return candidate;
 }
 
-function bindingsOf(body, parameters = []) {
+function bindingsOf(body, parameters = [], retainsType = () => false) {
   const local = new Map(parameters.map(({ name, type }) => [name, type]));
   walk(body, (current) => {
     if (current.kind === 'Declaration') {
       local.set(current.name, local.has(current.name) ? null : current.type);
     }
-    if (current.kind === 'Assignment') {
+    if (current.kind === 'Assignment' && !retainsType(current)) {
       local.set(current.name, null);
     }
     if (current.kind === 'CountingLoop' || current.kind === 'ForEach') {
@@ -115,6 +115,89 @@ function sizedArgument(actual, type, local, counts) {
     ? actual.elements
     : [{ ...number(0), type: type === 'array<real>' ? 'real' : 'integer' }];
   return [{ ...actual, type, elements }, count];
+}
+
+// File reads return managed pointers. sizeof yields the element count only
+// for local arrays and compound literals, never for a pointer.
+function prepareBuffers(body, parameters) {
+  const managed = new Set();
+  const local = new Set();
+  const empty = (value) =>
+    value?.kind === 'ArrayLiteral' && !value.elements.length;
+  const buffer = (value) =>
+    value?.kind === 'ReadFileBytes' ||
+    empty(value) ||
+    (value?.kind === 'Name' && managed.has(value.name));
+  walk(body, (item) => {
+    if (item.kind === 'Declaration') {
+      if (buffer(item.value)) {
+        managed.add(item.name);
+      } else if (['ArrayLiteral', 'NewArray'].includes(item.value?.kind)) {
+        local.add(item.name);
+      }
+    }
+  });
+  const types = bindingsOf(
+    body,
+    parameters,
+    (item) => managed.has(item.name) && buffer(item.value)
+  );
+  const bytes = (value) =>
+    empty(value)
+      ? node('Call', { callee: 'ut_empty_bytes', arguments: [], type: 'array' })
+      : value;
+  return rewrite(body, (item) => {
+    if (item.kind === 'Assignment' && managed.has(item.name)) {
+      return { ...item, value: bytes(item.value) };
+    }
+    if (item.kind === 'Declaration' && managed.has(item.name)) {
+      if (types.get(item.name) !== 'array') {
+        invalid('a file buffer is shadowed or reassigned');
+      }
+      return { ...item, fileBytes: true, value: bytes(item.value) };
+    }
+    if (item.kind === 'Length' && buffer(item.array)) {
+      return node('Call', {
+        callee: 'ut_file_length',
+        arguments: [bytes(item.array)],
+        type: 'integer',
+      });
+    }
+    if (item.kind === 'WriteFileBytes') {
+      const [path, values] = item.arguments;
+      if (buffer(values)) {
+        return { ...item, arguments: [path, bytes(values)] };
+      }
+      if (
+        values.kind !== 'ArrayLiteral' &&
+        !(local.has(values.name) && types.get(values.name) === 'array')
+      ) {
+        invalid('missing byte-buffer length');
+      }
+      return { ...item, localArray: true };
+    }
+    return item;
+  });
+}
+
+export function prepareFileBytes(program, syntax) {
+  if (!cFamily(syntax)) {
+    return program;
+  }
+  let needed = false;
+  walk(program, (item) => {
+    needed ||= item.kind === 'ReadFileBytes' || item.kind === 'WriteFileBytes';
+  });
+  if (!needed) {
+    return program;
+  }
+  return {
+    ...program,
+    main: prepareBuffers(program.main, program.mainParameters),
+    functions: program.functions.map((fn) =>
+      fn.body ? { ...fn, body: prepareBuffers(fn.body, fn.parameters) } : fn
+    ),
+  };
 }
 
 export function carryCArrayLengths(program, syntax) {

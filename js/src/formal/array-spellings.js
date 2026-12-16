@@ -352,6 +352,9 @@ function arrayDeclaration(emitter, statement) {
   const mutable = statement.mutable || statement.elementsAssigned;
   switch (emitter.id) {
     case 'c': {
+      if (statement.fileBytes) {
+        return `ut_file_bytes ${name} = ${emitter.expression(value)};`;
+      }
       const element = real ? emitter.type('real') : 'int';
       return value.kind === 'NewArray'
         ? `${element} ${name}[${emitter.expression(value.length)}];`

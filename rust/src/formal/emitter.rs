@@ -1792,6 +1792,8 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let (program, prelude) = carried
         .as_ref()
         .map_or((program, ""), |(tree, prelude)| (tree, prelude.as_str()));
+    let files = super::c_array_lengths::prepare_file_bytes(program, &syntax)?;
+    let program = files.as_ref().unwrap_or(program);
     let widened = super::wide_accumulators::widen(program, syntax.id);
     let program = widened.as_ref().unwrap_or(program);
     let mut emitter = Emitter::new(syntax);

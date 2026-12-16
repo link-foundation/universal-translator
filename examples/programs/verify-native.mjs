@@ -53,6 +53,7 @@ import { runSwiftSource, swiftOneRunner } from './swift-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
 import {
   adjacentLibraryModules,
+  libraryFiles,
   usesContractLibrary,
 } from './contract-libraries.mjs';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
@@ -68,47 +69,7 @@ import {
 const folder = dirname(fileURLToPath(import.meta.url));
 const translator = createGrammarTranslator();
 
-// The common library implementation of each language.
-export const libraryFiles = {
-  javascript: ['common-library.mjs', 'common-library.cjs'],
-  typescript: [
-    'common-library.ts',
-    'common-library.mjs',
-    'common-library.d.mts',
-  ],
-  python: 'common_library.py',
-  ruby: 'common_library.rb',
-  lua: 'common_library.lua',
-  php: 'common_library.php',
-  c: 'common_library.h',
-  cpp: 'common_library.hpp',
-  csharp: 'CommonLibrary.cs',
-  java: 'CommonLibrary.java',
-  go: 'common_library.go',
-  rust: 'common_library.rs',
-  kotlin: 'CommonLibrary.kt',
-  swift: 'CommonLibrary.swift',
-  perl: 'common_library.pl',
-  dart: 'common_library.dart',
-  scala: 'CommonLibrary.scala',
-  julia: 'common_library.jl',
-  r: 'common_library.R',
-  groovy: 'CommonLibrary.groovy',
-  objc: 'CommonLibrary.h',
-  nim: 'common_library.nim',
-  d: 'common_library.d',
-  pascal: 'CommonLibrary.pas',
-  fortran: 'common_library.f90',
-  // A package specification and its body.
-  ada: ['common_library.ads', 'common_library.adb'],
-  vb: 'CommonLibrary.vb',
-  bash: 'common_library.sh',
-  matlab: 'common_library.m',
-  zig: 'common_library.zig',
-  lean: 'CommonLibrary.lean',
-  rocq: ['common_library.v', 'common_library_io.v', 'rocq_host_io.ml'],
-  gml: 'common_library.gml',
-};
+export { libraryFiles };
 const libraryFolder = join(folder, '..', '..', 'common-library');
 
 function copyLibraries(directory, target) {
@@ -630,10 +591,13 @@ export const runners = {
   objc: {
     tool: objc,
     run: (file, _library, execution) => {
+      const source = readFileSync(file, 'utf8');
       if (
-        (execution && !execution.randomDraws) ||
+        (execution &&
+          !execution.randomDraws &&
+          !source.includes('"CommonLibrary.h"')) ||
         /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
-          readFileSync(file, 'utf8')
+          source
         )
       ) {
         const prefix = run('bash', [objpakBuild]).trim();

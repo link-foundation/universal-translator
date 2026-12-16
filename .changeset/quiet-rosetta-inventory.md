@@ -287,3 +287,5 @@ Compare numeric predicates with recovered truth values when every call tests zer
 Cover ten more Rosetta Code searches for prime pairs, triplets, decimal substrings and hexadecimal digits.
 
 Preserve line boundaries, Unicode scalar comparisons and binary file contents in Fortran and Pascal.
+
+Keep logical lengths on byte buffers in C and Objective-C. Avoid allocating unused globals when translating WebAssembly binaries.

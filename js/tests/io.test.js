@@ -8,6 +8,30 @@ import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createTranslator();
 
+describe('C file buffers', () => {
+  for (const target of ['c', 'objc']) {
+    it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
+      for (const body of [
+        'writeFileBytes("out", readFileBytes("in"));',
+        'const bytes = readFileBytes("in");\nconsole.log(bytes.length);\nbytes[0] = 255;\nwriteFileBytes("out", bytes);',
+        'const bytes = [0, 128, 255];\nwriteFileBytes("out", bytes);',
+        'writeFileBytes("out", [0, 128, 255]);',
+        'writeFileBytes("out", []);',
+        'const bytes = [];\nwriteFileBytes("out", bytes);',
+        'const bytes = readFileBytes("in");\nconst saved = bytes;\nwriteFileBytes("out", saved);',
+      ]) {
+        const source = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";\n${body}`;
+        const meta = translator.toMeta(source, 'javascript');
+        const output = translator.fromMeta(meta, target, {
+          from: 'javascript',
+        });
+        const back = translator.toMeta(output, target);
+        expect(meaningDifference(meta, back)).toBe(undefined);
+      }
+    });
+  }
+});
+
 describe('program input and output', () => {
   for (const target of ['lean', 'rocq', 'fortran', 'pascal']) {
     it(`round-trips byte copies and Unicode indexing in ${target}`, () => {
