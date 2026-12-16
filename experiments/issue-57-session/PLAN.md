@@ -1268,3 +1268,6 @@ count. Sum of squares covers 114 textual targets and both binary formats.
 [JVM evidence](../../docs/case-studies/issue-57/array-parameters.md#jvm-assembly)
 - [x] R10/R15. Check 95 PHP samples against PHP lint and replay 136
       programs with markup boundaries. Of 47 sources, 13 remain incomplete.
+- [x] R1–R10. Exercise eight matrix programs, 72 grammar replays, 123
+      text profiles and both binaries through JavaScript, and eight native
+      profiles per task. At bc0f9013, 144 sets are populated and 1,649 absent.

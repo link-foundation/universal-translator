@@ -1303,3 +1303,25 @@ now passes 95 comparisons and [136 fixture checks](grammar-roundtrip.md#php-mark
 The [nested documents](data/2026-12-16-continuation/php8-nested.log.gz)
 round-trip. The [catalog](data/2026-12-16-continuation/php8-catalog-report.json.gz)
 reports 34 conversions, 13 incomplete sources and zero import errors.
+
+## 22:02–22:04 UTC matrix programs
+
+At bc0f9013 the [inventory](data/2026-12-16-continuation/mx2-inventory.log.gz)
+has 144 populated fixture sets and 1,649 missing contracts. The eight
+[matrix programs](../../../examples/rosetta/integer-search/matrices.mjs)
+compute their cells in row order. The independent program walks the spiral
+and the odd magic square while the reference computes the value from
+each coordinate. The [display helper](../../../examples/rosetta/display-matrix.mjs)
+formats the resulting stream. The three pattern tasks use text output for
+all profiles, including the terminal and machine targets.
+
+The [tests](data/2026-12-16-continuation/mx2-tests.log.gz) check the
+pinned examples, dimensions, and magic sums in every direction.
+[JavaScript checks](data/2026-12-16-continuation/mx1-audit.jsonl.gz)
+covered 123 profiles, both binaries and 113 recovered executions.
+[Grammar replay](data/2026-12-16-continuation/mx2-replay.jsonl.gz)
+passed for all 72 inputs in nine profiles. Eight native profiles per
+task passed, including SQLite and ARM64. The logs are named
+`mx1-native-<page>.log.gz` in the same directory. The new
+`rosetta-matrices` group passes [workflow tests](data/2026-12-16-continuation/mx2-ci.log.gz).
+The full hosted matrix is still required.
