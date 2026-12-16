@@ -34,6 +34,12 @@ const chunkGroups = [
     /[\\/]data[\\/]runtime[\\/].*\.json$|[\\/]js[\\/]src[\\/]meta[\\/]ontology-sources\.js$/,
   ],
   ['translator-ontology', /[\\/]js[\\/]src[\\/]meta[\\/]/],
+  // The parser and emitter load the dialect registry. The shared lexer
+  // imports the Objective-C runtime header, so keep that module with it.
+  [
+    'translator-dialects',
+    /[\\/]js[\\/]src[\\/]formal[\\/](parser|emitter|dialects[\\/](?!objc\.)[^\\/]+)\.js$/,
+  ],
   ['translator-formal', /[\\/]js[\\/]src[\\/]formal[\\/]/],
   [
     'translator-corpus',
