@@ -525,8 +525,8 @@ struct Frame<'a> {
 struct WatModule {
     memory: WatMemory,
     counts: HashMap<String, usize>,
-    prints: HashMap<String, String>,
-    io: HashSet<String>,
+    builtins: HashMap<String, String>,
+    io: HashMap<String, HostIo>,
 }
 
 fn compare_jumps<'a>(labels: &'a [String]) -> Vec<ReadRule<'a>> {
@@ -764,7 +764,10 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
         fixed(&[r"^call \$new_array$"], vec![Instruction::NewArray]),
         rule(
             &[STATIC_ADDRESS, STATIC_ADDRESS, NAMED_CALL],
-            move |m| match module.prints.get(group(&m[2], 1)).map(String::as_str) {
+            move |m| match module.builtins.get(group(&m[2], 1)).map(String::as_str) {
+                Some("text_value") => {
+                    one(Instruction::TextValue(module.memory.text_at(&m[0], &m[1])?))
+                }
                 Some("print_text") => {
                     one(Instruction::PrintText(module.memory.text_at(&m[0], &m[1])?))
                 }
@@ -774,33 +777,13 @@ fn wat_rules<'a>(frame: &Frame<'a>) -> Vec<ReadRule<'a>> {
                 _ => Ok(None),
             },
         ),
-        rule(&[r"^call \$ut\.print_text_value$"], move |_| {
-            if module.io.contains("print_text_value") {
-                one(Instruction::PrintTextValue)
-            } else {
-                Ok(None)
-            }
-        }),
-        rule(
-            &[STATIC_ADDRESS, STATIC_ADDRESS, r"^call \$ut\.text_value$"],
-            move |m| {
-                if module.io.contains("text_value") {
-                    one(Instruction::TextValue(module.memory.text_at(&m[0], &m[1])?))
-                } else {
-                    Ok(None)
-                }
-            },
-        ),
-        rule(&[r"^call \$ut\.(\w+)$"], move |m| {
-            let name = group(&m[0], 1);
-            match HostIo::from_wat_name(name).filter(|_| module.io.contains(name)) {
-                Some(operation) => one(Instruction::HostIo(operation)),
-                None => Ok(None),
-            }
-        }),
         rule(&[NAMED_CALL], move |m| {
             let name = group(&m[0], 1);
-            match module.prints.get(name).map(String::as_str) {
+            if let Some(&operation) = module.io.get(name) {
+                return one(Instruction::HostIo(operation));
+            }
+            match module.builtins.get(name).map(String::as_str) {
+                Some("print_text_value") => one(Instruction::PrintTextValue),
                 Some("print_integer") => one(Instruction::PrintInteger),
                 Some("print_newline") => one(Instruction::PrintNewline),
                 _ => Ok(module
@@ -899,9 +882,10 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
     let mut module = WatModule {
         memory: WatMemory::read(&rest)?,
         counts: HashMap::new(),
-        prints: HashMap::new(),
-        io: HashSet::new(),
+        builtins: HashMap::new(),
+        io: HashMap::new(),
     };
+    let mut names = HashSet::new();
     let imported = pattern_regex(r#"^\(import "env" "(\w+)" \(func \$([^\s)]+)(.*?)\)\)$"#);
     let start = pattern_regex(r"^\(start\b");
     for line in &rest {
@@ -912,36 +896,40 @@ pub fn read_wat(source: &str) -> Result<LoweredProgram> {
             let external = group(&found, 1);
             let internal = group(&found, 2);
             let signature = group(&found, 3);
-            if let Some(name) = internal.strip_prefix("ut.") {
-                let expected = HostIo::from_wat_name(name);
-                let valid = match expected {
-                    Some(operation)
-                        if operation.wat_import() != name || operation == HostIo::RandomBelow =>
-                    {
-                        external == operation.wat_import()
-                            && signature == format!(" {}", operation.wat_signature())
-                    }
-                    _ => external == name,
-                };
-                if valid {
-                    module.io.insert(name.to_owned());
-                }
+            if !names.insert(internal.to_owned()) {
+                return Err(read_error("wat", line, "duplicate function binding"));
+            }
+            let operation = match external {
+                "read_file_bytes_into_array" => Some(HostIo::ReadFileBytes),
+                "write_file_bytes_from_array" => Some(HostIo::WriteFileBytes),
+                _ => HostIo::from_wat_name(external),
+            };
+            if let Some(operation) = operation
+                && external == operation.wat_import()
+                && signature == format!(" {}", operation.wat_signature())
+            {
+                module.io.insert(internal.to_owned(), operation);
             }
             if matches!(
                 (external, signature),
-                ("print_integer", " (param i64)")
+                ("text_value", " (param i32 i32) (result i64)")
+                    | ("print_text_value", " (param i64)")
+                    | ("print_integer", " (param i64)")
                     | ("print_newline", "")
                     | ("print_text", " (param i32 i32)")
                     | ("print_error_text", " (param i32 i32)")
             ) {
                 module
-                    .prints
+                    .builtins
                     .insert(internal.to_owned(), external.to_owned());
             }
         }
         if let Some(found) = header.captures(line)
             && let Some(name) = found.get(1)
         {
+            if !names.insert(name.as_str().to_owned()) {
+                return Err(read_error("wat", line, "duplicate function binding"));
+            }
             module.counts.insert(
                 name.as_str().to_owned(),
                 group(&found, 2).matches("(param ").count(),

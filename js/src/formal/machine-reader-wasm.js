@@ -63,11 +63,18 @@ const memoryDeclaration =
 const dataDeclaration = /^\(data \(i32\.const (\d+)\) "(.*)"\)$/;
 const staticAddress = /^i32\.const (\d+)$/;
 const namedCall = /^call \$(\S+)$/;
-const printSignatures = new Map([
+const builtinSignatures = new Map([
+  ['text_value', ' (param i32 i32) (result i64)'],
+  ['print_text_value', ' (param i64)'],
   ['print_integer', ' (param i64)'],
   ['print_newline', ''],
   ['print_text', ' (param i32 i32)'],
   ['print_error_text', ' (param i32 i32)'],
+]);
+
+const hostFields = new Map([
+  ...[...machineIoOperations].map((name) => [name, name]),
+  ...[...typedWasmIoImports].map(([name, field]) => [field, name]),
 ]);
 
 const stringEncoder = new globalThis.TextEncoder();
@@ -515,7 +522,7 @@ function watRealRules(backward, jumpTarget) {
   ];
 }
 
-function watRules({ textAt, counts, io, prints }, slotOf, labels, returns) {
+function watRules({ textAt, counts, io, builtins }, slotOf, labels, returns) {
   const jumpTarget = (number) => {
     const label = labels[Number(number) - 1];
     if (!label) {
@@ -605,7 +612,9 @@ function watRules({ textAt, counts, io, prints }, slotOf, labels, returns) {
     [
       [staticAddress, staticAddress, namedCall],
       (address, count, [, name]) => {
-        switch (prints.get(name)) {
+        switch (builtins.get(name)) {
+          case 'text_value':
+            return [['text-value', textAt(address, count)]];
           case 'print_text':
             return [['print-text', textAt(address, count)]];
           case 'print_error_text':
@@ -616,31 +625,19 @@ function watRules({ textAt, counts, io, prints }, slotOf, labels, returns) {
       },
     ],
     [
-      [/^call \$ut\.print_text_value$/],
-      () => (io.has('print_text_value') ? [['print-text-value']] : null),
-    ],
-    [
-      [staticAddress, staticAddress, /^call \$ut\.text_value$/],
-      (address, count) =>
-        io.has('text_value') ? [['text-value', textAt(address, count)]] : null,
-    ],
-    [
-      [/^call \$ut\.(\w+)$/],
-      ([, name]) =>
-        io.has(name) &&
-        (machineIoOperations.has(name) || typedWasmIoImports.has(name))
-          ? [['host-io', name]]
-          : null,
-    ],
-    [
       [namedCall],
       ([, name]) => {
-        switch (prints.get(name)) {
+        switch (builtins.get(name)) {
+          case 'print_text_value':
+            return [['print-text-value']];
           case 'print_integer':
             return [['print-integer']];
           case 'print_newline':
             return [['print-newline']];
           default:
+            if (io.has(name)) {
+              return [['host-io', io.get(name)]];
+            }
             return counts.has(name) ? [['call', name, counts.get(name)]] : null;
         }
       },
@@ -723,8 +720,15 @@ function readWatFunction(match, comments, lines, module) {
 function watModule(lines) {
   const textAt = watMemory(lines);
   const counts = new Map();
-  const io = new Set();
-  const prints = new Map();
+  const io = new Map();
+  const names = new Set();
+  function bind(name, line) {
+    if (names.has(name)) {
+      throw readError('wat', line, 'duplicate function binding');
+    }
+    names.add(name);
+  }
+  const builtins = new Map();
   for (const line of lines) {
     if (/^\(start\b/.test(line)) {
       throw readError('wat', line, 'start functions are unsupported');
@@ -733,27 +737,22 @@ function watModule(lines) {
       /^\(import "env" "(\w+)" \(func \$([^\s)]+)(.*?)\)\)$/.exec(line);
     if (imported) {
       const [, external, internal, signature] = imported;
-      if (internal.startsWith('ut.')) {
-        const name = internal.slice(3);
-        const wireName = typedWasmIoImports.get(name);
-        if (
-          wireName
-            ? external === wireName && signature === ` ${wasmIoSignature(name)}`
-            : external === name
-        ) {
-          io.add(name);
-        }
+      bind(internal, line);
+      const operation = hostFields.get(external);
+      if (operation && signature === ` ${wasmIoSignature(operation)}`) {
+        io.set(internal, operation);
       }
-      if (printSignatures.get(external) === signature) {
-        prints.set(internal, external);
+      if (builtinSignatures.get(external) === signature) {
+        builtins.set(internal, external);
       }
     }
     const match = line.match(header);
     if (match?.[1]) {
+      bind(match[1], line);
       counts.set(match[1], [...match[2].matchAll(/\(param /g)].length);
     }
   }
-  return { textAt, counts, io, prints };
+  return { textAt, counts, io, builtins };
 }
 
 export function readWat(source) {

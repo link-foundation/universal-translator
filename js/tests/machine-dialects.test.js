@@ -813,3 +813,29 @@ it('lifts nested joins at the advance of a counted machine loop', () => {
     )
   ).toThrow();
 });
+
+it('resolves WAT text imports by field and signature under local aliases', () => {
+  const wat = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/wat-text-aliases.wat',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  expect(readWat(wat).main.code).toEqual([
+    ['text-value', 'hi'],
+    ['text-value', '!'],
+    ['host-io', 'join_text'],
+    ['print-text-value'],
+    ['print-newline'],
+  ]);
+  for (const [before, after] of [
+    ['(param i64 i64)', '(param i64 i32)'],
+    ['(param i32 i32)', '(param i32 i64)'],
+    ['"print_text_value"', '"unknown"'],
+    ['$write', '$join'],
+    ['call $join', 'call $ut.join_text'],
+  ]) {
+    expect(() => readWat(wat.replace(before, after))).toThrow();
+  }
+});

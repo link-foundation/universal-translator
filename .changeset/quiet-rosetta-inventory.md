@@ -237,3 +237,5 @@ Translate ordered UTF-8 standard input in C++, C#, Java, PHP, Dart, D, Julia and
 Use Unicode scalar indexing and ordering for text comparisons in D, Nim and Julia.
 
 Check bounded text repetition through an ordered recursive SQLite query and recover the same append loop in both translators.
+
+Resolve WebAssembly text imports by host field and signature in both readers, including aliased text operations. Reject duplicate function bindings.

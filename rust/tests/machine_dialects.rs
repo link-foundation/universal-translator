@@ -2168,3 +2168,23 @@ fn nested_joins_at_the_advance_of_a_counted_machine_loop() {
             .is_err()
     );
 }
+
+#[test]
+fn resolves_wat_text_imports_by_field_and_signature_under_local_aliases() {
+    let source = include_str!("../../experiments/issue-57-session/wat-text-aliases.wat");
+    let code = read_wat(source).unwrap().main.code;
+    assert_eq!(code[0], Instruction::TextValue("hi".into()));
+    assert_eq!(code[1], Instruction::TextValue("!".into()));
+    assert!(matches!(code[2], Instruction::HostIo(op) if op.name() == "join_text"));
+    assert_eq!(code[3], Instruction::PrintTextValue);
+    assert_eq!(code[4], Instruction::PrintNewline);
+    for (before, after) in [
+        ("(param i64 i64)", "(param i64 i32)"),
+        ("(param i32 i32)", "(param i32 i64)"),
+        ("\"print_text_value\"", "\"unknown\""),
+        ("$write", "$join"),
+        ("call $join", "call $ut.join_text"),
+    ] {
+        assert!(read_wat(&source.replacen(before, after, 1)).is_err());
+    }
+}
