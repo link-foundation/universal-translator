@@ -60,6 +60,19 @@ it('preserves native scanner behavior for JavaScript, TypeScript and Rust', () =
   }
 });
 
+it('nests legacy Links without moving any or empty past a child expression', () => {
+  const flat =
+    '(grammar (start s))\n(rule s normal (seq (literal a) any empty (literal b)))';
+  const original = grammarEngine.parseGrammarLinks(flat);
+  const nested = grammarEngine.renderGrammarLinks(original);
+  expect(nested).toContain('grammar-document:\n  grammar\n    start s');
+  expect(nested).toContain('    seq (literal a) any empty\n      literal b');
+  expect(grammarEngine.parseGrammarLinks(nested).normalized()).toEqual(
+    original.normalized()
+  );
+  expect(() => grammarEngine.parseGrammarLinks(nested + nested)).toThrow();
+});
+
 describe('executable grammar interchange', () => {
   it('exposes the same grammar APIs from the browser-safe package entry', () => {
     expect(browserGrammar.createGrammarWorkspace).toBe(createGrammarWorkspace);
@@ -148,8 +161,9 @@ describe('executable grammar interchange', () => {
     expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
       entry.grammar.normalized()
     );
-    expect(output).toContain('(concept greeting)');
-    expect(output).toContain('(source-names (upstream greeting))');
+    expect(output).toBe(source);
+    expect(output).toContain('    concept greeting');
+    expect(output).toContain('    source-names\n      upstream greeting');
     workspace.import({
       ...descriptor('copy'),
       format: 'links',

@@ -1,4 +1,4 @@
-import { formatBinaryDocument, Link } from 'links-notation';
+import { formatNested, Link } from 'links-notation';
 import { linkFields, parseLinks, reference } from '../meta/links.js';
 
 const isObject = (value) =>
@@ -97,30 +97,19 @@ function checkData(grammar, nodeTypes) {
   }
 }
 
-function indentLinks(links, padding) {
-  return links.map((link) => padding + formatBinaryDocument([link]));
-}
-
 /** Import both Tree-sitter JSON documents without lowering their syntax. */
 export function importTreeSitterData(grammarJson, nodeTypesJson) {
   const grammar = JSON.parse(grammarJson);
   const nodeTypes = JSON.parse(nodeTypesJson);
   checkData(grammar, nodeTypes);
-  const grammarLines = Object.entries(grammar).flatMap(([key, value]) =>
-    key === 'rules'
-      ? ['  rules:', ...indentLinks(propertyLinks(value), '    ')]
-      : indentLinks(propertyLinks({ [key]: value }), '  ')
+  const properties = Object.entries(grammar).map(
+    ([key, value]) =>
+      new Link(key, key === 'rules' ? propertyLinks(value) : [valueLink(value)])
   );
+  const nodes = nodeTypes.map((node) => new Link('node', propertyLinks(node)));
   return {
-    grammar: ['tree-sitter-grammar:', ...grammarLines, ''].join('\n'),
-    nodeTypes: [
-      'tree-sitter-node-types:',
-      ...indentLinks(
-        nodeTypes.map((node) => new Link('node', propertyLinks(node))),
-        '  '
-      ),
-      '',
-    ].join('\n'),
+    grammar: `${formatNested([new Link('tree-sitter-grammar', properties)])}\n`,
+    nodeTypes: `${formatNested([new Link('tree-sitter-node-types', nodes)])}\n`,
   };
 }
 

@@ -7,7 +7,7 @@ import { isDeepStrictEqual, TextDecoder } from 'node:util';
 import {
   importTreeSitterNative,
   renderTreeSitterNative,
-} from '../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
+} from './tree-sitter-native.mjs';
 import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
 import { GrammarBuilder as build } from '../vendor/meta-language-grammar/src/grammar.js';
 import {

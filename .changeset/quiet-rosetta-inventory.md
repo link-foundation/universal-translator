@@ -305,3 +305,5 @@ Read lines and binary files in the MATLAB profile on GNU Octave. Preserve bare c
 Keep GameMaker integer counters precise and support standard input, Unicode text and binary files in the OpenGML runner.
 
 Read Zig input lines and mutable binary files, preserve Unicode scalar operations and reuse compiled programs across isolated input runs.
+
+Write executable grammars and Tree-sitter data as nested Links Notation and continue to read existing parenthesized grammar files.

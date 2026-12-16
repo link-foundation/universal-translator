@@ -1,7 +1,7 @@
 import {
   importTreeSitterNative,
   renderTreeSitterNative,
-} from '../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
+} from './tree-sitter-native.mjs';
 
 const delimiterCharacters =
   '(class plain (range %21 %27) (range %2A %5B) (range %5D %7E))';

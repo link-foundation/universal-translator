@@ -1,6 +1,8 @@
 //! Updateable grammar imports using the same Meta Language IR as JavaScript.
 
 mod lexer_scopes;
+mod links;
+pub use links::{parse_grammar_links, render_grammar_links};
 mod roundtrip;
 pub use roundtrip::{GrammarRoundTrip, round_trip_grammars};
 
@@ -110,7 +112,7 @@ impl GrammarWorkspace {
             ));
         }
         let importer: interchange::GrammarImporter = if source.format == "links" {
-            interchange::parse_grammar_links
+            parse_grammar_links
         } else {
             interchange::grammar_importer(&source.format)
                 .ok_or_else(|| error(format!("Unsupported grammar format {}", source.format)))?
@@ -327,7 +329,7 @@ impl GrammarWorkspace {
             grammar = transform(grammar, format)?;
         }
         let mut text = if format == "links" {
-            interchange::render_grammar_links(&grammar)
+            render_grammar_links(&grammar).map_err(error)?
         } else {
             let emitter = emitter.expect("validated grammar emitter");
             let (text, report) = emitter(&grammar).map_err(error)?;

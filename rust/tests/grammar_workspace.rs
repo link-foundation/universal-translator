@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use universal_translator::grammar_workspace::{
     FeatureParseOptions, GrammarHooks, GrammarReader, GrammarSource, GrammarWorkspace, SyntaxTree,
-    source_node,
+    parse_grammar_links, render_grammar_links, source_node,
 };
 use universal_translator::meta::{GrammarError, Node};
 use universal_translator::{Mode, Translator, reconstruct_concrete};
@@ -72,6 +72,17 @@ fn all_import_formats_produce_executable_lossless_concrete_trees() {
 }
 
 #[test]
+fn nested_links_preserve_inline_atoms_and_reject_duplicate_documents() {
+    let flat = "(grammar (start s))\n(rule s normal (seq (literal a) any empty (literal b)))";
+    let original = parse_grammar_links(flat).unwrap();
+    let nested = render_grammar_links(&original).unwrap();
+    assert!(nested.starts_with("grammar-document:\n  grammar\n    start s"));
+    assert!(nested.contains("    seq (literal a) any empty\n      literal b"));
+    assert_eq!(parse_grammar_links(&nested).unwrap(), original);
+    assert!(parse_grammar_links(&format!("{nested}{nested}")).is_err());
+}
+
+#[test]
 fn native_links_preserve_concepts_source_names_and_executable_rules() {
     let mut workspace = GrammarWorkspace::new();
     let source = include_str!("../../data/grammar-links.lino");
@@ -83,10 +94,11 @@ fn native_links_preserve_concepts_source_names_and_executable_rules() {
         .unwrap();
     assert!(parse(&workspace, "hello мир", Some("one")).outcome.ok);
     let output = workspace.export("links", "toy", "", Some("one")).unwrap();
-    let copy = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let copy = parse_grammar_links(&output).unwrap();
     assert_eq!(copy, original);
-    assert!(output.contains("(concept greeting)"));
-    assert!(output.contains("(source-names (upstream greeting))"));
+    assert_eq!(output, source);
+    assert!(output.contains("    concept greeting"));
+    assert!(output.contains("    source-names\n      upstream greeting"));
     workspace
         .import(GrammarSource::new("copy", "toy", "links", &output))
         .unwrap();
@@ -112,7 +124,7 @@ fn parser_generator_productions_round_trip_in_native_links() {
             .clone()
             .unwrap();
         let output = workspace.export("links", "toy", "", Some(id)).unwrap();
-        let copy = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+        let copy = parse_grammar_links(&output).unwrap();
         assert_eq!(copy, original);
         for (field, expected) in [("accept", true), ("reject", false)] {
             let source = case[field].as_str().unwrap();
@@ -145,7 +157,7 @@ fn pinned_gamemaker_syntax_round_trips_in_native_links() {
         .clone()
         .unwrap();
     let output = workspace.export("links", "gml", "", Some("gml")).unwrap();
-    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);
 
     let samples: Vec<(String, bool)> =
@@ -181,7 +193,7 @@ fn pinned_antlr_wat_module_syntax_round_trips_in_links() {
         .unwrap();
     assert_eq!(original.start_rule().unwrap().name, "module");
     let output = workspace.export("links", "wat", "", Some("wat")).unwrap();
-    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);
 
     let samples: Vec<(String, bool)> =
@@ -228,7 +240,7 @@ fn pinned_go_global_reserved_words_round_trip_in_links() {
         .clone()
         .unwrap();
     let output = workspace.export("links", "go", "", Some("go")).unwrap();
-    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);
 
     let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(
@@ -282,7 +294,7 @@ fn gnu_assembly_dialects_preserve_addressing_and_directives() {
             .clone()
             .unwrap();
         let output = workspace.export("links", target, "", Some(target)).unwrap();
-        let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+        let restored = parse_grammar_links(&output).unwrap();
         assert_eq!(restored, original);
         for sample in samples.iter().filter(|case| case["target"] == target) {
             let source = sample["source"].as_str().unwrap();
@@ -322,7 +334,7 @@ fn pinned_dart_templates_and_nested_comments_round_trip_in_links() {
         .clone()
         .unwrap();
     let output = workspace.export("links", "dart", "", Some("dart")).unwrap();
-    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);
     let samples: Vec<serde_json::Value> =
         serde_json::from_str(include_str!("../../data/grammars/dart/string-samples.json")).unwrap();
@@ -375,7 +387,7 @@ fn pinned_lua_long_brackets_round_trip_in_links() {
         .clone()
         .unwrap();
     let output = workspace.export("links", "lua", "", Some("lua")).unwrap();
-    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);
 
     let samples: Vec<serde_json::Value> =
@@ -452,7 +464,7 @@ fn pinned_cpp_raw_strings_round_trip_in_links() {
         .clone()
         .unwrap();
     let output = workspace.export("links", "cpp", "", Some("cpp")).unwrap();
-    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);
 
     let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(
@@ -555,7 +567,7 @@ fn pinned_sql_dollar_quotes_round_trip_in_links() {
         .clone()
         .unwrap();
     let output = workspace.export("links", "sql", "", Some("sql")).unwrap();
-    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);
 
     let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(

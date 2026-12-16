@@ -1,5 +1,43 @@
 # Tree-sitter grammar data
 
+## Executable grammar documents
+
+The workspace writes the same two-space indentation as a meta program.
+Each grammar has one named root. It lets both Links Notation parsers keep
+ordered children together, including nested expressions, captures and scanner
+actions. For example, this grammar recognizes a greeting followed by a space
+and a name.
+
+```lino
+grammar-document:
+  grammar
+    start greeting
+    matching peg
+  rule greeting normal
+    seq
+      literal hello
+      literal %20
+      ref name
+  rule name normal
+    repeat1
+      range a z
+```
+
+JavaScript's `grammarEngine.parseGrammarLinks` and Rust's
+`grammar_workspace::parse_grammar_links` accept this document and the
+original parenthesized Meta Language interchange. Both use the upstream
+grammar interpreter and its UTF-8 percent encoding for terminals. A nested
+group followed by a bare atom stays inline to preserve the original order.
+The metadata in [the shared example](../grammar-links.lino) records concepts
+and original rule names for reverse conversion.
+
+Run `node experiments/issue-57-session/nest-grammars.mjs --check` to verify
+canonical spelling and semantic round trips. Running without `--check`
+regenerates the pinned documents. The bulk importer uses this format for
+every `executable.lino` and preserves original inputs separately.
+
+## Generator data
+
 JavaScript, Python, and Rust each have four Links Notation documents.
 
 - `grammar.lino` includes every upstream rule in source order. The first is

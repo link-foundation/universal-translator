@@ -1,3 +1,4 @@
+import { nestGrammarLinks } from '../js/src/grammar/links.js';
 import { percentEncodeLinksText as encode } from '../vendor/meta-language-grammar/src/grammar-links.js';
 
 const namePattern = /^[A-Za-z_][A-Za-z_0-9.]*$/u;
@@ -283,7 +284,9 @@ export function importParserGenerator(source, format) {
     return `(rule ${encode(name)} normal ${body} (source-names (${format} ${encode(name)})))\n`;
   });
   return {
-    links: `(grammar (start ${encode(start)}) (matching generalized))\n${scanner}${lines.join('')}`,
+    links: nestGrammarLinks(
+      `(grammar (start ${encode(start)}) (matching generalized))\n${scanner}${lines.join('')}`
+    ),
     diagnostics,
     lowering: {
       approximations: [],

@@ -1,7 +1,7 @@
 import {
   importTreeSitterNative,
   renderTreeSitterNative,
-} from '../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
+} from './tree-sitter-native.mjs';
 
 const lit = (text) =>
   `(literal ${encodeURIComponent(text).replaceAll('(', '%28').replaceAll(')', '%29')})`;

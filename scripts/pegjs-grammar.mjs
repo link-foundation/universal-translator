@@ -5,7 +5,7 @@ import {
   choice,
   sequence,
 } from '../vendor/meta-language-grammar/src/grammar.js';
-import { renderGrammarLinks } from '../vendor/meta-language-grammar/src/grammar-links.js';
+import { renderGrammarLinks } from '../js/src/grammar/links.js';
 
 const unary = {
   optional: build.optional,

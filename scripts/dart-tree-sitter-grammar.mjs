@@ -1,7 +1,7 @@
 import {
   importTreeSitterNative,
   renderTreeSitterNative,
-} from '../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
+} from './tree-sitter-native.mjs';
 
 const open = '(literal %2F%2A)';
 const close = '(literal %2A%2F)';

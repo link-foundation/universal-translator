@@ -1,29 +1,664 @@
-(grammar (start program) (matching longest) (settling tokens precedence dynamic ambiguity))
-(extra (repeat1 (class plain (char %20) (char %09) (char %0D))))
-(extra (ref line_comment))
-(extra (ref block_comment))
-(conflict _expr _tc_expr)
-(rule program normal (optional (seq (ref _item) (repeat0 (seq (repeat1 (literal %0A)) (ref _item))) (optional (repeat1 (literal %0A))))))
-(rule _item silent (choice ordered (seq (ref instruction) (and (choice ordered (literal %0A) (not any)))) (choice unordered (choice unordered (ref meta) (ref label) (ref const) (ref instruction)) (seq (literal %23) (alias unnamed_token (immediateToken (repeat0 (class negated (char %0A)))))))))
-(rule meta normal (choice unordered (seq (capture labeled kind (ref meta_ident)) (optional (choice unordered (ref ident) (seq (ref int) (repeat0 (seq (literal %2C) (ref int)))) (seq (ref float) (repeat0 (seq (literal %2C) (ref float)))) (seq (ref string) (repeat0 (seq (literal %2C) (ref string))))))) (choice unordered (seq (capture labeled kind (literal .type)) (ref _gnu_symbol) (literal %2C) (choice unordered (literal %25function) (literal %25object))) (seq (capture labeled kind (literal .size)) (ref _gnu_symbol) (literal %2C) (choice unordered (seq (ref _gnu_symbol) (literal -) (ref _gnu_symbol)) (ref int))) (seq (capture labeled kind (literal .set)) (ref _gnu_symbol) (literal %2C) (ref int)) (seq (capture labeled kind (literal .section)) (seq (ref _gnu_symbol) (repeat0 (seq (literal -) (ref _gnu_symbol)))) (optional (seq (literal %2C) (ref string) (literal %2C) (literal %25progbits) (optional (seq (literal %2C) (ref int)))))) (seq (capture labeled kind (literal .p2align)) (ref int) (optional (seq (literal %2C) (ref int)))))))
-(rule label normal (choice unordered (seq (choice unordered (ref meta_ident) (alias ident (ref word)) (alias ident (ref _ident))) (literal %3A) (optional (choice unordered (seq (literal %28) (ref ident) (literal %29)) (ref meta)))) (seq (literal label) (capture labeled name (ref word)))))
-(rule const normal (seq (literal const) (capture labeled name (ref word)) (capture labeled value (ref _tc_expr))))
-(rule instruction normal (seq (capture labeled kind (choice unordered (ref word) (token (seq (literal b.) (repeat1 (class plain (range a z))))))) (choice ordered (seq (optional (seq (ref _expr) (repeat0 (seq (literal %2C) (ref _expr))) (optional (literal %2C)))) (and (choice ordered (literal %0A) (not any)))) (choice unordered (optional (seq (ref _expr) (repeat0 (seq (literal %2C) (ref _expr))) (optional (literal %2C)))) (repeat0 (ref _tc_expr))))))
-(rule _expr silent (choice ordered (seq (choice ordered (alias reg (token (choice ordered (literal sp) (literal xzr) (literal wzr) (seq (class plain (char x) (char w) (char d)) (repeat1 (class plain (range 0 9))))))) (alias int (token (seq (literal %23) (seq (optional (literal -)) (repeat1 (class plain (range 0 9))))))) (alias ptr (seq (literal %5B) (alias reg (token (choice ordered (literal sp) (literal xzr) (literal wzr) (seq (class plain (char x) (char w) (char d)) (repeat1 (class plain (range 0 9))))))) (optional (seq (literal %2C) (choice ordered (alias int (token (seq (literal %23) (seq (optional (literal -)) (repeat1 (class plain (range 0 9))))))) (seq (literal %23) (ref _gnu_symbol))))) (literal %5D) (optional (literal %21)))) (alias ident (ref _gnu_symbol))) (and (choice ordered (literal %2C) (literal %0A) (not any)))) (choice unordered (choice unordered (ref ptr) (ref ident) (ref int) (ref string) (ref float) (ref list)) (choice unordered (seq (literal %23) (ref _gnu_symbol)) (seq (choice unordered (literal lsl) (literal lsr) (literal asr)) (ref int)) (seq (choice unordered (literal %3Alo12%3A) (literal %3Agot_lo12%3A) (literal %3Agot%3A)) (ref _gnu_symbol)) (seq (literal %3D) (ref int))))))
-(rule list normal (seq (literal %7B) (optional (seq (ref reg) (repeat0 (seq (choice unordered (literal %2C) (literal -)) (ref reg))) (optional (literal %2C)))) (literal %7D)))
-(rule ptr normal (choice unordered (choice unordered (seq (optional (seq (choice unordered (literal byte) (literal word) (literal dword) (literal qword)) (literal ptr))) (literal %5B) (ref reg) (optional (seq (choice unordered (literal %2B) (literal -)) (choice unordered (ref int) (ref ident)))) (literal %5D)) (seq (optional (ref int)) (literal %28) (ref reg) (literal %29)) (seq (literal %2A) (literal rel) (literal %5B) (ref int) (literal %5D)) (seq (literal %5B) (ref reg) (optional (seq (literal %2C) (ref int))) (literal %5D) (optional (literal %21)))) (seq (literal %5B) (ref reg) (literal %2C) (choice unordered (seq (literal %23) (ref _gnu_symbol)) (seq (ref reg) (optional (seq (literal %2C) (seq (choice unordered (literal lsl) (literal lsr) (literal asr)) (ref int))))) (seq (choice unordered (literal %3Alo12%3A) (literal %3Agot_lo12%3A) (literal %3Agot%3A)) (ref _gnu_symbol))) (literal %5D))))
-(rule _tc_expr silent (choice unordered (ref ident) (ref int) (ref string) (ref tc_infix)))
-(rule tc_infix normal (choice unordered (precedence 0 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal %2B)) (capture labeled rhs (ref _tc_expr)))) (precedence 0 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal -)) (capture labeled rhs (ref _tc_expr)))) (precedence 1 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal %2A)) (capture labeled rhs (ref _tc_expr)))) (precedence 1 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal %2F)) (capture labeled rhs (ref _tc_expr)))) (precedence 1 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal %25)) (capture labeled rhs (ref _tc_expr)))) (precedence 2 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal %7C)) (capture labeled rhs (ref _tc_expr)))) (precedence 3 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal %5E)) (capture labeled rhs (ref _tc_expr)))) (precedence 4 left (seq (capture labeled lhs (ref _tc_expr)) (capture labeled op (literal %26)) (capture labeled rhs (ref _tc_expr))))))
-(rule int normal (choice unordered (seq (literal %23) (alias unnamed_token (immediateToken (seq (optional (literal -)) (choice unordered (seq (class plain (range 0 9)) (repeat0 (class plain (range 0 9) (char _)))) (seq (choice unordered (literal 0x) (literal %24)) (class plain (range 0 9) (range A F) (range a f)) (repeat0 (class plain (range 0 9) (range A F) (range a f) (char _)))) (seq (literal 0b) (class plain (char 0) (char 1)) (repeat0 (class plain (char 0) (char 1) (char _))))))))) (alias unnamed_token (token (seq (optional (literal -)) (choice unordered (seq (class plain (range 0 9)) (repeat0 (class plain (range 0 9) (char _)))) (seq (choice unordered (literal 0x) (literal %24)) (class plain (range 0 9) (range A F) (range a f)) (repeat0 (class plain (range 0 9) (range A F) (range a f) (char _)))) (seq (literal 0b) (class plain (char 0) (char 1)) (repeat0 (class plain (char 0) (char 1) (char _))))))))))
-(rule float token (seq (optional (literal -)) (class plain (range 0 9)) (repeat0 (class plain (range 0 9) (char _))) (literal .) (optional (seq (class plain (range 0 9)) (repeat0 (class plain (range 0 9) (char _)))))))
-(rule string normal (choice unordered (alias unnamed_token (token (seq (literal %22) (repeat0 (class negated (char %22))) (literal %22)))) (alias unnamed_token (token (seq (literal %27) (repeat0 (class negated (char %27))) (literal %27))))))
-(rule word token (repeat1 (class plain (range a z) (range A Z) (range 0 9) (char _))))
-(rule _reg token (seq (optional (literal %25)) (repeat1 (class plain (range a z) (range 0 9)))))
-(rule address token (seq (class plain (char %3D) (char %24)) (repeat1 (class plain (range a z) (range A Z) (range 0 9) (char _)))))
-(rule reg normal (choice unordered (ref _reg) (ref word) (ref address)))
-(rule meta_ident token (seq (literal .) (repeat1 (class plain (range a z) (char _)))))
-(rule _ident token (repeat1 (class plain (range a z) (range A Z) (char _) (range 0 9) (char .))))
-(rule ident normal (choice unordered (ref _ident) (ref meta_ident) (ref reg)))
-(rule line_comment normal (choice unordered (alias unnamed_token (token (seq (choice unordered (literal %2F%2F) (literal %3B)) (repeat0 (class negated (char %0A))))))))
-(rule block_comment token (seq (literal %2F%2A) (seq (repeat0 (class negated (char %2A))) (repeat1 (literal %2A)) (repeat0 (seq (class negated (char %2F) (char %2A)) (repeat0 (class negated (char %2A))) (repeat1 (literal %2A))))) (literal %2F)))
-(rule _gnu_symbol token (seq (class plain (range a z) (range A Z) (char _) (char .)) (repeat0 (class plain (range a z) (range A Z) (range 0 9) (char _) (char .)))) (source-names (tree-sitter %)))
+grammar-document:
+  grammar
+    start program
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  extra
+    repeat1
+      class plain
+        char %20
+        char %09
+        char %0D
+  extra
+    ref line_comment
+  extra
+    ref block_comment
+  conflict _expr _tc_expr
+  rule program normal
+    optional
+      seq
+        ref _item
+        repeat0
+          seq
+            repeat1
+              literal %0A
+            ref _item
+        optional
+          repeat1
+            literal %0A
+  rule _item silent
+    choice ordered
+      seq
+        ref instruction
+        and
+          choice ordered
+            literal %0A
+            not any
+      choice unordered
+        choice unordered
+          ref meta
+          ref label
+          ref const
+          ref instruction
+        seq
+          literal %23
+          alias unnamed_token
+            immediateToken
+              repeat0
+                class negated
+                  char %0A
+  rule meta normal
+    choice unordered
+      seq
+        capture labeled kind
+          ref meta_ident
+        optional
+          choice unordered
+            ref ident
+            seq
+              ref int
+              repeat0
+                seq
+                  literal %2C
+                  ref int
+            seq
+              ref float
+              repeat0
+                seq
+                  literal %2C
+                  ref float
+            seq
+              ref string
+              repeat0
+                seq
+                  literal %2C
+                  ref string
+      choice unordered
+        seq
+          capture labeled kind
+            literal .type
+          ref _gnu_symbol
+          literal %2C
+          choice unordered
+            literal %25function
+            literal %25object
+        seq
+          capture labeled kind
+            literal .size
+          ref _gnu_symbol
+          literal %2C
+          choice unordered
+            seq
+              ref _gnu_symbol
+              literal -
+              ref _gnu_symbol
+            ref int
+        seq
+          capture labeled kind
+            literal .set
+          ref _gnu_symbol
+          literal %2C
+          ref int
+        seq
+          capture labeled kind
+            literal .section
+          seq
+            ref _gnu_symbol
+            repeat0
+              seq
+                literal -
+                ref _gnu_symbol
+          optional
+            seq
+              literal %2C
+              ref string
+              literal %2C
+              literal %25progbits
+              optional
+                seq
+                  literal %2C
+                  ref int
+        seq
+          capture labeled kind
+            literal .p2align
+          ref int
+          optional
+            seq
+              literal %2C
+              ref int
+  rule label normal
+    choice unordered
+      seq
+        choice unordered
+          ref meta_ident
+          alias ident
+            ref word
+          alias ident
+            ref _ident
+        literal %3A
+        optional
+          choice unordered
+            seq
+              literal %28
+              ref ident
+              literal %29
+            ref meta
+      seq
+        literal label
+        capture labeled name
+          ref word
+  rule const normal
+    seq
+      literal const
+      capture labeled name
+        ref word
+      capture labeled value
+        ref _tc_expr
+  rule instruction normal
+    seq
+      capture labeled kind
+        choice unordered
+          ref word
+          token
+            seq
+              literal b.
+              repeat1
+                class plain
+                  range a z
+      choice ordered
+        seq
+          optional
+            seq
+              ref _expr
+              repeat0
+                seq
+                  literal %2C
+                  ref _expr
+              optional
+                literal %2C
+          and
+            choice ordered
+              literal %0A
+              not any
+        choice unordered
+          optional
+            seq
+              ref _expr
+              repeat0
+                seq
+                  literal %2C
+                  ref _expr
+              optional
+                literal %2C
+          repeat0
+            ref _tc_expr
+  rule _expr silent
+    choice ordered
+      seq
+        choice ordered
+          alias reg
+            token
+              choice ordered
+                literal sp
+                literal xzr
+                literal wzr
+                seq
+                  class plain
+                    char x
+                    char w
+                    char d
+                  repeat1
+                    class plain
+                      range 0 9
+          alias int
+            token
+              seq
+                literal %23
+                seq
+                  optional
+                    literal -
+                  repeat1
+                    class plain
+                      range 0 9
+          alias ptr
+            seq
+              literal %5B
+              alias reg
+                token
+                  choice ordered
+                    literal sp
+                    literal xzr
+                    literal wzr
+                    seq
+                      class plain
+                        char x
+                        char w
+                        char d
+                      repeat1
+                        class plain
+                          range 0 9
+              optional
+                seq
+                  literal %2C
+                  choice ordered
+                    alias int
+                      token
+                        seq
+                          literal %23
+                          seq
+                            optional
+                              literal -
+                            repeat1
+                              class plain
+                                range 0 9
+                    seq
+                      literal %23
+                      ref _gnu_symbol
+              literal %5D
+              optional
+                literal %21
+          alias ident
+            ref _gnu_symbol
+        and
+          choice ordered
+            literal %2C
+            literal %0A
+            not any
+      choice unordered
+        choice unordered
+          ref ptr
+          ref ident
+          ref int
+          ref string
+          ref float
+          ref list
+        choice unordered
+          seq
+            literal %23
+            ref _gnu_symbol
+          seq
+            choice unordered
+              literal lsl
+              literal lsr
+              literal asr
+            ref int
+          seq
+            choice unordered
+              literal %3Alo12%3A
+              literal %3Agot_lo12%3A
+              literal %3Agot%3A
+            ref _gnu_symbol
+          seq
+            literal %3D
+            ref int
+  rule list normal
+    seq
+      literal %7B
+      optional
+        seq
+          ref reg
+          repeat0
+            seq
+              choice unordered
+                literal %2C
+                literal -
+              ref reg
+          optional
+            literal %2C
+      literal %7D
+  rule ptr normal
+    choice unordered
+      choice unordered
+        seq
+          optional
+            seq
+              choice unordered
+                literal byte
+                literal word
+                literal dword
+                literal qword
+              literal ptr
+          literal %5B
+          ref reg
+          optional
+            seq
+              choice unordered
+                literal %2B
+                literal -
+              choice unordered
+                ref int
+                ref ident
+          literal %5D
+        seq
+          optional
+            ref int
+          literal %28
+          ref reg
+          literal %29
+        seq
+          literal %2A
+          literal rel
+          literal %5B
+          ref int
+          literal %5D
+        seq
+          literal %5B
+          ref reg
+          optional
+            seq
+              literal %2C
+              ref int
+          literal %5D
+          optional
+            literal %21
+      seq
+        literal %5B
+        ref reg
+        literal %2C
+        choice unordered
+          seq
+            literal %23
+            ref _gnu_symbol
+          seq
+            ref reg
+            optional
+              seq
+                literal %2C
+                seq
+                  choice unordered
+                    literal lsl
+                    literal lsr
+                    literal asr
+                  ref int
+          seq
+            choice unordered
+              literal %3Alo12%3A
+              literal %3Agot_lo12%3A
+              literal %3Agot%3A
+            ref _gnu_symbol
+        literal %5D
+  rule _tc_expr silent
+    choice unordered
+      ref ident
+      ref int
+      ref string
+      ref tc_infix
+  rule tc_infix normal
+    choice unordered
+      precedence 0 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal %2B
+          capture labeled rhs
+            ref _tc_expr
+      precedence 0 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal -
+          capture labeled rhs
+            ref _tc_expr
+      precedence 1 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal %2A
+          capture labeled rhs
+            ref _tc_expr
+      precedence 1 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal %2F
+          capture labeled rhs
+            ref _tc_expr
+      precedence 1 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal %25
+          capture labeled rhs
+            ref _tc_expr
+      precedence 2 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal %7C
+          capture labeled rhs
+            ref _tc_expr
+      precedence 3 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal %5E
+          capture labeled rhs
+            ref _tc_expr
+      precedence 4 left
+        seq
+          capture labeled lhs
+            ref _tc_expr
+          capture labeled op
+            literal %26
+          capture labeled rhs
+            ref _tc_expr
+  rule int normal
+    choice unordered
+      seq
+        literal %23
+        alias unnamed_token
+          immediateToken
+            seq
+              optional
+                literal -
+              choice unordered
+                seq
+                  class plain
+                    range 0 9
+                  repeat0
+                    class plain
+                      range 0 9
+                      char _
+                seq
+                  choice unordered
+                    literal 0x
+                    literal %24
+                  class plain
+                    range 0 9
+                    range A F
+                    range a f
+                  repeat0
+                    class plain
+                      range 0 9
+                      range A F
+                      range a f
+                      char _
+                seq
+                  literal 0b
+                  class plain
+                    char 0
+                    char 1
+                  repeat0
+                    class plain
+                      char 0
+                      char 1
+                      char _
+      alias unnamed_token
+        token
+          seq
+            optional
+              literal -
+            choice unordered
+              seq
+                class plain
+                  range 0 9
+                repeat0
+                  class plain
+                    range 0 9
+                    char _
+              seq
+                choice unordered
+                  literal 0x
+                  literal %24
+                class plain
+                  range 0 9
+                  range A F
+                  range a f
+                repeat0
+                  class plain
+                    range 0 9
+                    range A F
+                    range a f
+                    char _
+              seq
+                literal 0b
+                class plain
+                  char 0
+                  char 1
+                repeat0
+                  class plain
+                    char 0
+                    char 1
+                    char _
+  rule float token
+    seq
+      optional
+        literal -
+      class plain
+        range 0 9
+      repeat0
+        class plain
+          range 0 9
+          char _
+      literal .
+      optional
+        seq
+          class plain
+            range 0 9
+          repeat0
+            class plain
+              range 0 9
+              char _
+  rule string normal
+    choice unordered
+      alias unnamed_token
+        token
+          seq
+            literal %22
+            repeat0
+              class negated
+                char %22
+            literal %22
+      alias unnamed_token
+        token
+          seq
+            literal %27
+            repeat0
+              class negated
+                char %27
+            literal %27
+  rule word token
+    repeat1
+      class plain
+        range a z
+        range A Z
+        range 0 9
+        char _
+  rule _reg token
+    seq
+      optional
+        literal %25
+      repeat1
+        class plain
+          range a z
+          range 0 9
+  rule address token
+    seq
+      class plain
+        char %3D
+        char %24
+      repeat1
+        class plain
+          range a z
+          range A Z
+          range 0 9
+          char _
+  rule reg normal
+    choice unordered
+      ref _reg
+      ref word
+      ref address
+  rule meta_ident token
+    seq
+      literal .
+      repeat1
+        class plain
+          range a z
+          char _
+  rule _ident token
+    repeat1
+      class plain
+        range a z
+        range A Z
+        char _
+        range 0 9
+        char .
+  rule ident normal
+    choice unordered
+      ref _ident
+      ref meta_ident
+      ref reg
+  rule line_comment normal
+    choice unordered
+      alias unnamed_token
+        token
+          seq
+            choice unordered
+              literal %2F%2F
+              literal %3B
+            repeat0
+              class negated
+                char %0A
+  rule block_comment token
+    seq
+      literal %2F%2A
+      seq
+        repeat0
+          class negated
+            char %2A
+        repeat1
+          literal %2A
+        repeat0
+          seq
+            class negated
+              char %2F
+              char %2A
+            repeat0
+              class negated
+                char %2A
+            repeat1
+              literal %2A
+      literal %2F
+  rule _gnu_symbol token
+    seq
+      class plain
+        range a z
+        range A Z
+        char _
+        char .
+      repeat0
+        class plain
+          range a z
+          range A Z
+          range 0 9
+          char _
+          char .
+    source-names
+      tree-sitter %

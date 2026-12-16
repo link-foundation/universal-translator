@@ -543,8 +543,8 @@ Word "word" = $([A-Z] [a-f]i+)`;
       join(directory, 'toy/executable.lino'),
       'utf8'
     );
-    expect(source).toContain('(choice ordered');
-    expect(source).toContain('(capture labeled name');
+    expect(source).toContain('    choice ordered\n');
+    expect(source).toContain('        capture labeled name\n');
     const workspace = createGrammarWorkspace();
     workspace.import({ id: 'toy', language: 'toy', format: 'links', source });
     for (const [sample, accepted] of [
