@@ -531,6 +531,7 @@ describe('translation checks', () => {
       'group: controlled-length',
       'group: controlled-gcd',
       'group: controlled-arithmetic',
+      'group: controlled-tasks',
       'group: controlled-sum-of-squares',
       'group: controlled-loops-for',
       'group: controlled-loop-variants',

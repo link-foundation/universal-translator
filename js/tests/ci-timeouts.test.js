@@ -395,6 +395,7 @@ describe('CI execution budgets', () => {
       'controlled-length',
       'controlled-gcd',
       'controlled-arithmetic',
+      'controlled-tasks',
       'controlled-sum-of-squares',
       'controlled-loops-for',
       'controlled-loop-variants',

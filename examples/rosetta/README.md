@@ -1027,3 +1027,19 @@ UT_JS_RUNTIME=bun bun scripts/check-rosetta.mjs probe 16 python@2,python@3.5,pyt
 The experiment compares the pinned WebAssembly and JVM inputs with generated JavaScript, TypeScript, Python (including 2.7, 3.5, 3.12 and 3.13), Rust, Java, Lua 5.1, Lua, PHP 5, PHP, C++, Nim, D, Dart, Ruby and WebAssembly text. It checks native behavior and recursive ontology read-back. Set `ROSETTA_FILE_IO_TARGET` to run the file-copy and binary translation probes for one native target. Separate binary fixtures check that later writes preserve earlier byte snapshots, truncate existing files, and handle empty data. The WebAssembly tests cover native stdin, ordered file effects, indexed byte edits, byte literals and rejection of values outside the byte range. The Lua cases cover CRLF, empty lines, NUL bytes and EOF on Lua 5.3 and 5.1.
 
 Each of the 71 controlled natural profiles has a source that reads the input directly inside the write operation. The experiment evaluates each independent source through JavaScript and checks the resulting files. It also checks the generated natural source and its read-back against the original JavaScript program. The contract covers 91 textual identifiers and still lacks independent sources for 32 identifiers.
+
+### Additional controlled programs
+
+The [independent template programs](../../experiments/issue-57-session/build-controlled-tasks.mjs)
+cover Integer comparison, Loops/Foreach, Loops/Do-while, Palindrome detection,
+Repeat a string, Leap year, Even or odd and Sum digits of an integer. Rebuild
+with the first command below without `--check`. The second command checks the
+pinned revision, both directions of recursive equivalence and exact output on
+all inputs in 71 profiles. Each distinct emitted JavaScript program and input
+runs once per task. Profiles without a collection loop use an indexed scan.
+Use `-` for the JavaScript engine alone or append page IDs to focus the run.
+
+```sh
+bun experiments/issue-57-session/build-controlled-tasks.mjs --check
+bun experiments/issue-57-session/verify-controlled-tasks.mjs target/debug/universal-translator
+```

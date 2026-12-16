@@ -54,6 +54,8 @@ jobs:
             budget: 660
           - group: controlled-arithmetic
             budget: 1200
+          - group: controlled-tasks
+            budget: 1200
           - group: controlled-sum-of-squares
             budget: 720
           - group: controlled-loops-for
