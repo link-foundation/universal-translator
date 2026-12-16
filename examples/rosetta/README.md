@@ -1146,14 +1146,15 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 69 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 75 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
 [divisor-counts.mjs](integer-search/divisor-counts.mjs),
-[prime-digits.mjs](integer-search/prime-digits.mjs) and
-[representations.mjs](integer-search/representations.mjs) compare a JavaScript reference
+[prime-digits.mjs](integer-search/prime-digits.mjs),
+[representations.mjs](integer-search/representations.mjs) and
+[constrained.mjs](integer-search/constrained.mjs) compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
@@ -1170,10 +1171,37 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-constrained
 bash scripts/check-cross-language.sh rosetta-representations
 bash scripts/check-cross-language.sh rosetta-prime-digits
 bash scripts/check-cross-language.sh rosetta-divisor-counts
 ```
+
+Pages 14197 and 14210 visit the 511 nonempty subsets of digits 1 to 9
+in binary mask order. Strict order forces any zero to an endpoint, which
+either gives a leading zero or a multiple of ten. Both searches use
+trial division. A separate oracle extends strings and checks prime factors.
+
+Page 13559 prints the 14 tested numbers, each followed by 1 for prime or
+0 for composite. A one-digit substring must be 2, 3, 5 or 7. A longer
+prime can end only in 3 or 7 among those four digits. Equal adjacent
+digits create multiples of eleven. This leaves six pairs to test. Only
+23, 37, 53 and 73 are prime. Their four overlapping triples are 237, 373,
+537 and 737. Only 373 survives and its suffix 73 cannot be its prefix 37. That rules out any four-digit or longer solution. The zero flags
+identify the five rejected candidates 27, 57, 237, 537 and 737.
+
+Page 14189 prints six triples in order of increasing sum. Each consists
+of the prime count, composite count and equal sum. The two programs
+advance different streams. A sieve and a map of prefix sums give the
+expected intersections. The binary regression EqualSums.class is the
+decoded Java fixture with an inner loop ending directly at the outer header.
+
+Page 18188 checks each half-area below 500 by bounding the two shortest
+edges. The independent program factors the half-area plus the shortest
+edge squared. Exhaustive cuboid enumeration checks the 16 missing areas.
+Page 18579 prints the first 50 forbidden numbers and the inclusive counts
+through 500, 5,000, 50,000 and 500,000. It uses the three-square theorem
+and verifies the initial list against sums of three actual squares.
 
 Pages 12167, 12307, 12315 and 13316 compare prime exponents with counts
 of complementary divisor pairs. A sieve supplies an independent check.
