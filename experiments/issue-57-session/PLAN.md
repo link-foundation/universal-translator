@@ -90,6 +90,11 @@ the inventory are a chronological record of earlier work.
       Run native stream checks, compare both independent algorithms,
       verify the byte-copy programs and rerun the three-task audit.
       At `6d650a11` 20 independent texts and 20 round trips are missing.
+- [x] Repair the portable Objective-C build and Python setup. Check R
+      lines and Bash files and lines. At `ecad9d24` the three audits
+      still lack 15 independent inputs and the same 15 round trips.
+- [ ] Add MATLAB, Zig, GML, SQL and Swift 1 I/O semantics, exercise
+      independent sources and native execution in each engine.
 - [ ] R1, R6, R9. Supply 1,705 absent contracts, complete three partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.

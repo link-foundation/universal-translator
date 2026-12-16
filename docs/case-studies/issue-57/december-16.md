@@ -716,3 +716,58 @@ The same gate failed on [5215770b](data/2026-12-16-continuation/ci-49832363815.l
 at lines 507 and 12420 and [b8b5aca3](data/2026-12-16-continuation/ci-49836062782.log.gz)
 at lines 508 and 12424. The 1,705 absent and three partial contracts
 still preclude readiness.
+
+## 15:40–16:30 UTC · Native toolchains, R and Bash
+
+The [checks on b8b5aca3](https://github.com/link-foundation/universal-translator/actions/runs/49835588291)
+finished at 16:22 UTC. The [combined log](data/2026-12-16-continuation/ci-49835588291.log.gz)
+contains 47 passing jobs including Rust, six failures and eleven skips.
+Lines 6238, 12320 and 13221 record the Python package failure, 66011 the
+Objective-C error, 92771 the inventory failure and 271 the aggregate failure.
+The regular runs on [6d650a11](data/2026-12-16-continuation/ci-49839313550.log.gz)
+(lines 507 and 11613), [0bd64b52](data/2026-12-16-continuation/ci-49840699551.log.gz)
+(240 and 12426), [64e9f7e6](data/2026-12-16-continuation/ci-49844252377.log.gz)
+(508 and 12438) and [ecad9d24](data/2026-12-16-continuation/ci-49845786284.log.gz)
+(241 and 12436) all found the same inventory gap.
+
+* The [Objpak log](data/2026-12-16-continuation/job-153555658818.log.gz)
+  at lines 4822–4824 reproduces a syntax error on `struct` in the shared
+  header when compiling `command-line-arguments.js` for Objective-C.
+  The portable compiler requires declarations before statements. Moving
+  declarations to block entry restored the argument example
+  ([before](data/2026-12-16-continuation/poc-before.log.gz),
+  [after](data/2026-12-16-continuation/poc-after.log.gz)).
+  Run `bash experiments/build-objpak.sh` then
+  `bun examples/objpak/verify-native.mjs` to exercise the shared header,
+  including binary data and embedded NUL. Both bundled configuration
+  scripts predate AArch64. Passing the full GNU build tuple and lib64
+  directory let both pinned releases build unmodified on Linux ARM64.
+  [Upstream report and reproducer](https://github.com/fkhannouf/objc/issues/1).
+* Native setup tried to upgrade an installed Python 3.12. The Ubuntu
+  mirror returned HTTP 404 for version `3.12.3-1ubuntu0.19` in
+  [arithmetic](data/2026-12-16-continuation/job-153564550197.log.gz)
+  lines 845–853, [binaries](data/2026-12-16-continuation/job-153564550421.log.gz)
+  lines 843–851 and [comparison](data/2026-12-16-continuation/job-153564550781.log.gz)
+  lines 851–859. Both setup paths install Python 3.12 when absent and
+  retain the executable version check. See `workflow-reliability.test.js`
+  and [the focused tests](data/2026-12-16-continuation/apt-python-tests.log.gz).
+* R previously lacked input lines. Binary reads now preserve zero bytes.
+  R strings cannot contain NUL, so the common library retains those lines
+  as raw vectors and writes them through a fixed `cat` pipe on Unix.
+  The [native comparison](data/2026-12-16-continuation/rlines-native.log.gz)
+  also exposed overflow when comparing 2147483648 with 2147483647.
+  Both writers now use numeric seeds for decimal accumulators. The
+  [R audit](data/2026-12-16-continuation/rlines2-audit.jsonl.gz) leaves
+  18 missing texts across the three partial contracts.
+* Bash uses separate return variables for scalar text and byte arrays,
+  reads decimal octets with `od`, validates writes before opening the file
+  and restores embedded NUL on output. The readers distinguish a quoted
+  array count from literal text. Run `bun experiments/issue-57-session/standard-input.mjs - bash`
+  and `ROSETTA_FILE_IO_TARGET=bash bun experiments/issue-57-session/verify-file-input-output.mjs -`.
+  The [stream tests](data/2026-12-16-continuation/basht6-stream.log.gz)
+  and [file tests](data/2026-12-16-continuation/basht5-native.log.gz)
+  include Unicode, CRLF, repeated EOF, all 256 bytes and both binaries.
+  The [three-task audit](data/2026-12-16-continuation/basht5-audit.jsonl.gz)
+  still lacks 15 independent inputs and the same 15 reference translations
+  across MATLAB, Zig, GML, SQL and Swift 1.
+
