@@ -103,6 +103,13 @@ adds the following checks to the same PR.
 - [x] R1–R9. Reproduce excessive Russian inflection on 13722 and prune
       impossible template spans in both readers. All 155 JavaScript natural
       language tests pass. Verify the Rust regression in the hosted suite.
+- [x] R11/R12. Check exported text functions through Links in both directions
+      including source regeneration and execution. Four of 456 files pass.
+      439 executable files and 13 declarations remain unverified.
+- [x] R1–R10. Add four decimal and distinct-square searches, prove the
+      stopping condition and check 924 programs through seven grammar
+      profiles. At a81afb0c there are 132 populated sets and 1,661 missing.
+      The full two-engine and native matrix remains mandatory.
 - [ ] R1–R15. Verify the latest Rust and native jobs, continue the missing
       contracts, grammar conversions and self-translation checks. Keep the
       full hosted gate and the draft status until all requirements pass.

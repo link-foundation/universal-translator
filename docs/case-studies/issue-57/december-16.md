@@ -1187,3 +1187,40 @@ for minimal Russian and Russian respectively, then
 same observable output. The tests assert the visited spans, independent
 of elapsed time. All [155 JavaScript natural language tests](data/2026-12-16-continuation/natural-after-tests.log.gz)
 passed. The Rust test still requires hosted verification.
+
+## 20:31–21:28 UTC · Hosted builds, exported functions and four searches
+
+- The [hosted checks on 7a46e87a](data/2026-12-16-continuation/ci-49897815821.log.gz)
+  ended at 21:18. The Rust suite passed. The Docker Hub rate limit for
+  BuildKit (line 105212) and 1,668 missing contracts (108534) failed
+  the aggregate at line 270. The mirror changes need a new build.
+- The [20:42 run](data/2026-12-16-continuation/ci-49900033456.log.gz)
+  had the same inventory count at line 7480. GitHub returned an empty
+  log archive for [the cancelled 20:57 run](data/2026-12-16-continuation/49903111260.json.gz).
+  The [21:08 run](data/2026-12-16-continuation/ci-49905359735.log.gz)
+  found 1,665 missing at line 508. The archive API supplied the available
+  logs when the CLI could not assemble cancelled jobs. On `6e44081e`
+  the [PR](data/2026-12-16-continuation/job-153809162406.log.gz)
+  and [dispatch](data/2026-12-16-continuation/job-153811232708.log.gz)
+  reproduced the count at lines 241 and 228.
+- At `6e44081e` the [module audit](self-translation.md#exported-text-functions)
+  recovered the version separator functions. The general reader still
+  rejects 439 executable files.
+- At `a81afb0c` the [four searches](../../../examples/rosetta/README.md#integer-searches)
+  include a stopping proof for page 14026. The [first plan](data/2026-12-16-continuation/dec1-trace.log.gz)
+  could not represent a two-arm branch. Two guarded updates preserve
+  the retry condition. The [fifth-power plan](data/2026-12-16-continuation/dec3-tests.log.gz)
+  used 17 distinct variables with 16 available SQLite columns. Reusing
+  a dead temporary allowed [all four cases](data/2026-12-16-continuation/dec4-tests.log.gz)
+  to pass. The [grammar replay](grammar-roundtrip.md#seven-profiles-and-132-programs-each)
+  then prompted a second, smaller independent solution for 13965.
+- The [initial JavaScript audit](data/2026-12-16-continuation/dec4-audit.jsonl.gz)
+  and [replacement for 13965](data/2026-12-16-continuation/dec6-audit.jsonl.gz)
+  include all 123 profiles, both binaries and recovered executions.
+  Eight native profiles passed for
+  [13806](data/2026-12-16-continuation/dec4-native-13806.log.gz),
+  [13965](data/2026-12-16-continuation/dec6-native-13965.log.gz),
+  [14026](data/2026-12-16-continuation/dec4-native-14026.log.gz) and
+  [18177](data/2026-12-16-continuation/dec4-native-18177.log.gz).
+  [Inventory](data/2026-12-16-continuation/dec4-inventory.log.gz)
+  still fails with 1,661 missing. The full hosted matrix remains required.

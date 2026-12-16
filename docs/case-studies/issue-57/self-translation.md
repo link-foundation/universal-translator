@@ -11,7 +11,7 @@ node experiments/issue-57-session/self-translation-rust.mjs
 
 ## What crosses the language boundary
 
-The complete module pair is `js/src/meta/question-aspects.js` and
+The first complete module pair is `js/src/meta/question-aspects.js` and
 `rust/src/meta/questions.rs`. The issue 32 forward adapter reads one frozen
 array export. The reverse adapter starts with the Rust file alone. It uses
 the translator's Rust reader on the initializer in a local binding, checks
@@ -101,3 +101,33 @@ substitutes fragments or copied source. Its structural results are separate
 from the execution checks above.
 
 Run the audit regression tests with `node --test js/tests/source-roundtrip.test.js`.
+
+## Exported text functions
+
+At `6e44081e` the [source audit](data/2026-12-16-continuation/tx3-audit.jsonl.gz)
+covers 222 JavaScript files, 221 Rust files and 13 declarations. The
+[summary](data/2026-12-16-continuation/tx3-audit.log.gz) shows two successes
+in each direction. The remaining 220 JavaScript and 219 Rust files stop
+at the reader. Declarations are counted separately.
+
+The second pair is `js/src/meta/language-id.js` and
+`rust/src/meta/language_id.rs`. The module comments now use the same
+wording so the reverse direction can recover the documentation too.
+[Text rules](../../../experiments/issue-57-session/text-functions.lino)
+describe five operations on text. The adapter parses named exports with
+the shared grammar builder, uses concrete byte spans for captures and
+checks repeated bindings and names. The intermediate Links represent
+the operation, names and literals. The emitters apply language-specific
+naming rules. The accepted layouts require well-formed Unicode and
+a single BMP separator for splitting, since JavaScript advances by
+one UTF-16 code unit. Unsupported shapes still block the module.
+
+[203 checks](data/2026-12-16-continuation/tx2-tests.log.gz) cover the
+readers, reverse translation and negative cases including duplicate
+bindings. [Regeneration](data/2026-12-16-continuation/tx4-derived.log.gz)
+matches both Rust files byte for byte. Compiling multiple generated
+modules at crate scope first [failed with E0753](data/2026-12-16-continuation/tx3-rust.log.gz)
+because an inner documentation comment followed a different item.
+Compiling each in its own module preserves the comments.
+[Execution](data/2026-12-16-continuation/tx4-rust.log.gz) compares both
+languages on missing, empty, repeated and Unicode separator cases.

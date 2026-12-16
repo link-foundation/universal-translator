@@ -172,3 +172,15 @@ bytes and meaning. The JavaScript, TypeScript and Rust inputs account for
 384 programs with two accepted grammars. Julia, D, Python and R contribute
 512 programs. The [R case study](bulk-grammar-conversion.md#r-layout-and-strings)
 covers layout, delimiters and native comparison.
+
+## Seven profiles and 132 programs each
+
+The [decimal replay](data/2026-12-16-continuation/dec4-replay.jsonl.gz)
+initially passed 26 of 28 programs. On page 13965 the six nested loops
+and unrolled digit operations exhausted four million parse steps in
+TypeScript and Julia. The independent program now increments a sequence
+of ordered digits and computes the power sum in a loop. A
+[second replay](data/2026-12-16-continuation/dec6-replay.jsonl.gz)
+passed all seven profiles for that page at the original step limit.
+This gives 924 successful byte and meaning checks. Larger programs can
+still exhaust the parser budget.
