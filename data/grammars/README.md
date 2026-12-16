@@ -212,13 +212,33 @@ Run the catalog command below and compare `lua/executable.lino` with
 parsing and concrete reconstruction with the Lua compiler. Semantic
 translation from the imported grammar still needs independent verification.
 
-## GameMaker syntax draft
+## GameMaker syntax
 
-The [`gml`](gml) directory holds the native Links output of the licensed PEG.js
-grammar pinned in the catalog and the samples used by both engine suites. The
-grammar descends from the PEG.js ECMAScript example, so the directory includes
-both notices. It provides concrete syntax validation for the archived fixtures.
-Its JavaScript AST actions and translation to the shared ontology remain open.
+The [GameMaker sources](gml) include the PEG.js grammar and both notices
+for its GameMaker and ECMAScript authors. The importer checks the audited
+revision before stripping 82 AST construction regions, then requires
+identical productions with and without those regions. The PEG.js grammar
+reads UTF-16 code units. In this revision every wildcard occurs inside a
+delimiter-guarded run or an end-of-input check. Neither half of a surrogate
+pair is a delimiter. Identifier classes exclude both halves. This preserves
+recognition on well-formed Unicode input including supplementary characters
+in comments and strings. The AST construction and translation to the
+shared ontology still need independent verification.
+
+The [substitution rules](gml/substitutions.lino) bind the
+[newer dialect](gml/modern.lino) to the imported block, expression,
+identifier and whitespace rules. It reserves `function` and adds named
+function declarations, array literals and interpolated strings. The
+original PEG.js importer retains the older dialect. Both engines test the
+same [syntax cases](gml/syntax-samples.json). The optional comparison
+uses OpenGML in AST mode and a Peggy parser with the upstream JavaScript
+actions removed. It records dialect differences separately.
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t GameMaker
+OGM=/path/to/ogm node experiments/issue-57-session/gml-syntax-oracle.mjs
+node experiments/issue-57-session/verify-gml-grammar.mjs /tmp/grammar-catalog
+```
 
 ## WebAssembly text syntax draft
 

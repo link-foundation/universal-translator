@@ -11,9 +11,11 @@ grammar-document:
       ref __
     source-names
       pegjs Start
+      gml Start
   rule SourceCharacter normal any
     source-names
       pegjs SourceCharacter
+      gml SourceCharacter
   rule WhiteSpace normal
     choice ordered
       literal %09
@@ -25,6 +27,7 @@ grammar-document:
       ref Zs
     source-names
       pegjs WhiteSpace
+      gml WhiteSpace
   rule LineTerminator normal
     class plain
       char %0A
@@ -33,6 +36,7 @@ grammar-document:
       char %E2%80%A9
     source-names
       pegjs LineTerminator
+      gml LineTerminator
   rule LineTerminatorSequence normal
     choice ordered
       literal %0A
@@ -42,12 +46,14 @@ grammar-document:
       literal %E2%80%A9
     source-names
       pegjs LineTerminatorSequence
+      gml LineTerminatorSequence
   rule Comment normal
     choice ordered
       ref MultiLineComment
       ref SingleLineComment
     source-names
       pegjs Comment
+      gml Comment
   rule MultiLineComment normal
     seq
       literal %2F%2A
@@ -59,6 +65,7 @@ grammar-document:
       literal %2A%2F
     source-names
       pegjs MultiLineComment
+      gml MultiLineComment
   rule MultiLineCommentNoLineTerminator normal
     seq
       literal %2F%2A
@@ -72,6 +79,7 @@ grammar-document:
       literal %2A%2F
     source-names
       pegjs MultiLineCommentNoLineTerminator
+      gml MultiLineCommentNoLineTerminator
   rule SingleLineComment normal
     seq
       literal %2F%2F
@@ -82,6 +90,7 @@ grammar-document:
           ref SourceCharacter
     source-names
       pegjs SingleLineComment
+      gml SingleLineComment
   rule Identifier normal
     seq
       not
@@ -90,6 +99,7 @@ grammar-document:
         ref IdentifierName
     source-names
       pegjs Identifier
+      gml Identifier
   rule IdentifierName normal
     seq
       capture labeled head
@@ -99,12 +109,14 @@ grammar-document:
           ref IdentifierPart
     source-names
       pegjs IdentifierName
+      gml IdentifierName
   rule IdentifierStart normal
     choice ordered
       ref UnicodeLetter
       literal _
     source-names
       pegjs IdentifierStart
+      gml IdentifierStart
   rule IdentifierPart normal
     choice ordered
       ref IdentifierStart
@@ -115,6 +127,7 @@ grammar-document:
       literal %E2%80%8D
     source-names
       pegjs IdentifierPart
+      gml IdentifierPart
   rule UnicodeLetter normal
     choice ordered
       ref Lu
@@ -125,49 +138,57 @@ grammar-document:
       ref Nl
     source-names
       pegjs UnicodeLetter
+      gml UnicodeLetter
   rule UnicodeCombiningMark normal
     choice ordered
       ref Mn
       ref Mc
     source-names
       pegjs UnicodeCombiningMark
+      gml UnicodeCombiningMark
   rule UnicodeDigit normal
     ref Nd
     source-names
       pegjs UnicodeDigit
+      gml UnicodeDigit
   rule UnicodeConnectorPunctuation normal
     ref Pc
     source-names
       pegjs UnicodeConnectorPunctuation
+      gml UnicodeConnectorPunctuation
   rule ReservedWord normal
     choice ordered
       ref Keyword
       ref BooleanLiteral
     source-names
       pegjs ReservedWord
+      gml ReservedWord
   rule Keyword normal
     choice ordered
-      ref BreakToken
-      ref CaseToken
-      ref CatchToken
-      ref ContinueToken
-      ref DefaultToken
-      ref DoToken
-      ref ElseToken
-      ref EnumToken
-      ref ExitToken
-      ref ForToken
-      ref GlobalVarToken
-      ref IfToken
-      ref ReturnToken
-      ref RepeatToken
-      ref SwitchToken
-      ref UntilToken
-      ref VarToken
-      ref WhileToken
-      ref WithToken
+      choice ordered
+        ref BreakToken
+        ref CaseToken
+        ref CatchToken
+        ref ContinueToken
+        ref DefaultToken
+        ref DoToken
+        ref ElseToken
+        ref EnumToken
+        ref ExitToken
+        ref ForToken
+        ref GlobalVarToken
+        ref IfToken
+        ref ReturnToken
+        ref RepeatToken
+        ref SwitchToken
+        ref UntilToken
+        ref VarToken
+        ref WhileToken
+        ref WithToken
+      ref GML_FunctionToken
     source-names
       pegjs Keyword
+      gml Keyword
   rule Literal normal
     choice ordered
       ref BooleanLiteral
@@ -175,12 +196,14 @@ grammar-document:
       ref StringLiteral
     source-names
       pegjs Literal
+      gml Literal
   rule BooleanLiteral normal
     choice ordered
       ref TrueToken
       ref FalseToken
     source-names
       pegjs BooleanLiteral
+      gml BooleanLiteral
   rule NumericLiteral normal
     choice ordered
       seq
@@ -199,6 +222,7 @@ grammar-document:
             ref DecimalDigit
     source-names
       pegjs NumericLiteral
+      gml NumericLiteral
   rule DecimalLiteral normal
     choice ordered
       seq
@@ -213,6 +237,7 @@ grammar-document:
       ref DecimalIntegerLiteral
     source-names
       pegjs DecimalLiteral
+      gml DecimalLiteral
   rule DecimalIntegerLiteral normal
     choice ordered
       literal 0
@@ -222,16 +247,17 @@ grammar-document:
           ref DecimalDigit
     source-names
       pegjs DecimalIntegerLiteral
+      gml DecimalIntegerLiteral
   rule DecimalDigit normal
-    class plain
-      range 0 9
+    range 0 9
     source-names
       pegjs DecimalDigit
+      gml DecimalDigit
   rule NonZeroDigit normal
-    class plain
-      range 1 9
+    range 1 9
     source-names
       pegjs NonZeroDigit
+      gml NonZeroDigit
   rule SignedInteger normal
     seq
       optional
@@ -242,6 +268,7 @@ grammar-document:
         ref DecimalDigit
     source-names
       pegjs SignedInteger
+      gml SignedInteger
   rule HexIntegerLiteral normal
     seq
       choice ordered
@@ -253,18 +280,20 @@ grammar-document:
             ref HexDigit
     source-names
       pegjs HexIntegerLiteral
+      gml HexIntegerLiteral
   rule HexDigit normal
     class plain
       range 0 9
-      range a f
       char A
       char B
       char C
       char D
       char E
       char F
+      range a f
     source-names
       pegjs HexDigit
+      gml HexDigit
   rule StringLiteral normal
     choice ordered
       seq
@@ -281,6 +310,7 @@ grammar-document:
         literal %27
     source-names
       pegjs StringLiteral
+      gml StringLiteral
   rule DoubleStringCharacter normal
     seq
       not
@@ -288,6 +318,7 @@ grammar-document:
       ref SourceCharacter
     source-names
       pegjs DoubleStringCharacter
+      gml DoubleStringCharacter
   rule SingleStringCharacter normal
     seq
       not
@@ -295,6 +326,7 @@ grammar-document:
       ref SourceCharacter
     source-names
       pegjs SingleStringCharacter
+      gml SingleStringCharacter
   rule Ll normal
     class plain
       range a z
@@ -898,6 +930,7 @@ grammar-document:
       range %EF%BD%81 %EF%BD%9A
     source-names
       pegjs Ll
+      gml Ll
   rule Lm normal
     class plain
       range %CA%B0 %CB%81
@@ -956,6 +989,7 @@ grammar-document:
       range %EF%BE%9E %EF%BE%9F
     source-names
       pegjs Lm
+      gml Lm
   rule Lo normal
     class plain
       char %C2%AA
@@ -1250,6 +1284,7 @@ grammar-document:
       range %EF%BF%9A %EF%BF%9C
     source-names
       pegjs Lo
+      gml Lo
   rule Lt normal
     class plain
       char %C7%85
@@ -1264,6 +1299,7 @@ grammar-document:
       char %E1%BF%BC
     source-names
       pegjs Lt
+      gml Lt
   rule Lu normal
     class plain
       range A Z
@@ -1859,6 +1895,7 @@ grammar-document:
       range %EF%BC%A1 %EF%BC%BA
     source-names
       pegjs Lu
+      gml Lu
   rule Mc normal
     class plain
       char %E0%A4%83
@@ -1972,6 +2009,7 @@ grammar-document:
       char %EA%AF%AC
     source-names
       pegjs Mc
+      gml Mc
   rule Mn normal
     class plain
       range %CC%80 %CD%AF
@@ -2176,6 +2214,7 @@ grammar-document:
       range %EF%B8%A0 %EF%B8%AF
     source-names
       pegjs Mn
+      gml Mn
   rule Nd normal
     class plain
       range 0 9
@@ -2217,6 +2256,7 @@ grammar-document:
       range %EF%BC%90 %EF%BC%99
     source-names
       pegjs Nd
+      gml Nd
   rule Nl normal
     class plain
       range %E1%9B%AE %E1%9B%B0
@@ -2228,6 +2268,7 @@ grammar-document:
       range %EA%9B%A6 %EA%9B%AF
     source-names
       pegjs Nl
+      gml Nl
   rule Pc normal
     class plain
       char _
@@ -2238,6 +2279,7 @@ grammar-document:
       char %EF%BC%BF
     source-names
       pegjs Pc
+      gml Pc
   rule Zs normal
     class plain
       char %20
@@ -2249,6 +2291,7 @@ grammar-document:
       char %E3%80%80
     source-names
       pegjs Zs
+      gml Zs
   rule BreakToken normal
     seq
       literal break
@@ -2256,6 +2299,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs BreakToken
+      gml BreakToken
   rule CaseToken normal
     seq
       literal case
@@ -2263,6 +2307,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs CaseToken
+      gml CaseToken
   rule CatchToken normal
     seq
       literal catch
@@ -2270,6 +2315,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs CatchToken
+      gml CatchToken
   rule ClassToken normal
     seq
       literal class
@@ -2277,6 +2323,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs ClassToken
+      gml ClassToken
   rule ContinueToken normal
     seq
       literal continue
@@ -2284,6 +2331,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs ContinueToken
+      gml ContinueToken
   rule DefaultToken normal
     seq
       literal default
@@ -2291,6 +2339,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs DefaultToken
+      gml DefaultToken
   rule DeleteToken normal
     seq
       literal delete
@@ -2298,6 +2347,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs DeleteToken
+      gml DeleteToken
   rule DoToken normal
     seq
       literal do
@@ -2305,6 +2355,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs DoToken
+      gml DoToken
   rule ElseToken normal
     seq
       literal else
@@ -2312,6 +2363,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs ElseToken
+      gml ElseToken
   rule ExitToken normal
     seq
       literal exit
@@ -2319,6 +2371,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs ExitToken
+      gml ExitToken
   rule EnumToken normal
     seq
       literal enum
@@ -2326,6 +2379,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs EnumToken
+      gml EnumToken
   rule FalseToken normal
     seq
       literal false
@@ -2333,6 +2387,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs FalseToken
+      gml FalseToken
   rule GlobalVarToken normal
     seq
       literal globalvar
@@ -2340,6 +2395,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs GlobalVarToken
+      gml GlobalVarToken
   rule ForToken normal
     seq
       literal for
@@ -2347,6 +2403,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs ForToken
+      gml ForToken
   rule IfToken normal
     seq
       literal if
@@ -2354,6 +2411,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs IfToken
+      gml IfToken
   rule ReturnToken normal
     seq
       literal return
@@ -2361,6 +2419,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs ReturnToken
+      gml ReturnToken
   rule RepeatToken normal
     seq
       literal repeat
@@ -2368,6 +2427,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs RepeatToken
+      gml RepeatToken
   rule SwitchToken normal
     seq
       literal switch
@@ -2375,6 +2435,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs SwitchToken
+      gml SwitchToken
   rule TrueToken normal
     seq
       literal true
@@ -2382,6 +2443,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs TrueToken
+      gml TrueToken
   rule UntilToken normal
     seq
       literal until
@@ -2389,6 +2451,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs UntilToken
+      gml UntilToken
   rule VarToken normal
     seq
       literal var
@@ -2396,6 +2459,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs VarToken
+      gml VarToken
   rule WhileToken normal
     seq
       literal while
@@ -2403,6 +2467,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs WhileToken
+      gml WhileToken
   rule WithToken normal
     seq
       literal with
@@ -2410,6 +2475,7 @@ grammar-document:
         ref IdentifierPart
     source-names
       pegjs WithToken
+      gml WithToken
   rule __ normal
     repeat0
       choice ordered
@@ -2418,6 +2484,7 @@ grammar-document:
         ref Comment
     source-names
       pegjs __
+      gml __
   rule _ normal
     repeat0
       choice ordered
@@ -2425,6 +2492,7 @@ grammar-document:
         ref MultiLineCommentNoLineTerminator
     source-names
       pegjs _
+      gml _
   rule EOS normal
     choice ordered
       seq
@@ -2444,23 +2512,28 @@ grammar-document:
         ref EOF
     source-names
       pegjs EOS
+      gml EOS
   rule EOF normal
     not any
     source-names
       pegjs EOF
+      gml EOF
   rule PrimaryExpression normal
     choice ordered
-      ref Identifier
-      ref Literal
-      seq
-        literal %28
-        ref __
-        capture labeled expression
-          ref Expression
-        ref __
-        literal %29
+      choice ordered
+        ref Identifier
+        ref Literal
+        seq
+          literal %28
+          ref __
+          capture labeled expression
+            ref ArgumentList
+          ref __
+          literal %29
+      ref GML_Value
     source-names
       pegjs PrimaryExpression
+      gml PrimaryExpression
   rule TupleArgumentList normal
     seq
       capture labeled first
@@ -2472,6 +2545,7 @@ grammar-document:
         ref AssignmentExpression
     source-names
       pegjs TupleArgumentList
+      gml TupleArgumentList
   rule DataStructureAccessor normal
     choice ordered
       seq
@@ -2515,6 +2589,7 @@ grammar-document:
         literal %5D
     source-names
       pegjs DataStructureAccessor
+      gml DataStructureAccessor
   rule MemberExpression normal
     seq
       capture labeled head
@@ -2532,6 +2607,7 @@ grammar-document:
                 ref IdentifierName
     source-names
       pegjs MemberExpression
+      gml MemberExpression
   rule CallExpression normal
     seq
       capture labeled head
@@ -2558,6 +2634,7 @@ grammar-document:
                 ref IdentifierName
     source-names
       pegjs CallExpression
+      gml CallExpression
   rule Arguments normal
     seq
       literal %28
@@ -2570,6 +2647,7 @@ grammar-document:
       literal %29
     source-names
       pegjs Arguments
+      gml Arguments
   rule ArgumentList normal
     seq
       capture labeled head
@@ -2583,12 +2661,15 @@ grammar-document:
             ref AssignmentExpression
     source-names
       pegjs ArgumentList
+      gml ArgumentList
+      gml Expression
   rule LeftHandSideExpression normal
     choice ordered
       ref CallExpression
       ref MemberExpression
     source-names
       pegjs LeftHandSideExpression
+      gml LeftHandSideExpression
   rule PostfixExpression normal
     choice ordered
       seq
@@ -2600,12 +2681,14 @@ grammar-document:
       ref LeftHandSideExpression
     source-names
       pegjs PostfixExpression
+      gml PostfixExpression
   rule PostfixOperator normal
     choice ordered
       literal %2B%2B
       literal --
     source-names
       pegjs PostfixOperator
+      gml PostfixOperator
   rule UnaryExpression normal
     choice ordered
       ref PostfixExpression
@@ -2617,6 +2700,7 @@ grammar-document:
           ref UnaryExpression
     source-names
       pegjs UnaryExpression
+      gml UnaryExpression
   rule UnaryOperator normal
     choice ordered
       literal %2B%2B
@@ -2635,6 +2719,7 @@ grammar-document:
       literal %21
     source-names
       pegjs UnaryOperator
+      gml UnaryOperator
   rule MultiplicativeExpression normal
     seq
       capture labeled head
@@ -2648,6 +2733,7 @@ grammar-document:
             ref UnaryExpression
     source-names
       pegjs MultiplicativeExpression
+      gml MultiplicativeExpression
   rule MultiplicativeOperator normal
     choice ordered
       capture unlabeled
@@ -2669,6 +2755,7 @@ grammar-document:
       literal div
     source-names
       pegjs MultiplicativeOperator
+      gml MultiplicativeOperator
   rule AdditiveExpression normal
     seq
       capture labeled head
@@ -2682,6 +2769,7 @@ grammar-document:
             ref MultiplicativeExpression
     source-names
       pegjs AdditiveExpression
+      gml AdditiveExpression
   rule AdditiveOperator normal
     choice ordered
       capture unlabeled
@@ -2700,6 +2788,7 @@ grammar-document:
               char %3D
     source-names
       pegjs AdditiveOperator
+      gml AdditiveOperator
   rule ShiftExpression normal
     seq
       capture labeled head
@@ -2713,6 +2802,7 @@ grammar-document:
             ref AdditiveExpression
     source-names
       pegjs ShiftExpression
+      gml ShiftExpression
   rule ShiftOperator normal
     choice ordered
       capture unlabeled
@@ -2732,6 +2822,7 @@ grammar-document:
             literal %3D
     source-names
       pegjs ShiftOperator
+      gml ShiftOperator
   rule RelationalExpression normal
     seq
       capture labeled head
@@ -2745,6 +2836,7 @@ grammar-document:
             ref ShiftExpression
     source-names
       pegjs RelationalExpression
+      gml RelationalExpression
   rule RelationalOperator normal
     choice ordered
       literal %3C%3D
@@ -2761,6 +2853,7 @@ grammar-document:
             literal %3E
     source-names
       pegjs RelationalOperator
+      gml RelationalOperator
   rule EqualityExpression normal
     seq
       capture labeled head
@@ -2774,12 +2867,14 @@ grammar-document:
             ref RelationalExpression
     source-names
       pegjs EqualityExpression
+      gml EqualityExpression
   rule EqualityOperator normal
     choice ordered
       literal %3D%3D
       literal %21%3D
     source-names
       pegjs EqualityOperator
+      gml EqualityOperator
   rule BitwiseANDExpression normal
     seq
       capture labeled head
@@ -2793,6 +2888,7 @@ grammar-document:
             ref EqualityExpression
     source-names
       pegjs BitwiseANDExpression
+      gml BitwiseANDExpression
   rule BitwiseANDOperator normal
     capture unlabeled
       seq
@@ -2803,6 +2899,7 @@ grammar-document:
             char %3D
     source-names
       pegjs BitwiseANDOperator
+      gml BitwiseANDOperator
   rule BitwiseXORExpression normal
     seq
       capture labeled head
@@ -2816,6 +2913,7 @@ grammar-document:
             ref BitwiseANDExpression
     source-names
       pegjs BitwiseXORExpression
+      gml BitwiseXORExpression
   rule BitwiseXOROperator normal
     capture unlabeled
       seq
@@ -2824,6 +2922,7 @@ grammar-document:
           literal %3D
     source-names
       pegjs BitwiseXOROperator
+      gml BitwiseXOROperator
   rule BitwiseORExpression normal
     seq
       capture labeled head
@@ -2837,16 +2936,18 @@ grammar-document:
             ref BitwiseXORExpression
     source-names
       pegjs BitwiseORExpression
+      gml BitwiseORExpression
   rule BitwiseOROperator normal
     capture unlabeled
       seq
         literal %7C
         not
           class plain
-            char %7C
             char %3D
+            char %7C
     source-names
       pegjs BitwiseOROperator
+      gml BitwiseOROperator
   rule LogicalANDExpression normal
     seq
       capture labeled head
@@ -2860,10 +2961,12 @@ grammar-document:
             ref BitwiseORExpression
     source-names
       pegjs LogicalANDExpression
+      gml LogicalANDExpression
   rule LogicalANDOperator normal
     literal %26%26
     source-names
       pegjs LogicalANDOperator
+      gml LogicalANDOperator
   rule LogicalORExpression normal
     seq
       capture labeled head
@@ -2877,10 +2980,12 @@ grammar-document:
             ref LogicalANDExpression
     source-names
       pegjs LogicalORExpression
+      gml LogicalORExpression
   rule LogicalOROperator normal
     literal %7C%7C
     source-names
       pegjs LogicalOROperator
+      gml LogicalOROperator
   rule AssignmentExpression normal
     choice ordered
       seq
@@ -2905,6 +3010,7 @@ grammar-document:
       ref LogicalORExpression
     source-names
       pegjs AssignmentExpression
+      gml AssignmentExpression
   rule AssignmentOperator normal
     choice ordered
       literal %2A%3D
@@ -2917,39 +3023,30 @@ grammar-document:
       literal %7C%3D
     source-names
       pegjs AssignmentOperator
-  rule Expression normal
-    seq
-      capture labeled head
-        ref AssignmentExpression
-      capture labeled tail
-        repeat0
-          seq
-            ref __
-            literal %2C
-            ref __
-            ref AssignmentExpression
-    source-names
-      pegjs Expression
+      gml AssignmentOperator
   rule Statement normal
     choice ordered
-      ref Block
-      ref VariableStatement
-      ref EmptyStatement
-      ref ExpressionStatement
-      ref DefineStatement
-      ref IfStatement
-      ref IterationStatement
-      ref ContinueStatement
-      ref BreakStatement
-      ref ReturnStatement
-      ref WithStatement
-      ref LabelledStatement
-      ref SwitchStatement
-      ref ExitStatement
-      ref GlobalVarStatement
-      ref RepeatStatement
+      choice ordered
+        ref Block
+        ref VariableStatement
+        ref EmptyStatement
+        ref ExpressionStatement
+        ref DefineStatement
+        ref IfStatement
+        ref IterationStatement
+        ref ContinueStatement
+        ref BreakStatement
+        ref ReturnStatement
+        ref WithStatement
+        ref LabelledStatement
+        ref SwitchStatement
+        ref ExitStatement
+        ref GlobalVarStatement
+        ref RepeatStatement
+      ref GML_Function
     source-names
       pegjs Statement
+      gml Statement
   rule Block normal
     seq
       literal %7B
@@ -2962,6 +3059,7 @@ grammar-document:
       literal %7D
     source-names
       pegjs Block
+      gml Block
   rule StatementList normal
     seq
       capture labeled head
@@ -2973,6 +3071,7 @@ grammar-document:
             ref Statement
     source-names
       pegjs StatementList
+      gml StatementList
   rule VariableStatement normal
     seq
       ref VarToken
@@ -2982,6 +3081,7 @@ grammar-document:
       ref EOS
     source-names
       pegjs VariableStatement
+      gml VariableStatement
   rule VariableDeclarationList normal
     seq
       capture labeled head
@@ -2995,6 +3095,7 @@ grammar-document:
             ref VariableDeclaration
     source-names
       pegjs VariableDeclarationList
+      gml VariableDeclarationList
   rule VariableDeclaration normal
     seq
       capture labeled id
@@ -3006,6 +3107,7 @@ grammar-document:
             ref Initialiser
     source-names
       pegjs VariableDeclaration
+      gml VariableDeclaration
   rule Initialiser normal
     seq
       literal %3D
@@ -3016,26 +3118,29 @@ grammar-document:
         ref AssignmentExpression
     source-names
       pegjs Initialiser
+      gml Initialiser
   rule EmptyStatement normal
     literal %3B
     source-names
       pegjs EmptyStatement
+      gml EmptyStatement
   rule ExpressionStatement normal
     seq
       not
         literal %7B
       capture labeled expression
-        ref Expression
+        ref ArgumentList
       ref EOS
     source-names
       pegjs ExpressionStatement
+      gml ExpressionStatement
   rule IfStatement normal
     choice ordered
       seq
         ref IfToken
         ref __
         capture labeled test
-          ref Expression
+          ref ArgumentList
         ref __
         capture labeled consequent
           ref Statement
@@ -3048,12 +3153,13 @@ grammar-document:
         ref IfToken
         ref __
         capture labeled test
-          ref Expression
+          ref ArgumentList
         ref __
         capture labeled consequent
           ref Statement
     source-names
       pegjs IfStatement
+      gml IfStatement
   rule IterationStatement normal
     choice ordered
       seq
@@ -3065,13 +3171,13 @@ grammar-document:
         ref UntilToken
         ref __
         capture labeled test
-          ref Expression
+          ref ArgumentList
         ref EOS
       seq
         ref WhileToken
         ref __
         capture labeled test
-          ref Expression
+          ref ArgumentList
         ref __
         capture labeled body
           ref Statement
@@ -3083,21 +3189,21 @@ grammar-document:
         capture labeled init
           optional
             seq
-              ref Expression
+              ref ArgumentList
               ref __
         literal %3B
         ref __
         capture labeled test
           optional
             seq
-              ref Expression
+              ref ArgumentList
               ref __
         literal %3B
         ref __
         capture labeled update
           optional
             seq
-              ref Expression
+              ref ArgumentList
               ref __
         literal %29
         ref __
@@ -3118,14 +3224,14 @@ grammar-document:
         capture labeled test
           optional
             seq
-              ref Expression
+              ref ArgumentList
               ref __
         literal %3B
         ref __
         capture labeled update
           optional
             seq
-              ref Expression
+              ref ArgumentList
               ref __
         literal %29
         ref __
@@ -3133,6 +3239,7 @@ grammar-document:
           ref Statement
     source-names
       pegjs IterationStatement
+      gml IterationStatement
   rule ContinueStatement normal
     choice ordered
       seq
@@ -3146,6 +3253,7 @@ grammar-document:
         ref EOS
     source-names
       pegjs ContinueStatement
+      gml ContinueStatement
   rule BreakStatement normal
     choice ordered
       seq
@@ -3159,6 +3267,7 @@ grammar-document:
         ref EOS
     source-names
       pegjs BreakStatement
+      gml BreakStatement
   rule ReturnStatement normal
     choice ordered
       seq
@@ -3168,32 +3277,35 @@ grammar-document:
         ref ReturnToken
         ref _
         capture labeled argument
-          ref Expression
+          ref ArgumentList
         ref EOS
     source-names
       pegjs ReturnStatement
+      gml ReturnStatement
   rule WithStatement normal
     seq
       ref WithToken
       ref __
       capture labeled object
-        ref Expression
+        ref ArgumentList
       ref __
       capture labeled body
         ref Statement
     source-names
       pegjs WithStatement
+      gml WithStatement
   rule SwitchStatement normal
     seq
       ref SwitchToken
       ref __
       capture labeled discriminant
-        ref Expression
+        ref ArgumentList
       ref __
       capture labeled cases
         ref CaseBlock
     source-names
       pegjs SwitchStatement
+      gml SwitchStatement
   rule CaseBlock normal
     choice ordered
       seq
@@ -3224,6 +3336,7 @@ grammar-document:
         literal %7D
     source-names
       pegjs CaseBlock
+      gml CaseBlock
   rule CaseClauses normal
     seq
       capture labeled head
@@ -3235,12 +3348,13 @@ grammar-document:
             ref CaseClause
     source-names
       pegjs CaseClauses
+      gml CaseClauses
   rule CaseClause normal
     seq
       ref CaseToken
       ref __
       capture labeled test
-        ref Expression
+        ref ArgumentList
       ref __
       literal %3A
       capture labeled consequent
@@ -3250,6 +3364,7 @@ grammar-document:
             ref StatementList
     source-names
       pegjs CaseClause
+      gml CaseClause
   rule DefaultClause normal
     seq
       ref DefaultToken
@@ -3262,6 +3377,7 @@ grammar-document:
             ref StatementList
     source-names
       pegjs DefaultClause
+      gml DefaultClause
   rule LabelledStatement normal
     seq
       capture labeled label
@@ -3273,12 +3389,14 @@ grammar-document:
         ref Statement
     source-names
       pegjs LabelledStatement
+      gml LabelledStatement
   rule ExitStatement normal
     seq
       ref ExitToken
       ref EOS
     source-names
       pegjs ExitStatement
+      gml ExitStatement
   rule GlobalVarStatement normal
     seq
       ref GlobalVarToken
@@ -3288,17 +3406,19 @@ grammar-document:
       ref EOS
     source-names
       pegjs GlobalVarStatement
+      gml GlobalVarStatement
   rule RepeatStatement normal
     seq
       ref RepeatToken
       ref __
       capture labeled times
-        ref Expression
+        ref ArgumentList
       ref __
       capture labeled body
         ref Statement
     source-names
       pegjs RepeatStatement
+      gml RepeatStatement
   rule DefineStatement normal
     seq
       literal %23define%20
@@ -3308,12 +3428,14 @@ grammar-document:
       ref LineTerminatorSequence
     source-names
       pegjs DefineStatement
+      gml DefineStatement
   rule Program normal
     capture labeled body
       optional
         ref SourceElements
     source-names
       pegjs Program
+      gml Program
   rule SourceElements normal
     seq
       capture labeled head
@@ -3325,7 +3447,102 @@ grammar-document:
             ref SourceElement
     source-names
       pegjs SourceElements
+      gml SourceElements
   rule SourceElement normal
     ref Statement
     source-names
       pegjs SourceElement
+      gml SourceElement
+  rule GML_FunctionToken normal
+    seq
+      literal function
+      not
+        ref GML_IdentifierPart
+    source-names
+      modern GML_FunctionToken
+  rule GML_Function normal
+    seq
+      ref GML_FunctionToken
+      ref GML_Layout
+      ref GML_Identifier
+      ref GML_Layout
+      literal %28
+      ref GML_Layout
+      optional
+        seq
+          ref GML_Identifier
+          repeat0
+            seq
+              ref GML_Layout
+              literal %2C
+              ref GML_Layout
+              ref GML_Identifier
+          ref GML_Layout
+      literal %29
+      ref GML_Layout
+      ref GML_Block
+    source-names
+      modern GML_Function
+  rule GML_Value normal
+    choice ordered
+      ref GML_Array
+      ref GML_Template
+    source-names
+      modern GML_Value
+  rule GML_Array normal
+    seq
+      literal %5B
+      ref GML_Layout
+      optional
+        seq
+          ref GML_AssignmentExpression
+          repeat0
+            seq
+              ref GML_Layout
+              literal %2C
+              ref GML_Layout
+              ref GML_AssignmentExpression
+          ref GML_Layout
+      literal %5D
+    source-names
+      modern GML_Array
+  rule GML_Template normal
+    seq
+      literal %24%22
+      repeat0
+        choice ordered
+          seq
+            literal %7B
+            ref GML_Layout
+            ref GML_AssignmentExpression
+            ref GML_Layout
+            literal %7D
+          seq (literal %5C) any
+          class negated
+            char %22
+            char %5C
+            char %7B
+            char %7D
+      literal %22
+    source-names
+      modern GML_Template
+  rule GML_Layout silent
+    ref __
+    source-names
+      modern GML_Layout
+  rule GML_Block silent
+    ref Block
+    source-names
+      modern GML_Block
+  rule GML_IdentifierPart silent
+    ref IdentifierPart
+    source-names
+      modern GML_IdentifierPart
+  rule GML_Identifier silent
+    ref Identifier
+    source-names
+      modern GML_Identifier
+  rule GML_AssignmentExpression silent
+    ref AssignmentExpression
+    source-names
+      modern GML_AssignmentExpression

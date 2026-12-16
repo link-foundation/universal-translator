@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { importGameMakerGrammar } from './gml-grammar.mjs';
 import { importJasminGrammar } from './jasmin-grammar.mjs';
 import { importPhpTreeSitterGrammar } from './php-tree-sitter-grammar.mjs';
 import { importCSharpTreeSitterGrammar } from './csharp-tree-sitter-grammar.mjs';
@@ -195,6 +196,18 @@ const scannerImporters = new Map([
   ['r', importRTreeSitterGrammar],
 ]);
 
+function importGeneratorSyntax({ format, id }, source, inputs) {
+  if (format === 'pegjs') {
+    return id === 'gml'
+      ? importGameMakerGrammar(source)
+      : importPegjsGrammar(source);
+  }
+  if (format === 'java-cup' && id === 'jvm') {
+    return importJasminGrammar(source, inputs);
+  }
+  return importParserGenerator(source, format);
+}
+
 async function prepareGrammar(entry, inputs, directory, result) {
   const parts = grammarParts(entry, inputs);
   const source = parts.join('\n');
@@ -204,17 +217,8 @@ async function prepareGrammar(entry, inputs, directory, result) {
     result.lowering = native.report;
     return { ...entry, format: 'links', source: native.links };
   }
-  if (entry.id === 'jvm' && entry.format === 'java-cup') {
-    const native = await importJasminGrammar(source, inputs);
-    result.diagnostics = native.diagnostics;
-    result.lowering = native.lowering;
-    return { ...entry, format: 'links', source: native.links };
-  }
   if (['bison', 'java-cup', 'pegjs'].includes(entry.format)) {
-    const native =
-      entry.format === 'pegjs'
-        ? importPegjsGrammar(source)
-        : importParserGenerator(source, entry.format);
+    const native = await importGeneratorSyntax(entry, source, inputs);
     result.diagnostics = native.diagnostics;
     result.lowering = native.lowering;
     return { ...entry, format: 'links', source: native.links };

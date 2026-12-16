@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+import { importGameMakerGrammar } from '../../scripts/gml-grammar.mjs';
 import { isJasminWord } from '../src/formal/machine.js';
 import { jasminSamples } from '../../experiments/issue-57-session/jasmin-samples.mjs';
 import { importJasminGrammar } from '../../scripts/jasmin-grammar.mjs';
@@ -651,6 +653,20 @@ it('round-trips real GameMaker syntax from the licensed catalog grammar', async 
   const source = await readFile(
     new URL('../../data/grammars/gml/grammar.lino', import.meta.url),
     'utf8'
+  );
+  const upstream = await readFile(
+    new URL('../../data/grammars/gml/gml.pegjs', import.meta.url),
+    'utf8'
+  );
+  const converted = await importGameMakerGrammar(upstream);
+  expect(converted.links).toBe(source);
+  expect(converted.diagnostics.actions.length).toBe(82);
+  expect(converted.lowering).toEqual({ unsupported: [], approximations: [] });
+  await assert.rejects(
+    importGameMakerGrammar(
+      upstream.replace('return program;', 'throw Error();')
+    ),
+    /Review GML/u
   );
   const workspace = createGrammarWorkspace();
   const options = { sourceId: entry.id };

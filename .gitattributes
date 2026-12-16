@@ -7,3 +7,4 @@ data/grammars/*/*.lino text eol=lf
 # The Jasmin inputs are pinned byte for byte, including mixed indentation.
 data/grammars/jvm/*.java -text -whitespace
 data/grammars/jvm/parser.cup -text -whitespace
+data/grammars/gml/gml.pegjs -text -whitespace
