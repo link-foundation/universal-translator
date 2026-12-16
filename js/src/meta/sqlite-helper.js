@@ -131,6 +131,15 @@ function inline(item, fn) {
   }
   let call;
   const value = rewrite(item[field], (part) => {
+    if (call && ['and', 'or'].includes(part.operator)) {
+      // Moving the right operand before a short-circuit test could
+      // execute a call skipped by the source. The left stays eager.
+      walk(part.right, (operand) => {
+        if (operand.kind === 'Name' && operand.name === 'utresult') {
+          unsupported();
+        }
+      });
+    }
     if (part.kind !== 'Call') {
       return part;
     }
@@ -159,22 +168,38 @@ function inline(item, fn) {
 function expand(program, fn) {
   bindings(fn, program.main);
   let used = false;
+  // Insert parameter copies at the actual call site. A surrounding branch
+  // can protect the call from an invalid argument such as a zero divisor.
+  function visit(body, depth) {
+    if (depth > 16) {
+      unsupported();
+    }
+    return block(
+      body.statements.flatMap((item) => {
+        if (['While', 'CountingLoop'].includes(item.kind)) {
+          return [{ ...item, body: visit(item.body, depth + 1) }];
+        }
+        const current =
+          item.kind === 'If'
+            ? { ...item, then: visit(item.then, depth + 1) }
+            : item;
+        const result = inline(current, fn);
+        if (!result) {
+          return [current];
+        }
+        if (used) {
+          unsupported();
+        }
+        used = true;
+        return result;
+      })
+    );
+  }
   const statements = program.main.statements.map((loop) => {
     if (!['While', 'CountingLoop'].includes(loop.kind)) {
       return loop;
     }
-    const items = loop.body.statements.flatMap((item) => {
-      const result = inline(item, fn);
-      if (!result) {
-        return [item];
-      }
-      if (used) {
-        unsupported();
-      }
-      used = true;
-      return result;
-    });
-    return { ...loop, body: block(items) };
+    return { ...loop, body: visit(loop.body, 1) };
   });
   return used
     ? { ...program, functions: [], main: { ...program.main, statements } }

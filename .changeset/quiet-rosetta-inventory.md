@@ -267,3 +267,5 @@ Read UTF-8 input under Python 2.7 and preserve Unicode scalar indexing, comparis
 Read UTF-8 lines and copy binary files through an ES5 CommonJS library on Node 0.10. Preserve user bindings and reject invalid bytes before truncating a file.
 
 Read and write byte arrays in Lean and Rocq, index strings by Unicode scalar and compare scalar values in both targets.
+
+Keep SQLite integer helper calls inside nested loops and conditional branches, preserving short-circuit evaluation.

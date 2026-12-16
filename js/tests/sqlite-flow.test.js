@@ -90,6 +90,30 @@ for (let base = 2; base < 7; base++) {
       '2\n3\n2\n5\n2\n'
     );
   });
+  it('keeps calls inside their enclosing loop and guard', () => {
+    const source = `function divide(n) { return Math.trunc(12 / n); }
+for (let outer = 1; outer <= 2; outer++) {
+  for (let inner = 0; inner < 3; inner++) {
+    if (inner > 0) { console.log(divide(outer * inner)); }
+  }
+}`;
+    const result = check(source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const js = translator.translate(result.translation, 'sql', 'javascript');
+    assert.equal(
+      observePortableOutput(translator.toMeta(js, 'javascript')),
+      '12\n6\n6\n3\n'
+    );
+    assert.throws(() => check(source.replace('inner > 0', 'inner >= 0')));
+    const guarded = source.replace('divide(outer * inner)', 'inner');
+    assert.throws(() =>
+      check(guarded.replace('inner > 0', 'inner > 0 && divide(outer) === 6'))
+    );
+    assert.ok(
+      check(guarded.replace('inner > 0', 'divide(outer) === 6 && inner > 0'))
+        .equivalent
+    );
+  });
   it('declines capture, side effects, repeated calls and recursion', () => {
     for (const source of [
       helper.replace('let x = 2;', 'let x = base;'),

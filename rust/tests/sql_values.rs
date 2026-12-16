@@ -1197,6 +1197,42 @@ fn sqlite_integer_flow_preserves_order_and_checks_control_edges() {
 }
 
 #[test]
+fn sqlite_search_keeps_helper_calls_inside_their_loop_and_guard() {
+    let source = r#"function divide(n) { return Math.trunc(12 / n); }
+for (let outer = 1; outer <= 2; outer++) {
+  for (let inner = 0; inner < 3; inner++) {
+    if (inner > 0) { console.log(divide(outer * inner)); }
+  }
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let guarded = source.replace("divide(outer * inner)", "inner");
+    let eager = guarded.replace("inner > 0", "divide(outer) === 6 && inner > 0");
+    assert!(
+        translator
+            .translate(&eager, "javascript", "sql", Mode::default())
+            .is_ok()
+    );
+    for invalid in [
+        source.replace("inner > 0", "inner >= 0"),
+        guarded.replace("inner > 0", "inner > 0 && divide(outer) === 6"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
 fn sqlite_search_resets_parameters_and_exits_the_helper_on_return() {
     let source = r#"function first(n) {
   let x = 2;

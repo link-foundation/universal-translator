@@ -143,7 +143,14 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     }
     let field = if item.is("If") { "condition" } else { "value" };
     let mut calls = Vec::new();
+    let mut conditional = false;
     let value = rewrite(item.node(field)?.clone(), |part| {
+        if !calls.is_empty()
+            && matches!(part.str("operator"), Some("and" | "or"))
+            && let Some(right) = part.node("right")
+        {
+            walk(right, |operand| conditional |= operand.is_name("utresult"));
+        }
         if part.is("Call") {
             calls.push(part);
             name("utresult")
@@ -159,7 +166,11 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     };
     let params = function.nodes("parameters");
     let args = call.nodes("arguments");
-    if *used || call.str("callee")? != function.str("name")? || params.len() != args.len() {
+    if conditional
+        || *used
+        || call.str("callee")? != function.str("name")?
+        || params.len() != args.len()
+    {
         return None;
     }
     *used = true;
@@ -175,6 +186,31 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     )?);
     result.push(item.clone().with(field, value));
     Some(result)
+}
+
+// A guard can protect the helper from a zero divisor. Keep parameter
+// evaluation and the helper body inside the same control-flow path.
+fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<Node> {
+    if depth > 16 {
+        return None;
+    }
+    let mut items = Vec::new();
+    for item in body.nodes("statements") {
+        let current = match item.kind.as_str() {
+            "While" | "CountingLoop" => {
+                let inner = visit(item.node("body")?, function, used, depth + 1)?;
+                items.push(item.clone().with("body", inner));
+                continue;
+            }
+            "If" => {
+                let inner = visit(item.node("then")?, function, used, depth + 1)?;
+                item.clone().with("then", inner)
+            }
+            _ => item.clone(),
+        };
+        items.extend(expand(&current, function, used)?);
+    }
+    Some(block(items))
 }
 
 pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
@@ -212,11 +248,8 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     let mut statements = Vec::new();
     for item in main.nodes("statements") {
         if matches!(item.kind.as_str(), "While" | "CountingLoop") {
-            let mut items = Vec::new();
-            for statement in item.node("body")?.nodes("statements") {
-                items.extend(expand(statement, function, &mut used)?);
-            }
-            statements.push(item.clone().with("body", block(items)));
+            let body = visit(item.node("body")?, function, &mut used, 1)?;
+            statements.push(item.clone().with("body", body));
         } else {
             statements.push(item.clone());
         }
