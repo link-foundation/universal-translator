@@ -120,6 +120,14 @@ function printed(statement, fn, arrays) {
     : literal(arg);
 }
 
+function vectorDeclaration(statement, arrays) {
+  return (
+    statement.kind === 'Declaration' &&
+    statement.type === arrayType &&
+    !arrays.has(statement.name)
+  );
+}
+
 export function planReduction(program) {
   if (program.functions?.length !== 1) {
     return undefined;
@@ -135,11 +143,7 @@ export function planReduction(program) {
   let budget = 4096;
   let outputs = 4096;
   for (const statement of body) {
-    if (
-      statement.kind === 'Declaration' &&
-      statement.type === arrayType &&
-      !arrays.has(statement.name)
-    ) {
+    if (vectorDeclaration(statement, arrays)) {
       const row = literal(statement.value);
       if (!row || (budget -= row.length) < 0) {
         return undefined;
