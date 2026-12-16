@@ -660,6 +660,7 @@ it('prints round-tripping GML reals without the two-place debug conversion', () 
   const written = translate(input, 'javascript', 'gml');
   assert.match(written, /show_debug_message\(ut_real_text\(17\.828125\)\);/u);
   readBack(input, 'gml');
+  readBack('const n = 17.828125;\nconsole.log(`result ${n}`);', 'gml');
   assert.doesNotMatch(
     translate('console.log(7);', 'javascript', 'gml'),
     /function ut_real_text/u

@@ -446,6 +446,24 @@ console.log(3 + (-8 % 3) * 2);"#;
 }
 
 #[test]
+fn writes_gamemaker_templates_as_opengml_string_expressions() {
+    let translator = Translator::new();
+    let source = "const first = 12;\nconst second = 45;\nconsole.log(`${first} ${second}`);\n";
+    let written = translator
+        .translate(source, "javascript", "gml", Mode::default())
+        .unwrap();
+    let line = r#"string(first) + " " + string(second)"#;
+    assert!(written.contains(line));
+    let existing = written.replace(line, r#"$"{first} {second}""#);
+    let read = |s: &str| {
+        translator
+            .translate(s, "gml", "javascript", Mode::default())
+            .unwrap()
+    };
+    assert_eq!(read(&existing), read(&written));
+}
+
+#[test]
 fn round_trips_bounded_gamemaker_loops_that_build_a_line() {
     let translator = Translator::new();
     let source = include_str!("../../examples/rosetta/loops-for/triangle.gml");

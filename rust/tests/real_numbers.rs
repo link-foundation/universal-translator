@@ -721,5 +721,6 @@ fn prints_gml_reals_without_the_two_place_debug_conversion() {
     let written = translate(source, "javascript", "gml");
     assert!(written.contains("show_debug_message(ut_real_text(17.828125));"));
     read_back(source, "gml");
+    read_back("const n = 17.828125;\nconsole.log(`result ${n}`);", "gml");
     assert!(!translate("console.log(7);", "javascript", "gml").contains("function ut_real_text"));
 }

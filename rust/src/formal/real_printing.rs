@@ -199,12 +199,15 @@ fn unwrapped(program: Node, bindings: &[String], syntax: &Syntax) -> Node {
             .collect()
     };
     // Pascal's WriteLn is still a call here; its arguments are what it prints.
-    let print_calls: HashSet<String> = syntax
+    let mut print_calls: HashSet<String> = syntax
         .print_calls
         .iter()
         .flat_map(|calls| calls.line.iter().chain(calls.text))
         .map(|name| spelling(syntax, name))
         .collect();
+    if syntax.id == "gml" {
+        print_calls.insert(spelling(syntax, "string"));
+    }
     rewrite(program, |mut current| {
         let list = match current.kind.as_str() {
             "Print" | "BuiltTextPart" => {

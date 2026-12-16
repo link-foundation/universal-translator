@@ -65,7 +65,7 @@ const line = {
   julia: 'println("$(x) $(y) $(answer) $(direct)")',
   nim: 'echo x, " ", y, " ", answer, " ", direct',
   lean: 'IO.println s!"{x} {y} {answer} {direct}"',
-  gml: 'show_debug_message($"{x} {y} {answer} {direct}");',
+  gml: 'show_debug_message(string(x) + " " + string(y) + " " + string(answer) + " " + string(direct));',
   vb: 'Console.WriteLine($"{x} {y} {answer} {direct}")',
   ada: 'Put (x, 0); Put (" "); Put (y, 0); Put (" "); Put (answer, 0); Put (" "); Put (direct, 0); New_Line;',
   pascal: "WriteLn(x, ' ', y, ' ', answer, ' ', direct);",
@@ -259,7 +259,11 @@ function render(id, lang) {
   if (tail) {
     out.push(tail);
   }
-  return [...out, ''].join('\n');
+  const source = [...out, ''].join('\n');
+  // Delta is a reserved word in Ada.
+  return lang === 'ada'
+    ? source.replaceAll(/\bdelta\b/gu, 'increment')
+    : source;
 }
 
 export function quarterPrograms(python) {

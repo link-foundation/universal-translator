@@ -12,6 +12,6 @@ function ackermann(first, second) {
 
 for (var first = 0; first < 4; first++) {
     for (var second = 0; second < 5; second++) {
-        show_debug_message($"ackermann({first}, {second}) = {ackermann(first, second)}");
+        show_debug_message("ackermann(" + string(first) + ", " + string(second) + ") = " + string(ackermann(first, second)));
     }
 }

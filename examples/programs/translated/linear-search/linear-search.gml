@@ -11,4 +11,4 @@ for (var index = 0; index < array_length(numbers); index++) {
     }
     current += 1;
 }
-show_debug_message($"Found {wanted} at position {position}");
+show_debug_message("Found " + string(wanted) + " at position " + string(position));

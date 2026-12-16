@@ -300,6 +300,30 @@ console.log(3 + (-8 % 3) * 2);`;
   );
 });
 
+it('writes GameMaker templates as OpenGML string expressions', () => {
+  const source =
+    'const first = 12;\nconst second = 45;\nconsole.log(`${first} ${second}`);\n';
+  const written = translator.translate(source, 'javascript', 'gml');
+  expect(written).toContain(
+    'show_debug_message(string(first) + " " + string(second));'
+  );
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'gml',
+      translation: written,
+    }).equivalent
+  ).toBe(true);
+  const existing = written.replace(
+    'string(first) + " " + string(second)',
+    '$"{first} {second}"'
+  );
+  expect(translator.translate(existing, 'gml', 'javascript')).toBe(
+    translator.translate(written, 'gml', 'javascript')
+  );
+});
+
 it('round-trips bounded GameMaker loops that build a line', () => {
   const source = readFileSync(
     new URL('../../examples/rosetta/loops-for/triangle.gml', import.meta.url),

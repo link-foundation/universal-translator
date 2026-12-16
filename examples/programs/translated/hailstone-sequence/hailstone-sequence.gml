@@ -14,5 +14,5 @@ function hailstone_steps(number) {
 }
 
 for (var number = 1; number < 11; number++) {
-    show_debug_message($"{number} takes {hailstone_steps(number)} steps");
+    show_debug_message(string(number) + " takes " + string(hailstone_steps(number)) + " steps");
 }

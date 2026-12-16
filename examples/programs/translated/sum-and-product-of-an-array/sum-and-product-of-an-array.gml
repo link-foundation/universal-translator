@@ -7,5 +7,5 @@ for (var index = 0; index < array_length(numbers); index++) {
     total += numbers[index];
     product *= numbers[index];
 }
-show_debug_message($"Sum: {total}");
-show_debug_message($"Product: {product}");
+show_debug_message("Sum: " + string(total));
+show_debug_message("Product: " + string(product));

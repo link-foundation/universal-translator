@@ -8,5 +8,5 @@ function factorial(number) {
 }
 
 for (var number = 0; number < 11; number++) {
-    show_debug_message($"{number}! = {factorial(number)}");
+    show_debug_message(string(number) + "! = " + string(factorial(number)));
 }

@@ -261,16 +261,9 @@ const emitter = (Base) =>
       );
     }
 
-    // Join text with literal braces or NUL explicitly.
+    // OpenGML predates the template literal syntax accepted by the reader.
     interpolation(parts) {
-      const needsConcatenation = parts.some(
-        (part) =>
-          part.kind === 'Text' &&
-          (/[{}]/.test(part.value) || part.value.includes('\0'))
-      );
-      return needsConcatenation
-        ? this.concatenation(parts)
-        : this.embedded(parts, { prefix: '$', open: '{', close: '}' });
+      return this.concatenation(parts);
     }
   };
 

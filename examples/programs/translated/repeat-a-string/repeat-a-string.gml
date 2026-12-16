@@ -2,7 +2,7 @@
 function repeat_(text, count) {
     var result = "";
     for (var index = 0; index < count; index++) {
-        result = $"{result}{text}";
+        result = result + text;
     }
     return result;
 }

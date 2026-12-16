@@ -569,13 +569,18 @@ class BaseEmitter {
   concatenation(parts) {
     const [convert] = this.syntax.textConversions;
     return parts
-      .map((part) =>
-        part.kind === 'Text'
-          ? this.quote(part.value)
-          : part.type === 'text'
-            ? this.expression(part, 6)
-            : `${convert}(${this.expression(part)})`
-      )
+      .map((part) => {
+        if (part.kind === 'Text') {
+          return this.quote(part.value);
+        }
+        if (part.type === 'text') {
+          return this.expression(part, 6);
+        }
+        if (this.syntax.id === 'gml' && isReal(part)) {
+          return `string(${this.printed(part)})`;
+        }
+        return `${convert}(${this.expression(part)})`;
+      })
       .join(' + ');
   }
 

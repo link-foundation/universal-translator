@@ -65,6 +65,11 @@ impl Emitter {
                     Ok(self.quote(part.str("value").unwrap_or_default()))
                 } else if part.str("type") == Some("text") {
                     self.expression_in(part, 6.0)
+                } else if self.syntax.id == "gml" && is_real(part) {
+                    Ok(format!(
+                        "string({})",
+                        super::real_printing::printed(self, part, 0.0)?
+                    ))
                 } else {
                     Ok(format!("{convert}({})", self.expression(part)?))
                 }

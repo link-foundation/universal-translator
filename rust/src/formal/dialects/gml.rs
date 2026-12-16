@@ -3,7 +3,7 @@
 //! strings are `$"text {value}"`. Arrays are spelled in array_spellings.rs.
 
 use super::{EmitterDialect, ParserDialect};
-use crate::formal::emitter::{Emitter, Format, Result, field};
+use crate::formal::emitter::{Emitter, Result, field};
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, binary, block, name, number, text};
 
@@ -293,17 +293,8 @@ impl EmitterDialect for GameMaker {
         Ok(format!("show_debug_message({value});"))
     }
 
-    /// Join text with literal braces or NUL explicitly.
+    /// OpenGML predates the template literal syntax accepted by the reader.
     fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
-        let needs_concatenation = parts.iter().any(|part| {
-            part.is("Text")
-                && part
-                    .str("value")
-                    .is_some_and(|value| value.contains(['{', '}', '\0']))
-        });
-        if needs_concatenation {
-            return e.concatenation(parts);
-        }
-        Ok(format!("${}", e.render(parts, "{", "}", Format::None)?))
+        e.concatenation(parts)
     }
 }

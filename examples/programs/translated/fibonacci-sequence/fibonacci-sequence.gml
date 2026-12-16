@@ -12,5 +12,5 @@ function fibonacci(count) {
 }
 
 for (var index = 0; index < 21; index++) {
-    show_debug_message($"fibonacci({index}) = {fibonacci(index)}");
+    show_debug_message("fibonacci(" + string(index) + ") = " + string(fibonacci(index)));
 }
