@@ -271,3 +271,5 @@ Read and write byte arrays in Lean and Rocq, index strings by Unicode scalar and
 Keep SQLite integer helper calls inside nested loops and conditional branches, preserving short-circuit evaluation.
 
 Keep implicit local variables visible to JavaScript and TypeScript statements after the branches that assign them.
+
+Reject Jasmin methods that load a local before every reachable incoming path has assigned it.

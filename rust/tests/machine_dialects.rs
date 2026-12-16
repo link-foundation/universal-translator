@@ -82,6 +82,32 @@ fn round_trips_signed_literal_ranges_with_a_separate_iteration_variable() {
 }
 
 #[test]
+fn requires_store_on_every_path_reaching_jasmin_local_load() {
+    let source = ".class public Search
+.super java/lang/Object
+.method public static main([Ljava/lang/String;)V
+.limit locals 3
+.limit stack 4
+lconst_1
+lconst_0
+lcmp
+ifeq skip
+lconst_1
+lstore 1
+skip:
+lload 1
+pop2
+return
+.end method";
+    let error = read_jvm(source).unwrap_err();
+    assert!(error.to_string().contains("uninitialized local"));
+    let initialized = source.replacen("lconst_1", "lconst_0\nlstore 1\nlconst_1", 1);
+    read_jvm(&initialized).unwrap();
+    read_jvm(&source.replace("skip:", "skip:\nreturn")).unwrap();
+    read_jvm(&source.replace("skip:", "skip:\ngoto skip")).unwrap();
+}
+
+#[test]
 fn lifts_a_machine_conditional_whose_first_arm_returns_directly() {
     let translator = Translator::new();
     let jasmin = include_str!("../../experiments/issue-57-session/JasminReturnGuard.j");

@@ -78,6 +78,35 @@ it('reads the compact Jasmin long constants used by an independent palindrome', 
   expect(readJvm(source).main.code).toEqual(readJvm(expanded).main.code);
 });
 
+it('requires a store on every path reaching a Jasmin local load', () => {
+  const source = `.class public Search
+.super java/lang/Object
+.method public static main([Ljava/lang/String;)V
+.limit locals 3
+.limit stack 4
+lconst_1
+lconst_0
+lcmp
+ifeq skip
+lconst_1
+lstore 1
+skip:
+lload 1
+pop2
+return
+.end method`;
+  expect(() => readJvm(source)).toThrow(/uninitialized local/);
+  const initialized = source.replace(
+    'lconst_1',
+    'lconst_0\nlstore 1\nlconst_1'
+  );
+  expect(() => readJvm(initialized)).not.toThrow();
+  expect(() => readJvm(source.replace('skip:', 'skip:\nreturn'))).not.toThrow();
+  expect(() =>
+    readJvm(source.replace('skip:', 'skip:\ngoto skip'))
+  ).not.toThrow();
+});
+
 it('lifts a machine conditional whose first arm returns directly', () => {
   const jasmin = readFileSync(
     new URL(

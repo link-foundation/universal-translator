@@ -851,6 +851,56 @@ function readJvmLocals(body, parameters, isMain, declaredTypes, header) {
   return { slotNames, slotTypes, slotOf };
 }
 
+// A branch can bypass a store even when the matching load is later in
+// the source. Follow paths from entry until a store kills the corresponding
+// bit. Process 32 locals at a time to keep scratch space linear in code size.
+function checkJvmPaths(code, labels, group, mask, header) {
+  const seen = new Int32Array(code.length);
+  const work = [[0, mask]];
+  while (work.length) {
+    const [pc, pending] = work.pop();
+    let unset = pending & ~seen[pc];
+    if (!unset || !code[pc]) {
+      continue;
+    }
+    seen[pc] |= unset;
+    const [op, arg, target] = code[pc];
+    if ((op === 'store' || op === 'load') && Math.floor(arg / 32) === group) {
+      const bit = 1 << (arg % 32);
+      if (op === 'load' && unset & bit) {
+        throw readError('jvm', header, `uninitialized local ${arg}`);
+      }
+      unset &= ~bit;
+    }
+    if (op === 'jump') {
+      work.push([labels.get(arg), unset]);
+      continue;
+    }
+    if (op === 'compare-jump' || op === 'compare-real-jump') {
+      work.push([labels.get(target), unset]);
+    }
+    if (!['return', 'return-nothing', 'trap'].includes(op)) {
+      work.push([pc + 1, unset]);
+    }
+  }
+}
+
+function requireJvmStores(code, parameters, header) {
+  const labels = new Map();
+  const groups = new Map();
+  for (const [pc, [op, arg]] of code.entries()) {
+    if (op === 'label') {
+      labels.set(arg, pc);
+    } else if (op === 'load' && arg >= parameters) {
+      const group = Math.floor(arg / 32);
+      groups.set(group, (groups.get(group) ?? 0) | (1 << (arg % 32)));
+    }
+  }
+  for (const [group, mask] of groups) {
+    checkJvmPaths(code, labels, group, mask, header);
+  }
+}
+
 export function readJvm(source) {
   const lines = sourceLines(source);
   const { comments, rest } = leadingComments(lines, ';', /^\.class/);
@@ -886,6 +936,8 @@ export function readJvm(source) {
       types.slotTypes,
       line
     );
+    const code = readInstructions(body, jvmRules(slotOf), 'jvm');
+    requireJvmStores(code, parameters.length, line);
     items.push({
       name: methodName,
       parameterCount: parameters.length,
@@ -894,7 +946,7 @@ export function readJvm(source) {
       returnType: types.returnType ?? jvmMetaType(result),
       returns: result !== 'V',
       comments: pending,
-      code: readInstructions(body, jvmRules(slotOf), 'jvm'),
+      code,
     });
     pending = [];
     index = end;

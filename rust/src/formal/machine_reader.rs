@@ -1061,6 +1061,65 @@ fn jvm_meta_type(spelling: &str) -> String {
     .to_owned()
 }
 
+/// Propagate possibly uninitialized locals until a store clears the bit.
+/// Visit each (instruction, local) at most once, in groups of 32 to
+/// bound temporary memory even for methods with many local variables.
+fn require_jvm_stores(code: &[Instruction], parameters: usize, header: &str) -> Result<()> {
+    let mut labels = HashMap::new();
+    let mut groups = HashMap::new();
+    for (pc, op) in code.iter().enumerate() {
+        match op {
+            Instruction::Label(name) => {
+                labels.insert(name, pc);
+            }
+            Instruction::Load(slot) if *slot >= parameters => {
+                *groups.entry(slot / 32).or_insert(0_u32) |= 1 << (slot % 32);
+            }
+            _ => {}
+        }
+    }
+    for (group, mask) in groups {
+        let mut seen = vec![0_u32; code.len()];
+        let mut work = vec![(0, mask)];
+        while let Some((pc, pending)) = work.pop() {
+            let Some(op) = code.get(pc) else {
+                continue;
+            };
+            let mut unset = pending & !seen[pc];
+            if unset == 0 {
+                continue;
+            }
+            seen[pc] |= unset;
+            match op {
+                Instruction::Load(slot)
+                    if slot / 32 == group && (unset & (1 << (slot % 32))) != 0 =>
+                {
+                    return Err(read_error(
+                        "jvm",
+                        header,
+                        &format!("uninitialized local {slot}"),
+                    ));
+                }
+                Instruction::Store(slot) if slot / 32 == group => unset &= !(1 << (slot % 32)),
+                Instruction::Jump(name)
+                | Instruction::CompareJump(_, name)
+                | Instruction::CompareRealJump(_, name, _) => {
+                    if let Some(&target) = labels.get(name) {
+                        work.push((target, unset));
+                    }
+                    if matches!(op, Instruction::Jump(_)) {
+                        continue;
+                    }
+                }
+                Instruction::Return | Instruction::ReturnNothing | Instruction::Trap => continue,
+                _ => {}
+            }
+            work.push((pc + 1, unset));
+        }
+    }
+    Ok(())
+}
+
 /// Read Jasmin source written in the style of the JVM writer.
 pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
@@ -1149,7 +1208,8 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
             named[slot] = name;
             types[slot] = kind;
         }
-        let code = read_instructions(&body, &jvm_rules(slot_of), "jvm")?;
+        let code = without_results(read_instructions(&body, &jvm_rules(slot_of), "jvm")?);
+        require_jvm_stores(&code, parameters.len(), line)?;
         items.push(typed_procedure(
             procedure(
                 method_name.into(),
@@ -1157,7 +1217,7 @@ pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
                 named,
                 group(&found, 3) != "V",
                 std::mem::take(&mut pending),
-                without_results(code),
+                code,
             ),
             if return_type.is_empty() {
                 jvm_meta_type(group(&found, 3))
