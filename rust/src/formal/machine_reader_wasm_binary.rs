@@ -330,14 +330,14 @@ fn global_initializers(globals: &[Global], slot: usize, code: &mut Vec<Instructi
 fn global_operation(
     reader: &mut Reader<'_>,
     opcode: u8,
-    globals: &[Global],
+    calls: &Calls<'_>,
     slot: Option<usize>,
     code: &mut Vec<Instruction>,
     new_slot: impl FnOnce(&str) -> usize,
 ) -> Result<Operation> {
     use Instruction::{Load, LoadElement, Push, Store, StoreElement};
     let index = reader.uint()?;
-    let Some(global) = globals.get(index) else {
+    let Some(global) = calls.globals.get(index) else {
         return Err(reader.error("unknown global index"));
     };
     let loading = opcode == 0x23;
@@ -353,6 +353,9 @@ fn global_operation(
         });
     }
     let slot = slot.ok_or_else(|| {
+        if calls.main_only {
+            calls.needs_shared_globals.set(true);
+        }
         reader.error("shared mutable globals require main as the only function export")
     })?;
     if loading {
@@ -605,6 +608,7 @@ struct Calls<'a> {
     main_only: bool,
     has_text_imports: bool,
     needs_shared_memory: &'a Cell<bool>,
+    needs_shared_globals: &'a Cell<bool>,
     numeric_helpers: RefCell<NumericHelpers>,
 }
 
@@ -807,14 +811,7 @@ fn read_operation(
                 })
             }
         }
-        0x23 | 0x24 => global_operation(
-            reader,
-            opcode,
-            calls.globals,
-            values.global_slot,
-            code,
-            new_slot,
-        ),
+        0x23 | 0x24 => global_operation(reader, opcode, calls, values.global_slot, code, new_slot),
         0x10 => {
             let operation = calls.read(reader, values, code)?;
             if matches!(operation.instruction, Instruction::Call(_, _)) {
@@ -1233,8 +1230,13 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
     }
     let main_is_only_export = exported.into_iter().filter(|exported| *exported).count() == 1;
     let needs_shared_memory = Cell::new(false);
-    let lift = |share_memory| {
-        lift_bodies(
+    let needs_shared_globals = Cell::new(false);
+    let required = || (needs_shared_memory.get(), needs_shared_globals.get());
+    // At most one retry per shared argument. Static text is charged per pass.
+    loop {
+        let (share_memory, share_globals) = required();
+        memory.remaining_text_bytes.set(MAX_WASM_STATIC_TEXT_BYTES);
+        let result = lift_bodies(
             &bodies,
             Calls {
                 imports: &imports,
@@ -1242,7 +1244,7 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
                 names: &names,
                 memory: &memory,
                 globals: &globals,
-                share_globals: main_is_only_export && globals.iter().any(|global| global.mutable),
+                share_globals,
                 share_memory,
                 main_only: main_is_only_export,
                 has_text_imports: imports.iter().any(|import| {
@@ -1252,19 +1254,17 @@ pub fn read_wasm_binary(source: &[u8]) -> Result<LoweredProgram> {
                     )
                 }),
                 needs_shared_memory: &needs_shared_memory,
+                needs_shared_globals: &needs_shared_globals,
                 numeric_helpers: RefCell::new(NumericHelpers {
                     used_names: names.iter().cloned().collect(),
                     procedures: Vec::new(),
                 }),
             },
-        )
-    };
-    let result = lift(false);
-    // Re-read when calls depend on the current byte array.
-    if needs_shared_memory.get() {
-        return lift(true);
+        );
+        if (share_memory, share_globals) == required() {
+            return result;
+        }
     }
-    result
 }
 
 fn lift_bodies(bodies: &[Reader<'_>], calls: Calls<'_>) -> Result<LoweredProgram> {

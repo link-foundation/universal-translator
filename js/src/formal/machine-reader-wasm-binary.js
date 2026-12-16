@@ -449,9 +449,9 @@ function globalInitializers(globals, slot) {
   return code;
 }
 
-function readGlobalOperation(reader, opcode, globals, globalSlot, newSlot) {
+function readGlobalOperation(reader, opcode, context, globalSlot, newSlot) {
   const index = reader.uint();
-  const global = globals[index];
+  const global = context.globals[index];
   if (!global) {
     throw reader.error('unknown global index');
   }
@@ -464,6 +464,9 @@ function readGlobalOperation(reader, opcode, globals, globalSlot, newSlot) {
     return [['push', integer(initial)], 0, kind];
   }
   if (globalSlot === undefined) {
+    if (context.mainOnly) {
+      throw new SharedStateRequired('shareGlobals');
+    }
     throw reader.error(
       'shared mutable globals require main as the only function export'
     );
@@ -627,7 +630,6 @@ function readCall(reader, context, { stack, stateSlots, memorySlot }) {
 }
 
 function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
-  const { globals } = context;
   if (opcode === 0x41) {
     const value = reader.leb(32, true);
     return (
@@ -654,7 +656,7 @@ function readOperation(reader, opcode, values, context, memoryAccess, newSlot) {
     return readGlobalOperation(
       reader,
       opcode,
-      globals,
+      context,
       values.globalSlot,
       newSlot
     );
@@ -1283,7 +1285,7 @@ function finishBody(reader, opcode, type, context, body) {
   };
 }
 
-class SharedMemoryRequired extends Error {}
+class SharedStateRequired extends Error {}
 
 function requireSharedMemory(reader, context) {
   validateWasmMemory(reader, context.memory);
@@ -1292,7 +1294,7 @@ function requireSharedMemory(reader, context) {
       'shared linear memory requires main as the only function export'
     );
   }
-  throw new SharedMemoryRequired();
+  throw new SharedStateRequired('shareMemory');
 }
 
 function endsFunction(opcode, dispatch, result) {
@@ -1416,10 +1418,10 @@ function readBody(reader, type, context) {
   throw reader.error('too many instructions in a function');
 }
 
-function liftBodies(bodies, named, context, shareMemory) {
+function liftBodies(bodies, named, context) {
   const lifted = {
     ...context,
-    shareMemory,
+    memory: { ...context.memory },
     numericProcedures: new Map(),
     memoryProcedures: [],
     usedFunctions: new Set(context.functionNames),
@@ -1481,16 +1483,18 @@ export function readWasmBinary(source) {
     globals,
     mainOnly,
     hasTextImports: imports.some(isStaticText),
-    shareGlobals: mainOnly && globals.some(({ mutable }) => mutable),
+    shareGlobals: false,
+    shareMemory: false,
   };
-  try {
-    return liftBodies(bodies, named, context, false);
-  } catch (error) {
-    if (!(error instanceof SharedMemoryRequired)) {
-      throw error;
+  // Retry at most once per shared argument, only when an instruction uses it.
+  for (;;) {
+    try {
+      return liftBodies(bodies, named, context);
+    } catch (error) {
+      if (!(error instanceof SharedStateRequired) || context[error.message]) {
+        throw error;
+      }
+      context[error.message] = true;
     }
-    // Re-read with one byte array when calls need runtime memory, including
-    // text calls that would otherwise read only the initial data.
-    return liftBodies(bodies, named, context, true);
   }
 }

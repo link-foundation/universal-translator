@@ -7,6 +7,16 @@ const SHARED_MEMORY: &[u8] =
 const MEMORY_TEXT: &[u8] = include_bytes!("../../examples/programs/binary/wasm-memory-text.wasm");
 
 #[test]
+fn omits_storage_for_an_unused_mutable_global() {
+    let input = [
+        0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 6, 6, 1, 127, 1, 65, 0, 11, 7,
+        8, 1, 4, 109, 97, 105, 110, 0, 0, 10, 4, 1, 2, 0, 11,
+    ];
+    let machine = read_wasm_binary(&input).unwrap();
+    assert!(machine.main.slot_names.is_empty());
+}
+
+#[test]
 fn decodes_a_text_snapshot_before_mutating_its_wasm_memory() {
     use Instruction::{HostIo, PrintTextValue, Store};
 

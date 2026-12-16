@@ -900,6 +900,15 @@ describe('WebAssembly binary', () => {
 });
 
 describe('WebAssembly binary globals', () => {
+  it('omits storage for an unused mutable global', () => {
+    const body = [0, 0x0b];
+    const input = moduleWithBody(body, [6, 6, 1, 0x7f, 1, 0x41, 0, 0x0b]);
+    expect(globalThis.WebAssembly.validate(input)).toBe(true);
+    expect(readWasmBinary(input).main).toEqual(
+      readWasmBinary(moduleWithBody(body)).main
+    );
+  });
+
   it('lifts private immutable integer globals as their initialized values', () => {
     const body = [0, 0x23, 0, 0x1a, 0x23, 1, 0x1a, 0x0b];
     const section = [
