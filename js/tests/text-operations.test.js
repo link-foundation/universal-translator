@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { meaningDifference } from '../src/meta/tree.js';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator, termsOf } from '../src/index.js';
 
@@ -763,4 +764,24 @@ print(sample.utf8.count)
     expect(terms.has('TextLength')).toBe(false);
     expect(terms.has('TextUtf8Length')).toBe(false);
   });
+});
+
+describe('scalar indexing and ordering in line input', () => {
+  for (const target of ['nim', 'julia', 'd']) {
+    it(`round-trips indexes and comparisons in ${target}`, () => {
+      const source =
+        'word = "a😀é"\nprint(len(word))\nprint(word[1])\nprint("😀" > "")\n';
+      const text = translator.translate(source, 'python', target);
+      const back = translator.toMeta(text, target);
+      expect(meaningDifference(translator.toMeta(source, 'python'), back)).toBe(
+        undefined
+      );
+      for (const term of ['text-length', 'text-indexing', 'text-comparison']) {
+        expect(termsOf(back).has(term)).toBe(true);
+      }
+      expect(
+        native(translator.fromMeta(back, 'javascript', { from: target }))
+      ).toBe('4\n😀\ntrue\n');
+    });
+  }
 });

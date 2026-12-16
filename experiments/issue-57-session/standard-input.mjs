@@ -1,5 +1,6 @@
 // Read multiple lines from one stream so a replacement reader cannot lose
 // prefetched data. Cover UTF-8, embedded zero, CRLF, bare CR and repeated EOF.
+import { readFileSync } from 'node:fs';
 import {
   javascriptEngine,
   rustEngine,
@@ -34,13 +35,22 @@ for (let line = 0; line < 6; line++) {
     },
   ],
 };
+const examples = [469, 1541].map((page) =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../examples/rosetta/${page}.json`, import.meta.url)
+    )
+  )
+);
 for (const engine of [
   javascriptEngine(),
   ...(rust && rust !== '-' ? [rustEngine(rust)] : []),
 ]) {
   for (const target of targets) {
     try {
-      verifyPair(task, target, engine);
+      for (const program of [task, ...examples]) {
+        verifyPair(program, target, engine);
+      }
       console.log('PASS', engine.name, target);
     } catch (error) {
       console.error(engine.name, target, error.message);

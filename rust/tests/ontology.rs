@@ -2286,3 +2286,21 @@ fn standard_input_preserves_order_independently_of_file_support() {
         assert!(!terms_of(&back).contains("standard-input"), "{target}");
     }
 }
+
+#[test]
+fn scalar_indexing_and_ordering_use_unicode_values() {
+    let translator = Translator::new();
+    let source =
+        "word = \"a😀é\"\nprint(len(word))\nprint(word[1])\nprint(\"😀\" > \"\u{e000}\")\n";
+    let meta = translator.to_meta(source, "python").unwrap();
+    for target in ["nim", "julia", "d"] {
+        let written = translator
+            .from_meta(&meta, target, Some("python"), Mode::default())
+            .unwrap_or_else(|error| panic!("{target}: {error}"));
+        let back = translator.to_meta(&written, target).unwrap();
+        for term in ["text-length", "text-indexing", "text-comparison"] {
+            assert!(terms_of(&back).contains(term), "{term} in {target}");
+        }
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+    }
+}

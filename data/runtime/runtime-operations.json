@@ -181,12 +181,16 @@
   "nim": {
     "RandomBelow": "when defined(utReplayRandom):\n    proc @NAME@_replay(limit: uint64): uint64 {.importc: \"ut_host_random_below\".}\nelse:\n    import std/random as @NAME@_random\n    var @NAME@_state = @NAME@_random.initRand()\nproc @NAME@(limit: int): int =\n    when defined(utReplayRandom):\n        return int(@NAME@_replay(uint64(limit)))\n    else:\n        return @NAME@_random.rand(@NAME@_state, limit - 1)",
     "TextLength": "import std/unicode\nproc @NAME@(text: string): int =\n    return unicode.runeLen(text)",
-    "TextUtf8Length": "proc @NAME@(text: string): int =\n    return system.len(text)"
+    "TextUtf8Length": "proc @NAME@(text: string): int =\n    return system.len(text)",
+    "TextItem": "import std/unicode as @NAME@_unicode\nproc @NAME@(text: string, index: int): string =\n    var position = 0\n    for scalar in @NAME@_unicode.runes(text):\n        if position == index:\n            return @NAME@_unicode.toUTF8(scalar)\n        inc position\n    return \"\"",
+    "TextCompare": "proc @NAME@(left, right: string): int =\n    if left < right: return -1\n    if left > right: return 1\n    return 0"
   },
   "d": {
     "RandomBelow": "version (UT_REPLAY_RANDOM) {\n    extern(C) ulong ut_host_random_below(ulong limit);\n}\nlong @NAME@(long limit) {\n    version (UT_REPLAY_RANDOM) {\n        return cast(long) ut_host_random_below(cast(ulong) limit);\n    } else {\n        import std.random : uniform;\n        return uniform(0L, limit);\n    }\n}",
     "TextLength": "long @NAME@(string text) {\n    import std.utf;\n    return cast(long) std.utf.count(text);\n}",
-    "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}"
+    "TextUtf8Length": "long @NAME@(string text) {\n    return cast(long) text.length;\n}",
+    "TextItem": "string @NAME@(string text, long index) {\n    import std.utf;\n    long position = 0;\n    foreach (dchar scalar; text) {\n        if (position == index) return std.utf.toUTF8([scalar]);\n        position++;\n    }\n    return \"\";\n}",
+    "TextCompare": "long @NAME@(string left, string right) {\n    return left < right ? -1 : left > right ? 1 : 0;\n}"
   },
   "ada": {
     "RandomBelow": "package @NAME@_Rng is new Ada.Numerics.Discrete_Random (Long_Long_Integer);\n#if UT_REPLAY_RANDOM then\npragma Unreferenced (@NAME@_Rng);\nfunction @NAME@ (Limit : Long_Long_Integer) return Long_Long_Integer\n    with Import, Convention => C, External_Name => \"ut_host_random_below\";\n#else\n@NAME@_State : @NAME@_Rng.Generator;\n@NAME@_Seeded : Boolean := False;\nfunction @NAME@ (Limit : Long_Long_Integer) return Long_Long_Integer is\nbegin\n    if Limit < 1 or else Limit > 2147483647 then\n        raise Constraint_Error with \"invalid bounded random draw\";\n    end if;\n    if not @NAME@_Seeded then\n        @NAME@_Rng.Reset (@NAME@_State);\n        @NAME@_Seeded := True;\n    end if;\n    return @NAME@_Rng.Random (@NAME@_State, 0, Limit - 1);\nend @NAME@;\n#end if;",
@@ -225,7 +229,9 @@
   "julia": {
     "RandomBelow": "const @NAME@_source = rand\nfunction @NAME@(limit)\n    return @NAME@_source(0:(limit - 1))\nend",
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
-    "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend"
+    "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend",
+    "TextItem": "function @NAME@(text, index)\n    position = 0\n    for scalar in text\n        if position == index\n            return string(scalar)\n        end\n        position += 1\n    end\n    return \"\"\nend",
+    "TextCompare": "function @NAME@(left, right)\n    return left < right ? -1 : left > right ? 1 : 0\nend"
   },
   "lua": {
     "RandomBelow": "local function @NAME@(limit)\n    return math.random(0, limit - 1)\nend",
