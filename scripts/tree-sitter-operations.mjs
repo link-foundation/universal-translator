@@ -12,7 +12,7 @@ const read = (language, file) =>
     'utf8'
   );
 
-export async function composeScannerOperations(language, grammar, immediate) {
+export async function composeScannerOperations(language, grammar, immediate, transform) {
   const overlay = await read(language, 'scanner');
   const [document] = new Parser({ comments: false }).parse(overlay, {
     syntax: false,
@@ -25,6 +25,7 @@ export async function composeScannerOperations(language, grammar, immediate) {
     scanners,
     immediate,
   });
+  transform?.(native.rules);
   const workspace = createGrammarWorkspace();
   const entry = { id: language, language, format: 'links' };
   workspace.import({ ...entry, source: renderTreeSitterNative(native) });

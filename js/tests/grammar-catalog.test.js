@@ -5,7 +5,9 @@ import {
 } from '../../experiments/issue-57-session/cil-words.mjs';
 import { cilSamples } from '../../experiments/issue-57-session/cil-samples.mjs';
 import { importCilGrammar } from '../../scripts/cil-grammar.mjs';
+import nimSamples from '../../data/grammars/nim/scanner-samples.json' with { type: 'json' };
 import matlabSamples from '../../data/grammars/matlab/scanner-samples.json' with { type: 'json' };
+import { importNimTreeSitterGrammar } from '../../scripts/nim-tree-sitter-grammar.mjs';
 import { importMatlabTreeSitterGrammar } from '../../scripts/matlab-tree-sitter-grammar.mjs';
 import fortranSamples from '../../data/grammars/fortran/scanner-samples.json' with { type: 'json' };
 import { importFortranTreeSitterGrammar } from '../../scripts/fortran-tree-sitter-grammar.mjs';
@@ -993,6 +995,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'nim',
+    importNimTreeSitterGrammar,
+    nimSamples,
+    'Nim indentation, comments, operators and style-insensitive keywords',
+  ],
   [
     'matlab',
     importMatlabTreeSitterGrammar,

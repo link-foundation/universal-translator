@@ -1,0 +1,207 @@
+[
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "comment",
+    "source": "# text\n",
+    "ok": true
+  },
+  {
+    "feature": "doc",
+    "source": "## doc\n",
+    "ok": true
+  },
+  {
+    "feature": "block",
+    "source": "#[ text ]#\n",
+    "ok": true
+  },
+  {
+    "feature": "nested",
+    "source": "#[ test #[ 2 ]# ]#\n",
+    "ok": true
+  },
+  {
+    "feature": "documentation",
+    "source": "##[ test ]##\n",
+    "ok": true
+  },
+  {
+    "feature": "let",
+    "source": "let x = 1\n",
+    "ok": true
+  },
+  {
+    "feature": "style",
+    "source": "l_Et x = 2\n",
+    "ok": true
+  },
+  {
+    "feature": "var",
+    "source": "var x: int = 0\n",
+    "ok": true
+  },
+  {
+    "feature": "assign",
+    "source": "x = 2\n",
+    "ok": true
+  },
+  {
+    "feature": "echo",
+    "source": "echo 1\n",
+    "ok": true
+  },
+  {
+    "feature": "add",
+    "source": "echo a + b\n",
+    "ok": true
+  },
+  {
+    "feature": "call",
+    "source": "echo f(1)\n",
+    "ok": true
+  },
+  {
+    "feature": "string",
+    "source": "echo \"abc\"\n",
+    "ok": true
+  },
+  {
+    "feature": "long",
+    "source": "echo \"\"\"abcd\"\"\"\n",
+    "ok": true
+  },
+  {
+    "feature": "internal",
+    "source": "echo \"\"\"a \"\" b\"\"\"\n",
+    "ok": true
+  },
+  {
+    "feature": "two",
+    "source": "a = 1\nb = 2\n",
+    "ok": true
+  },
+  {
+    "feature": "semi",
+    "source": "discard 1; discard 2\n",
+    "ok": true
+  },
+  {
+    "feature": "single",
+    "source": "if x: echo 1\n",
+    "ok": true
+  },
+  {
+    "feature": "indent",
+    "source": "if x:\n  echo 1\n",
+    "ok": true
+  },
+  {
+    "feature": "dedent",
+    "source": "if x:\n  echo 1\necho 2\n",
+    "ok": true
+  },
+  {
+    "feature": "nestedIf",
+    "source": "if x:\n  if y:\n    echo 1\n  echo 2\necho 3\n",
+    "ok": true
+  },
+  {
+    "feature": "otherwise",
+    "source": "if x:\n  discard\nelse:\n  discard\n",
+    "ok": true
+  },
+  {
+    "feature": "loop",
+    "source": "while x > 0:\n  x = x - 1\n",
+    "ok": true
+  },
+  {
+    "feature": "declare",
+    "source": "var\n  x = 1\n  y = 2\n",
+    "ok": true
+  },
+  {
+    "feature": "proc",
+    "source": "proc f*(x: int): int =\n  return x + 1\n",
+    "ok": true
+  },
+  {
+    "feature": "cases",
+    "source": "case x\nof 1: discard\nelse: discard\n",
+    "ok": true
+  },
+  {
+    "feature": "prefix",
+    "source": "let y = -x\n",
+    "ok": true
+  },
+  {
+    "feature": "sigil",
+    "source": "let x = @[1, 2]\n",
+    "ok": true
+  },
+  {
+    "feature": "unicode",
+    "source": "let π = 3\n",
+    "ok": true
+  },
+  {
+    "feature": "commentLine",
+    "source": "if a:\n  # test\n  discard\n",
+    "ok": true
+  },
+  {
+    "feature": "unfinished",
+    "source": "#[ text",
+    "ok": false
+  },
+  {
+    "feature": "unclosed",
+    "source": "##[ text ]#\n",
+    "ok": false
+  },
+  {
+    "feature": "indentMissing",
+    "source": "if x:\necho 1\n",
+    "ok": false
+  },
+  {
+    "feature": "emptyIf",
+    "source": "if x:\n",
+    "ok": false
+  },
+  {
+    "feature": "half",
+    "source": "if x:\n    discard\n  discard\n",
+    "ok": false
+  },
+  {
+    "feature": "excess",
+    "source": "echo 1\n  echo 2\n",
+    "ok": false
+  },
+  {
+    "feature": "quote",
+    "source": "echo \"\"\"abc\"\"\n",
+    "ok": false
+  },
+  {
+    "feature": "forbidden",
+    "source": "let var = 1\n",
+    "ok": false
+  },
+  {
+    "feature": "tab",
+    "source": "if x:\n\tdiscard\n",
+    "ok": false
+  },
+  {
+    "feature": "final",
+    "source": "let x =\n",
+    "ok": false
+  }
+]

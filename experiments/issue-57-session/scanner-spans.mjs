@@ -1,5 +1,15 @@
 import { Buffer } from 'node:buffer';
 
+const nim = new Set([
+  'block_comment',
+  'block_documentation_comment',
+  'long_string_literal',
+  'exported_symbol',
+  'prefix_expression',
+  'infix_expression',
+  'of_branch',
+]);
+
 const matlab = new Set([
   'command_name',
   'command_argument',
@@ -80,7 +90,7 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { matlab, fortran, php, csharp, julia, d, python, r }[language];
+  const kinds = { nim, matlab, fortran, php, csharp, julia, d, python, r }[language];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {
@@ -89,7 +99,7 @@ export function scannerSpans(language, tree, source) {
       // Some expression nodes own any preceding whitespace in the concrete tree.
       spans.push([
         node.kind,
-        ['d', 'csharp', 'fortran'].includes(language) ||
+        ['d', 'csharp', 'fortran', 'nim'].includes(language) ||
         (language === 'matlab' && node.kind !== 'string_content')
           ? span.trimStart()
           : span,

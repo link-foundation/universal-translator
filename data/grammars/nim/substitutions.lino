@@ -1,0 +1,4 @@
+grammar-substitutions:
+  start nim source_file
+  replace nim comment nim-scanner N_COMMENT
+  replace nim documentation_comment nim-scanner N_DOCUMENTATION
