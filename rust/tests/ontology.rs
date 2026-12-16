@@ -2280,6 +2280,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
     let file_meta = translator.to_meta(&file, "javascript").unwrap();
     for target in [
         "bash",
+        "matlab",
         "php",
         "php@5",
         "python@2",
@@ -2409,7 +2410,7 @@ fn file_buffers_retain_lengths_across_aliases_and_mutations() {
             "import {{ readFileBytes, writeFileBytes }} from './common-library.mjs';\n{body}"
         );
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for target in ["c", "objc", "bash"] {
+        for target in ["c", "objc", "bash", "matlab"] {
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::default())
                 .unwrap();

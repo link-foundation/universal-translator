@@ -16,6 +16,22 @@ it('preserves a numeric status without an implicit Ada line terminator', () => {
 });
 
 describe('file buffers', () => {
+  it('distinguishes a MATLAB path variable from the script directory', () => {
+    const statement =
+      "source(fullfile(fileparts(mfilename('fullpath')), 'common_library.m'));";
+    for (const [prefix, bound] of [
+      [statement, true],
+      [statement.replace("'fullpath'", 'fullpath'), false],
+      ["source('common_library.m');", false],
+    ]) {
+      const meta = translator.toMeta(
+        `1;\n${prefix}\nwrite_file_bytes('out', read_file_bytes('in'));\n`,
+        'matlab'
+      );
+      expect(termsOf(meta).has('file-bytes')).toBe(bound);
+    }
+  });
+
   it('only treats an adjacent Bash library import as a file binding', () => {
     for (const [prefix, bound] of [
       ['source "$(dirname "$0")/common_library.sh"\n', true],
@@ -31,7 +47,7 @@ describe('file buffers', () => {
     }
   });
 
-  for (const target of ['c', 'objc', 'bash']) {
+  for (const target of ['c', 'objc', 'bash', 'matlab']) {
     it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
       for (const body of [
         'writeFileBytes("out", readFileBytes("in"));',

@@ -322,9 +322,12 @@ const parser = (Base) =>
           const start = this.position;
           this.skipLine();
           const used = this.tokens.slice(start, this.position);
-          items.push(
-            node('Import', { text: used.map(({ value }) => value).join(' ') })
+          // Keep the distinction between mfilename('fullpath') and
+          // mfilename(fullpath) when recognizing an adjacent library.
+          const path = used.map(({ type, value }) =>
+            type === 'text' ? `'${value.replaceAll("'", "''")}'` : value
           );
+          items.push(node('Import', { text: path.join('') }));
         } else if (this.accept('function')) {
           items.push(this.functionDefinition());
         } else {

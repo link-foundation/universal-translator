@@ -107,7 +107,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
         "fortran" => vec!["use common_library".into()],
         "ada" => vec!["Common_Library".into()],
         "bash" => vec![super::io::BASH_LIBRARY.into()],
-        "matlab" => vec!["source('common_library.m');".into()],
+        "matlab" => vec![super::io::MATLAB_LIBRARY.into()],
         "zig" => vec!["const common_library = @import(\"common_library.zig\");".into()],
         "lean" => vec!["import CommonLibrary".into()],
         "rocq" => vec!["Load common_library.".into()],

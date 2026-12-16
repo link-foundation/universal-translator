@@ -66,6 +66,7 @@ export function supportsStandardInput(target) {
     [
       'php',
       'bash',
+      'matlab',
       'c',
       'objc',
       'cpp',
@@ -97,6 +98,7 @@ export function supportsFileBytes(target) {
       'java',
       'php',
       'bash',
+      'matlab',
       'c',
       'objc',
       'cpp',
@@ -137,6 +139,8 @@ const bindings = {
 };
 
 export const bashLibrary = 'source "$(dirname "$0")/common_library.sh"';
+export const matlabLibrary =
+  "source(fullfile(fileparts(mfilename('fullpath')),'common_library.m'));";
 
 const libraryBindings = {
   ada: {
@@ -187,10 +191,11 @@ const libraryBindings = {
 };
 
 function importsOperation(program, language, callee) {
-  if (language === 'bash') {
+  if (language === 'bash' || language === 'matlab') {
     return (
-      program.imports.includes(bashLibrary) &&
-      ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(callee)
+      program.imports.includes(
+        language === 'bash' ? bashLibrary : matlabLibrary
+      ) && ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(callee)
     );
   }
   const binding = libraryBindings[language];

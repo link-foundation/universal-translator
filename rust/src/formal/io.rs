@@ -11,6 +11,8 @@ use crate::meta::{GrammarError, Node, Settings, rewrite, walk};
 
 pub(crate) const CSHARP_FILE_BYTES_PREFIX: &str =
     "global::UniversalTranslator.CommonLibrary.FileBytes.";
+pub(crate) const MATLAB_LIBRARY: &str =
+    "source(fullfile(fileparts(mfilename('fullpath')),'common_library.m'));";
 
 pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
@@ -42,6 +44,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
             split_version(target).0,
             "php"
                 | "bash"
+                | "matlab"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -75,6 +78,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "java"
                 | "php"
                 | "bash"
+                | "matlab"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -144,9 +148,14 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
-        "bash" => {
+        "bash" | "matlab" => {
+            let library = if language == "bash" {
+                BASH_LIBRARY
+            } else {
+                MATLAB_LIBRARY
+            };
             return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
-                && imports.iter().any(|line| line == BASH_LIBRARY);
+                && imports.iter().any(|line| line == library);
         }
         "c" => {
             return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")

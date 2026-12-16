@@ -6,6 +6,7 @@ import {
 // source, independently of the working directory supplied by a contract.
 export const adjacentLibraryModules = new Set([
   'bash',
+  'matlab',
   'javascript',
   'typescript',
   'python',

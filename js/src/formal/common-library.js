@@ -15,6 +15,7 @@ import { commonLibraryMember } from '../meta/ontology.js';
 import {
   csharpFileBytesPrefix,
   bashLibrary,
+  matlabLibrary,
   csharpInputPrefix,
   hasLinkedIo,
   linkedIoName,
@@ -107,7 +108,7 @@ export const commonLibraryAccess = {
   ada: { imports: () => ['Common_Library'] },
   vb: { prefix: 'CommonLibrary.' },
   bash: { imports: () => [bashLibrary] },
-  matlab: { imports: () => ["source('common_library.m');"] },
+  matlab: { imports: () => [matlabLibrary] },
   zig: {
     imports: () => ['const common_library = @import("common_library.zig");'],
     prefix: 'common_library.',

@@ -155,11 +155,18 @@ impl ParserDialect for Matlab {
             } else if p.is("source") && p.is_at("(", 1) {
                 let start = p.position;
                 p.skip_line();
-                let used: Vec<&str> = p.tokens[start..p.position]
+                // Preserve quoted paths and distinguish variables from literals.
+                let used: String = p.tokens[start..p.position]
                     .iter()
-                    .map(|token| token.value.as_str())
+                    .map(|token| {
+                        if token.kind == TokenType::Text {
+                            format!("'{}'", token.value.replace('\'', "''"))
+                        } else {
+                            token.value.clone()
+                        }
+                    })
                     .collect();
-                items.push(Node::new("Import").with("text", used.join(" ")));
+                items.push(Node::new("Import").with("text", used));
             } else if p.accept("function") {
                 items.push(p.function_definition()?);
             } else {

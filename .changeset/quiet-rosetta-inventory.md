@@ -299,3 +299,5 @@ Preserve shared library compatibility with the Portable Object Compiler. Support
 Read and write binary files in Bash, including empty arrays and all 256 byte values.
 
 Preserve embedded zeros, scalar indexing, comparison and UTF-16 lengths on Bash input lines.
+
+Read lines and binary files in the MATLAB profile on GNU Octave. Preserve bare carriage returns and index Unicode scalar values.
