@@ -31,7 +31,7 @@ static void probe(const char *text) {
     .mark_end = record_end, .eof = at_end
   };
   bool valid[STRING_LITERAL_END + 1] = {false};
-  valid[BOZ_LITERAL] = true;
+  valid[BOZ_LITERAL] = valid[INTEGER_LITERAL] = valid[FLOAT_LITERAL] = true;
   void *state = tree_sitter_fortran_external_scanner_create();
   bool accepted = tree_sitter_fortran_external_scanner_scan(state, &lexer, valid);
   tree_sitter_fortran_external_scanner_destroy(state);
@@ -46,4 +46,9 @@ int main(void) {
   probe("Z'G'");
   probe("'FF'Z");
   probe("'11'B");
+  probe("2e+");
+  probe("2e-");
+  probe("2e+3");
+  probe("2e");
+  probe("1.eq.2");
 }

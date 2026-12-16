@@ -480,5 +480,27 @@
     "feature": "lone CR",
     "source": "end\r",
     "ok": true
+  },
+  {
+    "feature": "unsigned missing exponent",
+    "source": "print *, 2e\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "missing negative exponent",
+    "source": "print *, 2e-\nend\n",
+    "ok": false
+  },
+  {
+    "feature": "signed exponent",
+    "source": "print *, 2e+3\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "2e+3"]]
+  },
+  {
+    "feature": "BOZ suffix",
+    "source": "print *, int('11'B)\nend\n",
+    "ok": true,
+    "spans": [["number_literal", "'11'B"]]
   }
 ]
