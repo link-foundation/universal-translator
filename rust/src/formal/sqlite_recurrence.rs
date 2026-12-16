@@ -456,6 +456,7 @@ fn periodic_output(
 #[derive(Default)]
 pub(super) struct SqliteQueries {
     pub(super) draw_loop: bool,
+    pub(super) flow_items: Option<usize>,
     pub(super) indexed_array: bool,
     pub(super) fragment_rows: bool,
     pub(super) directives_used: bool,
@@ -500,6 +501,18 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     parser.expect("with")?;
     parser.expect("recursive")?;
     let seed = cte(parser, &fail)?;
+    if seed.table == "ut_run"
+        && seed
+            .columns
+            .iter()
+            .take(3)
+            .map(String::as_str)
+            .eq(["ut_tick", "ut_pc", "ut_row"])
+    {
+        let flow = super::sqlite_flow::read(parser, &seed.columns, &fail)?;
+        parser.state::<SqliteQueries>().flow_items = Some(flow.nodes("statements").len());
+        return Ok(flow);
+    }
     if seed.columns.len() == 3 && parser.is("select") {
         parser.state::<SqliteQueries>().draw_loop = true;
         return super::sqlite_draw_loop::read(parser, &seed.table, &seed.names, &fail);
@@ -662,16 +675,21 @@ fn write_choice(value: &Node, render: impl Fn(&Node) -> String) -> String {
 }
 
 fn write_value(expression: &Node) -> String {
+    write_integer_value(expression, sql_binding)
+}
+
+pub(super) fn write_integer_value(expression: &Node, binding: fn(&str) -> String) -> String {
+    let render = |expr: &Node| write_integer_value(expr, binding);
     let field = |key| expression.node(key).expect("checked SQLite operand");
     match expression.kind.as_str() {
         "Number" => expression
             .number("value")
             .expect("checked SQLite integer")
             .to_string(),
-        "Name" => sql_binding(expression.str("name").expect("checked SQLite binding")),
-        "Unary" => format!("(-({}))", write_value(field("operand"))),
-        "AbsoluteValue" => format!("abs({})", write_value(expression.nodes("arguments")[0])),
-        "Choice" => write_choice(expression, write_value),
+        "Name" => binding(expression.str("name").expect("checked SQLite binding")),
+        "Unary" => format!("(-({}))", render(field("operand"))),
+        "AbsoluteValue" => format!("abs({})", render(expression.nodes("arguments")[0])),
+        "Choice" => write_choice(expression, render),
         _ => {
             let operator = match expression.str("operator").expect("checked SQLite operator") {
                 "add" => "+",
@@ -689,8 +707,8 @@ fn write_value(expression: &Node) -> String {
             };
             format!(
                 "({} {operator} {})",
-                write_value(field("left")),
-                write_value(field("right"))
+                render(field("left")),
+                render(field("right"))
             )
         }
     }

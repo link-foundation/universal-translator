@@ -451,7 +451,9 @@ impl ParserDialect for Sql {
                 1,
             ));
         }
-        let single_query = if state.draw_loop {
+        let single_query = if let Some(size) = state.flow_items {
+            Some((size, "An integer flow"))
+        } else if state.draw_loop {
             Some((1, "A SQLite bounded draw loop"))
         } else if state.indexed_array {
             Some((4, "An indexed SQLite recurrence"))
@@ -837,6 +839,8 @@ impl EmitterDialect for Sql {
                 self.quote(e, value)
             });
             e.lines.push(query);
+        } else if let Some(plan) = crate::meta::sqlite_flow::plan(program) {
+            e.lines.push(crate::formal::sqlite_flow::write(&plan));
         } else {
             for item in main.nodes("statements") {
                 e.statement(item)?;

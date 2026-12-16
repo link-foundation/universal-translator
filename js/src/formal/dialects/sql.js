@@ -14,6 +14,8 @@ import {
   planSqliteProjection,
   planSqliteRecurrences,
 } from '../../meta/sql-recurrence.js';
+import { planIntegerFlow } from '../../meta/sqlite-flow.js';
+import { writeIntegerFlow } from '../sqlite-flow.js';
 import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
 import { planDrawLoop } from '../../meta/sqlite-draw-loop.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
@@ -25,6 +27,7 @@ import { writeIndexedArray } from '../sqlite-indexed-array.js';
 import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
   readSqliteRecurrence,
+  writeIntegerValue,
   writeSqliteCountedOutput,
   writeSqlitePeriodicOutput,
   writeSqliteProjection,
@@ -467,6 +470,17 @@ function validateScriptDirectives(parser, items) {
 function validateScriptProgram(parser, program) {
   validateScriptDirectives(parser, program.items);
   if (
+    parser.flowItems &&
+    (parser.directivesUsed ||
+      program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
+        .length !== parser.flowItems)
+  ) {
+    throw new SyntaxError(
+      'An integer flow must be the only query in its script',
+      1
+    );
+  }
+  if (
     parser.drawLoop &&
     program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
       .length !== 1
@@ -764,6 +778,11 @@ const emitter = (Base) =>
             )
           );
         } else {
+          const flow = planIntegerFlow(program);
+          if (flow) {
+            this.lines.push(writeIntegerFlow(flow, writeIntegerValue));
+            return `${this.lines.join('\n')}\n`;
+          }
           for (const item of program.main.statements) {
             this.statement(item);
           }

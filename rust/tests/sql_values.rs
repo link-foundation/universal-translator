@@ -1123,3 +1123,62 @@ fn sqlite_terminal_bytes_use_print_commands() {
     }
     assert!(translator.to_meta("SELECT '\x1b[2J';", "sql").is_err());
 }
+
+#[test]
+fn sqlite_integer_flow_preserves_order_and_checks_control_edges() {
+    let translator = Translator::new();
+    for fixture in [
+        include_str!("../../examples/rosetta/14023.json"),
+        include_str!("../../examples/rosetta/13317.json"),
+        include_str!("../../examples/rosetta/14003.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(fixture).unwrap();
+        let source = task["source"].as_str().unwrap();
+        let result = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "sql"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = &result.translation;
+        assert!(sql.contains("WITH RECURSIVE ut_run"));
+        if task["revision"] != 412795 {
+            continue;
+        }
+        for (before, after) in [
+            ("ut_tick + 1", "ut_tick + 2"),
+            ("ut_pc = 0", "ut_pc = 1"),
+            ("THEN 2", "THEN 1"),
+            ("ORDER BY ut_tick", "ORDER BY ut_row"),
+            ("(v_n + 1)", "(v_n + 0)"),
+            ("(v_n + 1)", "(v_n / 0)"),
+            ("(v_n + 1)", "(v_n + 9007199254740991)"),
+            (";", "; SELECT 1;"),
+        ] {
+            assert!(sql.contains(before), "{before}");
+            assert!(
+                translator
+                    .translate(
+                        &sql.replace(before, after),
+                        "sql",
+                        "javascript",
+                        Mode::default()
+                    )
+                    .is_err(),
+                "{after}"
+            );
+        }
+        assert!(
+            !check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (Some(&sql.replace("1000", "995")), "sql"),
+                Options::default()
+            )
+            .unwrap()
+            .equivalent
+        );
+    }
+}

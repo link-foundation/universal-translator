@@ -1,0 +1,305 @@
+//! An ordered recursive row for each integer statement. A row changes at
+//! most one binding, including inside nested pre-tested or counted loops.
+use super::sqlite_recurrence::{
+    closed_main, condition, evaluate_condition, evaluate_integer, integer_expression,
+};
+use super::{GrammarError, Node, binary, block, name, number};
+use std::collections::{BTreeMap, BTreeSet};
+
+pub(crate) const FLOW_LIMIT: usize = 96;
+
+#[derive(Default, PartialEq)]
+pub(crate) struct Flow {
+    pub(crate) names: Vec<String>,
+    pub(crate) steps: Vec<Step>,
+}
+
+#[derive(Default, PartialEq)]
+pub(crate) struct Step {
+    pub(crate) next: usize,
+    pub(crate) key: Option<String>,
+    pub(crate) value: Option<Node>,
+    pub(crate) guard: Option<Node>,
+}
+
+fn fail(message: &str) -> GrammarError {
+    GrammarError::new(message.to_owned())
+}
+
+fn bounded(steps: &[Step]) -> Option<()> {
+    let mut values = BTreeMap::new();
+    let mut pc = 0;
+    let mut remaining = 600_000_usize;
+    while let Some(step) = steps.get(pc) {
+        remaining = remaining.checked_sub(1)?;
+        if let Some(guard) = &step.guard {
+            pc = if evaluate_condition(guard, &values)? {
+                pc + 1
+            } else {
+                step.next
+            };
+        } else {
+            if let Some(expr) = &step.value {
+                let result = evaluate_integer(expr, &values)?;
+                if let Some(key) = &step.key {
+                    values.insert(key.as_str(), result);
+                } else if result == 0.0 && result.is_sign_negative() {
+                    return None;
+                }
+            }
+            pc = step.next;
+        }
+    }
+    Some(())
+}
+
+fn is_loop(node: &Node) -> bool {
+    matches!(node.kind.as_str(), "While" | "CountingLoop")
+}
+
+type Scope<'a> = BTreeMap<&'a str, &'a str>;
+#[derive(Default)]
+struct Builder<'a> {
+    plan: Flow,
+    counters: BTreeSet<&'a str>,
+}
+
+impl<'a> Builder<'a> {
+    fn declare(&mut self, scope: &mut Scope<'a>, key: &'a str) -> Option<()> {
+        if key.is_empty()
+            || !key.as_bytes()[0].is_ascii_lowercase()
+            || !key
+                .bytes()
+                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            || self.plan.names.iter().any(|n| n == key)
+            || self.plan.names.len() >= 16
+        {
+            return None;
+        }
+        self.plan.names.push(key.to_owned());
+        scope.insert(key, key);
+        Some(())
+    }
+    fn add(&mut self, key: Option<&str>, value: Node) {
+        self.plan.steps.push(Step {
+            next: self.plan.steps.len() + 1,
+            key: key.map(str::to_owned),
+            value: Some(value),
+            guard: None,
+        });
+    }
+    fn control(&mut self, item: &'a Node, mut scope: Scope<'a>, depth: usize) -> Option<()> {
+        let counted = item.is("CountingLoop");
+        let guard = if counted {
+            let key = item.str("variable")?;
+            let end = item.node("end")?;
+            if item.node("step").is_some() || !end.is("Number") {
+                return None;
+            }
+            let value = integer_expression(item.node("start")?, &scope, &fail, false).ok()?;
+            self.declare(&mut scope, key)?;
+            self.counters.insert(key);
+            self.add(Some(key), value);
+            binary(
+                "less",
+                name(key),
+                integer_expression(end, &scope, &fail, false).ok()?,
+            )
+        } else {
+            if item.node("otherwise").is_some() {
+                return None;
+            }
+            condition(item.node("condition")?, &scope, &fail, false).ok()?
+        };
+        let start = self.plan.steps.len();
+        self.plan.steps.push(Step {
+            guard: Some(guard),
+            ..Step::default()
+        });
+        self.visit(
+            item.node(if item.is("If") { "then" } else { "body" })?,
+            scope,
+            depth + 1,
+        )?;
+        if self.plan.steps.len() <= start + 1 {
+            return None;
+        }
+        if counted {
+            let key = item.str("variable")?;
+            self.add(Some(key), binary("add", name(key), number(1.0)));
+            self.plan.steps.last_mut()?.next = start;
+        } else if is_loop(item) {
+            self.plan.steps.push(Step {
+                next: start,
+                ..Step::default()
+            });
+        }
+        self.plan.steps[start].next = self.plan.steps.len();
+        Some(())
+    }
+    fn visit(&mut self, body: &'a Node, mut scope: Scope<'a>, depth: usize) -> Option<()> {
+        if depth > 16 {
+            return None;
+        }
+        for item in body.nodes("statements") {
+            if self.plan.steps.len() >= FLOW_LIMIT {
+                return None;
+            }
+            match item.kind.as_str() {
+                "While" | "CountingLoop" | "If" => self.control(item, scope.clone(), depth)?,
+                "Print" if item.flag("newline") != Some(false) => {
+                    self.add(
+                        None,
+                        integer_expression(item.node("value")?, &scope, &fail, false).ok()?,
+                    );
+                }
+                "Assignment" | "Declaration" => {
+                    let key = item.str("name")?;
+                    let value =
+                        integer_expression(item.node("value")?, &scope, &fail, false).ok()?;
+                    if value.is("Name") && value.str("name") == Some(key) {
+                        return None;
+                    }
+                    if item.is("Declaration") {
+                        if item.str("type")? != "integer" {
+                            return None;
+                        }
+                        self.declare(&mut scope, key)?;
+                    } else if item.str("operator")? != "="
+                        || !scope.contains_key(key)
+                        || self.counters.contains(key)
+                    {
+                        return None;
+                    }
+                    self.add(Some(key), value);
+                }
+                "Comment" | "Blank" => {}
+                _ => return None,
+            }
+        }
+        Some(())
+    }
+}
+
+fn compile(main: &Node) -> Option<Flow> {
+    if main
+        .nodes("statements")
+        .into_iter()
+        .filter(|item| is_loop(item))
+        .count()
+        != 1
+    {
+        return None;
+    }
+    let mut builder = Builder::default();
+    builder.visit(main, BTreeMap::new(), 0)?;
+    let plan = builder.plan;
+    if plan.names.is_empty()
+        || plan.steps.len() > FLOW_LIMIT
+        || !plan
+            .steps
+            .iter()
+            .any(|s| s.value.is_some() && s.key.is_none())
+    {
+        return None;
+    }
+    bounded(&plan.steps)?;
+    Some(plan)
+}
+
+pub(crate) fn plan(program: &Node) -> Option<Flow> {
+    compile(closed_main(program)?)
+}
+
+impl Flow {
+    fn recover_control(
+        &self,
+        start: usize,
+        end: usize,
+        items: &mut Vec<Node>,
+        declared: &mut BTreeSet<String>,
+        depth: usize,
+    ) -> Option<Node> {
+        let row = self.steps.get(start)?;
+        let guard = row.guard.as_ref()?;
+        let next = row.next;
+        if next <= start + 1 || next > end {
+            return None;
+        }
+        let last = &self.steps[next - 1];
+        if last.next != start {
+            return Some(
+                Node::new("If")
+                    .with("condition", guard.clone())
+                    .with("then", self.read(start + 1, next, declared, depth + 1)?),
+            );
+        }
+        let body = self.read(start + 1, next - 1, declared, depth + 1)?;
+        if let Some(key) = &last.key {
+            let initial = items.pop()?;
+            if !initial.is("Declaration") || initial.str("name")? != key {
+                return None;
+            }
+            Some(
+                Node::new("CountingLoop")
+                    .with("variable", key.as_str())
+                    .with("start", initial.node("value")?.clone())
+                    .with("end", guard.node("right")?.clone())
+                    .with("body", body),
+            )
+        } else {
+            Some(
+                Node::new("While")
+                    .with("condition", guard.clone())
+                    .with("body", body),
+            )
+        }
+    }
+
+    fn read(
+        &self,
+        mut index: usize,
+        end: usize,
+        declared: &mut BTreeSet<String>,
+        depth: usize,
+    ) -> Option<Node> {
+        if depth > 16 {
+            return None;
+        }
+        let mut items = Vec::new();
+        while index < end {
+            let step = self.steps.get(index)?;
+            if step.guard.is_some() {
+                let item = self.recover_control(index, end, &mut items, declared, depth)?;
+                items.push(item);
+                index = step.next;
+                continue;
+            }
+            if step.next != index + 1 {
+                return None;
+            }
+            let item = match &step.key {
+                None => Node::new("Print").with("newline", true),
+                Some(key) if declared.insert(key.clone()) => Node::new("Declaration")
+                    .with("name", key.as_str())
+                    .with("type", "integer")
+                    .with("mutable", true),
+                Some(key) => Node::new("Assignment")
+                    .with("name", key.as_str())
+                    .with("operator", "="),
+            };
+            items.push(item.with("value", step.value.clone()?));
+            index += 1;
+        }
+        Some(block(items))
+    }
+    // Rebuilding the transitions checks dominance, branch targets, and
+    // both the test and increment on every recovered counting loop.
+    pub(crate) fn lift(&self) -> Option<Node> {
+        let main = self.read(0, self.steps.len(), &mut BTreeSet::new(), 0)?;
+        if compile(&main)? != *self {
+            return None;
+        }
+        Some(Node::new("Statements").with("statements", main.node_list("statements")))
+    }
+}

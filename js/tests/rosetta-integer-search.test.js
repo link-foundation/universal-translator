@@ -21,7 +21,14 @@ describe('pinned integer searches', () => {
       expect(fixture.source).toBe(`${js}\n`);
       expect(fixture.sources).toEqual(independentSources(python));
       expect(fixture.runs).toEqual([{ stdout: [...expected, ''].join('\n') }]);
-      for (const target of ['javascript', 'python', 'jvm', 'llvm', 'rocq']) {
+      for (const target of [
+        'javascript',
+        'python',
+        'jvm',
+        'llvm',
+        'rocq',
+        'sql',
+      ]) {
         verifySource(fixture, target, engine);
       }
     });

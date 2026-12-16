@@ -243,7 +243,11 @@ function llvm({ statements, names }) {
 }
 
 export function machineSources(program) {
-  const sources = { llvm: llvm(program), rocq: rocq(program) };
+  const sources = {
+    llvm: llvm(program),
+    rocq: rocq(program),
+    sql: sqlite(program),
+  };
   for (const id of ['arm64', 'gas', 'nasm', 'jvm', 'cil']) {
     sources[id] = stackProgram(program, id);
   }
@@ -299,4 +303,57 @@ function rocq({ statements, names }) {
   return [...rows, '  pure tt).', 'Eval vm_compute in run main.', ''].join(
     '\n'
   );
+}
+
+// A recursive SELECT for every Python statement. The program counter
+// follows Python indentation. The row number orders the print operations.
+// All divisors and dividends of these independent solutions are nonnegative.
+function sqlite({ statements, names }) {
+  const variable = (n) => `v_${n}`;
+  const atom = (v) => (digit(v) ? v : variable(v));
+  const columns = names.map(variable);
+  const rows = [
+    `WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row, ${columns.join(', ')}) AS (`,
+    `  VALUES (0, 0, NULL${', 0'.repeat(names.length)})`,
+  ];
+  const branch = new Map();
+  const lines = [];
+  for (const item of statements) {
+    if (item.end) {
+      const start = branch.get(item.index);
+      if (item.control === 'while') {
+        lines.push({ back: start });
+      }
+      lines[start].exit = lines.length;
+    } else {
+      if (item.control) {
+        branch.set(item.index, lines.length);
+      }
+      lines.push({ ...item });
+    }
+  }
+  for (const [
+    index,
+    { name, left, op, right, output, back, exit: stop },
+  ] of lines.entries()) {
+    const expr = op
+      ? `(${atom(left)} ${op === '==' ? '=' : op} ${atom(right)})`
+      : atom(left);
+    const next =
+      stop === undefined
+        ? (back ?? index + 1)
+        : `CASE WHEN ${expr} THEN ${index + 1} ELSE ${stop} END`;
+    const updates = names.map((n) => (n === name ? expr : variable(n)));
+    rows.push(
+      '  UNION ALL',
+      `  SELECT ut_tick + 1, ${next}, ${output ? expr : 'NULL'}, ${updates.join(', ')}`,
+      `  FROM ut_run WHERE ut_pc = ${index}`
+    );
+  }
+  return [
+    ...rows,
+    ')',
+    'SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick;',
+    '',
+  ].join('\n');
 }

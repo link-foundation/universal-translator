@@ -19,6 +19,7 @@ import {
 } from '../meta/sql-recurrence.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
+import { readIntegerFlow } from './sqlite-flow.js';
 import { readIndexedArray } from './sqlite-indexed-array.js';
 import { readDrawLoop } from './sqlite-draw-loop.js';
 
@@ -436,6 +437,14 @@ export function readSqliteRecurrence(
   };
   parser.expect('recursive');
   const seed = cte(parser, fail);
+  if (
+    seed.table === 'ut_run' &&
+    seed.columns.slice(0, 3).join(',') === 'ut_tick,ut_pc,ut_row'
+  ) {
+    const flow = readIntegerFlow(parser, seed.columns, fail);
+    parser.flowItems = flow.statements.length;
+    return flow;
+  }
   if (seed.columns.length === 3 && parser.is('select')) {
     markDrawLoop();
     return readDrawLoop(parser, seed, fail);
@@ -603,19 +612,24 @@ function writeChoice(value, render) {
 }
 
 function writeValue(expression) {
+  return writeIntegerValue(expression, sqlBinding);
+}
+
+export function writeIntegerValue(expression, binding) {
+  const render = (value) => writeIntegerValue(value, binding);
   switch (expression.kind) {
     case 'Number':
       return String(expression.value);
     case 'Name':
-      return sqlBinding(expression.name);
+      return binding(expression.name);
     case 'Unary':
-      return `(-(${writeValue(expression.operand)}))`;
+      return `(-(${render(expression.operand)}))`;
     case 'AbsoluteValue':
-      return `abs(${writeValue(expression.arguments[0])})`;
+      return `abs(${render(expression.arguments[0])})`;
     case 'Choice':
-      return writeChoice(expression, writeValue);
+      return writeChoice(expression, render);
     default:
-      return `(${writeValue(expression.left)} ${spellings.get(expression.operator)} ${writeValue(expression.right)})`;
+      return `(${render(expression.left)} ${spellings.get(expression.operator)} ${render(expression.right)})`;
   }
 }
 

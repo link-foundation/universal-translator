@@ -141,7 +141,7 @@ export function condition(expression, columns, fail, sql = true) {
   );
 }
 
-function evaluateInteger(expression, values, fail) {
+export function evaluateInteger(expression, values, fail) {
   let result;
   const evaluate = (operand) => evaluateInteger(operand, values, fail);
   switch (expression.kind) {
@@ -175,7 +175,7 @@ function evaluateInteger(expression, values, fail) {
   return result;
 }
 
-function evaluateCondition(condition_, evaluate) {
+export function evaluateCondition(condition_, evaluate) {
   const [test] = comparisons.get(condition_.operator);
   return test(evaluate(condition_.left), evaluate(condition_.right));
 }

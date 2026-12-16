@@ -223,7 +223,7 @@ pub(crate) fn condition(
     ))
 }
 
-fn evaluate_integer(expression: &Node, values: &BTreeMap<&str, f64>) -> Option<f64> {
+pub(crate) fn evaluate_integer(expression: &Node, values: &BTreeMap<&str, f64>) -> Option<f64> {
     let evaluate = |operand| evaluate_integer(operand, values);
     let result = match expression.kind.as_str() {
         "Number" => expression.number("value")?,
@@ -256,7 +256,7 @@ fn evaluate_integer(expression: &Node, values: &BTreeMap<&str, f64>) -> Option<f
     safe_integer(result).then_some(result)
 }
 
-fn evaluate_condition(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
+pub(crate) fn evaluate_condition(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
     let a = evaluate_integer(test.node("left")?, values)?;
     let b = evaluate_integer(test.node("right")?, values)?;
     Some(match test.str("operator")? {
