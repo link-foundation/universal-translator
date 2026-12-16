@@ -588,9 +588,13 @@ function cilRules(parameterCount) {
     ],
     [[new RegExp(`^${console}WriteLine\\(\\)$`)], () => [['print-newline']]],
     [
-      [/^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$/],
+      [/^call (?:int64|float64|void) Program::(\w+|'\w+')\(([^)]*)\)$/],
       ([, callee, parameters]) => [
-        ['call', callee, parameters ? parameters.split(',').length : 0],
+        [
+          'call',
+          callee.replaceAll("'", ''),
+          parameters ? parameters.split(',').length : 0,
+        ],
       ],
     ],
     [[/^ret$/], () => [['ret']]],
@@ -605,7 +609,7 @@ export function readCil(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^\.method public static (int64|float64|void) (\w+)\(([^)]*)\) cil managed$/
+      /^\.method public static (int64|float64|void) (\w+|'\w+')\(([^)]*)\) cil managed$/
     );
     if (line.startsWith('//')) {
       pushComment(
@@ -619,7 +623,8 @@ export function readCil(source) {
       pending = [];
       continue;
     }
-    const [, returnType, methodName, parameterList] = header;
+    const [, returnType, spelling, parameterList] = header;
+    const methodName = spelling.replaceAll("'", '');
     const hostEntry =
       methodName === 'Main' && parameterList === 'string[] args';
     const parameters =

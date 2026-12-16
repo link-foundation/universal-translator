@@ -2332,3 +2332,42 @@ fn escapes_jasmin_keywords_in_local_variable_declarations() {
         assert_eq!(recovered, source);
     }
 }
+
+#[test]
+fn quotes_ilasm_keywords_and_opcodes_without_changing_program_names() {
+    let translator = Translator::new();
+    for name in ["variant", "value", "bytearray", "nop", "brnull", "variants"] {
+        let source = format!("const {name} = 7;\nconsole.log({name});\n");
+        let cil = translator
+            .translate(&source, "javascript", "cil", Mode::default())
+            .unwrap();
+        let slot = if name == "variants" {
+            name.to_owned()
+        } else {
+            format!("'{name}'")
+        };
+        assert!(
+            cil.contains(&format!(".locals init (int64 {slot})")),
+            "{cil}"
+        );
+        let recovered = translator
+            .translate(&cil, "cil", "javascript", Mode::default())
+            .unwrap();
+        assert_eq!(recovered, source);
+    }
+    let source = "function add(variant) {\n    return variant + 1;\n}\n\nconsole.log(add(4));\n";
+    let cil = translator
+        .translate(source, "javascript", "cil", Mode::default())
+        .unwrap();
+    assert!(cil.contains("static int64 Add(int64 'variant')"), "{cil}");
+    assert!(cil.contains("call int64 Program::Add(int64)"), "{cil}");
+    let quoted = cil.replace("Add(", "'add'(");
+    let recovered = translator
+        .translate(&quoted, "cil", "javascript", Mode::default())
+        .unwrap();
+    assert_eq!(recovered, source);
+    let recovered = translator
+        .translate(&cil, "cil", "javascript", Mode::default())
+        .unwrap();
+    assert_eq!(recovered, source);
+}

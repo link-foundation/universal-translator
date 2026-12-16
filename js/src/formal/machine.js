@@ -5,6 +5,7 @@
 // by the context rules (comment adaptation, naming) like any language
 // description.
 
+import cilWords from '../../../data/runtime/cil-words.json' with { type: 'json' };
 import managedRealPrinting from '../../../data/runtime/managed-real-printing.json' with { type: 'json' };
 import {
   floatingOperator,
@@ -358,6 +359,9 @@ function writeNasm(program) {
 // CIL as ILAsm source for .NET.
 // ---------------------------------------------------------------------------
 
+const cilReserved = new Set(cilWords);
+const cilName = (name) => (cilReserved.has(name) ? `'${name}'` : name);
+
 const cilJumps = {
   equal: 'beq',
   notEqual: 'bne.un',
@@ -451,11 +455,10 @@ const needs = (program, op, operand) =>
 
 function cilMethod(item, signatures, initializeArguments) {
   const isMain = item.name === 'main';
-  const name = isMain ? 'Main' : item.name;
+  const name = isMain ? 'Main' : cilName(item.name);
   const hostEntry = isMain && initializeArguments;
   const slots = item.slotNames.map(
-    (slotName, slot) =>
-      `${cilType(item.slotTypes[slot])} ${slotName === 'value' ? "'value'" : slotName}`
+    (slotName, slot) => `${cilType(item.slotTypes[slot])} ${cilName(slotName)}`
   );
   const parameters = hostEntry
     ? 'string[] args'
@@ -569,7 +572,7 @@ function writeCil(program) {
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,
-      `${item.returns ? cilType(item.returnType) : 'void'} Program::${item.name}(${item.slotTypes.slice(0, item.parameterCount).map(cilType).join(', ')})`,
+      `${item.returns ? cilType(item.returnType) : 'void'} Program::${cilName(item.name)}(${item.slotTypes.slice(0, item.parameterCount).map(cilType).join(', ')})`,
     ])
   );
   return renderMachine(

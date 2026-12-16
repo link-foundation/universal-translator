@@ -129,6 +129,8 @@
 {"id":"rule-set:data/grammar-parser-generators.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-parser-generators.json","sha256":"ad8b2715f9989ee7b2f0348ccc4a45f598226265c28d5c778f168677f1e7ca91"}]}}
 {"id":"rule-set:data/grammar-substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammar-substitutions.lino","sha256":"57f248c1be116aef476c0d9d12182303602a1cef7af6116037eb04e87503f146"}]}}
 {"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"bfd885a7aecfbb2f9d323a54ee44b11616c18e61f4e3df01ebc338281a1203ec"}]}}
+{"id":"rule-set:data/grammars/cil/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cil/scanner.lino","sha256":"68da819ab6f91da0f6e3de4c44c92c2c9e34c5c0b23b91100792b6117c7c9665"}]}}
+{"id":"rule-set:data/grammars/cil/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cil/substitutions.lino","sha256":"5d76c833f1cfec6a01523ec6c32605349a33c320bd96aa1ba1b3897c018328f4"}]}}
 {"id":"rule-set:data/grammars/cpp/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cpp/grammar.lino","sha256":"1f92994595457db34f477a74a38ee5c43069489592d4a2f614b765bf4fd3fa1b"}]}}
 {"id":"rule-set:data/grammars/cpp/raw-string-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cpp/raw-string-samples.json","sha256":"ba7c80fdd9a380350c6ab56fe4d9e3e1e99bbcfe653b53585a4e22baaeb67193"}]}}
 {"id":"rule-set:data/grammars/csharp/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/csharp/grammar.lino","sha256":"519234cfe78f3a30b2b89236661509a2e735361781a67e8edd1b2676543b8cb2"}]}}
@@ -296,6 +298,7 @@
 {"id":"rule-set:data/ontology/concepts.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/concepts.lino","sha256":"99fa0802893d9696878c7e123b039d2bc1339e5f7f93f17fd217398dc732352d"}]}}
 {"id":"rule-set:data/ontology/natural-syntax.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/natural-syntax.lino","sha256":"fee381d4862b08093b472beeacd530a980c778e717e5a1f0e939c35979060b5e"}]}}
 {"id":"rule-set:data/real-reductions.json","kind":"rule-set","files":{"shared":[{"path":"data/real-reductions.json","sha256":"3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082"}]}}
+{"id":"rule-set:data/runtime/cil-words.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/cil-words.json","sha256":"8f67bc7c7342d27e8791f798dcd83378bb88523a27033b89aaf75bd662b43db0"}]}}
 {"id":"rule-set:data/runtime/managed-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/managed-real-printing.json","sha256":"b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a"}]}}
 {"id":"rule-set:data/runtime/native-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/native-real-printing.json","sha256":"e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f"}]}}
 {"id":"rule-set:data/runtime/real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/real-printing.json","sha256":"8863af7973b539c2c48a000a6c33f45ca41fe750fca00ad2b7f6c209e5229543"}]}}

@@ -702,7 +702,7 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
         }),
         fixed(&[&write_line], vec![Instruction::PrintNewline]),
         rule(
-            &[r"^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$"],
+            &[r"^call (?:int64|float64|void) Program::(\w+|'\w+')\(([^)]*)\)$"],
             |m| {
                 let parameters = group(&m[0], 2);
                 let count = if parameters.is_empty() {
@@ -711,7 +711,7 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
                     parameters.split(',').count()
                 };
                 Ok(Some(vec![Some(Instruction::Call(
-                    group(&m[0], 1).into(),
+                    group(&m[0], 1).trim_matches('\'').into(),
                     count,
                 ))]))
             },
@@ -763,7 +763,7 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
     let (comments, rest) = leading_comments(&lines, "//", r"^\.assembly");
     let header = pattern_regex(
-        r"^\.method public static (int64|float64|void) (\w+)\(([^)]*)\) cil managed$",
+        r"^\.method public static (int64|float64|void) (\w+|'\w+')\(([^)]*)\) cil managed$",
     );
     let directive = pattern_regex(r"^\.(entrypoint|maxstack)");
     let locals_line = pattern_regex(r"^\.locals init \((.*)\)$");
@@ -785,7 +785,7 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
             continue;
         };
         let returns = group(&found, 1) != "void";
-        let method_name = group(&found, 2);
+        let method_name = group(&found, 2).trim_matches('\'');
         let parameter_list = group(&found, 3);
         let host_entry = method_name == "Main" && parameter_list == "string[] args";
         let parameters = if parameter_list.is_empty() || host_entry {

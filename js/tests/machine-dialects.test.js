@@ -940,3 +940,28 @@ it('escapes Jasmin keywords in local variable declarations', () => {
     expect(translator.translate(jvm, 'jvm', 'javascript')).toBe(source);
   }
 });
+
+it('quotes ILAsm keywords and opcodes without changing program names', () => {
+  for (const name of [
+    'variant',
+    'value',
+    'bytearray',
+    'nop',
+    'brnull',
+    'variants',
+  ]) {
+    const source = `const ${name} = 7;\nconsole.log(${name});\n`;
+    const cil = translator.translate(source, 'javascript', 'cil');
+    const slot = name === 'variants' ? name : `'${name}'`;
+    expect(cil).toContain(`.locals init (int64 ${slot})`);
+    expect(translator.translate(cil, 'cil', 'javascript')).toBe(source);
+  }
+  const source =
+    'function add(variant) {\n    return variant + 1;\n}\n\nconsole.log(add(4));\n';
+  const cil = translator.translate(source, 'javascript', 'cil');
+  expect(cil).toContain("static int64 Add(int64 'variant')");
+  expect(cil).toContain('call int64 Program::Add(int64)');
+  const quoted = cil.replaceAll('Add(', "'add'(");
+  expect(translator.translate(quoted, 'cil', 'javascript')).toBe(source);
+  expect(translator.translate(cil, 'cil', 'javascript')).toBe(source);
+});

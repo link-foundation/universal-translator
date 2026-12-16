@@ -494,20 +494,36 @@ fn cil_real_jump(relation: &str, label: &str, when: bool) -> String {
     format!("{opcode}{suffix} {label}")
 }
 
+fn cil_name(name: &str) -> String {
+    static WORDS: std::sync::LazyLock<Vec<&str>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../../data/runtime/cil-words.json"))
+            .expect("pinned ILAsm vocabulary")
+    });
+    if WORDS.binary_search(&name).is_ok() {
+        format!("'{name}'")
+    } else {
+        name.to_owned()
+    }
+}
+
 fn cil_method(
     item: &Procedure,
     signatures: &HashMap<String, String>,
     initialize_arguments: bool,
 ) -> SourceLines {
     let is_main = item.name == "main";
-    let name = if is_main { "Main" } else { item.name.as_str() };
+    let name = if is_main {
+        "Main".to_owned()
+    } else {
+        cil_name(&item.name)
+    };
     let host_entry = is_main && initialize_arguments;
     let slots: Vec<String> = item
         .slot_names
         .iter()
         .enumerate()
         .map(|(slot, name)| {
-            let name = if name == "value" { "'value'" } else { name };
+            let name = cil_name(name);
             format!("{} {name}", cil_type(&item.slot_types[slot]))
         })
         .collect();
@@ -670,7 +686,7 @@ fn write_cil(program: &LoweredProgram) -> String {
             let signature = format!(
                 "{} Program::{}({})",
                 cil_result(item),
-                item.name,
+                cil_name(&item.name),
                 item.slot_types
                     .iter()
                     .take(item.parameter_count)
