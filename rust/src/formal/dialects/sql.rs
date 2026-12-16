@@ -22,12 +22,12 @@ const STDOUT_OUTPUT: &str = ".output stdout";
 // SQLite's .print decodes octal bytes without list-mode caret escaping.
 fn terminal_line(command: &str, stderr: bool) -> Option<Node> {
     let encoded = command.strip_prefix(".print \"")?.strip_suffix('"')?;
-    if encoded.is_empty() || !encoded.len().is_multiple_of(4) {
+    let (octets, remainder) = encoded.as_bytes().as_chunks::<4>();
+    if octets.is_empty() || !remainder.is_empty() {
         return None;
     }
-    let bytes = encoded
-        .as_bytes()
-        .chunks_exact(4)
+    let bytes = octets
+        .iter()
         .map(|part| {
             if part[0] != b'\\' || !part[1..].iter().all(|b| matches!(b, b'0'..=b'7')) {
                 return None;
