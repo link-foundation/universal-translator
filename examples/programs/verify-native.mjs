@@ -944,13 +944,13 @@ function runOpenGml(file, _library, execution) {
         .join(''),
     },
   };
-  if (!/\/dev\/std(?:out|err)/u.test(readFileSync(file, 'utf8'))) {
+  if (!/\/dev\/std(?:in|out|err)/u.test(readFileSync(file, 'utf8'))) {
     return runScriptWithRandomProgress(ogm, file, execution, replay);
   }
-  // OpenGML can reopen POSIX pipes through /dev/stdout and /dev/stderr.
-  // Relay both pipes to the native observer's socket descriptors.
+  // OpenGML can reopen POSIX pipes via /dev/stdin, /dev/stdout and /dev/stderr.
+  // Relay those pipes to the native observer's socket descriptors.
   const shell =
-    'exec 3>&2; exec "$@" > >(exec cat) 2> >(exec cat >&3 3>&-) 3>&-';
+    'exec 3>&2; exec "$@" < <(exec cat) > >(exec cat) 2> >(exec cat >&3 3>&-) 3>&-';
   const args = ['-c', shell, 'bash', ogm];
   return runScriptWithRandomProgress('bash', file, execution, {
     ...replay,

@@ -3,7 +3,16 @@
 @@ -241 +241 @@
 -    CCFLAGS=['-O2' if not msvc else "/O2"]
 +    CCFLAGS=['-O0' if not msvc else "/O2"]
-@@ -717 +717 @@
+@@ -267,0 +268,5 @@
++elif opts.architecture in ["aarch64", "arm64"] and os_is_linux:
++  deb_architecture = "arm64"
++  architecture = "aarch64"
++  vcpkg_arch = "arm64"
++  define("OGM_X64")
+@@ -485 +490 @@
+-  if deb_architecture == "amd64" and "ELF64" in elfh:
++  if deb_architecture in ["amd64", "arm64"] and "ELF64" in elfh:
+@@ -717 +722 @@
 -env.Decider(decide_if_changed)
 +env.Decider("timestamp-match")
 --- a/src/main/main.cpp
@@ -71,3 +80,7 @@
 @@ -150 +151 @@
 -            _vec.back().copy(vn);
 +            _vec.back().copy(value);
+--- a/src/interpreter/library/fn_buffer.cpp
++++ b/src/interpreter/library/fn_buffer.cpp
+@@ -382 +381,0 @@
+-    frame.m_buffers.get_buffer(buffer_index).seek(0);
