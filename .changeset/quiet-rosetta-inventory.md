@@ -303,3 +303,5 @@ Preserve embedded zeros, scalar indexing, comparison and UTF-16 lengths on Bash 
 Read lines and binary files in the MATLAB profile on GNU Octave. Preserve bare carriage returns and index Unicode scalar values.
 
 Keep GameMaker integer counters precise and support standard input, Unicode text and binary files in the OpenGML runner.
+
+Read Zig input lines and mutable binary files, preserve Unicode scalar operations and reuse compiled programs across isolated input runs.

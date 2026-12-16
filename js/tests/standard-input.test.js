@@ -16,6 +16,7 @@ const targets = [
   'bash',
   'matlab',
   'gml',
+  'zig',
   'php',
   'php@5',
   'python@2',

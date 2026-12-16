@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'test-anywhere';
 import { runCli } from '../../bin/universal-translator.js';
+import { runZigSource } from '../../examples/programs/compiled-source.mjs';
 import { runGroovy } from '../../examples/programs/java-source.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { inspectRevision } from '../../experiments/issue-57-session/rosetta-pinned-coverage.mjs';
@@ -337,6 +338,20 @@ describe('Rosetta Code task catalog', () => {
     });
     await rejects(checkCatalog(pinned.slice(0, 1), options), /added: Task 2/);
   });
+});
+
+it('builds a reusable Zig executable for batched standard input', () => {
+  const calls = [];
+  const file = join(tmpdir(), 'program.zig');
+  const batch = { onCompiled() {} };
+  runZigSource('zig', file, batch, {
+    run: (tool, args) => calls.push([tool, ...args]),
+    executeNativeReplay: (...args) => calls.push(args),
+  });
+  expect(calls.length).toBe(2);
+  expect(calls[0].slice(0, 3)).toEqual(['zig', 'build-exe', file]);
+  expect(calls[0]).toContain(`-femit-bin=${file}.out`);
+  expect(calls[1]).toEqual([file, `${file}.out`, [], batch]);
 });
 
 it('compiles once while isolating native inputs, arguments, stderr and written files', () => {

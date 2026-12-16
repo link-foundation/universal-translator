@@ -23,6 +23,17 @@ it('preserves the numeric WebAssembly file status without adding a GML newline',
 });
 
 describe('file buffers', () => {
+  it('keeps a Zig file slice reassignable when its binding changes', () => {
+    const source =
+      'import { readFileBytes, writeFileBytes } from "./common-library.mjs";\nlet bytes = readFileBytes("in");\nbytes = readFileBytes("more");\nwriteFileBytes("out", bytes);';
+    const meta = translator.toMeta(source, 'javascript');
+    const zig = translator.fromMeta(meta, 'zig', { from: 'javascript' });
+    expect(zig).toContain('var bytes = common_library.readFileBytes("in");');
+    expect(meaningDifference(meta, translator.toMeta(zig, 'zig'))).toBe(
+      undefined
+    );
+  });
+
   it('distinguishes a MATLAB path variable from the script directory', () => {
     const statement =
       "source(fullfile(fileparts(mfilename('fullpath')), 'common_library.m'));";
@@ -54,7 +65,7 @@ describe('file buffers', () => {
     }
   });
 
-  for (const target of ['c', 'objc', 'bash', 'matlab', 'gml']) {
+  for (const target of ['c', 'objc', 'bash', 'matlab', 'gml', 'zig']) {
     it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
       for (const body of [
         'writeFileBytes("out", readFileBytes("in"));',

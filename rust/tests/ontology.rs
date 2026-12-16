@@ -2296,6 +2296,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
         "bash",
         "matlab",
         "gml",
+        "zig",
         "php",
         "php@5",
         "python@2",
@@ -2410,6 +2411,19 @@ fn bash_file_binding_requires_adjacent_library() {
 }
 
 #[test]
+fn zig_file_slice_can_be_reassigned() {
+    let translator = Translator::new();
+    let source = "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\nlet bytes = readFileBytes(\"in\");\nbytes = readFileBytes(\"more\");\nwriteFileBytes(\"out\", bytes);";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let zig = translator
+        .from_meta(&meta, "zig", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(zig.contains(r#"var bytes = common_library.readFileBytes("in");"#));
+    let back = translator.to_meta(&zig, "zig").unwrap();
+    assert_eq!(meaning_difference(&meta, &back), None);
+}
+
+#[test]
 fn file_buffers_retain_lengths_across_aliases_and_mutations() {
     let translator = Translator::new();
     for body in [
@@ -2425,7 +2439,7 @@ fn file_buffers_retain_lengths_across_aliases_and_mutations() {
             "import {{ readFileBytes, writeFileBytes }} from './common-library.mjs';\n{body}"
         );
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for target in ["c", "objc", "bash", "matlab", "gml"] {
+        for target in ["c", "objc", "bash", "matlab", "gml", "zig"] {
             let written = translator
                 .from_meta(&meta, target, Some("javascript"), Mode::default())
                 .unwrap();

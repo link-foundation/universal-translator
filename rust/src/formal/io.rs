@@ -46,6 +46,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
                 | "bash"
                 | "matlab"
                 | "gml"
+                | "zig"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -81,6 +82,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "bash"
                 | "matlab"
                 | "gml"
+                | "zig"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -150,6 +152,16 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
+        "zig" => {
+            return matches!(
+                callee,
+                "common_library.readLine"
+                    | "common_library.readFileBytes"
+                    | "common_library.writeFileBytes"
+            ) && imports
+                .iter()
+                .any(|line| line == "const common_library = @ import ( common_library.zig ) ;");
+        }
         "bash" | "matlab" => {
             let library = if language == "bash" {
                 BASH_LIBRARY
@@ -393,6 +405,9 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
                 return Err(GrammarError::new(
                     "thread-start requires a named zero-argument integer function",
                 ));
+            }
+            if e.id() == "zig" && index == 1 && expression.is("WriteFileBytes") {
+                return e.dialect.call_argument(e, value);
             }
             let written = e.expression_in(value, 9.0)?;
             Ok(

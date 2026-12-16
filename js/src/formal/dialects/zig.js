@@ -729,6 +729,9 @@ const statementEmitter = (Base) =>
         this.line(`defer ${allocator}.free(${name});`);
         return `@memset(${name}, ${this.expression(value.fill)});`;
       }
+      if (value.kind !== 'ArrayLiteral') {
+        return `${statement.mutable ? 'var' : 'const'} ${name} = ${this.expression(value)};`;
+      }
       const changes = statement.mutable || statement.elementsAssigned;
       const count = value.elements.length;
       return `${changes ? 'var' : 'const'} ${name}: [${count}]${element} = ${this.expression(value)};`;
@@ -823,9 +826,12 @@ const emitter = (Base) =>
       this.textBuilder = nameTextBuilder(program, this.id);
       this.writes = false;
       this.allocates = false;
+      this.reads = false;
       walk(program, (current) => {
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
+        this.reads ||=
+          current.kind === 'ReadLine' || current.kind === 'ReadFileBytes';
       });
       return super.program(program);
     }
@@ -837,6 +843,9 @@ const emitter = (Base) =>
           ? 'pub fn main(init: std.process.Init) void'
           : 'pub fn main() void'
       );
+      if (this.reads) {
+        this.line('defer common_library.releaseInput();');
+      }
       if (this.builtText) {
         this.line(`defer ${this.textBuilder}_arena.deinit();`);
       }
@@ -855,6 +864,9 @@ const emitter = (Base) =>
         this.allocates ||
         this.builtText ||
         this.runtimeOperations.has('TextLength') ||
+        this.runtimeOperations.has('TextItem') ||
+        this.runtimeOperations.has('TextCompare') ||
+        this.runtimeOperations.has('TextUtf16Length') ||
         this.runtimeOperations.has('RandomBelow')
           ? ['const std = @import("std");']
           : [];

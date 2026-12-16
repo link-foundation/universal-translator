@@ -240,7 +240,10 @@
   "zig": {
     "RandomBelow": "fn @NAME@(limit: i64) i64 {\n    if (limit < 1 or limit > 2147483647) @panic(\"invalid bounded random draw\");\n    const root = @import(\"root\");\n    if (@This() != root and @hasDecl(root, \"utReplayRandomBelow\")) {\n        return root.utReplayRandomBelow(limit);\n    }\n    const source = std.Random.IoSource{ .io = std.Io.Threaded.global_single_threaded.io() };\n    return source.interface().intRangeLessThan(i64, 0, limit);\n}",
     "TextLength": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(std.unicode.utf8CountCodepoints(text) catch unreachable);\n}",
-    "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}"
+    "TextUtf8Length": "fn @NAME@(text: []const u8) i64 {\n    return @intCast(text.len);\n}",
+    "TextItem": "fn @NAME@(text: []const u8, index: i64) []const u8 {\n    if (index < 0) return \"\";\n    var it = (std.unicode.Utf8View.init(text) catch unreachable).iterator();\n    var i: i64 = 0;\n    while (it.nextCodepointSlice()) |item| : (i += 1) {\n        if (i == index) return item;\n    }\n    return \"\";\n}",
+    "TextCompare": "fn @NAME@(lhs: []const u8, rhs: []const u8) i64 {\n    return switch (std.mem.order(u8, lhs, rhs)) {\n        .lt => -1,\n        .eq => 0,\n        .gt => 1,\n    };\n}",
+    "TextUtf16Length": "fn @NAME@(text: []const u8) i64 {\n    var it = (std.unicode.Utf8View.init(text) catch unreachable).iterator();\n    var count: i64 = 0;\n    while (it.nextCodepoint()) |scalar| {\n        count += if (scalar > 0xffff) @as(i64, 2) else 1;\n    }\n    return count;\n}"
   },
   "matlab": {
     "RandomBelow": "function result = @NAME@(limit)\n    if ~isscalar(limit) || limit < 1 || limit > 2147483647 || limit ~= fix(limit)\n        error('invalid bounded random draw');\n    end\n    if isempty(getenv('UT_NATIVE_RANDOM_PROGRESS'))\n        result = randi(limit) - 1;\n    else\n        result = ut_rosetta_replay.random_below(limit);\n    end\nend",
