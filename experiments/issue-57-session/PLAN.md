@@ -34,6 +34,25 @@ Use sequential focused checks and hosted builds.
       run targeted checks, push only the prepared branch, verify the hosted
       matrix and review feedback, then check every criterion before readiness.
 
+### December 16 grammar and licensing follow-up
+
+[Review on grammar format and reuse](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7778637854)
+adds the following checks to the same PR.
+
+- [ ] R13. Inventory authorship and source licenses, preserve third-party
+      notices, and use the repository Unlicense for original work. Verify
+      the rights needed to distribute each conversion under the Unlicense.
+- [ ] R14. Use the same two-space indented meta language for grammar data
+      in both engines. Check legacy input, exact round trips and execution
+      after conversion of the pinned fixtures.
+- [ ] R15. Apply explicit substitution rules to compose imported grammars.
+      Check conflicts, source mappings, CST reconstruction and reverse
+      conversion. Compare the default behavior in meta-language and report
+      any reproducible gaps there.
+- [ ] Recover the Zig and GameMaker changes missing from the resumed tree.
+      Test independent inputs, binary output and native execution. Recheck
+      the latest runs and reviews after pushing each verified change.
+
 ### December 16 verification record
 
 See the [case study and archived evidence](../../docs/case-studies/issue-57/december-16.md)
