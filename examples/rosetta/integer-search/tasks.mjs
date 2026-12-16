@@ -1,0 +1,281 @@
+// Each case pairs a JavaScript reference with a separately written Python
+// solution. The expected rows come from explicit results or a third method.
+const sequence = (size, start = 1) =>
+  Array.from({ length: size }, (_, i) => i + start);
+const squares = sequence(31).map((n) => n * n);
+
+function primesBelow(limit) {
+  const divisible = new Uint8Array(limit);
+  for (let n = 2; n * n < limit; n++) {
+    if (!divisible[n]) {
+      for (let k = n * n; k < limit; k += n) {
+        divisible[k] = 1;
+      }
+    }
+  }
+  return (n) => n > 1 && n < limit && !divisible[n];
+}
+
+const prime = primesBelow(200 ** 3 + 2);
+
+const trialDivision = `function isPrime(value) {
+  if (value < 2) {
+    return 0;
+  }
+  for (let factor = 2; factor * factor <= value; factor++) {
+    if (value % factor === 0) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+`;
+
+// Mark composites by testing factors up to the square-root bound. A
+// successful division stops the search. Every input here is greater than one.
+const composite = `factor = 2
+square = 4
+marked = 0
+while square <= candidate:
+    residue = candidate % factor
+    if residue == 0:
+        marked = 1
+    factor = factor + 1
+    if marked == 0:
+        square = factor * factor
+    if marked == 1:
+        square = candidate + 1`;
+const indent = (s) =>
+  s
+    .split('\n')
+    .map((line) => `    ${line}`)
+    .join('\n');
+
+export const tasks = [
+  {
+    pageid: 14003,
+    revision: 412795,
+    expected: [501],
+    js: `let n = 1;
+while (n * n - (n - 1) * (n - 1) <= 1000) {
+  n++;
+}
+console.log(n);`,
+    python: `index = 1
+gap = 1
+while gap <= 1000:
+    index = index + 1
+    gap = gap + 2
+print(index)`,
+  },
+  {
+    pageid: 14023,
+    revision: 420298,
+    expected: squares.filter((n) => n > 99 && n % 2 === 1),
+    js: `for (let root = 10; root * root < 1000; root++) {
+  if (root % 2 !== 0) {
+    console.log(root * root);
+  }
+}`,
+    python: `root = 11
+square = 121
+while square < 1000:
+    print(square)
+    root = root + 2
+    square = root * root`,
+  },
+  {
+    pageid: 13942,
+    revision: 420669,
+    expected: [16 * 9 * 5 * 7 * 11 * 13 * 17 * 19],
+    js: `function gcd(a, b) {
+  while (b !== 0) {
+    const next = a % b;
+    a = b;
+    b = next;
+  }
+  return a;
+}
+let multiple = 1;
+for (let n = 2; n <= 20; n++) {
+  multiple = Math.trunc(multiple / gcd(multiple, n)) * n;
+}
+console.log(multiple);`,
+    python: `stride = 1
+factor = 2
+while factor <= 20:
+    trial = stride
+    residue = trial % factor
+    while residue != 0:
+        trial = trial + stride
+        residue = trial % factor
+    stride = trial
+    factor = factor + 1
+print(stride)`,
+  },
+  {
+    pageid: 12044,
+    revision: 417791,
+    expected: sequence(33)
+      .filter((n) => ![1, 8, 27].includes(n))
+      .map((n) => n * n),
+    js: `let count = 0;
+let root = 1;
+let cube = 1;
+while (count < 30) {
+  const square = root * root;
+  while (cube * cube * cube < square) {
+    cube++;
+  }
+  if (cube * cube * cube !== square) {
+    console.log(square);
+    count++;
+  }
+  root++;
+}`,
+    // A positive square is also a cube exactly when its root is a cube.
+    python: `root = 1
+seed = 1
+skip = 1
+left = 30
+while left > 0:
+    if root != skip:
+        square = root * root
+        print(square)
+        left = left - 1
+    if root == skip:
+        seed = seed + 1
+        skip = seed * seed
+        skip = skip * seed
+    root = root + 1`,
+  },
+  {
+    pageid: 13317,
+    revision: 420673,
+    expected: sequence(100).map((n) =>
+      sequence(n).reduce((sum, d) => sum + (n % d === 0 ? d : 0), 0)
+    ),
+    js: `for (let value = 1; value <= 100; value++) {
+  let total = 0;
+  for (let factor = 1; factor * factor <= value; factor++) {
+    if (value % factor === 0) {
+      total += factor;
+      const other = Math.trunc(value / factor);
+      if (other !== factor) {
+        total += other;
+      }
+    }
+  }
+  console.log(total);
+}`,
+    python: `candidate = 1
+while candidate <= 100:
+    divisor = candidate
+    total = 0
+    while divisor > 0:
+        residue = candidate % divisor
+        if residue == 0:
+            total = total + divisor
+        divisor = divisor - 1
+    print(total)
+    candidate = candidate + 1`,
+  },
+  {
+    pageid: 14085,
+    revision: 420967,
+    expected: sequence(10000, 0).filter((n) =>
+      String(n * n).endsWith(String(n))
+    ),
+    js: `let modulus = 10;
+for (let n = 0; n < 10000; n++) {
+  if (n === modulus) {
+    modulus *= 10;
+  }
+  if ((n * n) % modulus === n) {
+    console.log(n);
+  }
+}`,
+    python: `place = 10
+candidate = 0
+while place <= 10000:
+    while candidate < place:
+        previous = candidate - 1
+        gap = candidate * previous
+        residue = gap % place
+        if residue == 0:
+            print(candidate)
+        candidate = candidate + 1
+    place = place * 10`,
+  },
+  {
+    pageid: 14067,
+    revision: 420702,
+    expected: squares.filter((n) => prime(n + 1)),
+    js: `${trialDivision}for (let n = 1; n * n < 1000; n++) {
+  const square = n * n;
+  if (isPrime(square + 1) === 1) {
+    console.log(square);
+  }
+}`,
+    python: `root = 1
+value = 1
+while value < 1000:
+    candidate = value + 1
+${indent(composite)}
+    if marked == 0:
+        print(value)
+    root = root + 1
+    value = root * root`,
+  },
+  {
+    pageid: 13490,
+    revision: 420701,
+    expected: sequence(199)
+      .map((n) => n ** 3 + 2)
+      .filter(prime),
+    js: `${trialDivision}for (let n = 1; n < 200; n++) {
+  const candidate = n * n * n + 2;
+  if (isPrime(candidate) === 1) {
+    console.log(candidate);
+  }
+}`,
+    python: `seed = 1
+while seed < 200:
+    cube = seed * seed
+    cube = cube * seed
+    candidate = cube + 2
+${indent(composite)}
+    if marked == 0:
+        print(candidate)
+    seed = seed + 2`,
+  },
+  {
+    pageid: 14119,
+    revision: 420662,
+    expected: [2, 3, 5, 13, 89, 233, 1597, 28657, 514229],
+    js: `${trialDivision}let a = 0;
+let b = 1;
+let found = 0;
+while (found < 9) {
+  if (isPrime(b) === 1) {
+    console.log(b);
+    found++;
+  }
+  const next = a + b;
+  a = b;
+  b = next;
+}`,
+    python: `previous = 1
+candidate = 2
+left = 9
+while left > 0:
+${indent(composite)}
+    if marked == 0:
+        print(candidate)
+        left = left - 1
+    nextterm = candidate + previous
+    previous = candidate
+    candidate = nextterm`,
+  },
+];

@@ -1,0 +1,492 @@
+// Test-only renderer for the small integer-search examples. The input is the
+// independent, executable Python solution. Only simple integer expressions,
+// assignments, pre-tested loops, one-sided branches and printing are allowed.
+// No production translator or grammar is involved in these templates.
+import {
+  naturalLanguage,
+  naturalLanguageIds,
+} from '../../js/src/natural/catalog.js';
+import { machineSources } from './integer-machines.mjs';
+import { render } from './controlled-phrases.mjs';
+
+const operators = {
+  '+': ['add', 'add'],
+  '-': ['subtract', 'sub'],
+  '*': ['multiply', 'mul'],
+  '%': ['remainder', 'rem_s'],
+  '==': ['equal', 'eq', 'ne'],
+  '!=': ['not-equal', 'ne', 'eq'],
+  '<': ['less', 'lt_s', 'ge_s'],
+  '<=': ['less-or-equal', 'le_s', 'gt_s'],
+  '>': ['greater', 'gt_s', 'le_s'],
+};
+
+const number = (value) => /^\d+$/u.test(value);
+
+function statement(line, names, index, depth) {
+  const match =
+    /^(?:(while|if) (.+):|print\(([a-z]+)\)|([a-z]+) = (.+))$/u.exec(
+      line.trim()
+    );
+  if (!match) {
+    throw new Error(line);
+  }
+  const [, control, condition, output, name, rhs] = match;
+  const parts = (condition ?? output ?? rhs).split(' ');
+  const [left, op, right] = parts;
+  if (
+    !(
+      parts.length === 1 ||
+      (parts.length === 3 && Object.hasOwn(operators, op))
+    ) ||
+    Boolean(control) !== Boolean(operators[op]?.[2])
+  ) {
+    throw new Error(line);
+  }
+  for (const input of [left, right]) {
+    if (input && !number(input) && !names.has(input)) {
+      throw new Error(line);
+    }
+  }
+  if (name) {
+    names.add(name);
+  }
+  return { control, output, name, left, op, right, index, depth };
+}
+
+function instructions(python) {
+  const names = new Set();
+  const statements = [];
+  const stack = [];
+  for (const [index, line] of [...python.split('\n'), ''].entries()) {
+    const depth = (line.length - line.trimStart().length) / 4;
+    if (!Number.isInteger(depth) || depth > stack.length) {
+      throw new Error(line);
+    }
+    while (stack.length > depth) {
+      statements.push({ ...stack.pop(), end: true });
+    }
+    if (!line) {
+      continue;
+    }
+    const stmt = statement(line, names, index, depth);
+    statements.push(stmt);
+    if (stmt.control) {
+      stack.push(stmt);
+    }
+  }
+  return { statements, names: [...names] };
+}
+
+function sentences({ statements, names }, profile) {
+  const { name, phrase, block, line } = render(profile);
+  const atom = (v) => (number(v) ? v : name(v));
+  const rows = names.map((key) =>
+    line(0, 'declare', { name: name(key), value: 0 })
+  );
+  for (const {
+    end,
+    depth,
+    control,
+    output,
+    name: key,
+    left,
+    op,
+    right,
+  } of statements) {
+    if (end) {
+      continue;
+    }
+    const value = op
+      ? phrase(operators[op][0], { left: atom(left), right: atom(right) })
+      : atom(left);
+    if (control) {
+      rows.push(block(depth, control, { condition: value }));
+    } else if (output) {
+      rows.push(line(depth, 'print-line', { value }));
+    } else {
+      rows.push(line(depth, 'assign', { name: name(key), value }));
+    }
+  }
+  return [...rows, ''].join('\n');
+}
+
+function wat({ statements, names }) {
+  const rows = [
+    '(module',
+    '  (import "env" "print_integer" (func $number (param i64)))',
+    '  (import "env" "print_newline" (func $newline))',
+    '  (func (export "main")',
+    ...names.map((n) => `    (local $${n} i64)`),
+  ];
+  const atom = (v) => (number(v) ? `i64.const ${v}` : `local.get $${v}`);
+  let indent = 2;
+  for (const {
+    control,
+    output,
+    name,
+    left,
+    op,
+    right,
+    index,
+    end,
+  } of statements) {
+    const add = (...lines) =>
+      rows.push(...lines.map((s) => '  '.repeat(indent) + s));
+    const loop = control === 'while';
+    if (end) {
+      if (loop) {
+        add(`br $next${index}`);
+        indent--;
+        add('end');
+      }
+      indent--;
+      add('end');
+      continue;
+    }
+    if (loop) {
+      add(`block $stop${index}`);
+      indent++;
+      add(`loop $next${index}`);
+      indent++;
+    }
+    add(atom(left));
+    if (op) {
+      add(atom(right), `i64.${operators[op][loop ? 2 : 1]}`);
+    }
+    if (loop) {
+      add(`br_if $stop${index}`);
+    } else if (control) {
+      add('if');
+      indent++;
+    } else if (output) {
+      add('call $number', 'call $newline');
+    } else {
+      add(`local.set $${name}`);
+    }
+  }
+  return [...rows, '  )', ')', ''].join('\n');
+}
+
+// Each slot is a complete integer spelling or a block delimiter. %s is
+// replaced with an identifier, condition or print operand.
+const c = {
+  head: '#include <stdio.h>\n\nint main(void) {',
+  tail: '    return 0;\n}',
+  declare: 'int %s = 0;',
+  print: 'printf("%d\\n", %s);',
+};
+const languages = {
+  c,
+  objc: c,
+  cpp: {
+    ...c,
+    head: '#include <iostream>\n\nint main() {',
+    print: 'std::cout << %s << std::endl;',
+  },
+  d: {
+    ...c,
+    head: 'import std.stdio;\n\nvoid main() {',
+    tail: '}',
+    print: 'writeln(%s);',
+  },
+  dart: { ...c, head: 'void main() {', tail: '}', print: 'print(%s);' },
+  csharp: {
+    head: 'using System;\n\npublic static class Program {\n    public static void Main() {',
+    tail: '    }\n}',
+    level: 2,
+    declare: 'int %s = 0;',
+    print: 'Console.WriteLine(%s);',
+  },
+  java: {
+    head: 'public final class Main {\n    public static void main(String[] args) {',
+    tail: '    }\n}',
+    level: 2,
+    declare: 'int %s = 0;',
+    print: 'System.out.println(%s);',
+  },
+  scala: {
+    head: 'object Main {\n  def main(args: Array[String]): Unit = {',
+    tail: '  }\n}',
+    level: 2,
+    declare: 'var %s: Int = 0',
+    print: 'println(%s)',
+    term: '',
+  },
+  kotlin: {
+    head: 'fun main() {',
+    tail: '}',
+    declare: 'var %s: Int = 0',
+    print: 'println(%s)',
+    term: '',
+  },
+  groovy: { declare: 'int %s = 0', print: 'println(%s)', term: '' },
+  'javascript@es5': { declare: 'var %s = 0;', print: 'console.log(%s);' },
+  typescript: { declare: 'let %s: number = 0;', print: 'console.log(%s);' },
+  gml: { declare: 'var %s = 0;', print: 'show_debug_message(%s);' },
+  rust: {
+    head: 'fn main() {',
+    tail: '}',
+    declare: 'let mut %s: i64 = 0;',
+    print: 'println!("{}", %s);',
+    while: 'while %s {',
+    if: 'if %s {',
+  },
+  go: {
+    head: 'package main\n\nimport "fmt"\n\nfunc main() {',
+    tail: '}',
+    declare: 'var %s int = 0',
+    print: 'fmt.Println(%s)',
+    while: 'for %s {',
+    if: 'if %s {',
+    term: '',
+  },
+  swift: {
+    declare: 'var %s: Int = 0',
+    print: 'print(%s)',
+    while: 'while %s {',
+    if: 'if %s {',
+    term: '',
+  },
+  php: { head: '<?php', level: 0, prefix: '$', print: 'echo %s, "\\n";' },
+  perl: {
+    head: 'use strict;\nuse warnings;',
+    level: 0,
+    prefix: '$',
+    declare: 'my %s = 0;',
+    print: 'print "%s\\n";',
+  },
+  r: {
+    assign: '<-',
+    remainder: '%%',
+    term: '',
+    print: 'cat(%s, "\\n", sep = "")',
+  },
+  julia: {
+    head: 'function report()',
+    tail: 'end\n\nreport()',
+    while: 'while %s',
+    if: 'if %s',
+    close: 'end',
+    term: '',
+    print: 'println(%s)',
+  },
+  ruby: {
+    while: 'while %s',
+    if: 'if %s',
+    close: 'end',
+    term: '',
+    print: 'puts %s',
+  },
+  lua: {
+    while: 'while %s do',
+    if: 'if %s then',
+    close: 'end',
+    declare: 'local %s = 0',
+    different: '~=',
+    term: '',
+    print: 'print(%s)',
+  },
+  nim: {
+    declare: 'var %s: int = 0',
+    print: 'echo %s',
+    while: 'while %s:',
+    if: 'if %s:',
+    close: '',
+    term: '',
+    remainder: 'mod',
+  },
+  lean: {
+    head: 'def main : IO Unit := do',
+    declare: 'let mut %s : Int := 0',
+    print: 'IO.println %s',
+    assign: ':=',
+    while: 'while %s do',
+    if: 'if %s then',
+    close: '',
+    term: '',
+  },
+  vb: {
+    head: 'Module Program\n    Sub Main()',
+    tail: '    End Sub\nEnd Module',
+    level: 2,
+    declare: 'Dim %s As Long = 0',
+    while: 'While %s',
+    if: 'If %s Then',
+    endWhile: 'End While',
+    endIf: 'End If',
+    print: 'Console.WriteLine(%s)',
+    term: '',
+    equal: '=',
+    different: '<>',
+    remainder: 'Mod',
+  },
+  ada: {
+    head: 'with Ada.Text_IO; use Ada.Text_IO;\n\nprocedure Main is\n    package Decimal_IO is new Integer_IO (Long_Long_Integer);\n    use Decimal_IO;',
+    declare: '%s : Long_Long_Integer := 0;',
+    begin: 'begin',
+    tail: 'end Main;',
+    while: 'while %s loop',
+    if: 'if %s then',
+    endWhile: 'end loop;',
+    endIf: 'end if;',
+    print: 'Put (%s, 0); New_Line;',
+    assign: ':=',
+    equal: '=',
+    different: '/=',
+    remainder: 'rem',
+  },
+  pascal: {
+    head: 'program Search;\nvar',
+    declare: '%s: Int64;',
+    begin: 'begin',
+    tail: 'end.',
+    while: 'while %s do begin',
+    if: 'if %s then begin',
+    close: 'end;',
+    print: 'WriteLn(%s);',
+    assign: ':=',
+    equal: '=',
+    different: '<>',
+    remainder: 'mod',
+  },
+  zig: {
+    head: 'const std = @import("std");\n\npub fn main(init: std.process.Init) void {\n    var buffer: [4096]u8 = undefined;\n    var writer = std.Io.File.stdout().writer(init.io, &buffer);\n    const out = &writer.interface;\n    defer out.flush() catch {};',
+    declare: 'var %s: i64 = 0;',
+    tail: '}',
+    print: 'out.print("{d}\\n", .{%s}) catch {};',
+    mod: '@rem',
+  },
+  fortran: {
+    head: 'program search\n    implicit none',
+    tail: 'end program search',
+    declare: 'integer :: %s',
+    while: 'do while (%s)',
+    if: 'if (%s) then',
+    endWhile: 'end do',
+    endIf: 'end if',
+    term: '',
+    different: '/=',
+    print: "write (*, '(I0)') %s",
+    mod: 'mod',
+  },
+  matlab: {
+    head: '1;\n\nfunction report()',
+    tail: 'end\n\nreport();',
+    while: 'while %s',
+    if: 'if %s',
+    close: 'end',
+    different: '~=',
+    print: "fprintf('%d\\n', %s);",
+    mod: 'rem',
+  },
+  bash: {
+    head: '#!/usr/bin/env bash',
+    level: 0,
+    while: 'while (( %s )); do',
+    if: 'if (( %s )); then',
+    endWhile: 'done',
+    endIf: 'fi',
+    print: 'printf \'%s\\n\' "$((@))"',
+    term: '',
+  },
+};
+const aliases = {
+  'php@5': 'php',
+  'csharp@5': 'csharp',
+  'lua@5.1': 'lua',
+  'scala@2.9': 'scala',
+  'java@1.4': 'java',
+  'python@2': 'python',
+  'python@3.5': 'python',
+  'python@3.12': 'python',
+  'python@3.13': 'python',
+};
+
+function formalValue(left, op, right, syntax, atom) {
+  const ops = {
+    '%': syntax.remainder,
+    '==': syntax.equal,
+    '!=': syntax.different,
+  };
+  let value = atom(left);
+  if (op) {
+    value =
+      op === '%' && syntax.mod
+        ? `${syntax.mod}(${value}, ${atom(right)})`
+        : `${value} ${ops[op] ?? op} ${atom(right)}`;
+  }
+  return value;
+}
+
+function formalStatement(
+  { control, output, name, left, op, right, end },
+  id,
+  syntax,
+  atom
+) {
+  if (end) {
+    const close = control === 'if' ? syntax.endIf : syntax.endWhile;
+    return close ?? syntax.close ?? '}';
+  }
+  const value = formalValue(left, op, right, syntax, atom);
+  if (control) {
+    return (syntax[control] ?? `${control} (%s) {`).replace('%s', value);
+  }
+  if (output) {
+    return syntax.print.replace(id === 'bash' ? '@' : '%s', value);
+  }
+  if (id === 'bash') {
+    return `${name}=$((${value}))`;
+  }
+  return `${atom(name)} ${syntax.assign ?? '='} ${value}${syntax.term ?? ';'}`;
+}
+
+function structured({ statements, names }, id, syntax) {
+  const rows = syntax.head ? [syntax.head] : [];
+  const level = syntax.level ?? rows.length;
+  const atom = (v) => (number(v) ? v : (syntax.prefix ?? '') + v);
+  function add(depth, value) {
+    if (value) {
+      rows.push('    '.repeat(level + depth) + value);
+    }
+  }
+  if (syntax.declare) {
+    for (const name of names) {
+      add(0, syntax.declare.replace('%s', atom(name)));
+    }
+  }
+  if (syntax.begin) {
+    rows.push(syntax.begin);
+  }
+  for (const item of statements) {
+    add(item.depth, formalStatement(item, id, syntax, atom));
+  }
+  if (syntax.tail) {
+    rows.push(syntax.tail);
+  }
+  return [...rows, ''].join('\n');
+}
+
+export function independentSources(python) {
+  const program = instructions(python);
+  const sources = {
+    python: `${python}\n`,
+    wat: wat(program),
+    ...machineSources(program),
+  };
+  for (const [id, syntax] of Object.entries(languages)) {
+    sources[id] = structured(program, id, syntax);
+  }
+  sources['swift@1'] = structured(program, 'swift@1', {
+    ...languages.swift,
+    print: 'println(%s)',
+  });
+  for (const [id, base] of Object.entries(aliases)) {
+    sources[id] = sources[base];
+  }
+  for (const id of naturalLanguageIds()) {
+    sources[id] = sentences(program, naturalLanguage(id));
+  }
+  return sources;
+}

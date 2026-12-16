@@ -519,6 +519,7 @@ describe('translation checks', () => {
       'fail-fast: false',
       'group: rosetta-core',
       'group: rosetta-terminal',
+      'group: rosetta-integer-search',
       'group: rosetta-binaries',
       'group: rosetta-loops',
       'group: rosetta-newline-omission',

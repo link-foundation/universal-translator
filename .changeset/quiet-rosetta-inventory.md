@@ -199,3 +199,5 @@ Resolve MATLAB indexing of array parameters inferred from call sites. Preserve S
 Use Swift 1.2 count functions for Unicode scalar and UTF-8 lengths. Check the String length fixture in both translation directions.
 
 Translate Swift 1 literal diagnostics and bounded draws through Darwin. Verify the Loops/Break and Quarter square multiplication fixtures with deterministic replay.
+
+Lift JVM class branches threaded through a loop backedge and single-arm machine conditionals. Add nine pinned integer searches with independent numerical checks, textual solutions and JVM and WebAssembly binaries.

@@ -1110,3 +1110,28 @@ bun scripts/check-rosetta.mjs probe 5909 javascript,python,ruby,c,sql,wat,arm64 
 With no page IDs the audit covers all checked-in contracts, exits nonzero
 for gaps and reports the affected target IDs. Use `ROSETTA_VERBOSE=1` for
 individual failures. Only run this script on reviewed repository fixtures.
+
+## Integer searches
+
+Pages 12044, 13317, 13490, 13942, 14003, 14023, 14067, 14085 and 14119
+compare a JavaScript reference with a different Python solution and expected
+rows in [tasks.mjs](integer-search/tasks.mjs). The independent solutions
+use integer assignments, bounded searches and decimal output. The fixture
+builder renders this small Python subset directly using separate templates
+for the individual languages, without invoking the translator under test.
+It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+Run the following checks from the repository root.
+
+```sh
+node experiments/issue-57-session/build-integer-search.mjs --check
+bun test js/tests/rosetta-integer-search.test.js
+bash scripts/check-cross-language.sh rosetta-integer-search
+```
+
+The last command requires the tested Rust executable and native toolchains.
+For page 12044 the requested sequence starts at the first positive square
+that is not a cube. Page 14085 includes zero, whose square ends in zero.
+For 13490 the Python solution skips positive even roots because their cube
+plus two is an even number greater than two. The reference checks every
+positive root below 200. The expected rows use a sieve. The fixture for the
+JVM branch regression is the decoded class from that task.
