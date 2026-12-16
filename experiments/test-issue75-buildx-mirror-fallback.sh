@@ -7,7 +7,7 @@
 # The fix lives in .github/actions/setup-buildx-resilient/action.yml: pre-pull
 # the pinned BuildKit image with retries + a mirror.gcr.io pull-through
 # fallback, re-tag the mirror image to the canonical reference, then boot
-# buildx with driver-opts pinned to the (now locally cached) image.
+# buildx with driver-opts pointing directly to the responsive registry.
 #
 # This script extracts the real pre-pull `run:` block out of the action and
 # drives it with a mock `docker` so the recovery behaviour can be exercised
@@ -82,6 +82,7 @@ run_case() {
   export DOCKER_CALLS="$WORK/calls.$name"
   export DOCKER_PULLED="$WORK/pulled.$name"
   export DOCKER_TAGGED="$WORK/tagged.$name"
+  export GITHUB_OUTPUT="$WORK/outputs.$name"
   : >"$DOCKER_CALLS"; : >"$DOCKER_PULLED"; : >"$DOCKER_TAGGED"
   set +e
   PATH="$WORK/bin:$PATH" \
@@ -107,6 +108,7 @@ echo "== Case 2: Docker Hub down, mirror healthy (issue #75 scenario) =="
 run_case mirror 0 1
 check "exits 0 (recovered via mirror)" test "$(cat "$WORK/rc.mirror")" = "0"
 check "pulled from mirror" grep -qx "mirror.gcr.io/moby/buildkit:buildx-stable-1" "$WORK/pulled.mirror"
+check "forwards mirror success to setup-buildx" grep -qx "mirror=true" "$WORK/outputs.mirror"
 check "re-tagged mirror image to canonical ref" grep -qx \
   "tag mirror.gcr.io/moby/buildkit:buildx-stable-1 moby/buildkit:buildx-stable-1" "$WORK/tagged.mirror"
 
