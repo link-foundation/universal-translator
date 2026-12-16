@@ -160,6 +160,12 @@ function loopCycles(starts, branches, backedges, hasHeaderFrame) {
   return loops;
 }
 
+// javac can give both arms of a nested conditional its enclosing join.
+export function jvmThenExit(body, target, limit, sharedExit) {
+  const jump = body.flow.forwardJumps.get(target);
+  return jump <= limit && body.frames.frameAt(jump) ? jump : sharedExit;
+}
+
 export function jvmForwardTarget(body, position, limit, sharedExit, cycle) {
   const { reader } = body;
   const delta = Number(BigInt.asIntN(16, BigInt(reader.u2())));

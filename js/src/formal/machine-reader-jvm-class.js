@@ -20,6 +20,7 @@ import {
   jvmBranchCondition,
   jvmFlow,
   jvmForwardTarget,
+  jvmThenExit,
   liftJvmBranch,
   liftJvmLoop,
   readJvmLongComparison,
@@ -1234,12 +1235,7 @@ class MethodBody {
     const done = `jvm_join${position}`;
     this.code.push(['compare-jump', relation, otherwise]);
     const incoming = [...this.locals];
-    const trailingJump = this.flow.forwardJumps.get(target);
-    // javac can give both arms of a nested conditional its enclosing join.
-    const thenExit =
-      trailingJump <= limit && this.frames.frameAt(trailingJump)
-        ? trailingJump
-        : sharedExit;
+    const thenExit = jvmThenExit(this, target, limit, sharedExit);
     // A nested branch can share the outer branch's threaded backedge
     // only when the arm extends all the way to that same goto.
     const tailLoop = cycle?.backedge === target ? cycle : undefined;
