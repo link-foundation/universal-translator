@@ -187,16 +187,20 @@ function initialize(id, init, values) {
     .replace('.. @', `.. ${values.length - 1}`);
 }
 
+function listHeader(id, page, syntax) {
+  const header =
+    id === 'ada' && page !== 1173
+      ? syntax.head.split('\n    package Decimal_IO')[0]
+      : syntax.head;
+  return header ? [header] : [];
+}
+
 function structured(target, values, page) {
   const id = aliases[target] ?? (target === 'swift@1' ? 'swift' : target);
   const syntax = dialects[id];
   const print = target === 'swift@1' ? 'println(%s)' : syntax.print;
   const [init, loop, access, end] = loops[id];
-  const header =
-    id === 'ada' && page !== 1173
-      ? syntax.head.split('\n    package Decimal_IO')[0]
-      : syntax.head;
-  const rows = header ? [header] : [];
+  const rows = listHeader(id, page, syntax);
   const level = syntax.level ?? rows.length;
   if (id === 'cpp') {
     rows.unshift('#include <vector>');
