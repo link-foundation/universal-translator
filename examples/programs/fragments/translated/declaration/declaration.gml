@@ -1,5 +1,5 @@
 var total = 0;
-for (var i = 0; i < 10; i++) {
+for (var i = 0; i < 10; i += 1) {
     total += i;
 }
 show_debug_message(total);
