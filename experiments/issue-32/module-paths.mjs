@@ -31,6 +31,7 @@ const portPaths = new Map([
   ['formal/machine-targets.js', ['formal/machine_languages.rs']],
   ['formal/objpak-expressions.js', ['formal/objpak_objc.rs']],
   ['formal/parser.js', ['formal/parser/mod.rs']],
+  ['formal/constant-writes.js', ['formal/parser/concrete/constant_writes.rs']],
   ['formal/query-parser.js', ['formal/parser/queries.rs']],
   ['formal/question-parser.js', ['formal/parser/questions.rs']],
   ['formal/record-model.js', ['formal/records.rs']],
