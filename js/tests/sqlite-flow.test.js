@@ -544,3 +544,29 @@ for (let i = 0; i < 4; i++) {
   }
   assert.throws(() => check(source.replace('twice(left)', 'twice(left + 1)')));
 });
+
+it('scopes a counted loop inside a SQLite integer helper', () => {
+  const source = `function series(n) {
+  let total = 0;
+  for (let k = 1; k <= n; k++) {
+    total += k;
+  }
+  return total;
+}
+for (let i = 0; i < 5; i++) {
+  console.log(series(i));
+}`;
+  const result = check(source);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const recovered = translator.translate(
+    result.translation,
+    'sql',
+    'javascript'
+  );
+  assert.equal(
+    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+    '0\n1\n3\n6\n10\n'
+  );
+  assert.throws(() => check(source.replace('total += k;', 'return k;')));
+  assert.throws(() => check(source.replace('return total;', 'return k;')));
+});

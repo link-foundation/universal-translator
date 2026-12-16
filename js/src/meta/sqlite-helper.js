@@ -40,7 +40,17 @@ function guardedReturn(item) {
 function specialize(items, inside = false) {
   const result = [];
   for (const [index, item] of items.entries()) {
-    if (['Declaration', 'Assignment', 'Blank', 'Comment'].includes(item.kind)) {
+    // A counted loop retains its scoped counter. Any return in its body
+    // is rejected by the flow compiler, which checks every statement.
+    if (
+      [
+        'Declaration',
+        'Assignment',
+        'Blank',
+        'Comment',
+        'CountingLoop',
+      ].includes(item.kind)
+    ) {
       result.push(item);
       continue;
     }
@@ -100,6 +110,8 @@ function bindings(fn, main) {
     }
     if (item.kind === 'Declaration') {
       declared.add(item.name);
+    } else if (item.kind === 'CountingLoop') {
+      declared.add(item.variable);
     }
     count++;
   });

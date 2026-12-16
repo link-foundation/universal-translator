@@ -1631,3 +1631,36 @@ for (let i = 0; i < 4; i++) {
         );
     }
 }
+
+#[test]
+fn sqlite_scopes_counted_loops_inside_helpers() {
+    let source = r#"function series(n) {
+  let total = 0;
+  for (let k = 1; k <= n; k++) {
+    total += k;
+  }
+  return total;
+}
+for (let i = 0; i < 5; i++) {
+  console.log(series(i));
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for invalid in [
+        source.replace("total += k;", "return k;"),
+        source.replace("return total;", "return k;"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

@@ -38,7 +38,9 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
     let mut result = Vec::new();
     for (index, item) in items.iter().copied().enumerate() {
         match item.kind.as_str() {
-            "Declaration" | "Assignment" | "Blank" | "Comment" => {
+            // The flow compiler checks the counter scope and rejects
+            // any return inside a counted loop.
+            "Declaration" | "Assignment" | "Blank" | "Comment" | "CountingLoop" => {
                 result.push(item.clone());
                 continue;
             }
@@ -108,6 +110,8 @@ fn bindings(function: &Node, main: &Node) -> Option<()> {
         }
         if item.is("Declaration") {
             declared.insert(item.str("name").unwrap_or_default().to_owned());
+        } else if item.is("CountingLoop") {
+            declared.insert(item.str("variable").unwrap_or_default().to_owned());
         }
         count += 1;
     });
