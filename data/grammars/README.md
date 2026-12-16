@@ -102,6 +102,22 @@ The concrete writer preserves tokens, trivia, and text retained during error
 recovery. The existing semantic translators remain the default entry points
 for cross-language translation.
 
+## Lua long brackets
+
+The [Lua grammar](lua/grammar.lino) comes from the pinned Tree-sitter JSON
+and [six external token rules](../../scripts/lua-tree-sitter-grammar.mjs).
+The opener records its width. Only the first closing bracket with the same
+width ends the token. This also handles levels above 255, where the pinned
+scanner wraps its counter. [Upstream change](https://github.com/tree-sitter-grammars/tree-sitter-lua/pull/83)
+
+Run the catalog command below and compare `lua/executable.lino` with
+`data/grammars/lua/grammar.lino`. JavaScript and Rust read the same
+[bracket samples](lua/bracket-samples.json). The optional `level` replaces
+`@` in a sample with that many equals signs. Run
+`LUA=lua5.4 bun experiments/issue-57-session/lua-brackets.mjs` to compare
+parsing and concrete reconstruction with the Lua compiler. Semantic
+translation from the imported grammar still needs independent verification.
+
 ## GameMaker syntax draft
 
 The [`gml`](gml) directory holds the native Links output of the licensed PEG.js

@@ -12,6 +12,7 @@ import {
 import { grammarEngine } from '../src/index.js';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import cppRawStringSamples from '../../data/grammars/cpp/raw-string-samples.json' with { type: 'json' };
+import luaBracketSamples from '../../data/grammars/lua/bracket-samples.json' with { type: 'json' };
 import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
 import goReservedSamples from '../../data/grammars/go/reserved-word-samples.json' with { type: 'json' };
 import sqlDollarQuoteSamples from '../../data/grammars/sql/dollar-quote-samples.json' with { type: 'json' };
@@ -128,6 +129,46 @@ it('round-trips the pinned Go identifier and its reserved keywords in Links', as
     const result = workspace.parse(sample, options);
     expect([feature, result.ok]).toEqual([feature, ok]);
     expect(reconstructConcrete(result.syntax)).toBe(sample);
+  }
+});
+
+it('round-trips Lua long brackets and preserves string contents in Links', async () => {
+  const source = await readFile(
+    new URL('../../data/grammars/lua/grammar.lino', import.meta.url),
+    'utf8'
+  );
+  const workspace = createGrammarWorkspace();
+  const options = {
+    sourceId: 'lua',
+    limits: { maxDepth: 128, stepLimit: 160_000 },
+  };
+  const { grammar } = workspace.import({
+    id: 'lua',
+    language: 'lua',
+    format: 'links',
+    source,
+  });
+  const output = workspace.export('links', options);
+  expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+    grammar.normalized()
+  );
+  for (const {
+    feature,
+    source: sample,
+    contents,
+    level = 0,
+  } of luaBracketSamples) {
+    const text = sample.replaceAll('@', '='.repeat(level));
+    const strings = (node) =>
+      node?.kind === 'string_content'
+        ? [Buffer.from(text).subarray(node.start, node.end).toString()]
+        : (node?.children ?? []).flatMap(strings);
+    const result = workspace.parse(text, options);
+    expect([feature, result.ok]).toEqual([feature, contents !== null]);
+    expect(reconstructConcrete(result.syntax)).toBe(text);
+    if (contents !== null) {
+      expect([feature, strings(result.tree)]).toEqual([feature, contents]);
+    }
   }
 });
 

@@ -17,6 +17,7 @@ import {
 import { importParserGenerator } from './parser-generator-grammar.mjs';
 import { importPegjsGrammar } from './pegjs-grammar.mjs';
 import { importCppTreeSitterGrammar } from './cpp-tree-sitter-grammar.mjs';
+import { importLuaTreeSitterGrammar } from './lua-tree-sitter-grammar.mjs';
 import { importSqlTreeSitterGrammar } from './sql-tree-sitter-grammar.mjs';
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -153,6 +154,18 @@ async function prepareGrammar(entry, inputs, directory, result) {
   }
   await preserveTreeSitter(source, inputs.get(entry.nodeTypes), directory);
   result.diagnostics = treeSitterDiagnostics(source);
+  if (entry.id === 'lua') {
+    const native = importLuaTreeSitterGrammar(source);
+    result.lowering = native.report;
+    result.diagnostics.syntaxCorrections = [
+      {
+        rule: '_block_string_start',
+        issue:
+          'https://github.com/tree-sitter-grammars/tree-sitter-lua/pull/83',
+      },
+    ];
+    return { ...entry, format: 'links', source: native.links };
+  }
   if (entry.id === 'cpp') {
     const native = importCppTreeSitterGrammar(source);
     result.lowering = native.report;

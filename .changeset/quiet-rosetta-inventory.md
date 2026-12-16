@@ -273,3 +273,5 @@ Keep SQLite integer helper calls inside nested loops and conditional branches, p
 Keep implicit local variables visible to JavaScript and TypeScript statements after the branches that assign them.
 
 Reject Jasmin methods that load a local before every reachable incoming path has assigned it.
+
+Convert Lua block strings and comments to executable Links rules and preserve the matching delimiter at every tested level.

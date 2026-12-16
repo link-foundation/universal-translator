@@ -264,6 +264,78 @@ fn pinned_go_global_reserved_words_round_trip_in_links() {
 }
 
 #[test]
+fn pinned_lua_long_brackets_round_trip_in_links() {
+    fn strings<'a>(tree: &SyntaxTree, source: &'a str, values: &mut Vec<&'a str>) {
+        if let SyntaxTree::Node { kind, children, .. } = tree {
+            if kind == "string_content" {
+                values.push(&source[tree.start()..tree.end()]);
+                return;
+            }
+            for child in children {
+                strings(child, source, values);
+            }
+        }
+    }
+
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/lua/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("lua", "lua", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "lua", "", Some("lua")).unwrap();
+    let restored = meta_language::grammar::interchange::parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/lua/bracket-samples.json")).unwrap();
+    for sample in samples {
+        let level = usize::try_from(sample["level"].as_u64().unwrap_or_default()).unwrap();
+        let source = sample["source"]
+            .as_str()
+            .unwrap()
+            .replace('@', &"=".repeat(level));
+        let expected = sample["contents"].as_array();
+        let result = workspace
+            .parse(
+                &source,
+                "lua",
+                "",
+                Some("lua"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(160_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            expected.is_some(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        if let Some(expected) = expected {
+            let mut actual = Vec::new();
+            strings(result.outcome.tree.as_ref().unwrap(), &source, &mut actual);
+            assert_eq!(
+                actual,
+                expected
+                    .iter()
+                    .map(|value| value.as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                "{}",
+                sample["feature"]
+            );
+        }
+    }
+}
+
+#[test]
 fn pinned_cpp_raw_strings_round_trip_in_links() {
     fn raw_contents<'a>(tree: &SyntaxTree, source: &'a str, contents: &mut Vec<&'a str>) {
         match tree {
