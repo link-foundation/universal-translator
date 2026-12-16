@@ -254,7 +254,14 @@ export function roundTripGrammars(descriptors, source, options = {}) {
   const original = createGrammarWorkspace();
   const restored = createGrammarWorkspace();
   const links = new Map();
+  const edition = descriptors[0]?.edition ?? '';
   for (const descriptor of descriptors) {
+    if (
+      descriptor.language !== descriptors[0].language ||
+      (descriptor.edition ?? '') !== edition
+    ) {
+      throw new Error('Expected grammars for the same language and edition');
+    }
     const { id } = descriptor;
     if (links.has(id)) {
       throw new Error(`Duplicate grammar source ${id}`);
@@ -285,5 +292,5 @@ export function roundTripGrammars(descriptors, source, options = {}) {
     }
     return after.syntax;
   });
-  return { links, syntax: mergeGrammarSyntax(readings) };
+  return { links, syntax: { ...mergeGrammarSyntax(readings), edition } };
 }

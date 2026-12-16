@@ -895,3 +895,71 @@ fn bad_configuration_lossy_conversion_and_invalid_ranges_are_errors() {
             .is_err()
     );
 }
+
+#[test]
+fn links_replay_aligns_all_interchange_readings() {
+    use universal_translator::grammar_workspace::round_trip_grammars;
+    use universal_translator::meta::Value;
+
+    let fixtures: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-interchange.json")).unwrap();
+    let mut sources = vec![descriptor("whole", "start = \"hello мир\" ;")];
+    for fixture in fixtures {
+        let format = fixture["format"].as_str().unwrap();
+        let mut source = descriptor(format, fixture["source"].as_str().unwrap());
+        source.format = format.into();
+        sources.push(source);
+    }
+    for source in &mut sources {
+        source.edition = "2026".into();
+        source.url = Some("fixture.g".into());
+    }
+    let result =
+        round_trip_grammars(&sources, "hello мир", &FeatureParseOptions::default()).unwrap();
+    assert_eq!(result.links.len(), sources.len());
+    assert_eq!(result.readings.len(), sources.len());
+    assert_eq!(result.syntax.str("edition"), Some("2026"));
+    assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), "hello мир");
+    let fragments = result.syntax.nodes("children");
+    assert!(fragments.len() >= 3);
+    for (index, reading) in result.readings.iter().enumerate() {
+        let provenance = reading.syntax.nodes("grammar")[0];
+        assert_eq!(provenance.str("id"), Some(sources[index].id.as_str()));
+        assert_eq!(provenance.str("revision"), Some("v1"));
+        assert_eq!(provenance.str("url"), Some("fixture.g"));
+        assert_eq!(reconstruct_concrete(&reading.syntax).unwrap(), "hello мир");
+        let leaves = reading.syntax.nodes("children");
+        for fragment in &fragments {
+            let indices = fragment.fields["leaves"].as_list().unwrap();
+            let Value::Number(position) = &indices[index] else {
+                panic!("missing leaf index")
+            };
+            let leaf = leaves[*position as usize];
+            assert!(leaf.number("start") <= fragment.number("start"));
+            assert!(leaf.number("end") >= fragment.number("end"));
+        }
+    }
+}
+
+#[test]
+fn replay_rejects_mixed_languages_editions_duplicates_and_invalid_input() {
+    use universal_translator::grammar_workspace::round_trip_grammars;
+    let first = descriptor("one", "start = \"a\" ;");
+    let second = descriptor("two", "start = \"a\" ;");
+    let limits = FeatureParseOptions::default();
+    for other in [
+        GrammarSource {
+            language: "other".into(),
+            ..second.clone()
+        },
+        GrammarSource {
+            edition: "other".into(),
+            ..second
+        },
+        first.clone(),
+    ] {
+        assert!(round_trip_grammars(&[first.clone(), other], "a", &limits).is_err());
+    }
+    assert!(round_trip_grammars(&[first], "b", &limits).is_err());
+    assert!(round_trip_grammars(&[], "", &limits).is_err());
+}

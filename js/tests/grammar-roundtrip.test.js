@@ -76,3 +76,16 @@ it('replays PEG.js via Links together with ANTLR and Tree-sitter', async () => {
   expect(syntax.readings.length).toBe(3);
   expect(reconstructConcrete(syntax)).toBe('hello мир');
 });
+
+it('separates languages and editions even for identical grammar text', () => {
+  const first = { ...descriptors[0], edition: '2026', url: 'fixture.g' };
+  const second = { ...first, id: 'alternate' };
+  const { syntax } = roundTripGrammars([first, second], 'hello мир');
+  expect(syntax.edition).toBe('2026');
+  expect(syntax.readings[1].grammar[0].url).toBe(first.url);
+  for (const change of [{ language: 'other' }, { edition: '' }]) {
+    expect(() =>
+      roundTripGrammars([first, { ...second, ...change }], 'hello мир')
+    ).toThrow(/same language and edition/u);
+  }
+});

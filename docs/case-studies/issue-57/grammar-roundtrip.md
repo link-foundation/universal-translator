@@ -46,3 +46,17 @@ dependency-free byte and trivia checks. The JavaScript suite includes
 The check establishes agreement on supplied examples only. It does not
 infer a grammar from arbitrary programs, recover original grammar-file
 formatting from Links, or establish semantic equivalence across languages.
+
+## Rust and JavaScript agreement
+
+Both entry points require one language and edition per call. Omitted
+editions default to the empty string. The merged CST records the edition,
+and each original reading keeps the source ID, revision and URL.
+
+Rust callers use `grammar_workspace::round_trip_grammars(&sources, text, &limits)`
+with a slice of `GrammarSource` and `FeatureParseOptions`. The returned
+`GrammarRoundTrip` stores the merged `syntax`, serialized `links` and
+`readings` side by side so the original executor outcomes stay accessible.
+A fragment's leaf index for reading `i` refers to
+`result.readings[i].syntax.nodes("children")`. The Rust integration tests in
+`rust/tests/grammar_workspace.rs` use the same nine interchange fixtures.

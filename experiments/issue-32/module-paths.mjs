@@ -44,6 +44,7 @@ const portPaths = new Map([
   ['formal/writer-support.js', ['formal/mod.rs', 'translator.rs']],
   ['grammar/concrete.js', ['grammar_workspace.rs']],
   ['grammar/index.js', ['grammar_workspace.rs']],
+  ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',
     ['grammar_workspace.rs', 'grammar_workspace/lexer_scopes.rs'],

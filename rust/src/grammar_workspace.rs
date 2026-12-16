@@ -1,6 +1,8 @@
 //! Updateable grammar imports using the same Meta Language IR as JavaScript.
 
 mod lexer_scopes;
+mod roundtrip;
+pub use roundtrip::{GrammarRoundTrip, round_trip_grammars};
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};

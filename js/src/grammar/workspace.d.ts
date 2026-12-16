@@ -122,6 +122,7 @@ export declare function createGrammarWorkspace(
 ): GrammarWorkspace;
 
 export interface MergedGrammarSyntax extends ConcreteSyntax {
+  edition: string;
   readings: GrammarConcreteSyntax[];
   children: (ConcreteSyntax['children'][number] & { leaves: number[] })[];
   productions: (ConcreteSyntax['productions'][number] & { reading: number })[];
