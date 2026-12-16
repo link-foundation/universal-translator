@@ -1,3 +1,4 @@
+import { inlineIntegerHelper } from './sqlite-helper.js';
 import { walk } from './tree.js';
 
 // Nullable SQL operations have their own value and truth contracts.
@@ -234,6 +235,10 @@ export function lowerSqlOutput(program, target) {
     program.imports?.length
   ) {
     return program;
+  }
+  const expanded = inlineIntegerHelper(program, functionFields);
+  if (expanded) {
+    return expanded;
   }
   const byName = outputFunctions(functions);
   if (!byName) {

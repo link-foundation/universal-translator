@@ -1,0 +1,225 @@
+//! Specialize one closed, non-recursive integer helper at a single eager
+//! call site. Copy parameters once and stop an active loop on return.
+use super::{Node, binary, block, name, number, rewrite, walk};
+use std::collections::BTreeSet;
+
+fn declare(key: &str, value: Node) -> Node {
+    Node::new("Declaration")
+        .with("name", key)
+        .with("type", "integer")
+        .with("mutable", true)
+        .with("value", value)
+}
+fn set(key: &str, value: Node) -> Node {
+    Node::new("Assignment")
+        .with("name", key)
+        .with("operator", "=")
+        .with("value", value)
+}
+fn enabled(key: &str) -> Node {
+    binary("equal", name(key), number(1.0))
+}
+fn when(test: Node, items: Vec<Node>) -> Node {
+    Node::new("If")
+        .with("condition", test)
+        .with("then", block(items))
+}
+fn returning(value: &Node, inside: bool) -> Vec<Node> {
+    let mut output = vec![set("utresult", value.clone()), set("utactive", number(0.0))];
+    if inside {
+        output.push(set("utrunning", number(0.0)));
+    }
+    output
+}
+
+// Guard the entire suffix after a possible return so its declarations
+// remain in scope. At most one loop is permitted inside the helper.
+fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
+    let mut result = Vec::new();
+    for (index, item) in items.iter().copied().enumerate() {
+        match item.kind.as_str() {
+            "Declaration" | "Assignment" | "Blank" | "Comment" => {
+                result.push(item.clone());
+                continue;
+            }
+            "Return" if index + 1 == items.len() => {
+                result.extend(returning(item.node("value")?, inside));
+                continue;
+            }
+            "If" if item.node("otherwise").is_none() => {
+                let then = item.node("then")?.nodes("statements");
+                let [exit] = then.as_slice() else {
+                    return None;
+                };
+                if !exit.is("Return") {
+                    return None;
+                }
+                result.push(when(
+                    item.node("condition")?.clone(),
+                    returning(exit.node("value")?, inside),
+                ));
+            }
+            "While" if !inside => {
+                let mut body = vec![set("utrunning", number(1.0))];
+                body.extend(specialize(&item.node("body")?.nodes("statements"), true)?);
+                result.push(declare("utrunning", number(1.0)));
+                result.push(
+                    Node::new("While")
+                        .with("condition", enabled("utrunning"))
+                        .with(
+                            "body",
+                            block(vec![
+                                set("utrunning", number(0.0)),
+                                when(item.node("condition")?.clone(), body),
+                            ]),
+                        ),
+                );
+            }
+            _ => return None,
+        }
+        let tail = &items[index + 1..];
+        if !tail.is_empty() {
+            result.push(when(enabled("utactive"), specialize(tail, inside)?));
+        }
+        break;
+    }
+    Some(result)
+}
+
+fn bindings(function: &Node, main: &Node) -> Option<()> {
+    let body = function.node("body")?;
+    let mut declared = function
+        .nodes("parameters")
+        .iter()
+        .map(|p| p.str("name").map(str::to_owned))
+        .collect::<Option<BTreeSet<_>>>()?;
+    let mut valid = true;
+    let mut count = 0;
+    let mut loops = 0;
+    walk(body, |item| {
+        if item.is("Call") {
+            valid = false;
+        }
+        if item.is("Declaration") {
+            declared.insert(item.str("name").unwrap_or_default().to_owned());
+        }
+        if item.is("While") {
+            loops += 1;
+        }
+        count += 1;
+    });
+    if count > 192 || loops > 1 || !valid {
+        return None;
+    }
+    walk(body, |item| {
+        if matches!(item.kind.as_str(), "Name" | "Assignment")
+            && !declared.contains(item.str("name").unwrap_or_default())
+        {
+            valid = false;
+        }
+    });
+    for key in ["utresult", "utactive", "utrunning"] {
+        if !declared.insert(key.to_owned()) {
+            return None;
+        }
+    }
+    walk(main, |item| {
+        if ["name", "variable"]
+            .iter()
+            .any(|key| item.str(key).is_some_and(|id| declared.contains(id)))
+        {
+            valid = false;
+        }
+    });
+    valid.then_some(())
+}
+
+fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
+    if !matches!(
+        item.kind.as_str(),
+        "Declaration" | "Assignment" | "Print" | "If"
+    ) {
+        return Some(vec![item.clone()]);
+    }
+    let field = if item.is("If") { "condition" } else { "value" };
+    let mut calls = Vec::new();
+    let value = rewrite(item.node(field)?.clone(), |part| {
+        if part.is("Call") {
+            calls.push(part);
+            name("utresult")
+        } else {
+            part
+        }
+    });
+    if calls.is_empty() {
+        return Some(vec![item.clone()]);
+    }
+    let [call] = calls.as_slice() else {
+        return None;
+    };
+    let params = function.nodes("parameters");
+    let args = call.nodes("arguments");
+    if *used || call.str("callee")? != function.str("name")? || params.len() != args.len() {
+        return None;
+    }
+    *used = true;
+    let mut result = Vec::new();
+    for (parameter, arg) in params.into_iter().zip(args) {
+        result.push(declare(parameter.str("name")?, arg.clone()));
+    }
+    result.push(declare("utresult", number(0.0)));
+    result.push(declare("utactive", number(1.0)));
+    result.extend(specialize(
+        &function.node("body")?.nodes("statements"),
+        false,
+    )?);
+    result.push(item.clone().with(field, value));
+    Some(result)
+}
+
+pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
+    let functions = program.nodes("functions");
+    let [function] = functions.as_slice() else {
+        return None;
+    };
+    let main = program.node("main")?;
+    if !function.is("Function")
+        || function.str("returnType")? != "integer"
+        || ["definitions", "imports", "mainParameters"]
+            .iter()
+            .any(|field| !program.nodes(field).is_empty())
+        || !main.nodes("parameters").is_empty()
+        || function.fields.keys().any(|key| {
+            !matches!(
+                key.as_str(),
+                "name" | "parameters" | "returnType" | "body" | "comments" | "blankAfter"
+            )
+        })
+        || function
+            .nodes("parameters")
+            .iter()
+            .any(|p| p.str("type") != Some("integer"))
+        || !function
+            .node("body")?
+            .nodes("statements")
+            .last()?
+            .is("Return")
+    {
+        return None;
+    }
+    bindings(function, main)?;
+    let mut used = false;
+    let mut statements = Vec::new();
+    for item in main.nodes("statements") {
+        if matches!(item.kind.as_str(), "While" | "CountingLoop") {
+            let mut items = Vec::new();
+            for statement in item.node("body")?.nodes("statements") {
+                items.extend(expand(statement, function, &mut used)?);
+            }
+            statements.push(item.clone().with("body", block(items)));
+        } else {
+            statements.push(item.clone());
+        }
+    }
+    used.then_some(statements)
+}

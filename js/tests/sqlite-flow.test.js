@@ -1,5 +1,6 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 import squares from '../../examples/rosetta/14023.json' with { type: 'json' };
 import divisors from '../../examples/rosetta/13317.json' with { type: 'json' };
@@ -44,5 +45,41 @@ describe('SQLite integer control flow', () => {
       check(gap.source, sql.replace('1000', '995')).equivalent,
       false
     );
+  });
+});
+
+describe('SQLite helper calls inside a search', () => {
+  const helper = `function first(n) {
+  let x = 2;
+  while (x * x <= n) {
+    if (n % x === 0) { return x; }
+    x++;
+  }
+  return n;
+}
+for (let base = 2; base < 7; base++) {
+  console.log(first(base));
+}`;
+  it('keeps early returns and resets locals for each invocation', () => {
+    const report = check(helper);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    const js = translator.translate(report.translation, 'sql', 'javascript');
+    assert.equal(
+      observePortableOutput(translator.toMeta(js, 'javascript')),
+      '2\n3\n2\n5\n2\n'
+    );
+  });
+  it('declines capture, side effects, repeated calls and recursion', () => {
+    for (const source of [
+      helper.replace('let x = 2;', 'let x = base;'),
+      helper.replace('return x;', 'console.log(x); return x;'),
+      helper.replace('first(base)', 'first(base) + first(base)'),
+      helper.replace('return n;', 'return first(n);'),
+    ]) {
+      assert.throws(
+        () => check(source),
+        /non-query-program|Unknown|unknown|not declared|undefined/u
+      );
+    }
   });
 });

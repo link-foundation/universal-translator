@@ -1182,3 +1182,41 @@ fn sqlite_integer_flow_preserves_order_and_checks_control_edges() {
         );
     }
 }
+
+#[test]
+fn sqlite_search_resets_parameters_and_exits_the_helper_on_return() {
+    let source = r#"function first(n) {
+  let x = 2;
+  while (x * x <= n) {
+    if (n % x === 0) { return x; }
+    x++;
+  }
+  return n;
+}
+for (let base = 2; base < 7; base++) {
+  console.log(first(base));
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+    for invalid in [
+        source.replace("let x = 2;", "let x = base;"),
+        source.replace("return x;", "console.log(x); return x;"),
+        source.replace("first(base)", "first(base) + first(base)"),
+        source.replace("return n;", "return first(n);"),
+    ] {
+        assert!(
+            translator
+                .translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err(),
+            "{invalid}"
+        );
+    }
+}

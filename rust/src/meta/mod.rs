@@ -26,6 +26,7 @@ pub(crate) mod runtime_operations;
 pub(crate) mod sql_values;
 pub(crate) mod sqlite_draw_loop;
 pub(crate) mod sqlite_flow;
+mod sqlite_helper;
 pub(crate) mod sqlite_indexed_array;
 pub(crate) mod sqlite_recurrence;
 pub mod tree;

@@ -43,7 +43,7 @@ fi
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-search ]]; then
   bun experiments/issue-57-session/build-integer-search.mjs --check
   for page in 12044 13317 13490 13942 14003 14023 14067 14085 14119; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil "$translator"
+    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi
 
