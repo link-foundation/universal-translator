@@ -3,13 +3,17 @@
     "script": [
       "LC_ALL=C awk '{",
       "    total = 0.0",
-      "    for (i = 1; i <= NF; ++i) total += @term",
+      "@fold",
       "    printf \"%.17g\\n\", total",
       "}' <<'UT_VECTORS'",
       "@rows",
       "UT_VECTORS"
     ],
-    "value": "$i"
+    "value": "$i",
+    "fold": [
+      "    for (i = 1; i <= NF; ++i) total += @term",
+      "    for (i = NF; i >= 1; --i) total += @term"
+    ]
   },
   "sql": {
     "script": [
@@ -19,12 +23,16 @@
       "), ut_fold(ut_key, ut_data, ut_step, ut_total) AS (",
       "  SELECT ut_key, ut_data, 0, 0.0 FROM ut_vectors",
       "  UNION ALL",
-      "  SELECT ut_key, ut_data, ut_step + 1, ut_total + @term",
+      "@fold",
       "  FROM ut_fold WHERE ut_step < json_array_length(ut_data)",
       ")",
       "SELECT printf('%!.17g', ut_total) FROM ut_fold",
       "WHERE ut_step = json_array_length(ut_data) ORDER BY ut_key;"
     ],
-    "value": "json_extract(ut_data, printf('$[%d]', ut_step))"
+    "value": "json_extract(ut_data, printf('$[%d]', ut_step))",
+    "fold": [
+      "  SELECT ut_key, ut_data, ut_step + 1, ut_total + @term",
+      "  SELECT ut_key, ut_data, ut_step + 1, @term + ut_total"
+    ]
   }
 }

@@ -11,9 +11,12 @@ static TEMPLATES: LazyLock<Value> = LazyLock::new(|| {
         .expect("real reduction scripts")
 });
 
-fn frame(target: &str, squared: bool) -> String {
+fn frame(target: &str, squared: bool, variant: usize) -> String {
     let template = &TEMPLATES[target];
     let value = template["value"].as_str().expect("coordinate spelling");
+    let fold = template["fold"][variant]
+        .as_str()
+        .expect("reduction operation");
     let script = template["script"]
         .as_array()
         .expect("script lines")
@@ -26,7 +29,10 @@ fn frame(target: &str, squared: bool) -> String {
     } else {
         value.to_owned()
     };
-    format!("{}\n", script.replace("@term", &term))
+    format!(
+        "{}\n",
+        script.replace("@fold", fold).replace("@term", &term)
+    )
 }
 
 pub(crate) fn write(program: &Node, target: &str) -> Option<String> {
@@ -53,7 +59,7 @@ pub(crate) fn write(program: &Node, target: &str) -> Option<String> {
         })
         .collect::<Vec<_>>()
         .join(if sql { ",\n" } else { "\n" });
-    Some(frame(target, squared).replace("@rows", &rows))
+    Some(frame(target, squared, 0).replace("@rows", &rows))
 }
 
 fn decimal(token: &str) -> Option<f64> {
@@ -121,23 +127,30 @@ pub(crate) fn read(source: &str, target: &str) -> Parsed<Option<Node>> {
     if !matches!(target, "bash" | "sql") || source.len() > 100_000 {
         return Ok(None);
     }
+    // With exact additions the reverse traversal has the same result.
+    let folds = TEMPLATES[target]["fold"]
+        .as_array()
+        .expect("reduction operations");
     for squared in [false, true] {
-        let template = frame(target, squared);
-        let (start, end) = template.split_once("@rows").expect("vector slot");
-        if let Some(data) = source.strip_prefix(start).and_then(|s| s.strip_suffix(end)) {
-            let rows = read_rows(data, target == "sql")
-                .ok_or_else(|| GrammarError::new("Invalid real vector input"))?;
-            let program = lift(Reduction { squared, rows });
-            let mut items = program.node_list("functions");
-            items.extend(
-                program
-                    .node("main")
-                    .expect("reduction body")
-                    .node_list("statements"),
-            );
-            return Ok(Some(
-                crate::source_syntax::source_tree(source, target, &program).with("items", items),
-            ));
+        for variant in 0..folds.len() {
+            let template = frame(target, squared, variant);
+            let (start, end) = template.split_once("@rows").expect("vector slot");
+            if let Some(data) = source.strip_prefix(start).and_then(|s| s.strip_suffix(end)) {
+                let rows = read_rows(data, target == "sql")
+                    .ok_or_else(|| GrammarError::new("Invalid real vector input"))?;
+                let program = lift(Reduction { squared, rows });
+                let mut items = program.node_list("functions");
+                items.extend(
+                    program
+                        .node("main")
+                        .expect("reduction body")
+                        .node_list("statements"),
+                );
+                return Ok(Some(
+                    crate::source_syntax::source_tree(source, target, &program)
+                        .with("items", items),
+                ));
+            }
         }
     }
     Ok(None)

@@ -674,6 +674,19 @@ console.log(norm(b));
             assert!(result.equivalent, "{:?}", result.differences);
             let written = result.translation;
             assert!(!check(Some(&written.replacen("-2.5", "-2.75", 1))).equivalent);
+            let (alternate, invalid) = if target == "bash" {
+                let script = written.replace("i = 1; i <= NF; ++i", "i = NF; i >= 1; --i");
+                let invalid = script.replace("i >= 1", "i > 1");
+                (script, invalid)
+            } else {
+                let (prefix, rest) = written.split_once("ut_total + ").unwrap();
+                let (expression, suffix) = rest.split_once('\n').unwrap();
+                let script = format!("{prefix}{expression} + ut_total\n{suffix}");
+                let invalid = script.replace("+ ut_total", "- ut_total");
+                (script, invalid)
+            };
+            assert!(check(Some(&alternate)).equivalent);
+            assert!(translator.to_meta(&invalid, target).is_err());
             let forged = if target == "bash" {
                 written.replace("i <= NF", "i < NF")
             } else {

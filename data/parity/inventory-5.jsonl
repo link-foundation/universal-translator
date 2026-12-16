@@ -179,7 +179,7 @@
 {"id":"rule-set:data/natural/vocabulary.lino","kind":"rule-set","files":{"shared":[{"path":"data/natural/vocabulary.lino","sha256":"5af2fc61a99d5d9e343d92d7ca864138b5b0d79cab20c31c3d6fc327f860d385"}]}}
 {"id":"rule-set:data/ontology/concepts.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/concepts.lino","sha256":"b6ec7a12f475a386938d7272460afa6f546ca9b326446a6bcc26ad59976c63c4"}]}}
 {"id":"rule-set:data/ontology/natural-syntax.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/natural-syntax.lino","sha256":"fee381d4862b08093b472beeacd530a980c778e717e5a1f0e939c35979060b5e"}]}}
-{"id":"rule-set:data/real-reductions.json","kind":"rule-set","files":{"shared":[{"path":"data/real-reductions.json","sha256":"641be9411d37a5bf395cad8f10264cca3989661f7164ccbd24c2983cf144a0af"}]}}
+{"id":"rule-set:data/real-reductions.json","kind":"rule-set","files":{"shared":[{"path":"data/real-reductions.json","sha256":"3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082"}]}}
 {"id":"rule-set:data/runtime/managed-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/managed-real-printing.json","sha256":"b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a"}]}}
 {"id":"rule-set:data/runtime/native-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/native-real-printing.json","sha256":"e50ef62a2a4c3bb48bf567ca392a9f881633d9b5b90dc1997f87d486e1d12e8f"}]}}
 {"id":"rule-set:data/runtime/real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/real-printing.json","sha256":"35044ed0fabc03e69a947a4305c03540eae05cf5cb6cf4ae172f9d33dde6c931"}]}}

@@ -1,5 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { realBits } from '../../js/src/formal/machine-reals.js';
+import { vectorPrograms } from './vector-programs.mjs';
+import { vectorMachines } from './vector-machines.mjs';
 
 const path = new URL('../../examples/rosetta/780.json', import.meta.url);
 const original = await readFile(path, 'utf8');
@@ -736,6 +738,11 @@ ${managedRealPrinting.jvm}
 `;
 
 const sources = {
+  ...vectorPrograms(vectors, names),
+  ...vectorMachines(vectors, nativeRealPrinting),
+  'swift@1': swift
+    .replace('(_ vector:', '(vector:')
+    .replaceAll('print(', 'println('),
   'javascript@es5': es5,
   php,
   'php@5': php,

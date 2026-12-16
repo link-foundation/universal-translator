@@ -596,6 +596,30 @@ console.log(norm(b));
           result.translation,
           to === 'bash' ? /awk/u : /WITH RECURSIVE/u
         );
+        const alternate =
+          to === 'bash'
+            ? result.translation.replace(
+                'i = 1; i <= NF; ++i',
+                'i = NF; i >= 1; --i'
+              )
+            : result.translation.replace(
+                /ut_total \+ (json_extract.*)/u,
+                '$1 + ut_total'
+              );
+        assert.notEqual(alternate, result.translation);
+        assert.ok(
+          checkEquivalence(translator, {
+            source,
+            from: 'javascript',
+            to,
+            translation: alternate,
+          }).equivalent
+        );
+        const invalid =
+          to === 'bash'
+            ? alternate.replace('i >= 1', 'i > 1')
+            : alternate.replace('+ ut_total', '- ut_total');
+        assert.throws(() => translator.toMeta(invalid, to));
         const changed = result.translation.replace('-2.5', '-2.75');
         assert.equal(
           checkEquivalence(translator, {

@@ -245,3 +245,5 @@ Preserve repeated typed bindings within a Rocq action and add independent Repeat
 Translate closed sums and sums of squares of exact binary fractions to Bash and SQLite. Validate vector order, bounds, loop operations and empty vectors in both translators.
 
 Check complete translations with `translate --check-equivalence` in both CLIs and avoid redundant translator launches during Rosetta Code verification.
+
+Complete independent Sum of squares fixtures, including reverse traversal in assembly and Bash and reordered SQLite inputs.

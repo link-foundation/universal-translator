@@ -19,7 +19,7 @@ function library(ext, start, end) {
   return source.slice(from, to);
 }
 
-const arrays = {
+export const arrays = {
   arm64: {
     extension: 'arm64',
     allocate: [
@@ -98,8 +98,8 @@ const arrays = {
 };
 
 const names = ['items', 'pos', 'value'];
-function native(id, words) {
-  const dialect = cpu(names, id);
+export function native(id, words, locals = names) {
+  const dialect = cpu(locals, id);
   const nasm = id === 'nasm';
   const define = (name, word) =>
     nasm ? `${name}: db "${word}", 0` : `${name}: .asciz "${word}"`;

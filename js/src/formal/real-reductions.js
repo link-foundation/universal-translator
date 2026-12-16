@@ -8,10 +8,13 @@ import {
   validVectors,
 } from '../meta/real-reductions.js';
 
-function frame(target, squared) {
-  const { script, value } = templates[target];
+function frame(target, squared, variant = 0) {
+  const { script, value, fold } = templates[target];
   const term = squared ? `${value} * ${value}` : value;
-  return `${script.join('\n')}\n`.replace('@term', () => term).split('@rows');
+  return `${script.join('\n')}\n`
+    .replace('@fold', () => fold[variant])
+    .replace('@term', () => term)
+    .split('@rows');
 }
 
 export function writeReduction(program, target) {
@@ -58,21 +61,25 @@ export function readReduction(source, target) {
   if (!Object.hasOwn(templates, target) || source.length > 100000) {
     return undefined;
   }
+  // The precision bound in validVectors makes all additions exact,
+  // including when a loop visits each row in reverse.
   for (const squared of [false, true]) {
-    const [start, end] = frame(target, squared);
-    if (source.startsWith(start) && source.endsWith(end)) {
-      const rows = readRows(
-        source.slice(start.length, -end.length),
-        target === 'sql'
-      );
-      if (rows) {
-        const program = liftReduction({ squared, rows });
-        return {
-          ...sourceTree(source, target, program),
-          items: [...program.functions, ...program.main.statements],
-        };
+    for (const variant of templates[target].fold.keys()) {
+      const [start, end] = frame(target, squared, variant);
+      if (source.startsWith(start) && source.endsWith(end)) {
+        const rows = readRows(
+          source.slice(start.length, -end.length),
+          target === 'sql'
+        );
+        if (rows) {
+          const program = liftReduction({ squared, rows });
+          return {
+            ...sourceTree(source, target, program),
+            items: [...program.functions, ...program.main.statements],
+          };
+        }
+        throw new Error('Invalid real vector input');
       }
-      throw new Error('Invalid real vector input');
     }
   }
   return undefined;
