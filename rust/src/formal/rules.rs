@@ -1627,6 +1627,7 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.to) else {
         return program;
     };
+    let program = super::function_scope::adapt(program, settings);
     rename_declared(program, |identifier, role| {
         let spelled = spell_name(identifier, syntax.naming_convention(role));
         if settings.target == "javascript@es5" && matches!(spelled.as_str(), "require" | "utCommon")

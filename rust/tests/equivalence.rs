@@ -324,6 +324,37 @@ fn keeps_the_example_programs_through_a_round_trip_in_rust() {
 }
 
 #[test]
+fn keeps_implicit_bindings_visible_outside_their_initializing_branches() {
+    let source = "def pick(index):
+    if index == 1:
+        first = 21
+    if index == 2:
+        first = 17
+    return first
+print(pick(1))
+print(pick(2))
+";
+    let translator = Translator::new();
+    for to in ["javascript", "typescript"] {
+        let report = check_equivalence(
+            &translator,
+            (source, "python"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert_eq!(report.translation.matches("var first =").count(), 2);
+    }
+    let lexical = "if (true) { const local = 1; } console.log(local);";
+    assert!(
+        translate(lexical, "javascript", "typescript", Mode::default())
+            .unwrap()
+            .contains("const local =")
+    );
+}
+
+#[test]
 fn declares_reused_implicit_locals_in_sibling_loops_without_shadowing_the_accumulator() {
     let python = "total = 0
 while total < 2:

@@ -861,7 +861,7 @@ class BaseEmitter {
     if (compound !== undefined) {
       return compound;
     }
-    const { name, type, value, mutable, cppTemplateType, cppType } = statement;
+    const { name, type, value, cppTemplateType, cppType } = statement;
     if (value?.kind === 'CppDirectInitializer') {
       if (this.id !== 'cpp') {
         throw new Error(
@@ -890,7 +890,7 @@ class BaseEmitter {
     const declare = declarers[this.id] ?? declarers.typedPrefix;
     return (
       wide.declaration(this.id, statement, initial) ??
-      declare(this, { name, type, mutable, initial })
+      declare(this, { ...statement, initial })
     );
   }
 

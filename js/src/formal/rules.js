@@ -22,6 +22,7 @@ import {
   spellCommonLibrary,
 } from './common-library.js';
 import { lowerSocketParameters } from './io.js';
+import { functionScope } from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
@@ -1249,22 +1250,25 @@ export function copyReassignedParameters(program, { to }) {
 }
 
 // Spell every declared name in the target's naming convention.
-export function spellNames(program, { to, target }) {
+export function spellNames(program, { from, to, target }) {
   const syntax = languageSyntax(to);
-  return renameDeclared(program, (identifier, role) => {
-    const spelling = avoidReserved(
-      asciiName(
-        spellName(identifier, namingConvention(syntax, role)),
-        to,
-        syntax
-      ),
-      to
-    );
-    return target === 'javascript@es5' &&
-      ['require', 'utCommon'].includes(spelling)
-      ? `${spelling}_`
-      : spelling;
-  });
+  return renameDeclared(
+    functionScope(program, from, to),
+    (identifier, role) => {
+      const spelling = avoidReserved(
+        asciiName(
+          spellName(identifier, namingConvention(syntax, role)),
+          to,
+          syntax
+        ),
+        to
+      );
+      return target === 'javascript@es5' &&
+        ['require', 'utCommon'].includes(spelling)
+        ? `${spelling}_`
+        : spelling;
+    }
+  );
 }
 
 export const contextRules = [

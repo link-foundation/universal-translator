@@ -18,6 +18,7 @@ pub(crate) mod documentation;
 pub mod emitter;
 mod exceptions;
 pub mod for_each;
+mod function_scope;
 mod gml_output;
 pub mod interpolation;
 pub(crate) mod io;

@@ -1008,11 +1008,15 @@ impl Emitter {
         }
         Ok(match self.id() {
             "javascript" | "typescript" => {
-                let keyword = self.syntax.declaration_keyword.unwrap_or(if mutable {
-                    "let"
-                } else {
-                    "const"
-                });
+                let keyword = self.syntax.declaration_keyword.unwrap_or(
+                    if statement.flag("functionScoped") == Some(true) {
+                        "var"
+                    } else if mutable {
+                        "let"
+                    } else {
+                        "const"
+                    },
+                );
                 format!("{keyword} {name} = {initial};")
             }
             "python" | "ruby" => format!("{name} = {initial}"),

@@ -134,8 +134,10 @@ printers.groovy = printers.kotlin;
 // How each language declares a local variable.
 const rustTypes = { integer: ': i64', real: ': f64' };
 export const declarers = {
-  javascript: (emitter, { name, mutable, initial }) =>
-    `${emitter.syntax.declarationKeyword ?? (mutable ? 'let' : 'const')} ${name} = ${initial};`,
+  javascript: (emitter, { name, mutable, initial, functionScoped }) => {
+    const keyword = functionScoped ? 'var' : emitter.syntax.declarationKeyword;
+    return `${keyword ?? (mutable ? 'let' : 'const')} ${name} = ${initial};`;
+  },
   python: (emitter, { name, initial }) => `${name} = ${initial}`,
   php: (emitter, { name, initial }) => `$${name} = ${initial};`,
   lua: (emitter, { name, initial }) => `local ${name} = ${initial}`,

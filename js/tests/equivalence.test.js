@@ -10,7 +10,10 @@ import {
   translate,
 } from '../src/index.js';
 import { runCli } from '../../bin/universal-translator.js';
-import { extensions } from '../../examples/programs/verify-native.mjs';
+import {
+  extensions,
+  observeProgram,
+} from '../../examples/programs/verify-native.mjs';
 
 const translator = createTranslator();
 // The meta program of each source, shared by the targets it is checked
@@ -308,6 +311,32 @@ describe('check-equivalence command', () => {
       'The python translation does not do what the javascript source does',
     ]);
   });
+});
+
+it('retains a function-local value initialized by different branches', () => {
+  const source = `def pick(index):
+    if index == 1:
+        first = 21
+    if index == 2:
+        first = 17
+    return first
+print(pick(1))
+print(pick(2))
+`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'python',
+    to: 'javascript',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(observeProgram(result.translation, 'javascript', {}).stdout).toBe(
+    '21\n17\n'
+  );
+  expect(translate(source, 'python', 'typescript')).toContain('var first =');
+  const lexical = 'if (true) { const local = 1; } console.log(local);';
+  expect(translate(lexical, 'javascript', 'typescript')).toContain(
+    'const local ='
+  );
 });
 
 it('declares reused implicit locals in sibling loops without shadowing the accumulator', () => {
