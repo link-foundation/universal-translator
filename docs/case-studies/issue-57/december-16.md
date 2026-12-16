@@ -1254,3 +1254,42 @@ change avoids those too. The Java and WAT inputs are identical. All
 [143 changed programs](data/2026-12-16-continuation/cs6-sources.log.gz)
 translated back and produced the expected rows with JavaScript. Full
 native execution remains a separate requirement.
+
+## 21:30–21:53 UTC. Workflow runner and remainder operators
+
+The [Bun job on 6e44081e](data/2026-12-16-continuation/job-153817559297.log.gz)
+failed on line 322. The trace on line 317 identifies the assertion in
+`js/tests/ci-runtime.test.js` at line 37. The same assertion failed on
+[line 349 on d0731eb9](data/2026-12-16-continuation/ci-49909243908.log.gz).
+The new self-translation step invoked Node in a workflow that requires Bun
+for parity fixtures. Reproduce with `bun test js/tests/ci-runtime.test.js`.
+Use the Bun setup already present in the Rust job. The [regression](data/2026-12-16-continuation/mod2-before.log.gz),
+[corrected command](data/2026-12-16-continuation/mod2-rust.log.gz) and
+[57 workflow tests](data/2026-12-16-continuation/mod4-ci.log.gz) distinguish
+this from the inventory failures on [6e44081e](data/2026-12-16-continuation/ci-49906919954.log.gz)
+and [0939fa9d](data/2026-12-16-continuation/job-153827326357.log.gz) at lines
+508 and 240 respectively.
+
+The [initial audit](data/2026-12-16-continuation/mod2-audit.jsonl.gz)
+of page 13787 failed on Visual Basic. Translate `let n = 988; n = n % 200;`
+to see the [invalid %=](data/2026-12-16-continuation/vb-before.log.gz).
+Both writers tested only whether the language supports compound assignment.
+Visual Basic and Nim use words for remainder. Require the percent operator
+before selecting that abbreviation. Check the word forms, C shorthand,
+unchanged addition and semantic [read-back](data/2026-12-16-continuation/vb3-after.log.gz)
+in the paired real number suites. The [native VB probe](data/2026-12-16-continuation/vb-probe-13787.log.gz)
+recovered 11 coins.
+
+The [four tasks](../../../examples/rosetta/integer-search/modular.mjs)
+include the optional pandigital case. [Regeneration](data/2026-12-16-continuation/mod4-build.log.gz),
+[focused tests](data/2026-12-16-continuation/mod4-tests.log.gz),
+[32 grammar checks](data/2026-12-16-continuation/mod3-replay.jsonl.gz) and
+[JavaScript translation checks](data/2026-12-16-continuation/mod4-audit.jsonl.gz)
+passed. The latter cover all 123 profiles, both binaries and 63 recovered
+executions. Native probes used eight text profiles per task for
+[change](data/2026-12-16-continuation/mod2-native-13787.log.gz),
+[pandigital primes](data/2026-12-16-continuation/mod2-native-13854.log.gz),
+[column maxima](data/2026-12-16-continuation/mod2-native-13952.log.gz) and
+[deceptive numbers](data/2026-12-16-continuation/mod2-native-14140.log.gz).
+The [inventory](data/2026-12-16-continuation/mod3-inventory.log.gz) still
+requires 1,657 more contracts and hosted verification remains open.

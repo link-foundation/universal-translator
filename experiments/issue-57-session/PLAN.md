@@ -117,6 +117,14 @@ adds the following checks to the same PR.
       contracts, grammar conversions and self-translation checks. Keep the
       full hosted gate and the draft status until all requirements pass.
 
+- [x] R9. Add 13787, 13854 including zero, 13952 and 14140. Check all
+      profiles and both binaries with JavaScript, 32 grammar replays, eight
+      native text profiles and the Visual Basic regression. The inventory
+      still lacks 1,657 tasks. Verify the Bun runner and both remainder
+      writers on the hosted matrix.
+- [ ] R10/R15. Check the pinned PHP scanner dependency, compose it with
+      nested syntax, compare with the native PHP parser and replay fixtures.
+
 ### December 16 verification record
 
 See the [case study and archived evidence](../../docs/case-studies/issue-57/december-16.md)
