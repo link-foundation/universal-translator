@@ -195,3 +195,5 @@ Keep identifiers distinct when a neutral word is also a translated name, includi
 Add seven terminal output contracts, verify byte-exact SQLite and JVM terminal controls and read ECMAScript hexadecimal escapes. Check Swift 1 toolchain versions and add the pinned Quarter square multiplication task.
 
 Resolve MATLAB indexing of array parameters inferred from call sites. Preserve Swift 1 free function parameters and array constructors in both translators.
+
+Use Swift 1.2 count functions for Unicode scalar and UTF-8 lengths. Check the String length fixture in both translation directions.

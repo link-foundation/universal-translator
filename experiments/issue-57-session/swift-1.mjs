@@ -104,6 +104,18 @@ println(divisor(40902, 24140))
 `,
   ],
   [
+    832,
+    `func sizes(term: String) {
+    println(count(term.unicodeScalars))
+    println(count(term.utf8))
+}
+sizes("møøse")
+sizes("𝔘𝔫𝔦𝔠𝔬𝔡𝔢")
+sizes("J̲o̲s̲é̲")
+sizes("")
+`,
+  ],
+  [
     1022,
     `func term(index: Int) -> Int {
     var a = 0

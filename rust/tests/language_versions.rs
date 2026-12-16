@@ -376,3 +376,20 @@ fn uses_swift_1_parameter_labels_and_array_initializers() {
     assert!(modern.contains("func pick(_ items: [Int], _ index: Int)"));
     assert!(modern.contains("[Int](repeating: 0, count: 8)"));
 }
+
+#[test]
+fn uses_swift_1_count_for_unicode_views() {
+    let source = r#"function lengths(value) {
+    console.log(Array.from(value).length);
+    console.log(new TextEncoder().encode(value).length);
+}
+lengths("møøse");"#;
+    let legacy = written(source, "swift@1");
+    assert!(legacy.contains("return count(text.unicodeScalars)"));
+    assert!(legacy.contains("return count(text.utf8)"));
+    assert!(written(source, "swift").contains("text.utf8.count"));
+    let independent = "func sizes(term: String) {\n    println(count(term.unicodeScalars))\n    println(count(term.utf8))\n}\nsizes(\"møøse\")\n";
+    let js = read(independent, "swift@1");
+    assert!(js.contains("ut_scalar_length(term)"));
+    assert!(js.contains("ut_utf8_length(term)"));
+}

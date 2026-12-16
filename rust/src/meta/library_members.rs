@@ -435,6 +435,7 @@ fn cpp_decoded_length(
 
 fn swift_string_view_length(
     receiver: &Node,
+    legacy: bool,
     type_of: &impl Fn(&Node) -> Option<String>,
 ) -> Option<Node> {
     for (view, kind, spelling) in [
@@ -442,6 +443,9 @@ fn swift_string_view_length(
         (".utf8", "TextUtf8Length", ".utf8.count"),
     ] {
         if let Some(text) = text_before_view(receiver, view, type_of) {
+            if legacy {
+                return text_length(kind, text, &format!("count(text{view})"));
+            }
             return text_length(kind, text, spelling);
         }
     }
@@ -1047,7 +1051,7 @@ pub(super) fn resolve_expression(
         if language == "swift"
             && form == "property"
             && member == "count"
-            && let Some(count) = swift_string_view_length(&receiver, &type_of)
+            && let Some(count) = swift_string_view_length(&receiver, false, &type_of)
         {
             return Some(count);
         }
@@ -1155,6 +1159,9 @@ pub(super) fn resolve_expression(
                 .and_then(|text| text_length("TextUtf8Length", text, "len(decoded.encode(UTF-8))"))
         }
         "r" => r_text_length(callee, &args, &type_of, &shadowed),
+        "swift" if version == Some("1") && callee == "count" && args.len() == 1 => {
+            swift_string_view_length(args[0], true, &type_of)
+        }
         _ => None,
     };
     if configured.is_some() {

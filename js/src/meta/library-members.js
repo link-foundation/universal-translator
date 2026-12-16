@@ -372,14 +372,18 @@ function kotlinEncodedLength(receiver, typeOf, { imports }, shadowed) {
   return undefined;
 }
 
-function swiftStringViewLength(receiver, typeOf) {
+function swiftStringViewLength(receiver, typeOf, { legacy = false } = {}) {
   for (const [view, kind] of [
     ['.unicodeScalars', 'TextLength'],
     ['.utf8', 'TextUtf8Length'],
   ]) {
     const text = textBeforeView(receiver, view, typeOf);
     if (text) {
-      return textLengthOperation(kind, text, `${view}.count`);
+      return textLengthOperation(
+        kind,
+        text,
+        legacy ? `count(text${view})` : `${view}.count`
+      );
     }
   }
   return undefined;
@@ -1037,6 +1041,10 @@ const configuredTextLengths = {
   python: python2Utf8Length,
   r: rTextLength,
   rocq: rocqTextLength,
+  swift: ({ callee, arguments: args }, { version, typeOf }) =>
+    version === '1' && callee === 'count' && args.length === 1
+      ? swiftStringViewLength(args[0], typeOf, { legacy: true })
+      : undefined,
   vb: dotnetUtf8Length,
 };
 

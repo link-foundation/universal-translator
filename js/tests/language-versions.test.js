@@ -337,3 +337,20 @@ it('uses Swift 1 parameter labels and array initializers', () => {
   expect(modern).toContain('func pick(_ items: [Int], _ index: Int)');
   expect(modern).toContain('[Int](repeating: 0, count: 8)');
 });
+
+it('uses the Swift 1 count function for Unicode views', () => {
+  const source = `function lengths(value) {
+    console.log(Array.from(value).length);
+    console.log(new TextEncoder().encode(value).length);
+  }
+  lengths("møøse");`;
+  const legacy = translate(source, 'javascript', 'swift@1');
+  expect(legacy).toContain('return count(text.unicodeScalars)');
+  expect(legacy).toContain('return count(text.utf8)');
+  expect(translate(source, 'javascript', 'swift')).toContain('text.utf8.count');
+  const independent =
+    'func sizes(term: String) {\n    println(count(term.unicodeScalars))\n    println(count(term.utf8))\n}\nsizes("møøse")\n';
+  const js = translate(independent, 'swift@1', 'javascript');
+  expect(js).toContain('ut_scalar_length(term)');
+  expect(js).toContain('ut_utf8_length(term)');
+});
