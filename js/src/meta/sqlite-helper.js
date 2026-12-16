@@ -36,7 +36,7 @@ function guardedReturn(item) {
 }
 
 // An early return guards the entire suffix, keeping its declarations
-// visible to subsequent statements. Only one loop is permitted here.
+// visible to subsequent statements. Only one loop can exit early.
 function specialize(items, inside = false) {
   const result = [];
   for (const [index, item] of items.entries()) {
@@ -57,6 +57,16 @@ function specialize(items, inside = false) {
       result.push(item);
       continue;
     } else if (!inside && item.kind === 'While') {
+      // A loop without a return needs no control flag. Preserve the whole
+      // subtree for the ordinary flow compiler and its termination check.
+      let exits = false;
+      walk(item, (part) => {
+        exits ||= part.kind === 'Return';
+      });
+      if (!exits) {
+        result.push(item);
+        continue;
+      }
       const body = specialize(item.body.statements, true);
       result.push(
         declare('utrunning', number(1)),
@@ -84,7 +94,6 @@ function bindings(fn, main) {
   const declared = new Set(fn.parameters.map((p) => p.name));
   const locals = new Set(privateNames);
   let count = 0;
-  let loops = 0;
   walk(fn.body, (item) => {
     if (item.kind === 'Call' || item.kind === 'Print') {
       unsupported();
@@ -92,12 +101,9 @@ function bindings(fn, main) {
     if (item.kind === 'Declaration') {
       declared.add(item.name);
     }
-    if (item.kind === 'While') {
-      loops++;
-    }
     count++;
   });
-  if (count > 192 || loops > 1) {
+  if (count > 192) {
     unsupported();
   }
   for (const key of declared) {

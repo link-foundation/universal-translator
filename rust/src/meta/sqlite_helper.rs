@@ -33,7 +33,7 @@ fn returning(value: &Node, inside: bool) -> Vec<Node> {
 }
 
 // Guard the entire suffix after a possible return so its declarations
-// remain in scope. At most one loop is permitted inside the helper.
+// remain in scope. Only one loop can exit early.
 fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
     let mut result = Vec::new();
     for (index, item) in items.iter().copied().enumerate() {
@@ -60,6 +60,13 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
                 ));
             }
             "While" if !inside => {
+                // Leave loops with no early exit to the bounded flow compiler.
+                let mut exits = false;
+                walk(item, |part| exits |= part.is("Return"));
+                if !exits {
+                    result.push(item.clone());
+                    continue;
+                }
                 let mut body = vec![set("utrunning", number(1.0))];
                 body.extend(specialize(&item.node("body")?.nodes("statements"), true)?);
                 result.push(declare("utrunning", number(1.0)));
@@ -95,7 +102,6 @@ fn bindings(function: &Node, main: &Node) -> Option<()> {
         .collect::<Option<BTreeSet<_>>>()?;
     let mut valid = true;
     let mut count = 0;
-    let mut loops = 0;
     walk(body, |item| {
         if item.is("Call") || item.is("Print") {
             valid = false;
@@ -103,12 +109,9 @@ fn bindings(function: &Node, main: &Node) -> Option<()> {
         if item.is("Declaration") {
             declared.insert(item.str("name").unwrap_or_default().to_owned());
         }
-        if item.is("While") {
-            loops += 1;
-        }
         count += 1;
     });
-    if count > 192 || loops > 1 || !valid {
+    if count > 192 || !valid {
         return None;
     }
     walk(body, |item| {

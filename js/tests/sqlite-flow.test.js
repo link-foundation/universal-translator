@@ -106,6 +106,31 @@ for (let base = 2; base < 7; base++) {
       '2\n3\n2\n5\n2\n'
     );
   });
+  it('inlines nested loops with one terminal return', () => {
+    const source = `function powers(n) {
+  let total = 0;
+  let divisor = 2;
+  while (divisor <= n) {
+    while (n % divisor === 0) {
+      n = Math.trunc(n / divisor);
+      total++;
+    }
+    divisor++;
+  }
+  return total;
+}
+for (let base = 2; base < 10; base++) {
+  console.log(powers(base));
+}`;
+    const result = check(source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const js = translator.translate(result.translation, 'sql', 'javascript');
+    assert.equal(
+      observePortableOutput(translator.toMeta(js, 'javascript')),
+      '1\n1\n2\n1\n2\n1\n3\n2\n'
+    );
+    assert.throws(() => check(source.replace('total++;', 'return total;')));
+  });
   it('keeps calls inside their enclosing loop and guard', () => {
     const source = `function divide(n) { return Math.trunc(12 / n); }
 for (let outer = 1; outer <= 2; outer++) {

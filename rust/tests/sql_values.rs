@@ -1233,6 +1233,41 @@ for (let outer = 1; outer <= 2; outer++) {
 }
 
 #[test]
+fn sqlite_search_inlines_nested_loops_with_a_terminal_return() {
+    let source = r#"function powers(n) {
+  let total = 0;
+  let divisor = 2;
+  while (divisor <= n) {
+    while (n % divisor === 0) {
+      n = Math.trunc(n / divisor);
+      total++;
+    }
+    divisor++;
+  }
+  return total;
+}
+for (let base = 2; base < 10; base++) {
+  console.log(powers(base));
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+    let invalid = source.replace("total++;", "return total;");
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_search_resets_parameters_and_exits_the_helper_on_return() {
     let source = r#"function first(n) {
   let x = 2;
