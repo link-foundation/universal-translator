@@ -1392,3 +1392,20 @@ The hosted inventory failed with 1,644 missing contracts at 24c267d4
 (job 153846030338, line 242) and 1,643 at ca9339d3 (job 153848824983,
 line 240). The [local inventory](data/2026-12-16-continuation/mg2-inventory.log.gz)
 now reports 1,642 missing contracts.
+
+## 22:19–22:38 UTC JVM assembly
+
+At 3c2c7493 the [inventory](data/2026-12-16-continuation/job-153853530678.log.gz)
+failed on 1,642 tasks at line 241. The [format check](data/2026-12-16-continuation/job-153854802860.log.gz)
+at lines 333–335 flagged the missing paragraph break before the plan
+checklist. Commit 4db84562 restored the break. The [aggregate](data/2026-12-16-continuation/job-153855952447.log.gz)
+reports both failures at line 289. The earlier [hosted run](data/2026-12-16-continuation/job-153854341015.log.gz)
+at 6e44081e also reported the Bun failure at line 270.
+
+Commits d3193582 and 20d54924 address [Jasmin scanner and writer
+disagreements](bulk-grammar-conversion.md#jasmin-assembly-and-reserved-words).
+The [catalog](data/2026-12-16-continuation/jvm10-catalog-report.json.gz)
+has 35 conversions and 12 incomplete sources. The
+[grammar tests](data/2026-12-16-continuation/jvm10-tests.log.gz)
+and [focused rerun](data/2026-12-16-continuation/jvm11-cup-test.log.gz)
+exercise the scanner and substitutions offline.

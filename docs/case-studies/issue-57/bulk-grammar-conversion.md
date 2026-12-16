@@ -997,3 +997,46 @@ already has a report. A simple key in an interpolated string can be a
 keyword. Using braces and a quoted key is a portable workaround.
 The expression inside a dynamic variable outside a string needs the
 ordinary keyword context. The scanner samples check both directions.
+
+### Jasmin assembly and reserved words
+
+The pinned [Java CUP grammar](../../../data/grammars/jvm/parser.cup)
+depends on the order in which the scanner classifies words. A spelling
+like `offset` becomes a keyword before the parser can consume a local
+variable name. The two writers missed 30 spellings from the keyword
+and instruction tables. In particular, `.var 1 is offset J` caused
+assembly failures on [469](data/2026-12-16-continuation/jvm3-469.log.gz),
+[1305](data/2026-12-16-continuation/jvm3-1305.log.gz) and
+[1541](data/2026-12-16-continuation/jvm3-1541.log.gz). Reproduce with
+`bun test js/tests/machine-dialects.test.js -t 'escapes Jasmin'`.
+Compare the [failure](data/2026-12-16-continuation/jvm4-red.log.gz)
+and [new output](data/2026-12-16-continuation/jvm4-green.log.gz).
+The generators now escape those names. The JavaScript
+[audit](data/2026-12-16-continuation/jvm4-audit.jsonl.gz) also checks
+the recovered programs, including 313 executions across those tasks.
+
+[Reproduce the conversion](../../../data/grammars/README.md#jasmin-assembly)
+by composing the 104 productions with a scanner for 71 terminals.
+The conversion keeps action locations separate from syntax. An
+[initial replay](data/2026-12-16-continuation/jvm0-replay.jsonl.gz)
+accepted no programs. After substitution the
+[first three errors](data/2026-12-16-continuation/jvm2-replay.jsonl.gz)
+exposed the same reserved name as the assembler. The
+[final replay](data/2026-12-16-continuation/jvm9-replay.jsonl.gz)
+preserves all 68,757 concrete fragments in 151 independent sources.
+The original parser actions still need separate semantic validation.
+
+Of [117 comparisons](data/2026-12-16-continuation/jvm9-oracle.jsonl.gz)
+with [Jasmin](data/2026-12-16-continuation/jvm9-oracle.log.gz), 64
+succeeded and 53 were rejected by both parsers. The assembler
+[checks](data/2026-12-16-continuation/jvm6-limits.log.gz) the unsigned
+16-bit bounds on stack and local counts. It also rejects
+[a reference to a defined integer](https://github.com/davidar/jasmin/issues/7).
+The parser puts the reduced `any_item` into the scanner dictionary
+and the scanner returns it where the parser expects a terminal.
+[Inlining the integer](data/2026-12-16-continuation/jvm12-set.log.gz)
+works. Keeping the original token kind would distinguish quoted
+strings from words. A [bare dollar sign](https://github.com/davidar/jasmin/issues/8)
+leaves an empty string after removing the prefix. The scanner can
+check its length before indexing. [Quoting the name](data/2026-12-16-continuation/jvm12-cli.log.gz)
+preserves it. The comparison suite tracks both rejections.

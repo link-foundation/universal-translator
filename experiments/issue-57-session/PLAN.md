@@ -1281,3 +1281,7 @@ count. Sum of squares covers 114 textual targets and both binary formats.
 - [x] R1–R10. Verify the magic constant task including the stretch through
       10²⁰ in JavaScript, nine grammars and ten native profiles. At 1aabdc57
       151 sets are populated and 1,642 absent. Rust execution remains open.
+- [x] R3/R7/R10/R15. Bind the JVM terminals, compare 117 cases with
+      Jasmin, fix reserved local names in both writers and reproduce
+      the two upstream scanner problems. All 151 JVM inputs round-trip
+      at 20d54924. Twelve catalog entries remain incomplete.
