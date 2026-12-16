@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { importAntlrParts } from '../../scripts/antlr-grammar.mjs';
 import { importGrammarCatalog } from '../../scripts/import-grammar-catalog.mjs';
 import {
   createGrammarWorkspace,
@@ -389,6 +390,40 @@ it('combines ANTLR parser and lexer artifacts without hiding lowering gaps', asy
   }
 });
 
+it('links the named ANTLR token vocabulary and preserves skipped trivia', async () => {
+  const descriptor = { id: 'toy', language: 'toy', format: 'antlr' };
+  const parser =
+    'parser grammar P; options { tokenVocab = L; } start: WORD EOF;';
+  const lexer = "lexer grammar L; WORD: '{->}'; WS: [ ]+ -> skip;";
+  const { report, links, diagnostics } = await importAntlrParts(descriptor, [
+    parser,
+    lexer,
+  ]);
+  expect(report.unsupported).toEqual([]);
+  expect(diagnostics.productions).toBe(3);
+  const workspace = createGrammarWorkspace();
+  workspace.import({ ...descriptor, format: 'links', source: links });
+  const sample = '  {->} ';
+  const result = workspace.parse(sample, { sourceId: 'toy' });
+  expect(result.ok).toBe(true);
+  expect(reconstructConcrete(result.syntax)).toBe(sample);
+  for (const [source, reason] of [
+    [lexer.replace('grammar L', 'grammar Other'), 'unresolved tokenVocab L'],
+    [lexer.replace('skip', 'more'), 'WS: unsupported lexer command'],
+    [lexer.replace('[ ]+', '[ ]+?'), 'WS: non-greedy quantifier'],
+    [lexer.replace('[ ]+', '{ok()}? [ ]+'), 'WS: semantic predicate'],
+    [lexer.replace('[ ]+', '[ ]+ {run();}'), 'WS: action'],
+    [
+      `${lexer} mode B; TEXT: .;`,
+      'L: unsupported directive or rule prelude mode',
+    ],
+    [`${lexer} WORD: 'oops';`, 'duplicate rule WORD'],
+  ]) {
+    const incomplete = await importAntlrParts(descriptor, [parser, source]);
+    expect(incomplete.report.unsupported).toContain(reason);
+  }
+});
+
 it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => {
   const [entry] = catalog.sources.filter(({ id }) => id === 'wat');
   const [source, samples, comments] = await Promise.all(
@@ -404,6 +439,14 @@ it('round-trips the pinned ANTLR WebAssembly module rule in Links', async () => 
   const options = { sourceId: entry.id };
   const { grammar } = workspace.import({ ...entry, format: 'links', source });
   expect(grammar.startRule().name).toBe(entry.startRule);
+  expect(grammar.rule('WAT_COMMENT').sourceNames).toEqual([
+    { source: 'wat-comments', name: 'WAT_COMMENT' },
+  ]);
+  expect(grammar.rule('COMMENT').channel).toBe('skip');
+  expect(grammar.rule('FXX').sourceNames.map((alias) => alias.name)).toEqual([
+    'FXX',
+    'MFXX',
+  ]);
   const output = workspace.export('links', options);
   expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
     grammar.normalized()

@@ -1,0 +1,20 @@
+grammar-document:
+  grammar
+    start WAT_COMMENT
+    matching longest
+  rule WAT_COMMENT silent
+    choice ordered
+      ref BLOCK_COMMENT
+      seq
+        literal %3B%3B
+        repeat0
+          class negated
+            char %0A
+  rule BLOCK_COMMENT silent
+    seq
+      literal %28%3B
+      repeat0
+        choice ordered
+          ref BLOCK_COMMENT
+          seq (not (choice unordered (literal %28%3B) (literal %3B%29))) any
+      literal %3B%29

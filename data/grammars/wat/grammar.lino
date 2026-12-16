@@ -1,19 +1,28 @@
 grammar-document:
   grammar
-    format antlr
+    format meta-language
     start module
+    matching longest
   rule value normal
     choice unordered
       ref INT
       ref FLOAT
+    source-names
+      wat value
   rule name normal
     ref STRING_
+    source-names
+      wat name
     doc %2F%2A%20Auxiliaries%20%2A%2F
   rule value_type normal
     ref VALUE_TYPE
+    source-names
+      wat value_type
     doc %2F%2A%20Types%20%2A%2F
   rule elem_type normal
     ref FUNCREF
+    source-names
+      wat elem_type
   rule global_type normal
     choice unordered
       ref value_type
@@ -22,12 +31,16 @@ grammar-document:
         ref MUT
         ref value_type
         ref RPAR
+    source-names
+      wat global_type
   rule def_type normal
     seq
       ref LPAR
       ref FUNC
       ref func_type
       ref RPAR
+    source-names
+      wat def_type
   rule func_type normal
     repeat0
       seq
@@ -46,41 +59,57 @@ grammar-document:
             ref bind_var
             ref value_type
         ref RPAR
+    source-names
+      wat func_type
   rule table_type normal
     seq
       ref NAT
       optional
         ref NAT
       ref elem_type
+    source-names
+      wat table_type
   rule memory_type normal
     seq
       ref NAT
       optional
         ref NAT
+    source-names
+      wat memory_type
   rule type_use normal
     seq
       ref LPAR
       ref TYPE
       ref var_
       ref RPAR
+    source-names
+      wat type_use
   rule literal normal
     choice unordered
       ref NAT
       ref INT
       ref FLOAT
+    source-names
+      wat literal
     doc %2F%2A%20Immediates%20%2A%2F
   rule var_ normal
     choice unordered
       ref NAT
       ref VAR
+    source-names
+      wat var_
   rule bind_var normal
     ref VAR
+    source-names
+      wat bind_var
   rule instr normal
     choice unordered
       ref plain_instr
       ref call_instr_instr
       ref block_instr
       ref expr
+    source-names
+      wat instr
     doc %2F%2A%20Instructions%20%26%20Expressions%20%2A%2F
   rule plain_instr normal
     choice unordered
@@ -139,12 +168,16 @@ grammar-document:
       ref UNARY
       ref BINARY
       ref CONVERT
+    source-names
+      wat plain_instr
   rule call_instr normal
     seq
       ref CALL_INDIRECT
       optional
         ref type_use
       ref call_instr_params
+    source-names
+      wat call_instr
   rule call_instr_params normal
     seq
       repeat0
@@ -161,12 +194,16 @@ grammar-document:
           repeat0
             ref value_type
           ref RPAR
+    source-names
+      wat call_instr_params
   rule call_instr_instr normal
     seq
       ref CALL_INDIRECT
       optional
         ref type_use
       ref call_instr_params_instr
+    source-names
+      wat call_instr_instr
   rule call_instr_params_instr normal
     seq
       repeat0
@@ -177,6 +214,8 @@ grammar-document:
             ref value_type
           ref RPAR
       ref call_instr_results_instr
+    source-names
+      wat call_instr_params_instr
   rule call_instr_results_instr normal
     seq
       repeat0
@@ -187,6 +226,8 @@ grammar-document:
             ref value_type
           ref RPAR
       ref instr
+    source-names
+      wat call_instr_results_instr
   rule block_instr normal
     choice unordered
       seq
@@ -213,22 +254,30 @@ grammar-document:
         ref END
         optional
           ref bind_var
+    source-names
+      wat block_instr
   rule block_type normal
     seq
       ref LPAR
       ref RESULT
       ref value_type
       ref RPAR
+    source-names
+      wat block_type
   rule block normal
     seq
       optional
         ref block_type
       ref instr_list
+    source-names
+      wat block
   rule expr normal
     seq
       ref LPAR
       ref expr1
       ref RPAR
+    source-names
+      wat expr
   rule expr1 normal
     choice unordered
       seq
@@ -253,11 +302,15 @@ grammar-document:
         optional
           ref bind_var
         ref if_block
+    source-names
+      wat expr1
   rule call_expr_type normal
     seq
       optional
         ref type_use
       ref call_expr_params
+    source-names
+      wat call_expr_type
   rule call_expr_params normal
     seq
       repeat0
@@ -268,6 +321,8 @@ grammar-document:
             ref value_type
           ref RPAR
       ref call_expr_results
+    source-names
+      wat call_expr_params
   rule call_expr_results normal
     seq
       repeat0
@@ -279,6 +334,8 @@ grammar-document:
           ref RPAR
       repeat0
         ref expr
+    source-names
+      wat call_expr_results
   rule if_block normal
     choice unordered
       seq
@@ -297,14 +354,20 @@ grammar-document:
             ref ELSE
             ref instr_list
             ref RPAR
+    source-names
+      wat if_block
   rule instr_list normal
     seq
       repeat0
         ref instr
       optional
         ref call_instr
+    source-names
+      wat instr_list
   rule const_expr normal
     ref instr_list
+    source-names
+      wat const_expr
   rule func_ normal
     seq
       ref LPAR
@@ -313,6 +376,8 @@ grammar-document:
         ref bind_var
       ref func_fields
       ref RPAR
+    source-names
+      wat func_
     doc %2F%2A%20Functions%20%2A%2F
   rule func_fields normal
     choice unordered
@@ -328,6 +393,8 @@ grammar-document:
       seq
         ref inline_export
         ref func_fields
+    source-names
+      wat func_fields
   rule func_fields_import normal
     seq
       choice unordered
@@ -344,6 +411,8 @@ grammar-document:
           ref value_type
           ref RPAR
       ref func_fields_import_result
+    source-names
+      wat func_fields_import
   rule func_fields_import_result normal
     repeat0
       seq
@@ -352,6 +421,8 @@ grammar-document:
         repeat0
           ref value_type
         ref RPAR
+    source-names
+      wat func_fields_import_result
   rule func_fields_body normal
     seq
       repeat0
@@ -369,6 +440,8 @@ grammar-document:
             ref value_type
             ref RPAR
       ref func_result_body
+    source-names
+      wat func_fields_body
   rule func_result_body normal
     seq
       repeat0
@@ -379,6 +452,8 @@ grammar-document:
             ref value_type
           ref RPAR
       ref func_body
+    source-names
+      wat func_result_body
   rule func_body normal
     seq
       repeat0
@@ -396,6 +471,8 @@ grammar-document:
             ref value_type
             ref RPAR
       ref instr_list
+    source-names
+      wat func_body
   rule offset normal
     choice unordered
       seq
@@ -404,6 +481,8 @@ grammar-document:
         ref const_expr
         ref RPAR
       ref expr
+    source-names
+      wat offset
     doc %2F%2A%20Tables%2C%20Memories%20%26%20Globals%20%2A%2F
   rule elem normal
     seq
@@ -415,6 +494,8 @@ grammar-document:
       repeat0
         ref var_
       ref RPAR
+    source-names
+      wat elem
   rule table normal
     seq
       ref LPAR
@@ -423,6 +504,8 @@ grammar-document:
         ref bind_var
       ref table_fields
       ref RPAR
+    source-names
+      wat table
   rule table_fields normal
     choice unordered
       ref table_type
@@ -439,6 +522,8 @@ grammar-document:
         repeat0
           ref var_
         ref RPAR
+    source-names
+      wat table_fields
   rule data normal
     seq
       ref LPAR
@@ -449,6 +534,8 @@ grammar-document:
       repeat0
         ref STRING_
       ref RPAR
+    source-names
+      wat data
   rule memory normal
     seq
       ref LPAR
@@ -457,6 +544,8 @@ grammar-document:
         ref bind_var
       ref memory_fields
       ref RPAR
+    source-names
+      wat memory
   rule memory_fields normal
     choice unordered
       ref memory_type
@@ -472,6 +561,8 @@ grammar-document:
         repeat0
           ref STRING_
         ref RPAR
+    source-names
+      wat memory_fields
   rule sglobal normal
     seq
       ref LPAR
@@ -480,6 +571,8 @@ grammar-document:
         ref bind_var
       ref global_fields
       ref RPAR
+    source-names
+      wat sglobal
   rule global_fields normal
     choice unordered
       seq
@@ -491,6 +584,8 @@ grammar-document:
       seq
         ref inline_export
         ref global_fields
+    source-names
+      wat global_fields
   rule import_desc normal
     choice unordered
       seq
@@ -528,6 +623,8 @@ grammar-document:
           ref bind_var
         ref global_type
         ref RPAR
+    source-names
+      wat import_desc
     doc %2F%2A%20Imports%20%26%20Exports%20%2A%2F
   rule simport normal
     seq
@@ -537,6 +634,8 @@ grammar-document:
       ref name
       ref import_desc
       ref RPAR
+    source-names
+      wat simport
   rule inline_import normal
     seq
       ref LPAR
@@ -544,6 +643,8 @@ grammar-document:
       ref name
       ref name
       ref RPAR
+    source-names
+      wat inline_import
   rule export_desc normal
     choice unordered
       seq
@@ -566,6 +667,8 @@ grammar-document:
         ref GLOBAL
         ref var_
         ref RPAR
+    source-names
+      wat export_desc
   rule export_ normal
     seq
       ref LPAR
@@ -573,14 +676,20 @@ grammar-document:
       ref name
       ref export_desc
       ref RPAR
+    source-names
+      wat export_
   rule inline_export normal
     seq
       ref LPAR
       ref EXPORT
       ref name
       ref RPAR
+    source-names
+      wat inline_export
   rule type_ normal
     ref def_type
+    source-names
+      wat type_
     doc %2F%2A%20Modules%20%2A%2F
   rule type_def normal
     seq
@@ -590,12 +699,16 @@ grammar-document:
         ref bind_var
       ref type_
       ref RPAR
+    source-names
+      wat type_def
   rule start_ normal
     seq
       ref LPAR
       ref START_
       ref var_
       ref RPAR
+    source-names
+      wat start_
   rule module_field normal
     choice unordered
       ref type_def
@@ -608,6 +721,8 @@ grammar-document:
       ref start_
       ref simport
       ref export_
+    source-names
+      wat module_field
   rule module_ normal
     seq
       ref LPAR
@@ -617,6 +732,8 @@ grammar-document:
       repeat0
         ref module_field
       ref RPAR
+    source-names
+      wat module_
   rule script_module normal
     choice unordered
       ref module_
@@ -631,6 +748,8 @@ grammar-document:
         repeat0
           ref STRING_
         ref RPAR
+    source-names
+      wat script_module
     doc %2F%2A%20Scripts%20%2A%2F
   rule action_ normal
     choice unordered
@@ -649,6 +768,8 @@ grammar-document:
           ref VAR
         ref name
         ref RPAR
+    source-names
+      wat action_
   rule assertion normal
     choice unordered
       seq
@@ -703,6 +824,8 @@ grammar-document:
         ref action_
         ref STRING_
         ref RPAR
+    source-names
+      wat assertion
   rule cmd normal
     choice unordered
       ref action_
@@ -716,6 +839,8 @@ grammar-document:
           ref VAR
         ref RPAR
       ref meta
+    source-names
+      wat cmd
   rule meta normal
     choice unordered
       seq
@@ -746,15 +871,21 @@ grammar-document:
         optional
           ref VAR
         ref RPAR
+    source-names
+      wat meta
   rule wconst normal
     seq
       ref LPAR
       ref CONST
       ref literal
       ref RPAR
+    source-names
+      wat wconst
   rule const_list normal
     repeat0
       ref wconst
+    source-names
+      wat const_list
   rule script normal
     choice unordered
       seq
@@ -765,6 +896,8 @@ grammar-document:
         repeat1
           ref module_field
         not any
+    source-names
+      wat script
   rule module normal
     choice unordered
       seq
@@ -774,70 +907,134 @@ grammar-document:
         repeat0
           ref module_field
         not any
+    source-names
+      wat module
   rule LPAR token
     literal %28
+    source-names
+      wat LPAR
   rule RPAR token
     literal %29
+    source-names
+      wat RPAR
   rule NAT token
     ref Nat
+    source-names
+      wat NAT
   rule INT token
     ref Int
+    source-names
+      wat INT
   rule FLOAT token
     ref Float
+    source-names
+      wat FLOAT
   rule STRING_ token
     ref String_
+    source-names
+      wat STRING_
   rule VALUE_TYPE token
     ref NXX
+    source-names
+      wat VALUE_TYPE
   rule CONST token
     seq
       ref NXX
       literal .const
+    source-names
+      wat CONST
   rule FUNCREF token
     literal funcref
+    source-names
+      wat FUNCREF
   rule MUT token
     literal mut
+    source-names
+      wat MUT
   rule NOP token
     literal nop
+    source-names
+      wat NOP
   rule UNREACHABLE token
     literal unreachable
+    source-names
+      wat UNREACHABLE
   rule DROP token
     literal drop
+    source-names
+      wat DROP
   rule BLOCK token
     literal block
+    source-names
+      wat BLOCK
   rule LOOP token
     literal loop
+    source-names
+      wat LOOP
   rule END token
     literal end
+    source-names
+      wat END
   rule BR token
     literal br
+    source-names
+      wat BR
   rule BR_IF token
     literal br_if
+    source-names
+      wat BR_IF
   rule BR_TABLE token
     literal br_table
+    source-names
+      wat BR_TABLE
   rule RETURN token
     literal return
+    source-names
+      wat RETURN
   rule IF token
     literal if
+    source-names
+      wat IF
   rule THEN token
     literal then
+    source-names
+      wat THEN
   rule ELSE token
     literal else
+    source-names
+      wat ELSE
   rule SELECT token
     literal select
+    source-names
+      wat SELECT
   rule CALL token
     literal call
+    source-names
+      wat CALL
   rule CALL_INDIRECT token
     literal call_indirect
+    source-names
+      wat CALL_INDIRECT
   rule LOCAL_GET token
     literal local.get
+    source-names
+      wat LOCAL_GET
   rule LOCAL_SET token
     literal local.set
+    source-names
+      wat LOCAL_SET
   rule LOCAL_TEE token
     literal local.tee
+    source-names
+      wat LOCAL_TEE
   rule GLOBAL_GET token
     literal global.get
+    source-names
+      wat GLOBAL_GET
   rule GLOBAL_SET token
     literal global.set
+    source-names
+      wat GLOBAL_SET
   rule LOAD token
     seq
       ref NXX
@@ -847,20 +1044,28 @@ grammar-document:
           ref MEM_SIZE
           literal _
           ref SIGN
+    source-names
+      wat LOAD
   rule STORE token
     seq
       ref NXX
       literal .store
       optional
         ref MEM_SIZE
+    source-names
+      wat STORE
   rule OFFSET_EQ_NAT token
     seq
       literal offset%3D
       ref Nat
+    source-names
+      wat OFFSET_EQ_NAT
   rule ALIGN_EQ_NAT token
     seq
       literal align%3D
       ref Nat
+    source-names
+      wat ALIGN_EQ_NAT
   rule UNARY token
     choice unordered
       seq
@@ -893,6 +1098,8 @@ grammar-document:
       seq
         ref FXX
         literal .nearest
+    source-names
+      wat UNARY
   rule BINARY token
     choice unordered
       seq
@@ -961,10 +1168,14 @@ grammar-document:
       seq
         ref FXX
         literal .copysign
+    source-names
+      wat BINARY
   rule TEST token
     seq
       ref IXX
       literal .eqz
+    source-names
+      wat TEST
   rule COMPARE token
     choice unordered
       seq
@@ -1015,6 +1226,8 @@ grammar-document:
       seq
         ref FXX
         literal .ge
+    source-names
+      wat COMPARE
   rule CONVERT token
     choice unordered
       literal i32.wrap_i64
@@ -1050,91 +1263,159 @@ grammar-document:
       literal f64.reinterpret_i64
       literal i32.reinterpret_f32
       literal i64.reinterpret_f64
+    source-names
+      wat CONVERT
   rule MEMORY_SIZE token
     literal memory.size
+    source-names
+      wat MEMORY_SIZE
   rule MEMORY_GROW token
     literal memory.grow
+    source-names
+      wat MEMORY_GROW
   rule TYPE token
     literal type
+    source-names
+      wat TYPE
   rule FUNC token
     literal func
+    source-names
+      wat FUNC
   rule START_ token
     literal start
+    source-names
+      wat START_
   rule PARAM token
     literal param
+    source-names
+      wat PARAM
   rule RESULT token
     literal result
+    source-names
+      wat RESULT
   rule LOCAL token
     literal local
+    source-names
+      wat LOCAL
   rule GLOBAL token
     literal global
+    source-names
+      wat GLOBAL
   rule TABLE token
     literal table
+    source-names
+      wat TABLE
   rule MEMORY token
     literal memory
+    source-names
+      wat MEMORY
   rule ELEM token
     literal elem
+    source-names
+      wat ELEM
   rule DATA token
     literal data
+    source-names
+      wat DATA
   rule OFFSET token
     literal offset
+    source-names
+      wat OFFSET
   rule IMPORT token
     literal import
+    source-names
+      wat IMPORT
   rule EXPORT token
     literal export
+    source-names
+      wat EXPORT
   rule MODULE token
     literal module
+    source-names
+      wat MODULE
   rule BIN token
     literal binary
+    source-names
+      wat BIN
   rule QUOTE token
     literal quote
+    source-names
+      wat QUOTE
   rule SCRIPT token
     literal script
+    source-names
+      wat SCRIPT
   rule REGISTER token
     literal register
+    source-names
+      wat REGISTER
   rule INVOKE token
     literal invoke
+    source-names
+      wat INVOKE
   rule GET token
     literal get
+    source-names
+      wat GET
   rule ASSERT_MALFORMED token
     literal assert_malformed
+    source-names
+      wat ASSERT_MALFORMED
   rule ASSERT_INVALID token
     literal assert_invalid
+    source-names
+      wat ASSERT_INVALID
   rule ASSERT_UNLINKABLE token
     literal assert_unlinkable
+    source-names
+      wat ASSERT_UNLINKABLE
   rule ASSERT_RETURN token
     literal assert_return
+    source-names
+      wat ASSERT_RETURN
   rule ASSERT_RETURN_CANONICAL_NAN token
     literal assert_return_canonical_nan
+    source-names
+      wat ASSERT_RETURN_CANONICAL_NAN
   rule ASSERT_RETURN_ARITHMETIC_NAN token
     literal assert_return_arithmetic_nan
+    source-names
+      wat ASSERT_RETURN_ARITHMETIC_NAN
   rule ASSERT_TRAP token
     literal assert_trap
+    source-names
+      wat ASSERT_TRAP
   rule ASSERT_EXHAUSTION token
     literal assert_exhaustion
+    source-names
+      wat ASSERT_EXHAUSTION
   rule INPUT token
     literal input
+    source-names
+      wat INPUT
   rule OUTPUT token
     literal output
+    source-names
+      wat OUTPUT
   rule VAR token
     ref Name
+    source-names
+      wat VAR
   rule SPACE token
     class plain
       char %20
-      char %09
-      char %0D
       char %0A
+      char %0D
+      char %09
     channel skip
+    source-names
+      wat SPACE
     doc -%3E%20skip
   rule COMMENT token
-    choice ordered
-      ref BLOCK_COMMENT
-      seq
-        literal %3B%3B
-        repeat0
-          class negated
-            char %0A
+    ref WAT_COMMENT
     channel skip
+    source-names
+      wat COMMENT
     doc -%3E%20skip
   rule Symbol silent
     choice unordered
@@ -1160,6 +1441,8 @@ grammar-document:
       literal %3A
       literal %27
       literal %60
+    source-names
+      wat Symbol
   rule Num silent
     seq
       ref Digit
@@ -1168,6 +1451,8 @@ grammar-document:
           optional
             literal _
           ref Digit
+    source-names
+      wat Num
   rule HexNum silent
     seq
       ref HexDigit
@@ -1176,36 +1461,53 @@ grammar-document:
           optional
             literal _
           ref HexDigit
+    source-names
+      wat HexNum
   rule Sign silent
     choice unordered
       literal %2B
       literal -
+    source-names
+      wat Sign
   rule Digit silent
-    class plain
-      range 0 9
+    range 0 9
+    source-names
+      wat Digit
   rule HexDigit silent
     class plain
       range 0 9
-      range a f
       range A F
+      range a f
+    source-names
+      wat HexDigit
   rule Letter silent
     class plain
-      range a z
       range A Z
+      range a z
+    source-names
+      wat Letter
   rule Nat silent
     choice unordered
       ref Num
       seq
         literal 0x
         ref HexNum
+    source-names
+      wat Nat
   rule Int silent
     seq
       ref Sign
       ref Nat
+    source-names
+      wat Int
   rule Frac silent
     ref Num
+    source-names
+      wat Frac
   rule HexFrac silent
     ref HexNum
+    source-names
+      wat HexFrac
   rule Float silent
     choice unordered
       seq
@@ -1268,6 +1570,8 @@ grammar-document:
         literal nan%3A
         literal 0x
         ref HexNum
+    source-names
+      wat Float
   rule String_ silent
     seq
       literal %22
@@ -1288,6 +1592,8 @@ grammar-document:
               ref HexDigit
             literal %7D
       literal %22
+    source-names
+      wat String_
   rule Name silent
     seq
       literal %24
@@ -1297,30 +1603,41 @@ grammar-document:
           ref Digit
           literal _
           ref Symbol
+    source-names
+      wat Name
   rule Escape silent
     class plain
-      char n
-      char r
-      char t
       char %27
       char %22
       char %5C
+      char n
+      char r
+      char t
+    source-names
+      wat Escape
   rule IXX silent
     seq
       literal i
       choice unordered
         literal 32
         literal 64
+    source-names
+      wat IXX
   rule FXX silent
     seq
       literal f
       choice unordered
         literal 32
         literal 64
+    source-names
+      wat FXX
+      wat MFXX
   rule NXX silent
     choice unordered
       ref IXX
       ref FXX
+    source-names
+      wat NXX
   rule MIXX silent
     seq
       literal i
@@ -1329,63 +1646,68 @@ grammar-document:
         literal 16
         literal 32
         literal 64
-  rule MFXX silent
-    seq
-      literal f
-      choice unordered
-        literal 32
-        literal 64
+    source-names
+      wat MIXX
   rule SIGN silent
     choice unordered
       literal s
       literal u
+    source-names
+      wat SIGN
   rule MEM_SIZE silent
     choice unordered
       literal 8
       literal 16
       literal 32
+    source-names
+      wat MEM_SIZE
   rule Char silent
     class negated
-      char %22
       char %27
+      char %22
       char %5C
       range %00 %1F
       range %7F %C3%BF
+    source-names
+      wat Char
   rule Ascii silent
-    class plain
-      range %00 %7F
+    range %00 %7F
+    source-names
+      wat Ascii
   rule Ascii_no_nl silent
     class plain
       range %00 %09
       range %0B %7F
+    source-names
+      wat Ascii_no_nl
   rule Utf8Cont silent
-    class plain
-      range %C2%80 %C2%BF
+    range %C2%80 %C2%BF
+    source-names
+      wat Utf8Cont
   rule Utf8 silent
     choice unordered
       ref Ascii
       ref Utf8Enc
+    source-names
+      wat Utf8
   rule Utf8_no_nl silent
     choice unordered
       ref Ascii_no_nl
       ref Utf8Enc
+    source-names
+      wat Utf8_no_nl
   rule Utf8Enc silent
     choice unordered
       seq
-        class plain
-          range %C3%82 %C3%9F
+        range %C3%82 %C3%9F
         ref Utf8Cont
       seq
-        class plain
-          char %C3%A0
-        class plain
-          range %C2%A0 %C2%BF
+        literal %C3%A0
+        range %C2%A0 %C2%BF
         ref Utf8Cont
       seq
-        class plain
-          char %C3%AD
-        class plain
-          range %C2%80 %C2%9F
+        literal %C3%AD
+        range %C2%80 %C2%9F
         ref Utf8Cont
       seq
         class plain
@@ -1394,25 +1716,32 @@ grammar-document:
         ref Utf8Cont
         ref Utf8Cont
       seq
-        class plain
-          char %C3%B0
-        class plain
-          range %C2%90 %C2%BF
+        literal %C3%B0
+        range %C2%90 %C2%BF
         ref Utf8Cont
         ref Utf8Cont
       seq
-        class plain
-          char %C3%B4
-        class plain
-          range %C2%80 %C2%8F
+        literal %C3%B4
+        range %C2%80 %C2%8F
         ref Utf8Cont
         ref Utf8Cont
       seq
-        class plain
-          range %C3%B1 %C3%B3
+        range %C3%B1 %C3%B3
         ref Utf8Cont
         ref Utf8Cont
         ref Utf8Cont
+    source-names
+      wat Utf8Enc
+  rule WAT_COMMENT silent
+    choice ordered
+      ref BLOCK_COMMENT
+      seq
+        literal %3B%3B
+        repeat0
+          class negated
+            char %0A
+    source-names
+      wat-comments WAT_COMMENT
   rule BLOCK_COMMENT silent
     seq
       literal %28%3B
@@ -1421,3 +1750,5 @@ grammar-document:
           ref BLOCK_COMMENT
           seq (not (choice unordered (literal %28%3B) (literal %3B%29))) any
       literal %3B%29
+    source-names
+      wat-comments BLOCK_COMMENT

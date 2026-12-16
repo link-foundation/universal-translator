@@ -192,6 +192,19 @@ fn pinned_antlr_wat_module_syntax_round_trips_in_links() {
         .clone()
         .unwrap();
     assert_eq!(original.start_rule().unwrap().name, "module");
+    for (name, source, alias) in [
+        ("WAT_COMMENT", "wat-comments", "WAT_COMMENT"),
+        ("FXX", "wat", "MFXX"),
+    ] {
+        assert!(
+            original
+                .rule(name)
+                .unwrap()
+                .source_names()
+                .iter()
+                .any(|entry| entry.source == source && entry.name == alias)
+        );
+    }
     let output = workspace.export("links", "wat", "", Some("wat")).unwrap();
     let restored = parse_grammar_links(&output).unwrap();
     assert_eq!(restored, original);

@@ -107,7 +107,13 @@ try {
     (url) => new globalThis.Response(artifacts.get(url.href))
   );
   assert.equal(report.failed, 0);
-  assert.equal(report.incomplete, 3);
+  assert.equal(report.incomplete, 2);
+  assert.deepEqual(report.sources[2].lowering.unsupported, []);
+  assert.equal(report.sources[2].status, 'converted');
+  assert.deepEqual(report.sources[2].diagnostics.vocabularies, ['WatLexer']);
+  assert.deepEqual(report.sources[1].lowering.unsupported, [
+    'COMMENT: non-greedy quantifier',
+  ]);
   const workspace = createGrammarWorkspace();
   for (const item of report.sources) {
     const source = await readFile(

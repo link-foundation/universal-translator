@@ -9,7 +9,7 @@ import {
   renderTreeSitterNative,
 } from './tree-sitter-native.mjs';
 import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
-import { GrammarBuilder as build } from '../vendor/meta-language-grammar/src/grammar.js';
+import { importAntlrParts } from './antlr-grammar.mjs';
 import {
   importTreeSitterData,
   readTreeSitterData,
@@ -130,7 +130,7 @@ async function preserveTreeSitter(source, nodes, directory) {
   await writeFile(join(directory, 'node-types-data.lino'), data.nodeTypes);
 }
 
-async function prepareGrammar(entry, inputs, directory, result) {
+function grammarParts(entry, inputs) {
   const parts = [];
   for (const name of entry.parts ?? [entry.source]) {
     if (!inputs.has(name)) {
@@ -138,9 +138,20 @@ async function prepareGrammar(entry, inputs, directory, result) {
     }
     parts.push(inputs.get(name));
   }
-  const source = parts.join('\n');
   if (!entry.license || !inputs.has(entry.license)) {
     throw new Error('Missing license artifact');
+  }
+  return parts;
+}
+
+async function prepareGrammar(entry, inputs, directory, result) {
+  const parts = grammarParts(entry, inputs);
+  const source = parts.join('\n');
+  if (entry.format === 'antlr') {
+    const native = await importAntlrParts(entry, parts);
+    result.diagnostics = native.diagnostics;
+    result.lowering = native.report;
+    return { ...entry, format: 'links', source: native.links };
   }
   if (['bison', 'java-cup', 'pegjs'].includes(entry.format)) {
     const native =
@@ -225,15 +236,7 @@ async function prepareGrammar(entry, inputs, directory, result) {
   return { ...entry, format: 'links', source: renderTreeSitterNative(native) };
 }
 
-function describeConversion(grammar, format, lowering) {
-  if (format === 'antlr') {
-    lowering = {
-      approximations: [],
-      unsupported: [
-        'ANTLR structural import requires reviewed lowering of lexer commands, actions, predicates, modes and imported token vocabularies.',
-      ],
-    };
-  }
+function describeConversion(grammar, lowering) {
   const undefinedRules = grammar.undefinedNonterminals();
   const incomplete =
     undefinedRules.length ||
@@ -250,42 +253,6 @@ function describeConversion(grammar, format, lowering) {
       .filter((rule) => rule.doc)
       .map(({ name, doc }) => ({ name, doc })),
   };
-}
-
-function correctWatCommentRules(grammar) {
-  const comment = grammar.rule('COMMENT');
-  const blockName = 'BLOCK_COMMENT';
-  if (
-    comment?.kind !== 'token' ||
-    comment.channel !== 'skip' ||
-    grammar.rule(blockName)
-  ) {
-    throw new Error('The pinned WAT comment rule changed');
-  }
-  const start = build.literal('(;');
-  const end = build.literal(';)');
-  const character = build.seq(build.not(build.choice(start, end)), build.any());
-  const block = build.ref(blockName);
-  const line = build.seq(
-    build.literal(';;'),
-    build.repeat0(build.charClass([{ kind: 'char', value: '\n' }], true))
-  );
-  grammar.rules.set(
-    'COMMENT',
-    Object.freeze({ ...comment, expression: build.orderedChoice(block, line) })
-  );
-  grammar.rules.set(
-    blockName,
-    Object.freeze({
-      name: blockName,
-      kind: 'silent',
-      expression: build.seq(
-        start,
-        build.repeat0(build.orderedChoice(block, character)),
-        end
-      ),
-    })
-  );
 }
 
 function correctNativeGoIdentifier(grammar, source) {
@@ -349,17 +316,6 @@ export async function importGrammarCatalog(
             }
             grammar.start = entry.startRule;
           }
-          if (entry.id === 'wat' && entry.format === 'antlr') {
-            correctWatCommentRules(grammar);
-            result.diagnostics = {
-              syntaxCorrections: [
-                {
-                  rule: 'COMMENT',
-                  issue: 'https://github.com/antlr/grammars-v4/issues/5279',
-                },
-              ],
-            };
-          }
           if (entry.id === 'native-go' && entry.format === 'links') {
             correctNativeGoIdentifier(grammar, inputs.get('grammar.json'));
             result.diagnostics = {
@@ -389,10 +345,7 @@ export async function importGrammarCatalog(
         sourceGrammar: entry.license,
       };
       await writeFile(join(directory, 'executable.lino'), links);
-      Object.assign(
-        result,
-        describeConversion(copy, entry.format, result.lowering)
-      );
+      Object.assign(result, describeConversion(copy, result.lowering));
     } catch (error) {
       result.status = 'failed';
       result.error = error.message;
