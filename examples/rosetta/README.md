@@ -1146,7 +1146,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 116 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 121 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
@@ -1154,6 +1154,7 @@ The 116 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [magic.mjs](integer-search/magic.mjs),
 [matrices.mjs](integer-search/matrices.mjs),
 [collections.mjs](integer-search/collections.mjs),
+[lists.mjs](integer-search/lists.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
@@ -1192,6 +1193,15 @@ control transfers for this finite query.
 ```sh
 node experiments/issue-57-session/measure-integer-rows.mjs 13996
 ```
+
+Page 13431 compares repeated scans with a set of bits for the positive
+integers. A bias preserves zero and negative input values. Pages 13446
+and 13447 count how many distinct lists contain each value, once by
+scanning the integer range and once by selecting successive minima.
+Page 13485 compares a three-element block rotation with three single
+rotations. Page 13948 reads three rows or five columns and collects the
+minima in two blocks before displaying them. Each input fits in signed
+32-bit locals, including packed duplicates and the sign bias.
 
 The coprime triplets on page 13603 stop when no unused integer below
 50 is coprime to both predecessors. The two programs use different bit

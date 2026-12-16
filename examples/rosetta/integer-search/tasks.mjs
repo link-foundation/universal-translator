@@ -15,6 +15,7 @@ import { modular } from './modular.mjs';
 import { matrices } from './matrices.mjs';
 import { magicConstants } from './magic.mjs';
 import { collections } from './collections.mjs';
+import { lists } from './lists.mjs';
 import { recurrences } from './recurrences.mjs';
 import { arithmetic } from './arithmetic.mjs';
 import { constrained } from './constrained.mjs';
@@ -259,6 +260,7 @@ ${indent(composite)}
   ...matrices,
   magicConstants,
   ...collections,
+  ...lists,
   ...constrained,
   ...recurrences,
   ...arithmetic,

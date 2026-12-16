@@ -1,3 +1,4 @@
+import { chunks, lookup, pack, select } from './packed.mjs';
 import { composite, indent, prime, trialDivision } from './primes.mjs';
 
 const matrix = [
@@ -13,37 +14,6 @@ const lists = [
   [75, 121, 75, 144, 35, 16, 46, 35],
 ];
 const numbers = [2, 43, 81, 122, 63, 13, 7, 95, 103];
-
-// Pack the supplied inputs, including duplicates, in small integers so
-// even a target with only signed 32-bit locals can read the entire list.
-function pack(values, base) {
-  return values.reduceRight((rest, n) => rest * base + n, 0);
-}
-
-function chunks(values, count, base) {
-  const groups = [];
-  for (let i = 0; i < values.length; i += count) {
-    groups.push(pack(values.slice(i, i + count), base));
-  }
-  return groups;
-}
-
-const select = (name, values) =>
-  values
-    .map(
-      (value, i) => `if (${name} === ${i}) {
-  packed = ${value};
-}`
-    )
-    .join('\n');
-
-const lookup = (name, values) =>
-  values
-    .map(
-      (value, i) => `if ${name} == ${i}:
-    packed = ${value}`
-    )
-    .join('\n');
 
 // Scan for each admissible value in order. The independent program
 // instead removes successive minima from consideration, counts their
