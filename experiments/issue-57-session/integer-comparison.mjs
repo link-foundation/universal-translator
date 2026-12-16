@@ -1,3 +1,4 @@
+import { nativeProbeTargets } from './native-probe-targets.mjs';
 import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
 import { readFileSync } from 'node:fs';
 import pinned from '../../examples/rosetta/469.json' with { type: 'json' };
@@ -16,9 +17,7 @@ const [rust, selection, candidates] = process.argv.slice(2);
 const task = candidates
   ? { ...pinned, ...JSON.parse(readFileSync(candidates, 'utf8')) }
   : pinned;
-const targets =
-  selection?.split(',') ??
-  Object.keys(task.sources).filter((id) => !controlled.has(id));
+const targets = selection?.split(',') ?? nativeProbeTargets(task);
 assertBehavior(observeProgram, task.source, 'javascript', task.runs);
 for (const target of targets) {
   const source = task.sources[target];

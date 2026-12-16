@@ -1,5 +1,6 @@
 import { it, expect } from 'test-anywhere';
 import { swiftOneRunner } from '../../examples/programs/swift-source.mjs';
+import { nativeProbeTargets } from '../../experiments/issue-57-session/native-probe-targets.mjs';
 
 it('requires Swift 1 and runs the binary with the original input', () => {
   const commands = [];
@@ -35,4 +36,14 @@ it('rejects modern and unknown drivers before compiling Swift 1 source', () => {
       'must report Swift version 1.x'
     );
   }
+});
+
+it('separates controlled profiles from focused native execution', () => {
+  const task = { sources: { arabic: '', c: '', 'swift@1': '', swift: '' } };
+  expect(nativeProbeTargets(task, () => false)).toEqual(['c', 'swift']);
+  expect(nativeProbeTargets(task, (tool) => tool === 'swiftc-1')).toEqual([
+    'c',
+    'swift@1',
+    'swift',
+  ]);
 });

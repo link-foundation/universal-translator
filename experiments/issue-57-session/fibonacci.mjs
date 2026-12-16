@@ -1,6 +1,6 @@
+import { nativeProbeTargets } from './native-probe-targets.mjs';
 import { readFileSync } from 'node:fs';
 import task from '../../examples/rosetta/1022.json' with { type: 'json' };
-import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
 import {
   javascriptEngine,
   rustEngine,
@@ -9,8 +9,7 @@ import {
 
 const rust = process.argv[2];
 const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
-const controlled = new Set(naturalLanguageIds());
-const targets = Object.keys(task.sources).filter((id) => !controlled.has(id));
+const targets = nativeProbeTargets(task);
 
 const nativeSources = {
   arm64: 'term.arm64',

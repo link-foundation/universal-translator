@@ -80,7 +80,8 @@
     "turkish": "Mevcut değişkenini 0 değeriyle oluştur.\n1 ile 1 eşit olduğu sürece şunu tekrarla:\n  Mevcut değerini 1 artı mevcut yap.\n  Mevcut yaz ve satırı bitir.\n  Residue değişkenini mevcut mod 6 değeriyle oluştur.\n  Eğer residue ile 0 eşit ise şunu yap:\n    “__break_loop__” () çalıştır.\n",
     "ukrainian": "Створити поточний зі значенням 0.\nПоки 1 дорівнює 1, повторювати це:\n  Змінити поточний на 1 плюс поточний.\n  Написати поточний і завершити рядок.\n  Створити residue зі значенням поточний за модулем 6.\n  Якщо residue дорівнює 0, зробити це:\n    Виконати «__break_loop__» ().\n",
     "urdu": "موجودہ کو قدر 0 کے ساتھ بنائیں۔\nجب تک 1 کی قدر 1 کے برابر ہے تب تک یہ دہرائیں:\n  موجودہ کو 1 جمع موجودہ میں بدلیں۔\n  موجودہ لکھیں اور سطر ختم کریں۔\n  Residue کو قدر موجودہ ماڈیولو 6 کے ساتھ بنائیں۔\n  اگر residue کی قدر 0 کے برابر ہے تو یہ کریں:\n    “__break_loop__” () چلائیں۔\n",
-    "vietnamese": "Tạo hiện_tại với giá trị 0.\nTrong khi 1 bằng 1, lặp lại điều này:\n  Đổi hiện_tại thành 1 cộng hiện_tại.\n  Viết hiện_tại và xuống dòng.\n  Tạo residue với giá trị hiện_tại chia lấy dư 6.\n  Nếu residue bằng 0, làm điều này:\n    Thực hiện “__break_loop__” ().\n"
+    "vietnamese": "Tạo hiện_tại với giá trị 0.\nTrong khi 1 bằng 1, lặp lại điều này:\n  Đổi hiện_tại thành 1 cộng hiện_tại.\n  Viết hiện_tại và xuống dòng.\n  Tạo residue với giá trị hiện_tại chia lấy dư 6.\n  Nếu residue bằng 0, làm điều này:\n    Thực hiện “__break_loop__” ().\n",
+    "swift@1": "var n = 0\nwhile true {\n    n += 1\n    println(n)\n    if n % 6 == 0 {\n        break\n    }\n}\n"
   },
   "runs": [
     {

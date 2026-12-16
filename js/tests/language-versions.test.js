@@ -323,3 +323,17 @@ describe('versions of Java, Swift and Python 3', () => {
     ).toBe(source);
   });
 });
+
+it('uses Swift 1 parameter labels and array initializers', () => {
+  const source =
+    'function pick(items, index) { return items[index]; }\nconst values = new Array(8).fill(0);\nconsole.log(pick(values, 2));\n';
+  const old = translate(source, 'javascript', 'swift@1');
+  expect(old).toContain('func pick(items: [Int], index: Int)');
+  expect(old).toContain('[Int](count: 8, repeatedValue: 0)');
+  expect(translate(old, 'swift@1', 'javascript')).toContain(
+    'return items[index];'
+  );
+  const modern = translate(source, 'javascript', 'swift');
+  expect(modern).toContain('func pick(_ items: [Int], _ index: Int)');
+  expect(modern).toContain('[Int](repeating: 0, count: 8)');
+});

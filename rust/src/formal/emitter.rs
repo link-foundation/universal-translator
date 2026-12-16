@@ -1455,7 +1455,11 @@ impl Emitter {
                 format!("fun {name}({list}){}", after(self, ": "))
             }
             "swift" => {
+                let legacy = self.syntax.version == Some("1");
                 let list = typed(self, &|id, kind| {
+                    if legacy {
+                        return format!("{id}: {kind}");
+                    }
                     let escaping = if kind.starts_with('(') {
                         "@escaping "
                     } else {

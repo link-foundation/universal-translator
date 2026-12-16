@@ -1,3 +1,4 @@
+import { nativeProbeTargets } from './native-probe-targets.mjs';
 import task from '../../examples/rosetta/790.json' with { type: 'json' };
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
@@ -36,9 +37,7 @@ if (selection === 'controlled') {
     `${names} verified nine divisors in ${controlled.size} controlled profiles`
   );
 } else {
-  const targets = Object.keys(task.sources).filter(
-    (target) => !controlled.has(target)
-  );
+  const targets = nativeProbeTargets(task);
   verifyContract(
     task,
     { title: 'Greatest common divisor' },

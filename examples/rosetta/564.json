@@ -122,7 +122,8 @@
     "turkish": "Her door için 1 ile 100 arasında şunu tekrarla:\n  State değişkenini 0 değeriyle oluştur.\n  Her bölen için 1 ile door arasında şunu tekrarla:\n    Kalan değişkenini door mod bölen değeriyle oluştur.\n    Eğer kalan ile 0 eşit ise şunu yap:\n      State değerini 1 eksi state yap.\n  Eğer state ile 1 eşit ise şunu yap:\n    Door yaz ve satırı bitir.\n",
     "ukrainian": "Для кожного door від 1 до 100 повторювати це:\n  Створити state зі значенням 0.\n  Для кожного дільник від 1 до door повторювати це:\n    Створити остача зі значенням door за модулем дільник.\n    Якщо остача дорівнює 0, зробити це:\n      Змінити state на 1 мінус state.\n  Якщо state дорівнює 1, зробити це:\n    Написати door і завершити рядок.\n",
     "urdu": "ہر door کے لیے 1 سے 100 تک یہ دہرائیں:\n  State کو قدر 0 کے ساتھ بنائیں۔\n  ہر قاسم کے لیے 1 سے door تک یہ دہرائیں:\n    باقی کو قدر door ماڈیولو قاسم کے ساتھ بنائیں۔\n    اگر باقی کی قدر 0 کے برابر ہے تو یہ کریں:\n      State کو 1 تفریق state میں بدلیں۔\n  اگر state کی قدر 1 کے برابر ہے تو یہ کریں:\n    Door لکھیں اور سطر ختم کریں۔\n",
-    "vietnamese": "Với mỗi door từ 1 đến 100, lặp lại điều này:\n  Tạo state với giá trị 0.\n  Với mỗi ước từ 1 đến door, lặp lại điều này:\n    Tạo số_dư với giá trị door chia lấy dư ước.\n    Nếu số_dư bằng 0, làm điều này:\n      Đổi state thành 1 trừ state.\n  Nếu state bằng 1, làm điều này:\n    Viết door và xuống dòng.\n"
+    "vietnamese": "Với mỗi door từ 1 đến 100, lặp lại điều này:\n  Tạo state với giá trị 0.\n  Với mỗi ước từ 1 đến door, lặp lại điều này:\n    Tạo số_dư với giá trị door chia lấy dư ước.\n    Nếu số_dư bằng 0, làm điều này:\n      Đổi state thành 1 trừ state.\n  Nếu state bằng 1, làm điều này:\n    Viết door và xuống dòng.\n",
+    "swift@1": "for root in 1...10 {\n    println(root * root)\n}\n"
   },
   "runs": [
     {

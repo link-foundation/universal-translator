@@ -1068,9 +1068,9 @@ bun scripts/check-rosetta.mjs probe-text 22873 javascript,python,ruby target/deb
 
 The edition runner requires a `swiftc-1` executable on PATH reporting Swift 1.x.
 It checks both version output streams before invoking the compiler. A current
-Swift compiler cannot provide this edition. The eight programs in the
+Swift compiler cannot provide this edition. The sixteen programs in the
 [fixture builder](../../experiments/issue-57-session/swift-1.mjs) exercise Swift
-1 line and fragment output, empty input, branches, ranges and arrays. The first
+1 line and fragment output, empty input, branches, functions, ranges and arrays. The first
 probe below checks the ontology and recovered JavaScript. Only the second
 command exercises the Swift 1 runtime. The historical toolchain is unavailable
 in the Linux development and hosted environments, so native verification

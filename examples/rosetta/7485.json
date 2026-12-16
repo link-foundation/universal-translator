@@ -122,7 +122,8 @@
     "turkish": "“Goodbye, World!” yaz.\n",
     "ukrainian": "Написати «Goodbye, World!».\n",
     "urdu": "“Goodbye, World!” لکھیں۔\n",
-    "vietnamese": "Viết “Goodbye, World!”.\n"
+    "vietnamese": "Viết “Goodbye, World!”.\n",
+    "swift@1": "print(\"Goodbye, World!\")\n"
   },
   "runs": [
     {

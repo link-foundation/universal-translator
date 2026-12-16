@@ -360,6 +360,38 @@ function perlBracket(parser) {
   return parser.literal(']');
 }
 
+function swiftArray(parser) {
+  if (
+    parser.peek().type === 'name' &&
+    parser.is(']', 1) &&
+    parser.is('(', 2) &&
+    (parser.is('repeating', 3) ||
+      (parser.syntax.id === 'swift' &&
+        parser.syntax.version === '1' &&
+        parser.is('count', 3)))
+  ) {
+    parser.next();
+    parser.next();
+    parser.next();
+    const values = {};
+    const labels = parser.is('count')
+      ? ['count', 'repeatedValue']
+      : ['repeating', 'count'];
+    for (const label of labels) {
+      parser.expect(label);
+      parser.expect(':');
+      values[label] = parser.expression();
+      parser.accept(',');
+    }
+    parser.expect(')');
+    return node('NewArray', {
+      length: values.count,
+      fill: values.repeating ?? values.repeatedValue,
+    });
+  }
+  return undefined;
+}
+
 // Array expressions: literals, indexing and the length operator.
 const withArrayExpressions = (Base) =>
   class ArrayExpressionParser extends Base {
@@ -484,29 +516,7 @@ const withArrayExpressions = (Base) =>
         }
         return node('ArrayType', { type });
       }
-      if (
-        this.peek().type === 'name' &&
-        this.is(']', 1) &&
-        this.is('(', 2) &&
-        this.is('repeating', 3)
-      ) {
-        this.next();
-        this.next();
-        this.next();
-        const values = {};
-        for (const label of ['repeating', 'count']) {
-          this.expect(label);
-          this.expect(':');
-          values[label] = this.expression();
-          this.accept(',');
-        }
-        this.expect(')');
-        return node('NewArray', {
-          length: values.count,
-          fill: values.repeating,
-        });
-      }
-      return this.literal(']');
+      return swiftArray(this) ?? this.literal(']');
     }
 
     unary() {

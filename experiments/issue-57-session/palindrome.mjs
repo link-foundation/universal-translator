@@ -1,4 +1,4 @@
-import { naturalLanguageIds } from '../../js/src/natural/catalog.js';
+import { nativeProbeTargets } from './native-probe-targets.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,8 +18,6 @@ import {
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 
-// The controlled-tasks group exercises these profiles via JavaScript.
-const controlled = new Set(naturalLanguageIds());
 const rust = process.argv[2];
 const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
 const directory = new URL(
@@ -87,10 +85,7 @@ for (const [target, file, source] of [
 }
 
 for (const engine of engines) {
-  for (const target of [
-    'javascript',
-    ...Object.keys(pinned.sources).filter((id) => !controlled.has(id)),
-  ]) {
+  for (const target of ['javascript', ...nativeProbeTargets(pinned)]) {
     try {
       verifyPair(pinned, target, engine);
       if (target !== 'javascript') {

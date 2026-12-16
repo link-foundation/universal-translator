@@ -122,7 +122,8 @@
     "turkish": "Triangle değişkenini 0 değeriyle oluştur.\nHer term için 0 ile 49 arasında şunu tekrarla:\n  Triangle değerini triangle artı term yap.\n  Triangle çarpı triangle yaz ve satırı bitir.\n",
     "ukrainian": "Створити triangle зі значенням 0.\nДля кожного term від 0 до 49 повторювати це:\n  Змінити triangle на triangle плюс term.\n  Написати triangle помножити на triangle і завершити рядок.\n",
     "urdu": "Triangle کو قدر 0 کے ساتھ بنائیں۔\nہر term کے لیے 0 سے 49 تک یہ دہرائیں:\n  Triangle کو triangle جمع term میں بدلیں۔\n  Triangle ضرب triangle لکھیں اور سطر ختم کریں۔\n",
-    "vietnamese": "Tạo triangle với giá trị 0.\nVới mỗi term từ 0 đến 49, lặp lại điều này:\n  Đổi triangle thành triangle cộng term.\n  Viết triangle nhân triangle và xuống dòng.\n"
+    "vietnamese": "Tạo triangle với giá trị 0.\nVới mỗi term từ 0 đến 49, lặp lại điều này:\n  Đổi triangle thành triangle cộng term.\n  Viết triangle nhân triangle và xuống dòng.\n",
+    "swift@1": "var triangle = 0\nfor term in 0..<50 {\n    triangle += term\n    println(triangle * triangle)\n}\n"
   },
   "runs": [
     {

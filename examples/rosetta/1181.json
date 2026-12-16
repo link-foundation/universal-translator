@@ -122,7 +122,8 @@
     "turkish": "Her term için “range” (10) (-1) (-1) arasında şunu tekrarla:\n  Term yaz ve satırı bitir.\n",
     "ukrainian": "Для кожного term від «range» (10) (-1) (-1) повторювати це:\n  Написати term і завершити рядок.\n",
     "urdu": "ہر term کے لیے “range” (10) (-1) (-1) تک یہ دہرائیں:\n  Term لکھیں اور سطر ختم کریں۔\n",
-    "vietnamese": "Với mỗi term từ “range” (10) (-1) (-1), lặp lại điều này:\n  Viết term và xuống dòng.\n"
+    "vietnamese": "Với mỗi term từ “range” (10) (-1) (-1), lặp lại điều này:\n  Viết term và xuống dòng.\n",
+    "swift@1": "for step in 0...10 {\n    println(10 - step)\n}\n"
   },
   "runs": [
     {

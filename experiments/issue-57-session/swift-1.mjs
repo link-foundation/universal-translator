@@ -80,6 +80,94 @@ while second < 11 {
 }
 `,
   ],
+  [564, 'for root in 1...10 {\n    println(root * root)\n}\n'],
+  [
+    790,
+    `func divisor(a: Int, b: Int) -> Int {
+    if b == 0 {
+        if a < 0 {
+            return -a
+        }
+        return a
+    }
+    return divisor(b, a % b)
+}
+println(divisor(1071, 462))
+println(divisor(462, 1071))
+println(divisor(-81, -57))
+println(divisor(27, -18))
+println(divisor(0, -42))
+println(divisor(-42, 0))
+println(divisor(0, 0))
+println(divisor(46368, 28657))
+println(divisor(40902, 24140))
+`,
+  ],
+  [
+    1022,
+    `func term(index: Int) -> Int {
+    var a = 0
+    var b = 1
+    var remaining = index
+    while remaining > 1 {
+        a += b
+        b += a
+        remaining -= 2
+    }
+    if remaining == 1 {
+        return b
+    }
+    return a
+}
+println(term(0))
+println(term(1))
+println(term(2))
+println(term(7))
+println(term(12))
+println(term(20))
+println(term(40))
+`,
+  ],
+  [
+    1175,
+    `var n = 0
+while true {
+    n += 1
+    println(n)
+    if n % 6 == 0 {
+        break
+    }
+}
+`,
+  ],
+  [1181, 'for step in 0...10 {\n    println(10 - step)\n}\n'],
+  [
+    1331,
+    `func productTo(limit: Int) -> Int {
+    var total = 1
+    var n = limit
+    while n > 1 {
+        total *= n
+        n -= 1
+    }
+    return total
+}
+println(productTo(0))
+println(productTo(1))
+println(productTo(5))
+println(productTo(10))
+`,
+  ],
+  [7485, 'print("Goodbye, World!")\n'],
+  [
+    13628,
+    `var triangle = 0
+for term in 0..<50 {
+    triangle += term
+    println(triangle * triangle)
+}
+`,
+  ],
 ]);
 const [mode, binary] = process.argv.slice(2);
 if (!['--build', '--check'].includes(mode)) {
@@ -96,6 +184,9 @@ for (const [page, source] of inputs) {
     throw new Error(`Stale task ${page}`);
   }
   if (mode === '--build') {
+    if (contract.sources[target] === source) {
+      continue;
+    }
     contract.sources[target] = source;
     await writeFile(file, `${JSON.stringify(contract, null, 2)}\n`);
     continue;

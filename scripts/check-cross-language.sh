@@ -144,17 +144,6 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-loops ]]; th
     "$translator"
 fi
 
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-countdown ]]; then
-  bun experiments/issue-57-session/build-loops-downward.mjs --check
-  targets=$(bun --eval '
-    import contract from "./examples/rosetta/1181.json";
-    import { naturalLanguageIds } from "./js/src/natural/catalog.js";
-    const controlled = new Set(naturalLanguageIds());
-    console.log(["javascript", ...Object.keys(contract.sources).filter((id) => !controlled.has(id))].join(","));
-  ')
-  LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1181 "$targets" "$translator"
-fi
-
 rosetta_controlled_profiles() {
   bun --eval 'import { naturalLanguageIds } from "./js/src/natural/catalog.js"; console.log(naturalLanguageIds().join(","));'
 }
@@ -162,13 +151,17 @@ rosetta_controlled_profiles() {
 check_rosetta_native() {
   local task="$1" targets
   targets=$(ROSETTA_TASK="$task" bun --eval '
-    import { naturalLanguageIds } from "./js/src/natural/catalog.js";
+    import { nativeProbeTargets } from "./experiments/issue-57-session/native-probe-targets.mjs";
     const contract = await Bun.file("examples/rosetta/" + process.env.ROSETTA_TASK + ".json").json();
-    const controlled = new Set(naturalLanguageIds());
-    console.log(["javascript", ...Object.keys(contract.sources).filter((id) => !controlled.has(id))].join(","));
+    console.log(["javascript", ...nativeProbeTargets(contract)].join(","));
   ')
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe "$task" "$targets" "$translator"
 }
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-countdown ]]; then
+  bun experiments/issue-57-session/build-loops-downward.mjs --check
+  check_rosetta_native 1181
+fi
 
 check_rosetta_native_and_controlled() {
   local task="$1" profiles

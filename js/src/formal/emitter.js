@@ -1153,6 +1153,7 @@ class BaseEmitter {
         ? ''
         : `${this.ownSpelling('returnArrow', arrow)}${this.type(returns)}`;
     const head = write({
+      version: this.syntax.version,
       name: item.name,
       typed,
       names,

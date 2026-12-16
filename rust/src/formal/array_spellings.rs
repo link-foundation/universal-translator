@@ -45,6 +45,12 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
     if (id, version) == ("javascript", Some("es5")) {
         return Some(format!("new Array({length})"));
     }
+    if (id, version) == ("swift", Some("1")) {
+        let element = if real { "Double" } else { "Int" };
+        return Some(format!(
+            "[{element}](count: {length}, repeatedValue: {fill})"
+        ));
+    }
     if real {
         match id {
             "csharp" | "java" | "d" => return Some(format!("new double[{length}]")),

@@ -253,17 +253,29 @@ impl Parser {
         if self.kind(0) == TokenType::Name
             && self.is_at("]", 1)
             && self.is_at("(", 2)
-            && self.is_at("repeating", 3)
+            && (self.is_at("repeating", 3)
+                || (self.syntax.id == "swift"
+                    && self.syntax.version == Some("1")
+                    && self.is_at("count", 3)))
         {
             self.position += 3;
             let mut values = Vec::new();
-            for label in ["repeating", "count"] {
+            let legacy = self.is("count");
+            let labels = if legacy {
+                ["count", "repeatedValue"]
+            } else {
+                ["repeating", "count"]
+            };
+            for label in labels {
                 self.expect(label)?;
                 self.expect(":")?;
                 values.push(self.expression()?);
                 self.accept(",");
             }
             self.expect(")")?;
+            if legacy {
+                values.reverse();
+            }
             let length = values.pop().expect("a count");
             let fill = values.pop().expect("a value");
             return Ok(new_array(length, fill));

@@ -364,3 +364,15 @@ fn reads_scala_array_parameter_access_in_the_parameter_scope() {
         );
     }
 }
+
+#[test]
+fn uses_swift_1_parameter_labels_and_array_initializers() {
+    let source = "function pick(items, index) { return items[index]; }\nconst values = new Array(8).fill(0);\nconsole.log(pick(values, 2));\n";
+    let old = written(source, "swift@1");
+    assert!(old.contains("func pick(items: [Int], index: Int)"));
+    assert!(old.contains("[Int](count: 8, repeatedValue: 0)"));
+    assert!(read(&old, "swift@1").contains("return items[index];"));
+    let modern = written(source, "swift");
+    assert!(modern.contains("func pick(_ items: [Int], _ index: Int)"));
+    assert!(modern.contains("[Int](repeating: 0, count: 8)"));
+}

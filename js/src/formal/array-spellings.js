@@ -435,6 +435,10 @@ export const withArrays = (Base) =>
     }
 
     newArray({ length, fill, type }, parent) {
+      if (this.id === 'swift' && this.syntax.version === '1') {
+        const element = type === realArray ? 'Double' : 'Int';
+        return `[${element}](count: ${this.expression(length)}, repeatedValue: ${arrayValue(this, fill, type)})`;
+      }
       const spelling = this.spelling();
       const create =
         (type === realArray && realConstructors[this.id]) || spelling.create;

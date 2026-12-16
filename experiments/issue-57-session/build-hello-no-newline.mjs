@@ -145,6 +145,7 @@ Eval compute in ${literal}.
   'scala@2.9': scala,
   sql: await readFile(file('greeting.sql'), 'utf8'),
   swift,
+  'swift@1': `print(${literal})\n`,
   typescript: `const greeting: string = ${literal};
 process.stdout.write(greeting);
 `,

@@ -181,8 +181,14 @@ export const signatures = {
     `fn ${name}(${typed((id, type) => `${id}: ${type}`)})${after(' -> ')}`,
   kotlin: ({ name, typed, after }) =>
     `fun ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')}`,
-  swift: ({ name, typed, after }) =>
-    `func ${name}(${typed((id, type) => `_ ${id}: ${type.startsWith('(') ? '@escaping ' : ''}${type}`)})${after(' -> ')}`,
+  swift: ({ name, typed, after, version }) => {
+    const parameters = typed((id, type) =>
+      version === '1'
+        ? `${id}: ${type}`
+        : `_ ${id}: ${type.startsWith('(') ? '@escaping ' : ''}${type}`
+    );
+    return `func ${name}(${parameters})${after(' -> ')}`;
+  },
   csharp: ({ name, typed, returns }) =>
     `static ${returns} ${name}(${typed((id, type) => `${type} ${id}`)})`,
   perl: ({ name }) => `sub ${name}`,

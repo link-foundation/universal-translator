@@ -193,3 +193,5 @@ Replay imported grammars through Links Notation and align concrete syntax by UTF
 Keep identifiers distinct when a neutral word is also a translated name, including Indonesian `digit` and `digits`. Verify eight additional tasks in all 71 controlled profiles.
 
 Add seven terminal output contracts, verify byte-exact SQLite and JVM terminal controls and read ECMAScript hexadecimal escapes. Check Swift 1 toolchain versions and add the pinned Quarter square multiplication task.
+
+Resolve MATLAB indexing of array parameters inferred from call sites. Preserve Swift 1 free function parameters and array constructors in both translators.
