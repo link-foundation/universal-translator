@@ -42,15 +42,18 @@ the inventory are a chronological record of earlier work.
 
 - [x] Verify membership of 1,364 programming and 429 draft tasks. Check the
       downloaded SHA-1 for every revision. Scan 17,439 labeled examples.
-- [x] Compare all 35 contracts through JavaScript across the 123 profiles
-      and supplied binaries. The audit reports 109 failed round trips and 440
+- [x] Compare all 44 contracts through JavaScript across the 123 profiles
+      and supplied binaries. The audit reports 107 failed round trips and 436
       missing independent textual fixtures. All supplied independent inputs
-      passed the recovered JavaScript checks at `890b0559`.
-- [x] Check 16 Swift 1 programs against their expected behavior through
+      passed the recovered JavaScript checks at `5ea05ded`.
+- [x] Check 20 Swift 1 programs against their expected behavior through
       JavaScript. Keep the 1.x compiler requirement for native verification.
+- [x] Generate nine independent integer searches for all 123 profiles and
+      both binary formats. Test SQLite helper specialization and native
+      execution in seven textual profiles and both binary formats.
 - [x] Exercise CST replay, merged spans, project source inventory and pinned
       upstream arithmetic grammar. Record remaining lowering gaps.
-- [ ] R1, R6, R9. Supply 1,758 absent contracts, complete 14 partial sets
+- [ ] R1, R6, R9. Supply 1,749 absent contracts, complete 11 partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.
 - [ ] R5, R10–R12. Prove conversions with executable behavior, finish the

@@ -3,15 +3,15 @@ state:	OPEN
 author:	konard (Konstantin Diachenko)
 labels:	bug, documentation, enhancement
 comments:	0
-assignees:	
-projects:	
-milestone:	
+assignees:
+projects:
+milestone:
 issue-type:	Bug
-parent:	
-sub-issues:	
-sub-issues-completed:	
-blocked-by:	
-blocking:	
+parent:
+sub-issues:
+sub-issues-completed:
+blocked-by:
+blocking:
 number:	57
 --
 It must be impossible to stop this task until we fully support all Rosetta code tasks with deep understanding of language using the recursive ontology and so on. So CI/CD must fail if we don't support them all fully for all languages we support.

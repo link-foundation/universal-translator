@@ -40,6 +40,31 @@ separate requirements.
 | Quarter square multiplication                                                                    | 49 missing texts plus both binary formats. SQLite and Swift 1 lack this random-draw program. All 65,536 pairs pass the exhaustive arithmetic test. The contract replays ten draws of pairs, including endpoints, through JavaScript, Python, Ruby and the controlled profiles.                                                                                            |
 | Seven terminal tasks                                                                             | All 123 textual profiles and both binary inputs passed JavaScript ontology and recovered behavior checks. Native observations covered JavaScript, Python, Ruby, C, SQLite, WebAssembly text, AArch64 and the two binary formats. These test terminal control bytes including the final line feed. Visual effects on a particular terminal are outside these observations. |
 
+### Follow-up audit at `5ea05ded`
+
+The [44-task report](data/2026-12-16-continuation/audit-44.jsonl.gz)
+covers 5,412 JavaScript reference translations, all supplied independent
+sources and both binary formats where supplied. Of these tasks, 33 have
+complete fixtures and 11 are partial. There are 1,749 missing tasks.
+The [inventory](data/2026-12-16-continuation/inventory-44.log.gz) therefore
+reports 1,760 incomplete tasks. There are 436 missing textual sources
+and [107 failed reference round trips](data/2026-12-16-continuation/audit-44.err.gz).
+The missing Swift 1 examples for scalar count, stderr, loop breaks and
+quarter squares account for the difference from `890b0559`. Two of these
+also required new writer operations.
+
+Nine pinned [integer searches](../../../examples/rosetta/integer-search/tasks.mjs)
+now have complete fixtures. Each starts from a reference, a separately
+authored Python solution and independently checked rows. A restricted
+[test renderer](../../../experiments/issue-57-session/integer-fixtures.mjs)
+turns the latter solution into controlled, textual and machine inputs.
+It rejects unknown operations. The Java and WAT tools then generate
+binary inputs. The JavaScript audit confirms recursive meaning in both
+directions for all nine. [Native observations](data/2026-12-16-continuation/search-native.log.gz)
+include JavaScript, Python, C, Ruby, WAT, AArch64 and the two binaries.
+[SQLite](data/2026-12-16-continuation/flow-native.log.gz) also passed. Object
+assembly on this AArch64 host cannot prove x86-64 execution.
+
 ## Sequence and diagnosis
 
 The [evidence directory](data/2026-12-16-continuation) contains gzip logs,
@@ -102,8 +127,34 @@ streams each download and can reproduce the manifest.
   [Security](https://github.com/link-foundation/universal-translator/actions/runs/49754998885)
   passed after pinning a reachable Rust toolchain action commit.
 - At 08:55 UTC, [the checks-only run](https://github.com/link-foundation/universal-translator/actions/runs/49758143998)
-  started on `890b0559`. The current inventory requires 1,772 additional
-  complete fixture sets. Keep this release and merge blocked.
+  started on `890b0559`. The inventory failed at line 230. Clippy flagged
+  octal decoding in the Rust SQL parser at line 30101. Commit `619f5e2d`
+  uses fixed-size chunks for the four-byte escapes. The
+  [PR run](https://github.com/link-foundation/universal-translator/actions/runs/49758156306)
+  failed inventory and aggregation at lines 510 and 11977.
+- At 09:15 UTC, [Rust and parity](https://github.com/link-foundation/universal-translator/actions/runs/49761836548/job/153301493247)
+  passed on `44546098`. The [PR run](https://github.com/link-foundation/universal-translator/actions/runs/49761850609)
+  recorded the incomplete inventory at lines 241–243 and aggregation
+  at 11988. The 20 Swift 1 examples include the 16 earlier programs and
+  four new ones. Compiler identity remains a precondition for replay.
+- At 09:32 UTC, `2f80bcde` added the integer searches. A Java compiler
+  threaded a final conditional directly back to the loop guard. The class
+  reader used to reject its backward edge. Validate the matching loop
+  header, body and backedge before lifting this branch. Other stack
+  readers assumed a jump after each single-arm conditional. They now
+  accept a complete store or print before the join. Regression tests
+  reject a misaligned branch and an incomplete stack operation.
+- At 09:46 UTC, `5ea05ded` refreshed parity for 4,304 entries with 33
+  known gaps. All nine new references initially failed SQLite. The earlier
+  recurrence model could not retain each intermediate store or nested
+  branch. Ordered recursive rows now carry a program counter, output and
+  bindings. The reader reconstructs the control flow and checks every
+  successor by recompiling the recovered tree. Bounded evaluation rejects
+  unsafe arithmetic and unproven termination. Four searches additionally
+  required one locally bound helper call. Reset parameters on each call,
+  leave the helper loop at a return and guard the remaining body. The
+  [focused tests](data/2026-12-16-continuation/flow-tests.log.gz) include
+  capture, recursion, changed branch targets and a zero divisor.
 
 ## Automated extraction and verification
 
@@ -152,11 +203,11 @@ and R8 require green CI and an unmerged draft until all checks pass. R3
 and R4 use the archived failure reports, opt-in diagnostics and
 [upstream cases](bulk-grammar-conversion.md). R5 and R10 have
 [grammar replay with CST provenance](grammar-roundtrip.md) and 47 pinned
-grammar sources. Twenty-eight conversions are incomplete. Even complete
+grammar sources. Twenty-five conversions are incomplete. Of 1,286 grammar readings, 582 passed the syntactic replay and 704 were rejected. There were 482 programs with confirmed byte recovery and recursive equivalence, including 100 with two successful readings. Even complete
 syntactic conversions still need semantic verification. R11 and R12 use
 [shared ontology and meta-language data](self-translation.md). The
-[whole-project audit](data/2026-12-16-continuation/project-audit.jsonl.gz)
-round-trips one module pair. It reports 203 JavaScript and 201 Rust files
+[whole-project audit](data/2026-12-16-continuation/project-44.jsonl.gz)
+round-trips one module pair. It reports 206 JavaScript and 204 Rust files
 blocked while reading and lists 13 declarations separately. Imports, scope,
 types, host operations and module visibility must be recovered before full
 self-translation can be verified. No additional upstream failure has been
@@ -174,6 +225,9 @@ node experiments/issue-57-session/cache-pinned-revisions.mjs
 bun test js/tests/real-numbers.test.js js/tests/machine-dialects.test.js js/tests/rosetta-published.test.js
 bun test js/tests/language-versions.test.js js/tests/swift-one.test.js js/tests/self-translation*.test.js
 bun experiments/issue-57-session/swift-1.mjs --check
+bun test js/tests/rosetta-integer-search.test.js js/tests/sqlite-flow.test.js
+node experiments/issue-57-session/build-integer-search.mjs --check
+bun scripts/check-rosetta.mjs probe 13490 javascript,python,c,ruby,sql,wat,arm64
 ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs -
 node --max-old-space-size=192 experiments/issue-57-session/audit-self-translation.mjs
 node scripts/build-parity-inventory.mjs --check
