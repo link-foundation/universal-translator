@@ -341,3 +341,32 @@ print(total)
     );
     assert_eq!(result.matches("let total =").count(), 1);
 }
+
+#[test]
+fn compares_short_circuit_chains_in_evaluation_order_across_machine_branches() {
+    let translator = Translator::new();
+    for (op, other) in [("||", "&&"), ("&&", "||")] {
+        let source =
+            format!("let x = 1; if (x === 1 {op} x === 2 {op} x === 3) {{ console.log(x); }}");
+        let compare = |text: Option<&str>, to: &str| {
+            check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (text, to),
+                Options::default(),
+            )
+            .unwrap()
+            .equivalent
+        };
+        assert!(compare(None, "wat"));
+        assert!(compare(
+            Some(&source.replace("x === 2", "(x === 2").replace("3)", "3))")),
+            "javascript"
+        ));
+        assert!(!compare(
+            Some(&source.replace(&format!("1 {op} x === 2"), &format!("2 {op} x === 1"))),
+            "javascript"
+        ));
+        assert!(!compare(Some(&source.replacen(op, other, 1)), "javascript"));
+    }
+}

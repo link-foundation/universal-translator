@@ -74,8 +74,37 @@ fn loop_guard(node: &Node) -> Option<Node> {
     None
 }
 
+// A branch ladder can read back a || b || c as a || (b || c).
+// Keep operand order and each short-circuit boundary between unlike operators.
+fn logical_effect(root: &Node) -> Option<Node> {
+    let operator = root.str("operator")?;
+    if !matches!(operator, "and" | "or") {
+        return None;
+    }
+    let mut stack = vec![root];
+    let mut chain = None;
+    while let Some(next) = stack.pop() {
+        if next.is("Binary") && next.str("operator") == Some(operator) {
+            stack.push(next.node("right")?);
+            stack.push(next.node("left")?);
+        } else {
+            let operand = effect_of(next);
+            chain = Some(match chain {
+                Some(left) => crate::meta::tree::binary(operator, left, operand),
+                None => operand,
+            });
+        }
+    }
+    chain.map(|value| crate::source_origins::inherit(value, root))
+}
+
 /// The meta program without the parts that have no effect.
 pub fn effect_of(node: &Node) -> Node {
+    if node.is("Binary")
+        && let Some(chain) = logical_effect(node)
+    {
+        return chain;
+    }
     if node.is("NewArray")
         && let (Some(length), Some(fill)) = (node.node("length"), node.node("fill"))
         && is_literal_empty_array(length, fill)

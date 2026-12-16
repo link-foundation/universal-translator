@@ -59,6 +59,26 @@ function loopGuard(condition) {
   return condition;
 }
 
+// A branch ladder can read back a || b || c as a || (b || c).
+// Keep operand order and each short-circuit boundary between unlike operators.
+function logicalEffect(root) {
+  const { operator } = root;
+  const stack = [root];
+  let chain;
+  while (stack.length) {
+    const next = stack.pop();
+    if (next.kind === 'Binary' && next.operator === operator) {
+      stack.push(next.right, next.left);
+    } else {
+      const operand = effectOf(next);
+      chain = chain
+        ? { kind: 'Binary', operator, left: chain, right: operand }
+        : operand;
+    }
+  }
+  return chain;
+}
+
 // The meta program without the parts that have no effect.
 export function effectOf(value) {
   if (Array.isArray(value)) {
@@ -66,6 +86,9 @@ export function effectOf(value) {
   }
   if (!value || typeof value !== 'object') {
     return value;
+  }
+  if (value.kind === 'Binary' && ['and', 'or'].includes(value.operator)) {
+    return logicalEffect(value);
   }
   if (
     value.kind === 'NewArray' &&

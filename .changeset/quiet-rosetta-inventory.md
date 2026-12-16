@@ -211,3 +211,5 @@ Support compound guards and multiword bindings in SQLite integer loops. Preserve
 Recover nested machine branches that finish at a counting loop update.
 
 Declare implicit locals again when sibling loops initialize the same name. Preserve changes to outer variables.
+
+Compare short-circuit chains in evaluation order when machine branches regroup Boolean conditions.

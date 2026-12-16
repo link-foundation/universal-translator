@@ -324,3 +324,24 @@ print(total)
   expect(result.match(/(?:let|const) scratch =/gu).length).toBe(2);
   expect(result.match(/let total =/gu).length).toBe(1);
 });
+
+it('compares short-circuit chains in evaluation order across machine branches', () => {
+  for (const op of ['||', '&&']) {
+    const source = `let x = 1; if (x === 1 ${op} x === 2 ${op} x === 3) { console.log(x); }`;
+    const compare = (translation, to = 'javascript') =>
+      checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+        translation,
+      }).equivalent;
+    expect(compare(undefined, 'wat')).toBe(true);
+    expect(
+      compare(source.replace('x === 2', '(x === 2').replace('3)', '3))'))
+    ).toBe(true);
+    expect(compare(source.replace(`1 ${op} x === 2`, `2 ${op} x === 1`))).toBe(
+      false
+    );
+    expect(compare(source.replace(op, op === '||' ? '&&' : '||'))).toBe(false);
+  }
+});
