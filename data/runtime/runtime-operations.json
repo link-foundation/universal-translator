@@ -164,19 +164,25 @@
   "vb": {
     "RandomBelow": "Private @NAME@_source As New Global.System.Random()\nPrivate Function @NAME@(limit As Long) As Long\n    If limit <= 0 Then Throw New Global.System.ArgumentOutOfRangeException(\"limit\")\n    Return @NAME@_source.Next(Global.System.Convert.ToInt32(limit))\nEnd Function",
     "TextLength": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF32.GetByteCount(text) \\ 4\nEnd Function",
-    "TextUtf8Length": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF8.GetByteCount(text)\nEnd Function"
+    "TextUtf8Length": "Function @NAME@(text As String) As Long\n    Return Global.System.Text.Encoding.UTF8.GetByteCount(text)\nEnd Function",
+    "TextItem": "Function @NAME@(text As String, index As Long) As String\n    Dim offset As Integer = 0\n    While index >= 0 AndAlso offset < text.Length\n        Dim width As Integer = If(Char.IsHighSurrogate(text(offset)), 2, 1)\n        If index = 0 Then Return text.Substring(offset, width)\n        offset += width\n        index -= 1\n    End While\n    Return \"\"\nEnd Function",
+    "TextCompare": "Function @NAME@(left As String, right As String) As Long\n    Dim offset As Integer = 0\n    While offset < left.Length AndAlso offset < right.Length\n        Dim a As Integer = Char.ConvertToUtf32(left, offset)\n        Dim b As Integer = Char.ConvertToUtf32(right, offset)\n        If a <> b Then Return If(a < b, -1L, 1L)\n        offset += If(a > 65535, 2, 1)\n    End While\n    Return left.Length.CompareTo(right.Length)\nEnd Function"
   },
   "scala": {
     "RandomBelow": "private var @NAME@_source: java.util.Random = new java.util.Random()\n\ndef @NAME@(limit: Long): Long = {\n    require(limit > 0 && limit <= Int.MaxValue)\n    return @NAME@_source.nextInt(limit.toInt).toLong\n}",
     "TextLength": "def @NAME@(text: String): Long = {\n    return text.codePointCount(0, text.length).toLong\n}",
     "TextUtf8Length": "def @NAME@(text: String): Long = {\n    return text.getBytes(\"UTF-8\").length.toLong\n}",
-    "TextUtf16Length": "def @NAME@(text: String): Long = {\n    return text.length.toLong\n}"
+    "TextUtf16Length": "def @NAME@(text: String): Long = {\n    return text.length.toLong\n}",
+    "TextItem": "def @NAME@(text: String, index: Long): String = {\n    if (index < 0 || index >= text.codePointCount(0, text.length)) return \"\"\n    val offset = text.offsetByCodePoints(0, index.toInt)\n    return text.substring(offset, text.offsetByCodePoints(offset, 1))\n}",
+    "TextCompare": "def @NAME@(left: String, right: String): Long = {\n    var offset = 0\n    while (offset < left.length && offset < right.length) {\n        val a = left.codePointAt(offset)\n        val b = right.codePointAt(offset)\n        if (a != b) return if (a < b) -1L else 1L\n        offset += java.lang.Character.charCount(a)\n    }\n    return if (left.length == right.length) 0L else if (left.length < right.length) -1L else 1L\n}"
   },
   "groovy": {
     "RandomBelow": "@groovy.transform.Field private static java.util.Random @NAME@_source = new java.util.Random()\nlong @NAME@(long limit) {\n    if (limit < 1 || limit > Integer.MAX_VALUE) {\n        throw new IllegalArgumentException(\"Invalid bounded random draw\")\n    }\n    return @NAME@_source.nextInt((int) limit)\n}",
     "TextLength": "long @NAME@(String text) {\n    return text.codePointCount(0, text.length())\n}",
     "TextUtf8Length": "long @NAME@(String text) {\n    return text.getBytes(\"UTF-8\").length\n}",
-    "TextUtf16Length": "long @NAME@(String text) {\n    return text.length()\n}"
+    "TextUtf16Length": "long @NAME@(String text) {\n    return text.length()\n}",
+    "TextItem": "String @NAME@(String text, long index) {\n    if (index < 0 || index >= text.codePointCount(0, text.length())) return \"\"\n    int offset = text.offsetByCodePoints(0, (int) index)\n    return text.substring(offset, text.offsetByCodePoints(offset, 1))\n}",
+    "TextCompare": "long @NAME@(String left, String right) {\n    int offset = 0\n    while (offset < left.length() && offset < right.length()) {\n        int a = left.codePointAt(offset)\n        int b = right.codePointAt(offset)\n        if (a != b) return a < b ? -1L : 1L\n        offset += Character.charCount(a)\n    }\n    return Integer.compare(left.length(), right.length())\n}"
   },
   "nim": {
     "RandomBelow": "when defined(utReplayRandom):\n    proc @NAME@_replay(limit: uint64): uint64 {.importc: \"ut_host_random_below\".}\nelse:\n    import std/random as @NAME@_random\n    var @NAME@_state = @NAME@_random.initRand()\nproc @NAME@(limit: int): int =\n    when defined(utReplayRandom):\n        return int(@NAME@_replay(uint64(limit)))\n    else:\n        return @NAME@_random.rand(@NAME@_state, limit - 1)",

@@ -15,6 +15,8 @@ import { commonLibraryMember } from '../meta/ontology.js';
 import {
   csharpFileBytesPrefix,
   csharpInputPrefix,
+  hasLinkedIo,
+  linkedIoName,
   libraryArguments,
   recognizeIo,
 } from './io.js';
@@ -70,7 +72,14 @@ export const commonLibraryAccess = {
   },
   kotlin: {},
   swift: {},
-  perl: { imports: () => ['require "./common_library.pl";'] },
+  perl: {
+    imports: (names) =>
+      names.some((name) =>
+        ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(name)
+      )
+        ? ['require "common_library.pl";']
+        : ['require "./common_library.pl";'],
+  },
   dart: { imports: () => ["import 'common_library.dart';"] },
   scala: { prefix: 'CommonLibrary.' },
   julia: { imports: () => ['include("common_library.jl")'] },
@@ -265,7 +274,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
   const recognized = rewrite(program, (current) => {
     const collection = imported && recognizeCollection(current, mayRead);
     const io =
-      (imported || id === 'csharp') &&
+      (imported || id === 'csharp' || hasLinkedIo(id)) &&
       mayRead(current) &&
       recognizeIo(
         current,
@@ -433,5 +442,5 @@ function libraryCallee(kind, target, access, spelling) {
       return csharpFileBytesPrefix + spelling;
     }
   }
-  return (access.prefix ?? '') + spelling;
+  return linkedIoName(kind, target) ?? (access.prefix ?? '') + spelling;
 }

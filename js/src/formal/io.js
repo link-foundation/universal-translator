@@ -33,9 +33,33 @@ export function supportsIo(target) {
 export const csharpInputPrefix =
   'global::UniversalTranslator.CommonLibrary.StandardInput.';
 
+const packageIo = new Set(['go', 'kotlin', 'swift']);
+const qualifiedIo = new Set(['vb', 'scala', 'groovy']);
+
+export function hasLinkedIo(id) {
+  return packageIo.has(id) || qualifiedIo.has(id);
+}
+
+function supportsLinkedIo(target) {
+  const { id, version } = splitVersion(target);
+  return (
+    (hasLinkedIo(id) || id === 'perl') && !(id === 'swift' && version === '1')
+  );
+}
+
+export function linkedIoName(kind, id) {
+  if (
+    packageIo.has(id) &&
+    ['ReadLine', 'ReadFileBytes', 'WriteFileBytes'].includes(kind)
+  ) {
+    return `ut${kind}`;
+  }
+}
+
 export function supportsStandardInput(target) {
   return (
     supportsIo(target) ||
+    supportsLinkedIo(target) ||
     ['php', 'cpp', 'csharp', 'java', 'nim', 'd', 'dart', 'julia'].includes(
       splitVersion(target).id
     )
@@ -45,7 +69,8 @@ export function supportsStandardInput(target) {
 export function supportsFileBytes(target) {
   const { id, version } = splitVersion(target);
   return (
-    [
+    supportsLinkedIo(target) ||
+    ([
       'javascript',
       'typescript',
       'python',
@@ -62,7 +87,8 @@ export function supportsFileBytes(target) {
       'julia',
       'r',
       ...machineTargetIds,
-    ].includes(id) && version !== 'es5'
+    ].includes(id) &&
+      version !== 'es5')
   );
 }
 
@@ -87,6 +113,10 @@ const bindings = {
 };
 
 const libraryBindings = {
+  perl: {
+    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    pattern: /^require\s+["'](?:\.\/)?common_library\.pl["'];?$/u,
+  },
   php: {
     names: ['readFileBytes', 'writeFileBytes', 'utReadLine'],
     pattern:
@@ -138,6 +168,18 @@ function importsOperation(program, language, callee) {
 }
 
 function importedOperation(program, id, callee, callLoadedLibrary) {
+  if (packageIo.has(id)) {
+    return /^ut(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u.test(callee);
+  }
+  if (qualifiedIo.has(id)) {
+    return (
+      !program.imports.some((line) => /\bCommonLibrary\b/u.test(line)) &&
+      (id === 'vb'
+        ? /^CommonLibrary\.(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u
+        : /^CommonLibrary\.(?:readLine|readFileBytes|writeFileBytes)$/u
+      ).test(callee)
+    );
+  }
   if (id === 'csharp') {
     return (
       callee === `${csharpInputPrefix}ReadLine` ||
@@ -168,9 +210,9 @@ export function recognizeIo(
 ) {
   const { id } = splitVersion(language ?? '');
   const values = current.arguments;
-  // PHP's readline is a case-insensitive built-in.
-  if (id === 'php' && current.callee === 'utReadLine') {
-    operation = 'read-line';
+  // The prefix also avoids PHP's case-insensitive readline built-in.
+  if (packageIo.has(id) || id === 'php') {
+    operation = operation.replace(/^ut-/u, '');
   }
   const spec = operationsByName.get(operation);
   const argumentsCall =

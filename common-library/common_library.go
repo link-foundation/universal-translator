@@ -1,7 +1,13 @@
-// Standard-output operations of the common library for Go.
+// Stream and file operations of the common library for Go.
 package main
 
-import "fmt"
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"os"
+	"strings"
+)
 
 func printLine(text string) {
 	fmt.Print(text, "\n")
@@ -17,4 +23,44 @@ func writeInteger(integer int) {
 
 func endLine() {
 	fmt.Print("\n")
+}
+
+// Keep the same buffered reader for successive calls, including a final
+// unterminated line. A CR is data unless it immediately precedes LF.
+var utInput = bufio.NewReader(os.Stdin)
+
+func utReadLine() string {
+	line, err := utInput.ReadString('\n')
+	if err != nil && err != io.EOF {
+		panic(err)
+	}
+	if strings.HasSuffix(line, "\n") {
+		return strings.TrimSuffix(line[:len(line)-1], "\r")
+	}
+	return line
+}
+
+func utReadFileBytes(path string) []int {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
+	values := make([]int, len(data))
+	for index, value := range data {
+		values[index] = int(value)
+	}
+	return values
+}
+
+func utWriteFileBytes(path string, values []int) {
+	data := make([]byte, len(values))
+	for index, value := range values {
+		if value < 0 || value > 255 {
+			panic("not a byte")
+		}
+		data[index] = byte(value)
+	}
+	if err := os.WriteFile(path, data, 0666); err != nil {
+		panic(err)
+	}
 }

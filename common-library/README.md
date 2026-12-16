@@ -125,3 +125,12 @@ The PHP binding is `utReadLine()` to avoid the built-in interactive
 `readline`. Java uses `CommonLibrary.readLine()` and C# uses
 `global::UniversalTranslator.CommonLibrary.StandardInput.ReadLine()`.
 Use `read_line()` in C++ and Julia and `readLine()` in Dart, D and Nim.
+
+Go, Kotlin and current Swift link the matching common library source and
+use `utReadLine`, `utReadFileBytes` and `utWriteFileBytes`. Scala and Groovy
+call the lower camel case operations on `CommonLibrary`, including Scala
+2.9 with Java 7. Visual Basic uses the same module with Pascal case names.
+Perl uses `read_line`, `read_file_bytes` and `write_file_bytes`. Pass
+`-I /path/to/common-library` to Perl so that `require "common_library.pl"`
+uses the installed library even when the data directory contains a file
+of that name.

@@ -24,6 +24,14 @@ const targets = [
   'd',
   'nim',
   'julia',
+  'go',
+  'kotlin',
+  'swift',
+  'scala',
+  'scala@2.9',
+  'groovy',
+  'vb',
+  'perl',
 ];
 
 describe('common-library standard input', () => {

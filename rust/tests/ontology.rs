@@ -2270,8 +2270,25 @@ fn standard_input_preserves_order_independently_of_file_support() {
         .replace("readLine", "readFile");
     let file_meta = translator.to_meta(&file, "javascript").unwrap();
     for target in [
-        "php", "php@5", "cpp", "java", "java@1.4", "csharp", "csharp@5", "dart", "d", "nim",
+        "php",
+        "php@5",
+        "cpp",
+        "java",
+        "java@1.4",
+        "csharp",
+        "csharp@5",
+        "dart",
+        "d",
+        "nim",
         "julia",
+        "go",
+        "kotlin",
+        "swift",
+        "scala",
+        "scala@2.9",
+        "groovy",
+        "vb",
+        "perl",
     ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())

@@ -25,8 +25,18 @@ pub(crate) fn supports(target: &str) -> bool {
 pub(crate) const CSHARP_INPUT_PREFIX: &str =
     "global::UniversalTranslator.CommonLibrary.StandardInput.";
 
+pub(crate) fn has_linked_io(id: &str) -> bool {
+    matches!(id, "go" | "kotlin" | "swift" | "vb" | "scala" | "groovy")
+}
+
+fn supports_linked_io(target: &str) -> bool {
+    let (id, version) = split_version(target);
+    (has_linked_io(id) || id == "perl") && !(id == "swift" && version == Some("1"))
+}
+
 pub(crate) fn supports_standard_input(target: &str) -> bool {
     supports(target)
+        || supports_linked_io(target)
         || matches!(
             split_version(target).0,
             "php" | "cpp" | "java" | "csharp" | "d" | "dart" | "nim" | "julia"
@@ -34,6 +44,9 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
 }
 
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
+    if supports_linked_io(target) {
+        return true;
+    }
     let (id, version) = split_version(target);
     (super::machine_io::supports(id)
         || matches!(
@@ -92,6 +105,16 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
+        "perl" => {
+            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+                && imports.iter().any(|line| {
+                    static PERL: LazyLock<Regex> = LazyLock::new(|| {
+                        Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
+                            .expect("Perl library import")
+                    });
+                    PERL.is_match(line)
+                });
+        }
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
         "rust" => &*RUST,
@@ -155,7 +178,9 @@ pub(crate) fn recognize(
 ) -> Option<Node> {
     let (language, _) = split_version(language);
     let callee = current.str("callee")?;
-    let operation = if language == "php" && callee == "utReadLine" {
+    let operation = if matches!(language, "go" | "kotlin" | "swift") {
+        operation.strip_prefix("ut-").unwrap_or(operation)
+    } else if language == "php" && callee == "utReadLine" {
         "read-line"
     } else {
         operation
@@ -164,6 +189,24 @@ pub(crate) fn recognize(
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
+        ("go" | "kotlin" | "swift", _) => matches!(
+            callee,
+            "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"
+        ),
+        ("vb" | "scala" | "groovy", _) => {
+            static BINDING: LazyLock<Regex> =
+                LazyLock::new(|| Regex::new(r"\bCommonLibrary\b").expect("linked library binding"));
+            !imports.iter().any(|line| BINDING.is_match(line))
+                && match (language, callee.strip_prefix("CommonLibrary.")) {
+                    ("vb", Some(name)) => {
+                        matches!(name, "ReadLine" | "ReadFileBytes" | "WriteFileBytes")
+                    }
+                    (_, Some(name)) => {
+                        matches!(name, "readLine" | "readFileBytes" | "writeFileBytes")
+                    }
+                    _ => false,
+                }
+        }
         ("julia", true) if callee == "read_line" => true,
         ("csharp", _) if callee.strip_prefix(CSHARP_INPUT_PREFIX) == Some("ReadLine") => true,
         ("csharp", _) => matches!(

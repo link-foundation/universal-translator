@@ -73,6 +73,16 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
             r#"source(Sys.getenv("{R_COMMON_LIBRARY_PATH}", "common_library.R"))"#
         )];
     }
+    if language == "perl"
+        && names.iter().any(|name| {
+            matches!(
+                name.as_str(),
+                "read_line" | "read_file_bytes" | "write_file_bytes"
+            )
+        })
+    {
+        return vec![r#"require "common_library.pl";"#.into()];
+    }
     let names = names.join(", ");
     match language {
         "javascript" => vec![format!("import {{ {names} }} from './common-library.mjs';")],
@@ -343,7 +353,7 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
         {
             return current.with("type", contract.result.as_str());
         }
-        if (imported || id == "csharp") && current.is("Call") {
+        if (imported || id == "csharp" || super::io::has_linked_io(id)) && current.is("Call") {
             let callee = current.str("callee").unwrap_or_default();
             let leaf = callee.rsplit(['.', ':']).next().unwrap_or_default();
             let operation = name_words(leaf).join("-");
@@ -532,6 +542,15 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         }
         match operation(&current) {
             Some(spelling) => {
+                if matches!(settings.to.as_str(), "go" | "kotlin" | "swift")
+                    && matches!(
+                        current.kind.as_str(),
+                        "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+                    )
+                {
+                    let callee = format!("ut{}", current.kind);
+                    return current.with("callee", callee);
+                }
                 if current.is("ReadLine") && settings.to == "php" {
                     return current.with("callee", "utReadLine");
                 }

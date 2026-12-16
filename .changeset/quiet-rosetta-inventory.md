@@ -257,3 +257,5 @@ Translate bounded lookup-table comparisons to SQLite with ordered pairs of rando
 Read and write unsigned file bytes as integer arrays on ARM64, both x86-64 assemblers, LLVM, JVM and CIL. Validate byte ranges before replacing the output.
 
 Print GameMaker reals with round-tripping decimal digits and preserve the numeric expression when reading the program back.
+
+Translate standard input and binary file operations in Go, Kotlin, Swift, Perl, Visual Basic, Groovy and both Scala profiles. Compare and index Unicode scalars in Visual Basic, Groovy and Scala.
