@@ -2543,3 +2543,47 @@ writeFileBytes("new", fileData);"#;
         assert!(translator.to_meta(&invalid, "sql").is_err(), "{invalid}");
     }
 }
+
+#[test]
+fn sqlite_stream_queries_preserve_comparisons_and_early_returns() {
+    let translator = Translator::new();
+    for contract in [
+        include_str!("../../examples/rosetta/469.json"),
+        include_str!("../../examples/rosetta/1541.json"),
+    ] {
+        let task: serde_json::Value = serde_json::from_str(contract).unwrap();
+        for (from, to, source) in [
+            ("javascript", "sql", task["source"].as_str().unwrap()),
+            (
+                "sql",
+                "javascript",
+                task["sources"]["sql"].as_str().unwrap(),
+            ),
+        ] {
+            let input = translator.to_meta(source, from).unwrap();
+            let output = translator
+                .translate(source, from, to, Mode::default())
+                .unwrap();
+            let back = translator.to_meta(&output, to).unwrap();
+            assert_eq!(meaning_difference(&input, &back), None, "{from}: {output}");
+        }
+    }
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/469.json")).unwrap();
+    let sql = task["sources"]["sql"].as_str().unwrap();
+    for (from, to) in [
+        ("10 * i_value", "11 * i_value"),
+        ("ut_read_line()", "'1'"),
+        ("ut_emit(", "length("),
+        ("i_digit + 1", "i_digit + 2"),
+        ("ut_pc = 0", "ut_pc = 1"),
+        ("WHERE ut_row IS NOT NULL", "WHERE ut_row IS NULL"),
+        ("ut_compare(", "ut_emit("),
+        ("CASE WHEN", "CASE WHEN ut_read_line() OR"),
+        ("i_digit < 10", "i_digit < 9007199254740992"),
+    ] {
+        let changed = sql.replacen(from, to, 1);
+        assert_ne!(sql, changed);
+        assert!(translator.to_meta(&changed, "sql").is_err(), "{from}");
+    }
+}

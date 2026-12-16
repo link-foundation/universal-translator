@@ -247,13 +247,33 @@ pub(crate) fn plan(program: &Node) -> Option<Flow> {
     compile(closed_main(program)?)
 }
 
+#[derive(Default)]
+struct Bindings<'a> {
+    declared: BTreeSet<String>,
+    types: Option<&'a BTreeMap<String, String>>,
+    returns: bool,
+}
+
 impl Flow {
+    pub(crate) fn read_block(
+        &self,
+        types: Option<&BTreeMap<String, String>>,
+        returns: bool,
+    ) -> Option<Node> {
+        let mut bindings = Bindings {
+            types,
+            returns,
+            ..Bindings::default()
+        };
+        self.read(0, self.steps.len(), &mut bindings, 0)
+    }
+
     fn recover_control(
         &self,
         start: usize,
         end: usize,
         items: &mut Vec<Node>,
-        declared: &mut BTreeSet<String>,
+        bindings: &mut Bindings<'_>,
         depth: usize,
     ) -> Option<Node> {
         let row = self.steps.get(start)?;
@@ -267,10 +287,10 @@ impl Flow {
             return Some(
                 Node::new("If")
                     .with("condition", guard.clone())
-                    .with("then", self.read(start + 1, next, declared, depth + 1)?),
+                    .with("then", self.read(start + 1, next, bindings, depth + 1)?),
             );
         }
-        let body = self.read(start + 1, next - 1, declared, depth + 1)?;
+        let body = self.read(start + 1, next - 1, bindings, depth + 1)?;
         if let Some(key) = &last.key {
             let initial = items.pop()?;
             if !initial.is("Declaration") || initial.str("name")? != key {
@@ -296,7 +316,7 @@ impl Flow {
         &self,
         mut index: usize,
         end: usize,
-        declared: &mut BTreeSet<String>,
+        bindings: &mut Bindings<'_>,
         depth: usize,
     ) -> Option<Node> {
         if depth > 16 {
@@ -306,19 +326,33 @@ impl Flow {
         while index < end {
             let step = self.steps.get(index)?;
             if step.guard.is_some() {
-                let item = self.recover_control(index, end, &mut items, declared, depth)?;
+                let item = self.recover_control(index, end, &mut items, bindings, depth)?;
                 items.push(item);
                 index = step.next;
                 continue;
             }
-            if step.next != index + 1 {
+            let returning = bindings.returns && step.key.is_none();
+            if step.next
+                != if returning {
+                    self.steps.len()
+                } else {
+                    index + 1
+                }
+            {
                 return None;
             }
             let item = match &step.key {
+                None if returning => Node::new("Return"),
                 None => Node::new("Print").with("newline", true),
-                Some(key) if declared.insert(key.clone()) => Node::new("Declaration")
+                Some(key) if bindings.declared.insert(key.clone()) => Node::new("Declaration")
                     .with("name", key.as_str())
-                    .with("type", "integer")
+                    .with(
+                        "type",
+                        bindings
+                            .types
+                            .and_then(|ts| ts.get(key))
+                            .map_or("integer", String::as_str),
+                    )
                     .with("mutable", true),
                 Some(key) => Node::new("Assignment")
                     .with("name", key.as_str())
@@ -332,7 +366,7 @@ impl Flow {
     // Rebuilding the transitions checks dominance, branch targets, and
     // both the test and increment on every recovered counting loop.
     pub(crate) fn lift(&self) -> Option<Node> {
-        let main = self.read(0, self.steps.len(), &mut BTreeSet::new(), 0)?;
+        let main = self.read_block(None, false)?;
         if compile(&main)? != *self {
             return None;
         }

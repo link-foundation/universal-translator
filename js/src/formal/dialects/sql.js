@@ -16,6 +16,8 @@ import {
 } from '../../meta/sql-recurrence.js';
 import { planRepetitions } from '../../meta/text-repetition.js';
 import { planIntegerList } from '../../meta/sqlite-list.js';
+import { planStream } from '../../meta/sqlite-stream.js';
+import { readStream, writeStream } from '../sqlite-stream.js';
 import { planFileOperations } from '../../meta/sqlite-files.js';
 import { readSqliteFiles, writeSqliteFiles } from '../sqlite-files.js';
 import { planIntegerFlow } from '../../meta/sqlite-flow.js';
@@ -590,6 +592,9 @@ const parser = (Base) =>
       if (this.is('create')) {
         return readSqliteFiles(this, fragmentSeparator, lineSeparator);
       }
+      if (this.is('with') && this.is('ut_stream', 2)) {
+        return readStream(this);
+      }
       if (this.is('with')) {
         return readSqliteRecurrence(
           this,
@@ -760,6 +765,11 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
+      const stream = planStream(program);
+      if (stream) {
+        this.lines.push(writeStream(stream));
+        return `${this.lines.join('\n')}\n`;
+      }
       const files = planFileOperations(program);
       if (files) {
         this.lines.push(

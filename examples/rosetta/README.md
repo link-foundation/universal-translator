@@ -12,12 +12,32 @@ Run `node experiments/issue-57-session/native-runner-io.mjs` to check stdin, arg
 
 `binaries` maps `wasm` and `jvm-class` to arrays of Base64-encoded inputs, one per run. WebAssembly modules export `main` and use the repository's WebAssembly host. JVM fixtures contain the entry point class `Main`. The verifier runs the original bytes with their native runtimes before checking each engine's translation against the same observations. The _Empty program_ WebAssembly fixture exports an empty `main` and its JVM fixture was compiled with `javac --release 8 -g:none` from `public class Main { public static void main(String[] args) {} }`.
 
-The SQL runner uses SQLite with an in-memory database, headerless list
-output and a fresh database for each observation. SQL scripts are supplied
-on standard input. A script that needs fixture data can load relative
-files from the contract's working directory. The _Empty program_ probe
-includes a comment-only SQL source. The translator's general SQL lowering
-currently handles selection queries, with imperative programs still unsupported.
+The SQL runner uses a fresh in-memory SQLite database and headerless list
+output for each observation. The File input/output contract uses the shell's
+`readfile` and `writefile` functions. Each temporary table holds one path or
+BLOB so an earlier read survives a later overwrite. A failed operation
+violates a `NOT NULL` constraint.
+
+Integer comparison and Palindrome detection use recursive SQL queries.
+Each row selects the next statement and updates one variable, emits a line
+or returns a result. Each call to a one-line helper is a separate scalar
+query. The translator rejects calls inside loops because SQLite can reuse
+an uncorrelated subquery's result. The runner loads
+[the stream extension](../../common-library/sqlite_io.c) and uses `.read`
+to leave standard input available. The extension counts Unicode scalars
+and UTF-16 code units separately, and keeps embedded zeros.
+
+Run the SQLite observations and check the translations in both directions
+with the following commands. Supply the Rust executable in place of `-`
+for the stream and file experiments and append its path to each probe to
+check both engines.
+
+```sh
+ROSETTA_FILE_IO_TARGET=sql bun experiments/issue-57-session/verify-file-input-output.mjs -
+bun experiments/issue-57-session/standard-input.mjs - sql
+bun scripts/check-rosetta.mjs probe-text 469 sql
+bun scripts/check-rosetta.mjs probe-text 1541 sql
+```
 
 Run `node scripts/check-rosetta.mjs inventory` to find incomplete contracts. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.
 

@@ -94,7 +94,11 @@ for (const engine of [
 ]) {
   for (const target of targets) {
     try {
-      if (['c', 'objc', 'r', 'bash', 'matlab', 'gml', 'zig'].includes(target)) {
+      if (
+        ['c', 'objc', 'r', 'bash', 'matlab', 'gml', 'zig', 'sql'].includes(
+          target
+        )
+      ) {
         verifyPair(embeddedZero, target, engine);
       }
       if (
@@ -109,6 +113,7 @@ for (const engine of [
           'matlab',
           'gml',
           'zig',
+          'sql',
         ].includes(target)
       ) {
         verifyPair(storedLines, target, engine);

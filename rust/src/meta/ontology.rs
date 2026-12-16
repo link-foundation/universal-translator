@@ -1005,6 +1005,9 @@ pub fn unsupported_concepts(
     let reduction = matches!(target, "bash" | "sql")
         && route.ways.is_empty()
         && super::real_reductions::plan(meta).is_some();
+    let sqlite_stream = sqlite_script
+        && present.contains("standard-input")
+        && super::sqlite_stream::plan(meta).is_some();
     let sqlite_files = sqlite_script && super::sqlite_files::plan(meta).is_some();
     let sqlite_draw_loop = sqlite_script
         && (super::sqlite_draw_loop::plan(meta).is_some()
@@ -1028,6 +1031,15 @@ pub fn unsupported_concepts(
                 ))
                 || (sqlite_recurrence
                     && matches!(term.as_str(), "non-query-program" | "absolute-value"))
+                || (sqlite_stream
+                    && matches!(
+                        term.as_str(),
+                        "non-query-program"
+                            | "standard-input"
+                            | "text-comparison"
+                            | "text-indexing"
+                            | "text-utf16-length"
+                    ))
                 || (sqlite_files && matches!(term.as_str(), "non-query-program" | "file-bytes"))
                 || (sqlite_draw_loop
                     && matches!(term.as_str(), "non-query-program" | "random-below"))

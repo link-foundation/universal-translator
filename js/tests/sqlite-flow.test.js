@@ -363,3 +363,56 @@ describe('ordered SQLite text repetition', () => {
     }
   });
 });
+
+describe('SQLite line-consuming scalar queries', () => {
+  for (const page of [469, 1541]) {
+    it(`recovers the reference and the independent SQLite input algorithm for ${page}`, async () => {
+      const { source, sources } = await import(
+        `../../examples/rosetta/${page}.json`,
+        { with: { type: 'json' } }
+      ).then((m) => m.default);
+      const report = check(source);
+      assert.ok(report.equivalent, JSON.stringify(report.differences));
+      assert.match(report.translation, /ut_read_line\(\)/u);
+      const back = checkEquivalence(translator, {
+        source: sources.sql,
+        from: 'sql',
+        to: 'javascript',
+      });
+      assert.ok(back.equivalent, JSON.stringify(back.differences));
+      assert.notEqual(sources.sql, report.translation);
+    });
+  }
+  it('refuses different helpers at two call sites and changes to the loop or stream protocol', async () => {
+    const { sources } = (
+      await import('../../examples/rosetta/469.json', {
+        with: { type: 'json' },
+      })
+    ).default;
+    const sql = sources.sql;
+    for (const changed of [
+      sql.replace('10 * i_value', '11 * i_value'),
+      sql.replace('ut_read_line()', "'1'"),
+      sql.replace('ut_emit(', 'length('),
+      sql.replace('i_digit + 1', 'i_digit + 2'),
+      sql.replace('ut_pc = 0', 'ut_pc = 1'),
+      sql.replace('WHERE ut_row IS NOT NULL', 'WHERE ut_row IS NULL'),
+      sql.replace('ut_compare(', 'ut_emit('),
+      sql.replace('CASE WHEN', 'CASE WHEN ut_read_line() OR'),
+      sql.replace('i_digit < 10', 'i_digit < 9007199254740992'),
+      `SELECT 1;\n${sql}`,
+    ]) {
+      assert.notEqual(changed, sql);
+      assert.throws(() => translator.toMeta(changed, 'sql'));
+    }
+  });
+  it('rejects repeated uncorrelated subqueries that SQLite would cache', () => {
+    const source = `import { readLine } from "./common-library.mjs";
+function echo(line) { return line; }
+for (let i=0;i<2;i++) { console.log(echo(readLine())); }`;
+    assert.throws(
+      () => translator.translate(source, 'javascript', 'sql'),
+      /does not support/u
+    );
+  });
+});

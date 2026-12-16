@@ -537,6 +537,9 @@ impl ParserDialect for Sql {
         if p.is("create") {
             return crate::formal::sqlite_files::read(p, FRAGMENT_SEPARATOR, LINE_SEPARATOR);
         }
+        if p.is("with") && p.is_at("ut_stream", 2) {
+            return crate::formal::sqlite_stream::read(p);
+        }
         if p.is("with") {
             return crate::formal::sqlite_recurrence::read(p);
         }
@@ -828,7 +831,9 @@ impl EmitterDialect for Sql {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let main = field(program, "main")?;
         e.comments(program, "comments");
-        if let Some(items) = crate::meta::sqlite_files::plan(program) {
+        if let Some(stream) = crate::meta::sqlite_stream::plan(program) {
+            e.lines.push(crate::formal::sqlite_stream::write(&stream));
+        } else if let Some(items) = crate::meta::sqlite_files::plan(program) {
             e.lines.push(crate::formal::sqlite_files::write(
                 &items,
                 FRAGMENT_SEPARATOR,

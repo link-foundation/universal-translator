@@ -197,7 +197,7 @@ function recoverControl(rows, start, end, lifted, read) {
 
 // Infer block boundaries from the SQL successors. Recompilation checks
 // dominance, the complete control graph and the precise counter increment.
-export function liftIntegerFlow(plan, invalid) {
+export function readFlowBlock(plan, types = new Map(), returns = false) {
   const declared = new Set();
   const { steps } = plan;
   function read(start, end, depth = 0) {
@@ -212,9 +212,13 @@ export function liftIntegerFlow(plan, invalid) {
         i = next;
         continue;
       }
-      requireFlow(value && next === i + 1);
+      requireFlow(value && next === (returns && !key ? steps.length : i + 1));
       if (!key) {
-        items.push(node('Print', { value, newline: true }));
+        items.push(
+          returns
+            ? node('Return', { value })
+            : node('Print', { value, newline: true })
+        );
       } else if (declared.has(key)) {
         items.push(node('Assignment', { name: key, operator: '=', value }));
       } else {
@@ -222,7 +226,7 @@ export function liftIntegerFlow(plan, invalid) {
         items.push(
           node('Declaration', {
             name: key,
-            type: 'integer',
+            type: types.get(key) ?? 'integer',
             mutable: true,
             value,
           })
@@ -232,8 +236,12 @@ export function liftIntegerFlow(plan, invalid) {
     }
     return block(items);
   }
+  return read(0, steps.length);
+}
+
+export function liftIntegerFlow(plan, invalid) {
   try {
-    const { statements } = read(0, steps.length);
+    const { statements } = readFlowBlock(plan);
     const checked = compile(statements);
     requireFlow(JSON.stringify(checked) === JSON.stringify(plan));
     return node('Statements', { statements });

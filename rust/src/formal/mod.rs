@@ -81,6 +81,7 @@ mod sqlite_flow;
 mod sqlite_indexed_array;
 mod sqlite_lookup;
 pub(crate) mod sqlite_recurrence;
+pub(crate) mod sqlite_stream;
 mod standard_error;
 mod stepped_range;
 pub(crate) mod text_building;

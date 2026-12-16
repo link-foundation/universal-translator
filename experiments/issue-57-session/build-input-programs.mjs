@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import operations from '../../data/runtime/runtime-operations.json' with { type: 'json' };
 import builders from '../../data/runtime/text-building.json' with { type: 'json' };
 import { inputMachines } from './input-machines.mjs';
+import { inputSqlite } from './input-sqlite.mjs';
 import { inputProvers } from './input-provers.mjs';
 import { languages, aliases } from './integer-fixtures.mjs';
 
@@ -517,6 +518,7 @@ for (const [pageid, revision, render] of [
     ...inputMachines(pageid),
     ...inputProvers(pageid),
     bash: bashInput(pageid),
+    sql: inputSqlite(pageid),
   };
   targets.push(...Object.keys(specialized));
   for (const target of targets) {

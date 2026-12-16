@@ -29,6 +29,7 @@ import { planRepetitions } from './text-repetition.js';
 import { planIntegerList } from './sqlite-list.js';
 import { planIntegerFlow } from './sqlite-flow.js';
 import { planIndexedArray } from './sqlite-indexed-array.js';
+import { planStream } from './sqlite-stream.js';
 import { planFileOperations } from './sqlite-files.js';
 import { planDrawLoop } from './sqlite-draw-loop.js';
 
@@ -816,6 +817,15 @@ function sqliteScriptCapabilities(meta, target, route, present) {
     !present.has('non-query-program')
   ) {
     return [];
+  }
+  if (present.has('standard-input') && planStream(meta)) {
+    return [
+      'non-query-program',
+      'standard-input',
+      'text-comparison',
+      'text-indexing',
+      'text-utf16-length',
+    ];
   }
   if (planFileOperations(meta)) {
     return ['non-query-program', 'file-bytes'];
