@@ -686,12 +686,50 @@ it('returns the last value of a result-valued WebAssembly text function', () => 
   ).toThrow('values are left on the stack');
 });
 
-it('round-trips byte-array I/O through WebAssembly text', () => {
-  const source = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const byteProgram = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");
 contents[0] = 255;
 writeFileBytes("output.bin", contents);
 `;
+for (const target of ['nasm', 'gas', 'arm64', 'llvm', 'cil', 'jvm']) {
+  it(`round-trips unsigned byte arrays through the ${target} host`, () => {
+    const written = translator.translate(byteProgram, 'javascript', target);
+    expect(written).toContain('read_file_bytes');
+    expect(written).toContain('write_file_bytes');
+    expect(translator.translate(written, target, 'javascript')).toBe(
+      translator.translate(byteProgram, 'javascript', 'javascript')
+    );
+  });
+}
+for (const [target, correct, malformed] of [
+  [
+    'llvm',
+    'declare ptr @ut_host_read_file_bytes',
+    'declare i64 @ut_host_read_file_bytes',
+  ],
+  [
+    'llvm',
+    'call i64 @ut_host_write_file_bytes(i64',
+    'call i64 @ut_host_write_file_bytes(ptr',
+  ],
+  [
+    'llvm',
+    'call ptr @ut_host_read_file_bytes',
+    'call i64 @ut_host_read_file_bytes',
+  ],
+  ['jvm', 'read_file_bytes(J)[J', 'read_file_bytes(J)J'],
+  ['cil', 'write_file_bytes(int64, int64[])', 'write_file_bytes(int64, int64)'],
+]) {
+  it(`rejects the malformed ${target} byte operation ${malformed}`, () => {
+    const written = translator.translate(byteProgram, 'javascript', target);
+    expect(written).toContain(correct);
+    expect(() =>
+      translator.toMeta(written.replace(correct, malformed), target)
+    ).toThrow();
+  });
+}
+it('round-trips byte-array I/O through WebAssembly text', () => {
+  const source = byteProgram;
   const wat = translator.translate(source, 'javascript', 'wat');
   expect(wat).toContain('(export "allocate_array" (func $new_array))');
   expect(wat).toContain('"read_file_bytes_into_array"');

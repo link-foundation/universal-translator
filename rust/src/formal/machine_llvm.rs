@@ -83,9 +83,13 @@ fn host_signature(name: &str) -> (&'static str, Vec<&'static str>) {
         "text_value" => ("i64", vec!["ptr", "i64"]),
         "print_error_text" => ("void", vec!["ptr", "i64"]),
         "print_text_value" => ("void", vec!["i64"]),
+        "write_file_bytes" => ("i64", vec!["i64", "ptr"]),
         _ => {
             let operation = HostIo::from_native_name(name).expect("known host operation");
-            let result = if matches!(operation, HostIo::ProcessArguments | HostIo::ReadFileLines) {
+            let result = if matches!(
+                operation,
+                HostIo::ProcessArguments | HostIo::ReadFileLines | HostIo::ReadFileBytes
+            ) {
                 "ptr"
             } else {
                 "i64"

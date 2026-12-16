@@ -100,6 +100,19 @@ public static class MachineHostIO
 
     public static long read_file(long path) => text_value(Utf8.GetString(File.ReadAllBytes(Text(path))));
 
+    public static long[] read_file_bytes(long path)
+    {
+        byte[] bytes = File.ReadAllBytes(Text(path));
+        return Array.ConvertAll(bytes, value => (long)value);
+    }
+
+    public static long write_file_bytes(long path, long[] items)
+    {
+        byte[] bytes = Array.ConvertAll(items, value => checked((byte)value));
+        File.WriteAllBytes(Text(path), bytes);
+        return 0;
+    }
+
     public static long[] read_file_lines(long path)
     {
         string contents = Text(read_file(path));

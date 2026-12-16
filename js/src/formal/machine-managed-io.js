@@ -19,7 +19,16 @@ export function managedHostCall(target, name) {
       : 'invokestatic MachineHostIO/text_value(Ljava/lang/String;)J';
   }
   const print = name === 'print_text_value';
-  const array = name === 'process_arguments' || name === 'read_file_lines';
+  if (name === 'write_file_bytes') {
+    return cil
+      ? 'call int64 [MachineHostIO]MachineHostIO::write_file_bytes(int64, int64[])'
+      : 'invokestatic MachineHostIO/write_file_bytes(J[J)J';
+  }
+  const array = [
+    'process_arguments',
+    'read_file_lines',
+    'read_file_bytes',
+  ].includes(name);
   const arity = print ? 1 : machineIoParameters(name);
   if (cil) {
     const result = print ? 'void' : array ? 'int64[]' : 'int64';

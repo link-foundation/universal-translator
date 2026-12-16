@@ -253,3 +253,5 @@ Lift WebAssembly i32.wrap_i64 on portable integers, preserving the low signed wo
 Keep integer arrays available across repeated Bash and Rust calls and avoid shadowing the Fortran PRODUCT intrinsic.
 
 Translate bounded lookup-table comparisons to SQLite with ordered pairs of random draws. Add Quarter square multiplication inputs for every textual profile and both binary formats.
+
+Read and write unsigned file bytes as integer arrays on ARM64, both x86-64 assemblers, LLVM, JVM and CIL. Validate byte ranges before replacing the output.

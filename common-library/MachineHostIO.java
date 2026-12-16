@@ -121,6 +121,25 @@ public final class MachineHostIO {
         return text_value(Files.readString(Path.of(text(path)), StandardCharsets.UTF_8));
     }
 
+    public static long[] read_file_bytes(long path) throws IOException {
+        byte[] bytes = Files.readAllBytes(Path.of(text(path)));
+        long[] items = new long[bytes.length];
+        for (int i = 0; i < bytes.length; i++) items[i] = Byte.toUnsignedInt(bytes[i]);
+        return items;
+    }
+
+    public static long write_file_bytes(long path, long[] items) throws IOException {
+        byte[] bytes = new byte[items.length];
+        for (int i = 0; i < items.length; i++) {
+            if (items[i] < 0 || items[i] > 255) {
+                throw new IllegalArgumentException("File bytes must be integers from 0 to 255");
+            }
+            bytes[i] = (byte) items[i];
+        }
+        Files.write(Path.of(text(path)), bytes);
+        return 0;
+    }
+
     public static long[] read_file_lines(long path) throws IOException {
         String contents = text(read_file(path));
         if (contents.isEmpty()) return new long[0];

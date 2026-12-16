@@ -238,6 +238,35 @@ static value *make_array(size_t count) {
     return words + 1;
 }
 
+value *ut_host_read_file_bytes(value path) {
+    /* The host read retains the raw bytes and their explicit length. */
+    const text *file = as_text(ut_host_read_file(path));
+    value *items = make_array(file->length);
+    for (size_t i = 0; i < file->length; ++i) {
+        items[i] = (unsigned char)file->bytes[i];
+    }
+    return items;
+}
+
+value ut_host_write_file_bytes(value path, const value *items) {
+    size_t count = items[-1];
+    unsigned char *bytes = allocate(count ? count : 1);
+    /* Check every item before opening (and possibly truncating) the file. */
+    for (size_t i = 0; i < count; ++i) {
+        if (items[i] > 255) {
+            errno = ERANGE;
+            fail("file byte");
+        }
+        bytes[i] = (unsigned char)items[i];
+    }
+    FILE *file = fopen(as_path(path), "wb");
+    if (!file || fwrite(bytes, 1, count, file) != count || fclose(file) == EOF) {
+        fail("write file bytes");
+    }
+    free(bytes);
+    return 0;
+}
+
 value *ut_host_read_file_lines(value path) {
     const text *file = as_text(ut_host_read_file(path));
     const char *start = file->bytes;

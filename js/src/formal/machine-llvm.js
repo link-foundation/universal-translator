@@ -77,7 +77,14 @@ function hostSignature(name) {
   if (name === 'print_text_value') {
     return ['void', ['i64']];
   }
-  const result = ['process_arguments', 'read_file_lines'].includes(name)
+  if (name === 'write_file_bytes') {
+    return ['i64', ['i64', 'ptr']];
+  }
+  const result = [
+    'process_arguments',
+    'read_file_lines',
+    'read_file_bytes',
+  ].includes(name)
     ? 'ptr'
     : 'i64';
   return [result, Array(machineIoParameters(name)).fill('i64')];

@@ -35,25 +35,26 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
 
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
     let (id, version) = split_version(target);
-    matches!(
-        id,
-        "javascript"
-            | "typescript"
-            | "python"
-            | "rust"
-            | "lua"
-            | "ruby"
-            | "java"
-            | "php"
-            | "cpp"
-            | "csharp"
-            | "nim"
-            | "d"
-            | "dart"
-            | "julia"
-            | "r"
-            | "wat"
-    ) && version != Some("es5")
+    (super::machine_io::supports(id)
+        || matches!(
+            id,
+            "javascript"
+                | "typescript"
+                | "python"
+                | "rust"
+                | "lua"
+                | "ruby"
+                | "java"
+                | "php"
+                | "cpp"
+                | "csharp"
+                | "nim"
+                | "d"
+                | "dart"
+                | "julia"
+                | "r"
+        ))
+        && version != Some("es5")
 }
 
 pub(crate) fn supports_arguments(target: &str) -> bool {

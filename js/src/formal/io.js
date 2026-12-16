@@ -61,7 +61,7 @@ export function supportsFileBytes(target) {
       'dart',
       'julia',
       'r',
-      'wat',
+      ...machineTargetIds,
     ].includes(id) && version !== 'es5'
   );
 }

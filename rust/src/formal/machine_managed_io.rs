@@ -29,10 +29,20 @@ impl ManagedAbi {
             (Self::Jvm, "text_value") => {
                 return "invokestatic MachineHostIO/text_value(Ljava/lang/String;)J".into();
             }
+            (Self::Cil, "write_file_bytes") => {
+                return "call int64 [MachineHostIO]MachineHostIO::write_file_bytes(int64, int64[])"
+                    .into();
+            }
+            (Self::Jvm, "write_file_bytes") => {
+                return "invokestatic MachineHostIO/write_file_bytes(J[J)J".into();
+            }
             _ => {}
         }
         let print = name == "print_text_value";
-        let array = matches!(name, "process_arguments" | "read_file_lines");
+        let array = matches!(
+            name,
+            "process_arguments" | "read_file_lines" | "read_file_bytes"
+        );
         let arity = if print {
             1
         } else {

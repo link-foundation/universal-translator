@@ -142,13 +142,66 @@ console.log(step(40, 2));"#;
 }
 
 #[test]
-fn round_trips_webassembly_text_file_byte_arrays() {
+fn round_trips_machine_file_byte_arrays() {
     let source = r#"import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");
 contents[0] = 255;
 writeFileBytes("output.bin", contents);
 "#;
     let translator = Translator::new();
+    for target in ["nasm", "gas", "arm64", "llvm", "cil", "jvm"] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap_or_else(|e| panic!("{target}: {e}"));
+        assert!(written.contains("read_file_bytes") && written.contains("write_file_bytes"));
+        assert_eq!(
+            translator
+                .translate(&written, target, "javascript", Mode::default())
+                .unwrap(),
+            translator
+                .translate(source, "javascript", "javascript", Mode::default())
+                .unwrap(),
+            "{target}"
+        );
+    }
+    for (target, correct, malformed) in [
+        (
+            "llvm",
+            "declare ptr @ut_host_read_file_bytes",
+            "declare i64 @ut_host_read_file_bytes",
+        ),
+        (
+            "llvm",
+            "call i64 @ut_host_write_file_bytes(i64",
+            "call i64 @ut_host_write_file_bytes(ptr",
+        ),
+        (
+            "llvm",
+            "call ptr @ut_host_read_file_bytes",
+            "call i64 @ut_host_read_file_bytes",
+        ),
+        ("jvm", "read_file_bytes(J)[J", "read_file_bytes(J)J"),
+        (
+            "cil",
+            "write_file_bytes(int64, int64[])",
+            "write_file_bytes(int64, int64)",
+        ),
+    ] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains(correct));
+        assert!(
+            translator
+                .translate(
+                    &written.replace(correct, malformed),
+                    target,
+                    "javascript",
+                    Mode::default()
+                )
+                .is_err()
+        );
+    }
     let wat = translator
         .translate(source, "javascript", "wat", Mode::default())
         .unwrap();

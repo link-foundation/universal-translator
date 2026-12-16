@@ -51,6 +51,8 @@ fn llvm_arithmetic(operation: &str) -> &'static str {
 const PUTS_DECLARATION: &str = "declare i32 @puts(ptr)";
 const PRINTF_DECLARATION: &str = "declare i32 @printf(ptr, ...)";
 const RANDOM_DECLARATION: &str = "declare i64 @ut_host_random_below(i64)";
+const BYTE_READER: &str = "ut_host_read_file_bytes";
+const BYTE_WRITER: &str = "ut_host_write_file_bytes";
 const STDERR_DECLARATION: &str = "declare void @ut_host_print_error_text(ptr, i64)";
 const GLOBAL_NAME: &str = r"[-A-Za-z$._][-A-Za-z0-9$._]*";
 
@@ -120,6 +122,8 @@ struct LlvmConstants {
     puts: bool,
     printf: bool,
     random: bool,
+    byte_read: bool,
+    byte_write: bool,
     stderr: bool,
 }
 
@@ -557,7 +561,40 @@ impl<'a> LlvmBody<'a> {
         Ok(())
     }
 
+    fn check_byte_call(&self, name: &str, ty: &str, callee: &str, args: &str) -> Result<()> {
+        let read = callee == BYTE_READER;
+        let valid = if read {
+            self.constants.byte_read
+                && ty == "ptr"
+                && pattern_regex(&format!(r"^i64 {LOCAL_NAME}$")).is_match(args)
+        } else {
+            self.constants.byte_write
+                && ty == "i64"
+                && pattern_regex(&format!(r"^i64 {LOCAL_NAME}, ptr {LOCAL_NAME}$")).is_match(args)
+        };
+        if !valid {
+            return Err(read_error("llvm", args, "invalid byte file host signature"));
+        }
+        // Evaluating an SSA value twice or across a branch changes file effects.
+        let uses = self.uses.get(name).copied().unwrap_or(0);
+        let immediate = self
+            .lines
+            .get(self.index + 1)
+            .is_some_and(|line| line.split([' ', ',', '(', ')']).any(|token| token == name));
+        if uses != 0 && (!read || uses != 1 || !immediate) {
+            return Err(read_error(
+                "llvm",
+                name,
+                "invalid use of byte file host result",
+            ));
+        }
+        Ok(())
+    }
+
     fn call_value(&mut self, name: &str, ty: &str, callee: &str, args: &str) -> Result<()> {
+        if matches!(callee, BYTE_READER | BYTE_WRITER) {
+            self.check_byte_call(name, ty, callee, args)?;
+        }
         if callee == "ut_host_random_below" {
             if !self.constants.random
                 || ty != "i64"
@@ -839,6 +876,13 @@ impl<'a> LlvmBody<'a> {
                 self.push(Instruction::PrintReal);
             }
             Line::CallVoid => {
+                if matches!(at(1), BYTE_READER | BYTE_WRITER) {
+                    return Err(read_error(
+                        "llvm",
+                        at(0),
+                        "invalid byte file host signature",
+                    ));
+                }
                 if at(1) == "ut_host_print_error_text" {
                     let text = self.constants.error_text(at(2)).ok_or_else(|| {
                         read_error(
@@ -1000,6 +1044,12 @@ pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
         puts: rest.iter().any(|line| line == PUTS_DECLARATION),
         printf: rest.iter().any(|line| line == PRINTF_DECLARATION),
         random: rest.iter().any(|line| line == RANDOM_DECLARATION),
+        byte_read: rest
+            .iter()
+            .any(|line| line == "declare ptr @ut_host_read_file_bytes(i64)"),
+        byte_write: rest
+            .iter()
+            .any(|line| line == "declare i64 @ut_host_write_file_bytes(i64, ptr)"),
         stderr: rest.iter().any(|line| line == STDERR_DECLARATION),
     };
     let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");

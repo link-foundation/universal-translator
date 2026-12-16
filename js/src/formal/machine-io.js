@@ -1,6 +1,7 @@
 import { ioOperations } from '../meta/io.js';
 import { runtimeOperation } from '../meta/runtime-operations.js';
 import { node } from '../meta/tree.js';
+import { machineTargetIds } from './machine-targets.js';
 
 const operations = new Map(
   [...ioOperations].map(([kind, spec]) => [
@@ -39,21 +40,14 @@ const available = [...operations].filter(([, spec]) => spec.machine !== false);
 const commonMachineIoNames = new Map(
   available.map(([name, { kind }]) => [kind, name])
 );
-const randomMachineIoNames = new Map([['RandomBelow', 'random_below']]);
-const extraMachineIoNames = new Map([
-  [
-    'wat',
-    new Map([
-      ['ReadFileBytes', 'read_file_bytes'],
-      ['WriteFileBytes', 'write_file_bytes'],
-      ['RandomBelow', 'random_below'],
-    ]),
-  ],
-  ...['jvm', 'cil', 'nasm', 'gas', 'arm64', 'llvm'].map((target) => [
-    target,
-    randomMachineIoNames,
-  ]),
+const nativeOperations = new Map([
+  ['ReadFileBytes', 'read_file_bytes'],
+  ['WriteFileBytes', 'write_file_bytes'],
+  ['RandomBelow', 'random_below'],
 ]);
+const extraMachineIoNames = new Map(
+  machineTargetIds.map((target) => [target, nativeOperations])
+);
 export const typedWasmIoImports = new Map([
   ['read_file_bytes', 'read_file_bytes_into_array'],
   ['write_file_bytes', 'write_file_bytes_from_array'],

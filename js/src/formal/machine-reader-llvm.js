@@ -80,6 +80,10 @@ const conditionalJump =
 const putsDeclaration = 'declare i32 @puts(ptr)';
 const printfDeclaration = 'declare i32 @printf(ptr, ...)';
 const randomDeclaration = 'declare i64 @ut_host_random_below(i64)';
+const byteReader = 'ut_host_read_file_bytes';
+const byteWriter = 'ut_host_write_file_bytes';
+const byteReadArgs = new RegExp(`^i64 ${localName}$`);
+const byteWriteArgs = new RegExp(`^i64 ${localName}, ptr ${localName}$`);
 const stderrDeclaration = 'declare void @ut_host_print_error_text(ptr, i64)';
 const hostOperations = new Set(machineIoOperationsFor('llvm'));
 const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
@@ -371,7 +375,26 @@ class LlvmBody {
     }
   }
 
+  checkByteCall(name, type, callee, args) {
+    const read = callee === byteReader;
+    const valid = read
+      ? this.constants.byteRead && type === 'ptr' && byteReadArgs.test(args)
+      : this.constants.byteWrite && type === 'i64' && byteWriteArgs.test(args);
+    if (!valid) {
+      throw readError('llvm', args, 'invalid byte file host signature');
+    }
+    // Evaluating an SSA value twice or across a branch changes file effects.
+    const uses = this.uses.get(name);
+    const next = this.lines[this.index + 1] ?? '';
+    if (uses && (!read || uses !== 1 || !next.split(/[ ,()]/).includes(name))) {
+      throw readError('llvm', name, 'invalid use of byte file host result');
+    }
+  }
+
   callValue(name, type, callee, args) {
+    if (callee === byteReader || callee === byteWriter) {
+      this.checkByteCall(name, type, callee, args);
+    }
     if (callee === 'ut_host_print_error_text') {
       throw readError('llvm', args, 'standard error host call returns void');
     }
@@ -401,6 +424,9 @@ class LlvmBody {
   }
 
   callVoid(callee, args) {
+    if (callee === byteReader || callee === byteWriter) {
+      throw readError('llvm', args, 'invalid byte file host signature');
+    }
     if (callee === 'ut_host_print_error_text') {
       const call = args.match(new RegExp(`^ptr @(${globalName}), i64 (\\d+)$`));
       const bytes = call && this.constants.bytes.get(call[1]);
@@ -840,6 +866,8 @@ export function readLlvm(source) {
     puts: rest.includes(putsDeclaration),
     printf: rest.includes(printfDeclaration),
     random: rest.includes(randomDeclaration),
+    byteRead: rest.includes(`declare ptr @${byteReader}(i64)`),
+    byteWrite: rest.includes(`declare i64 @${byteWriter}(i64, ptr)`),
     stderr: rest.includes(stderrDeclaration),
   };
   const items = [];
