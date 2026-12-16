@@ -594,3 +594,55 @@ cc -std=c11 -Ipath/to/tree-sitter-lua/src experiments/issue-57-session/lua-brack
 LUA=lua5.4 bun experiments/issue-57-session/lua-brackets.mjs
 bun test js/tests/grammar-catalog.test.js js/tests/grammar-roundtrip.test.js
 ```
+
+## 14:40–15:08 UTC, grammar replay and prime searches
+
+[Run 49817357209](https://github.com/link-foundation/universal-translator/actions/runs/49817357209)
+finished with 49 passing jobs including Rust, both file I/O jobs and
+the two input problems. The [inventory](data/2026-12-16-continuation/job-153490119337.log.gz)
+at line 228 counted 1,728 incomplete tasks. The
+[aggregate](data/2026-12-16-continuation/job-153522020999.log.gz) at line
+274 lists only the inventory. [Run 49822474017](data/2026-12-16-continuation/ci-49822474017.log.gz)
+at lines 241 and 12364 and [run 49825794328](data/2026-12-16-continuation/ci-49825794328.log.gz)
+at lines 508 and 12392 subsequently recorded 1,718.
+
+At `c12f4ec9` the Dart converter replaced seven external scanner tokens
+with Links rules. The [first failing string](data/2026-12-16-continuation/dart-before.log.gz)
+led to separate handling of raw, interpolated and multiline delimiters
+and nested comments. [72 focused tests](data/2026-12-16-continuation/dart-tests.log.gz)
+passed. The Dart compiler check uses 19 cases on the hosted runner.
+At `492d23d3` the GNU dialects of the common assembly grammar learned
+directives, addresses, immediate operands, relocations and line endings.
+Initial readings failed at `.type`. A further replay exposed negative
+literal loads and scaled addresses with an omitted base. All 17 positive
+and negative examples agreed with [Clang](data/2026-12-16-continuation/asm-clang.log.gz)
+on both architectures. Committing to the chosen instruction only after
+a complete line reduced excess backtracking. The
+[catalog](data/2026-12-16-continuation/grammar-catalog-asm.json.gz)
+has 24 converted and 23 incomplete sources. See the [combined replay](grammar-roundtrip.md#replay-across-88-tasks-on-december-16).
+
+At `87656a73` ten more tasks have references, separately authored algorithms
+and independent expected observations. The [first audit](data/2026-12-16-continuation/pairs-first.jsonl.gz)
+exposed keyword collisions, predicate recovery and three SQLite transition
+budget failures. The lexer now distinguishes sigiled PHP and Perl variables
+from keywords. A numeric predicate can be recovered as boolean only with
+literal 0 or 1 results, no fallthrough and exclusively zero-tested uses.
+The [new diagnostic](data/2026-12-16-continuation/pairs-trace.log.gz)
+showed excess work in both prime triplet searches and repeated tests of
+concatenated primes. Rejecting invalid prefixes first and skipping impossible
+even suffixes preserved the published results within the same bound.
+[All ten](data/2026-12-16-continuation/pairs-all.jsonl.gz) passed JavaScript
+across the 123 profiles and both binary formats. Local native runs checked
+JavaScript, Python, C, Ruby, WAT, ARM64, LLVM, JVM, CIL, SQL and both
+binaries per task. The [inventory](data/2026-12-16-continuation/job-153529218662.log.gz)
+at line 240 still reports 1,708 incomplete tasks including three partial
+sets. The [project audit](data/2026-12-16-continuation/project-pairs.jsonl.gz)
+still rejects 428 source files.
+
+```sh
+bun experiments/issue-57-session/dart-strings.mjs
+bun experiments/issue-57-session/gnu-assembly.mjs
+bun test js/tests/grammar-catalog.test.js js/tests/identifiers.test.js js/tests/equivalence.test.js
+ROSETTA_VERBOSE=1 bun experiments/issue-57-session/trace-sqlite-flow.mjs 13587 13622 13751
+bun experiments/issue-57-session/audit-contracts.mjs - 13502 13570 13586 13587 13591 13622 13693 13751 13780 13782
+```

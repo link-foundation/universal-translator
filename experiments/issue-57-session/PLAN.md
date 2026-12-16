@@ -82,7 +82,11 @@ the inventory are a chronological record of earlier work.
       against Lua 5.4 and regenerate all 47 grammars. At `9a3f6f4f` the
       catalog has 23 converted and 24 incomplete sources. The project
       audit now covers 443 files, with 428 unreadable source modules.
-- [ ] R1, R6, R9. Supply 1,715 absent contracts, complete three partial sets
+- [x] Add Dart string and comment rules and GNU assembly dialects. Replay
+      3,576 programs on 88 pages. The catalog has 24 converted and 23
+      incomplete grammars. Check ten additional prime searches in all
+      profiles and both binaries with local native checks in ten profiles.
+- [ ] R1, R6, R9. Supply 1,705 absent contracts, complete three partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.
 - [ ] R5, R10–R12. Prove conversions with executable behavior, finish the

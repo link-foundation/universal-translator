@@ -92,3 +92,24 @@ The experiment tests executable drafts even if their conversion is partial.
 Rejected alternatives remain visible in each row. This comparison still
 uses the existing language reader for semantics. It leaves independent
 semantic lowering from each imported grammar and native behavior open.
+
+## Replay across 88 tasks on December 16
+
+The [Lua run](data/2026-12-16-continuation/replay-lua.jsonl.gz) checked
+3,166 programs on 78 tasks. Dart string handling and two GNU dialects then
+changed. For those three targets, replace the earlier rows with the
+[Dart](data/2026-12-16-continuation/replay-dart.jsonl.gz) and
+[GNU assembler](data/2026-12-16-continuation/replay-asm5.jsonl.gz)
+reruns. A sorted comparison of target, page ID, revision and SHA-256
+confirmed the inputs were identical. The
+[ten new searches](data/2026-12-16-continuation/replay-pairs.jsonl.gz)
+supply 410 additional programs.
+
+Across these runs 3,576 programs received 4,101 grammar readings. Of
+1,242 accepted readings, 138 pairs described the same program in two
+grammars. All 1,104 programs with at least one successful reading retained
+their concrete bytes and meaning. There were 2,859 rejected readings,
+including 1,339 that exhausted the existing step budget. One grammar can
+reject a program that another accepts. Consequently 2,472 programs lack
+a successful reading. Preserving bytes still requires the separate
+language reader to recover the program's meaning.
