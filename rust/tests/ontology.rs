@@ -2272,6 +2272,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
     for target in [
         "php",
         "php@5",
+        "python@2",
         "cpp",
         "java",
         "java@1.4",

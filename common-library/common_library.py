@@ -83,6 +83,9 @@ def _line_text(line):
 
 
 def read_line():
+    if sys.version_info[0] == 2:
+        # Python 2 text literals and scalar operations use UTF-8 bytes.
+        return _line_text(sys.stdin.readline()).encode("utf-8")
     return _line_text(sys.stdin.buffer.readline())
 
 

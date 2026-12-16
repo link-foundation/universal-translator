@@ -261,3 +261,5 @@ Print GameMaker reals with round-tripping decimal digits and preserve the numeri
 Translate standard input and binary file operations in Go, Kotlin, Swift, Perl, Visual Basic, Groovy and both Scala profiles. Compare and index Unicode scalars in Visual Basic, Groovy and Scala.
 
 Keep integer accumulators and comparison operands wide when decoding digits from text in C++, C#, Java and Kotlin. Exercise signed inputs across the 32-bit boundary.
+
+Read UTF-8 input under Python 2.7 and preserve Unicode scalar indexing, comparison, slicing and iteration across narrow and wide builds.

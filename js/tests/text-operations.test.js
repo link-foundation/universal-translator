@@ -26,7 +26,7 @@ describe('Unicode scalar text operations', () => {
     it(`verifies ${task} and reads back its ${concept} capability`, () => {
       const source = read(task);
       expect(native(source)).toBe(expected);
-      for (const target of ['python', 'rust', 'cpp', 'english']) {
+      for (const target of ['python', 'python@2', 'rust', 'cpp', 'english']) {
         const translated = translator.translate(source, 'javascript', target);
         expect(
           termsOf(translator.toMeta(translated, target)).has(concept)
@@ -156,9 +156,7 @@ console.log(new TextEncoder().encode(text).length);
     expect(() =>
       translator.translate(read('reverse-a-string'), 'javascript', 'c')
     ).toThrow('no array of owned one-scalar strings');
-    expect(() =>
-      translator.translate(read('reverse-a-string'), 'javascript', 'python@2')
-    ).toThrow('text-character-iteration');
+
     expect(() =>
       translator.translate(
         read('reverse-a-string'),

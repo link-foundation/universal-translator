@@ -15,6 +15,7 @@ const expected = translator.toMeta(source, 'javascript');
 const targets = [
   'php',
   'php@5',
+  'python@2',
   'cpp',
   'java',
   'java@1.4',

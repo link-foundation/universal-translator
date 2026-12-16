@@ -30,7 +30,13 @@
   "python@2": {
     "RandomBelow": "def @NAME@(limit):\n    from random import randrange\n    return randrange(limit)",
     "TextUtf8Length": "def @NAME@(text):\n    return len(text)",
-    "TextLength": "def @NAME@(text):\n    return len(text.decode(\"utf-8\").encode(\"utf-32-le\")) // 4"
+    "TextLength": "def @NAME@(text):\n    return len(text.decode(\"utf-8\").encode(\"utf-32-le\")) // 4",
+    "TextItem": "def @NAME@(text, index):\n    if index < 0:\n        return \"\"\n    units = text.decode(\"utf-8\").encode(\"utf-32-le\")\n    return units[index * 4:index * 4 + 4].decode(\"utf-32-le\").encode(\"utf-8\")",
+    "TextCompare": "def @NAME@(left, right):\n    return (left > right) - (left < right)",
+    "TextSlice": "def @NAME@(text, start, end):\n    units = text.decode(\"utf-8\").encode(\"utf-32-le\")\n    return units[max(0, start) * 4:max(0, end) * 4].decode(\"utf-32-le\").encode(\"utf-8\")",
+    "TextCharacters": "def @NAME@(text):\n    units = text.decode(\"utf-8\").encode(\"utf-32-le\")\n    return [units[i:i + 4].decode(\"utf-32-le\").encode(\"utf-8\") for i in xrange(0, len(units), 4)]",
+    "TextUtf16Length": "def @NAME@(text):\n    return len(text.decode(\"utf-8\").encode(\"utf-16-le\")) // 2",
+    "TextUtf8Byte": "def @NAME@(text, index):\n    return ord(text[index]) if 0 <= index < len(text) else 0"
   },
   "ruby": {
     "RandomBelow": "def @NAME@(limit)\n    Kernel.rand(limit)\nend",

@@ -64,9 +64,9 @@ describe('programming language versions', () => {
   });
 
   it('declines host I/O that requires Python 3 when writing Python 2', () => {
-    expect(() =>
+    expect(
       translate(read('user-input-text'), 'javascript', 'python@2')
-    ).toThrow('python@2 does not support standard-input');
+    ).toContain('from common_library import read_line');
     expect(() =>
       translate(read('write-entire-file'), 'javascript', 'python@2')
     ).toThrow('python@2 does not support file-io');

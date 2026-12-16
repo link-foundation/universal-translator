@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 
@@ -12,7 +13,23 @@ if (process.argv[2]) {
 }
 
 const line = 'console.log("café");\n';
+const examples = [
+  ['reverse-a-string', '\u0301e😀a\n'],
+  ['substring', '😀e\u0301\na😀\n\n'],
+  ['string-comparison', '1\n-1\n0\n1\n'],
+  ['palindrome-detection', 'yes\nno\nyes\n'],
+  ['count-occurrences-of-a-substring', '2\n2\n0\n'],
+];
 const cases = [
+  ...examples.map(([name, expected]) => [
+    name,
+    readFileSync(
+      new URL(`../../examples/programs/${name}.js`, import.meta.url),
+      'utf8'
+    ),
+    ['--check-equivalence'],
+    expected,
+  ]),
   ['source layout', `\n\n\n// number\n${line}`, [], 'café\n'],
   [
     'partial recovery',

@@ -6,7 +6,22 @@ import operations from '../../data/runtime/runtime-operations.json' with { type:
 import { inputMachines } from './input-machines.mjs';
 import { languages, aliases } from './integer-fixtures.mjs';
 
+const python2 = {
+  term: '',
+  level: 0,
+  print: 'print %s',
+  while: 'while %s:',
+  if: 'if %s:',
+  close: '',
+};
 const bindings = {
+  'python@2': [
+    'from common_library import read_line',
+    'read_line',
+    '%s',
+    '%s',
+    '#',
+  ],
   typescript: [
     "import { readLine } from './common-library.ts';",
     'readLine',
@@ -124,9 +139,9 @@ const headers = {
 };
 
 function writer(target) {
-  const id = aliases[target] ?? target;
+  const id = bindings[target] ? target : (aliases[target] ?? target);
   const [imports, read, text, integer, comment = '//'] = bindings[id];
-  const syntax = languages[id];
+  const syntax = id === 'python@2' ? python2 : languages[id];
   const level = syntax.level ?? Number(Boolean(headers[id]));
   const lines = [
     imports,
@@ -277,17 +292,17 @@ for (const [pageid, revision, render] of [
   );
   const task = JSON.parse(await readFile(path));
   assert.equal(task.revision, revision);
-  const targets = [...Object.keys(bindings), ...Object.keys(aliases)].filter(
-    (t) =>
-      t !== 'python@2' &&
-      !(pageid === 469 && ['typescript', 'rust'].includes(t))
-  );
+  const targets = [
+    ...Object.keys(bindings),
+    ...Object.keys(aliases).filter((t) => !bindings[t]),
+  ].filter((t) => !(pageid === 469 && ['typescript', 'rust'].includes(t)));
   const machines = inputMachines(pageid);
   targets.push(...Object.keys(machines));
   for (const target of targets) {
-    const code = target.startsWith('python@')
-      ? task.sources.python
-      : (machines[target] ?? render(target));
+    const code =
+      aliases[target] === 'python' && !bindings[target]
+        ? task.sources.python
+        : (machines[target] ?? render(target));
     if (process.argv.includes('--check')) {
       assert.equal(task.sources[target], code, target);
     } else {

@@ -14,6 +14,7 @@ const [rust, selection] = process.argv
 const targets = selection?.split(',') ?? [
   'php',
   'php@5',
+  'python@2',
   'cpp',
   'java',
   'java@1.4',

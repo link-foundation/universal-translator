@@ -245,6 +245,7 @@ fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-palindrome ]]; then
   bun experiments/issue-57-session/palindrome.mjs "$translator" --binaries-only
+  bun experiments/issue-57-session/python2-source-layout.mjs "$translator"
   check_rosetta_native 1541
 fi
 

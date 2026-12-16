@@ -59,6 +59,7 @@ export function linkedIoName(kind, id) {
 export function supportsStandardInput(target) {
   return (
     supportsIo(target) ||
+    target === 'python@2' ||
     supportsLinkedIo(target) ||
     ['php', 'cpp', 'csharp', 'java', 'nim', 'd', 'dart', 'julia'].includes(
       splitVersion(target).id

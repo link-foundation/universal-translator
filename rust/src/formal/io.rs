@@ -36,6 +36,7 @@ fn supports_linked_io(target: &str) -> bool {
 
 pub(crate) fn supports_standard_input(target: &str) -> bool {
     supports(target)
+        || target == "python@2"
         || supports_linked_io(target)
         || matches!(
             split_version(target).0,
