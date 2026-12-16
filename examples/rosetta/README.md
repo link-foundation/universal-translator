@@ -1058,12 +1058,16 @@ keeping it constant. The lookup subtracts the entry for the absolute difference
 from the entry for the sum. Only the demonstration multiplies directly. It
 prints ten rows of operands, lookup result and direct product, with repeatable
 draws during verification. The JavaScript regression tests every unsigned byte
-pair. The controlled group above includes this task.
+pair. The controlled group above includes this task. The machine sources
+use the alternating increments too. The builder assembles the separate
+[WebAssembly module](quarter-square/product.wat) with WABT and compiles
+[Main.java](quarter-square/Main.java) with `javac --release 11`. The full
+probe checks replay of the same twenty draws through both binary formats.
 
 ```sh
 node experiments/issue-57-session/build-quarter-square.mjs --check
 bun test js/tests/quarter-square.test.js
-bun scripts/check-rosetta.mjs probe-text 22873 javascript,python,ruby target/debug/universal-translator
+bun scripts/check-rosetta.mjs probe 22873 javascript,python,ruby,wat,jvm target/debug/universal-translator
 ```
 
 ### Swift 1

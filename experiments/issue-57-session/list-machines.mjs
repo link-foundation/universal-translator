@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import halves from '../../examples/rosetta/1172.json' with { type: 'json' };
 import { cpu, managed } from './integer-machines.mjs';
 
-function library(ext, start, end) {
+export function library(ext, start, end) {
   const url = new URL(
     `../../examples/programs/translated/loops-foreach/loops-foreach.${ext}`,
     import.meta.url
@@ -122,8 +122,8 @@ export function native(id, words, locals = names) {
   return { ...dialect, header, footer, write: (i) => line(`text_${i}`) };
 }
 
-function vm(id, words) {
-  const dialect = managed(names, id);
+export function vm(id, words, locals = names) {
+  const dialect = managed(locals, id);
   const jvm = id === 'jvm';
   const header = dialect.header
     .replaceAll('Search', 'Program')

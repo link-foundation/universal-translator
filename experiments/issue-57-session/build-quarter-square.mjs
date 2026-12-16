@@ -2,6 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { strict as assert } from 'node:assert';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
+import { quarterMachines } from './quarter-machines.mjs';
 import { quarterPrograms } from './quarter-programs.mjs';
 import { binaries } from './fixture-binaries.mjs';
 
@@ -40,7 +41,13 @@ const test = {
   ...existing,
   revision: task.revision,
   source,
-  sources: { ...existing.sources, python, ruby, ...quarterPrograms(python) },
+  sources: {
+    ...existing.sources,
+    python,
+    ruby,
+    ...quarterPrograms(python),
+    ...quarterMachines(),
+  },
   binaries: binaryInputs,
   runs: [
     { randomDraws: { bound: 256, values }, stdout: [...lines, ''].join('\n') },
