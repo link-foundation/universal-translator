@@ -157,3 +157,21 @@ To regenerate the Links document, run
 `node scripts/import-grammar-catalog.mjs data/grammars/catalog.json /tmp/grammar-catalog`
 and copy `/tmp/grammar-catalog/wat/executable.lino`. The command exits with an
 incomplete status while any catalog entry has open work.
+
+## GNU assembly dialects
+
+The [GNU assembler samples](gnu-asm/samples.json) exercise the shared
+Tree-sitter assembly grammar with separate Links extensions for AT&T x86-64
+and AArch64. Both accept symbol, size and section directives. The x86-64
+rules cover indexed addresses and PLT references. The AArch64 rules distinguish
+immediates from whole-line annotations and cover shifted indexes, literal
+pools and address relocations. The grammar recognizes syntax. Opcode and
+operand validation still belongs to the assembler.
+
+Run `bun experiments/issue-57-session/gnu-assembly.mjs` with Clang installed
+to compare the positive and negative samples against both assemblers. The
+JavaScript and Rust workspace tests import the checked-in Links documents,
+export them again and check the same samples for exact byte reconstruction.
+Regenerate both files from the catalog's `gas` and `arm64` entries using
+`scripts/import-grammar-catalog.mjs`. Each file comes from the respective
+`executable.lino` output. The original source license is in [gnu-asm](gnu-asm/LICENSE).

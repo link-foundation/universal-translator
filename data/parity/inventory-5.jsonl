@@ -104,6 +104,9 @@
 {"id":"rule-set:data/grammars/dart/string-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/dart/string-samples.json","sha256":"9bcbee829579a8394a24fa7a13d32aedcd5882455644061a67b8a895863d7d3c"}]}}
 {"id":"rule-set:data/grammars/gml/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/grammar.lino","sha256":"68b048aee0dde2999bc580b148a4c82f2e1b8bb21dcc0d2b5d580a36075b73d5"}]}}
 {"id":"rule-set:data/grammars/gml/syntax-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/syntax-samples.json","sha256":"9e069727bc11d5c4cab5a1f0277a2f575a3d082757d88072b4aee7c979cbde27"}]}}
+{"id":"rule-set:data/grammars/gnu-asm/arm64.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gnu-asm/arm64.lino","sha256":"d1d8ae97fc017c7e4d5647da4c74825707f280d3c816f0dafb67eb5934367fa5"}]}}
+{"id":"rule-set:data/grammars/gnu-asm/gas.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gnu-asm/gas.lino","sha256":"004295125b07de6cf4d9dbb776679ad322ec2d8b8049e716aafaeecdeac79415"}]}}
+{"id":"rule-set:data/grammars/gnu-asm/samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gnu-asm/samples.json","sha256":"28fe457e1253cca5a626e3b3c800e460bc48f00a39fb9e560b1eb01d59787df6"}]}}
 {"id":"rule-set:data/grammars/go/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/go/grammar.lino","sha256":"8faeb1ac7bc657bf9f7f65ab85c0bc0170e3b8c710e86fd3d196da7eab0342f2"}]}}
 {"id":"rule-set:data/grammars/go/reserved-word-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/go/reserved-word-samples.json","sha256":"ac624074db11e33b7c87559f667bad7dbb6800a5329027f6d4593051e2202e88"}]}}
 {"id":"rule-set:data/grammars/javascript/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/javascript/coverage.lino","sha256":"503ba55591bd5198c39fe99af49e64e8d10e3b4f8addca8e949f5665e9bb3796"}]}}

@@ -277,3 +277,5 @@ Reject Jasmin methods that load a local before every reachable incoming path has
 Convert Lua block strings and comments to executable Links rules and preserve the matching delimiter at every tested level.
 
 Convert Dart template strings and nested comments into executable Links grammar rules.
+
+Recognize GNU directives, addresses and relocations in x86-64 and AArch64 assembly grammars.

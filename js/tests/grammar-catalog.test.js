@@ -14,6 +14,7 @@ import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
 import cppRawStringSamples from '../../data/grammars/cpp/raw-string-samples.json' with { type: 'json' };
 import luaBracketSamples from '../../data/grammars/lua/bracket-samples.json' with { type: 'json' };
 import dartStringSamples from '../../data/grammars/dart/string-samples.json' with { type: 'json' };
+import gnuAssemblySamples from '../../data/grammars/gnu-asm/samples.json' with { type: 'json' };
 import gmlSamples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
 import goReservedSamples from '../../data/grammars/go/reserved-word-samples.json' with { type: 'json' };
 import sqlDollarQuoteSamples from '../../data/grammars/sql/dollar-quote-samples.json' with { type: 'json' };
@@ -132,6 +133,34 @@ it('round-trips the pinned Go identifier and its reserved keywords in Links', as
     expect(reconstructConcrete(result.syntax)).toBe(sample);
   }
 });
+
+for (const id of ['gas', 'arm64']) {
+  it(`round-trips GNU assembler directives and ${id} operands in Links`, async () => {
+    const source = await readFile(
+      new URL(`../../data/grammars/gnu-asm/${id}.lino`, import.meta.url),
+      'utf8'
+    );
+    const workspace = createGrammarWorkspace();
+    const options = { sourceId: id };
+    const { grammar } = workspace.import({
+      id,
+      language: id,
+      format: 'links',
+      source,
+    });
+    const output = workspace.export('links', options);
+    expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+      grammar.normalized()
+    );
+    for (const { feature, source: sample, ok } of gnuAssemblySamples.filter(
+      ({ target }) => target === id
+    )) {
+      const result = workspace.parse(sample, options);
+      expect([feature, result.ok]).toEqual([feature, ok]);
+      expect(reconstructConcrete(result.syntax)).toBe(sample);
+    }
+  });
+}
 
 it('round-trips the Dart template and nested comment scanners in Links', async () => {
   const source = await readFile(

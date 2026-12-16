@@ -27,6 +27,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/lua-brackets.mjs
   bun experiments/issue-57-session/dart-strings.mjs
+  bun experiments/issue-57-session/gnu-assembly.mjs
   bun experiments/issue-57-session/sqlite-integer-output.mjs "$translator"
   bun experiments/issue-57-session/sqlite-recursive-query.mjs "$translator"
   bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"

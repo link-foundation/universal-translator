@@ -18,6 +18,7 @@ import { importParserGenerator } from './parser-generator-grammar.mjs';
 import { importPegjsGrammar } from './pegjs-grammar.mjs';
 import { importCppTreeSitterGrammar } from './cpp-tree-sitter-grammar.mjs';
 import { importDartTreeSitterGrammar } from './dart-tree-sitter-grammar.mjs';
+import { importGnuAssemblyGrammar } from './gnu-assembly-grammar.mjs';
 import { importLuaTreeSitterGrammar } from './lua-tree-sitter-grammar.mjs';
 import { importSqlTreeSitterGrammar } from './sql-tree-sitter-grammar.mjs';
 
@@ -155,6 +156,11 @@ async function prepareGrammar(entry, inputs, directory, result) {
   }
   await preserveTreeSitter(source, inputs.get(entry.nodeTypes), directory);
   result.diagnostics = treeSitterDiagnostics(source);
+  if (entry.id === 'gas' || entry.id === 'arm64') {
+    const native = importGnuAssemblyGrammar(source, entry.id);
+    result.lowering = native.report;
+    return { ...entry, format: 'links', source: native.links };
+  }
   if (entry.id === 'dart') {
     const native = importDartTreeSitterGrammar(source);
     result.lowering = native.report;
