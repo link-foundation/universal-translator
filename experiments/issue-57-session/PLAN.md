@@ -57,7 +57,12 @@ the inventory are a chronological record of earlier work.
       and recheck all 58 contracts through JavaScript. At `a63a100b`, 48
       sets have all fixture fields. There are 394 missing independent
       textual fixtures and 106 failing reference translations.
-- [ ] R1, R6, R9. Supply 1,735 absent contracts, complete 10 partial sets
+- [x] Add ten digit and factor searches and complete four partial fixture
+      sets. Check all 68 contracts in JavaScript and probe native streams.
+      At `1c5e6df1`, 80 round trips fail. Rechecking Repeat a string
+      at `c4cb013a` removes one failure and one missing independent text.
+      The combined reports leave 227 missing texts and 79 failed reads.
+- [ ] R1, R6, R9. Supply 1,725 absent contracts, complete six partial sets
       and verify all native outcomes in both implementations. This requires
       genuine Swift 1 execution, the missing host capabilities and semantics.
 - [ ] R5, R10–R12. Prove conversions with executable behavior, finish the

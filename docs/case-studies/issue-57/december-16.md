@@ -99,6 +99,82 @@ covered seven textual profiles and both binaries on all fourteen tasks.
 The expected rows use a sieve, number-theoretic identities and separate
 searches as described in the [fixture notes](../../../examples/rosetta/README.md#integer-searches).
 
+### Digit searches, lists and line input at `c4cb013a`
+
+The [68-contract audit](data/2026-12-16-continuation/audit-68.jsonl.gz) at
+`1a476487` found 62 complete fixture sets, six partial sets and 1,725
+tasks without a contract. Of 8,364 JavaScript reference translations, 102
+failed. The six incomplete tasks were missing 228 independent textual
+inputs. All supplied independent inputs recovered the expected behavior
+in JavaScript. This audit cannot verify every native runtime.
+
+- The three previously partial list tasks gained 118 independent texts.
+  Loops/Foreach uses indexed or native iteration. Leap year and Even or
+  odd use conditional output. SQLite reads explicit row positions and
+  orders results by those positions. Ada array declarations in a procedure
+  must be retained for later indexing. Fortran's intrinsic `parity`
+  requires escaping a user-defined function with that name. See
+  [the Ada reproduction](data/2026-12-16-continuation/list-ada-before.log.gz)
+  and [the new fixture audit](data/2026-12-16-continuation/list-after.jsonl.gz).
+- Sum digits of an integer gained 45 independent texts, including integer
+  division and a separate SQLite recurrence. A local initializer needs
+  to run for each set of arguments. A mutation also exposed reassignment
+  of JavaScript constants after type inference. Both readers now check
+  assignments before lowering declarations. The [native probe](data/2026-12-16-continuation/digits-native.log.gz)
+  exercised 18 textual profiles and both binary formats.
+- Ten new contracts cover divisor lists, digit searches and prime factors.
+  Each has a separate Python solution, a JavaScript reference and an
+  independent arithmetic check. The [initial audit](data/2026-12-16-continuation/multiples-first.err.gz)
+  exposed nested JVM branches targeting the same loop header and missing
+  SQLite transitions between dependent loops. The [JVM regression](data/2026-12-16-continuation/multiples-jvm-before.log.gz)
+  reports the branch at byte 411 on line 11. The reader now follows the
+  shared back edge only for the matching loop. SQLite preserves conditional
+  evaluation of a second operand, rechecks bounds and keeps variables
+  live between loops. The [rerun](data/2026-12-16-continuation/multiples-after.jsonl.gz)
+  covers all 123 writers, independent texts and both binary formats for
+  each task. Local native checks exercised ten textual profiles and the
+  two binaries on each task.
+- At `1c5e6df1`, the [line input audit](data/2026-12-16-continuation/audit-input.jsonl.gz)
+  reported 80 failing reference translations. The standard-input gate
+  had shared the text-file gate. A dedicated capability now admits eleven
+  additional profiles. D, Nim and Julia also needed Unicode scalar indexing
+  and ordering. The [local input probe](data/2026-12-16-continuation/reads-profiles.log.gz)
+  passed in PHP, C++, Java, C# and C# 5, including repeated EOF, empty
+  lines, CRLF, bare CR, non-BMP characters, NUL and both input contracts.
+- At `c4cb013a`, [Repeat a string](data/2026-12-16-continuation/repeat-2710.jsonl.gz)
+  gained a SQLite input and passed its remaining writer check. The same
+  loop template describes Python text multiplication and verified SQLite
+  repetition. A complete loop match excludes extra effects. Sorted unique
+  row keys, an empty starting value, an exact decrement, the append and
+  the terminal predicate are all checked. The cumulative cost bound
+  includes every intermediate prefix. [Native execution](data/2026-12-16-continuation/repeat-native.log.gz)
+  covered the generated and independent queries and the binary inputs.
+
+The last full audit plus the updated repetition row leave 227 missing
+independent texts and 79 failed reference translations. File input/output
+has 28 failures. Integer comparison and Palindrome detection each have 24. Sum of squares has two and Quarter square multiplication has one.
+The [inventory](data/2026-12-16-continuation/inventory-sql.log.gz)
+therefore still rejects 1,731 tasks. The distinction between a complete
+fixture set and a fully verified task remains essential.
+
+### Hosted runs for the continuation
+
+The [checks-only inventory job](data/2026-12-16-continuation/job-153298412423.log.gz)
+on `44546098` failed at lines 230–232 on 1,769 tasks. The
+[aggregate job](data/2026-12-16-continuation/job-153344643406.log.gz)
+reports that failure at lines 271–272. The [inventory at 5ea05ded](data/2026-12-16-continuation/job-153317773884.log.gz)
+failed on 1,760 at lines 228–230. The [Rust tests and parity](https://github.com/link-foundation/universal-translator/actions/runs/49767565356/job/153326779535)
+passed on this revision. Later PR runs were superseded while awaiting
+runners. Their completed inventory jobs preserve the sequence.
+
+| Revision   | Incomplete contracts | Log and lines                                                             |
+| ---------- | -------------------: | ------------------------------------------------------------------------- |
+| `f115d1e9` |                1,745 | [49771760088](data/2026-12-16-continuation/ci-49771760088.log.gz) 507–509 |
+| `22c540c5` |                1,745 | [49774639775](data/2026-12-16-continuation/ci-49774639775.log.gz) 507–509 |
+| `aa53da24` |                1,742 | [49777115076](data/2026-12-16-continuation/ci-49777115076.log.gz) 508–510 |
+| `1a476487` |                1,731 | [49779900469](data/2026-12-16-continuation/ci-49779900469.log.gz) 240–242 |
+| `1c5e6df1` |                1,731 | [49782534258](data/2026-12-16-continuation/ci-49782534258.log.gz) 507–509 |
+
 ## Sequence and diagnosis
 
 The [evidence directory](data/2026-12-16-continuation) contains gzip logs,
@@ -240,8 +316,8 @@ and R4 use the archived failure reports, opt-in diagnostics and
 grammar sources. Twenty-five conversions are incomplete. Of 1,286 grammar readings, 582 passed the syntactic replay and 704 were rejected. There were 482 programs with confirmed byte recovery and recursive equivalence, including 100 with two successful readings. Even complete
 syntactic conversions still need semantic verification. R11 and R12 use
 [shared ontology and meta-language data](self-translation.md). The
-[whole-project audit](data/2026-12-16-continuation/project-44.jsonl.gz)
-round-trips one module pair. It reports 206 JavaScript and 204 Rust files
+[whole-project audit](data/2026-12-16-continuation/project-sql.jsonl.gz)
+round-trips one module pair. It reports 209 JavaScript and 207 Rust files
 blocked while reading and lists 13 declarations separately. Imports, scope,
 types, host operations and module visibility must be recovered before full
 self-translation can be verified. No additional upstream failure has been
@@ -261,6 +337,11 @@ bun test js/tests/language-versions.test.js js/tests/swift-one.test.js js/tests/
 bun experiments/issue-57-session/swift-1.mjs --check
 bun test js/tests/rosetta-integer-search.test.js js/tests/sqlite-flow.test.js js/tests/equivalence.test.js
 node experiments/issue-57-session/build-post-test.mjs --check
+node experiments/issue-57-session/build-list-programs.mjs --check
+node experiments/issue-57-session/build-digit-sums.mjs --check
+bun test js/tests/standard-input.test.js js/tests/text-operations.test.js js/tests/for-each.test.js
+bun experiments/issue-57-session/standard-input.mjs - php,cpp,java,csharp,csharp@5
+bun scripts/check-rosetta.mjs probe 2710 sql
 node experiments/issue-57-session/build-integer-search.mjs --check
 bun scripts/check-rosetta.mjs probe 13490 javascript,python,c,ruby,sql,wat,arm64
 ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs -
