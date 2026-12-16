@@ -12,7 +12,7 @@ import { add, block, name, node, number, walk } from '../meta/tree.js';
 import { validateLoopControl } from '../meta/loop-control.js';
 import { raiseForEach } from '../meta/for-each.js';
 import { naturalLanguage } from './catalog.js';
-import { tokenize } from './tokens.js';
+import { literalNamePrefix, tokenize } from './tokens.js';
 import { levelIndex, levels, operatorOfTemplate } from './levels.js';
 import { questionAspects, questionKey, answerKey } from '../meta/questions.js';
 import { notePattern, sentenceLines } from './lines.js';
@@ -72,7 +72,9 @@ export class SentenceReader {
       .split(this.language.nameJoiner)
       .map((part) => {
         const folded = part.toLowerCase();
-        return this.language.reverseLexicon.get(folded) ?? folded;
+        return folded.startsWith(literalNamePrefix)
+          ? folded.slice(literalNamePrefix.length)
+          : (this.language.reverseLexicon.get(folded) ?? folded);
       })
       .join('-');
   }

@@ -321,3 +321,17 @@ describe('command line', () => {
     expect(cli(['check-words', 'english-e-prime'], 'X is 1.').status).toBe(1);
   });
 });
+
+it('distinguishes a neutral name from the localized spelling of another name', () => {
+  const program =
+    'const digits = 7; const digit = 3; const lastDigit = digit; console.log(digits - lastDigit);';
+  for (const id of ['indonesian', 'minimal-indonesian']) {
+    const words = translator.translate(program, 'javascript', id);
+    expect(
+      sameMeaning(
+        translator.toMeta(program, 'javascript'),
+        translator.toMeta(words, id)
+      )
+    ).toBe(true);
+  }
+});

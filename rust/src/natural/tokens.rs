@@ -17,6 +17,9 @@ use std::sync::LazyLock;
 use crate::meta::{MAX_SAFE_INTEGER, canonical_decimal_digits, format_number};
 
 /// What a token is.
+// Quote neutral name parts which collide with the reverse lexicon.
+pub const LITERAL_NAME_PREFIX: &str = "__ut_literal_";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Word,

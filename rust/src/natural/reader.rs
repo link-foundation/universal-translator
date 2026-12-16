@@ -17,7 +17,7 @@ use super::agreement::{normalize, slot_case};
 use super::catalog::{Language, natural_language};
 use super::levels::{Associativity, LEVELS, level_index, operator_of_template};
 use super::lines::{note_pattern, sentence_lines};
-use super::tokens::{Kind, Token};
+use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::for_each::raise_for_each;
 use crate::meta::questions::ASPECTS;
 use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, number};
@@ -146,6 +146,9 @@ impl<'a> SentenceReader<'a> {
                 .split(self.language.name_joiner.as_str())
                 .map(|part| {
                     let folded = part.to_lowercase();
+                    if let Some(literal) = folded.strip_prefix(LITERAL_NAME_PREFIX) {
+                        return literal.to_owned();
+                    }
                     self.language
                         .reverse_lexicon
                         .get(&folded)

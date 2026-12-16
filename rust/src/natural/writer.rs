@@ -12,7 +12,7 @@ use super::catalog::{Language, natural_language};
 use super::levels::{
     Associativity, LEVELS, binary_template, level_index, level_of_template, unary_template,
 };
-use super::tokens::{Kind, Token};
+use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::for_each::lower_for_each;
 use crate::meta::questions::ASPECTS;
 use crate::meta::{Node, layout, number, subtract};
@@ -23,12 +23,21 @@ type Slots<'a> = HashMap<&'a str, Vec<Token>>;
 
 /// Neutral name ("move-disks") -> the language's spelling of it.
 pub fn write_name(neutral: &str, language: &Language) -> String {
-    let words: Vec<&str> = neutral
+    let words: Vec<String> = neutral
         .split('-')
-        .map(|word| language.lexicon.get(word).map_or(word, String::as_str))
+        .map(|word| {
+            let localized = language.lexicon.get(word).map_or(word, String::as_str);
+            let folded = localized.to_lowercase();
+            let resolved = language.reverse_lexicon.get(&folded).unwrap_or(&folded);
+            if *resolved != word.to_lowercase() || folded.starts_with(LITERAL_NAME_PREFIX) {
+                format!("{LITERAL_NAME_PREFIX}{word}")
+            } else {
+                localized.to_owned()
+            }
+        })
         .collect();
     let spelled = words.join(&language.name_joiner);
-    if language.reserved.contains(&spelled.to_lowercase()) {
+    if spelled.ends_with('_') || language.reserved.contains(&spelled.to_lowercase()) {
         format!("{spelled}_")
     } else {
         spelled

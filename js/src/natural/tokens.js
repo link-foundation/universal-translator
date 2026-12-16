@@ -11,6 +11,10 @@
 
 import { decimalIntegerValue } from '../meta/tree.js';
 
+// Escape individual neutral name parts that would otherwise be translated
+// again by the reverse lexicon. Double the prefix to quote itself.
+export const literalNamePrefix = '__ut_literal_';
+
 // Zero-width (non-)joiners belong to words, as in Persian "می\u200cشود".
 const letter = /[\p{L}\p{M}\p{N}\u200c\u200d]/u;
 const digit = /[0-9]/;

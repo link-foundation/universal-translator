@@ -21,7 +21,7 @@ import {
 import { lowerForEach } from '../meta/for-each.js';
 import { layout, subtract, number } from '../meta/tree.js';
 import { agree, slotCase } from './agreement.js';
-import { foldWord } from './tokens.js';
+import { foldWord, literalNamePrefix } from './tokens.js';
 import {
   mappedComments,
   mappedEmitter,
@@ -33,11 +33,21 @@ const indentUnit = '  ';
 
 // Neutral name ("move-disks") -> the language's spelling of it.
 export function writeName(neutral, language) {
-  const words = neutral
-    .split('-')
-    .map((word) => language.lexicon[word] ?? word);
+  const words = neutral.split('-').map((word) => {
+    const localized = Object.hasOwn(language.lexicon, word)
+      ? language.lexicon[word]
+      : word;
+    const folded = localized.toLowerCase();
+    const resolved = language.reverseLexicon.get(folded) ?? folded;
+    return resolved !== word.toLowerCase() ||
+      folded.startsWith(literalNamePrefix)
+      ? literalNamePrefix + word
+      : localized;
+  });
   const spelled = words.join(language.nameJoiner);
-  return language.reserved.has(spelled.toLowerCase()) ? `${spelled}_` : spelled;
+  return spelled.endsWith('_') || language.reserved.has(spelled.toLowerCase())
+    ? `${spelled}_`
+    : spelled;
 }
 
 const word = (value) => ({ type: 'word', value });
