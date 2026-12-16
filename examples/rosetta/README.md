@@ -1080,3 +1080,30 @@ remains open even for tasks with a source for every target.
 bun experiments/issue-57-session/swift-1.mjs --check target/debug/universal-translator
 bun scripts/check-rosetta.mjs probe-text 19 swift@1 target/debug/universal-translator
 ```
+
+## Terminal control
+
+The [seven terminal programs](../../experiments/issue-57-session/build-terminal-programs.mjs)
+use the output statements of the independent greeting programs. They emit
+VT control sequences for clearing the screen, moving the cursor, hiding and
+showing it, inverse video and six foreground colours. The bell uses BEL and
+the extended character is U+00A3 encoded as UTF-8. Each line ends with LF.
+SQLite uses a restricted octal-byte form of `.print` to avoid list-mode
+escaping. The check compares exact bytes without changing the operator's
+terminal or depending on its fonts, palette or bell configuration.
+
+With a JDK and WABT installed, regenerate with the first command by
+omitting `--check`. The second command checks the two-way ontology and
+JavaScript behavior of every source. Pass `-` for JavaScript alone.
+The last command also runs the specified native targets and both binary
+inputs for the cursor-positioning program.
+
+```sh
+bun experiments/issue-57-session/build-terminal-programs.mjs --check
+bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 7753
+bun scripts/check-rosetta.mjs probe 5909 javascript,python,ruby,c,sql,wat,arm64 target/debug/universal-translator
+```
+
+With no page IDs the audit covers all checked-in contracts, exits nonzero
+for gaps and reports the affected target IDs. Use `ROSETTA_VERBOSE=1` for
+individual failures. Only run this script on reviewed repository fixtures.

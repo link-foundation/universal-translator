@@ -380,6 +380,7 @@ describe('CI execution budgets', () => {
     });
     expect(budgets).toEqual([
       'rosetta-core',
+      'rosetta-terminal',
       'rosetta-binaries',
       'rosetta-loops',
       'rosetta-countdown',

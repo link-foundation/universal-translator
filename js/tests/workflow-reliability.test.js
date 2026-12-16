@@ -518,6 +518,7 @@ describe('translation checks', () => {
     expectOrdered(getJobBlock(groups, 'check'), [
       'fail-fast: false',
       'group: rosetta-core',
+      'group: rosetta-terminal',
       'group: rosetta-binaries',
       'group: rosetta-loops',
       'group: rosetta-newline-omission',

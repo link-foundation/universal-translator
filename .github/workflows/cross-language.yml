@@ -24,6 +24,8 @@ jobs:
         include:
           - group: rosetta-core
             budget: 1380
+          - group: rosetta-terminal
+            budget: 1380
           - group: rosetta-binaries
             budget: 1380
           - group: rosetta-loops

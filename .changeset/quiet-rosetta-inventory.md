@@ -191,3 +191,5 @@ Pass numeric array arguments to AArch64, NASM and GNU x86-64 procedures and pres
 Replay imported grammars through Links Notation and align concrete syntax by UTF-8 byte spans in both grammar workspaces. Check JavaScript and Rust module translation in both directions and record source-level limitations across the project.
 
 Keep identifiers distinct when a neutral word is also a translated name, including Indonesian `digit` and `digits`. Verify eight additional tasks in all 71 controlled profiles.
+
+Add seven terminal output contracts, verify byte-exact SQLite and JVM terminal controls and read ECMAScript hexadecimal escapes. Check Swift 1 toolchain versions and add the pinned Quarter square multiplication task.
