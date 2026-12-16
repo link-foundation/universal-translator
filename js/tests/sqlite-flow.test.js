@@ -2,6 +2,7 @@ import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
+import postTest from '../../examples/rosetta/1175.json' with { type: 'json' };
 import squares from '../../examples/rosetta/14023.json' with { type: 'json' };
 import divisors from '../../examples/rosetta/13317.json' with { type: 'json' };
 import gap from '../../examples/rosetta/14003.json' with { type: 'json' };
@@ -22,6 +23,26 @@ describe('SQLite integer control flow', () => {
       assert.match(result.translation, /WITH RECURSIVE ut_run/u);
     });
   }
+  it('keeps post-tests, multiword bindings and boolean guard grouping', () => {
+    const report = check(postTest.source);
+    assert.ok(report.equivalent, JSON.stringify(report.differences));
+    assert.match(report.translation, / OR /u);
+    const source = `let stepCount = 0;
+while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
+  stepCount++;
+  console.log(stepCount);
+}`;
+    const grouped = check(source);
+    assert.ok(grouped.equivalent, JSON.stringify(grouped.differences));
+    assert.match(grouped.translation, /v_step_count/u);
+    assert.equal(
+      check(source, grouped.translation.replace(' OR ', ' AND ')).equivalent,
+      false
+    );
+    assert.throws(() =>
+      check(source.replace('stepCount > 5', 'stepCount % 0 > 5'))
+    );
+  });
   it('checks successor labels, updates, output order and termination', () => {
     const sql = check(gap.source).translation;
     for (const [before, after] of [

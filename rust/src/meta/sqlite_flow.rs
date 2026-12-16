@@ -1,7 +1,7 @@
 //! An ordered recursive row for each integer statement. A row changes at
 //! most one binding, including inside nested pre-tested or counted loops.
 use super::sqlite_recurrence::{
-    closed_main, condition, evaluate_condition, evaluate_integer, integer_expression,
+    Diagnostic, closed_main, condition, evaluate_condition, evaluate_integer, integer_expression,
 };
 use super::{GrammarError, Node, binary, block, name, number};
 use std::collections::{BTreeMap, BTreeSet};
@@ -26,6 +26,41 @@ fn fail(message: &str) -> GrammarError {
     GrammarError::new(message.to_owned())
 }
 
+// SQLite may evaluate either operand of AND or OR. Verify both, even
+// when the source language can skip one side of a compound guard.
+pub(crate) fn guard(
+    expr: &Node,
+    scope: &Scope,
+    invalid: Diagnostic,
+    sql: bool,
+) -> Result<Node, GrammarError> {
+    if expr.is(if sql { "SqlBinary" } else { "Binary" })
+        && let Some(op @ ("and" | "or")) = expr.str("operator")
+    {
+        let operand = |key| {
+            let item = expr
+                .node(key)
+                .ok_or_else(|| invalid("missing guard operand"))?;
+            guard(item, scope, invalid, sql)
+        };
+        return Ok(binary(op, operand("left")?, operand("right")?));
+    }
+    condition(expr, scope, invalid, sql)
+}
+
+fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
+    if let Some(op @ ("and" | "or")) = test.str("operator") {
+        let left = evaluate_guard(test.node("left")?, values)?;
+        let right = evaluate_guard(test.node("right")?, values)?;
+        return Some(if op == "and" {
+            left && right
+        } else {
+            left || right
+        });
+    }
+    evaluate_condition(test, values)
+}
+
 fn bounded(steps: &[Step]) -> Option<()> {
     let mut values = BTreeMap::new();
     let mut pc = 0;
@@ -33,7 +68,7 @@ fn bounded(steps: &[Step]) -> Option<()> {
     while let Some(step) = steps.get(pc) {
         remaining = remaining.checked_sub(1)?;
         if let Some(guard) = &step.guard {
-            pc = if evaluate_condition(guard, &values)? {
+            pc = if evaluate_guard(guard, &values)? {
                 pc + 1
             } else {
                 step.next
@@ -68,10 +103,17 @@ impl<'a> Builder<'a> {
     fn declare(&mut self, scope: &mut Scope<'a>, key: &'a str) -> Option<()> {
         if key.is_empty()
             || !key.as_bytes()[0].is_ascii_lowercase()
-            || !key
-                .bytes()
-                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-            || self.plan.names.iter().any(|n| n == key)
+            || key.split(['-', '_']).any(|part| {
+                part.is_empty()
+                    || !part
+                        .bytes()
+                        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+            })
+            || self
+                .plan
+                .names
+                .iter()
+                .any(|n| n.replace('-', "_") == key.replace('-', "_"))
             || self.plan.names.len() >= 16
         {
             return None;
@@ -109,7 +151,7 @@ impl<'a> Builder<'a> {
             if item.node("otherwise").is_some() {
                 return None;
             }
-            condition(item.node("condition")?, &scope, &fail, false).ok()?
+            guard(item.node("condition")?, &scope, &fail, false).ok()?
         };
         let start = self.plan.steps.len();
         self.plan.steps.push(Step {

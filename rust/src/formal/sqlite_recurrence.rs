@@ -692,6 +692,8 @@ pub(super) fn write_integer_value(expression: &Node, binding: fn(&str) -> String
         "Choice" => write_choice(expression, render),
         _ => {
             let operator = match expression.str("operator").expect("checked SQLite operator") {
+                "and" => "AND",
+                "or" => "OR",
                 "add" => "+",
                 "subtract" => "-",
                 "multiply" => "*",

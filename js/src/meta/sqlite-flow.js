@@ -22,6 +22,32 @@ const requireFlow = (ok) => {
   }
 };
 
+// A flow guard may combine total comparisons. Validate both operands
+// even when the source language can skip one of them. SQLite can evaluate
+// either side of AND or OR, so both sides must be safe and effect-free.
+export function flowGuard(expr, scope, invalid, sql = true) {
+  if (
+    expr?.kind === (sql ? 'SqlBinary' : 'Binary') &&
+    ['and', 'or'].includes(expr.operator)
+  ) {
+    return binary(
+      expr.operator,
+      flowGuard(expr.left, scope, invalid, sql),
+      flowGuard(expr.right, scope, invalid, sql)
+    );
+  }
+  return condition(expr, scope, invalid, sql);
+}
+
+function evaluateGuard(test, evaluate) {
+  if (['and', 'or'].includes(test.operator)) {
+    const left = evaluateGuard(test.left, evaluate);
+    const right = evaluateGuard(test.right, evaluate);
+    return test.operator === 'and' ? left && right : left || right;
+  }
+  return evaluateCondition(test, evaluate);
+}
+
 function bounded(steps) {
   const values = new Map();
   const evaluate = (expr) => evaluateInteger(expr, values, fail);
@@ -31,7 +57,7 @@ function bounded(steps) {
     requireFlow(--left >= 0);
     const row = steps[pc];
     if (row.guard) {
-      pc = evaluateCondition(row.guard, evaluate) ? pc + 1 : row.next;
+      pc = evaluateGuard(row.guard, evaluate) ? pc + 1 : row.next;
     } else {
       if (row.value) {
         const result = evaluate(row.value);
@@ -52,7 +78,11 @@ function compile(statements) {
   const counters = new Set();
   function declare(scope, key) {
     requireFlow(
-      /^[a-z][a-z0-9]*$/u.test(key) && !names.has(key) && names.size < 16
+      /^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/u.test(key) &&
+        ![...names].some(
+          (id) => id.replaceAll('-', '_') === key.replaceAll('-', '_')
+        ) &&
+        names.size < 16
     );
     names.add(key);
     scope.set(key, key);
@@ -79,7 +109,7 @@ function compile(statements) {
       );
     } else {
       requireFlow(!item.otherwise);
-      test = condition(item.condition, scope, fail, false);
+      test = flowGuard(item.condition, scope, fail, false);
     }
     const start = steps.length;
     add({ guard: test });

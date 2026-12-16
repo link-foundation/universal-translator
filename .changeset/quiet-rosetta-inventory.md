@@ -205,3 +205,5 @@ Lift JVM class branches threaded through a loop backedge and single-arm machine 
 Read and write ordered recursive SQLite queries for bounded integer searches. Recover nested conditionals, pre-tested loops and counting loops from their executable transitions and check arithmetic safety.
 
 Specialize a closed integer helper inside a SQLite search. Preserve early returns and reset local bindings for each call.
+
+Support compound guards and multiword bindings in SQLite integer loops. Preserve the mandatory first iteration of post-tested loops.

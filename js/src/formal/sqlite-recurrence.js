@@ -588,6 +588,8 @@ export function writeSqliteCountedOutput(plan, identifier, quote) {
 }
 
 const spellings = new Map([
+  ['and', 'AND'],
+  ['or', 'OR'],
   ['add', '+'],
   ['subtract', '-'],
   ['multiply', '*'],

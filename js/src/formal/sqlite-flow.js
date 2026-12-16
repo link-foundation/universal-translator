@@ -1,8 +1,8 @@
-import { flowLimit, liftIntegerFlow } from '../meta/sqlite-flow.js';
-import { integerExpression, condition } from '../meta/sql-recurrence.js';
+import { flowGuard, flowLimit, liftIntegerFlow } from '../meta/sqlite-flow.js';
+import { integerExpression } from '../meta/sql-recurrence.js';
 import { asciiLowercase } from '../meta/names.js';
 
-const column = (key) => `v_${key}`;
+const column = (key) => `v_${key.replaceAll('-', '_')}`;
 const projection =
   'SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick';
 const fields = ['ut_tick', 'ut_pc', 'ut_row'];
@@ -64,7 +64,7 @@ function transition(parser, index, scope, fail) {
   let guard;
   if (parser.accept('case')) {
     consume(parser, 'WHEN');
-    guard = condition(parser.expression(), scope, fail);
+    guard = flowGuard(parser.expression(), scope, fail);
     consume(parser, `THEN ${index + 1} ELSE`);
   }
   const next = destination(parser, fail);
@@ -100,7 +100,9 @@ function transition(parser, index, scope, fail) {
 }
 
 export function readIntegerFlow(parser, columns, fail) {
-  const names = columns.slice(fields.length).map((id) => id.slice(2));
+  const names = columns
+    .slice(fields.length)
+    .map((id) => id.slice(2).replaceAll('_', '-'));
   if (
     !names.length ||
     names.length > 16 ||

@@ -1128,6 +1128,7 @@ fn sqlite_terminal_bytes_use_print_commands() {
 fn sqlite_integer_flow_preserves_order_and_checks_control_edges() {
     let translator = Translator::new();
     for fixture in [
+        include_str!("../../examples/rosetta/1175.json"),
         include_str!("../../examples/rosetta/14023.json"),
         include_str!("../../examples/rosetta/13317.json"),
         include_str!("../../examples/rosetta/14003.json"),
@@ -1219,4 +1220,40 @@ for (let base = 2; base < 7; base++) {
             "{invalid}"
         );
     }
+}
+
+#[test]
+fn sqlite_boolean_guards_preserve_grouping_and_validate_both_sides() {
+    let source = r#"let stepCount = 0;
+while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
+  stepCount++;
+  console.log(stepCount);
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("v_step_count"));
+    let changed = result.translation.replace(" OR ", " AND ");
+    assert!(
+        !check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (Some(&changed), "sql"),
+            Options::default(),
+        )
+        .unwrap()
+        .equivalent
+    );
+    let unsafe_guard = source.replace("stepCount > 5", "stepCount % 0 > 5");
+    assert!(
+        translator
+            .translate(&unsafe_guard, "javascript", "sql", Mode::default())
+            .is_err()
+    );
 }

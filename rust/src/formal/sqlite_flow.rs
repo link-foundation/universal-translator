@@ -2,13 +2,13 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
-use crate::meta::sqlite_flow::{FLOW_LIMIT, Flow, Step};
-use crate::meta::sqlite_recurrence::{Diagnostic, condition, integer_expression};
+use crate::meta::sqlite_flow::{FLOW_LIMIT, Flow, Step, guard as flow_guard};
+use crate::meta::sqlite_recurrence::{Diagnostic, integer_expression};
 use std::collections::BTreeMap;
 
 const PROJECTION: &str = "SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick";
 fn column(key: &str) -> String {
-    format!("v_{key}")
+    format!("v_{}", key.replace('-', "_"))
 }
 
 pub(super) fn write(flow: &Flow) -> String {
@@ -86,7 +86,7 @@ fn transition(
     consume(parser, "ALL SELECT ut_tick + 1 ,")?;
     let guard = if parser.accept("case") {
         consume(parser, "WHEN")?;
-        let test = condition(&parser.expression()?, scope, fail, true)?;
+        let test = flow_guard(&parser.expression()?, scope, fail, true)?;
         consume(parser, &format!("THEN {} ELSE", index + 1))?;
         Some(test)
     } else {
@@ -125,7 +125,11 @@ pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) ->
     }
     let names = columns[3..]
         .iter()
-        .map(|id| id.strip_prefix("v_").map(str::to_owned).ok_or_else(invalid))
+        .map(|id| {
+            id.strip_prefix("v_")
+                .map(|key| key.replace('_', "-"))
+                .ok_or_else(invalid)
+        })
         .collect::<Parsed<Vec<_>>>()?;
     let scope = columns[3..]
         .iter()
