@@ -94,6 +94,15 @@ adds the following checks to the same PR.
       Report Python [prefixes](https://github.com/tree-sitter/tree-sitter-python/issues/372)
       and [dedents](https://github.com/tree-sitter/tree-sitter-python/issues/373).
       Six profiles pass 750 fixture checks. Of 47 sources, 16 remain incomplete.
+- [x] R1–R10. Exercise three prime digit searches in 123 profiles and both
+      binary formats with JavaScript and eight native text profiles. At
+      03469d0d there are 128 populated sets and 1,665 missing.
+- [x] R10/R15. Verify R against 90 parse-only cases, replay all 128
+      programs and report [the scanner limit](https://github.com/r-lib/tree-sitter-r/issues/212).
+      Seven profiles pass 896 checks. Of 47 sources, 15 remain incomplete.
+- [x] R1–R9. Reproduce excessive Russian inflection on 13722 and prune
+      impossible template spans in both readers. All 155 JavaScript natural
+      language tests pass. Verify the Rust regression in the hosted suite.
 - [ ] R1–R15. Verify the latest Rust and native jobs, continue the missing
       contracts, grammar conversions and self-translation checks. Keep the
       full hosted gate and the draft status until all requirements pass.

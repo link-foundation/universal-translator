@@ -1131,3 +1131,59 @@ passed [60 focused tests](data/2026-12-16-continuation/python9-tests.log.gz).
 The Rust formatter read 165 grammar statements and four scanner statements.
 The [new inventory](data/2026-12-16-continuation/job-153784116386.log.gz)
 at line 241 confirms the same 1,668 missing tasks.
+
+## 20:44–21:09 UTC on December 16
+
+At `03469d0d`, three tasks list primes containing 123, primes starting
+and ending in 3 and primes with exactly one odd digit. Each also counts
+matches below one million. The reference and independent programs search
+different representations. An independent sieve checks the lists and counts.
+
+Lines 3 and 21 of the [initial trace](data/2026-12-16-continuation/pm1-trace.log.gz)
+show the SQLite transition limit reached while checking factors. Testing
+eight residues modulo 30 in groups skips multiples of 2, 3 and 5.
+The independent programs use groups small enough to keep the product of
+remainders within signed 32-bit range. Ten readers still rejected an
+[independent variable](data/2026-12-16-continuation/pm3-audit.jsonl.gz)
+named `end`. Renaming it to `bound` addressed that collision. Separating
+the guards then made [two SQL translations](data/2026-12-16-continuation/pm4-audit.jsonl.gz)
+exceed the bound. Grouping the guards in pairs brought the
+[final traces](data/2026-12-16-continuation/pm5-trace.log.gz) within both
+limits without changing either limit.
+
+The [JavaScript audit](data/2026-12-16-continuation/pm5-audit.jsonl.gz)
+passed in 123 profiles and both binary formats with 14, 15 and 15 distinct
+executions. Native tests for
+[13722](data/2026-12-16-continuation/pm5-native-13722.log.gz),
+[13734](data/2026-12-16-continuation/pm5-native-13734.log.gz) and
+[13748](data/2026-12-16-continuation/pm5-native-13748.log.gz) covered
+JavaScript, Python, C, Ruby, WAT, ARM64, LLVM and SQLite. Line 13 of the
+[inventory](data/2026-12-16-continuation/pm5-inventory.log.gz) still reports
+1,665 missing contracts out of 1,793. Both engines and the full native
+matrix remain required.
+
+At `3ef27bf8` the [R scanner](bulk-grammar-conversion.md#r-layout-and-strings)
+passed 90 comparison cases and 128 replays. The
+[grammar suite](data/2026-12-16-continuation/r6-tests.log.gz) passed 152 tests.
+The [nested document check](data/2026-12-16-continuation/r4-nested.log.gz)
+covered all 32 converted sources.
+
+At `1aac9e66`, enabling `ROSETTA_TIMINGS=1` in `audit-contracts.mjs`
+isolated delays in [Russian round trips](data/2026-12-16-continuation/pm5-audit.log.gz).
+The [profile](data/2026-12-16-continuation/natural-before-profile.log.gz)
+identified repeated inflection. Both readers tried parsing expressions even
+when the next token could not match the template or the last slot ended
+before the sentence did. A [failing regression](data/2026-12-16-continuation/natural-failing.log.gz)
+shows nine callback invocations instead of four on a short sentence with
+a nested operator and a rejected first split.
+
+At `aab3a50e` both readers discard these impossible spans before recursion
+and keep the same longest-first order. Run
+`node experiments/issue-57-session/natural-search.mjs` for a checked
+translation of page 13722. In isolated JavaScript samples the return
+translation took [3,423 and 1,171 ms](data/2026-12-16-continuation/natural-before.log.gz)
+for minimal Russian and Russian respectively, then
+[38 and 19 ms](data/2026-12-16-continuation/natural-after.log.gz) with the
+same observable output. The tests assert the visited spans, independent
+of elapsed time. All [155 JavaScript natural language tests](data/2026-12-16-continuation/natural-after-tests.log.gz)
+passed. The Rust test still requires hosted verification.

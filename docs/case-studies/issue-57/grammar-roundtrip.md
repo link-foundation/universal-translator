@@ -162,3 +162,13 @@ adds 125 successful byte and meaning checks. Together with the preceding
 five profiles this gives 750 successes. Half the programs have two
 successful grammar readings. Python, Julia and D each contribute 125 with
 one reading. A fixture replay does not establish full language support.
+
+## Seven profiles and 128 programs each
+
+The [six-profile extension](data/2026-12-16-continuation/pm5-replay.jsonl.gz)
+adds 18 successful readings for three prime searches. The
+[R replay](data/2026-12-16-continuation/r5-replay.jsonl.gz) contributes 128. Together with the preceding 750 programs, all 896 programs preserve
+bytes and meaning. The JavaScript, TypeScript and Rust inputs account for
+384 programs with two accepted grammars. Julia, D, Python and R contribute
+512 programs. The [R case study](bulk-grammar-conversion.md#r-layout-and-strings)
+covers layout, delimiters and native comparison.

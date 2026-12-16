@@ -897,3 +897,40 @@ and [layout report 373](https://github.com/tree-sitter/tree-sitter-python/issues
 Pinned revision `293fdc02` and upstream `26855eab` both use scanner blob
 `1fc77cdb`. The [catalog](data/2026-12-16-continuation/python9-catalog-report.json.gz)
 now converts 31 sources with 16 still incomplete.
+
+## R layout and strings
+
+At `3ef27bf8` the importer composes the pinned R grammar with
+[nested scanner operations](../../../data/grammars/r/scanner.lino) and
+[rule substitutions](../../../data/grammars/r/substitutions.lino).
+The original rules contain an editor recovery marker. They need a statement
+separator for complete documents. The composition preserves extra semicolons
+in braces and suppresses newlines in parentheses and subscript brackets.
+The scope also controls whether a newline may precede `else`.
+
+The [first comparison](data/2026-12-16-continuation/r1-oracle.jsonl.gz)
+found a difference in the oracle itself. Parsing strings using `text` loses
+the file reader's newline handling. Parsing bytes through a raw connection
+retains CRLF input. The [next scanner run](data/2026-12-16-continuation/r2-native.jsonl.gz)
+missed eleven cases, including comments before `else`, separators in blocks,
+split subscript closers and vertical bars in raw strings. R accepts spaces,
+comments and newlines between the closing brackets. Compare the upstream
+[split bracket discussion](https://github.com/r-lib/tree-sitter-r/issues/211),
+[earlier example](https://github.com/r-lib/tree-sitter-r/issues/78) and
+[vertical bar report](https://github.com/r-lib/tree-sitter-r/issues/207).
+
+The [reference scanner probe](../../../experiments/issue-57-session/r-scanner-reference.c)
+also isolates a one-byte limit on the opening dash count at
+`58a22794466c0fc15b0d3b40531db751593721e8`. The [C scanner](data/2026-12-16-continuation/r5-probe.log.gz)
+accepts 255 and rejects 256. [R 4.6.2](data/2026-12-16-continuation/r6-width.log.gz)
+reads the same value at both lengths. The Links scanner keeps the complete
+delimiter and requires its exact closing match. See [upstream issue 212](https://github.com/r-lib/tree-sitter-r/issues/212)
+and the [archived reproducer](data/2026-12-16-continuation/r-width.md.gz).
+
+All 60 accepted and 30 rejected inputs now agree between
+[Links](data/2026-12-16-continuation/r5-native.jsonl.gz)
+and [R in parse-only mode](data/2026-12-16-continuation/r5-oracle.jsonl.gz).
+The formatter reads all 73 executable statements and four scanner statements.
+The [conversion report](data/2026-12-16-continuation/r5-catalog-report.json.gz)
+has 32 converted sources and 15 incomplete. These counts describe the
+importer. They do not establish full language or semantic coverage.
