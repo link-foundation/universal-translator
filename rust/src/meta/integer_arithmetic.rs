@@ -1,5 +1,5 @@
 //! Shared integer rounding algorithms lower only operations a target lacks.
-use super::{GrammarError, Node, Settings, Value, binary, number, rewrite, same_meaning, walk};
+use super::{GrammarError, Node, Settings, binary, json_node, number, rewrite, same_meaning, walk};
 use serde_json::Value as Json;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -120,29 +120,6 @@ fn native(operator: &str, id: &str) -> bool {
         "modulo" => floor_modulo(id),
         _ => true,
     }
-}
-
-fn json_node(json: &Json) -> Node {
-    let mut node = Node::new(json["kind"].as_str().unwrap_or("Parameter"));
-    fn value(json: &Json) -> Value {
-        match json {
-            Json::Bool(b) => Value::Bool(*b),
-            Json::Number(n) => Value::Number(n.as_f64().expect("number")),
-            Json::String(s) => Value::Text(s.clone()),
-            Json::Array(items) => Value::List(items.iter().map(value).collect()),
-            Json::Object(_) => Value::Node(json_node(json)),
-            Json::Null => unreachable!("templates have no nulls"),
-        }
-    }
-    for (key, json) in json
-        .as_object()
-        .expect("node")
-        .iter()
-        .filter(|(k, _)| k.as_str() != "kind")
-    {
-        node.set(key, value(json));
-    }
-    node
 }
 
 struct Lower<'a> {

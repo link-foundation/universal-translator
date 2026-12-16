@@ -1,3 +1,4 @@
+import { planLookup, liftLookup } from '../meta/sqlite-lookup.js';
 import { normalizeReduction } from '../meta/real-reductions.js';
 // Whether a translation does what its source does, as far as the meta
 // language can tell: both texts are read into meta programs, and the two
@@ -165,8 +166,11 @@ export function checkEquivalence(
       splitVersion(to).id
     );
   }
+  const lookup = splitVersion(to).id === 'sql' && planLookup(program);
   const lowered = lowerSqlOutput(
-    normalizeReduction(program, splitVersion(to).id),
+    lookup
+      ? liftLookup(lookup)
+      : normalizeReduction(program, splitVersion(to).id),
     splitVersion(to).id
   );
   const normalize =

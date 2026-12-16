@@ -1770,6 +1770,11 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
             },
         )?;
     }
+    if language == "sql"
+        && let Some(written) = super::sqlite_lookup::write(program)
+    {
+        return Ok(written);
+    }
     if let Some(written) = super::real_reductions::write(program, language) {
         return Ok(written);
     }

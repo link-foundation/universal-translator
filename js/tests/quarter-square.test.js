@@ -55,3 +55,76 @@ it('multiplies every pair of unsigned bytes using only quarter-square lookups', 
     }
   }
 });
+
+import assert from 'node:assert/strict';
+import { createTranslator, checkEquivalence } from '../src/index.js';
+
+const translator = createTranslator();
+const checkLookup = (source, translation) =>
+  checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'sql',
+    translation,
+  });
+
+it('materializes a single ordered draw stream for bounded SQLite lookups', () => {
+  const other = fixture.source
+    .replaceAll('511', '21')
+    .replaceAll('256', '11')
+    .replace('trial < 10', 'trial < 3')
+    .replaceAll('quarters', 'values')
+    .replace('fill(0)', 'fill(7)')
+    .replace('+ index - 1', '+ index - 4');
+  for (const source of [fixture.source, other]) {
+    const result = checkLookup(source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const sql = result.translation;
+    assert.ok(sql.includes('AS MATERIALIZED'));
+    assert.equal((sql.match(/ut_random_below/g) ?? []).length, 2);
+    assert.ok(
+      !checkLookup(source, sql.replace('ut_index + 2 - ', 'ut_index + 2 - 9'))
+        .equivalent
+    );
+    for (const broken of [
+      sql.replace(' AS MATERIALIZED', ' AS'),
+      sql.replace('a.ut_serial + 1', 'a.ut_serial + 2'),
+      sql.replace('abs(', 'round('),
+      sql.replace('ORDER BY a.ut_serial', 'ORDER BY b.ut_draw'),
+      sql.replace('ut_random_below(', 'ut_random_below(1 + '),
+    ]) {
+      assert.throws(() => translator.toMeta(broken, 'sql'));
+    }
+  }
+  assert.ok(
+    checkLookup(
+      fixture.source,
+      readFileSync(
+        new URL(
+          '../../examples/rosetta/quarter-square/product.sql',
+          import.meta.url
+        ),
+        'utf8'
+      )
+    ).equivalent
+  );
+});
+
+it('rejects unproved lookup ranges, modified control flow and extra effects', () => {
+  for (const source of [
+    fixture.source.replaceAll('511', '510'),
+    fixture.source.replace('index < 511', 'index < 510'),
+    fixture.source.replace('trial < 10', 'trial < 0'),
+    fixture.source.replace('trial < 10', 'trial < 999999'),
+    fixture.source.replace('index - 2', 'index - 3'),
+    fixture.source.replace('gap < 0', 'gap > 0'),
+    fixture.source.replace('return table', 'console.log(gap); return table'),
+    fixture.source.replace(
+      'const direct = left * right',
+      'const direct = right * right'
+    ),
+    fixture.source.replace('256', '255'),
+  ]) {
+    assert.throws(() => translator.translate(source, 'javascript', 'sql'));
+  }
+});

@@ -203,6 +203,10 @@ pub fn check_equivalence(
         && let Some(plan) = crate::meta::real_reductions::plan(&program)
     {
         crate::meta::real_reductions::lift(plan)
+    } else if split_version(to).0 == "sql"
+        && let Some(plan) = crate::meta::sqlite_lookup::plan(&program)
+    {
+        crate::meta::sqlite_lookup::lift(&plan)
     } else if split_version(to).0 == "sql" {
         crate::meta::sqlite_recurrence::normalize(crate::meta::sql_values::lower_output(program))
     } else {

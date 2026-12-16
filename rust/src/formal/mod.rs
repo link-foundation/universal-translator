@@ -77,6 +77,7 @@ mod sql_values;
 mod sqlite_draw_loop;
 mod sqlite_flow;
 mod sqlite_indexed_array;
+mod sqlite_lookup;
 pub(crate) mod sqlite_recurrence;
 mod standard_error;
 mod stepped_range;

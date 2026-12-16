@@ -84,6 +84,31 @@ impl PartialEq for Node {
     }
 }
 
+/// Read a typed node from a checked-in meta program template.
+pub(crate) fn json_node(json: &serde_json::Value) -> Node {
+    use serde_json::Value as Json;
+    let mut node = Node::new(json["kind"].as_str().unwrap_or("Parameter"));
+    fn value(json: &Json) -> Value {
+        match json {
+            Json::Bool(b) => Value::Bool(*b),
+            Json::Number(n) => Value::Number(n.as_f64().expect("number")),
+            Json::String(s) => Value::Text(s.clone()),
+            Json::Array(items) => Value::List(items.iter().map(value).collect()),
+            Json::Object(_) => Value::Node(json_node(json)),
+            Json::Null => unreachable!("templates have no nulls"),
+        }
+    }
+    for (key, json) in json
+        .as_object()
+        .expect("node")
+        .iter()
+        .filter(|(k, _)| k.as_str() != "kind")
+    {
+        node.set(key, value(json));
+    }
+    node
+}
+
 impl From<Node> for Value {
     fn from(node: Node) -> Self {
         Value::Node(node)

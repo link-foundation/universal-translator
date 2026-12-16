@@ -1063,6 +1063,11 @@ use the alternating increments too. The builder assembles the separate
 [WebAssembly module](quarter-square/product.wat) with WABT and compiles
 [Main.java](quarter-square/Main.java) with `javac --release 11`. The full
 probe checks replay of the same twenty draws through both binary formats.
+The [SQLite program](quarter-square/product.sql) builds the table with
+alternating increments. It materializes one draw per recursive step, joins
+adjacent pairs by ordinal and reads the sum and difference entries. The
+writer uses the two-seed recurrence. Both rely on the same bounded draw
+extension as Loops/Break.
 
 ```sh
 node experiments/issue-57-session/build-quarter-square.mjs --check

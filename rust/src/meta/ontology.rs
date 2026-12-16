@@ -1005,7 +1005,9 @@ pub fn unsupported_concepts(
     let reduction = matches!(target, "bash" | "sql")
         && route.ways.is_empty()
         && super::real_reductions::plan(meta).is_some();
-    let sqlite_draw_loop = sqlite_script && super::sqlite_draw_loop::plan(meta).is_some();
+    let sqlite_draw_loop = sqlite_script
+        && (super::sqlite_draw_loop::plan(meta).is_some()
+            || super::sqlite_lookup::plan(meta).is_some());
     let sqlite_recurrence = sqlite_script
         && (super::sqlite_recurrence::plans(meta).is_some()
             || super::sqlite_recurrence::plan_counted_output(meta).is_some()

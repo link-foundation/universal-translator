@@ -251,3 +251,5 @@ Complete independent Sum of squares fixtures, including reverse traversal in ass
 Lift WebAssembly i32.wrap_i64 on portable integers, preserving the low signed word at both integer boundaries.
 
 Keep integer arrays available across repeated Bash and Rust calls and avoid shadowing the Fortran PRODUCT intrinsic.
+
+Translate bounded lookup-table comparisons to SQLite with ordered pairs of random draws. Add Quarter square multiplication inputs for every textual profile and both binary formats.

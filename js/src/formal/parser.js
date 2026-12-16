@@ -1,3 +1,4 @@
+import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
 // languages.js. It produces the meta tree described in meta.js, keeping the
@@ -107,6 +108,7 @@ const modifiers = new Set([
 export function parseProgram(source, syntax) {
   return (
     readReduction(source, syntax.id) ??
+    readLookup(source, syntax.id) ??
     parseSource(source, syntax, parserFor(syntax))
   );
 }

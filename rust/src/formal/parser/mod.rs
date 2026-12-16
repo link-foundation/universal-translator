@@ -66,6 +66,11 @@ pub(crate) type Parsed<T = Node> = Result<T, GrammarError>;
 
 /// Parse a whole source text into a `SourceProgram` tree.
 pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
+    if syntax.id == "sql"
+        && let Some(tree) = super::sqlite_lookup::read(source)
+    {
+        return Ok(tree);
+    }
     if let Some(tree) = super::real_reductions::read(source, syntax.id)? {
         return Ok(tree);
     }

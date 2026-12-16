@@ -415,3 +415,65 @@ fn cli_outputs_only_a_complete_checked_translation() {
         assert!(result.stdout.is_empty());
     }
 }
+
+#[test]
+fn materializes_pairs_of_draws_and_checks_the_complete_sqlite_recurrence() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/quarter-square/product.js");
+    let other = source
+        .replace("511", "21")
+        .replace("256", "11")
+        .replace("trial < 10", "trial < 3")
+        .replace("quarters", "values")
+        .replace("fill(0)", "fill(7)")
+        .replace("+ index - 1", "+ index - 4");
+    let check = |input: &str, written: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (input, "javascript"),
+            (written, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    for program in [source, &other] {
+        let result = check(program, None);
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = result.translation;
+        assert!(sql.contains(" AS MATERIALIZED"));
+        assert_eq!(sql.matches("ut_random_below").count(), 2);
+        let changed = sql.replace("ut_index + 2 - ", "ut_index + 2 - 9");
+        assert!(!check(program, Some(&changed)).equivalent);
+        for broken in [
+            sql.replace(" AS MATERIALIZED", " AS"),
+            sql.replace("a.ut_serial + 1", "a.ut_serial + 2"),
+            sql.replace("abs(", "round("),
+            sql.replace("ORDER BY a.ut_serial", "ORDER BY b.ut_draw"),
+            sql.replace("ut_random_below(", "ut_random_below(1 + "),
+        ] {
+            assert!(translator.to_meta(&broken, "sql").is_err());
+        }
+    }
+    let alternate = include_str!("../../examples/rosetta/quarter-square/product.sql");
+    assert!(check(source, Some(alternate)).equivalent);
+    for broken in [
+        source.replace("511", "510"),
+        source.replace("index < 511", "index < 510"),
+        source.replace("trial < 10", "trial < 0"),
+        source.replace("trial < 10", "trial < 999999"),
+        source.replace("index - 2", "index - 3"),
+        source.replace("gap < 0", "gap > 0"),
+        source.replace("return table", "console.log(gap); return table"),
+        source.replace(
+            "const direct = left * right",
+            "const direct = right * right",
+        ),
+        source.replacen("256", "255", 1),
+    ] {
+        assert!(
+            translator
+                .translate(&broken, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

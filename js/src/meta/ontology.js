@@ -1,3 +1,4 @@
+import { planLookup } from './sqlite-lookup.js';
 import { planReduction } from './real-reductions.js';
 import { functionSignature } from './callables.js';
 // The ontology of the meta language, described as data in data/ontology/.
@@ -815,7 +816,7 @@ function sqliteScriptCapabilities(meta, target, route, present) {
   ) {
     return [];
   }
-  if (planDrawLoop(meta)) {
+  if (planDrawLoop(meta) || planLookup(meta)) {
     return ['non-query-program', 'random-below'];
   }
   const recurrence = [

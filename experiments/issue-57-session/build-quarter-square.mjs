@@ -45,6 +45,7 @@ const test = {
     ...existing.sources,
     python,
     ruby,
+    sql: await program('sql'),
     ...quarterPrograms(python),
     ...quarterMachines(),
   },

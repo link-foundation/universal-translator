@@ -1,3 +1,4 @@
+import { writeLookup } from './sqlite-lookup.js';
 import { writeReduction } from './real-reductions.js';
 import { carryCArrayLengths } from './c-array-lengths.js';
 import { runtimeOperations } from '../meta/runtime-operations.js';
@@ -1456,7 +1457,8 @@ export function emitProgram(program, languageId) {
   const LanguageEmitter = emitterFor(languageId);
   const syntax = languageSyntax(languageId);
   requireProgramWriterSupport(program, languageId, syntax);
-  const reduction = writeReduction(program, languageId);
+  const reduction =
+    writeReduction(program, languageId) ?? writeLookup(program, languageId);
   if (reduction) {
     return reduction;
   }
