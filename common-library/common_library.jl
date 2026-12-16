@@ -8,6 +8,8 @@ write_integer(integer) = print(integer)
 
 end_line() = print("\n")
 
+read_line() = readline(stdin)
+
 read_file_bytes(path) = Int.(read(path))
 
 function write_file_bytes(path, contents)

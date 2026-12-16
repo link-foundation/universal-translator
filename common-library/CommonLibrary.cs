@@ -24,6 +24,24 @@ static class CommonLibrary
 
 namespace UniversalTranslator.CommonLibrary
 {
+    static class StandardInput
+    {
+        public static string ReadLine()
+        {
+            var line = new System.Text.StringBuilder();
+            int value;
+            while ((value = System.Console.In.Read()) != -1 && value != '\n')
+            {
+                line.Append((char)value);
+            }
+            if (value == '\n' && line.Length > 0 && line[line.Length - 1] == '\r')
+            {
+                line.Length--;
+            }
+            return line.ToString();
+        }
+    }
+
     static class FileBytes
     {
         public static int[] ReadFileBytes(string path)

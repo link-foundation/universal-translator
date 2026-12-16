@@ -12,7 +12,12 @@ import { partsToValue } from './rules.js';
 import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { commonLibraryMember } from '../meta/ontology.js';
-import { csharpFileBytesPrefix, libraryArguments, recognizeIo } from './io.js';
+import {
+  csharpFileBytesPrefix,
+  csharpInputPrefix,
+  libraryArguments,
+  recognizeIo,
+} from './io.js';
 import { splitVersion } from './versions.js';
 import {
   combineOrigins,
@@ -404,16 +409,29 @@ export function spellCommonLibrary(program, { to }) {
     }
     const spelling = spellName(operation, convention);
     used.add(spelling);
-    const prefix =
-      to === 'csharp' &&
-      (current.kind === 'ReadFileBytes' || current.kind === 'WriteFileBytes')
-        ? csharpFileBytesPrefix
-        : (access.prefix ?? '');
-    return { ...current, callee: `${prefix}${spelling}` };
+    return {
+      ...current,
+      callee: libraryCallee(current.kind, to, access, spelling),
+    };
   });
   return used.size
     ? { ...spelled, libraryImports: access.imports?.([...used]) ?? [] }
     : useCommon
       ? { ...program, libraryImports: access.imports?.([]) ?? [] }
       : program;
+}
+
+function libraryCallee(kind, target, access, spelling) {
+  if (kind === 'ReadLine' && target === 'php') {
+    return 'utReadLine';
+  }
+  if (target === 'csharp') {
+    if (kind === 'ReadLine') {
+      return csharpInputPrefix + spelling;
+    }
+    if (kind === 'ReadFileBytes' || kind === 'WriteFileBytes') {
+      return csharpFileBytesPrefix + spelling;
+    }
+  }
+  return (access.prefix ?? '') + spelling;
 }

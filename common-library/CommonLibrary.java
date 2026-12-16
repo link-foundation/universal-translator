@@ -23,6 +23,23 @@ final class CommonLibrary {
         System.out.print("\n");
     }
 
+    static String readLine() {
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        try {
+            int value;
+            while ((value = System.in.read()) != -1 && value != '\n') {
+                line.write(value);
+            }
+            String text = line.toString("UTF-8");
+            if (value == '\n' && text.endsWith("\r")) {
+                return text.substring(0, text.length() - 1);
+            }
+            return text;
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
     static int[] readFileBytes(String path) {
         ByteArrayOutputStream contents = new ByteArrayOutputStream();
         try {

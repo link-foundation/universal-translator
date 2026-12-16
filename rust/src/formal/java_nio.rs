@@ -130,8 +130,9 @@ fn has_shadowing_binding(program: &Node, names: &[&str]) -> bool {
     shadowed
 }
 
-fn runtime_file_operation(call: &Node) -> Option<Node> {
+fn runtime_operation(call: &Node) -> Option<Node> {
     let (kind, arity) = match call.str("callee")? {
+        "CommonLibrary.readLine" => ("ReadLine", 0),
         "CommonLibrary.readFileBytes" => ("ReadFileBytes", 1),
         "CommonLibrary.writeFileBytes" => ("WriteFileBytes", 2),
         _ => return None,
@@ -178,7 +179,7 @@ pub(super) fn lower(mut program: Node, from: &str) -> Node {
                     item.set("body", lowered);
                 } else if resolve_runtime
                     && item.is("Call")
-                    && let Some(operation) = runtime_file_operation(&item)
+                    && let Some(operation) = runtime_operation(&item)
                 {
                     return operation;
                 }

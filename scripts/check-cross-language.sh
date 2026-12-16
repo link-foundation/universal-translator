@@ -325,6 +325,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; 
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-binaries ]]; then
+  bun experiments/issue-57-session/standard-input.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries
 fi
 

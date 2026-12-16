@@ -2241,3 +2241,48 @@ fn scalar_operations_respect_target_text_storage() {
     assert!(c.contains("0xC0"));
     assert!(terms_of(&translator.to_meta(&c, "c").expect("read C")).contains("text-length"));
 }
+
+#[test]
+fn standard_input_preserves_order_independently_of_file_support() {
+    let translator = Translator::new();
+    let source = "import { readLine } from './common-library.mjs';\nconst first = readLine();\nconst second = readLine();\nconsole.log(first);\nconsole.log(second);\n";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let file = source
+        .replace("readLine()", "readFile(\"input\")")
+        .replace("readLine", "readFile");
+    let file_meta = translator.to_meta(&file, "javascript").unwrap();
+    for target in [
+        "php", "php@5", "cpp", "java", "java@1.4", "csharp", "csharp@5", "dart", "d", "nim",
+        "julia",
+    ] {
+        let written = translator
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap_or_else(|error| panic!("{target}: {error}"));
+        let back = translator.to_meta(&written, target).unwrap();
+        assert!(terms_of(&back).contains("standard-input"), "{target}");
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+        assert!(
+            translator
+                .from_meta(&file_meta, target, Some("javascript"), Mode::default())
+                .is_err()
+        );
+    }
+    for (target, program) in [
+        ("php", "<?php\necho utReadLine(), \"\\n\";"),
+        (
+            "cpp",
+            "int main() { std::cout << read_line() << \"\\n\"; return 0; }",
+        ),
+        (
+            "java",
+            "import example.CommonLibrary;\nclass Main { public static void main(String[] args) { System.out.println(CommonLibrary.readLine()); } }",
+        ),
+        (
+            "csharp",
+            "class Program { static void Main() { System.Console.WriteLine(CommonLibrary.ReadLine()); } }",
+        ),
+    ] {
+        let back = translator.to_meta(program, target).unwrap();
+        assert!(!terms_of(&back).contains("standard-input"), "{target}");
+    }
+}

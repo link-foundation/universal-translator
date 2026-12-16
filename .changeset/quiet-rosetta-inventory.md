@@ -231,3 +231,5 @@ Complete Sum digits of an integer source fixtures across 123 profiles. Verify or
 Preserve dependent loop state, outer counter bounds, guarded helper updates and short-circuit conditions in recursive SQLite queries. Recover nested JVM conditions that jump to the same loop header.
 
 Add ten integer tasks covering prime factors, common divisors and decimal digit searches. Check independent results for all 123 textual profiles and both binary formats.
+
+Translate ordered UTF-8 standard input in C++, C#, Java, PHP, Dart, D, Julia and Nim in both translators. Check line input independently of file access.

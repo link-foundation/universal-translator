@@ -111,3 +111,16 @@ ocamlfind ocamlopt -thread -package rocq-runtime.kernel -linkpkg \
   rocq_host_io.ml extracted.mli extracted.ml run.ml -o program
 ./program 'first argument' 'second argument'
 ```
+
+### Line input
+
+`readLine()` reads one UTF-8 line from standard input. It removes the
+terminating LF or CRLF and preserves embedded NUL and bare CR. It returns
+the remaining text for an unterminated final line and the empty string
+on subsequent calls. The translator checks support for this operation
+separately from text and binary file operations.
+
+The PHP binding is `utReadLine()` to avoid the built-in interactive
+`readline`. Java uses `CommonLibrary.readLine()` and C# uses
+`global::UniversalTranslator.CommonLibrary.StandardInput.ReadLine()`.
+Use `read_line()` in C++ and Julia and `readLine()` in Dart, D and Nim.

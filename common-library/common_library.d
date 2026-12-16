@@ -12,6 +12,17 @@ void writeInteger(long integer) { write(integer); }
 
 void endLine() { writeln(); }
 
+string readLine() {
+    auto line = stdin.readln();
+    if (line.length && line[$ - 1] == '\n') {
+        line = line[0 .. $ - 1];
+        if (line.length && line[$ - 1] == '\r') {
+            line = line[0 .. $ - 1];
+        }
+    }
+    return line;
+}
+
 long[] readFileBytes(string path) {
     auto contents = cast(ubyte[]) std.file.read(path);
     auto bytes = new long[contents.length];

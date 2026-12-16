@@ -532,7 +532,12 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         }
         match operation(&current) {
             Some(spelling) => {
-                let prefix = if settings.to == "csharp"
+                if current.is("ReadLine") && settings.to == "php" {
+                    return current.with("callee", "utReadLine");
+                }
+                let prefix = if current.is("ReadLine") && settings.to == "csharp" {
+                    super::io::CSHARP_INPUT_PREFIX
+                } else if settings.to == "csharp"
                     && matches!(current.kind.as_str(), "ReadFileBytes" | "WriteFileBytes")
                 {
                     super::io::CSHARP_FILE_BYTES_PREFIX

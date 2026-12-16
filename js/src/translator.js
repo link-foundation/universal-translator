@@ -1,6 +1,7 @@
 import {
   supportsFileBytes,
   supportsIo,
+  supportsStandardInput,
   supportsProcessArguments,
   supportsSystemLibrary,
 } from './formal/io.js';
@@ -264,6 +265,10 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
     ].includes(id)
   );
 });
+defineSupportGroup(
+  'writer-standard-input',
+  (target) => !isNaturalLanguage(target) && !supportsStandardInput(target)
+);
 defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsIo(target)

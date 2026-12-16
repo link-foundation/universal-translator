@@ -51,7 +51,10 @@ import { createRocqRunner } from './rocq-source.mjs';
 import { createSqliteRunner } from './sqlite-source.mjs';
 import { runSwiftSource, swiftOneRunner } from './swift-source.mjs';
 import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
-import { csharpFileBytesPrefix } from '../../js/src/formal/io.js';
+import {
+  csharpFileBytesPrefix,
+  csharpInputPrefix,
+} from '../../js/src/formal/io.js';
 import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
@@ -1116,12 +1119,16 @@ function runContractSource(runner, source, base, file, execution) {
   const importsDLibrary =
     base === 'd' && /^\s*import\s+common_library\s*;/mu.test(source);
   const usesCsharpLibrary =
-    base === 'csharp' && source.includes(csharpFileBytesPrefix);
+    base === 'csharp' &&
+    (source.includes(csharpFileBytesPrefix) ||
+      source.includes(csharpInputPrefix));
   if (
     importsDLibrary ||
     usesCsharpLibrary ||
     (base === 'java' &&
-      /\bCommonLibrary\.(?:read|write)FileBytes\s*\(/u.test(source) &&
+      /\bCommonLibrary\.(?:readLine|(?:read|write)FileBytes)\s*\(/u.test(
+        source
+      ) &&
       !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))
   ) {
     const library = copyLibraries(dirname(file), base);

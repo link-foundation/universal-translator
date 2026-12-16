@@ -30,6 +30,18 @@ export function supportsIo(target) {
   );
 }
 
+export const csharpInputPrefix =
+  'global::UniversalTranslator.CommonLibrary.StandardInput.';
+
+export function supportsStandardInput(target) {
+  return (
+    supportsIo(target) ||
+    ['php', 'cpp', 'csharp', 'java', 'nim', 'd', 'dart', 'julia'].includes(
+      splitVersion(target).id
+    )
+  );
+}
+
 export function supportsFileBytes(target) {
   const { id, version } = splitVersion(target);
   return (
@@ -74,35 +86,35 @@ const bindings = {
   rust: /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u,
 };
 
-const byteBindings = {
+const libraryBindings = {
   php: {
-    names: ['readFileBytes', 'writeFileBytes'],
+    names: ['readFileBytes', 'writeFileBytes', 'utReadLine'],
     pattern:
       /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
   },
   cpp: {
-    names: ['read_file_bytes', 'write_file_bytes'],
+    names: ['read_file_bytes', 'write_file_bytes', 'read_line'],
     pattern: /^#\s*include\s+"common_library\.hpp"$/u,
   },
   nim: {
-    names: ['readFileBytes', 'writeFileBytes'],
+    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
     pattern: /^import common_library$/u,
   },
   d: {
-    names: ['readFileBytes', 'writeFileBytes'],
+    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
     pattern: /^import common_library$/u,
   },
   dart: {
-    names: ['readFileBytes', 'writeFileBytes'],
+    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
     pattern: /^import "common_library\.dart"$/u,
   },
 };
 
 function importsOperation(program, language, callee) {
-  const bytes = byteBindings[language];
+  const binding = libraryBindings[language];
   return program.imports.some((line) => {
-    if (bytes) {
-      return bytes.names.includes(callee) && bytes.pattern.test(line);
+    if (binding) {
+      return binding.names.includes(callee) && binding.pattern.test(line);
     }
     if (language === 'lean') {
       return (
@@ -128,6 +140,7 @@ function importsOperation(program, language, callee) {
 function importedOperation(program, id, callee, callLoadedLibrary) {
   if (id === 'csharp') {
     return (
+      callee === `${csharpInputPrefix}ReadLine` ||
       callee === `${csharpFileBytesPrefix}ReadFileBytes` ||
       callee === `${csharpFileBytesPrefix}WriteFileBytes`
     );
@@ -138,7 +151,10 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
     );
   }
   if (callLoadedLibrary && (id === 'julia' || id === 'r')) {
-    return ['read_file_bytes', 'write_file_bytes'].includes(callee);
+    return (
+      (id === 'julia' && callee === 'read_line') ||
+      ['read_file_bytes', 'write_file_bytes'].includes(callee)
+    );
   }
   return importsOperation(program, id, callee);
 }
@@ -152,6 +168,10 @@ export function recognizeIo(
 ) {
   const { id } = splitVersion(language ?? '');
   const values = current.arguments;
+  // PHP's readline is a case-insensitive built-in.
+  if (id === 'php' && current.callee === 'utReadLine') {
+    operation = 'read-line';
+  }
   const spec = operationsByName.get(operation);
   const argumentsCall =
     (libraryArguments(id) || id === 'rocq') &&

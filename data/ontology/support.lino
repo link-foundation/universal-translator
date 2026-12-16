@@ -124,7 +124,7 @@ support:
   common-collections:
     writer-collections: 'The target has no common-library implementation of maps, stacks and queues'
   standard-input:
-    writer-io: 'The target has no runtime binding for reading standard input'
+    writer-standard-input: 'The target has no runtime binding for reading standard input'
   file-io:
     writer-io: 'The target has no runtime bindings for reading and writing UTF-8 files'
   file-bytes:

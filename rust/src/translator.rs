@@ -1167,6 +1167,16 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .collect(),
             ),
             (
+                "writer-standard-input",
+                missing(|id| {
+                    natural::is_natural_language(id)
+                        || crate::formal::io::supports_standard_input(id)
+                })
+                .into_iter()
+                .chain(["javascript@es5", "python@2"])
+                .collect(),
+            ),
+            (
                 "writer-io",
                 all.iter()
                     .copied()

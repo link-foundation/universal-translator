@@ -8,6 +8,15 @@ proc writeInteger*(integer: int) = stdout.write(integer)
 
 proc endLine*() = echo ""
 
+proc readLine*(): string =
+  while not endOfFile(stdin):
+    let ch = readChar(stdin)
+    if ch == '\n':
+      if result.len > 0 and result[^1] == '\r':
+        result.setLen(result.len - 1)
+      break
+    result.add(ch)
+
 proc readFileBytes*(path: string): seq[int] =
   let contents = readFile(path)
   result = newSeq[int](contents.len)

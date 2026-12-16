@@ -22,6 +22,19 @@ function endLine()
     echo "\n";
 }
 
+// PHP's built-in readline is case insensitive and uses interactive input.
+function utReadLine()
+{
+    $line = fgets(STDIN);
+    if ($line === false) {
+        return '';
+    }
+    if (substr($line, -1) === "\n") {
+        return substr($line, 0, substr($line, -2) === "\r\n" ? -2 : -1);
+    }
+    return $line;
+}
+
 function readFileBytes($path)
 {
     $contents = file_get_contents($path);

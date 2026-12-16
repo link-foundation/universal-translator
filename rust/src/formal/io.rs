@@ -22,6 +22,17 @@ pub(crate) fn supports(target: &str) -> bool {
         && !matches!(version, Some("es5" | "2"))
 }
 
+pub(crate) const CSHARP_INPUT_PREFIX: &str =
+    "global::UniversalTranslator.CommonLibrary.StandardInput.";
+
+pub(crate) fn supports_standard_input(target: &str) -> bool {
+    supports(target)
+        || matches!(
+            split_version(target).0,
+            "php" | "cpp" | "java" | "csharp" | "d" | "dart" | "nim" | "julia"
+        )
+}
+
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
     let (id, version) = split_version(target);
     matches!(
@@ -84,19 +95,19 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "python" => &*PYTHON,
         "rust" => &*RUST,
         "php" => {
-            return matches!(callee, "readFileBytes" | "writeFileBytes")
+            return matches!(callee, "readFileBytes" | "writeFileBytes" | "utReadLine")
                 && imports.iter().any(|line| PHP.is_match(line));
         }
         "cpp" => {
-            return matches!(callee, "read_file_bytes" | "write_file_bytes")
+            return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")
                 && imports.iter().any(|line| CPP.is_match(line));
         }
         "nim" | "d" => {
-            return matches!(callee, "readFileBytes" | "writeFileBytes")
+            return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
                 && imports.iter().any(|line| line == "import common_library");
         }
         "dart" => {
-            return matches!(callee, "readFileBytes" | "writeFileBytes")
+            return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
                 && imports
                     .iter()
                     .any(|line| line == r#"import "common_library.dart""#);
@@ -142,11 +153,18 @@ pub(crate) fn recognize(
     call_loaded_library: bool,
 ) -> Option<Node> {
     let (language, _) = split_version(language);
-    let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
     let callee = current.str("callee")?;
+    let operation = if language == "php" && callee == "utReadLine" {
+        "read-line"
+    } else {
+        operation
+    };
+    let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
+        ("julia", true) if callee == "read_line" => true,
+        ("csharp", _) if callee.strip_prefix(CSHARP_INPUT_PREFIX) == Some("ReadLine") => true,
         ("csharp", _) => matches!(
             callee.strip_prefix(CSHARP_FILE_BYTES_PREFIX),
             Some("ReadFileBytes" | "WriteFileBytes")

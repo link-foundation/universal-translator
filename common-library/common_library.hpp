@@ -15,6 +15,15 @@ inline void write_integer(long long integer) { std::cout << integer; }
 
 inline void end_line() { std::cout << "\n"; }
 
+inline std::string read_line() {
+    std::string line;
+    std::getline(std::cin, line);
+    if (!std::cin.eof() && !line.empty() && line.back() == '\r') {
+        line.pop_back();
+    }
+    return line;
+}
+
 inline std::vector<int> read_file_bytes(const std::string &path) {
     std::ifstream input(path, std::ios::binary);
     if (!input) {

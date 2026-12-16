@@ -146,7 +146,10 @@ function hasShadowingBinding(program, names) {
   return shadowed;
 }
 
-function runtimeFileOperation(call) {
+function runtimeOperation(call) {
+  if (call.callee === 'CommonLibrary.readLine' && call.arguments.length === 0) {
+    return node('ReadLine', { arguments: [] });
+  }
   const [path] = argumentsOf(call, 'CommonLibrary.readFileBytes', 1);
   if (path) {
     return node('ReadFileBytes', { arguments: [path] });
@@ -192,7 +195,7 @@ export function lowerJavaNio(program, { from } = {}) {
       return lowerMethod(item, pathImported);
     }
     return resolveRuntime && item.kind === 'Call'
-      ? runtimeFileOperation(item)
+      ? runtimeOperation(item)
       : item;
   });
   return inheritOrigin({ ...program, items }, program);
