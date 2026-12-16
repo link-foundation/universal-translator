@@ -740,3 +740,26 @@ The data directory `data/2026-12-05-continuation` preserves feedback snapshots,
 registry research, complete compressed CI logs, focused logs, the before/after
 observation, the bulk report and compressed conversion artifacts. The original
 complete task inventory remains in `data/task-catalog.jsonl`.
+
+## WAT vocabulary and substitutions
+
+Run the catalog importer, then use the ANTLR 4.13.2 complete JAR
+(SHA-256 `eae2dfa119a64327444672aff63e9ec35a20180dc5b8090b7a6ab85125df4d76`)
+and WABT 1.0.39 for the native comparison.
+
+```bash
+node experiments/issue-57-session/wat-antlr.mjs \
+  .cache/grammar-catalog/wat /path/to/antlr-4.13.2-complete.jar wat2wasm
+```
+
+The input vocabulary requires an explicit module start rule. The converter
+recognizes lexer references and skip commands. It reports unsupported
+semantic actions, predicates and lexer modes. The composition in
+`data/grammars/wat/substitutions.lino` replaces comment and string rules
+while retaining the imported numeric aliases. Raw non-ASCII strings and
+malformed escapes are covered by [ANTLR issue 5292](https://github.com/antlr/grammars-v4/issues/5292).
+The [text grammar](https://github.com/WebAssembly/spec/blob/main/specification/wasm-3.0/6.1-text.values.spectec#L88-L105)
+uses hexadecimal numbers in Unicode escapes. WABT 1.0.39 rejects digit
+separators there. [The later WABT lexer](https://github.com/WebAssembly/wabt/blob/4fdb5de2550cb2816fbeb2c84de5d7b55d469257/src/wast-lexer.cc#L416-L449)
+accepts them. The replay records this version difference separately from
+the expected Links behavior.

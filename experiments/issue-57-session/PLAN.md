@@ -62,6 +62,13 @@ adds the following checks to the same PR.
 - [x] R15. Exercise qualified substitutions through both workspace APIs,
       including mixed EBNF and BNF, rejected conflicts and source recovery.
       23 source conversions remain incomplete.
+- [x] R10/R15. Compose WAT comments and strings and resolve ANTLR vocabulary.
+      Replay 33 cases against ANTLR, with WABT for comments and strings.
+      22 source conversions remain incomplete.
+- [x] R1–R9. Include all 208 Rust test fixtures in the package. Verify 16
+      more task contracts in JavaScript and eight native text profiles and
+      both binaries. At b1186273 there are 104 populated contracts and
+      1,689 missing tasks. Verify the remaining matrix before readiness.
 
 ### December 16 verification record
 

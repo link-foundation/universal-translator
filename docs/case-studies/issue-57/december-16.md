@@ -904,3 +904,57 @@ requested nested meta-language syntax, licensing and composition by substitution
   completed 24 sources with 23 incomplete. Checking substitutions in a
   grammar pair leaves general catalog composition, lowering and behavioral
   verification open.
+
+## 18:39–19:05 UTC. WAT, packaging and sixteen searches
+
+The ANTLR vocabulary importer now resolves named tokens and accounts for
+longest matches. WAT supplied real failures for composition. The lexer
+skipped valid comment text as well as closing parentheses, rejected raw
+non-ASCII characters and accepted invalid escapes. The
+[comparison](data/2026-12-16-continuation/wat3-native.log.gz) checks six
+modules, six comment cases and 21 strings. See the [replay
+instructions](bulk-grammar-conversion.md#wat-vocabulary-and-substitutions).
+At `986994d5` the [catalog](data/2026-12-16-continuation/wat3-catalog.log.gz)
+has 25 converted and 22 incomplete sources. These counts measure conversion.
+They do not establish program semantics.
+
+On `986994d5` the [hosted Rust job](data/2026-12-16-continuation/job-153700843680.log.gz)
+failed on lines 11002–11004. The checkout had both new stream fixtures,
+but Cargo excluded them from its package. Run
+`bun experiments/issue-57-session/check-cargo-fixtures.mjs` to compare
+test references against the package manifest. The [first
+run](data/2026-12-16-continuation/stream-pkg-red.log.gz) found both gaps.
+After `d8315ec3` [all 208](data/2026-12-16-continuation/stream-pkg-green.log.gz)
+are included.
+
+The next sixteen contracts exposed three translation defects and a fixture
+generator limit.
+
+- Divisor counts used nested loops in helpers. The SQLite inliner treated
+  every inner loop as a possible early return. The [failing
+  test](data/2026-12-16-continuation/div-helper-red.log.gz) at line 11 now
+  passes through the same bounded-loop validation as top-level code. An
+  independent sieve also needed a longer prefix to verify all 100 tau numbers.
+- Seven machine readers confused explicit stride cursors with visible counters
+  copied into temporaries on pages 13057 and 13280. Compare [the recovered
+  names](data/2026-12-16-continuation/pds1-audit.log.gz) with [141 passing
+  tests](data/2026-12-16-continuation/pds3-machine.log.gz). Declaration order
+  distinguishes the two layouts. The ARM64 fixture generator now uses a
+  literal pool for large constants following the [assembler
+  failure](data/2026-12-16-continuation/pds1-native-13057.log.gz) at line 26.
+- Page 11427 used a computed local as a loop bound. SQLite rejected stable
+  locals. Both translators now scan nested writes before admitting such
+  bounds. [All 27 SQLite tests](data/2026-12-16-continuation/pal2-green.log.gz)
+  include the negative case where a nested branch changes the bound.
+
+At `b1186273` [divisors](data/2026-12-16-continuation/div4-audit.jsonl.gz),
+[prime digits](data/2026-12-16-continuation/pds1-audit.jsonl.gz) with
+[two reruns](data/2026-12-16-continuation/pds2-audit.jsonl.gz),
+[representations](data/2026-12-16-continuation/pal2-audit.jsonl.gz) and
+[twin primes](data/2026-12-16-continuation/twin1-audit.jsonl.gz) passed
+JavaScript checks across 123 profiles and both binary formats. Local
+execution covered JavaScript, Python, C, Ruby, WAT, ARM64, LLVM and SQLite
+plus both binaries. The [inventory](data/2026-12-16-continuation/new11-inventory.log.gz)
+at line 13 leaves 1,689 of 1,793 tasks missing. All 104 existing contracts
+have their fixture fields populated. Both engines still require full native
+and semantic verification.
