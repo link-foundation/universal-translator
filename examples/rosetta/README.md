@@ -1146,7 +1146,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 133 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 139 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
@@ -1156,6 +1156,8 @@ The 133 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [collections.mjs](integer-search/collections.mjs),
 [lists.mjs](integer-search/lists.mjs),
 [sorts.mjs](integer-search/sorts.mjs),
+[range-sorts.mjs](integer-search/range-sorts.mjs),
+[distribution-sorts.mjs](integer-search/distribution-sorts.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
@@ -1171,10 +1173,15 @@ builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
 
-The twelve sorting examples use one to seven values from 0 through 7.
+The eighteen sorting examples use one to seven values from 0 through 7.
 Each list fits in a signed 32-bit integer. JavaScript addresses octal digits
 from the low end and Python addresses decimal digits from the high end.
 The length is independent of the stored value so zeros survive at either end.
+Quicksort, circle sort and stooge sort keep pending intervals on explicit
+stacks. Cycle sort counts ranks, and strand sort merges nondecreasing runs.
+Permutation sort uses a four-value example to bound the factorial search
+across runtimes. JavaScript uses Heap’s algorithm and Python walks through
+lexicographic predecessors.
 The tests compare both implementations against a numeric sort for six more
 inputs, including all-equal values, duplicates, zeros and reverse order.
 
@@ -1299,6 +1306,7 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-recursive-sorts
 bash scripts/check-cross-language.sh rosetta-sorting
 bash scripts/check-cross-language.sh rosetta-collections
 bash scripts/check-cross-language.sh rosetta-matrices

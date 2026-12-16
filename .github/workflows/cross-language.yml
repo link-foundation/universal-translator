@@ -38,6 +38,8 @@ jobs:
             budget: 1380
           - group: rosetta-prime-pairs
             budget: 1380
+          - group: rosetta-recursive-sorts
+            budget: 1380
           - group: rosetta-sorting
             budget: 1380
           - group: rosetta-collections

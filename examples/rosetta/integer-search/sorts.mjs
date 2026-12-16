@@ -1,6 +1,8 @@
 // An array occupies one bounded integer. Each power of the radix is an
 // address. JavaScript indexes octal digits from the low end and Python
 // indexes decimal digits from the high end. Both retain repeated values.
+import { distributionSorts } from './distribution-sorts.mjs';
+import { rangeSorts } from './range-sorts.mjs';
 import { pack } from './packed.mjs';
 import { indent } from './primes.mjs';
 
@@ -497,6 +499,8 @@ packed = settled`,
 };
 
 const algorithms = [
+  ...rangeSorts,
+  ...distributionSorts,
   bubble,
   insertion(false),
   insertion(true),
@@ -573,4 +577,10 @@ while position > 0:
   }));
 }
 
-export const sorts = sortingExamples([6, 1, 7, 1, 2, 4, 3]);
+// Keep the factorial search small enough for the native interpreter matrix.
+export const sorts = [
+  ...sortingExamples([6, 1, 7, 1, 2, 4, 3]).filter(
+    ({ pageid }) => pageid !== 1204
+  ),
+  ...sortingExamples([3, 1, 2, 1]).filter(({ pageid }) => pageid === 1204),
+];
