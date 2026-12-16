@@ -60,3 +60,35 @@ with a slice of `GrammarSource` and `FeatureParseOptions`. The returned
 A fragment's leaf index for reading `i` refers to
 `result.readings[i].syntax.nodes("children")`. The Rust integration tests in
 `rust/tests/grammar_workspace.rs` use the same nine interchange fixtures.
+
+## Replay against the pinned catalog
+
+Use the repository root and the downloaded grammar inputs. The first
+command updates the conversion report. The second exits nonzero if any
+grammar rejects a supplied source or the recovered program fails semantic
+comparison. Append page IDs after the directory to select specific tasks.
+
+```sh
+(ulimit -s 4096; node --max-old-space-size=256 --stack-size=896 scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/grammar-catalog)
+(ulimit -s 4096; node --max-old-space-size=208 --stack-size=896 experiments/issue-57-session/replay-catalog.mjs .cache/grammar-catalog)
+bun test js/tests/grammar-roundtrip.test.js
+```
+
+The [December 16 report](data/2026-12-16-continuation/grammar-catalog-report.json.gz)
+classifies 22 of 47 conversions as complete at the syntax level, including
+Go, C++ and SQL. Another 25 have incomplete conversion. The
+[program results](data/2026-12-16-continuation/replay-all.jsonl.gz) cover
+1,099 reviewed sources with a matching language and edition in this
+catalog. There were 1,286 attempts and 582 accepted readings. Among the
+704 rejections, 152 exceeded the 120,000-step limit. These remain unresolved.
+A rejection can also indicate a grammar limitation or an unsupported
+construct in the converted grammar.
+
+For 482 programs the merged tree reproduced the original bytes and the
+JavaScript translator confirmed recursive equivalence after reading those
+bytes. One hundred of these had two successful readings, covering C (25),
+Go (28), Java (27), JavaScript (2), Rust (1) and TypeScript (17).
+The experiment tests executable drafts even if their conversion is partial.
+Rejected alternatives remain visible in each row. This comparison still
+uses the existing language reader for semantics. It leaves independent
+semantic lowering from each imported grammar and native behavior open.

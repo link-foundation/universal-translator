@@ -89,3 +89,48 @@ it('separates languages and editions even for identical grammar text', () => {
     ).toThrow(/same language and edition/u);
   }
 });
+
+it('records rejected grammar alternatives separately from semantic failures', async () => {
+  const { replaySource } =
+    await import('../../experiments/issue-57-session/replay-catalog.mjs');
+  const { javascriptEngine } = await import('../../scripts/check-rosetta.mjs');
+  const source = 'console.log(1);';
+  const descriptor = {
+    id: 'whole',
+    language: 'javascript',
+    format: 'ebnf',
+    source: 'start = "console.log(1);" ;',
+  };
+  const split = {
+    ...descriptor,
+    id: 'split',
+    source: 'start = "console.log(", "1", ");" ;',
+  };
+  const other = {
+    ...descriptor,
+    id: 'rejected',
+    source: 'start = "different" ;',
+  };
+  const engine = javascriptEngine();
+  const result = replaySource(source, [descriptor, split, other], engine);
+  expect(result.accepted).toEqual(['whole', 'split']);
+  expect(result.fragments).toBe(3);
+  expect(result.equivalent).toBe(true);
+  expect(Object.keys(result.rejected)).toEqual(['rejected']);
+  expect(replaySource(source, [other], engine).equivalent).toBeUndefined();
+  const mismatch = replaySource(source, [split], {
+    ...engine,
+    translate: () => 'console.log(2);',
+  });
+  expect(mismatch.equivalent).toBe(false);
+  expect(mismatch.diagnostic.length > 0).toBe(true);
+  for (const change of [
+    { id: 'whole' },
+    { edition: 'es5' },
+    { language: 'python' },
+  ]) {
+    expect(() =>
+      replaySource(source, [descriptor, { ...split, ...change }], engine)
+    ).toThrow(/distinct grammars/u);
+  }
+});
