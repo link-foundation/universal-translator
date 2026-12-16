@@ -2,6 +2,7 @@ import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
 import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 import { checkEquivalence, createTranslator } from '../src/index.js';
+import { planIntegerFlow } from '../src/meta/sqlite-flow.js';
 import postTest from '../../examples/rosetta/1175.json' with { type: 'json' };
 import squares from '../../examples/rosetta/14023.json' with { type: 'json' };
 import divisors from '../../examples/rosetta/13317.json' with { type: 'json' };
@@ -16,6 +17,21 @@ const check = (source, translation) =>
     translation,
   });
 describe('SQLite integer control flow', () => {
+  it('can report the transition bound without enabling tracing by default', () => {
+    const program = translator.toMeta(
+      'let i = 0;\nwhile (i < 200001) { console.log(i); i++; }',
+      'javascript'
+    );
+    const reasons = [];
+    assert.equal(
+      planIntegerFlow(program, {
+        onRejection: (error) => reasons.push(error.message),
+      }),
+      undefined
+    );
+    assert.equal(reasons.length, 1);
+    assert.match(reasons[0], /exceeds 600000 transitions at statement \d+/u);
+  });
   for (const { source, revision } of [squares, divisors, gap]) {
     it(`round trips the ordered recurrence at revision ${revision}`, () => {
       const result = check(source);

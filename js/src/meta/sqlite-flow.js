@@ -54,7 +54,11 @@ function bounded(steps) {
   let pc = 0;
   let left = 600000;
   while (pc < steps.length) {
-    requireFlow(--left >= 0);
+    if (--left < 0) {
+      throw new RangeError(
+        `SQLite flow exceeds 600000 transitions at statement ${pc}`
+      );
+    }
     const row = steps[pc];
     if (row.guard) {
       pc = evaluateGuard(row.guard, evaluate) ? pc + 1 : row.next;
@@ -154,7 +158,7 @@ function compile(statements) {
   return { names: [...names], steps };
 }
 
-export function planIntegerFlow(program) {
+export function planIntegerFlow(program, { onRejection } = {}) {
   const statements = closedMain(program);
   if (!statements || program.functions?.length) {
     return undefined;
@@ -165,6 +169,7 @@ export function planIntegerFlow(program) {
     if (!(error instanceof RangeError)) {
       throw error;
     }
+    onRejection?.(error);
     return undefined;
   }
 }
