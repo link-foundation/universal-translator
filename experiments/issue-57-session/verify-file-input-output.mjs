@@ -60,6 +60,7 @@ const byteTargets = [
   'pascal',
   'bash',
   'matlab',
+  'gml',
   'ada',
   'c',
   'objc',
@@ -88,7 +89,10 @@ if (group && !['managed', 'other', 'standard', 'extended'].includes(group)) {
 function inGroup(target) {
   const [base] = target.split('@');
   if (group === 'standard' || group === 'extended') {
-    return (group === 'extended') === ['lean', 'rocq', 'matlab'].includes(base);
+    return (
+      (group === 'extended') ===
+      ['lean', 'rocq', 'matlab', 'gml'].includes(base)
+    );
   }
   const managed = [
     'groovy',
@@ -239,7 +243,7 @@ writeFileBytes("output.bin", contents);
 writeFileBytes("output.bin", [0, 128, 255]);
 `;
     for (const target of outputTargets.filter((id) =>
-      ['c', 'objc', 'bash', 'matlab'].includes(id)
+      ['c', 'objc', 'bash', 'matlab', 'gml'].includes(id)
     )) {
       const source = mutateBytes.replace(
         'contents[0]',
