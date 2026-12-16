@@ -132,6 +132,12 @@ export interface MergedGrammarSyntax extends ConcreteSyntax {
   productions: (ConcreteSyntax['productions'][number] & { reading: number })[];
 }
 
+/** Compile independent source and Links parsers once for a batch of programs. */
+export declare function createGrammarRoundTrip(
+  descriptors: GrammarDescriptor[],
+  limits?: GrammarParseOptions
+): (source: string) => ReturnType<typeof roundTripGrammars>;
+
 export declare function roundTripGrammars(
   descriptors: GrammarDescriptor[],
   source: string,

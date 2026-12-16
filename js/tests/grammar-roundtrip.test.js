@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'test-anywhere';
 import {
+  createGrammarRoundTrip,
   reconstructConcrete,
   roundTripGrammars,
 } from '../src/grammar/index.js';
@@ -133,4 +134,26 @@ it('records rejected grammar alternatives separately from semantic failures', as
       replaySource(source, [descriptor, { ...split, ...change }], engine)
     ).toThrow(/distinct grammars/u);
   }
+});
+
+it('reuses compiled grammar pairs without sharing parse results or state', () => {
+  const inputs = [
+    {
+      id: 'letters',
+      language: 'demo',
+      format: 'ebnf',
+      source: 'start = "hello" | "world" ;',
+    },
+  ];
+  const parse = createGrammarRoundTrip(inputs);
+  const first = parse('hello');
+  first.links.clear();
+  first.syntax.readings[0].grammar[0].id = 'changed';
+  first.syntax.readings[0].children.length = 0;
+  expect(() => parse('123')).toThrow();
+  expect(parse('world')).toEqual(roundTripGrammars(inputs, 'world'));
+  expect(parse('hello')).toEqual(roundTripGrammars(inputs, 'hello'));
+  expect(() =>
+    createGrammarRoundTrip(inputs, { stepLimit: 1 })('world')
+  ).toThrow();
 });

@@ -41,6 +41,7 @@ export { fragmentKinds } from './translation/fragments.js';
 export { reconstructConcrete } from './translation/concrete-syntax.js';
 export * as grammarEngine from './grammar/engine.js';
 export {
+  createGrammarRoundTrip,
   createGrammarWorkspace,
   roundTripGrammars,
 } from './grammar/workspace.js';

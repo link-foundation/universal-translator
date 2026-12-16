@@ -7,21 +7,19 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   reconstructConcrete,
-  roundTripGrammars,
+  createGrammarRoundTrip,
 } from '../../js/src/grammar/index.js';
 import { mergeGrammarSyntax } from '../../js/src/grammar/roundtrip.js';
 import { javascriptEngine } from '../../scripts/check-rosetta.mjs';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 
-const limits = {
-  maxDepth: 160,
-  stepLimit: 120000,
-  memoLimit: 20000,
-  memoryLimit: 50000,
-};
 const hash = (text) => createHash('sha256').update(text).digest('hex');
 
 export function replaySource(source, descriptors, engine) {
+  return prepareReplay(descriptors, engine)(source);
+}
+
+function prepareReplay(descriptors, engine, limits) {
   const versions = new Set(
     descriptors.map(({ language, edition = '' }) =>
       JSON.stringify([language, edition])
@@ -35,14 +33,32 @@ export function replaySource(source, descriptors, engine) {
   }
   const { language, edition } = descriptors[0];
   const target = edition ? `${language}@${edition}` : language;
+  const parsers = descriptors.map((descriptor) => {
+    try {
+      return {
+        id: descriptor.id,
+        parse: createGrammarRoundTrip([descriptor], limits),
+      };
+    } catch (error) {
+      return { id: descriptor.id, problem: error.message.slice(0, 180) };
+    }
+  });
+  return (source) => replay(source, target, parsers, engine);
+}
+
+function replay(source, target, parsers, engine) {
   const readings = [];
   const rejected = {};
-  for (const descriptor of descriptors) {
+  for (const { id, parse, problem } of parsers) {
+    if (!parse) {
+      rejected[id] = problem;
+      continue;
+    }
     try {
-      const { syntax } = roundTripGrammars([descriptor], source, limits);
+      const { syntax } = parse(source);
       readings.push(syntax.readings[0]);
     } catch (error) {
-      rejected[descriptor.id] = error.message.slice(0, 180);
+      rejected[id] = error.message.slice(0, 180);
     }
   }
   const record = {
@@ -71,7 +87,7 @@ export function replaySource(source, descriptors, engine) {
   return record;
 }
 
-async function replayCatalog(directory, pages) {
+async function loadGroups(directory) {
   const catalog = JSON.parse(await readFile(join(directory, 'report.json')));
   const groups = new Map();
   for (const { id, language, edition, revision, status } of catalog.sources) {
@@ -90,6 +106,11 @@ async function replayCatalog(directory, pages) {
       .get(key)
       .push({ id, language, edition, revision, source, format: 'links' });
   }
+  return groups;
+}
+
+async function replayCatalog(directory, pages, limits) {
+  const groups = await loadGroups(directory);
   const engine = javascriptEngine();
   const root = new URL('../../examples/rosetta/', import.meta.url);
   const files = new Set(await readdir(root));
@@ -99,6 +120,8 @@ async function replayCatalog(directory, pages) {
   if (pages.some((id) => !tasks.some((task) => String(task.pageid) === id))) {
     throw new Error('Expected pinned page IDs with checked-in fixtures');
   }
+  // Group by language so only one set of compiled grammar pairs stays live.
+  const inputs = new Map([...groups.keys()].map((key) => [key, []]));
   for (const { pageid, revision } of tasks) {
     if (pages.length && !pages.includes(String(pageid))) {
       continue;
@@ -108,12 +131,18 @@ async function replayCatalog(directory, pages) {
       throw new Error(`Stale page ${pageid}`);
     }
     const programs = { ...fixture.sources, javascript: fixture.source };
-    for (const [target, descriptors] of groups) {
+    for (const [target, rows] of inputs) {
       const source = programs[target];
       if (source === undefined) {
         continue;
       }
-      const result = replaySource(source, descriptors, engine);
+      rows.push({ pageid, revision, source });
+    }
+  }
+  for (const [target, descriptors] of groups) {
+    const run = prepareReplay(descriptors, engine, limits);
+    for (const { pageid, revision, source } of inputs.get(target)) {
+      const result = run(source);
       console.log(JSON.stringify({ pageid, revision, ...result }));
       if (!result.equivalent || result.accepted.length !== descriptors.length) {
         process.exitCode = 1;
@@ -127,5 +156,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!directory) {
     throw new Error('Specify the imported catalog directory');
   }
-  await replayCatalog(directory, pages);
+  // Keep the translator defaults unless explicitly running a bounded probe.
+  const limits = {};
+  if (pages[0]?.startsWith('--steps=')) {
+    const steps = Number(pages.shift().slice('--steps='.length));
+    if (!Number.isSafeInteger(steps) || steps < 1 || steps > 4_000_000) {
+      throw new Error('Expected 1 to 4000000 steps per parse');
+    }
+    limits.stepLimit = steps;
+  }
+  await replayCatalog(directory, pages, limits);
 }

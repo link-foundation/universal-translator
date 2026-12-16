@@ -110,6 +110,40 @@ function mergedGroup(groups, language, edition) {
 
 /** Import, update and execute grammars without discarding their provenance. */
 export function createGrammarWorkspace(hooks = {}) {
+  return buildWorkspace(hooks).workspace;
+}
+
+function prepareGrammar(group, options, get, run) {
+  const context = {
+    ...options,
+    language: group.language,
+    provenance: provenance(group.sources, get),
+  };
+  const grammar = checkedGrammar(run('beforeCompile', group.grammar, context));
+  const parser = createGrammarParser(grammar, {
+    ...limits,
+    ...options?.limits,
+    resolveGrammar: (id) => get(id).grammar,
+  });
+  return (source) => {
+    text(source, 'source');
+    const outcome = run('afterParse', parser.parseTree(source), {
+      ...context,
+      source,
+    });
+    return {
+      ...outcome,
+      syntax: grammarConcrete(
+        source,
+        group.language,
+        outcome,
+        context.provenance.map((entry) => ({ ...entry }))
+      ),
+    };
+  };
+}
+
+function buildWorkspace(hooks) {
   validateHooks(hooks);
   const sources = new Map();
   let previous;
@@ -142,6 +176,8 @@ export function createGrammarWorkspace(hooks = {}) {
     }
     return mergedGroup(merge().groups, language, edition);
   };
+  const prepare = (options) =>
+    prepareGrammar(select(options), options, get, run);
   const workspace = {
     import(descriptor) {
       const { id, language, format } = descriptor;
@@ -198,34 +234,7 @@ export function createGrammarWorkspace(hooks = {}) {
     },
     grammar: (options) => select(options).grammar,
     parse(source, options) {
-      text(source, 'source');
-      const group = select(options);
-      const context = {
-        ...options,
-        language: group.language,
-        provenance: provenance(group.sources, get),
-      };
-      const grammar = checkedGrammar(
-        run('beforeCompile', group.grammar, context)
-      );
-      const parser = createGrammarParser(grammar, {
-        ...limits,
-        ...options?.limits,
-        resolveGrammar: (id) => get(id).grammar,
-      });
-      const outcome = run('afterParse', parser.parseTree(source), {
-        ...context,
-        source,
-      });
-      return {
-        ...outcome,
-        syntax: grammarConcrete(
-          source,
-          group.language,
-          outcome,
-          context.provenance
-        ),
-      };
+      return prepare(options)(source);
     },
     export(format, options) {
       const emitter = exporter(format);
@@ -254,13 +263,13 @@ export function createGrammarWorkspace(hooks = {}) {
       return parserDecorator(workspace, readers, options);
     },
   };
-  return workspace;
+  return { workspace, prepare };
 }
 
 /** Recompile each independent grammar from Links and replay its CST. */
-export function roundTripGrammars(descriptors, source, options = {}) {
-  const original = createGrammarWorkspace();
-  const restored = createGrammarWorkspace();
+export function createGrammarRoundTrip(descriptors, options = {}) {
+  const { workspace: original, prepare: compileOriginal } = buildWorkspace({});
+  const { workspace: restored, prepare: compileRestored } = buildWorkspace({});
   const links = new Map();
   const edition = descriptors[0]?.edition ?? '';
   for (const descriptor of descriptors) {
@@ -279,26 +288,40 @@ export function roundTripGrammars(descriptors, source, options = {}) {
     links.set(id, serialized);
     restored.import({ ...descriptor, format: 'links', source: serialized });
   }
-  const readings = descriptors.map(({ id }) => {
+  const parsers = descriptors.map(({ id }) => {
     const selection = { sourceId: id, limits: options };
-    const before = original.parse(source, selection);
-    if (!before.ok) {
-      throw new GrammarParseError(before.rejection);
-    }
-    const after = restored.parse(reconstructConcrete(before.syntax), selection);
-    if (!after.ok) {
-      throw new GrammarParseError(after.rejection);
-    }
-    if (
-      ['children', 'productions', 'errors'].some(
-        (key) =>
-          JSON.stringify(before.syntax[key]) !==
-          JSON.stringify(after.syntax[key])
-      )
-    ) {
-      throw new Error(`Links changed the concrete syntax for ${id}`);
-    }
-    return after.syntax;
+    const parse = compileOriginal(selection);
+    const replay = compileRestored(selection);
+    return (source) => {
+      const before = parse(source);
+      if (!before.ok) {
+        throw new GrammarParseError(before.rejection);
+      }
+      const after = replay(reconstructConcrete(before.syntax));
+      if (!after.ok) {
+        throw new GrammarParseError(after.rejection);
+      }
+      if (
+        ['children', 'productions', 'errors'].some(
+          (key) =>
+            JSON.stringify(before.syntax[key]) !==
+            JSON.stringify(after.syntax[key])
+        )
+      ) {
+        throw new Error(`Links changed the concrete syntax for ${id}`);
+      }
+      return after.syntax;
+    };
   });
-  return { links, syntax: { ...mergeGrammarSyntax(readings), edition } };
+  return (source) => {
+    const readings = parsers.map((parse) => parse(source));
+    return {
+      links: new Map(links),
+      syntax: { ...mergeGrammarSyntax(readings), edition },
+    };
+  };
+}
+
+export function roundTripGrammars(descriptors, source, options = {}) {
+  return createGrammarRoundTrip(descriptors, options)(source);
 }
