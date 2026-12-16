@@ -91,6 +91,13 @@ const scala = `object Main {
 `;
 const copies = {
   ...inputProvers(16),
+  zig: `const common_library = @import("common_library.zig");
+
+pub fn main() void {
+    defer common_library.releaseInput();
+    common_library.writeFileBytes("output.txt", common_library.readFileBytes("input.txt"));
+}
+`,
   matlab: `1;
 source(fullfile(fileparts(mfilename('fullpath')), 'common_library.m'));
 write_file_bytes('output.txt', read_file_bytes('input.txt'));
