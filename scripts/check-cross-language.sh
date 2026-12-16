@@ -28,7 +28,6 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   bun experiments/issue-57-session/sqlite-integer-output.mjs "$translator"
   bun experiments/issue-57-session/sqlite-recursive-query.mjs "$translator"
   bash experiments/issue-57-session/probe-core-rosetta.sh "$translator"
-  bun experiments/issue-57-session/palindrome.mjs "$translator"
   bun experiments/issue-57-session/ruby-tail-results.mjs "$translator"
 fi
 
@@ -233,7 +232,6 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]
   bun experiments/issue-57-session/sqlite-conditional-range.mjs "$translator"
   python3 experiments/issue-57-session/fibonacci-candidates.py --check
   LUA="${LUA:-lua5.3}" bun experiments/issue-57-session/fibonacci.mjs "$translator"
-  bun experiments/issue-57-session/integer-comparison.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison-wasm.mjs "$translator"
   bun experiments/issue-57-session/integer-comparison-jvm.mjs "$translator"
   bun scripts/check-rosetta.mjs probe 8845 javascript,c,java,python,ruby,typescript,wat "$translator"
@@ -246,6 +244,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-comp
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-palindrome ]]; then
+  bun experiments/issue-57-session/palindrome.mjs "$translator" --binaries-only
   check_rosetta_native 1541
 fi
 
@@ -339,7 +338,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; 
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-binaries ]]; then
-  bun experiments/issue-57-session/standard-input.mjs "$translator"
+  bun experiments/issue-57-session/standard-input.mjs "$translator" --stream-only
   LUA=lua5.3 bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries
 fi
 

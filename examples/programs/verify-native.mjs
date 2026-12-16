@@ -280,6 +280,7 @@ function runJvmClass(directory, className, execution, options) {
 }
 
 const nativeMachineTargets = ['nasm', 'gas', 'arm64', 'llvm'];
+const compiledMachines = [...nativeMachineTargets, 'jvm', 'jvm-class', 'cil'];
 const cFamilyTargets = ['c', 'cpp', 'objc'];
 const nativeRandomDriver = join(folder, 'drivers', 'replay-random-native.c');
 const cRandomReplayArgs = (execution) =>
@@ -1154,10 +1155,7 @@ function prepareContractExecution(binary, workdir, fixture, target) {
       'ruby',
       'wat',
       'wasm',
-      'jvm',
-      'jvm-class',
-      'cil',
-      ...nativeMachineTargets,
+      ...compiledMachines,
       ...cFamilyTargets,
     ].includes(base)
   ) {
@@ -1196,6 +1194,7 @@ export function observePrograms(source, target, fixtures) {
   if (
     fixtures.length > 1 &&
     [
+      ...compiledMachines,
       'java',
       'scala',
       'kotlin',

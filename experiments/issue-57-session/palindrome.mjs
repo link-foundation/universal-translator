@@ -84,8 +84,12 @@ for (const [target, file, source] of [
   assertBehavior(observeProgram, source, target, pinned.runs);
 }
 
+// The dedicated CI probe verifies all textual programs and native inputs.
+const targets = process.argv.includes('--binaries-only')
+  ? []
+  : ['javascript', ...nativeProbeTargets(pinned)];
 for (const engine of engines) {
-  for (const target of ['javascript', ...nativeProbeTargets(pinned)]) {
+  for (const target of targets) {
     try {
       verifyPair(pinned, target, engine);
       if (target !== 'javascript') {

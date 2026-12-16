@@ -1023,3 +1023,44 @@ it('runs one checked translation per leg and propagates independent input failur
   ]);
   expect(observed).toEqual(['inbound', 'outbound']);
 });
+
+it('decodes identical binary runs once while checking each input in order', () => {
+  const fixtures = ['first', 'second', 'third', 'last'];
+  const test = {
+    source: 'text reference',
+    runs: fixtures.map((input) => ({ input, stdout: input })),
+    binaries: { wasm: ['AA==', 'AA==', 'AQ==', 'AA=='] },
+  };
+  const decoded = [];
+  const observed = [];
+  const engine = {
+    name: 'engine',
+    binary: (sample) => {
+      decoded.push(sample[0]);
+      return 'translated';
+    },
+    assertMeaning() {},
+  };
+  const observe = (source, target, { input }) => {
+    if (target === 'wasm' || source === 'translated') {
+      observed.push([target, input]);
+    }
+    return { stdout: input, files: [] };
+  };
+  const problems = [];
+  verifyContract(
+    test,
+    { title: 'Reused binary' },
+    [engine],
+    (problem) => problems.push(problem),
+    [],
+    { observe, formats: ['wasm'] }
+  );
+  expect(problems).toEqual([]);
+  expect(decoded).toEqual([0, 1, 0]);
+  expect(observed).toEqual(
+    ['wasm', 'javascript'].flatMap((target) =>
+      fixtures.map((input) => [target, input])
+    )
+  );
+});

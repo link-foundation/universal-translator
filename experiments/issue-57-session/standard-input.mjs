@@ -7,7 +7,10 @@ import {
   verifyPair,
 } from '../../scripts/check-rosetta.mjs';
 
-const [rust, selection] = process.argv.slice(2);
+const streamOnly = process.argv.includes('--stream-only');
+const [rust, selection] = process.argv
+  .slice(2)
+  .filter((arg) => arg !== '--stream-only');
 const targets = selection?.split(',') ?? [
   'php',
   'php@5',
@@ -43,7 +46,7 @@ for (let line = 0; line < 6; line++) {
     },
   ],
 };
-const examples = [469, 1541].map((page) =>
+const examples = (streamOnly ? [] : [469, 1541]).map((page) =>
   JSON.parse(
     readFileSync(
       new URL(`../../examples/rosetta/${page}.json`, import.meta.url)

@@ -392,22 +392,30 @@ function verifyBinaryFixtures(
       report(`${title} / ${format} source: Missing ${format} source fixtures`);
       continue;
     }
-    const samples = bytes.map((sample) => Buffer.from(sample, 'base64'));
+    // A single executable often handles every input. Preserve case order and
+    // verify every observation, including when a task uses distinct binaries.
+    const samples = [];
+    for (const [index, encoded] of bytes.entries()) {
+      if (index === 0 || bytes[index - 1] !== encoded) {
+        samples.push({ sample: Buffer.from(encoded, 'base64'), runs: [] });
+      }
+      samples.at(-1).runs.push(test.runs[index]);
+    }
     check(`native ${format} reference behavior`, () => {
-      for (const [index, sample] of samples.entries()) {
-        assertBehavior(observe, sample, format, [test.runs[index]]);
+      for (const { sample, runs } of samples) {
+        assertBehavior(observe, sample, format, runs);
       }
     });
     for (const engine of engines) {
       check(`${engine.name} ${format} source`, () => {
-        for (const [index, sample] of samples.entries()) {
+        for (const { sample, runs } of samples) {
           const output = checkedTranslation(
             engine,
             sample,
             format,
             'javascript'
           );
-          assertBehavior(observe, output, 'javascript', [test.runs[index]]);
+          assertBehavior(observe, output, 'javascript', runs);
         }
       });
     }
