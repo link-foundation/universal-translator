@@ -2274,6 +2274,8 @@ fn standard_input_preserves_order_independently_of_file_support() {
         "php@5",
         "python@2",
         "javascript@es5",
+        "c",
+        "objc",
         "cpp",
         "java",
         "java@1.4",
@@ -2413,6 +2415,8 @@ fn integer_results_accumulated_from_text_keep_their_width() {
     let source = format!("{fold}console.log(answer);\n");
     let meta = translator.to_meta(&source, "javascript").unwrap();
     for (target, binding) in [
+        ("c", "long long answer"),
+        ("objc", "long long answer"),
         ("cpp", "long long answer"),
         ("java", "long answer"),
         ("java@1.4", "long answer"),

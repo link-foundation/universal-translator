@@ -9,9 +9,11 @@ static inline void writeFileBytes(const char *path, const int *values) {
     write_file_bytes(path, values);
 }
 
-static inline void printLine(const char *text) { printf("%s\n", text); }
+static inline const char *readLine(void) { return read_line(); }
 
-static inline void writeText(const char *text) { printf("%s", text); }
+static inline void printLine(const char *text) { print_line(text); }
+
+static inline void writeText(const char *text) { write_text(text); }
 
 static inline void writeInteger(long long integer) { printf("%lld", integer); }
 

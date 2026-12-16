@@ -17,6 +17,8 @@ const targets = [
   'php@5',
   'python@2',
   'javascript@es5',
+  'c',
+  'objc',
   'cpp',
   'java',
   'java@1.4',
@@ -118,6 +120,8 @@ const answer = fold('abcdefghij');
     const program = `${fold}console.log(answer);\n`;
     const meta = translator.toMeta(program, 'javascript');
     for (const [target, binding] of [
+      ['c', 'long long answer'],
+      ['objc', 'long long answer'],
       ['cpp', 'long long answer'],
       ['java', 'long answer'],
       ['java@1.4', 'long answer'],

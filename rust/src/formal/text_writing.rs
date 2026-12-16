@@ -193,6 +193,8 @@ impl Emitter {
             }
             if style == Format::Braces {
                 format.push_str("{}");
+            } else if self.id() == "c" && part.flag("wideAccumulator") == Some(true) {
+                format.push_str("%lld");
             } else if self.id() == "c" && is_real(part) {
                 format.push_str("%s");
             } else {
@@ -284,6 +286,14 @@ impl Emitter {
             }
             "lua" => format!("{}({})", pick("print", "io.write"), self.expression(value)?),
             "php" => format!("echo {};", self.interpolation_or_text(&line_parts)?),
+            "c" if self.uses.contains("input-lines") && value.str("type") == Some("text") => {
+                let callee = if self.syntax.id == "objc" {
+                    pick("printLine", "writeText")
+                } else {
+                    pick("print_line", "write_text")
+                };
+                format!("{callee}({});", self.expression(value)?)
+            }
             "c" => {
                 self.uses.insert("stdio");
                 format!(

@@ -6,6 +6,8 @@ import { comparisons } from './numbers.js';
 import { walk, rewrite } from '../meta/tree.js';
 
 const widths = {
+  c: 'long long',
+  objc: 'long long',
   cpp: 'long long',
   java: 'long',
   csharp: 'long',
@@ -112,7 +114,7 @@ function callers(program, callee) {
 
 function mark(body, names) {
   return rewrite(body, (n) =>
-    n.kind === 'Declaration' && names.has(n.name)
+    ['Declaration', 'Name'].includes(n.kind) && names.has(n.name)
       ? { ...n, wideAccumulator: true }
       : n
   );

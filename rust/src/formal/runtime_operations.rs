@@ -155,6 +155,11 @@ pub(crate) fn prepare_source(
         let body = std::iter::once("")
             .chain(text_builders.iter().map(String::as_str))
             .filter_map(|builder| definition(target, operation.kind, binding, builder))
+            .chain(if matches!(target, "c" | "objc") {
+                definition("c-input", operation.kind, binding, "")
+            } else {
+                None
+            })
             .find(|body| {
                 body.lines().enumerate().all(|(offset, expected)| {
                     lines.get(index + offset + 1).is_some_and(|&(_, line)| {
@@ -325,6 +330,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
+    if reads_line && emitter.id() == "c" {
+        emitter.uses.insert("input-lines");
+    }
     if emitter.id() == "pascal"
         && (reads_line
             || ["TextLength", "TextUtf8Length", "TextItem", "TextCompare"]
@@ -345,7 +353,14 @@ pub(super) fn definitions(emitter: &Emitter) -> Vec<String> {
     let mut lines = Vec::new();
     let target = runtime_target(&emitter.syntax);
     for (kind, binding) in &emitter.runtime_operations {
-        if let Some(body) = definition(target, kind, binding, &emitter.text_builder) {
+        let variant = if emitter.uses.contains("input-lines") {
+            definition("c-input", kind, binding, "")
+        } else {
+            None
+        };
+        if let Some(body) =
+            variant.or_else(|| definition(target, kind, binding, &emitter.text_builder))
+        {
             lines.push(format!(
                 "{} {} {binding}{}",
                 emitter.syntax.line_comment,

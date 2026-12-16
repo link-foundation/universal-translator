@@ -30,6 +30,9 @@ export function formatArguments(emitter, parts, style) {
       if (style === 'braces') {
         return '{}';
       }
+      if (c && part.wideAccumulator) {
+        return '%lld';
+      }
       return c && isReal(part) ? '%s' : (placeholders[part.type] ?? '%d');
     })
     .join('');
@@ -75,7 +78,14 @@ export const printers = {
   },
   php: (emitter, { lineParts }) =>
     `echo ${emitter.interpolationOrText(lineParts)};`,
-  c: (emitter, { lineParts }) => {
+  c: (emitter, { value, newline, lineParts, single }) => {
+    if (emitter.uses.has('input-lines') && value.type === 'text') {
+      const names =
+        emitter.syntax.id === 'objc'
+          ? ['printLine', 'writeText']
+          : ['print_line', 'write_text'];
+      return `${names[newline ? 0 : 1]}(${single()});`;
+    }
     emitter.uses.add('stdio');
     return `printf(${formatArguments(emitter, lineParts, 'percent')});`;
   },

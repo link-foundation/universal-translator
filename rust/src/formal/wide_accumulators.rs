@@ -7,7 +7,7 @@ use std::collections::HashSet;
 
 fn width(id: &str) -> Option<&'static str> {
     match id {
-        "cpp" => Some("long long"),
+        "c" | "objc" | "cpp" => Some("long long"),
         "java" | "csharp" => Some("long"),
         "kotlin" => Some("Long"),
         _ => None,
@@ -131,7 +131,9 @@ fn callers(program: &Node, callee: &str) -> Option<HashSet<String>> {
 
 fn mark(body: &Node, names: &HashSet<String>) -> Node {
     rewrite(body.clone(), |mut n| {
-        if n.is("Declaration") && n.str("name").is_some_and(|id| names.contains(id)) {
+        if (n.is("Declaration") || n.is("Name"))
+            && n.str("name").is_some_and(|id| names.contains(id))
+        {
             n.set("wideAccumulator", true);
         }
         n

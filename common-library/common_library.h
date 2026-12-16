@@ -88,9 +88,57 @@ static inline void write_file_bytes(const char *path, const int *values) {
     ut_write_bytes(path, values, (size_t)ut_file_length(values));
 }
 
-static inline void print_line(const char *text) { printf("%s\n", text); }
+/* Retain each input line while it can be referenced by an earlier binding.
+ * FF cannot occur in UTF-8. Use it internally for U+0000 so C operations
+ * on NUL-terminated strings preserve each scalar and its byte width. */
+static struct ut_input_line {
+    struct ut_input_line *next;
+    char *text;
+} *ut_lines;
 
-static inline void write_text(const char *text) { printf("%s", text); }
+static inline void ut_line_cleanup(void) {
+    while (ut_lines != NULL) {
+        struct ut_input_line *line = ut_lines;
+        ut_lines = line->next;
+        free(line->text);
+        free(line);
+    }
+}
+
+static inline const char *read_line(void) {
+    size_t capacity = 128, length = 0;
+    struct ut_input_line *line = malloc(sizeof(*line));
+    if (line == NULL || (ut_lines == NULL && atexit(ut_line_cleanup) != 0)) exit(EXIT_FAILURE);
+    line->text = malloc(capacity);
+    if (line->text == NULL) exit(EXIT_FAILURE);
+    line->next = ut_lines;
+    ut_lines = line;
+    int byte;
+    while ((byte = getchar()) != EOF && byte != '\n') {
+        if (length == capacity - 1) {
+            if (capacity > SIZE_MAX / 2) exit(EXIT_FAILURE);
+            capacity *= 2;
+            char *grown = realloc(line->text, capacity);
+            if (grown == NULL) exit(EXIT_FAILURE);
+            line->text = grown;
+        }
+        line->text[length++] = (char)(byte == 0 ? 0xff : byte);
+    }
+    if (ferror(stdin)) exit(EXIT_FAILURE);
+    if (byte == '\n' && length && line->text[length - 1] == '\r') --length;
+    line->text[length] = 0;
+    return line->text;
+}
+
+static inline void write_text(const char *text) {
+    for (const unsigned char *p = (const unsigned char *)text; *p; ++p)
+        putchar(*p == 0xff ? 0 : *p);
+}
+
+static inline void print_line(const char *text) {
+    write_text(text);
+    putchar('\n');
+}
 
 static inline void write_integer(long long integer) { printf("%lld", integer); }
 

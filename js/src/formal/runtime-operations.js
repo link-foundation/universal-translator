@@ -145,6 +145,11 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
     const indent = line.slice(0, line.indexOf(prefix));
     const body = textBuilders
       .map((builder) => definition(target, kind, binding, builder))
+      .concat(
+        ['c', 'objc'].includes(target)
+          ? [definition('c-input', kind, binding)]
+          : []
+      )
       .find((body) =>
         body?.every((expected, offset) =>
           helperLineMatches(
@@ -330,6 +335,10 @@ export function prepareRuntimeOperations(emitter, program) {
     }
   }
   emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
+  prepareRuntimeImports(emitter, used, readsLine);
+}
+
+function prepareRuntimeImports(emitter, used, readsLine) {
   for (const [language, operation, requiredImport] of operationImports) {
     if (emitter.id === language && used.has(operation)) {
       emitter.uses.add(requiredImport);
@@ -337,6 +346,9 @@ export function prepareRuntimeOperations(emitter, program) {
   }
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
+  }
+  if (readsLine && emitter.id === 'c') {
+    emitter.uses.add('input-lines');
   }
   if (
     emitter.id === 'pascal' &&
@@ -363,7 +375,9 @@ export function runtimeOperationDefinitions(emitter) {
     if (supportsRuntimeOperation(kind, target)) {
       lines.push(
         `${lineComment} ${markerFor(kind)} ${binding}${markerSuffix(emitter.syntax)}`,
-        ...definition(target, kind, binding, emitter.textBuilder),
+        ...((emitter.uses.has('input-lines') &&
+          definition('c-input', kind, binding)) ||
+          definition(target, kind, binding, emitter.textBuilder)),
         ''
       );
     }

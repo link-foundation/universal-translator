@@ -65,6 +65,8 @@ export function supportsStandardInput(target) {
     supportsLinkedIo(target) ||
     [
       'php',
+      'c',
+      'objc',
       'cpp',
       'csharp',
       'java',
@@ -131,11 +133,11 @@ const bindings = {
 
 const libraryBindings = {
   c: {
-    names: ['read_file_bytes', 'write_file_bytes'],
+    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
     pattern: /^#\s*include\s+"common_library\.h"$/u,
   },
   objc: {
-    names: ['readFileBytes', 'writeFileBytes'],
+    names: ['readLine', 'readFileBytes', 'writeFileBytes'],
     pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
   },
   fortran: {
