@@ -253,6 +253,17 @@ fn check_read_back(
     to: &str,
 ) -> Result<Equivalence, GrammarError> {
     let target = translator.to_meta(&translation, to)?;
+    let target_id = split_version(to).0;
+    let program = if !program.nodes("functions").is_empty()
+        && (matches!(target_id, "perl" | "bash")
+            || crate::formal::languages::MACHINE_TARGETS
+                .iter()
+                .any(|syntax| syntax.id == target_id))
+    {
+        crate::meta::truth::raise_integer_predicates(program)
+    } else {
+        program
+    };
     let (program, target) = if uses_conditional_restart(split_version(from).0)
         || uses_conditional_restart(split_version(to).0)
     {

@@ -408,3 +408,46 @@ it('writes only a complete checked translation in the requested mode', () => {
   }
   expect(checked(`${SUM}const broken = ;`)).toEqual({ status: 1, output: '' });
 });
+
+it('compares integer predicates read back as booleans only for explicit zero tests', () => {
+  const predicate = 'function flag(n) { if (n < 3) { return 0; } return 1; }\n';
+  const branch = 'if (flag(1) === 0) { console.log(7); }\n';
+  const compare = (source, to, translation) =>
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+      translation,
+    });
+  for (const to of [
+    'perl',
+    'bash',
+    'wat',
+    'arm64',
+    'jvm',
+    'cil',
+    'llvm',
+    'gas',
+    'nasm',
+  ]) {
+    const source = predicate + branch;
+    expect(compare(source, to).equivalent).toBe(true);
+    const opposite = translate(source.replace('===', '!=='), 'javascript', to);
+    expect(compare(source, to, opposite).equivalent).toBe(false);
+  }
+  const changed = translate(
+    predicate.replace('return 0', 'return 1') + branch,
+    'javascript',
+    'perl'
+  );
+  expect(compare(predicate + branch, 'perl', changed).equivalent).toBe(false);
+  const number = `${predicate}console.log(flag(1));\n`;
+  expect(compare(number, 'wat').equivalent).toBe(true);
+  expect(
+    compare(
+      number,
+      'perl',
+      translate(number.replace('flag(1)', 'flag(1) + 1'), 'javascript', 'perl')
+    ).equivalent
+  ).toBe(false);
+});

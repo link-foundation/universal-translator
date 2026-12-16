@@ -1,5 +1,7 @@
 import { planLookup, liftLookup } from '../meta/sqlite-lookup.js';
 import { normalizeReduction } from '../meta/real-reductions.js';
+import { raiseTruthFunctions } from '../meta/truth.js';
+import { machineTargetIds } from '../formal/machine-targets.js';
 // Whether a translation does what its source does, as far as the meta
 // language can tell: both texts are read into meta programs, and the two
 // must be the same when the parts without an effect on a run are left out.
@@ -137,6 +139,16 @@ function differencesOf(sourceLines, targetLines) {
 const linesOf = (program) =>
   formatMeta(effectOf(program)).trimEnd().split('\n');
 
+function normalizeIntegerPredicates(program, target) {
+  if (
+    program.functions?.length &&
+    (machineTargetIds.includes(target) || ['bash', 'perl'].includes(target))
+  ) {
+    return raiseTruthFunctions(program, { zeroOnly: true });
+  }
+  return program;
+}
+
 // Compares a source with a translation of it, written by the translator
 // when none is given (a hand-written one is checked the same way).
 // { equivalent, translation, metaLines, differences: [{ line, source, target }] }
@@ -182,7 +194,7 @@ export function checkEquivalence(
     normalize(
       splitVersion(to).id === 'sql'
         ? normalizeSqliteRecurrence(lowered)
-        : lowered
+        : normalizeIntegerPredicates(lowered, splitVersion(to).id)
     )
   );
   const targetLines = linesOf(normalize(translator.toMeta(target, to)));

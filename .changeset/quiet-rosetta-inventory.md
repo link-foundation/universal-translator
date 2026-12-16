@@ -281,3 +281,5 @@ Convert Dart template strings and nested comments into executable Links grammar 
 Recognize GNU directives, addresses and relocations in x86-64 and AArch64 assembly grammars.
 
 Keep PHP and Perl variable sigils distinct from control words and Boolean literals.
+
+Compare numeric predicates with recovered truth values when every call tests zero and all returns are bits.

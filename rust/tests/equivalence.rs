@@ -508,3 +508,51 @@ fn materializes_pairs_of_draws_and_checks_the_complete_sqlite_recurrence() {
         );
     }
 }
+
+#[test]
+fn integer_predicates_compare_as_booleans_only_for_zero_tests() {
+    let translator = Translator::new();
+    let predicate = "function flag(n) { if (n < 3) { return 0; } return 1; }\n";
+    let source = format!("{predicate}if (flag(1) === 0) {{ console.log(7); }}\n");
+    let compare = |source: &str, to: &str, output: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (output, to),
+            Options::default(),
+        )
+        .unwrap()
+        .equivalent
+    };
+    for to in [
+        "perl", "bash", "wat", "arm64", "jvm", "cil", "llvm", "gas", "nasm",
+    ] {
+        assert!(compare(&source, to, None), "{to}");
+        let opposite = translate(
+            &source.replace("===", "!=="),
+            "javascript",
+            to,
+            Mode::default(),
+        )
+        .unwrap();
+        assert!(!compare(&source, to, Some(&opposite)), "{to}");
+    }
+    let changed = translate(
+        &source.replace("return 0", "return 1"),
+        "javascript",
+        "perl",
+        Mode::default(),
+    )
+    .unwrap();
+    assert!(!compare(&source, "perl", Some(&changed)));
+    let number = format!("{predicate}console.log(flag(1));\n");
+    assert!(compare(&number, "wat", None));
+    let changed = translate(
+        &number.replace("flag(1)", "flag(1) + 1"),
+        "javascript",
+        "perl",
+        Mode::default(),
+    )
+    .unwrap();
+    assert!(!compare(&number, "perl", Some(&changed)));
+}

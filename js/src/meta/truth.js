@@ -49,11 +49,11 @@ const isZeroTest = (expression) =>
 
 // Functions called somewhere other than as a condition. The tree is
 // copied while walking, so calls are counted per function name.
-function callUses(program) {
+function callUses(program, zeroOnly) {
   const asCondition = new Map();
   const count = (map, callee) => map.set(callee, (map.get(callee) ?? 0) + 1);
   const conditions = (expression) => {
-    if (expression?.kind === 'Call') {
+    if (!zeroOnly && expression?.kind === 'Call') {
       count(asCondition, expression.callee);
     } else if (isZeroTest(expression)) {
       count(asCondition, expression.left.callee);
@@ -92,9 +92,20 @@ function returnedValues(body) {
   return values;
 }
 
-export function raiseTruthFunctions(program) {
+// An explicit numeric test can be compared with the recovered predicate
+// only if no caller observes the number and no path can fall through.
+function integerPredicate(item, called) {
+  return (
+    called.has(item.name) &&
+    item.returnType === 'integer' &&
+    item.body.statements.at(-1)?.kind === 'Return' &&
+    returnedValues(item.body).every(isBit)
+  );
+}
+
+export function raiseTruthFunctions(program, { zeroOnly = false } = {}) {
   const functions = program.functions ?? [];
-  const usedOtherwise = callUses(program);
+  const usedOtherwise = callUses(program, zeroOnly);
   const called = new Set();
   walk(program, (current) => {
     if (current.kind === 'Call') {
@@ -104,6 +115,7 @@ export function raiseTruthFunctions(program) {
   const candidates = functions.filter(
     (item) =>
       !usedOtherwise.has(item.name) &&
+      (!zeroOnly || integerPredicate(item, called)) &&
       ['integer', 'boolean', undefined].includes(item.returnType)
   );
   // A function may return the result of another truth function, so the set
