@@ -1,6 +1,7 @@
 // Independent integer fixtures share the entry points and print helpers
 // from Loops/While. Allocate all locals in a fixed frame. Every expression
 // is a single binary operation whose inputs are variables or constants.
+import { fixtureLocals } from './integer-locals.mjs';
 import halves from '../../examples/rosetta/1172.json' with { type: 'json' };
 
 const digit = (value) => /^-?\d+$/u.test(value);
@@ -289,7 +290,7 @@ function llvm({ statements, names }) {
 export function machineSources(program) {
   const sources = {
     llvm: llvm(program),
-    rocq: rocq(program),
+    rocq: rocq(fixtureLocals(program, 'rocq')),
     sql: sqlite(program),
   };
   for (const id of ['arm64', 'gas', 'nasm', 'jvm', 'cil']) {

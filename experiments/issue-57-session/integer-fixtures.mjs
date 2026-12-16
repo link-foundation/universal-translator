@@ -6,6 +6,7 @@ import {
   naturalLanguage,
   naturalLanguageIds,
 } from '../../js/src/natural/catalog.js';
+import { fixtureLocals } from './integer-locals.mjs';
 import { machineSources } from './integer-machines.mjs';
 import { render } from './controlled-phrases.mjs';
 
@@ -471,7 +472,8 @@ function formalStatement(
   return `${atom(name)} ${syntax.assign ?? '='} ${value}${syntax.term ?? ';'}`;
 }
 
-function structured({ statements, names }, id, syntax) {
+function structured(program, id, syntax) {
+  const { statements, names } = fixtureLocals(program, id);
   const rows = syntax.head ? [syntax.head] : [];
   const level = syntax.level ?? rows.length;
   const atom = (v) => (number(v) ? v : (syntax.prefix ?? '') + v);

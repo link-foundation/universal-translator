@@ -33,6 +33,21 @@ describe('pinned integer searches', () => {
       }
     });
   }
+  it('avoids reserved fixture names without capturing an existing local', () => {
+    const fixtures = independentSources(
+      'base = 1\nutbase = 2\nstep = base + utbase\ntest = step\nblock = test\nunit = block\ndigits = unit\nprint(digits)'
+    );
+    expect(fixtures.csharp).toContain('int ututbase = 0;');
+    expect(fixtures.csharp).toContain('step = ututbase + utbase;');
+    expect(fixtures['csharp@5']).toBe(fixtures.csharp);
+    expect(fixtures.vb).toContain('Dim utstep As Long = 0');
+    expect(fixtures.zig).toContain('var uttest: i64 = 0;');
+    expect(fixtures.nim).toContain('var utblock: int = 0');
+    expect(fixtures.pascal).toContain('utunit: Int64;');
+    expect(fixtures.ada).toContain('utdigits : Long_Long_Integer');
+    expect(fixtures.rocq).toContain('let utdigits := utunit in');
+    expect(fixtures.python).toContain('step = base + utbase');
+  });
   it('loads wide ARM64 literals from the literal pool', () => {
     const { arm64 } = independentSources(
       'n = 65535\nm = 1000000\nprint(n)\nprint(m)'
