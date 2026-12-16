@@ -496,7 +496,7 @@ jobs:
         run: bash scripts/check-cargo-warnings.sh cargo clippy --locked --all-targets -- -D warnings
 
       - name: Check packaged Rust test inputs
-        run: node experiments/issue-57-session/check-cargo-fixtures.mjs
+        run: bun experiments/issue-57-session/check-cargo-fixtures.mjs
 
       # rustdoc lints such as broken intra-doc links are not reported by
       # Clippy or the tests.
