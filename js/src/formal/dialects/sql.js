@@ -14,6 +14,7 @@ import {
   planSqliteProjection,
   planSqliteRecurrences,
 } from '../../meta/sql-recurrence.js';
+import { planIntegerList } from '../../meta/sqlite-list.js';
 import { planIntegerFlow } from '../../meta/sqlite-flow.js';
 import { writeIntegerFlow } from '../sqlite-flow.js';
 import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
@@ -28,6 +29,7 @@ import { writeDrawLoop } from '../sqlite-draw-loop.js';
 import {
   readSqliteRecurrence,
   writeIntegerValue,
+  writeIntegerList,
   writeSqliteCountedOutput,
   writeSqlitePeriodicOutput,
   writeSqliteProjection,
@@ -746,6 +748,11 @@ const emitter = (Base) =>
       const indexedArray = planIndexedArray(program);
       if (indexedArray) {
         this.lines.push(writeIndexedArray(indexedArray, identifier));
+        return `${this.lines.join('\n')}\n`;
+      }
+      const list = planIntegerList(program);
+      if (list) {
+        this.lines.push(writeIntegerList(list, (value) => this.quote(value)));
         return `${this.lines.join('\n')}\n`;
       }
       const projection = planSqliteProjection(program);

@@ -539,11 +539,14 @@ fn plan_inputs(main: &Node, function: &Node, arity: usize) -> Option<Vec<Vec<f64
     (!rows.is_empty()).then_some(rows)
 }
 
-fn recurrence_inputs(program: &Node) -> Option<(&Node, Vec<Vec<f64>>)> {
+pub(crate) fn integer_call_inputs<'a>(
+    program: &'a Node,
+    return_type: &str,
+) -> Option<(&'a Node, Vec<Vec<f64>>)> {
     let [function] = program.nodes("functions").try_into().ok()?;
     let main = program.node("main")?;
     if !function.is("Function")
-        || function.str("returnType") != Some("integer")
+        || function.str("returnType") != Some(return_type)
         || !function.nodes("comments").is_empty()
         || function.fields.keys().any(|field| {
             !matches!(
@@ -1313,7 +1316,7 @@ pub(crate) fn executable_statements(body: &Node) -> Vec<&Node> {
 
 pub(crate) fn plans(program: &Node) -> Option<Vec<Plan>> {
     let fail = |message: &str| GrammarError::new(message.to_owned());
-    if let Some((function, rows)) = recurrence_inputs(program) {
+    if let Some((function, rows)) = integer_call_inputs(program, "integer") {
         let (plan, require_positive_zero) = match recover_plan(function, &rows, &fail) {
             Some(plan) => (plan, false),
             None => (
@@ -1349,6 +1352,13 @@ pub(crate) fn sql_binding(binding: &str) -> String {
 }
 
 pub(crate) fn normalize(program: Node) -> Node {
+    if let Some(plan) = super::sqlite_list::plan(&program) {
+        let main = program.node("main").expect("checked SQLite main").clone();
+        return program.with("functions", Vec::<Node>::new()).with(
+            "main",
+            main.with("statements", super::sqlite_list::lift(plan)),
+        );
+    }
     if let Some(plan) = plan_periodic_output(&program) {
         let main = program.node("main").expect("checked SQLite main").clone();
         return program.with(

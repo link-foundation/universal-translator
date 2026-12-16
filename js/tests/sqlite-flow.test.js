@@ -104,3 +104,55 @@ for (let base = 2; base < 7; base++) {
     }
   });
 });
+
+describe('ordered SQLite inputs', () => {
+  const values =
+    'const numbers = [7, -4, 7, 0]; for (const n of numbers) { console.log(n); }';
+  const labels = `function label(n) {
+  if (n % 400 === 0 || (n % 4 === 0 && n % 100 !== 0)) { return "leap"; }
+  return "common";
+}
+console.log(label(2000));
+console.log(label(1900));
+console.log(label(2004));`;
+  it('orders by position and retains repeated and signed integers', () => {
+    const result = check(values);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    const sql = result.translation;
+    assert.equal(
+      check(values, sql.replace('(0, 7)', '(0, 8)')).equivalent,
+      false
+    );
+    for (const change of [
+      sql.replace('ORDER BY ut_index', 'ORDER BY ut_value'),
+      sql.replace('(2, 7)', '(0, 7)'),
+      sql.replace('(0, 7)', '(0, 7.5)'),
+      `${sql}SELECT 1;`,
+    ]) {
+      assert.throws(() => check(values, change));
+    }
+  });
+  it('preserves a tested predicate and both text outcomes in the query', () => {
+    const result = check(labels);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /CASE WHEN .*% 400/u);
+    for (const [from, to] of [
+      ['400', '200'],
+      ['common', 'unknown'],
+      ['1900', '1904'],
+    ]) {
+      assert.equal(
+        check(labels, result.translation.replace(from, to)).equivalent,
+        false
+      );
+    }
+    for (const invalid of [
+      labels.replace('n % 4 ', 'n % 0 '),
+      labels.replace('return "leap"', 'console.log(n); return "leap"'),
+      labels.replace('label(1900)', 'label(other)'),
+      labels.replace('n % 400', 'other % 400'),
+    ]) {
+      assert.throws(() => check(invalid));
+    }
+  });
+});

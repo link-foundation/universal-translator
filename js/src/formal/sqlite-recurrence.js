@@ -19,6 +19,7 @@ import {
 } from '../meta/sql-recurrence.js';
 import { block, name, node, number, text } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
+import { readIntegerList } from '../meta/sqlite-list.js';
 import { readIntegerFlow } from './sqlite-flow.js';
 import { readIndexedArray } from './sqlite-indexed-array.js';
 import { readDrawLoop } from './sqlite-draw-loop.js';
@@ -394,7 +395,7 @@ function periodicOutput(parser, seed, state, bounds, fail) {
   return liftPeriodicOutput(plan);
 }
 
-function projectedOutput(parser, seed, bounds, fail) {
+function orderedSelection(parser, seed, fail) {
   const [column] = seed.columns;
   skipNewlines(parser);
   parser.expect('select');
@@ -408,6 +409,12 @@ function projectedOutput(parser, seed, bounds, fail) {
   expectColumn(parser, column, fail);
   parser.accept('asc');
   parser.endStatement();
+  return selection;
+}
+
+function projectedOutput(parser, seed, bounds, fail) {
+  const [column] = seed.columns;
+  const selection = orderedSelection(parser, seed, fail);
   const result = readProjection(selection, column, fail);
   const plan = { ...bounds, result };
   validateProjection(plan, fail);
@@ -437,6 +444,19 @@ export function readSqliteRecurrence(
   };
   parser.expect('recursive');
   const seed = cte(parser, fail);
+  if (
+    seed.table === 'ut_list' &&
+    seed.columns.join(',') === 'ut_index,ut_value'
+  ) {
+    const values = seedRows(parser, seed, fail).map(({ row }) => row[0]);
+    const statements = readIntegerList(
+      values,
+      orderedSelection(parser, seed, fail),
+      fail
+    );
+    parser.flowItems = statements.length;
+    return node('Statements', { statements });
+  }
   if (
     seed.table === 'ut_run' &&
     seed.columns.slice(0, 3).join(',') === 'ut_tick,ut_pc,ut_row'
@@ -519,6 +539,14 @@ function readDeterministicRecurrence(
   const plan = { rows, bindings, guard, next, result, ordered };
   validateTransitions(plan, fail, ordered);
   return liftRecursion(plan);
+}
+
+export function writeIntegerList({ values, guard, yes, no }, quote) {
+  const rows = values.map((n, i) => `(${i}, ${n})`);
+  const result = guard
+    ? `CASE WHEN ${writeIntegerValue(guard, () => 'ut_value')} THEN ${quote(yes)} ELSE ${quote(no)} END`
+    : 'ut_value';
+  return `WITH RECURSIVE ut_list(ut_index, ut_value) AS (VALUES ${rows.join(', ')})\nSELECT ${result} FROM ut_list ORDER BY ut_index;`;
 }
 
 function writeRange(start, end) {

@@ -48,7 +48,7 @@ pub(crate) fn guard(
     condition(expr, scope, invalid, sql)
 }
 
-fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
+pub(crate) fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Option<bool> {
     if let Some(op @ ("and" | "or")) = test.str("operator") {
         let left = evaluate_guard(test.node("left")?, values)?;
         let right = evaluate_guard(test.node("right")?, values)?;

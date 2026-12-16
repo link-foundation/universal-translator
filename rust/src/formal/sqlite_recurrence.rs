@@ -465,12 +465,7 @@ pub(super) struct SqliteQueries {
     recurrence_bindings: usize,
 }
 
-fn projected_output(
-    parser: &mut Parser,
-    seed: &Relation,
-    (start, end): (u64, u64),
-    fail: Diagnostic,
-) -> Parsed {
+fn ordered_selection(parser: &mut Parser, seed: &Relation, fail: Diagnostic) -> Parsed {
     let column = &seed.columns[0];
     parser.skip_newlines();
     parser.expect("select")?;
@@ -484,6 +479,17 @@ fn projected_output(
     expect_column(parser, column, fail)?;
     parser.accept("asc");
     parser.end_statement()?;
+    Ok(selection)
+}
+
+fn projected_output(
+    parser: &mut Parser,
+    seed: &Relation,
+    (start, end): (u64, u64),
+    fail: Diagnostic,
+) -> Parsed {
+    let column = &seed.columns[0];
+    let selection = ordered_selection(parser, seed, fail)?;
     let result = read_projection(&selection, column, fail)?;
     let plan = Projection { start, end, result };
     validate_projection(&plan, fail)?;
@@ -501,6 +507,17 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     parser.expect("with")?;
     parser.expect("recursive")?;
     let seed = cte(parser, &fail)?;
+    if seed.table == "ut_list" && seed.columns == ["ut_index", "ut_value"] {
+        let values = seed_rows(parser, &seed, &fail)?
+            .into_iter()
+            .map(|(_, row)| row[0])
+            .collect();
+        let selection = ordered_selection(parser, &seed, &fail)?;
+        let statements = crate::meta::sqlite_list::read(values, &selection)
+            .ok_or_else(|| fail("expected bounded ordered integer output"))?;
+        parser.state::<SqliteQueries>().flow_items = Some(statements.len());
+        return Ok(Node::new("Statements").with("statements", statements));
+    }
     if seed.table == "ut_run"
         && seed
             .columns
@@ -596,6 +613,32 @@ pub(super) fn read(parser: &mut Parser) -> Parsed {
     };
     validate_transitions(&plan, &fail, ordered)?;
     Ok(lift_recursion(plan))
+}
+
+pub(crate) fn write_list(
+    plan: crate::meta::sqlite_list::Plan,
+    quote: impl Fn(&str) -> String,
+) -> String {
+    let rows = plan
+        .values
+        .iter()
+        .enumerate()
+        .map(|(index, n)| format!("({index}, {n})"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let result = if let Some(case) = plan.selection {
+        let test = write_integer_value(&case.guard, |_| "ut_value".to_owned());
+        format!(
+            "CASE WHEN {test} THEN {} ELSE {} END",
+            quote(&case.yes),
+            quote(&case.no)
+        )
+    } else {
+        "ut_value".to_owned()
+    };
+    format!(
+        "WITH RECURSIVE ut_list(ut_index, ut_value) AS (VALUES {rows})\nSELECT {result} FROM ut_list ORDER BY ut_index;"
+    )
 }
 
 pub(crate) fn write_counted_output(

@@ -215,3 +215,5 @@ Declare implicit locals again when sibling loops initialize the same name. Prese
 Compare short-circuit chains in evaluation order when machine branches regroup Boolean conditions.
 
 Add fourteen prime sequence and number theory tasks with independent checks in 123 textual profiles and both binary formats.
+
+Preserve iteration order and repeated values in SQLite list queries. Translate text classification predicates with checked integer arithmetic in both engines.

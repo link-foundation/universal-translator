@@ -1,6 +1,7 @@
 // Plan and normalize a closed recursive SQLite query through portable integer
 // expressions. Bounded evaluation proves numeric safety only.
 import { isCompleteLineRange, restartOutput } from './counted-line-output.js';
+import { planIntegerList, liftIntegerList } from './sqlite-list.js';
 import { asciiLowercase } from './names.js';
 import { sqliteWritesUnescaped } from './sql-values.js';
 import { block, name, node, number, text } from './tree.js';
@@ -415,9 +416,9 @@ const plainFunctionFields = new Set([
   'blankAfter',
 ]);
 
-const plainIntegerFunction = (function_) =>
+const plainIntegerFunction = (function_, returnType) =>
   function_?.kind === 'Function' &&
-  function_.returnType === 'integer' &&
+  function_.returnType === returnType &&
   !function_.comments?.length &&
   Object.keys(function_).every((field) => plainFunctionFields.has(field)) &&
   function_.parameters?.length &&
@@ -438,13 +439,13 @@ export function closedMain(program) {
   return main?.statements;
 }
 
-function recurrenceInputs(program, fail) {
+export function integerCallInputs(program, fail, returnType = 'integer') {
   const { functions } = program;
   const [function_] = functions ?? [];
   const statements = closedMain(program);
   if (
     functions?.length !== 1 ||
-    !plainIntegerFunction(function_) ||
+    !plainIntegerFunction(function_, returnType) ||
     !statements?.length
   ) {
     return undefined;
@@ -951,7 +952,7 @@ export function planSqliteRecurrences(program) {
     throw new UnsupportedRecurrence(message);
   };
   try {
-    const inputs = recurrenceInputs(program, fail);
+    const inputs = integerCallInputs(program, fail);
     if (!inputs) {
       return printedLoopPlans(program, fail);
     }
@@ -1268,6 +1269,14 @@ export function liftPeriodicOutput({ start, end, period, separator }) {
 }
 
 export function normalizeSqliteRecurrence(program) {
+  const list = planIntegerList(program);
+  if (list) {
+    return {
+      ...program,
+      functions: [],
+      main: { ...program.main, statements: liftIntegerList(list) },
+    };
+  }
   const periodicOutput = planSqlitePeriodicOutput(program);
   if (periodicOutput) {
     return {

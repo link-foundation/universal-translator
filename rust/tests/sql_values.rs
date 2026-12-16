@@ -1257,3 +1257,52 @@ while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
             .is_err()
     );
 }
+
+#[test]
+fn ordered_integer_lists_keep_duplicates_and_both_classification_results() {
+    let source = "const numbers = [7, -4, 7, 0]; for (const n of numbers) { console.log(n); }";
+    let labels = r#"function label(n) {
+  if (n % 400 === 0 || (n % 4 === 0 && n % 100 !== 0)) { return "leap"; }
+  return "common";
+}
+console.log(label(2000));
+console.log(label(1900));
+console.log(label(2004));"#;
+    let translator = Translator::new();
+    let check = |input: &str, sql: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (input, "javascript"),
+            (sql, "sql"),
+            Options::default(),
+        )
+    };
+    let list = check(source, None).unwrap();
+    assert!(list.equivalent, "{:?}", list.differences);
+    let sql = list.translation;
+    let changed = sql.replace("(0, 7)", "(0, 8)");
+    assert!(!check(source, Some(&changed)).unwrap().equivalent);
+    for invalid in [
+        sql.replace("ORDER BY ut_index", "ORDER BY ut_value"),
+        sql.replace("(2, 7)", "(0, 7)"),
+        sql.replace("(0, 7)", "(0, 7.5)"),
+        format!("{sql} SELECT 1;"),
+    ] {
+        assert!(check(source, Some(&invalid)).is_err(), "{invalid}");
+    }
+    let report = check(labels, None).unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("CASE WHEN"));
+    for (from, to) in [("400", "200"), ("common", "unknown"), ("1900", "1904")] {
+        let changed = report.translation.replace(from, to);
+        assert!(!check(labels, Some(&changed)).unwrap().equivalent);
+    }
+    for invalid in [
+        labels.replace("n % 4 ", "n % 0 "),
+        labels.replace("return \"leap\"", "console.log(n); return \"leap\""),
+        labels.replace("label(1900)", "label(other)"),
+        labels.replace("n % 400", "other % 400"),
+    ] {
+        assert!(check(&invalid, None).is_err(), "{invalid}");
+    }
+}

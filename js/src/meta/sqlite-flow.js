@@ -39,7 +39,7 @@ export function flowGuard(expr, scope, invalid, sql = true) {
   return condition(expr, scope, invalid, sql);
 }
 
-function evaluateGuard(test, evaluate) {
+export function evaluateGuard(test, evaluate) {
   if (['and', 'or'].includes(test.operator)) {
     const left = evaluateGuard(test.left, evaluate);
     const right = evaluateGuard(test.right, evaluate);

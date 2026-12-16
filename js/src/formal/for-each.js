@@ -9,7 +9,7 @@ export { raiseForEach } from '../meta/for-each.js';
 // Languages without a for-each loop write a counting loop over an index, and
 // so do loops that change their own variable or array.
 export function expandForEach(program, { to, target = to }) {
-  const native = Boolean(languageSyntax(target).forEach);
+  const native = to === 'sql' || Boolean(languageSyntax(target).forEach);
   return lowerForEach(
     program,
     (loop) =>
