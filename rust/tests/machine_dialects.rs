@@ -2188,3 +2188,28 @@ fn resolves_wat_text_imports_by_field_and_signature_under_local_aliases() {
         assert!(read_wat(&source.replacen(before, after, 1)).is_err());
     }
 }
+
+#[test]
+fn wraps_portable_i64_operands_to_signed_low_words() {
+    let source = include_bytes!("../../examples/programs/binary/wasm-wrap.wasm");
+    let result = check_binary_equivalence(
+        &Translator::new(),
+        (source, "wasm"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let mut invalid = source.to_vec();
+    let at = invalid
+        .windows(3)
+        .position(|code| code == [0x42, 0, 0xa7])
+        .unwrap();
+    invalid[at] = 0x41;
+    assert!(
+        read_wasm_binary(&invalid)
+            .unwrap_err()
+            .to_string()
+            .contains("expected")
+    );
+}

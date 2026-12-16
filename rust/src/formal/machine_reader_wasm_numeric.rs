@@ -38,6 +38,10 @@ impl NumericHelpers {
                 signed_remainder_procedure(fresh_name("wasm_i32_rem".into(), &mut self.used_names))
             }
             0x71 => i32_operations::and(fresh_name("wasm_i32_and".into(), &mut self.used_names)),
+            0xa7 => {
+                let name = fresh_name("wasm_i32_wrap".into(), &mut self.used_names);
+                i32_operations::wrap(name, self.helper(0x6a, false).name.clone())
+            }
             0x61..=0x66 => real_comparison_procedure(opcode, &mut self.used_names),
             _ => integer_comparison_procedure(opcode, text, &mut self.used_names),
         };
@@ -53,7 +57,7 @@ impl NumericHelpers {
             result: Some(Integer32),
             expects: Some(Operands::Uniform(match opcode {
                 0x51 | 0x52 if text => Text,
-                0x50..=0x5a => Integer,
+                0x50..=0x5a | 0xa7 => Integer,
                 0x61..=0x66 => Real,
                 _ => Integer32,
             })),

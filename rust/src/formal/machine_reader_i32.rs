@@ -156,3 +156,34 @@ pub(super) fn and(name: String) -> Procedure {
         code,
     )
 }
+
+// Keep the signed remainder modulo 2^31. An odd quotient contributes
+// exactly the sign bit. The final addition normalizes a JS negative zero.
+pub(super) fn wrap(name: String, add: String) -> Procedure {
+    let mut code = vec![
+        Load(0),
+        Push(MIN),
+        Arithmetic("divide"),
+        Store(1),
+        Load(0),
+        Push(MIN),
+        Arithmetic("remainder"),
+        Store(2),
+    ];
+    code.extend(when(
+        "odd",
+        "equal",
+        parity(1),
+        Push(0.0),
+        [Load(2), Push(MIN), Call(add, 2), Store(2)],
+    ));
+    code.extend([Load(2), Push(0.0), Arithmetic("add"), Return]);
+    procedure(
+        name,
+        1,
+        ["wide", "quotient", "low"].map(str::to_owned).into(),
+        true,
+        Vec::new(),
+        code,
+    )
+}

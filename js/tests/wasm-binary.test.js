@@ -1036,3 +1036,28 @@ describe('WebAssembly binary program lifting', () => {
     ]);
   });
 });
+
+it('wraps portable i64 operands to signed low words in WebAssembly binaries', async () => {
+  const source = readFileSync(
+    new URL('../../examples/programs/binary/wasm-wrap.wasm', import.meta.url)
+  );
+  const stdout =
+    '0\n2147483647\n-2147483648\n-1\n0\n-2147483648\n2147483647\n-1\n-1\n1\n';
+  assert.equal(await runWasm(source), stdout);
+  const report = checkEquivalence(createTranslator(), {
+    source,
+    from: 'wasm',
+    to: 'javascript',
+  });
+  assert.deepEqual(report.differences, []);
+  assertBehavior(observeProgram, report.translation, 'javascript', [
+    { stdout },
+  ]);
+  for (const prefix of [[], [0x41, 0]]) {
+    const invalid = moduleWithBody([0, ...prefix, 0xa7, 0x1a, 0x0b]);
+    assert.throws(
+      () => readWasmBinary(invalid),
+      /stack underflow|expected .* operands/u
+    );
+  }
+});

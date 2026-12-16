@@ -247,3 +247,5 @@ Translate closed sums and sums of squares of exact binary fractions to Bash and 
 Check complete translations with `translate --check-equivalence` in both CLIs and avoid redundant translator launches during Rosetta Code verification.
 
 Complete independent Sum of squares fixtures, including reverse traversal in assembly and Bash and reordered SQLite inputs.
+
+Lift WebAssembly i32.wrap_i64 on portable integers, preserving the low signed word at both integer boundaries.

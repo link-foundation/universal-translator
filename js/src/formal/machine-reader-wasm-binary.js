@@ -12,6 +12,7 @@ import {
 import {
   i32AndProcedure,
   i32MultiplyProcedure,
+  i32WrapProcedure,
   i32Procedure,
 } from './machine-reader-i32.js';
 import {
@@ -676,6 +677,7 @@ const i32Arithmetic = new Map([
   [0x6c, ['mul', i32MultiplyProcedure]],
   [0x6f, ['rem', signedRemainderProcedure]],
   [0x71, ['and', i32AndProcedure]],
+  [0xa7, ['wrap', i32WrapProcedure]],
 ]);
 
 function numericHelper(opcode, procedures, used, text = false) {
@@ -689,7 +691,7 @@ function numericHelper(opcode, procedures, used, text = false) {
     const [suffix, build] = arithmetic;
     const name = freshName(`wasm_i32_${suffix}`, used);
     const add =
-      opcode === 0x6b || opcode === 0x6c
+      opcode === 0x6b || opcode === 0x6c || opcode === 0xa7
         ? numericHelper(0x6a, procedures, used).name
         : undefined;
     helper = build(name, add);
@@ -709,7 +711,8 @@ function numericHelper(opcode, procedures, used, text = false) {
 }
 
 function numericOperation(opcode, procedures, used, stack) {
-  let operands = isI64Comparison(opcode) ? integerValue : i32Value;
+  let operands =
+    opcode === 0xa7 || isI64Comparison(opcode) ? integerValue : i32Value;
   if (isF64Comparison(opcode)) {
     operands = realValue;
   }

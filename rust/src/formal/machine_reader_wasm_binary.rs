@@ -828,7 +828,7 @@ fn read_operation(
             result: None,
             expects: None,
         }),
-        0x45..=0x5a | 0x61..=0x66 | 0x6a..=0x6c | 0x6f | 0x71 => {
+        0x45..=0x5a | 0x61..=0x66 | 0x6a..=0x6c | 0x6f | 0x71 | 0xa7 => {
             let text = matches!(opcode, 0x51 | 0x52) && values.stack.ends_with(&[Text, Text]);
             Ok(calls.numeric_helpers.borrow_mut().operation(opcode, text))
         }

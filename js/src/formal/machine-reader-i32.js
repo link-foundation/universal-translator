@@ -172,3 +172,40 @@ export function i32AndProcedure(name) {
   ];
   return i32Procedure(name, ['first', 'second', 'intersection', 'place'], code);
 }
+
+// Keep the signed remainder modulo 2^31. An odd quotient contributes
+// exactly the sign bit, in either direction. Avoid a 2^32 literal on
+// targets with narrow integers, and normalize a JS negative zero.
+export function i32WrapProcedure(name, add) {
+  return i32Procedure(
+    name,
+    ['wide', 'quotient', 'low'],
+    [
+      ['load', 0],
+      ['push', min],
+      ['arithmetic', 'divide'],
+      ['store', 1],
+      ['load', 0],
+      ['push', min],
+      ['arithmetic', 'remainder'],
+      ['store', 2],
+      ...when(
+        'odd',
+        'equal',
+        parity(1),
+        [['push', 0]],
+        [
+          ['load', 2],
+          ['push', min],
+          ['call', add, 2],
+          ['store', 2],
+        ]
+      ),
+      ['load', 2],
+      ['push', 0],
+      ['arithmetic', 'add'],
+      ['return'],
+    ],
+    1
+  );
+}
