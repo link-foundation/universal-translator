@@ -10,6 +10,18 @@ import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 
 // Swift 1 used print for fragments and println for complete lines.
+const draw = `import Darwin
+
+// Universal Translator bounded random operation: ut_random_below2
+func ut_random_below2(limit: Int) -> Int {
+    #if UT_RANDOM_REPLAY
+    return utHostRandomBelow(limit)
+    #else
+    return Int(Darwin.arc4random_uniform(UInt32(limit)))
+    #endif
+}
+`;
+
 const inputs = new Map([
   [19, 'let greeting = "Hello world!"\nprintln(greeting)\n'],
   [96, '// An empty Swift 1 program.\n'],
@@ -173,6 +185,39 @@ println(productTo(10))
   [
     1623,
     'import Darwin\n\nDarwin.fputs("Goodbye, World!\\n", Darwin.stderr)\n',
+  ],
+  [
+    2206,
+    `${draw}
+while true {
+    let candidate = ut_random_below2(20)
+    println(candidate)
+    if candidate == 10 {
+        break
+    }
+    println(ut_random_below2(20))
+}
+`,
+  ],
+  [
+    22873,
+    `${draw}
+var squares = [Int](count: 511, repeatedValue: 0)
+for n in 2..<511 {
+    squares[n] = squares[n - 2] + n - 1
+}
+for trial in 0..<10 {
+    let a = ut_random_below2(256)
+    let b = ut_random_below2(256)
+    var difference = b - a
+    if a > b {
+        difference = a - b
+    }
+    let estimate = squares[a + b] - squares[difference]
+    let product = a * b
+    println("\\(a) \\(b) \\(estimate) \\(product)")
+}
+`,
   ],
   [7485, 'print("Goodbye, World!")\n'],
   [

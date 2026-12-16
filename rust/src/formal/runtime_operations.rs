@@ -50,9 +50,6 @@ fn runtime(target: &str) -> Option<&'static HashMap<String, String>> {
 }
 
 fn runtime_body(target: &str, kind: &str) -> Option<&'static str> {
-    if target == "swift@1" && kind == "RandomBelow" {
-        return None;
-    }
     runtime(target)
         .and_then(|operations| operations.get(kind))
         .or_else(|| {
@@ -316,6 +313,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     }
     if emitter.id() == "ada" && used.contains("RandomBelow") {
         emitter.uses.insert("ada-discrete-random");
+    }
+    if runtime_target(&emitter.syntax) == "swift@1" && used.contains("RandomBelow") {
+        emitter.uses.insert("Darwin");
     }
     if emitter.id() == "go" && used.contains("RandomBelow") {
         emitter.uses.insert("math/rand");

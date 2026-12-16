@@ -339,7 +339,9 @@ the fixture draw function when Julia loads the program's random binding.
 Dart binds the standard library's `Random.nextInt` method. The replay launcher
 substitutes the fixture function and calls the program with its original arguments.
 Modern Swift uses `Int.random(in: 0..<limit)`. The replay build selects a
-fixture implementation at compile time. Swift 1 predates this API.
+fixture implementation at compile time. Swift 1 uses Darwin's
+`arc4random_uniform` and an edition-specific replay driver. Both drivers
+record each draw to detect an unexpected bound, exhaustion and unused draws.
 Nim uses `rand(state, limit - 1)` with a local random generator. D uses
 `uniform(0L, limit)`. Their replay builds link the same fixture driver as C.
 Bash combines three `RANDOM` expansions and rejects values outside the largest
@@ -441,7 +443,7 @@ LUA=lua5.3 node scripts/check-rosetta.mjs probe 1170 javascript,bash,c,cpp,go,ja
 ```
 
 Both translators have verified 122 textual targets and two binary inputs.
-Swift 1 still needs a verified textual fixture. GameMaker builds each line
+Swift 1 still needs native execution. GameMaker builds each line
 in its inner loop and writes it once at the end. SQLite enumerates widths
 and constructs one ordered terminal row per width. The focused native and
 controlled probes below also run in cross-language CI.
@@ -1068,9 +1070,10 @@ bun scripts/check-rosetta.mjs probe-text 22873 javascript,python,ruby target/deb
 
 The edition runner requires a `swiftc-1` executable on PATH reporting Swift 1.x.
 It checks both version output streams before invoking the compiler. A current
-Swift compiler cannot provide this edition. The seventeen programs in the
+Swift compiler cannot provide this edition. The twenty programs in the
 [fixture builder](../../experiments/issue-57-session/swift-1.mjs) exercise Swift
-1 line and fragment output, empty input, branches, functions, ranges, arrays and Swift 1.2 Unicode view counts. The first
+1 line and fragment output, empty input, branches, functions, ranges, arrays, Swift 1.2 Unicode view counts, Darwin standard
+error and bounded random draws. The first
 probe below checks the ontology and recovered JavaScript. Only the second
 command exercises the Swift 1 runtime. The historical toolchain is unavailable
 in the Linux development and hosted environments, so native verification

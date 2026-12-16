@@ -69,11 +69,11 @@ const forged = source.replace('0..<limit', '1..<limit');
 for (const engine of engines) {
   const expected = engine.translate(source, 'swift', 'javascript');
   assert.throws(() => engine.assertMeaning(forged, expected, 'swift'));
-  assert.throws(
-    () => engine.translate(task.source, 'javascript', 'swift@1'),
-    /random-below|RandomBelow/u
-  );
+  const legacy = engine.translate(task.source, 'javascript', 'swift@1');
+  engine.assertMeaning(task.source, legacy, 'javascript', 'swift@1');
+  const changed = legacy.replace('UInt32(limit)', 'UInt32(19)');
+  assert.throws(() => engine.assertMeaning(changed, task.source, 'swift@1'));
   console.log(
-    `PASS ${engine.name} rejects a modified helper and a Swift 1 draw`
+    `PASS ${engine.name} rejects modified Swift 1 and modern helpers`
   );
 }

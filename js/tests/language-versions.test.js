@@ -354,3 +354,26 @@ it('uses the Swift 1 count function for Unicode views', () => {
   expect(js).toContain('ut_scalar_length(term)');
   expect(js).toContain('ut_utf8_length(term)');
 });
+
+it('uses the Swift 1 Darwin RNG and rejects altered draw helpers', () => {
+  const source = 'console.log(Math.floor(Math.random() * 20));\n';
+  const legacy = translate(source, 'javascript', 'swift@1');
+  expect(legacy).toContain('import Darwin');
+  expect(legacy).toContain('func ut_random_below(limit: Int)');
+  expect(legacy).toContain('Darwin.arc4random_uniform(UInt32(limit))');
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'swift@1',
+      translation: legacy,
+    }).equivalent
+  ).toBe(true);
+  expect(() =>
+    translate(
+      legacy.replace('UInt32(limit)', 'UInt32(3)'),
+      'swift@1',
+      'javascript'
+    )
+  ).toThrow();
+});

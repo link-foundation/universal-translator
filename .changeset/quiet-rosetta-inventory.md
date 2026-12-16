@@ -197,3 +197,5 @@ Add seven terminal output contracts, verify byte-exact SQLite and JVM terminal c
 Resolve MATLAB indexing of array parameters inferred from call sites. Preserve Swift 1 free function parameters and array constructors in both translators.
 
 Use Swift 1.2 count functions for Unicode scalar and UTF-8 lengths. Check the String length fixture in both translation directions.
+
+Translate Swift 1 literal diagnostics and bounded draws through Darwin. Verify the Loops/Break and Quarter square multiplication fixtures with deterministic replay.

@@ -981,7 +981,7 @@ function runOpenGml(file, _library, execution) {
 }
 
 const observationRunners = {
-  'swift@1': swiftOneRunner({ run, execute }),
+  'swift@1': swiftOneRunner({ run, execute, executeWithRandomFixture }),
   // OpenGML's headless script profile writes directly to stdout.
   gml: { tool: ogm, run: runOpenGml },
   'javascript@es5': editionRunner(

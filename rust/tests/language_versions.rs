@@ -411,3 +411,15 @@ fn uses_darwin_streams_for_swift_1_diagnostics() {
         .is_err()
     );
 }
+
+#[test]
+fn uses_darwin_random_draws_in_swift_1() {
+    let source = "console.log(Math.floor(Math.random() * 20));\n";
+    let legacy = written(source, "swift@1");
+    assert!(legacy.contains("import Darwin"));
+    assert!(legacy.contains("func ut_random_below(limit: Int)"));
+    assert!(legacy.contains("Darwin.arc4random_uniform(UInt32(limit))"));
+    assert!(read(&legacy, "swift@1").contains("console.log(ut_random_below(20));"));
+    let modified = legacy.replace("UInt32(limit)", "UInt32(3)");
+    assert!(translate(&modified, "swift@1", "javascript", Mode::default()).is_err());
+}

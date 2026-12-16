@@ -47,3 +47,51 @@ it('separates controlled profiles from focused native execution', () => {
     'swift',
   ]);
 });
+
+it('compiles a bounded replay with Swift 1 and verifies its progress', async () => {
+  const { mkdtempSync, rmSync, readFileSync, writeFileSync } =
+    await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const directory = mkdtempSync(join(tmpdir(), 'swift-one-'));
+  const file = join(directory, 'main.swift');
+  const fixture = { randomDraws: { bound: 20, values: [1, 10] } };
+  let progress = '++';
+  const runner = swiftOneRunner({
+    run(tool, args) {
+      expect(tool).toBe('swiftc-1');
+      if (args[0] === '-version') {
+        return 'Swift version 1.2';
+      }
+      expect(args.slice(-3, -1)).toEqual(['-D', 'UT_RANDOM_REPLAY']);
+      const driver = readFileSync(args.at(-1), 'utf8');
+      expect(driver).toContain('[Int] = [1, 10]');
+      expect(driver).toContain('if limit != 20');
+      expect(driver).toContain('Darwin.fputs("E", output)');
+      return '';
+    },
+    executeWithRandomFixture(binary, args, execution, env) {
+      expect(binary).toBe(`${file}.out`);
+      expect(args).toEqual([]);
+      expect(execution).toBe(fixture);
+      writeFileSync(env.UT_NATIVE_RANDOM_PROGRESS, progress);
+      return '1\n10\n';
+    },
+  });
+  try {
+    expect(runner.run(file, [], fixture)).toBe('1\n10\n');
+    for (const [events, reason] of [
+      ['+', 'unused'],
+      ['B', 'bound differs'],
+      ['++E', 'exhaustion'],
+    ]) {
+      progress = events;
+      expect(() => runner.run(file, [], fixture)).toThrow(reason);
+    }
+    expect(() =>
+      runner.run(file, [], { randomDraws: { bound: 20, values: ['1'] } })
+    ).toThrow('malformed');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

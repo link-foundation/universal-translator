@@ -56,9 +56,6 @@ function runtime(target) {
 }
 
 function runtimeBody(target, kind) {
-  if (target === 'swift@1' && kind === 'RandomBelow') {
-    return undefined;
-  }
   return (
     runtime(target)?.[kind] ??
     (target === 'cpp' && kind === 'RandomBelow' ? runtimes.c[kind] : undefined)
@@ -67,9 +64,7 @@ function runtimeBody(target, kind) {
 
 const runtimeTarget = ({ id, version }) => {
   const edition = `${id}@${version}`;
-  return edition === 'swift@1' || Object.hasOwn(runtimes, edition)
-    ? edition
-    : id;
+  return Object.hasOwn(runtimes, edition) ? edition : id;
 };
 
 export function supportsRuntimeOperation(kind, target) {
@@ -328,6 +323,9 @@ export function prepareRuntimeOperations(emitter, program) {
   });
   if (used.has('RandomBelow')) {
     assertCompleteRandomDraws(program, emitter.id);
+    if (runtimeTarget(emitter.syntax) === 'swift@1') {
+      emitter.uses.add('Darwin');
+    }
   }
   emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
   for (const [language, operation, requiredImport] of operationImports) {
