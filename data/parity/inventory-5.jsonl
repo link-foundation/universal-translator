@@ -147,7 +147,7 @@
 {"id":"rule-set:data/grammars/fortran/comments.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/fortran/comments.lino","sha256":"aee9fa3f58cea56002cefc21245855330dddc8cd5632b2040d271356014f91c6"}]}}
 {"id":"rule-set:data/grammars/fortran/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/fortran/grammar.lino","sha256":"71cbd59761d94f4ff92286cef8b9db5be1b32b7ed6a3812f97ca194bc6bea4f7"}]}}
 {"id":"rule-set:data/grammars/fortran/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/fortran/node-types.lino","sha256":"f16ea4a973ebcb9bd46c8239bd3640dd5989616e1b6b1dc414da3115f4a7dbff"}]}}
-{"id":"rule-set:data/grammars/fortran/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/fortran/scanner-samples.json","sha256":"78dbce243bb7714b9166e36b6e760fd7df9fc3bd97864c5ad915edb051939471"}]}}
+{"id":"rule-set:data/grammars/fortran/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/fortran/scanner-samples.json","sha256":"99a421546b9eeb00eff7bbc9462efbfd57a39506277d6d5eed7247bd89d34c0f"}]}}
 {"id":"rule-set:data/grammars/fortran/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/fortran/scanner.lino","sha256":"b68d3885359f1b56b6f698f4dddd4bd6f8e014380fe6ada614dd636a2e65ccb6"}]}}
 {"id":"rule-set:data/grammars/fortran/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/fortran/substitutions.lino","sha256":"9b694b79e43cfb58ea882c7b065a76f71575fd053cca4d5527fea3a042479be1"}]}}
 {"id":"rule-set:data/grammars/gml/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/gml/grammar.lino","sha256":"6a2dfbf32b9bfd1279d62b95d2f786b4c1251355fd00284db61fa7f5f52b8736"}]}}

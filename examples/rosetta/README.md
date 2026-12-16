@@ -1146,7 +1146,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 121 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 133 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
@@ -1155,6 +1155,7 @@ The 121 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [matrices.mjs](integer-search/matrices.mjs),
 [collections.mjs](integer-search/collections.mjs),
 [lists.mjs](integer-search/lists.mjs),
+[sorts.mjs](integer-search/sorts.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
 [prime-patterns.mjs](integer-search/prime-patterns.mjs),
 [prime-pairs.mjs](integer-search/prime-pairs.mjs),
@@ -1169,6 +1170,13 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+The twelve sorting examples use one to seven values from 0 through 7.
+Each list fits in a signed 32-bit integer. JavaScript addresses octal digits
+from the low end and Python addresses decimal digits from the high end.
+The length is independent of the stored value so zeros survive at either end.
+The tests compare both implementations against a numeric sort for six more
+inputs, including all-equal values, duplicates, zeros and reverse order.
 
 For 13974 the output starts with constants for orders 3 through 22 and
 order 1003, the order explicitly named in the task. The next 20 rows give
@@ -1291,6 +1299,7 @@ bash scripts/check-cross-language.sh rosetta-number-theory
 bash scripts/check-cross-language.sh rosetta-digit-searches
 bash scripts/check-cross-language.sh rosetta-divisibility
 bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-sorting
 bash scripts/check-cross-language.sh rosetta-collections
 bash scripts/check-cross-language.sh rosetta-matrices
 bash scripts/check-cross-language.sh rosetta-modular

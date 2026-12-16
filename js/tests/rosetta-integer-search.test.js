@@ -1,3 +1,4 @@
+import { sortingExamples } from '../../examples/rosetta/integer-search/sorts.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { matrices } from '../../examples/rosetta/integer-search/matrices.mjs';
@@ -137,4 +138,34 @@ describe('pinned integer searches', () => {
       expect(() => independentSources(source)).toThrow();
     }
   });
+});
+
+it('sorts independent arrays with repeated, zero and boundary digits', () => {
+  const cases = [
+    [0],
+    [7, 0],
+    [7, 7, 7, 7, 7, 7, 7],
+    [1, 2, 3, 5],
+    [7, 6, 5, 4, 3, 2, 1],
+    [0, 3, 3, 0, 7, 0, 1],
+  ].flatMap(sortingExamples);
+  const expected = `${cases.flatMap(({ expected: rows }) => rows).join('\n')}\n`;
+  const javascript = cases.map(({ js }) => `{\n${js}\n}`).join('\n');
+  const python = cases
+    .map(
+      ({ python }, index) =>
+        `def sort${index}():\n    ${python.replaceAll('\n', '\n    ')}\nsort${index}()`
+    )
+    .join('\n');
+  for (const [command, input] of [
+    [process.execPath, javascript],
+    ['python3', python],
+  ]) {
+    const run = spawnSync(command, ['-'], { input, encoding: 'utf8' });
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe(expected);
+  }
+  expect(() => sortingExamples([8])).toThrow();
+  expect(() => sortingExamples(Array(8).fill(0))).toThrow();
 });
