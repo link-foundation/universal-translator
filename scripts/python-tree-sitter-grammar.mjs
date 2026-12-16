@@ -1,27 +1,7 @@
-import { readFile } from 'node:fs/promises';
-import { Parser } from 'links-notation';
-import { createGrammarWorkspace, grammarEngine } from '../js/src/index.js';
-import {
-  importTreeSitterNative,
-  renderTreeSitterNative,
-} from './tree-sitter-native.mjs';
+import { composeScannerOperations } from './tree-sitter-operations.mjs';
 
-const read = (file) =>
-  readFile(
-    new URL(`../data/grammars/python/${file}.lino`, import.meta.url),
-    'utf8'
-  );
-
-export async function importPythonTreeSitterGrammar(source) {
+export function importPythonTreeSitterGrammar(source) {
   const grammar = JSON.parse(source);
-  const overlay = await read('scanner');
-  const [document] = new Parser({ comments: false }).parse(overlay, {
-    syntax: false,
-  });
-  const scanners = document.values
-    .filter(({ values }) => values[0]?.id === 'scanner')
-    .map((link) => link.format())
-    .join('\n');
   // The upstream parser accepts an empty block for editor recovery. A
   // complete program must contain a statement after the colon.
   const suite = grammar.rules._suite.members;
@@ -48,26 +28,14 @@ export async function importPythonTreeSitterGrammar(source) {
   alternatives.content = guarded('_at_level', alternatives.content);
   alternatives.type = 'REPEAT1';
   grammar.rules.block.members[0].type = 'REPEAT1';
-  const native = importTreeSitterNative(grammar, {
-    scanners,
-    immediate: [
-      '_on_line',
-      '_at_level',
-      '_newline',
-      '_indent',
-      '_dedent',
-      '_string_content',
-      'escape_interpolation',
-      'string_end',
-    ],
-  });
-  const workspace = createGrammarWorkspace();
-  const entry = { id: 'python', language: 'python', format: 'links' };
-  workspace.import({ ...entry, source: renderTreeSitterNative(native) });
-  workspace.import({ ...entry, id: 'python-scanner', source: overlay });
-  const composed = workspace.compose(await read('substitutions'), entry);
-  return {
-    links: grammarEngine.renderGrammarLinks(composed),
-    report: native.report,
-  };
+  return composeScannerOperations('python', grammar, [
+    '_on_line',
+    '_at_level',
+    '_newline',
+    '_indent',
+    '_dedent',
+    '_string_content',
+    'escape_interpolation',
+    'string_end',
+  ]);
 }

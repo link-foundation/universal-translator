@@ -1,3 +1,5 @@
+import rSamples from '../../data/grammars/r/scanner-samples.json' with { type: 'json' };
+import { importRTreeSitterGrammar } from '../../scripts/r-tree-sitter-grammar.mjs';
 import { importPythonTreeSitterGrammar } from '../../scripts/python-tree-sitter-grammar.mjs';
 import pythonSamples from '../../data/grammars/python/scanner-samples.json' with { type: 'json' };
 import { scannerSpans } from '../../experiments/issue-57-session/scanner-spans.mjs';
@@ -957,6 +959,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'r',
+    importRTreeSitterGrammar,
+    rSamples,
+    'R layout, brackets and raw strings',
+  ],
   [
     'python',
     importPythonTreeSitterGrammar,

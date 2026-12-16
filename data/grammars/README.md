@@ -336,3 +336,29 @@ expects rejection of the legacy backtick expression. The second uses
 `tree-sitter==0.27.0` and `tree-sitter-python==0.25.0` and records parser
 acceptance and byte spans. See [the comparison](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#python-layout-and-strings)
 for deliberate differences.
+
+## R layout and strings
+
+The [R scanner](r/scanner.lino) stores delimiter scopes on a stack. Inside
+parentheses and subscript brackets a newline can be trivia. Braces allow
+newlines before `else` and empty statements between separators. Each raw
+string records its opening quote, closing bracket and exact dash count.
+The [substitution](r/substitutions.lino) keeps comment bytes separate from
+the line ending. The grammar and node types come from the pinned
+[MIT-licensed source](r/LICENSE). The source data retains the original
+recovery rules. For complete programs the importer requires separators
+between expressions, including adjacent raw strings.
+
+With the offline catalog in `CACHE` run the Links cases, R's parser and
+the isolated upstream scanner in order.
+
+```sh
+node experiments/issue-57-session/verify-scanner.mjs r CACHE/r/grammar.json
+node experiments/issue-57-session/r-scanner-oracle.mjs
+cc -I CACHE/r -I experiments/issue-57-session/r-probe \
+  experiments/issue-57-session/r-scanner-reference.c -o /tmp/r-reference
+/tmp/r-reference
+```
+
+The native R check parses each program from a byte connection without
+executing it. Compare the [acceptance and delimiter evidence](../../docs/case-studies/issue-57/bulk-grammar-conversion.md#r-layout-and-strings).

@@ -1,3 +1,4 @@
+import { importRTreeSitterGrammar } from '../../scripts/r-tree-sitter-grammar.mjs';
 import { scannerSpans } from './scanner-spans.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -16,6 +17,7 @@ import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mj
 const [, , language, path, output] = process.argv;
 const importer = {
   python: importPythonTreeSitterGrammar,
+  r: importRTreeSitterGrammar,
   julia: importJuliaTreeSitterGrammar,
   d: importDTreeSitterGrammar,
 }[language];

@@ -1,0 +1,577 @@
+[
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "comment",
+    "source": "# α\n",
+    "ok": true,
+    "spans": [["comment", "# α"]]
+  },
+  {
+    "feature": "scalar",
+    "source": "123",
+    "ok": true
+  },
+  {
+    "feature": "assignment",
+    "source": "count <- 1\n",
+    "ok": true
+  },
+  {
+    "feature": "successors",
+    "source": "a <- 1; b <- a + 1;",
+    "ok": true
+  },
+  {
+    "feature": "block",
+    "source": "{\n a <- 1\n # note\n b <- a + 1;\n}",
+    "ok": true,
+    "spans": [["comment", "# note"]]
+  },
+  {
+    "feature": "bracket",
+    "source": "x[1]",
+    "ok": true
+  },
+  {
+    "feature": "double bracket",
+    "source": "x[[1]]",
+    "ok": true
+  },
+  {
+    "feature": "nested double",
+    "source": "x[[a[[1]]]]",
+    "ok": true
+  },
+  {
+    "feature": "mix",
+    "source": "x[y[[1]]]",
+    "ok": true
+  },
+  {
+    "feature": "index inside element",
+    "source": "x[[y[1]]]",
+    "ok": true
+  },
+  {
+    "feature": "comma",
+    "source": "x[ , 2]",
+    "ok": true
+  },
+  {
+    "feature": "calling",
+    "source": "f(x,\n y)",
+    "ok": true
+  },
+  {
+    "feature": "ignored continuation",
+    "source": "f(1\n + 2)",
+    "ok": true
+  },
+  {
+    "feature": "dropped newline in subset",
+    "source": "x[\n1\n]",
+    "ok": true
+  },
+  {
+    "feature": "nested",
+    "source": "f({a <- 1\nb <- 2}, 3)",
+    "ok": true
+  },
+  {
+    "feature": "addition",
+    "source": "x <- 1 +\n 2",
+    "ok": true
+  },
+  {
+    "feature": "consequence",
+    "source": "if (ok)\n a else b",
+    "ok": true
+  },
+  {
+    "feature": "braced else",
+    "source": "{ if (ok) a\nelse b }",
+    "ok": true
+  },
+  {
+    "feature": "comment before else",
+    "source": "{ if (ok) a # note\nelse b }",
+    "ok": true,
+    "spans": [["comment", "# note"]]
+  },
+  {
+    "feature": "else at depth",
+    "source": "(if (ok) a\nelse b)",
+    "ok": true
+  },
+  {
+    "feature": "else prefix identifier",
+    "source": "{ if (ok) a\nelsewhere }",
+    "ok": true
+  },
+  {
+    "feature": "comment interleaved",
+    "source": "# one\r\nx <- 1 # two\r\ny <- 2\r\n",
+    "ok": true,
+    "spans": [
+      ["comment", "# one"],
+      ["comment", "# two"]
+    ]
+  },
+  {
+    "feature": "trailing comment",
+    "source": "a # done",
+    "ok": true,
+    "spans": [["comment", "# done"]]
+  },
+  {
+    "feature": "ordinary string",
+    "source": "\"hello\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "\""],
+      ["string_content", "hello"],
+      ["string_close", "\""]
+    ]
+  },
+  {
+    "feature": "empty parentheses",
+    "source": "r\"()\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_close", ")\""]
+    ]
+  },
+  {
+    "feature": "raw single",
+    "source": "R'[a]'",
+    "ok": true,
+    "spans": [
+      ["string_open", "R'["],
+      ["string_content", "a"],
+      ["string_close", "]'"]
+    ]
+  },
+  {
+    "feature": "raw curly",
+    "source": "r\"--{raw}--\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"--{"],
+      ["string_content", "raw"],
+      ["string_close", "}--\""]
+    ]
+  },
+  {
+    "feature": "raw square",
+    "source": "R\"-[x]–\"]-\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "R\"-["],
+      ["string_content", "x]–\""],
+      ["string_close", "]-\""]
+    ]
+  },
+  {
+    "feature": "multiline raw",
+    "source": "f(r\"(a\n# b\nc)\")",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_content", "a\n# b\nc"],
+      ["string_close", ")\""]
+    ]
+  },
+  {
+    "feature": "nested delimiters",
+    "source": "r\"(a(b)c)\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_content", "a(b)c"],
+      ["string_close", ")\""]
+    ]
+  },
+  {
+    "feature": "inexact closing quote",
+    "source": "r\"(one)' two)\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_content", "one)' two"],
+      ["string_close", ")\""]
+    ]
+  },
+  {
+    "feature": "inexact width",
+    "source": "r'--[a]-'b]---'c]--'",
+    "ok": true,
+    "spans": [
+      ["string_open", "r'--["],
+      ["string_content", "a]-'b]---'c"],
+      ["string_close", "]--'"]
+    ]
+  },
+  {
+    "feature": "raw whitespace",
+    "source": "x <- r\"( \t# )\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_content", " \t# "],
+      ["string_close", ")\""]
+    ]
+  },
+  {
+    "feature": "raw escape",
+    "source": "r\"(\\n\\t)\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_content", "\\n\\t"],
+      ["string_close", ")\""]
+    ]
+  },
+  {
+    "feature": "utf8",
+    "source": "R\"--(é🐍)--\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "R\"--("],
+      ["string_content", "é🐍"],
+      ["string_close", ")--\""]
+    ]
+  },
+  {
+    "feature": "raw embedded",
+    "source": "x[[r\"---{a}---\"]]",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"---{"],
+      ["string_content", "a"],
+      ["string_close", "}---\""]
+    ]
+  },
+  {
+    "feature": "long raw",
+    "source": "r\"----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------(z)----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\"",
+    "ok": true,
+    "spans": [
+      [
+        "string_open",
+        "r\"----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------("
+      ],
+      ["string_content", "z"],
+      [
+        "string_close",
+        ")----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------\""
+      ]
+    ]
+  },
+  {
+    "feature": "function",
+    "source": "fun <- function(x) {\n print(x)\n}\nfun(1)",
+    "ok": true
+  },
+  {
+    "feature": "nested closures",
+    "source": "if(TRUE) { x <- f(1) } else { y <- 2 }",
+    "ok": true
+  },
+  {
+    "feature": "else nested in function",
+    "source": "f(if(x) 1\nelse 2)",
+    "ok": true
+  },
+  {
+    "feature": "assignment break",
+    "source": "x <-\n 3",
+    "ok": true
+  },
+  {
+    "feature": "next statement",
+    "source": "a\n+b",
+    "ok": true
+  },
+  {
+    "feature": "gap between closes",
+    "source": "a[[1] ]",
+    "ok": true
+  },
+  {
+    "feature": "multiline close",
+    "source": "f(x[[1]\n ])",
+    "ok": true
+  },
+  {
+    "feature": "comment before close",
+    "source": "x[[1] #comment\n]",
+    "ok": true,
+    "spans": [["comment", "#comment"]]
+  },
+  {
+    "feature": "nested split",
+    "source": "1[[1[1\n]]\n]",
+    "ok": true
+  },
+  {
+    "feature": "else after comment",
+    "source": "{ if(x)y\n #comment\nelse z }",
+    "ok": true,
+    "spans": [["comment", "#comment"]]
+  },
+  {
+    "feature": "pipe",
+    "source": "r\"|a|\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"|"],
+      ["string_content", "a"],
+      ["string_close", "|\""]
+    ]
+  },
+  {
+    "feature": "pipe with hyphens",
+    "source": "R\"--|abc|--\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "R\"--|"],
+      ["string_content", "abc"],
+      ["string_close", "|--\""]
+    ]
+  },
+  {
+    "feature": "empty pipe",
+    "source": "r'||'",
+    "ok": true,
+    "spans": [
+      ["string_open", "r'|"],
+      ["string_close", "|'"]
+    ]
+  },
+  {
+    "feature": "empty separators",
+    "source": "{ ; ; }",
+    "ok": true
+  },
+  {
+    "feature": "extra separator",
+    "source": "{x;;y}",
+    "ok": true
+  },
+  {
+    "feature": "R hashbang",
+    "source": "#!/usr/bin/env Rscript\nx <- 1",
+    "ok": true,
+    "spans": [["comment", "#!/usr/bin/env Rscript"]]
+  },
+  {
+    "feature": "raw close overlap",
+    "source": "r\"(a))\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_content", "a)"],
+      ["string_close", ")\""]
+    ]
+  },
+  {
+    "feature": "blank line",
+    "source": "x <- 1\n\n# test\nx + 2",
+    "ok": true,
+    "spans": [["comment", "# test"]]
+  },
+  {
+    "feature": "empty raw",
+    "source": "R\"--[]--\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "R\"--["],
+      ["string_close", "]--\""]
+    ]
+  },
+  {
+    "feature": "raw trailing quotes",
+    "source": "r\"-(x)\" )-\"",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"-("],
+      ["string_content", "x)\" "],
+      ["string_close", ")-\""]
+    ]
+  },
+  {
+    "feature": "multiple raw",
+    "source": "c(r\"(a)\",R'--[b]--',r\"||\")",
+    "ok": true,
+    "spans": [
+      ["string_open", "r\"("],
+      ["string_content", "a"],
+      ["string_close", ")\""],
+      ["string_open", "R'--["],
+      ["string_content", "b"],
+      ["string_close", "]--'"],
+      ["string_open", "r\"|"],
+      ["string_close", "|\""]
+    ]
+  },
+  {
+    "feature": "else dotted suffix",
+    "source": "{ if (ok) a\nelse.x }",
+    "ok": true
+  },
+  {
+    "feature": "top-level else",
+    "source": "if (x) a\nelse b",
+    "ok": false
+  },
+  {
+    "feature": "orphan else",
+    "source": "else b",
+    "ok": false
+  },
+  {
+    "feature": "short keyword",
+    "source": "if (x) a elsewhere",
+    "ok": false
+  },
+  {
+    "feature": "unclosed parenthesis",
+    "source": "f(",
+    "ok": false
+  },
+  {
+    "feature": "wrong close",
+    "source": "x[[2]",
+    "ok": false
+  },
+  {
+    "feature": "three closes",
+    "source": "x[[2]]]",
+    "ok": false
+  },
+  {
+    "feature": "short bracket",
+    "source": "a[1]]",
+    "ok": false
+  },
+  {
+    "feature": "mixed brackets",
+    "source": "a[(1])",
+    "ok": false
+  },
+  {
+    "feature": "double semicolon",
+    "source": "x;;y",
+    "ok": false
+  },
+  {
+    "feature": "leading semicolon",
+    "source": ";1",
+    "ok": false
+  },
+  {
+    "feature": "adjacent",
+    "source": "a b",
+    "ok": false
+  },
+  {
+    "feature": "adjacent in braces",
+    "source": "{a b}",
+    "ok": false
+  },
+  {
+    "feature": "implicit continuation",
+    "source": "f(1\n2)",
+    "ok": false
+  },
+  {
+    "feature": "unclosed raw",
+    "source": "R\"(abc\"",
+    "ok": false
+  },
+  {
+    "feature": "raw no bracket",
+    "source": "r\"abc\"",
+    "ok": false
+  },
+  {
+    "feature": "raw wrong quote",
+    "source": "r\"(x)'",
+    "ok": false
+  },
+  {
+    "feature": "raw wrong width",
+    "source": "r\"-(x)\"",
+    "ok": false
+  },
+  {
+    "feature": "raw wrong bracket",
+    "source": "r\"--[text}--\"",
+    "ok": false
+  },
+  {
+    "feature": "spaces before quote",
+    "source": "r \"()\"",
+    "ok": false
+  },
+  {
+    "feature": "raw with angle",
+    "source": "r\"<x>\"",
+    "ok": false
+  },
+  {
+    "feature": "raw interrupted",
+    "source": "R\"--(text)-- \"",
+    "ok": false
+  },
+  {
+    "feature": "missing brace",
+    "source": "{a\nb",
+    "ok": false
+  },
+  {
+    "feature": "unclosed string",
+    "source": "'abc",
+    "ok": false
+  },
+  {
+    "feature": "spaced opening",
+    "source": "x[ [1]]",
+    "ok": false
+  },
+  {
+    "feature": "dropped second",
+    "source": "x[[1] # tail\n",
+    "ok": false
+  },
+  {
+    "feature": "wrong pipe",
+    "source": "R\"|a)\"",
+    "ok": false
+  },
+  {
+    "feature": "bad pipe width",
+    "source": "r\"-|a|\"",
+    "ok": false
+  },
+  {
+    "feature": "gap with semicolon",
+    "source": "x[[1];]",
+    "ok": false
+  },
+  {
+    "feature": "extra semicolon after newline",
+    "source": "a\n;b",
+    "ok": false
+  },
+  {
+    "feature": "double else",
+    "source": "if(x) a else b else c",
+    "ok": false
+  }
+]

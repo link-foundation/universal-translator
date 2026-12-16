@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { importRTreeSitterGrammar } from './r-tree-sitter-grammar.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -186,6 +187,7 @@ const scannerImporters = new Map([
   ['d', importDTreeSitterGrammar],
   ['julia', importJuliaTreeSitterGrammar],
   ['python', importPythonTreeSitterGrammar],
+  ['r', importRTreeSitterGrammar],
 ]);
 
 async function prepareGrammar(entry, inputs, directory, result) {
