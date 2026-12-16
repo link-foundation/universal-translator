@@ -907,6 +907,7 @@ wat2wasm examples/rosetta/integer-comparison/compare.wat -o .cache/rosetta-integ
 cmp .cache/rosetta-integer-comparison/compare.wasm examples/rosetta/integer-comparison/compare.wasm
 javac --release 11 -g:none -d .cache/rosetta-integer-comparison common-library/MachineHostIO.java examples/rosetta/integer-comparison/IntegerComparison.java
 bun experiments/issue-57-session/build-input-programs.mjs --check
+bun experiments/issue-57-session/standard-input.mjs - fortran,pascal
 bash scripts/check-cross-language.sh rosetta-integer-comparison
 bun experiments/issue-57-session/integer-comparison-wasm.mjs target/debug/universal-translator
 bun experiments/issue-57-session/integer-comparison-jvm.mjs target/debug/universal-translator
@@ -914,7 +915,7 @@ bun experiments/issue-57-session/integer-comparison-jvm.mjs target/debug/univers
 
 ## Palindrome detection
 
-The program reads one line and prints `yes` or `no` for an exact comparison of Unicode scalars. Eight cases exercise empty and one-character input, odd and even lengths, supplementary characters, embedded NUL, case sensitivity, and an unnormalized combining sequence. The independent Python source scans from both ends and the Ruby source scans every position and returns its final expression. The WebAssembly and Jasmin sources count unequal pairs. The independent JVM class carries two signed indices and records whether any pair differs. The additional sources scan inward from both ends and count mismatches. The native probe checks the supplied formal inputs in both engines, including the two binary formats. Some textual profiles and the optional inexact comparison remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420273) · [Sources](palindrome/)
+The program reads one line and prints `yes` or `no` for an exact comparison of Unicode scalars. Eight cases exercise empty and one-character input, odd and even lengths, supplementary characters, embedded NUL, case sensitivity, and an unnormalized combining sequence. The independent Python source scans from both ends and the Ruby source scans every position and returns its final expression. The WebAssembly and Jasmin sources count unequal pairs. The independent JVM class carries two signed indices and records whether any pair differs. The additional sources scan inward from both ends and count mismatches. Fortran and Pascal compare UTF-8 bytes in scalar order and retain embedded NUL and trailing spaces. The native probe checks the supplied formal inputs in both engines, including the two binary formats. Some textual profiles and the optional inexact comparison remain open. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420273) · [Sources](palindrome/)
 
 ```sh
 mkdir -p .cache/rosetta-palindrome
@@ -1007,7 +1008,7 @@ Both binaries, the Python source and the Java source print the expected lines na
 
 ## File input/output
 
-Run `node experiments/issue-57-session/build-byte-copies.mjs --check` to verify the independent Java 1.4, NASM, GNU assembly, ARM64, LLVM, CIL and JVM sources. Each passes the read result directly to the writer. Both CI file groups compile the common library alongside the program when required, including Java 1.4.
+Run `node experiments/issue-57-session/build-byte-copies.mjs --check` to verify the independent byte-copy programs, including Fortran, Pascal, Java 1.4, NASM, GNU assembly, ARM64, LLVM, CIL and JVM sources. Each passes the read result directly to the writer. Both CI file groups compile the common library alongside the program when required, including Java 1.4.
 
 The contract reads `input.txt` as bytes and writes the same contents to `output.txt`. The runs copy UTF-8 data with a BOM, CRLF, a blank line and a NUL, create an empty file, and overwrite an existing file with all 256 byte values. Java has an independent source program using `Files.readAllBytes` and `Files.write`. The independent WebAssembly text source reads into a mutable integer array and writes from that array. The native runners resolve common-library modules beside the source and keep input and output in a separate working directory. [Pinned task](https://rosettacode.org/wiki/Special:PermanentLink/420389) · [WebAssembly binary source](file-input-output/copy.c) · [WebAssembly text](file-input-output/copy.wat) · [Java and JVM source](file-input-output/Main.java)
 

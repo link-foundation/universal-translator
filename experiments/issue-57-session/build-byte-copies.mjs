@@ -91,6 +91,18 @@ const scala = `object Main {
 `;
 const copies = {
   ...inputProvers(16),
+  fortran: `program copy_file
+    use common_library
+    implicit none
+    call write_file_bytes('output.txt', read_file_bytes('input.txt'))
+end program copy_file
+`,
+  pascal: `program CopyFile;
+uses CommonLibrary;
+begin
+    WriteFileBytes('output.txt', ReadFileBytes('input.txt'));
+end.
+`,
   'javascript@es5': `var utCommon = require('./common-library.cjs');
 utCommon.writeFileBytes("output.txt", utCommon.readFileBytes("input.txt"));
 `,

@@ -16,6 +16,19 @@ const python2 = {
   close: '',
 };
 const bindings = {
+  fortran: [
+    'program search\n    use common_library\n    implicit none',
+    'read_line',
+    'character(len=:), allocatable :: %s',
+    'integer(8) :: %s',
+    '!',
+  ],
+  pascal: [
+    'program Search;\n{$codepage utf8}\nuses CommonLibrary;',
+    'ReadLine',
+    '%s: UTF8String;',
+    '%s: Int64;',
+  ],
   'javascript@es5': [
     "var utCommon = require('./common-library.cjs');",
     'utCommon.readLine',
@@ -132,6 +145,7 @@ const wide = {
   kotlin: 'var %s: Long',
 };
 const headers = {
+  pascal: 'var',
   cpp: 'int main() {',
   csharp: '    static void Main() {',
   java: '    public static void main(String[] args) {',
@@ -149,24 +163,39 @@ function writer(target) {
   const id = bindings[target] ? target : (aliases[target] ?? target);
   const [imports, read, text, integer, comment = '//'] = bindings[id];
   const syntax = id === 'python@2' ? python2 : languages[id];
-  const level = syntax.level ?? Number(Boolean(headers[id]));
-  const lines = [
-    imports,
-    library(target, id, comment, level === 2 ? '    ' : ''),
-    headers[id],
-  ]
+  const fortran = id === 'fortran';
+  const pascal = id === 'pascal';
+  const level = syntax.level ?? Number(fortran || Boolean(headers[id]));
+  const definitions = library(
+    target,
+    id,
+    comment,
+    level === 2 || fortran ? '    ' : ''
+  );
+  const declarations = [];
+  const lines = [imports, !fortran && definitions, headers[id]]
     .filter(Boolean)
     .join('\n\n')
     .split('\n');
+  const start = lines.length;
   const name = (key) => (syntax.prefix ?? '') + key;
   let depth = level;
   const line = (value) => {
     if (value) {
-      lines.push('    '.repeat(depth) + value);
+      lines.push(
+        '    '.repeat(depth) + (pascal ? value.replaceAll('"', "'") : value)
+      );
     }
   };
-  const set = (key, expr, type = '%s') =>
-    line(`${type.replace('%s', name(key))} = ${expr}${syntax.term ?? ';'}`);
+  const set = (key, expr, type = '%s') => {
+    if ((fortran || pascal) && type !== '%s') {
+      declarations.push(`    ${type.replace('%s', name(key))}`);
+      type = '%s';
+    }
+    line(
+      `${type.replace('%s', name(key))} ${pascal ? ':=' : '='} ${expr}${syntax.term ?? ';'}`
+    );
+  };
   const begin = (kind, condition) => {
     line((syntax[kind] ?? `${kind} (%s) {`).replace('%s', condition));
     depth++;
@@ -177,19 +206,26 @@ function writer(target) {
   };
   const print = (value) =>
     line(
-      id === 'perl'
-        ? `print("${value}\\n");`
-        : syntax.print.replace('%s', `"${value}"`)
+      fortran
+        ? `print '(a)', '${value}'`
+        : id === 'perl'
+          ? `print("${value}\\n");`
+          : syntax.print.replace('%s', `"${value}"`)
     );
   const finish = () => {
     assert.equal(depth, level);
-    if (headers[id]) {
+    if (declarations.length) {
+      lines.splice(start, 0, ...declarations, pascal ? 'begin' : '');
+    }
+    if (fortran) {
+      lines.push('', 'contains', '', definitions, syntax.tail);
+    } else if (headers[id]) {
       lines.push(id === 'julia' ? 'end\n\nmain()' : syntax.tail);
     }
     return `${lines.join('\n')}\n`;
   };
   const scalar = (text, index) =>
-    `ut_scalar_at(${id === 'rust' ? '&' : ''}${text}, ${index})`;
+    `ut_scalar_at(${id === 'rust' ? '&' : ''}${text}, ${fortran && index === '0' ? '0_8' : index})`;
   const length = (key) =>
     `ut_scalar_length(${id === 'rust' ? '&' : ''}${name(key)})`;
   const compare = (a, b) =>

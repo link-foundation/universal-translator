@@ -56,6 +56,8 @@ const byteTargets = [
   'groovy',
   'vb',
   'perl',
+  'fortran',
+  'pascal',
   'r',
   'lean',
   'rocq',

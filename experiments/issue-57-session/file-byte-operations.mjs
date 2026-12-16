@@ -54,6 +54,8 @@ for (const engine of engines) {
     'go',
     'swift',
     'perl',
+    'fortran',
+    'pascal',
     'r',
   ]) {
     const translated = engine.translate(source, 'javascript', target);

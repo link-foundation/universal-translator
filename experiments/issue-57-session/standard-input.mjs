@@ -33,6 +33,8 @@ const targets = selection?.split(',') ?? [
   'groovy',
   'vb',
   'perl',
+  'fortran',
+  'pascal',
 ];
 const task = {
   source: `import { readLine } from './common-library.mjs';
@@ -55,12 +57,26 @@ const examples = (streamOnly ? [] : [469, 1541]).map((page) =>
     )
   )
 );
+// Cross the library's initial allocation and Pascal's short-string limit.
+const longLine = `${'😀'.repeat(100)}  `;
+const storedLines = {
+  source: `import { readLine } from './common-library.mjs';
+const first = readLine();
+const second = readLine();
+console.log(first);
+console.log(second);
+`,
+  runs: [{ input: `${longLine}\r\na\0b`, stdout: `${longLine}\na\0b\n` }],
+};
 for (const engine of [
   javascriptEngine(),
   ...(rust && rust !== '-' ? [rustEngine(rust)] : []),
 ]) {
   for (const target of targets) {
     try {
+      if (['fortran', 'pascal'].includes(target)) {
+        verifyPair(storedLines, target, engine);
+      }
       for (const program of [task, ...examples]) {
         verifyPair(program, target, engine);
       }
