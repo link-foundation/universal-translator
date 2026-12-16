@@ -393,3 +393,21 @@ lengths("møøse");"#;
     assert!(js.contains("ut_scalar_length(term)"));
     assert!(js.contains("ut_utf8_length(term)"));
 }
+
+#[test]
+fn uses_darwin_streams_for_swift_1_diagnostics() {
+    let source = "console.error(\"err\");\nprocess.stderr.write(\"café\");\n";
+    let swift = written(source, "swift@1");
+    assert!(swift.starts_with("import Darwin\n"));
+    assert!(swift.contains("Darwin.fputs(\"err\\n\", Darwin.stderr)"));
+    assert_eq!(read(&swift, "swift@1"), source);
+    assert!(
+        translate(
+            "console.error(\"a\\0b\");",
+            "javascript",
+            "swift@1",
+            Mode::default()
+        )
+        .is_err()
+    );
+}

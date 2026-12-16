@@ -235,6 +235,7 @@ const importsBeforeLibrary = [
   ['utf8-strings', '{$codepage utf8}'],
 ];
 const importsAfterLibrary = [
+  ['Darwin', 'import Darwin'],
   ['Foundation', 'import Foundation'],
   ['objc', objectiveCRuntimeHeader],
   ['stdbool', '#include <stdbool.h>'],

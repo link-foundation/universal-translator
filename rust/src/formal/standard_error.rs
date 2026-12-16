@@ -169,6 +169,16 @@ fn r_standard_error(call: &Node, declared: &HashSet<String>) -> Option<String> {
     (!value.contains('\0') && is_stderr && keeps_text).then(|| value.to_owned())
 }
 
+fn swift_one_standard_error(call: &Node, declared: &HashSet<String>) -> Option<String> {
+    let args = call_arguments(call, "Darwin.fputs")?;
+    let [value, stream] = args.as_slice() else {
+        return None;
+    };
+    let value = literal_text(value)?;
+    (!declared.contains("Darwin") && stream.is_name("Darwin.stderr") && !value.contains('\0'))
+        .then(|| value.to_owned())
+}
+
 fn swift_standard_error(call: &Node, declared: &HashSet<String>) -> Option<String> {
     if declared.contains("Foundation") {
         return None;
@@ -319,10 +329,15 @@ fn python_print_uses_system_streams(
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let base = split_version(&settings.from).0;
+    let reader = if settings.from == "swift@1" {
+        "swift@1"
+    } else {
+        base
+    };
     let line = bindings(LINE_TERM, base);
     let fragment = bindings(FRAGMENT_TERM, base);
     if (!matches!(base, "r" | "swift") && line.is_empty() && fragment.is_empty())
-        || !has_required_imports(&program, base)
+        || !has_required_imports(&program, reader)
     {
         return program;
     }
@@ -348,7 +363,8 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         if statement.is("Evaluate")
             && let Some(expression) = statement.node("expression")
         {
-            let redirected = match base {
+            let redirected = match reader {
+                "swift@1" => swift_one_standard_error(expression, &declared),
                 "r" => r_standard_error(expression, &declared),
                 "swift" => swift_standard_error(expression, &declared),
                 _ => None,
@@ -383,6 +399,7 @@ fn has_required_imports(program: &Node, language: &str) -> bool {
         "objc" => contains("#import <stdio.h>") || contains("#include <stdio.h>"),
         "cpp" => contains("#include <iostream>"),
         "go" => contains("import \"fmt\"") && contains("import \"os\""),
+        "swift@1" => contains("import Darwin"),
         "swift" => contains("import Foundation"),
         _ => true,
     }
@@ -460,6 +477,16 @@ fn write_native(emitter: &mut Emitter, id: &str, output: String) -> Result<Strin
             Ok(format!(
                 "base::cat({literal}, file = base::stderr(), sep = \"\")"
             ))
+        }
+        "swift" if emitter.syntax.version == Some("1") => {
+            if output.contains('\0') {
+                return Err(GrammarError::new(
+                    "Swift 1 fputs cannot represent embedded NUL",
+                ));
+            }
+            emitter.uses.insert("Darwin");
+            let literal = emitter.expression(&text(output))?;
+            Ok(format!("Darwin.fputs({literal}, Darwin.stderr)"))
         }
         "swift" => {
             emitter.uses.insert("Foundation");

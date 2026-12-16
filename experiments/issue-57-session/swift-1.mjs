@@ -170,6 +170,10 @@ println(productTo(5))
 println(productTo(10))
 `,
   ],
+  [
+    1623,
+    'import Darwin\n\nDarwin.fputs("Goodbye, World!\\n", Darwin.stderr)\n',
+  ],
   [7485, 'print("Goodbye, World!")\n'],
   [
     13628,

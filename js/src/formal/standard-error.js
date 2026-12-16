@@ -142,6 +142,19 @@ function readRStandardError(call, declared) {
   return undefined;
 }
 
+function readSwiftOneStandardError(call, declared) {
+  if (declared.has('Darwin') || !literalCall(call, 'Darwin.fputs', 2)) {
+    return undefined;
+  }
+  const [value, stream] = call.arguments;
+  return value.kind === 'Text' &&
+    !value.value.includes('\0') &&
+    stream.kind === 'Name' &&
+    stream.name === 'Darwin.stderr'
+    ? value.value
+    : undefined;
+}
+
 function readSwiftStandardError(call, declared) {
   if (
     declared.has('Foundation') ||
@@ -167,6 +180,7 @@ function readSwiftStandardError(call, declared) {
 const nativeReaders = new Map([
   ['r', readRStandardError],
   ['swift', readSwiftStandardError],
+  ['swift@1', readSwiftOneStandardError],
 ]);
 
 function literalPythonPrintArguments(args) {
@@ -313,9 +327,9 @@ export function recognizeStandardError(program, { from }) {
   const { id: base } = splitVersion(from);
   const line = bindings(lineTerm, base);
   const fragment = bindings(fragmentTerm, base);
-  const readNative = nativeReaders.get(base);
+  const readNative = nativeReaders.get(from) ?? nativeReaders.get(base);
   const imports = new Set(program.imports);
-  const nativeImports = requiredImports[base] ?? [];
+  const nativeImports = requiredImports[from] ?? requiredImports[base] ?? [];
   if (
     (!readNative && line.length === 0 && fragment.length === 0) ||
     !nativeImports.every((alternatives) =>
@@ -358,6 +372,7 @@ const requiredImports = {
   go: [['import "fmt"'], ['import "os"']],
   objc: [['#include <stdio.h>', '#import <stdio.h>']],
   swift: [['import Foundation']],
+  'swift@1': [['import Darwin']],
 };
 const emitterImports = {
   c: ['stdio'],
@@ -420,6 +435,13 @@ const nativeWriters = new Map([
   [
     'swift',
     (emitter, output) => {
+      if (emitter.syntax.version === '1') {
+        if (output.includes('\0')) {
+          throw new Error('Swift 1 fputs cannot represent embedded NUL');
+        }
+        emitter.uses.add('Darwin');
+        return `Darwin.fputs(${emitter.expression(text(output))}, Darwin.stderr)`;
+      }
       emitter.uses.add('Foundation');
       return `Foundation.FileHandle.standardError.write(Foundation.Data(${emitter.expression(text(output))}.utf8))`;
     },

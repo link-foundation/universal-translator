@@ -153,3 +153,32 @@ it('preserves literal standard error in Perl, R, and Swift', () => {
     /standard error requires literal UTF-8/u
   );
 });
+
+it('uses imported Darwin streams for Swift 1 diagnostics', () => {
+  const source = 'console.error("err");\nprocess.stderr.write("café");';
+  const swift = translator.translate(source, 'javascript', 'swift@1');
+  assert.match(swift, /^import Darwin\n/u);
+  assert.ok(swift.includes('Darwin.fputs("err\\n", Darwin.stderr)'));
+  assert.ok(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'swift@1',
+      translation: swift,
+    }).equivalent
+  );
+  for (const changed of [
+    swift.replace('import Darwin', ''),
+    swift.replaceAll('Darwin.stderr', 'Darwin.stdout'),
+    swift.replace('import Darwin', 'import Darwin\nlet Darwin = 1'),
+  ]) {
+    assert.ok(
+      !termsOf(translator.toMeta(changed, 'swift@1')).has('PrintError')
+    );
+  }
+  assert.throws(
+    () =>
+      translator.translate('console.error("a\\0b");', 'javascript', 'swift@1'),
+    /NUL/u
+  );
+});
