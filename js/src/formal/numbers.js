@@ -191,7 +191,7 @@ const arithmetic = new Set([
   'remainder',
   'modulo',
 ]);
-const comparisons = new Set([
+export const comparisons = new Set([
   'equal',
   'notEqual',
   'less',

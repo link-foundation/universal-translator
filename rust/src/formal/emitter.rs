@@ -997,6 +997,11 @@ impl Emitter {
             Some(value) => self.initial_value(value, kind)?,
             None => self.initial_value(&number(0.0), kind)?,
         };
+        if let Some(declaration) =
+            super::wide_accumulators::declaration(self.id(), statement, &initial)
+        {
+            return Ok(declaration);
+        }
         let mutable = statement.flag("mutable").unwrap_or(false);
         if self.id() == "csharp" && statement.node("value").is_some_and(|v| v.is("Query")) {
             return Ok(format!("var {name} = {initial};"));
@@ -1422,12 +1427,13 @@ impl Emitter {
             .collect::<Vec<_>>()
             .join(", ");
         let return_type = item.str("returnType").unwrap_or_default().to_owned();
-        let returns = self.type_name(&return_type);
-        let after = |emitter: &mut Self, arrow: &str| {
+        let returns = super::wide_accumulators::type_name(self.id(), item)
+            .map_or_else(|| self.type_name(&return_type), str::to_owned);
+        let after = |arrow: &str| {
             if return_type == "nothing" {
                 String::new()
             } else {
-                format!("{arrow}{}", emitter.type_name(&return_type))
+                format!("{arrow}{returns}")
             }
         };
         match self.id() {
@@ -1444,15 +1450,15 @@ impl Emitter {
             ),
             "go" => {
                 let list = typed(self, &|id, kind| format!("{id} {kind}"));
-                format!("func {name}({list}){}", after(self, " "))
+                format!("func {name}({list}){}", after(" "))
             }
             "rust" => {
                 let list = typed(self, &|id, kind| format!("{id}: {kind}"));
-                format!("fn {name}({list}){}", after(self, " -> "))
+                format!("fn {name}({list}){}", after(" -> "))
             }
             "kotlin" => {
                 let list = typed(self, &|id, kind| format!("{id}: {kind}"));
-                format!("fun {name}({list}){}", after(self, ": "))
+                format!("fun {name}({list}){}", after(": "))
             }
             "swift" => {
                 let legacy = self.syntax.version == Some("1");
@@ -1467,7 +1473,7 @@ impl Emitter {
                     };
                     format!("_ {id}: {escaping}{kind}")
                 });
-                format!("func {name}({list}){}", after(self, " -> "))
+                format!("func {name}({list}){}", after(" -> "))
             }
             "perl" => format!("sub {name}"),
             "scala" => format!(
@@ -1478,7 +1484,7 @@ impl Emitter {
             "r" => format!("{name} <- function({names})"),
             "nim" => {
                 let list = typed(self, &|id, kind| format!("{id}: {kind}"));
-                format!("proc {name}({list}){} =", after(self, ": "))
+                format!("proc {name}({list}){} =", after(": "))
             }
             "csharp" | "java" => format!(
                 "static {returns} {name}({})",
@@ -1782,6 +1788,8 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let (program, prelude) = carried
         .as_ref()
         .map_or((program, ""), |(tree, prelude)| (tree, prelude.as_str()));
+    let widened = super::wide_accumulators::widen(program, syntax.id);
+    let program = widened.as_ref().unwrap_or(program);
     let mut emitter = Emitter::new(syntax);
     super::objpak_writer::prepare(&mut emitter, program);
     super::sql_values::prepare_emitter(&mut emitter, program);

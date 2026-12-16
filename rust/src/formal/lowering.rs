@@ -131,7 +131,7 @@ fn unsupported(what: &str) -> GrammarError {
     GrammarError::new(format!("Machine targets cannot lower {what}"))
 }
 
-fn is_relation(operator: &str) -> bool {
+pub(super) fn is_relation(operator: &str) -> bool {
     matches!(
         operator,
         "equal" | "notEqual" | "less" | "lessOrEqual" | "greater" | "greaterOrEqual"

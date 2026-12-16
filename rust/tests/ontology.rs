@@ -2339,3 +2339,36 @@ fn scalar_indexing_and_ordering_use_unicode_values() {
         assert_eq!(meaning_difference(&meta, &back), None, "{target}");
     }
 }
+
+#[test]
+fn integer_results_accumulated_from_text_keep_their_width() {
+    let translator = Translator::new();
+    let fold = "function fold(line) {\n  let value = 0;\n  for (let i = 0; i < line.length; i += 1) {\n    value = value * 10 + 3;\n  }\n  return value;\n}\nconst answer = fold('abcdefghij');\n";
+    let source = format!("{fold}console.log(answer);\n");
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    for (target, binding) in [
+        ("cpp", "long long answer"),
+        ("java", "long answer"),
+        ("java@1.4", "long answer"),
+        ("csharp", "long answer"),
+        ("csharp@5", "long answer"),
+        ("kotlin", "val answer: Long"),
+    ] {
+        let written = translator
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(written.contains(binding), "{target}: {written}");
+        let back = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+    }
+    let indexed = format!(
+        "{}const items = [1, 2, 3, 4];\nconsole.log(items[answer]);\n",
+        fold.replace("abcdefghij", "a")
+    );
+    let meta = translator.to_meta(&indexed, "javascript").unwrap();
+    let written = translator
+        .from_meta(&meta, "java", Some("javascript"), Mode::default())
+        .unwrap();
+    assert!(written.contains("int answer = fold("));
+    assert!(written.contains("int fold("));
+}

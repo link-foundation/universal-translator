@@ -86,3 +86,4 @@ pub(crate) mod text_repetition;
 mod text_writing;
 mod type_metadata;
 pub mod versions;
+mod wide_accumulators;

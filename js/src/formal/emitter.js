@@ -78,6 +78,7 @@ import {
   rangeRuntimeLines,
   rangeRuntimeName,
 } from './stepped-range.js';
+import * as wide from './wide-accumulators.js';
 import { writeArrayAppend } from './array-growth.js';
 import {
   rustCompoundDeclaration,
@@ -98,6 +99,7 @@ import {
   renderLines,
 } from '../translation/emission-map.js';
 import {
+  comparisons,
   gmlPrecedence,
   gmlPrecedenceStep,
   isReal,
@@ -144,14 +146,6 @@ function binaryPrecedence(syntax, operator) {
     : [level, gmlPrecedenceStep];
 }
 
-const comparisons = new Set([
-  'equal',
-  'notEqual',
-  'less',
-  'lessOrEqual',
-  'greater',
-  'greaterOrEqual',
-]);
 function operatorSpelling(syntax, operator) {
   if (['stream', 'rightShift'].includes(operator) && syntax.id !== 'cpp') {
     throw new Error(
@@ -894,7 +888,10 @@ class BaseEmitter {
       realValue(value ?? number(0), type, this.syntax)
     );
     const declare = declarers[this.id] ?? declarers.typedPrefix;
-    return declare(this, { name, type, mutable, initial });
+    return (
+      wide.declaration(this.id, statement, initial) ??
+      declare(this, { name, type, mutable, initial })
+    );
   }
 
   // The meta language only knows `x = value`; `x = x + 1` is written back
@@ -1159,14 +1156,14 @@ class BaseEmitter {
     const after = (arrow) =>
       returns === 'nothing'
         ? ''
-        : `${this.ownSpelling('returnArrow', arrow)}${this.type(returns)}`;
+        : `${this.ownSpelling('returnArrow', arrow)}${wide.typeName(this.id, item) ?? this.type(returns)}`;
     const head = write({
       version: this.syntax.version,
       name: item.name,
       typed,
       names,
       after,
-      returns: this.type(returns),
+      returns: wide.typeName(this.id, item) ?? this.type(returns),
     });
     // A version of one's own may spell the function keyword differently.
     const own = this.syntax.functionKeyword;
@@ -1470,7 +1467,9 @@ export function emitProgram(program, languageId) {
   const carried = carryCArrayLengths(program, syntax);
   return (
     carried.prelude +
-    mappedEmitter(new LanguageEmitter(syntax)).program(carried.program)
+    mappedEmitter(new LanguageEmitter(syntax)).program(
+      wide.widen(carried.program, syntax.id)
+    )
   );
 }
 

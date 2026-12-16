@@ -25,7 +25,7 @@ export function sourceType(spelling) {
     return 'array<text>';
   }
   if (
-    /^(int|long|short|i8|i16|i32|i64|isize|u8|u16|u32|u64|usize|Int|Long|number|integer)$/.test(
+    /^(int|long|long long|short|i8|i16|i32|i64|isize|u8|u16|u32|u64|usize|Int|Long|number|integer)$/.test(
       words
     )
   ) {
