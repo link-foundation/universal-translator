@@ -1030,6 +1030,18 @@ impl Translator {
 /// The groups of targets the support declarations (data/ontology/support.lino)
 /// may name.
 pub fn support_groups() -> meta::ontology::Groups<'static> {
+    // I/O capabilities can differ from the base language. Ask the same
+    // predicates for each edition instead of duplicating their exceptions.
+    static EDITIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
+        languages::language_ids()
+            .into_iter()
+            .flat_map(|id| {
+                versions_of(id)
+                    .into_iter()
+                    .map(move |v| format!("{id}@{}", v.version))
+            })
+            .collect()
+    });
     static GROUPS: LazyLock<Vec<(&str, Vec<&str>)>> = LazyLock::new(|| {
         let all: Vec<_> = languages::language_ids()
             .into_iter()
@@ -1041,6 +1053,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             all.iter()
                 .copied()
                 .filter(|id| !supports(id))
+                .collect::<Vec<_>>()
+        };
+        let missing_io = |supports: fn(&str) -> bool| {
+            all.iter()
+                .copied()
+                .chain(EDITIONS.iter().map(String::as_str))
+                .filter(|id| !natural::is_natural_language(id) && !supports(id))
                 .collect::<Vec<_>>()
         };
         let mut without_records = missing(|id| {
@@ -1168,32 +1187,12 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             (
                 "writer-standard-input",
-                missing(|id| {
-                    natural::is_natural_language(id)
-                        || crate::formal::io::supports_standard_input(id)
-                })
-                .into_iter()
-                .chain(["javascript@es5", "python@2"])
-                .collect(),
+                missing_io(crate::formal::io::supports_standard_input),
             ),
-            (
-                "writer-io",
-                all.iter()
-                    .copied()
-                    .filter(|id| {
-                        !natural::is_natural_language(id) && !crate::formal::io::supports(id)
-                    })
-                    .chain(["javascript@es5", "python@2"])
-                    .collect(),
-            ),
+            ("writer-io", missing_io(crate::formal::io::supports)),
             (
                 "writer-file-bytes",
-                missing(|id| {
-                    natural::is_natural_language(id) || crate::formal::io::supports_file_bytes(id)
-                })
-                .into_iter()
-                .chain(["javascript@es5"])
-                .collect(),
+                missing_io(crate::formal::io::supports_file_bytes),
             ),
             (
                 "writer-process-arguments",
