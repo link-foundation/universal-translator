@@ -913,6 +913,19 @@ describe('manual release quality gates', () => {
 });
 
 describe('native translation tool setup', () => {
+  it('only requests Python 3.12 from APT when the runner lacks it', () => {
+    for (const file of [
+      'scripts/install-native-tools.sh',
+      '.github/workflows/cross-language.yml',
+    ]) {
+      const setup = readWorkflow(file);
+      expect(setup).toMatch(
+        /if ! command -v python3\.12 >\/dev\/null; then\s+(?:packages\+=\(python3\.12\)|sudo apt-get install -y --no-install-recommends python3\.12)\s+fi/u
+      );
+      expect(setup.match(/python3\.12/gu).length).toBe(2);
+    }
+  });
+
   it('updates signed Ubuntu package indexes before installing native tools', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
