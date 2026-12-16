@@ -1274,3 +1274,6 @@ count. Sum of squares covers 114 textual targets and both binary formats.
 - [x] R1–R10. Check five integer programs, including 45 grammar inputs,
       123 profiles and both binaries through JavaScript. At b0701042,
       149 sets are populated and 1,644 absent. Verify both engines in CI.
+- [x] R1–R10. Verify the 10,001st prime in JavaScript, nine grammars
+      and eight native profiles. Measure the recursive query before and
+      after optimization. At 5e29f806, 150 sets are populated and 1,643 absent.

@@ -1343,3 +1343,28 @@ checked all 123 profiles, the binaries and 75 recovered executions.
 The five `lst2-native-<page>.log.gz` files in the same directory record
 eight native profiles per task. The [inventory](data/2026-12-16-continuation/lst2-inventory.log.gz)
 still requires 1,644 contracts and full hosted checks.
+
+## 22:08–22:11 UTC counting primes
+
+The initial 13996 [trace](data/2026-12-16-continuation/pt1-trace.log.gz)
+identified the statement at which the reference ran out of control
+transitions. Inlining the loop and testing candidates coprime to six
+addresses that failure. Even after substituting temporary divisors and
+remainders into the next SQLite assignment, the independent program
+[still used](data/2026-12-16-continuation/pt3-measure.log.gz) 644,501
+transitions for 2,079,991 rows. The [measurement tool](../../../experiments/issue-57-session/measure-integer-rows.mjs)
+checks the printed result while counting guard, jump and print rows.
+Screening the first eight fixed divisors outside the inner loop
+[reduces the counts](data/2026-12-16-continuation/pt4-measure.log.gz)
+to 560,720 transitions and 1,911,607 rows. Both limits are unchanged.
+
+At 5e29f806 both [plans](data/2026-12-16-continuation/pt4-trace.log.gz)
+are accepted. The [tests](data/2026-12-16-continuation/pt5-tests.log.gz)
+reject stale, repeated or nonadjacent uses of temporary values. The
+[JavaScript audit](data/2026-12-16-continuation/pt4-audit.jsonl.gz),
+[grammar checks](data/2026-12-16-continuation/pt4-replay.jsonl.gz)
+and [eight native probes](data/2026-12-16-continuation/pt4-native-13996.log.gz)
+pass. [1,643 tasks remain](data/2026-12-16-continuation/pt4-inventory.log.gz).
+The [cancelled run at 513cc6f1](data/2026-12-16-continuation/ci-49913358950.log.gz)
+uses the available job logs from the Actions archive. The inventory
+job was preserved separately before cancellation.
