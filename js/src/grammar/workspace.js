@@ -1,3 +1,4 @@
+import { composeGrammar } from './substitutions.js';
 import { mergeGrammarSyntax } from './roundtrip.js';
 import { reconstructConcrete } from '../translation/concrete-syntax.js';
 import {
@@ -97,6 +98,16 @@ function provenance(ids, get) {
   });
 }
 
+function mergedGroup(groups, language, edition) {
+  const group = groups.find(
+    (entry) => entry.language === language && entry.edition === edition
+  );
+  if (!group) {
+    throw new Error(`No imported grammar for ${language}@${edition}`);
+  }
+  return group;
+}
+
 /** Import, update and execute grammars without discarding their provenance. */
 export function createGrammarWorkspace(hooks = {}) {
   validateHooks(hooks);
@@ -129,13 +140,7 @@ export function createGrammarWorkspace(hooks = {}) {
         sources: [entry.id],
       };
     }
-    const group = merge().groups.find(
-      (entry) => entry.language === language && entry.edition === edition
-    );
-    if (!group) {
-      throw new Error(`No imported grammar for ${language}@${edition}`);
-    }
-    return group;
+    return mergedGroup(merge().groups, language, edition);
   };
   const workspace = {
     import(descriptor) {
@@ -188,6 +193,9 @@ export function createGrammarWorkspace(hooks = {}) {
     },
     sources: () => [...sources.values()],
     merge,
+    compose(document, { language, edition = '' }) {
+      return composeGrammar(select({ language, edition }), document);
+    },
     grammar: (options) => select(options).grammar,
     parse(source, options) {
       text(source, 'source');

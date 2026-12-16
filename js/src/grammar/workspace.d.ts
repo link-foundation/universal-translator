@@ -103,6 +103,10 @@ export interface GrammarWorkspace {
   remove(id: string): void;
   sources(): Readonly<ImportedGrammar>[];
   merge(options?: GrammarMergeOptions): GrammarMergeResult;
+  compose(
+    document: string,
+    options: { language: string; edition?: string }
+  ): Grammar;
   grammar(options: GrammarSelection): Grammar;
   parse(source: string, options: GrammarSelection): GrammarReading;
   export(format: string, options: GrammarSelection): string;

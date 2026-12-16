@@ -50,6 +50,7 @@ const portPaths = new Map([
   ['grammar/concrete.js', ['grammar_workspace.rs']],
   ['grammar/index.js', ['grammar_workspace.rs']],
   ['grammar/links.js', ['grammar_workspace/links.rs']],
+  ['grammar/substitutions.js', ['grammar_workspace/substitutions.rs']],
   ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',

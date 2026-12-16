@@ -454,3 +454,57 @@ describe('grammar translator integration', () => {
     }
   });
 });
+
+it('composes original productions by substitution and preserves their source aliases', () => {
+  const workspace = createGrammarWorkspace();
+  workspace.import(descriptor('base', 'start = item, "!" ; item = "a" ;'));
+  workspace.import({
+    ...descriptor('extension', '<item> ::= "b"'),
+    format: 'bnf',
+  });
+  const document = readFileSync(
+    new URL('../../data/grammar-substitutions.lino', import.meta.url),
+    'utf8'
+  );
+  const options = { language: 'toy' };
+  const before = workspace.export('links', { sourceId: 'base' });
+  const replay = (source) => {
+    const grammar = workspace.compose(source, options);
+    const links = grammarEngine.renderGrammarLinks(grammar);
+    const copy = createGrammarWorkspace();
+    copy.import({ ...descriptor('result', links), format: 'links' });
+    expect(copy.grammar(options).start).toBe('start');
+    return (input) => copy.parse(input, { sourceId: 'result' });
+  };
+  const combined = replay(document);
+  for (const text of ['a!', 'b!']) {
+    const result = combined(text);
+    expect(result.ok).toBe(true);
+    expect(reconstructConcrete(result.syntax)).toBe(text);
+  }
+  expect(combined('c!').ok).toBe(false);
+  const replaced = replay(document.replace('extend', 'replace'));
+  expect(replaced('b!').ok).toBe(true);
+  expect(replaced('a!').ok).toBe(false);
+  expect(workspace.compose(document, options).rule('item').sourceNames).toEqual(
+    [{ source: 'base', name: 'item' }]
+  );
+  expect(workspace.export('links', { sourceId: 'base' })).toBe(before);
+  expect(workspace.parse('b!', { sourceId: 'base' }).ok).toBe(false);
+  workspace.import({ ...descriptor('old', 'item = "c" ;'), edition: 'old' });
+  for (const invalid of [
+    '',
+    'start base missing',
+    'extend base item old item',
+    'replace base item base item',
+    'start base start\n  start extension item',
+    'extend base item extension item\n  replace extension item base item',
+    'extend base item extension item\n  replace base item extension item',
+    'discard base item',
+    'start base start extra',
+  ]) {
+    expect(() =>
+      workspace.compose(`grammar-substitutions:\n  ${invalid}`, options)
+    ).toThrow();
+  }
+});

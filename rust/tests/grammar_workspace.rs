@@ -1136,3 +1136,70 @@ fn replay_rejects_mixed_languages_editions_duplicates_and_invalid_input() {
     assert!(round_trip_grammars(&[first], "b", &limits).is_err());
     assert!(round_trip_grammars(&[], "", &limits).is_err());
 }
+
+#[test]
+fn compose_preserves_aliases_and_independent_grammar_sources() {
+    let mut workspace = GrammarWorkspace::new();
+    workspace
+        .import(descriptor("base", r#"start = item, "!" ; item = "a" ;"#))
+        .unwrap();
+    workspace
+        .import(GrammarSource::new(
+            "extension",
+            "toy",
+            "bnf",
+            r#"<item> ::= "b""#,
+        ))
+        .unwrap();
+    let document = include_str!("../../data/grammar-substitutions.lino");
+    let before = workspace.export("links", "toy", "", Some("base")).unwrap();
+    for (op, accepts_original) in [("extend", true), ("replace", false)] {
+        let grammar = workspace
+            .compose(&document.replace("extend", op), "toy", "")
+            .unwrap();
+        assert_eq!(grammar.start(), Some("start"));
+        let names = grammar.rule("item").unwrap().source_names();
+        assert!(
+            names
+                .iter()
+                .any(|alias| alias.source == "base" && alias.name == "item")
+        );
+        let links = render_grammar_links(&grammar).unwrap();
+        let mut copy = GrammarWorkspace::new();
+        copy.import(GrammarSource::new("result", "toy", "links", &links))
+            .unwrap();
+        for (text, expected) in [("a!", accepts_original), ("b!", true), ("c!", false)] {
+            let reading = parse(&copy, text, Some("result"));
+            assert_eq!(reading.outcome.ok, expected, "{op} {text}");
+            if expected {
+                assert_eq!(reconstruct_concrete(&reading.syntax).unwrap(), text);
+            }
+        }
+    }
+    assert_eq!(
+        workspace.export("links", "toy", "", Some("base")).unwrap(),
+        before
+    );
+    assert!(!parse(&workspace, "b!", Some("base")).outcome.ok);
+    let mut old = descriptor("old", r#"item = "c" ;"#);
+    old.edition = "old".into();
+    workspace.import(old).unwrap();
+    for invalid in [
+        "",
+        "start base missing",
+        "extend base item old item",
+        "replace base item base item",
+        "start base start\n  start extension item",
+        "extend base item extension item\n  replace extension item base item",
+        "extend base item extension item\n  replace base item extension item",
+        "discard base item",
+        "start base start extra",
+    ] {
+        assert!(
+            workspace
+                .compose(&format!("grammar-substitutions:\n  {invalid}"), "toy", "")
+                .is_err(),
+            "{invalid}"
+        );
+    }
+}

@@ -17,6 +17,33 @@ the notice shared by TypeScript and TSX. Regenerate that index and the notices
 with `node experiments/issue-57-session/grammar-notices.mjs` after updating
 the vendored revision.
 
+## Composing imported grammars
+
+Use `workspace.compose(document, { language, edition })` in JavaScript or
+`workspace.compose(document, language, edition)` in Rust. Both use the
+meta-language merger to identify equivalent rules first. A substitution
+then names a production by its source ID and original rule name. For
+example, import `start = item, "!" ; item = "a" ;` as EBNF source `base`
+and `<item> ::= "b"` as BNF source `extension` in the same language.
+
+```lino
+grammar-substitutions:
+  start base start
+  extend base item extension item
+```
+
+The [shared example](../grammar-substitutions.lino) accepts `a!` and `b!`.
+An `extend` keeps the original expression first in an ordered choice.
+Use `replace` instead to redirect the rule and accept only `b!`. The result
+is a separate grammar. Render it with `renderGrammarLinks` or
+`render_grammar_links` and import it as Links to parse and recover the
+concrete source. Exporting an original source ID still uses its own rules.
+
+The workspace rejects unknown or parameterized productions, redirects across
+editions, duplicate edits to one canonical rule, cycles among substitutions
+and conflicts in scanner or matching declarations. Grammar recursion itself
+is unaffected. An extension applies to all aliases of the canonical rule.
+
 ## Executable grammar documents
 
 The workspace writes the same two-space indentation as a meta program.
