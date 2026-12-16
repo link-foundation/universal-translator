@@ -6,6 +6,7 @@ import {
   sourceObligations,
 } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
+import { translateTextModule } from './text-functions.mjs';
 import { reverseStaticModule } from './self-translation.mjs';
 
 function requireOutput(source, output) {
@@ -85,6 +86,11 @@ export function auditSource(path, source, translator) {
   let stage = 'module';
   try {
     const file = from === 'rust' ? undefined : parseModule(source, path);
+    const textModule = translateTextModule(source, from);
+    if (textModule) {
+      requireOutput(source, textModule.output);
+      return { ...row, status: 'roundtrip', profile: 'text-function-export' };
+    }
     const result = auditStatic(row, source, file, translator);
     if (result) {
       return result;

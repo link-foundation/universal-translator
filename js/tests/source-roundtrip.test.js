@@ -19,6 +19,19 @@ describe('whole file self-translation audit', () => {
       assert.equal(row.profile, 'program');
     }
     for (const path of [
+      'js/src/meta/language-id.js',
+      'rust/src/meta/language_id.rs',
+    ]) {
+      const source = readFileSync(
+        new URL(`../../${path}`, import.meta.url),
+        'utf8'
+      );
+      assert.equal(
+        auditSource(path, source, translator).profile,
+        'text-function-export'
+      );
+    }
+    for (const path of [
       'js/src/meta/question-aspects.js',
       'rust/src/meta/questions.rs',
     ]) {

@@ -13,8 +13,7 @@ import { createGrammarTranslator } from '../../js/src/translator.js';
 import { derivedModules, rustPortPaths, sourcePaths } from './module-paths.mjs';
 import { formatReport } from './report.mjs';
 import { parseModule } from './source-obligations.mjs';
-import { translateStaticModule } from './static-module.mjs';
-import { translateSource } from './translate-source.mjs';
+import { translateModule, translateSource } from './translate-source.mjs';
 
 const root = new URL('../../', import.meta.url);
 const translator = createGrammarTranslator();
@@ -22,10 +21,8 @@ const readSource = (path) => readFileSync(new URL(path, root), 'utf8');
 
 function regenerate(write) {
   const outputs = [...derivedModules].map(([source, destination]) => {
-    const code = translateStaticModule(
-      parseModule(readSource(source), source),
-      translator
-    );
+    const text = readSource(source);
+    const code = translateModule(text, parseModule(text, source), translator);
     if (code === undefined) {
       throw new Error(
         `${source} no longer translates as a complete Rust module`

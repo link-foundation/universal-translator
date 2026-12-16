@@ -1,0 +1,214 @@
+// Compile both sides of each public text operation from the same Links
+// rules. The only value crossing between grammars is a neutral module.
+import { readFileSync } from 'node:fs';
+import { Link, formatNested } from 'links-notation';
+import { Grammar, createGrammarParser } from '../../js/src/grammar/engine.js';
+import { GrammarBuilder as G } from '../../vendor/meta-language-grammar/src/grammar.js';
+import { reaches } from '../../js/src/meta/ontology.js';
+import { grammarConcrete } from '../../js/src/grammar/concrete.js';
+import { neutralName, spellName } from '../../js/src/formal/names.js';
+import { portableRecordName } from '../../js/src/formal/record-model.js';
+import {
+  linkFields,
+  parseLinks,
+  reference,
+  references,
+} from '../../js/src/meta/links.js';
+
+const document = readFileSync(
+  new URL('./text-functions.lino', import.meta.url),
+  'utf8'
+);
+const concepts = linkFields(
+  linkFields(parseLinks(document)).get('text-functions')
+);
+const conventions = { javascript: 'camel', rust: 'snake' };
+const comments = { javascript: '// ', rust: '/// ' };
+const slot = (token) => token.startsWith('$');
+const newline = G.literal('\n');
+const name = G.seq(
+  G.charRange('a', 'z'),
+  G.repeat0(
+    G.choice(
+      G.charRange('a', 'z'),
+      G.charRange('A', 'Z'),
+      G.charRange('0', '9'),
+      G.literal('_')
+    )
+  )
+);
+
+function compile(language) {
+  const layouts = new Map();
+  const rules = new Map();
+  const comment = G.seq(
+    G.literal(comments[language]),
+    G.ref('documentation'),
+    newline
+  );
+  rules.set('documentation', {
+    expression: G.repeat1(G.seq(G.not(newline), G.any())),
+  });
+  // JavaScript adds one UTF-16 code unit to the split position. Only
+  // a single BMP scalar has that width on every well-formed input.
+  rules.set('character', { expression: G.any() });
+  for (const [concept, variants] of concepts) {
+    if (!reaches(concept, 'text-function-export')) {
+      throw new Error('Unrecognized public text operation');
+    }
+    const lines = linkFields(variants).get(language);
+    const layout = lines.flatMap(({ id, values }) => [
+      ...(id === null ? references(values) : [id]),
+      '\n',
+    ]);
+    layouts.set(concept, layout);
+    const parts = layout.map((token) => {
+      if (!slot(token)) {
+        return G.literal(token);
+      }
+      const field = token.slice(1);
+      if (!rules.has(field)) {
+        rules.set(field, { expression: name });
+      }
+      return G.ref(field);
+    });
+    rules.set(concept, {
+      concept,
+      expression: G.seq(G.repeat0(comment), ...parts),
+    });
+  }
+  const item = G.choice(...Array.from(concepts.keys(), (key) => G.ref(key)));
+  rules.set('module', {
+    expression: G.seq(item, G.repeat0(G.seq(newline, item))),
+  });
+  return { parser: createGrammarParser(new Grammar('module', rules)), layouts };
+}
+
+const languages = new Map(
+  Object.keys(conventions).map((id) => [id, compile(id)])
+);
+const asBytes = new globalThis.TextEncoder();
+const decode = new globalThis.TextDecoder('utf-8', {
+  fatal: true,
+  ignoreBOM: true,
+});
+
+function binding(text, language) {
+  const value = neutralName(text);
+  if (
+    spellName(value, conventions[language]) !== text ||
+    ['at', 'undefined'].includes(value) ||
+    !Object.values(conventions).every((style) => {
+      const word = spellName(value, style);
+      return portableRecordName(word) && neutralName(word) === value;
+    })
+  ) {
+    throw new Error('Ambiguous or reserved text binding');
+  }
+  return value;
+}
+
+function readFunction(item, bytes, language, exported) {
+  const fields = new Map();
+  const docs = [];
+  for (const child of item.children) {
+    if (child.type !== 'node') {
+      continue;
+    }
+    const key = child.kind;
+    const value = decode.decode(bytes.subarray(child.start, child.end));
+    if (key === 'documentation') {
+      docs.push(new Link(value));
+      continue;
+    }
+    if (key === 'character' && !/^[^'\\\p{Cc}\u2028\u2029]$/u.test(value)) {
+      throw new Error('Unsafe literal in text function');
+    }
+    if (key === 'character' && value.length !== 1) {
+      throw new Error('Expected a one-unit delimiter');
+    }
+    const canonical = key === 'character' ? value : binding(value, language);
+    if (fields.has(key) && fields.get(key) !== canonical) {
+      throw new Error('Inconsistent text binding');
+    }
+    fields.set(key, canonical);
+  }
+  const id = fields.get('name');
+  if (
+    exported.has(id) ||
+    (fields.has('first') && fields.get('first') === fields.get('second'))
+  ) {
+    throw new Error('Duplicate text binding');
+  }
+  exported.add(id);
+  return new Link(item.kind, [
+    new Link('documentation', docs),
+    ...Array.from(fields, ([key, value]) => new Link(key, [new Link(value)])),
+  ]);
+}
+
+function emit(meta, language) {
+  const functions = linkFields(parseLinks(meta)).get('module');
+  return functions
+    .map(({ id, values }) => {
+      const fields = linkFields(values);
+      const docs = references(fields.get('documentation')).map(
+        (line) => `${comments[language] + line}\n`
+      );
+      const parts = languages
+        .get(language)
+        .layouts.get(id)
+        .map((token) => {
+          if (!slot(token)) {
+            return token;
+          }
+          const field = token.slice(1);
+          const value = reference(fields.get(field));
+          return field === 'character'
+            ? value
+            : spellName(value, conventions[language]);
+        });
+      return [...docs, ...parts].join('');
+    })
+    .join('\n');
+}
+
+function read(source, language) {
+  const outcome = languages.get(language).parser.parseTree(source);
+  if (!outcome.ok) {
+    return undefined;
+  }
+  const syntax = grammarConcrete(source, language, outcome, 'text-functions');
+  const bytes = asBytes.encode(source);
+  const exported = new Set();
+  const functions = syntax.tree.children
+    .filter(({ type }) => type === 'node')
+    .map((item) => readFunction(item, bytes, language, exported));
+  const meta = formatNested([new Link('module', functions)]);
+  if (emit(meta, language) !== source) {
+    throw new Error('Text module does not reconstruct exactly');
+  }
+  return meta;
+}
+
+export function translateTextModule(source, language) {
+  if (
+    !languages.has(language) ||
+    !source.isWellFormed() ||
+    /[\r\u2028\u2029]/u.test(source) ||
+    !/^(?:\/\/|pub fn |export function )/u.test(source)
+  ) {
+    return undefined;
+  }
+  const meta = read(source, language);
+  if (!meta) {
+    return undefined;
+  }
+  const other = language === 'rust' ? 'javascript' : 'rust';
+  const output = emit(meta, other);
+  const returned = read(output, other);
+  if (returned !== meta || emit(returned, language) !== source) {
+    throw new Error('Text function changed during round trip');
+  }
+  return { meta, output };
+}

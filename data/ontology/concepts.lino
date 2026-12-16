@@ -1926,3 +1926,30 @@ ontology:
   static-text-array-export:
     is: source-capability
     means: EcmaStaticTextArrayExport
+  text-function-export:
+    is: source-capability
+    means: Function Parameter text
+    gloss: 'a public function of one well-formed Unicode string'
+  split-once:
+    is: text-function-export
+    means: TextSlice TextItem
+    gloss: 'the prefix before the first matching character and the optional suffix after it, with the whole input as prefix if absent'
+  text-predicate-export:
+    is: text-function-export
+    means: Return boolean
+  starts-with:
+    is: text-predicate-export
+    means: TextItem TextCompare
+    gloss: 'the first character exists and equals the given character'
+  ends-with:
+    is: text-predicate-export
+    means: TextItem TextCompare
+    gloss: 'the last character exists and equals the given character'
+  contains:
+    is: text-predicate-export
+    means: TextCharacters TextCompare
+    gloss: 'at least one character equals the given character'
+  is-empty:
+    is: text-predicate-export
+    means: TextLength
+    gloss: 'the input has zero length'

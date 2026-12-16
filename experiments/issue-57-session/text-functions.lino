@@ -1,0 +1,54 @@
+# Each line is a sequence of literals and named CST captures. Repeated
+# captures must agree. Each rule defines the same operation on both sides.
+text-functions:
+  split-once:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  const at = " $argument ".indexOf('" $character "');"
+      "  return at < 0"
+      "    ? { " $first ": " $argument ", " $second ": undefined }"
+      "    : { " $first ": " $argument ".slice(0, at), " $second ": " $argument ".slice(at + 1) };"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> (&str, Option<&str>) {"
+      "    match " $argument ".split_once('" $character "') {"
+      "        Some((" $first ", " $second ")) => (" $first ", Some(" $second ")),"
+      "        None => (" $argument ", None),"
+      "    }"
+      "}"
+  starts-with:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".startsWith('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".starts_with('" $character "')"
+      "}"
+  ends-with:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".endsWith('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".ends_with('" $character "')"
+      "}"
+  contains:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".includes('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".contains('" $character "')"
+      "}"
+  is-empty:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".length === 0;"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".is_empty()"
+      "}"

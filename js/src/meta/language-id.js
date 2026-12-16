@@ -1,4 +1,4 @@
-// "python@2" -> { id: 'python', version: '2' }.
+// Split at the first @. A missing version differs from an empty version.
 export function splitVersion(identifier) {
   const at = identifier.indexOf('@');
   return at < 0

@@ -3,6 +3,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createGrammarTranslator } from '../../js/src/translator.js';
+import { splitVersion } from '../../js/src/meta/language-id.js';
+import { translateTextModule } from './text-functions.mjs';
 import { ASPECTS } from '../../js/src/meta/question-aspects.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
@@ -13,10 +15,29 @@ const path = '../../js/src/meta/question-aspects.js';
 const source = readFileSync(new URL(path, import.meta.url), 'utf8');
 const moduleText = translateStaticModule(parseModule(source, path), translator);
 const functions = Array.from(arithmeticExports(translator));
+const textModule = translateTextModule(
+  readFileSync(
+    new URL('../../js/src/meta/language-id.js', import.meta.url),
+    'utf8'
+  ),
+  'javascript'
+);
+const samples = ['', 'python', '@', '@2', 'python@', 'a@@b', '語🌿@Д@5'];
 const program = [
-  moduleText,
+  `mod language_id {
+${textModule.output}}
+use language_id::split_version;`,
+  `mod questions {
+${moduleText}}
+use questions::ASPECTS;`,
   ...functions.map(({ rust }) => rust),
   'fn main() {',
+  ...samples.map((input) => {
+    const { id, version } = splitVersion(input);
+    const data = JSON.stringify;
+    const suffix = version === undefined ? 'None' : `Some(${data(version)})`;
+    return `assert_eq!(split_version(${data(input)}), (${data(id)}, ${suffix}));`;
+  }),
   `assert_eq!(ASPECTS, ${JSON.stringify(ASPECTS)});`,
   ...functions.flatMap(({ name, original }) =>
     inputs.map(
@@ -33,7 +54,7 @@ try {
   });
   execFileSync(executable);
   console.log(
-    'Rust matches the JS introspection aspects and arithmetic examples.'
+    'Rust matches the JavaScript version splits, introspection aspects and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

@@ -4,7 +4,10 @@ import { describe, it } from 'test-anywhere';
 import { derivedModules } from '../../experiments/issue-32/module-paths.mjs';
 import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../../experiments/issue-32/static-module.mjs';
-import { translateSource } from '../../experiments/issue-32/translate-source.mjs';
+import {
+  translateModule,
+  translateSource,
+} from '../../experiments/issue-32/translate-source.mjs';
 import { reaches, unsupportedReason } from '../src/meta/ontology.js';
 import { createGrammarTranslator } from '../src/translator.js';
 
@@ -17,7 +20,12 @@ describe('engine self-translation', () => {
     assert.ok(reaches('static-text-array-export', 'source-capability'));
     const root = new URL('../../', import.meta.url);
     for (const [source, target] of derivedModules) {
-      const actual = generate(readFileSync(new URL(source, root), 'utf8'));
+      const text = readFileSync(new URL(source, root), 'utf8');
+      const actual = translateModule(
+        text,
+        parseModule(text, source),
+        translator
+      );
       assert.equal(actual, readFileSync(new URL(target, root), 'utf8'));
     }
   });

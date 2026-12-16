@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'test-anywhere';
 import { derivedModules } from '../../experiments/issue-32/module-paths.mjs';
 import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
-import { translateStaticModule } from '../../experiments/issue-32/static-module.mjs';
+import { translateModule } from '../../experiments/issue-32/translate-source.mjs';
+import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import {
   reverseStaticModule,
   arithmeticExports,
@@ -16,8 +17,10 @@ const translator = createGrammarTranslator();
 const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
 const forward = (source) =>
-  translateStaticModule(parseModule(source, 'module.js'), translator);
-const reverse = (source) => reverseStaticModule(source, translator);
+  translateModule(source, parseModule(source, 'module.js'), translator);
+const reverse = (source) =>
+  reverseStaticModule(source, translator) ??
+  translateTextModule(source, 'rust')?.output;
 const load = (source) =>
   import(
     `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
@@ -31,6 +34,21 @@ describe('bidirectional engine translation', () => {
       const actual = await load(recovered);
       assert.deepEqual(Object.keys(actual), Object.keys(original));
       for (const name of Object.keys(original)) {
+        if (typeof original[name] === 'function') {
+          assert.equal(name, 'splitVersion');
+          for (const text of [
+            '',
+            'python',
+            '@',
+            '@2',
+            'python@',
+            'a@@b',
+            '語🌿@Д@5',
+          ]) {
+            assert.deepEqual(actual[name](text), original[name](text));
+          }
+          continue;
+        }
         assert.deepEqual(actual[name], original[name]);
         assert.ok(Object.isFrozen(actual[name]));
       }
@@ -74,6 +92,78 @@ describe('bidirectional engine translation', () => {
       for (const [a, b] of inputs) {
         assert.equal(actual[name](a, b), original(a, b));
       }
+    }
+  });
+});
+
+describe('text functions through the meta language', () => {
+  it('translates a complete module with multiple operations and Unicode comments', async () => {
+    const source = `// Код разделителя
+export function startsHere(value) {
+  return value.startsWith('π');
+}
+
+export function endsHere(value) {
+  return value.endsWith('π');
+}
+
+export function present(value) {
+  return value.includes('π');
+}
+
+export function empty(value) {
+  return value.length === 0;
+}
+`;
+    const { output, meta } = translateTextModule(source, 'javascript');
+    assert.match(meta, /starts-with:/u);
+    assert.match(output, /value\.contains\('π'\)/u);
+    const returned = translateTextModule(output, 'rust');
+    assert.equal(returned.meta, meta);
+    assert.equal(returned.output, source);
+    const functions = await load(returned.output);
+    assert.equal(functions.startsHere('πx'), true);
+    assert.equal(functions.endsHere('πx'), false);
+    assert.equal(functions.present('🌏π'), true);
+    assert.equal(functions.empty(''), true);
+  });
+
+  it('maps new bindings and distinguishes missing from empty fields', async () => {
+    const source = read('rust/src/meta/language_id.rs')
+      .replace('split_version', 'parse_pair')
+      .replaceAll('identifier', 'input_text')
+      .replaceAll('version', 'right_side')
+      .replaceAll('id,', 'left,')
+      .replaceAll("'@'", "'π'");
+    const { output, meta } = translateTextModule(source, 'rust');
+    assert.match(meta, /name: parse-pair/u);
+    assert.equal(forward(output), source);
+    const { parsePair } = await load(output);
+    assert.deepEqual(parsePair('aπ'), { left: 'a', rightSide: '' });
+    assert.deepEqual(parsePair('🌐πbπc'), { left: '🌐', rightSide: 'bπc' });
+    assert.deepEqual(parsePair('x'), { left: 'x', rightSide: undefined });
+  });
+
+  it('keeps unsupported or inconsistent modules out of the round trip', () => {
+    const source = read('js/src/meta/language-id.js');
+    for (const invalid of [
+      source.replace('at + 1', 'at + 2'),
+      source.replace('id: identifier', 'id: other'),
+      source.replaceAll('version:', 'id:'),
+      source.replaceAll('identifier', 'undefined'),
+      source.replace("'@'", "'🌐'"),
+      source.replace('version: undefined', 'version: null'),
+      source.replace('id: identifier', 'newName: identifier'),
+      `${source}log();\n`,
+      `${source}\n${source}`,
+    ]) {
+      let result;
+      try {
+        result = translateTextModule(invalid, 'javascript');
+      } catch (error) {
+        assert.match(error.message, /binding|delimiter/u);
+      }
+      assert.equal(result, undefined);
     }
   });
 });

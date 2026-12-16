@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const derivedModules = new Map([
+  ['js/src/meta/language-id.js', 'rust/src/meta/language_id.rs'],
   ['js/src/meta/question-aspects.js', 'rust/src/meta/questions.rs'],
 ]);
 
