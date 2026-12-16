@@ -1,0 +1,4 @@
+grammar-substitutions:
+  start matlab source_file
+  replace matlab comment matlab-layout M_COMMENT
+  replace matlab line_continuation matlab-layout M_CONTINUATION

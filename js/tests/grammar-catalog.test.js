@@ -1,3 +1,5 @@
+import matlabSamples from '../../data/grammars/matlab/scanner-samples.json' with { type: 'json' };
+import { importMatlabTreeSitterGrammar } from '../../scripts/matlab-tree-sitter-grammar.mjs';
 import fortranSamples from '../../data/grammars/fortran/scanner-samples.json' with { type: 'json' };
 import { importFortranTreeSitterGrammar } from '../../scripts/fortran-tree-sitter-grammar.mjs';
 import assert from 'node:assert/strict';
@@ -985,6 +987,12 @@ for (const variant of [
 
 for (const [language, importer, samples, description] of [
   [
+    'matlab',
+    importMatlabTreeSitterGrammar,
+    matlabSamples,
+    'MATLAB matrix, command and transpose syntax',
+  ],
+  [
     'fortran',
     importFortranTreeSitterGrammar,
     fortranSamples,
@@ -1062,6 +1070,22 @@ for (const [language, importer, samples, description] of [
       workspace.export('links', options)
     );
     expect(restored.normalized()).toEqual(entry.grammar.normalized());
+    if (language === 'matlab') {
+      // The separate binary alternatives exhausted the default 200,000
+      // memo cells on this formatter. Keep the memory bound in force.
+      const fixture = new URL(
+        '../../examples/rosetta/780.json',
+        import.meta.url
+      );
+      const text = JSON.parse(await readFile(fixture, 'utf8')).sources.matlab;
+      const full = workspace.parse(text, {
+        sourceId: language,
+        limits: { stepLimit: 4_000_000 },
+      });
+      expect(full.rejection).toBe(null);
+      expect(full.ok).toBe(true);
+      expect(reconstructConcrete(full.syntax)).toBe(text);
+    }
     for (const { feature, source, ok, spans = [] } of samples) {
       const result = workspace.parse(source, options);
       expect([feature, result.ok]).toEqual([feature, ok]);

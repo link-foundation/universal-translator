@@ -1,5 +1,18 @@
 import { Buffer } from 'node:buffer';
 
+const matlab = new Set([
+  'command_name',
+  'command_argument',
+  'escape_sequence',
+  'string_content',
+  'formatting_sequence',
+  'postfix_operator',
+  'unary_operator',
+  'catch_clause',
+  'multioutput_variable',
+  'row',
+]);
+
 const fortran = new Set([
   'string_literal',
   'number_literal',
@@ -67,16 +80,19 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { fortran, php, csharp, julia, d, python, r }[language];
+  const kinds = { matlab, fortran, php, csharp, julia, d, python, r }[language];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {
     if (kinds.has(node.kind)) {
       const span = bytes.subarray(node.start, node.end).toString();
-      // D, C# and Fortran expression nodes own any preceding whitespace in the concrete tree.
+      // Some expression nodes own any preceding whitespace in the concrete tree.
       spans.push([
         node.kind,
-        ['d', 'csharp', 'fortran'].includes(language) ? span.trimStart() : span,
+        ['d', 'csharp', 'fortran'].includes(language) ||
+        (language === 'matlab' && node.kind !== 'string_content')
+          ? span.trimStart()
+          : span,
       ]);
     }
     for (const child of node.children ?? []) {

@@ -17,6 +17,7 @@ it('ships the Unlicense for original work alongside pinned source notices', () =
     const folder = {
       cpp: 'cpp',
       csharp: 'csharp',
+      matlab: 'matlab',
       fortran: 'fortran',
       php: 'php',
       d: 'd',

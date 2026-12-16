@@ -1,0 +1,176 @@
+grammar-document:
+  grammar
+    start _external_identifier
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule comment token
+    token (seq (literal %25) (repeat0 (class negated (char %0D) (char %0A))))
+  rule line_continuation token
+    token (seq (literal ...) (repeat0 (class negated (char %0D) (char %0A))) (literal %0A))
+  rule M_INITIAL silent
+    class plain (range a z) (range A Z) (char _)
+  rule M_LETTER silent
+    choice ordered (ref M_INITIAL) (class plain (range 0 9))
+  rule M_KEYWORD silent
+    seq
+      choice unordered
+        literal break
+        literal case
+        literal catch
+        literal classdef
+        literal continue
+        literal else
+        literal elseif
+        literal end
+        literal for
+        literal function
+        literal global
+        literal if
+        literal otherwise
+        literal parfor
+        literal persistent
+        literal return
+        literal spmd
+        literal switch
+        literal try
+        literal while
+      not (ref M_LETTER)
+  rule M_NAME silent
+    seq (not (ref M_KEYWORD)) (ref M_INITIAL) (repeat0 (ref M_LETTER))
+  rule M_ID token
+    token (ref M_NAME)
+  rule _external_identifier silent
+    ref M_ID
+  rule _catch_identifier silent
+    ref M_ID
+  rule _no_catch_identifier silent
+    token
+      not
+        seq
+          ref M_NAME
+          repeat0 (ref M_SPACE)
+          ref M_END
+  rule _eof silent
+    token (not any)
+  rule _transpose silent
+    immediateToken (literal %27)
+  rule _ctranspose silent
+    immediateToken (literal .%27)
+  rule _multioutput_variable_start silent
+    token (literal %5B)
+  rule M_SPACE silent
+    class plain (char %20) (char %09)
+  rule M_SIGN silent
+    class plain (char %2B) (char -)
+  rule _entry_delimiter silent
+    immediateToken
+      choice ordered
+        seq (repeat0 (ref M_SPACE)) (literal %2C)
+        seq
+          repeat1 (ref M_SPACE)
+          and
+            choice ordered
+              ref M_INITIAL
+              class plain (range 0 9) (char %5B) (char %7B) (char %28) (char %27) (char %22) (char %40)
+              seq (ref M_SIGN) (not (ref M_SPACE))
+              seq (literal .) (class plain (range 0 9))
+              seq (literal %7E) (not (literal %3D))
+        and (literal %5B)
+  rule M_QUOTE silent
+    predicate
+      class plain (char %27) (char %22)
+      equal matched (top quotes)
+  rule _single_quote_string_start silent
+    token (literal %27)
+    action (push quotes matched)
+  rule _double_quote_string_start silent
+    token (literal %22)
+    action (push quotes matched)
+  rule _single_quote_string_end silent
+    immediateToken (literal %27)
+    action (pop quotes)
+  rule _double_quote_string_end silent
+    immediateToken (literal %22)
+    action (pop quotes)
+  rule M_FORMAT silent
+    seq
+      literal %25
+      choice ordered
+        literal %25
+        seq
+          repeat0
+            class plain (range 0 9) (char .) (char -) (char %2B) (char %20) (char %23) (char b) (char t)
+          class plain (char c) (char d) (char e) (char E) (char f) (char g) (char G) (char o) (char s) (char u) (char x) (char X)
+  rule formatting_sequence token
+    immediateToken (ref M_FORMAT)
+  rule M_ESCAPE silent
+    seq
+      literal %5C
+      choice ordered
+        seq
+          literal x
+          repeat1 (class plain (range 0 9) (range a f) (range A F))
+        repeat1 (class plain (range 0 7))
+        class plain (char a) (char b) (char f) (char n) (char r) (char t) (char v) (char %5C)
+  rule escape_sequence token
+    immediateToken (ref M_ESCAPE)
+  rule string_content token
+    immediateToken
+      repeat1
+        choice ordered
+          seq (ref M_QUOTE) (ref M_QUOTE)
+          seq
+            not (ref M_QUOTE)
+            not (ref M_FORMAT)
+            not (ref M_ESCAPE)
+            class negated (char %0D) (char %0A)
+  rule M_OPERATOR silent
+    choice ordered
+      literal %26%26
+      literal %7C%7C
+      literal %7E%3D
+      literal %3C%3D
+      literal %3E%3D
+      seq
+        optional (literal .)
+        class plain (char -) (char %2B) (char %2A) (char %2F) (char %5C) (char %5E) (char %3C) (char %3E) (char %26) (char %7C)
+  rule M_END silent
+    choice ordered
+      not any
+      class plain (char %0A) (char %0D) (char %3B) (char %2C) (char %25)
+  rule M_ARGUMENT silent
+    choice ordered
+      ref M_END
+      seq
+        repeat1 (ref M_SPACE)
+        not (class plain (char %3D) (char %28) (char %29))
+        not (seq (ref M_OPERATOR) (ref M_SPACE))
+  rule command_name token
+    token
+      choice ordered
+        literal %21
+        seq
+          ref M_NAME
+          repeat0 (seq (literal .) (ref M_NAME))
+          and (ref M_ARGUMENT)
+  rule command_argument token
+    token
+      repeat1
+        choice ordered
+          seq
+            literal %27
+            repeat0
+              choice ordered
+                literal %27%27
+                class negated (char %27) (char %0D) (char %0A)
+            literal %27
+          seq
+            literal %22
+            repeat0
+              choice ordered
+                literal %22%22
+                class negated (char %22) (char %0D) (char %0A)
+            literal %22
+          seq
+            not (literal ...)
+            class negated (char %27) (char %22) (char %20) (char %09) (char %0D) (char %0A) (char %3B) (char %2C) (char %25)
