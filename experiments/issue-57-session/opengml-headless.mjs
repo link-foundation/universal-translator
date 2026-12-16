@@ -31,3 +31,12 @@ assert.throws(
 console.log(
   'OpenGML executes piped scripts and named functions and reports runtime errors'
 );
+const input = `var stream = file_text_open_read("/dev/stdin");
+show_debug_message(file_text_readln(stream));
+show_debug_message(file_text_readln(stream));
+file_text_close(stream);
+`;
+assert.equal(
+  observeProgram(input, 'gml', { input: 'first\n😀\0last' }).stdout,
+  'first\n😀\0last\n'
+);
