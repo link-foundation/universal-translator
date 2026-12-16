@@ -1146,11 +1146,12 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 115 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 116 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
 [modular.mjs](integer-search/modular.mjs),
+[magic.mjs](integer-search/magic.mjs),
 [matrices.mjs](integer-search/matrices.mjs),
 [collections.mjs](integer-search/collections.mjs),
 [divisibility.mjs](integer-search/divisibility.mjs),
@@ -1167,6 +1168,17 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+For 13974 the output starts with constants for orders 3 through 22 and
+order 1003, the order explicitly named in the task. The next 20 rows give
+the smallest order exceeding each threshold from 10¹ through 10²⁰.
+For positive order n and threshold T, n(n²+1) > 2T exactly when
+n² ≥ floor(2T/n). Both programs reuse the last failing order for the next
+search. The JavaScript program bisects up to 6,000,000 and streams the
+digits through two divisions by n. The Python program tries descending
+powers of two and compares the quotient and the square in base 1,000,000.
+This keeps intermediates within signed 32-bit range. The expected rows use
+arbitrary precision to check both neighbors of each threshold.
 
 For 13996, both programs count primes until they reach index 10,001.
 The reference visits integers congruent to 1 or 5 modulo 6. The second

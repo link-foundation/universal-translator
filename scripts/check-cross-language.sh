@@ -86,7 +86,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-collections 
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-matrices ]]; then
-  for page in 1305 1311 10032 11027 13765 14166 14170 14172; do
+  for page in 1305 1311 10032 11027 13765 13974 14166 14170 14172; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi

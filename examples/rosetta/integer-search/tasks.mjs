@@ -13,6 +13,7 @@ import { divisibility } from './divisibility.mjs';
 import { decimal } from './decimal.mjs';
 import { modular } from './modular.mjs';
 import { matrices } from './matrices.mjs';
+import { magicConstants } from './magic.mjs';
 import { collections } from './collections.mjs';
 import { recurrences } from './recurrences.mjs';
 import { arithmetic } from './arithmetic.mjs';
@@ -256,6 +257,7 @@ ${indent(composite)}
   ...decimal,
   ...modular,
   ...matrices,
+  magicConstants,
   ...collections,
   ...constrained,
   ...recurrences,
