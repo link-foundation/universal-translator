@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import operations from '../../data/runtime/runtime-operations.json' with { type: 'json' };
+import builders from '../../data/runtime/text-building.json' with { type: 'json' };
 import { inputMachines } from './input-machines.mjs';
 import { inputProvers } from './input-provers.mjs';
 import { languages, aliases } from './integer-fixtures.mjs';
@@ -15,7 +16,21 @@ const python2 = {
   if: 'if %s:',
   close: '',
 };
+const cPrelude = (header) =>
+  `${header}\n#include <stdarg.h>\n\n${builders.c.replaceAll('$TEXT$', 'ut_text').trimEnd()}`;
 const bindings = {
+  c: [
+    cPrelude('#include "common_library.h"'),
+    'read_line',
+    'const char * %s',
+    'int %s',
+  ],
+  objc: [
+    cPrelude('#import "CommonLibrary.h"'),
+    'readLine',
+    'const char * %s',
+    'int %s',
+  ],
   fortran: [
     'program search\n    use common_library\n    implicit none',
     'read_line',
@@ -121,14 +136,18 @@ const bindings = {
 };
 
 function library(target, id, comment, indent) {
-  const methods = operations[target] ?? operations[id.split('@')[0]];
+  const methods = ['c', 'objc'].includes(id)
+    ? { ...operations.c, ...operations['c-input'] }
+    : (operations[target] ?? operations[id.split('@')[0]]);
   return Object.entries({
     TextLength: 'ut_scalar_length',
     TextItem: 'ut_scalar_at',
     TextCompare: 'ut_scalar_compare',
   })
     .map(([key, name]) => {
-      const definition = methods[key].replaceAll('@NAME@', name);
+      const definition = methods[key]
+        .replaceAll('@NAME@', name)
+        .replaceAll('@TEXT@', 'ut_text');
       const full = `${comment} Universal Translator Unicode scalar operation: ${name}\n${definition}`;
       return full
         .split('\n')
@@ -139,12 +158,16 @@ function library(target, id, comment, indent) {
 }
 
 const wide = {
+  c: 'long long %s',
+  objc: 'long long %s',
   cpp: 'long long %s',
   csharp: 'long %s',
   java: 'long %s',
   kotlin: 'var %s: Long',
 };
 const headers = {
+  c: 'int main(void) {',
+  objc: 'int main(void) {',
   pascal: 'var',
   cpp: 'int main() {',
   csharp: '    static void Main() {',
@@ -204,14 +227,18 @@ function writer(target) {
     depth--;
     line(syntax[kind] ?? syntax.close ?? '}');
   };
-  const print = (value) =>
-    line(
+  const print = (value) => {
+    if (['c', 'objc'].includes(id)) {
+      return line(`printf("${value}\\n");`);
+    }
+    return line(
       fortran
         ? `print '(a)', '${value}'`
         : id === 'perl'
           ? `print("${value}\\n");`
           : syntax.print.replace('%s', `"${value}"`)
     );
+  };
   const finish = () => {
     assert.equal(depth, level);
     if (declarations.length) {

@@ -16,6 +16,8 @@ const targets = selection?.split(',') ?? [
   'php@5',
   'python@2',
   'javascript@es5',
+  'c',
+  'objc',
   'cpp',
   'java',
   'java@1.4',
@@ -68,13 +70,31 @@ console.log(second);
 `,
   runs: [{ input: `${longLine}\r\na\0b`, stdout: `${longLine}\na\0b\n` }],
 };
+const embeddedZero = {
+  source: `import { readLine } from './common-library.mjs';
+const a = readLine();
+const b = readLine();
+console.log(a.length);
+if (a < b) {
+  console.log(a);
+}
+`,
+  runs: [
+    { input: '😀\0x\n😀a\n', stdout: '4\n😀\0x\n' },
+    { input: 'a\0\na\n', stdout: '2\n' },
+    { input: 'a\0x\na\0y\n', stdout: '3\na\0x\n' },
+  ],
+};
 for (const engine of [
   javascriptEngine(),
   ...(rust && rust !== '-' ? [rustEngine(rust)] : []),
 ]) {
   for (const target of targets) {
     try {
-      if (['fortran', 'pascal'].includes(target)) {
+      if (['c', 'objc'].includes(target)) {
+        verifyPair(embeddedZero, target, engine);
+      }
+      if (['c', 'objc', 'fortran', 'pascal'].includes(target)) {
         verifyPair(storedLines, target, engine);
       }
       for (const program of [task, ...examples]) {
