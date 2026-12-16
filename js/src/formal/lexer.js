@@ -152,7 +152,7 @@ function readQuoted(
 export function decodeEscapes(raw, language) {
   let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   if (language === 'javascript' || language === 'typescript') {
-    pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x00|.)/g;
+    pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/g;
   } else if (language === 'lua' || language === 'cpp') {
     pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   }
@@ -160,7 +160,10 @@ export function decodeEscapes(raw, language) {
     if (code.startsWith('u{')) {
       return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
     }
-    if (code.startsWith('u') && code.length === 5) {
+    if (
+      (code.startsWith('u') && code.length === 5) ||
+      (code.startsWith('x') && code.length === 3)
+    ) {
       return String.fromCharCode(parseInt(code.slice(1), 16));
     }
     return escapes[code === '000' ? '0' : code] ?? code;
@@ -532,7 +535,7 @@ class Lexer {
     if (
       this.syntax.id === 'sql' &&
       this.column() === 0 &&
-      /^\.(?:separator|output)\b/u.test(this.rest())
+      /^\.(?:separator|output|print)\b/u.test(this.rest())
     ) {
       const stop = this.untilLineEnd();
       const command = this.source.slice(this.index, stop);

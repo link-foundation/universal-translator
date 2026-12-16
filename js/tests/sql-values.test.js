@@ -183,6 +183,25 @@ describe('SQLite indexed recurrences', () => {
   });
 });
 
+it('round trips bell and escape via byte-exact SQLite print commands', () => {
+  const source = 'console.log("\\x07é"); console.log("\\x1b[2J");';
+  const sql = String.raw`.print "\007\303\251"
+.print "\033\133\062\112"
+`;
+  const expected = translator.toMeta(source, 'javascript');
+  assert.ok(sameMeaning(expected, translator.toMeta(sql, 'sql')));
+  assert.equal(
+    translator.translate(source, 'javascript', 'sql').trim(),
+    sql.trim()
+  );
+  for (const invalid of ['000', '377', '400', '777', '03', '033" "more']) {
+    assert.throws(() => translator.toMeta(`.print "\\${invalid}"`, 'sql'));
+  }
+  assert.throws(() =>
+    translator.translate('process.stdout.write("\\x07");', 'javascript', 'sql')
+  );
+});
+
 describe('SQLite script output', () => {
   it('round trips literal rows as line output and preserves their text', () => {
     const sql =

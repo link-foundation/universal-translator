@@ -884,7 +884,7 @@ impl<'pool> MainBody<'_, 'pool, '_> {
         if let Some(text) = text {
             if text
                 .bytes()
-                .any(|byte| byte < b' ' && !matches!(byte, b'\t' | b'\n' | b'\r'))
+                .any(|byte| byte < b' ' && !matches!(byte, b'\t' | b'\n' | b'\r' | 7 | 27))
             {
                 return Err(self
                     .reader

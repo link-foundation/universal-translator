@@ -6,6 +6,7 @@ import {
   sqlPrintedInteger,
   sqlPrintedLength,
   sqlPrintedLiteral,
+  sqliteWritesUnescaped,
 } from '../../meta/sql-values.js';
 import {
   planSqliteCountedOutput,
@@ -415,6 +416,32 @@ const lineSeparator = '.separator "|" "\\n"';
 const stderrOutput = '.output stderr';
 const stdoutOutput = '.output stdout';
 
+// SQLite list mode may display controls in caret notation. The shell's
+// .print command decodes octal bytes and always writes a final line feed.
+function terminalLine(value) {
+  const bytes = new globalThis.TextEncoder().encode(value);
+  return `.print "${Array.from(bytes, (b) => `\\${b.toString(8).padStart(3, '0')}`).join('')}"`;
+}
+
+function readTerminalLine(command, stderr, line) {
+  if (/^\.print "(?:\\[0-3][0-7]{2})+"$/u.test(command)) {
+    const bytes = Uint8Array.from(command.match(/[0-7]{3}/gu), (s) =>
+      Number.parseInt(s, 8)
+    );
+    const value = new globalThis.TextDecoder('utf-8', {
+      ignoreBOM: true,
+    }).decode(bytes);
+    const output = node(stderr ? 'PrintError' : 'Print', {
+      value: text(value),
+      newline: true,
+    });
+    if (terminalLine(value) === command && isSqlOutput(output)) {
+      return output;
+    }
+  }
+  throw new SyntaxError('Unsupported SQLite output directive', line);
+}
+
 function validateScriptDirectives(parser, items) {
   if (!parser.directivesUsed) {
     return;
@@ -546,7 +573,10 @@ const parser = (Base) =>
           value: scriptProjection(projection),
           newline: !this.fragmentRows,
         });
-        if (!isSqlOutput(output)) {
+        if (
+          !isSqlOutput(output) ||
+          !sqliteWritesUnescaped(sqlPrintedLiteral(output) ?? '')
+        ) {
           throw new SyntaxError('Unsupported standalone SQL projection', line);
         }
         this.unterminatedScalar ||= !this.is(';');
@@ -560,6 +590,10 @@ const parser = (Base) =>
 
     outputDirective() {
       const { value, line } = this.next();
+      this.directivesUsed = true;
+      if (value.startsWith('.print ')) {
+        return readTerminalLine(value, this.redirectToStderr, line);
+      }
       if (value === fragmentSeparator || value === lineSeparator) {
         this.fragmentRows = value === fragmentSeparator;
       } else if (value === stderrOutput || value === stdoutOutput) {
@@ -567,7 +601,6 @@ const parser = (Base) =>
       } else {
         throw new SyntaxError('Unsupported SQLite output directive', line);
       }
-      this.directivesUsed = true;
       return node('Statements', { statements: [] });
     }
 
@@ -648,7 +681,9 @@ const emitter = (Base) =>
       if (literal === undefined) {
         throw new Error('Unsupported SQLite script output');
       }
-      return `SELECT ${this.quote(literal)};`;
+      return sqliteWritesUnescaped(literal)
+        ? `SELECT ${this.quote(literal)};`
+        : terminalLine(literal);
     }
 
     unary(expression, parent) {

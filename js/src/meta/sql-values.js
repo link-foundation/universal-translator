@@ -49,7 +49,11 @@ export function sqlPrintedLiteral(statement) {
     typeof newline === 'boolean' &&
     value?.kind === 'Text' &&
     typeof value.value === 'string' &&
-    sqliteWritesUnescaped(value.value)
+    (sqliteWritesUnescaped(value.value) ||
+      (newline &&
+        sqliteWritesUnescaped(
+          value.value.replaceAll('\x07', '').replaceAll('\x1b', '')
+        )))
   ) {
     return value.value;
   }

@@ -221,7 +221,7 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
                     if matches!(language, "lua" | "cpp") && rest.starts_with(&['0', '0', '0']) {
                         Some(('\0', 3))
                     } else if matches!(language, "javascript" | "typescript") {
-                        utf16_escape(rest).or_else(|| unicode_escape(rest))
+                        ecmascript_escape(rest).or_else(|| unicode_escape(rest))
                     } else {
                         unicode_escape(rest)
                     };
@@ -248,8 +248,13 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
     result
 }
 
-/// Fixed-width `uHHHH`; a high surrogate needs a second escaped unit.
-fn utf16_escape(rest: &[char]) -> Option<(char, usize)> {
+/// Fixed-width `xHH` and `uHHHH`. A high surrogate needs a second escaped unit.
+fn ecmascript_escape(rest: &[char]) -> Option<(char, usize)> {
+    if let ['x', high, low, ..] = rest {
+        let scalar = char::from_u32(high.to_digit(16)? * 16 + low.to_digit(16)?)?;
+        return Some((scalar, 3));
+    }
+
     fn unit(escape: &[char]) -> Option<u16> {
         let digits = escape.strip_prefix(&['u'])?.get(..4)?;
         digits.iter().try_fold(0u16, |value, digit| {
@@ -836,7 +841,8 @@ impl<'a> Lexer<'a> {
         if self.syntax.id == "sql"
             && self.column() == 0
             && (self.starts_with(".separator", self.index)
-                || self.starts_with(".output", self.index))
+                || self.starts_with(".output", self.index)
+                || self.starts_with(".print", self.index))
         {
             let stop = self.until_line_end();
             let command = self.slice(self.index, stop);

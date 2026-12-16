@@ -46,7 +46,12 @@ pub(crate) fn printed_literal(statement: &Node) -> Option<&str> {
     }
     let node = statement.node("value").filter(|value| value.is("Text"))?;
     let value = node.str("value")?;
-    writes_unescaped(value).then_some(value)
+    (writes_unescaped(value)
+        || (statement.flag("newline") == Some(true)
+            && value
+                .bytes()
+                .all(|byte| byte >= 32 || matches!(byte, b'\t' | b'\n' | 7 | 27))))
+    .then_some(value)
 }
 
 fn is_layout(node: &Node) -> bool {

@@ -915,9 +915,8 @@ class MethodBody {
   }
 
   printText(value, { error = false, newline = false } = {}) {
-    if (
-      [...(value ?? '')].some((char) => char < ' ' && !'\t\n\r'.includes(char))
-    ) {
+    const unsafe = (c) => c < ' ' && !'\t\n\r\x07\x1b'.includes(c);
+    if ([...(value ?? '')].some(unsafe)) {
       throw this.reader.error(
         'printed string contains an unsupported control character'
       );

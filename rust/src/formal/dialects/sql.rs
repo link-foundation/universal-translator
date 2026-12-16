@@ -8,7 +8,7 @@ use crate::formal::sqlite_recurrence::SqliteQueries;
 use crate::meta::queries::query;
 use crate::meta::runtime_operations::operation;
 use crate::meta::sql_values::{
-    is_output, printed_integer, printed_length, printed_literal, text_value,
+    is_output, printed_integer, printed_length, printed_literal, text_value, writes_unescaped,
 };
 use crate::meta::{GrammarError, Node, name, rewrite, text, walk};
 
@@ -18,6 +18,42 @@ const FRAGMENT_SEPARATOR: &str = r#".separator "|" """#;
 const LINE_SEPARATOR: &str = r#".separator "|" "\n""#;
 const STDERR_OUTPUT: &str = ".output stderr";
 const STDOUT_OUTPUT: &str = ".output stdout";
+
+// SQLite's .print decodes octal bytes without list-mode caret escaping.
+fn terminal_line(command: &str, stderr: bool) -> Option<Node> {
+    let encoded = command.strip_prefix(".print \"")?.strip_suffix('"')?;
+    if encoded.is_empty() || !encoded.len().is_multiple_of(4) {
+        return None;
+    }
+    let bytes = encoded
+        .as_bytes()
+        .chunks_exact(4)
+        .map(|part| {
+            if part[0] != b'\\' || !part[1..].iter().all(|b| matches!(b, b'0'..=b'7')) {
+                return None;
+            }
+            u8::from_str_radix(std::str::from_utf8(&part[1..]).ok()?, 8).ok()
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let value = String::from_utf8(bytes).ok()?;
+    let output = Node::new(if stderr { "PrintError" } else { "Print" })
+        .with("value", text(&value))
+        .with("newline", true);
+    is_output(&output).then_some(output)
+}
+
+fn literal_query(quoted: &str, literal: &str) -> String {
+    use std::fmt::Write;
+    if writes_unescaped(literal) {
+        return format!("SELECT {quoted};");
+    }
+    let mut command = String::from(".print \"");
+    for byte in literal.bytes() {
+        write!(command, "\\{byte:03o}").unwrap();
+    }
+    command.push('"');
+    command
+}
 
 fn script_projection(projection: Node) -> Node {
     if projection.is("Text") {
@@ -461,6 +497,10 @@ impl ParserDialect for Sql {
         if p.kind(0) == TokenType::Directive {
             let token = p.next()?;
             let state = p.state::<SqliteQueries>();
+            state.directives_used = true;
+            if let Some(output) = terminal_line(&token.value, state.redirect_to_stderr) {
+                return Ok(output);
+            }
             match token.value.as_str() {
                 FRAGMENT_SEPARATOR | LINE_SEPARATOR => {
                     state.fragment_rows = token.value == FRAGMENT_SEPARATOR;
@@ -475,7 +515,6 @@ impl ParserDialect for Sql {
                     ));
                 }
             }
-            state.directives_used = true;
             return Ok(Node::new("Statements").with("statements", Vec::<Node>::new()));
         }
         if p.is("with") {
@@ -500,7 +539,8 @@ impl ParserDialect for Sql {
             let output = Node::new(kind)
                 .with("value", script_projection(projection))
                 .with("newline", !state.fragment_rows);
-            if !is_output(&output) {
+            if !is_output(&output) || printed_literal(&output).is_some_and(|s| !writes_unescaped(s))
+            {
                 return Err(GrammarError::syntax(
                     "Unsupported standalone SQL projection",
                     line,
@@ -606,7 +646,7 @@ impl EmitterDialect for Sql {
         } else {
             let literal = printed_literal(statement)
                 .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
-            format!("SELECT {};", self.quote(e, literal))
+            literal_query(&self.quote(e, literal), literal)
         };
         Ok(with_row_separator(statement, query))
     }
@@ -615,7 +655,8 @@ impl EmitterDialect for Sql {
         let literal = printed_literal(statement)
             .ok_or_else(|| GrammarError::new("Unsupported SQLite script output"))?;
         let quoted = self.quote(e, literal);
-        let query = format!("{STDERR_OUTPUT}\nSELECT {quoted};\n{STDOUT_OUTPUT}");
+        let query = literal_query(&quoted, literal);
+        let query = format!("{STDERR_OUTPUT}\n{query}\n{STDOUT_OUTPUT}");
         Ok(with_row_separator(statement, query))
     }
 

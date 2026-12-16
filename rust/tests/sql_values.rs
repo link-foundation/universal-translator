@@ -1094,3 +1094,32 @@ fn multiple_libraries_keep_original_ranges_with_unicode_whitespace() {
             .is("Null")
     );
 }
+
+#[test]
+fn sqlite_terminal_bytes_use_print_commands() {
+    let translator = Translator::new();
+    let source = r#"console.log("\x07é"); console.log("\x1b[2J");"#;
+    let sql = r#".print "\007\303\251"
+.print "\033\133\062\112"
+"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(
+        &expected,
+        &translator.to_meta(sql, "sql").unwrap()
+    ));
+    assert_eq!(
+        translator
+            .translate(source, "javascript", "sql", Mode::Literal)
+            .unwrap()
+            .trim(),
+        sql.trim()
+    );
+    for invalid in ["000", "377", "400", "777", "03", r#"033" "more"#] {
+        assert!(
+            translator
+                .to_meta(&format!(r#".print "\{invalid}""#), "sql")
+                .is_err()
+        );
+    }
+    assert!(translator.to_meta("SELECT '\x1b[2J';", "sql").is_err());
+}
