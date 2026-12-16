@@ -109,7 +109,8 @@
     "swift": "utWriteFileBytes(\"output.txt\", utReadFileBytes(\"input.txt\"))\n",
     "kotlin": "fun main() {\n    utWriteFileBytes(\"output.txt\", utReadFileBytes(\"input.txt\"))\n}\n",
     "perl": "use strict;\nuse warnings;\nrequire \"common_library.pl\";\n\nwrite_file_bytes(\"output.txt\", read_file_bytes(\"input.txt\"));\n",
-    "vb": "Module Program\n    Sub Main()\n        CommonLibrary.WriteFileBytes(\"output.txt\", CommonLibrary.ReadFileBytes(\"input.txt\"))\n    End Sub\nEnd Module\n"
+    "vb": "Module Program\n    Sub Main()\n        CommonLibrary.WriteFileBytes(\"output.txt\", CommonLibrary.ReadFileBytes(\"input.txt\"))\n    End Sub\nEnd Module\n",
+    "javascript@es5": "var utCommon = require('./common-library.cjs');\nutCommon.writeFileBytes(\"output.txt\", utCommon.readFileBytes(\"input.txt\"));\n"
   },
   "runs": [
     {

@@ -295,11 +295,43 @@ fn loads_r_library(statement: &Node) -> bool {
         || loads_library(Some(path), "Sys.getenv", &[R_COMMON_LIBRARY_PATH, "common_library.R"]))
 }
 
+// The require must initialize the receiver before the first executable
+// statement. Refuse shadowed bindings and reassignment in any body.
+fn loads_common_js(program: &Node, main: &Node) -> bool {
+    if !main
+        .nodes("statements")
+        .into_iter()
+        .find(|item| !matches!(item.kind.as_str(), "Comment" | "Blank"))
+        .is_some_and(|item| {
+            item.is("Declaration")
+                && item.str("name") == Some("utCommon")
+                && loads_library(item.node("value"), "require", &["./common-library.cjs"])
+        })
+    {
+        return false;
+    }
+    let bound = |name: Option<&str>| matches!(name, Some("utCommon" | "require"));
+    let mut occurrences = 0;
+    walk(program, |item| {
+        if bound(item.str("name"))
+            || bound(item.str("variable"))
+            || item
+                .nodes("parameters")
+                .into_iter()
+                .any(|arg| bound(arg.str("name")))
+        {
+            occurrences += 1;
+        }
+    });
+    occurrences == 1
+}
+
 fn loads_io_library(program: &Node, language: &str, own_functions: &HashSet<String>) -> bool {
     let Some(main) = program.node("main") else {
         return false;
     };
     match language {
+        "javascript" => loads_common_js(program, main),
         "lua" => main.nodes("statements").into_iter().any(|statement| {
             statement.is("Declaration")
                 && statement.str("name") == Some("common_library")
@@ -338,9 +370,10 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
                 .is_some_and(|main| main.nodes("statements").into_iter().any(loads_r)));
     let imported = call_loaded_library
         || imports.iter().any(|line| is_library_import(line))
-        || program
-            .node("main")
-            .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load));
+        || (id != "javascript"
+            && program
+                .node("main")
+                .is_some_and(|main| main.nodes("statements").into_iter().any(is_library_load)));
     let recognized = rewrite(program, |current| {
         if current.is("Declaration")
             && let Some(value) = current
@@ -421,7 +454,12 @@ pub fn recognize_common_library(program: Node, language: &str) -> Node {
             .into_iter()
             .enumerate()
             .filter(|(index, statement)| {
-                !is_library_load(statement)
+                let load = if id == "javascript" {
+                    call_loaded_library && statement.str("name") == Some("utCommon")
+                } else {
+                    is_library_load(statement)
+                };
+                !load
                     && !loads_r(statement)
                     && !(language == "lean"
                         && *index == 0
@@ -478,7 +516,12 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         return program;
     };
     let convention = syntax.naming_convention(Role::Function);
-    let prefix = library_prefix(&settings.to);
+    let es5 = settings.target == "javascript@es5";
+    let prefix = if es5 {
+        "utCommon."
+    } else {
+        library_prefix(&settings.to)
+    };
     let operation = |node: &Node| -> Option<String> {
         let neutral = if let Some(io) = crate::meta::io::OPERATIONS.get(&node.kind) {
             if settings.to == "rocq" {
@@ -568,5 +611,10 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
             None => current,
         }
     });
-    spelled.with("libraryImports", library_imports(&settings.to, &used))
+    let imports = if es5 {
+        vec!["var utCommon = require('./common-library.cjs');".to_owned()]
+    } else {
+        library_imports(&settings.to, &used)
+    };
+    spelled.with("libraryImports", imports)
 }

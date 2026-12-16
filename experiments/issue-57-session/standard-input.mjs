@@ -15,6 +15,7 @@ const targets = selection?.split(',') ?? [
   'php',
   'php@5',
   'python@2',
+  'javascript@es5',
   'cpp',
   'java',
   'java@1.4',

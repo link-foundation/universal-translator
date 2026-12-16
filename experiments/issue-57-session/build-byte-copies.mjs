@@ -89,6 +89,9 @@ const scala = `object Main {
 }
 `;
 const copies = {
+  'javascript@es5': `var utCommon = require('./common-library.cjs');
+utCommon.writeFileBytes("output.txt", utCommon.readFileBytes("input.txt"));
+`,
   scala,
   'scala@2.9': scala,
   groovy:

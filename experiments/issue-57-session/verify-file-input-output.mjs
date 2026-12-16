@@ -27,6 +27,7 @@ const sources = { javascript: test.source, ...test.sources };
 const natural = new Set(naturalLanguageIds());
 const byteTargets = [
   'javascript',
+  'javascript@es5',
   'typescript',
   'python',
   'python@2',

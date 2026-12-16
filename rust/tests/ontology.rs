@@ -2082,7 +2082,7 @@ fn reports_the_standard_input_binding_in_a_refusal() {
         .unsupported_concepts(
             &example("user-input-text"),
             "javascript",
-            "javascript@es5",
+            "bash",
             Options::default(),
         )
         .unwrap();
@@ -2273,6 +2273,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
         "php",
         "php@5",
         "python@2",
+        "javascript@es5",
         "cpp",
         "java",
         "java@1.4",
@@ -2304,6 +2305,23 @@ fn standard_input_preserves_order_independently_of_file_support() {
         );
     }
     for (target, program) in [
+        ("javascript@es5", "console.log(utCommon.readLine());"),
+        (
+            "javascript@es5",
+            "var utCommon = require('./other-common-library.cjs'); console.log(utCommon.readLine());",
+        ),
+        (
+            "javascript@es5",
+            "console.log(utCommon.readLine()); var utCommon = require('./common-library.cjs');",
+        ),
+        (
+            "javascript@es5",
+            "var utCommon = require('./common-library.cjs'); function f(utCommon) { return utCommon.readLine(); }",
+        ),
+        (
+            "javascript@es5",
+            "var utCommon = require('./common-library.cjs'); utCommon = other; console.log(utCommon.readLine());",
+        ),
         ("php", "<?php\necho utReadLine(), \"\\n\";"),
         (
             "cpp",

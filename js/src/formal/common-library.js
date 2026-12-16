@@ -37,6 +37,11 @@ export const commonLibraryOperations = [
 
 export const rCommonLibraryPath = 'UT_R_COMMON_LIBRARY';
 
+const es5Access = {
+  imports: () => ["var utCommon = require('./common-library.cjs');"],
+  prefix: 'utCommon.',
+};
+
 // How each language reaches the library: the lines that make it available
 // and the prefix of each call.
 export const commonLibraryAccess = {
@@ -233,8 +238,38 @@ function loadsRLibrary({ kind, expression }) {
   );
 }
 
+// A hoisted declaration does not initialize its value. Only a leading,
+// unshadowed require binds the receiver for every call in the program.
+function loadsCommonJs(program) {
+  const first = program.main.statements.find(
+    ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+  );
+  if (
+    first?.kind !== 'Declaration' ||
+    first.name !== 'utCommon' ||
+    !loadsLibrary(first.value, 'require', './common-library.cjs')
+  ) {
+    return false;
+  }
+  const bound = (name) => name === 'utCommon' || name === 'require';
+  let occurrences = 0;
+  walk(program, (item) => {
+    if (
+      bound(item.name) ||
+      bound(item.variable) ||
+      item.parameters?.some(({ name }) => bound(name))
+    ) {
+      occurrences++;
+    }
+  });
+  return occurrences === 1;
+}
+
 function loadsIoLibrary(program, id, ownFunctions) {
   const statements = program.main.statements;
+  if (id === 'javascript') {
+    return loadsCommonJs(program);
+  }
   if (id === 'lua') {
     return statements.some(
       ({ kind, name, value }) =>
@@ -268,7 +303,7 @@ export function recognizeCommonLibrary(program, { from } = {}) {
   const imported =
     callLoadedLibrary ||
     program.imports.some(isLibraryImport) ||
-    program.main.statements.some(isLibraryLoad);
+    (id !== 'javascript' && program.main.statements.some(isLibraryLoad));
   const mayRead = (call) =>
     call?.kind === 'Call' && !ownFunctions.has(call.callee);
   const recognized = rewrite(program, (current) => {
@@ -298,7 +333,9 @@ export function recognizeCommonLibrary(program, { from } = {}) {
       ...merged.main,
       statements: merged.main.statements.filter(
         (statement, index) =>
-          !isLibraryLoad(statement) &&
+          !(id === 'javascript'
+            ? callLoadedLibrary && statement.name === 'utCommon'
+            : isLibraryLoad(statement)) &&
           !loadsR(statement) &&
           !(
             leanArguments &&
@@ -382,8 +419,9 @@ function libraryOperation(current, to, useCommon) {
 
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
-export function spellCommonLibrary(program, { to }) {
-  const access = commonLibraryAccess[to];
+export function spellCommonLibrary(program, { to, target }) {
+  const access =
+    target === 'javascript@es5' ? es5Access : commonLibraryAccess[to];
   if (!access) {
     return program;
   }

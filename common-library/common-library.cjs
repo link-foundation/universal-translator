@@ -1,0 +1,47 @@
+// Node 0.10 has synchronous file descriptors but no ES modules or Buffer.from.
+/* eslint-disable no-var, object-shorthand -- This runtime must parse as ES5. */
+'use strict';
+
+var fs = require('fs');
+
+function bufferOf(bytes) {
+  return Buffer.from ? Buffer.from(bytes) : new Buffer(bytes);
+}
+
+function readLine() {
+  var byte = bufferOf([0]);
+  var bytes = [];
+  while (fs.readSync(0, byte, 0, 1, null)) {
+    if (byte[0] === 10) {
+      if (bytes[bytes.length - 1] === 13) {
+        bytes.pop();
+      }
+      break;
+    }
+    bytes.push(byte[0]);
+  }
+  return bufferOf(bytes).toString('utf8');
+}
+
+function readFileBytes(path) {
+  return Array.prototype.slice.call(fs.readFileSync(path));
+}
+
+function writeFileBytes(path, bytes) {
+  if (!Array.isArray(bytes)) {
+    throw new TypeError('Expected an array of bytes');
+  }
+  for (var index = 0; index < bytes.length; index++) {
+    var value = bytes[index];
+    if (value !== value >>> 0 || value > 255) {
+      throw new RangeError('Expected an unsigned byte');
+    }
+  }
+  fs.writeFileSync(path, bufferOf(bytes));
+}
+
+module.exports = {
+  readLine: readLine,
+  readFileBytes: readFileBytes,
+  writeFileBytes: writeFileBytes,
+};

@@ -15,6 +15,12 @@ const python2 = {
   close: '',
 };
 const bindings = {
+  'javascript@es5': [
+    "var utCommon = require('./common-library.cjs');",
+    'utCommon.readLine',
+    'var %s',
+    'var %s',
+  ],
   'python@2': [
     'from common_library import read_line',
     'read_line',
@@ -101,7 +107,7 @@ const bindings = {
 };
 
 function library(target, id, comment, indent) {
-  const methods = operations[target] ?? operations[id];
+  const methods = operations[target] ?? operations[id.split('@')[0]];
   return Object.entries({
     TextLength: 'ut_scalar_length',
     TextItem: 'ut_scalar_at',

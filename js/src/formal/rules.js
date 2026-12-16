@@ -1249,18 +1249,22 @@ export function copyReassignedParameters(program, { to }) {
 }
 
 // Spell every declared name in the target's naming convention.
-export function spellNames(program, { to }) {
+export function spellNames(program, { to, target }) {
   const syntax = languageSyntax(to);
-  return renameDeclared(program, (identifier, role) =>
-    avoidReserved(
+  return renameDeclared(program, (identifier, role) => {
+    const spelling = avoidReserved(
       asciiName(
         spellName(identifier, namingConvention(syntax, role)),
         to,
         syntax
       ),
       to
-    )
-  );
+    );
+    return target === 'javascript@es5' &&
+      ['require', 'utCommon'].includes(spelling)
+      ? `${spelling}_`
+      : spelling;
+  });
 }
 
 export const contextRules = [

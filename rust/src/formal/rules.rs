@@ -1629,6 +1629,10 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     };
     rename_declared(program, |identifier, role| {
         let spelled = spell_name(identifier, syntax.naming_convention(role));
+        if settings.target == "javascript@es5" && matches!(spelled.as_str(), "require" | "utCommon")
+        {
+            return format!("{spelled}_");
+        }
         avoid_reserved(ascii_name(spelled, syntax.id, syntax.machine), syntax.id)
     })
 }

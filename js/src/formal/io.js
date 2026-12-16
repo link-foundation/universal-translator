@@ -59,6 +59,7 @@ export function linkedIoName(kind, id) {
 export function supportsStandardInput(target) {
   return (
     supportsIo(target) ||
+    target === 'javascript@es5' ||
     target === 'python@2' ||
     supportsLinkedIo(target) ||
     ['php', 'cpp', 'csharp', 'java', 'nim', 'd', 'dart', 'julia'].includes(
@@ -68,10 +69,10 @@ export function supportsStandardInput(target) {
 }
 
 export function supportsFileBytes(target) {
-  const { id, version } = splitVersion(target);
+  const { id } = splitVersion(target);
   return (
     supportsLinkedIo(target) ||
-    ([
+    [
       'javascript',
       'typescript',
       'python',
@@ -88,8 +89,7 @@ export function supportsFileBytes(target) {
       'julia',
       'r',
       ...machineTargetIds,
-    ].includes(id) &&
-      version !== 'es5')
+    ].includes(id)
   );
 }
 
@@ -169,6 +169,9 @@ function importsOperation(program, language, callee) {
 }
 
 function importedOperation(program, id, callee, callLoadedLibrary) {
+  if (callLoadedLibrary) {
+    return loadedOperation(id, callee);
+  }
   if (packageIo.has(id)) {
     return /^ut(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u.test(callee);
   }
@@ -188,18 +191,27 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
       callee === `${csharpFileBytesPrefix}WriteFileBytes`
     );
   }
-  if (callLoadedLibrary && id === 'lua') {
+  return importsOperation(program, id, callee);
+}
+
+function loadedOperation(id, callee) {
+  if (id === 'javascript') {
+    return /^utCommon\.(?:readLine|readFileBytes|writeFileBytes)$/u.test(
+      callee
+    );
+  }
+  if (id === 'lua') {
     return /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
       callee
     );
   }
-  if (callLoadedLibrary && (id === 'julia' || id === 'r')) {
+  if (id === 'julia' || id === 'r') {
     return (
       (id === 'julia' && callee === 'read_line') ||
       ['read_file_bytes', 'write_file_bytes'].includes(callee)
     );
   }
-  return importsOperation(program, id, callee);
+  return false;
 }
 
 export function recognizeIo(

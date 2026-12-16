@@ -16,6 +16,7 @@ const targets = [
   'php',
   'php@5',
   'python@2',
+  'javascript@es5',
   'cpp',
   'java',
   'java@1.4',
@@ -50,8 +51,39 @@ describe('common-library standard input', () => {
       ).toThrow('file');
     });
   }
+  it('preserves local variables that would overwrite the ES5 loader or receiver', () => {
+    const names = source
+      .replaceAll('first', 'require')
+      .replaceAll('second', 'utCommon');
+    const output = translator.translate(names, 'javascript', 'javascript@es5');
+    expect(output).toContain('var require_ = utCommon.readLine();');
+    expect(output).toContain('var utCommon_ = utCommon.readLine();');
+    expect(
+      meaningDifference(
+        translator.toMeta(names, 'javascript'),
+        translator.toMeta(output, 'javascript@es5')
+      )
+    ).toBe(undefined);
+  });
   it('distinguishes local and unbound names from library calls', () => {
     for (const [target, program] of [
+      ['javascript@es5', 'console.log(utCommon.readLine());'],
+      [
+        'javascript@es5',
+        "var utCommon = require('./other-common-library.cjs'); console.log(utCommon.readLine());",
+      ],
+      [
+        'javascript@es5',
+        "console.log(utCommon.readLine()); var utCommon = require('./common-library.cjs');",
+      ],
+      [
+        'javascript@es5',
+        "var utCommon = require('./common-library.cjs'); function f(utCommon) { return utCommon.readLine(); }",
+      ],
+      [
+        'javascript@es5',
+        "var utCommon = require('./common-library.cjs'); utCommon = other; console.log(utCommon.readLine());",
+      ],
       ['php', '<?php\necho utReadLine(), "\\n";'],
       ['cpp', 'int main() { std::cout << read_line() << "\\n"; return 0; }'],
       [

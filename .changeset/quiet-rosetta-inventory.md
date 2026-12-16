@@ -263,3 +263,5 @@ Translate standard input and binary file operations in Go, Kotlin, Swift, Perl, 
 Keep integer accumulators and comparison operands wide when decoding digits from text in C++, C#, Java and Kotlin. Exercise signed inputs across the 32-bit boundary.
 
 Read UTF-8 input under Python 2.7 and preserve Unicode scalar indexing, comparison, slicing and iteration across narrow and wide builds.
+
+Read UTF-8 lines and copy binary files through an ES5 CommonJS library on Node 0.10. Preserve user bindings and reject invalid bytes before truncating a file.

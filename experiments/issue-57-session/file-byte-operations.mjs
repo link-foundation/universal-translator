@@ -28,6 +28,7 @@ if (process.argv[2]) {
 for (const engine of engines) {
   for (const target of [
     'javascript',
+    'javascript@es5',
     'typescript',
     'python',
     'python@2',
@@ -64,6 +65,7 @@ for (const engine of engines) {
           'output.bin': Buffer.alloc(512, 0x5a),
           'common_library.php': '<?php echo "fixture file was executed";',
           'common_library.pl': 'die "fixture file was executed";',
+          'common-library.cjs': 'throw Error("fixture file was executed");',
           'common_library.R': 'stop("fixture file was executed")',
         },
         written: ['output.bin'],
@@ -73,10 +75,6 @@ for (const engine of engines) {
     }
     console.log(`PASS ${engine.name} byte file operations to ${target}`);
   }
-  assert.throws(
-    () => engine.translate(source, 'javascript', 'javascript@es5'),
-    /file-bytes/u
-  );
   verifyPair(
     {
       source: '// Keep the program comment.\nconsole.log("café 🌍");',
@@ -127,6 +125,23 @@ try {
   }
   console.log(`PASS ${target} rejected invalid bytes before writing`);
 }
+
+const invalidEs5Write = `var utCommon = require('./common-library.cjs');
+[-1, 256, 1.5, '7', NaN].forEach(function (value) {
+    try {
+        utCommon.writeFileBytes('output.bin', [0, value]);
+    } catch (error) {
+        console.log(error.name);
+    }
+});
+`;
+const invalidEs5 = observeProgram(invalidEs5Write, 'javascript@es5', {
+  files: { 'output.bin': Buffer.from([255, 0]) },
+  written: ['output.bin'],
+});
+assert.equal(invalidEs5.stdout, 'RangeError\n'.repeat(5));
+assert.deepEqual(invalidEs5.files, [['output.bin', Buffer.from([255, 0])]]);
+console.log('PASS javascript@es5 rejected invalid bytes before writing');
 
 const invalidCppWrite = `#include "common_library.hpp"
 int main() {

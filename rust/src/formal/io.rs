@@ -36,7 +36,7 @@ fn supports_linked_io(target: &str) -> bool {
 
 pub(crate) fn supports_standard_input(target: &str) -> bool {
     supports(target)
-        || target == "python@2"
+        || matches!(target, "python@2" | "javascript@es5")
         || supports_linked_io(target)
         || matches!(
             split_version(target).0,
@@ -48,8 +48,8 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
     if supports_linked_io(target) {
         return true;
     }
-    let (id, version) = split_version(target);
-    (super::machine_io::supports(id)
+    let (id, _) = split_version(target);
+    super::machine_io::supports(id)
         || matches!(
             id,
             "javascript"
@@ -67,8 +67,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "dart"
                 | "julia"
                 | "r"
-        ))
-        && version != Some("es5")
+        )
 }
 
 pub(crate) fn supports_arguments(target: &str) -> bool {
@@ -190,6 +189,10 @@ pub(crate) fn recognize(
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
+        ("javascript", true) => matches!(
+            callee.strip_prefix("utCommon."),
+            Some("readLine" | "readFileBytes" | "writeFileBytes")
+        ),
         ("go" | "kotlin" | "swift", _) => matches!(
             callee,
             "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"

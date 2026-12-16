@@ -70,7 +70,7 @@ const translator = createGrammarTranslator();
 
 // The common library implementation of each language.
 export const libraryFiles = {
-  javascript: 'common-library.mjs',
+  javascript: ['common-library.mjs', 'common-library.cjs'],
   typescript: [
     'common-library.ts',
     'common-library.mjs',
