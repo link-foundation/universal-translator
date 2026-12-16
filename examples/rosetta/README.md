@@ -1043,3 +1043,23 @@ Use `-` for the JavaScript engine alone or append page IDs to focus the run.
 bun experiments/issue-57-session/build-controlled-tasks.mjs --check
 bun experiments/issue-57-session/verify-controlled-tasks.mjs target/debug/universal-translator
 ```
+
+### Quarter square multiplication
+
+[Page 22873, revision 422831](https://rosettacode.org/wiki/Special:PermanentLink/422831)
+uses unsigned 8-bit operands only. Negative operands are outside this example.
+The [JavaScript implementation](quarter-square/product.js) builds the 511
+entries from `Q(n) = Q(n − 2) + n − 1` for `n ≥ 2`. The [Python](quarter-square/product.py),
+[Ruby](quarter-square/product.rb) and controlled programs accumulate successive
+increments. The controlled programs alternate between increasing the step and
+keeping it constant. The lookup subtracts the entry for the absolute difference
+from the entry for the sum. Only the demonstration multiplies directly. It
+prints ten rows of operands, lookup result and direct product, with repeatable
+draws during verification. The JavaScript regression tests every unsigned byte
+pair. The controlled group above includes this task.
+
+```sh
+node experiments/issue-57-session/build-quarter-square.mjs --check
+bun test js/tests/quarter-square.test.js
+bun scripts/check-rosetta.mjs probe-text 22873 javascript,python,ruby target/debug/universal-translator
+```

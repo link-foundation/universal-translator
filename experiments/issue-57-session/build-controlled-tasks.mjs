@@ -31,7 +31,12 @@ function sentences(profile) {
     define: (key, ...parameters) =>
       block(0, 'function', {
         name: name(key),
-        parameters: parameters.map(name).join(conjunction),
+        parameters:
+          parameters.length > 1
+            ? parameters.slice(0, -1).map(name).join(separator) +
+              conjunction +
+              name(parameters.at(-1))
+            : name(parameters[0]),
       }),
     loop: (depth, condition) => block(depth, 'while', { condition }),
     when: (depth, condition) => block(depth, 'if', { condition }),
@@ -270,6 +275,68 @@ function compareIntegers({
   ];
 }
 
+function quarterSquare({
+  name,
+  text,
+  define,
+  declare,
+  assign,
+  block,
+  when,
+  binary,
+  give,
+  call,
+  phrase,
+  print,
+  line,
+}) {
+  const x = name('operand');
+  const y = name('factor');
+  const index = name('position');
+  const entry = (key, offset) =>
+    phrase('element', { array: name(key), index: offset });
+  const column = (value) => [
+    line(1, 'print', { value }),
+    line(1, 'print', { value: text(' ') }),
+  ];
+  return [
+    define('lookup', 'squares', 'operand', 'factor'),
+    declare(1, 'difference', binary('subtract', y, x)),
+    when(1, binary('less', name('difference'), 0)),
+    assign(2, 'difference', binary('subtract', x, y)),
+    declare(1, 'combined', binary('add', x, y)),
+    declare(1, 'outer', entry('squares', name('combined'))),
+    declare(1, 'inner', entry('squares', name('difference'))),
+    give(1, binary('subtract', name('outer'), name('inner'))),
+    '',
+    declare(0, 'table', phrase('new-array', { length: 511, fill: 0 })),
+    declare(0, 'step', 0),
+    declare(0, 'toggle', 1),
+    declare(0, 'total', 0),
+    block(0, 'for', { variable: index, start: 1, last: 510 }),
+    assign(1, 'toggle', binary('subtract', 1, name('toggle'))),
+    assign(1, 'step', binary('add', name('step'), name('toggle'))),
+    assign(1, 'total', binary('add', name('total'), name('step'))),
+    line(1, 'set-element', {
+      name: name('table'),
+      index,
+      value: name('total'),
+    }),
+    block(0, 'for', { variable: name('sample'), start: 1, last: 10 }),
+    declare(1, 'first', call('random-below', 256)),
+    declare(1, 'second', call('random-below', 256)),
+    declare(
+      1,
+      'found',
+      call('lookup', name('table'), name('first'), name('second'))
+    ),
+    ...column(name('first')),
+    ...column(name('second')),
+    ...column(name('found')),
+    print(1, binary('multiply', name('first'), name('second'))),
+  ];
+}
+
 const check = process.argv.includes('--check');
 const profiles = naturalLanguageIds();
 for (const [page, program] of [
@@ -281,6 +348,7 @@ for (const [page, program] of [
   [2710, repeatText],
   [1541, palindrome],
   [469, compareIntegers],
+  [22873, quarterSquare],
 ]) {
   const path = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
   const contract = JSON.parse(await readFile(path, 'utf8'));

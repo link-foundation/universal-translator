@@ -18,7 +18,7 @@ const profiles = naturalLanguageIds();
 const catalog = await readCatalog();
 for (const page of pages.length
   ? pages.map(Number)
-  : [1173, 1175, 5330, 8088, 8845, 2710, 1541, 469]) {
+  : [1173, 1175, 5330, 8088, 8845, 2710, 1541, 469, 22873]) {
   const task = catalog.find(({ pageid }) => pageid === page);
   const test = JSON.parse(
     await readFile(
