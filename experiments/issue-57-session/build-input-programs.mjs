@@ -19,6 +19,13 @@ const python2 = {
 const cPrelude = (header) =>
   `${header}\n#include <stdarg.h>\n\n${builders.c.replaceAll('$TEXT$', 'ut_text').trimEnd()}`;
 const bindings = {
+  r: [
+    'source(Sys.getenv("UT_R_COMMON_LIBRARY", "common_library.R"))',
+    'read_line',
+    '%s',
+    '%s',
+    '#',
+  ],
   ada: [
     'with Common_Library;\nwith Ada.Text_IO; use Ada.Text_IO;\nwith Ada.Strings.UTF_Encoding.Wide_Wide_Strings;\n\nprocedure Main is',
     'Common_Library.Read_Line',
@@ -145,7 +152,9 @@ const bindings = {
 function library(target, id, comment, indent) {
   const methods = ['c', 'objc'].includes(id)
     ? { ...operations.c, ...operations['c-input'] }
-    : (operations[target] ?? operations[id.split('@')[0]]);
+    : (operations[`${id}-input`] ??
+      operations[target] ??
+      operations[id.split('@')[0]]);
   return Object.entries({
     TextLength: 'ut_scalar_length',
     TextItem: 'ut_scalar_at',
@@ -225,7 +234,7 @@ function writer(target) {
       type = '%s';
     }
     line(
-      `${type.replace('%s', name(key))} ${pascal || ada ? ':=' : '='} ${expr}${syntax.term ?? ';'}`
+      `${type.replace('%s', name(key))} ${syntax.assign ?? '='} ${expr}${syntax.term ?? ';'}`
     );
   };
   const begin = (kind, condition) => {

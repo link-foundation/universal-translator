@@ -38,6 +38,7 @@ const targets = selection?.split(',') ?? [
   'fortran',
   'pascal',
   'ada',
+  'r',
 ];
 const task = {
   source: `import { readLine } from './common-library.mjs';
@@ -92,10 +93,10 @@ for (const engine of [
 ]) {
   for (const target of targets) {
     try {
-      if (['c', 'objc'].includes(target)) {
+      if (['c', 'objc', 'r'].includes(target)) {
         verifyPair(embeddedZero, target, engine);
       }
-      if (['c', 'objc', 'fortran', 'pascal', 'ada'].includes(target)) {
+      if (['c', 'objc', 'fortran', 'pascal', 'ada', 'r'].includes(target)) {
         verifyPair(storedLines, target, engine);
       }
       for (const program of [task, ...examples]) {
