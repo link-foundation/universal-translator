@@ -213,3 +213,5 @@ Recover nested machine branches that finish at a counting loop update.
 Declare implicit locals again when sibling loops initialize the same name. Preserve changes to outer variables.
 
 Compare short-circuit chains in evaluation order when machine branches regroup Boolean conditions.
+
+Add fourteen prime sequence and number theory tasks with independent checks in 123 textual profiles and both binary formats.

@@ -308,7 +308,33 @@ function rocq({ statements, names }) {
 // A recursive SELECT for every Python statement. The program counter
 // follows Python indentation. The row number orders the print operations.
 // All divisors and dividends of these independent solutions are nonnegative.
-function sqlite({ statements, names }) {
+// SQL carries a single column per name across the whole run. Give locals
+// shared by separate blocks a common declaration before either first use.
+function sharedColumns(statements) {
+  const active = new Map();
+  const expired = new Set();
+  const shared = new Set();
+  for (const { name, end, depth } of statements) {
+    if (end) {
+      for (const [key, level] of active) {
+        if (level > depth) {
+          expired.add(key);
+          active.delete(key);
+        }
+      }
+    } else if (name && !active.has(name)) {
+      if (expired.has(name)) {
+        shared.add(name);
+      }
+      active.set(name, depth);
+    }
+  }
+  return [...shared].map((name) => ({ name, left: '0' }));
+}
+
+function sqlite({ statements, names: locals }) {
+  const lines = sharedColumns(statements);
+  const names = [...new Set([...lines.map(({ name }) => name), ...locals])];
   const variable = (n) => `v_${n}`;
   const atom = (v) => (digit(v) ? v : variable(v));
   const columns = names.map(variable);
@@ -317,7 +343,6 @@ function sqlite({ statements, names }) {
     `  VALUES (0, 0, NULL${', 0'.repeat(names.length)})`,
   ];
   const branch = new Map();
-  const lines = [];
   for (const item of statements) {
     if (item.end) {
       const start = branch.get(item.index);

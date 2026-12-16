@@ -358,6 +358,44 @@ describe('CI timeout policy', () => {
 // before the backstop fires.
 const MAX_BUDGET_SHARE_PERCENT = 70;
 
+const crossLanguageGroups = [
+  'rosetta-core',
+  'rosetta-terminal',
+  'rosetta-integer-search',
+  'rosetta-prime-sequences',
+  'rosetta-number-theory',
+  'rosetta-binaries',
+  'rosetta-loops',
+  'rosetta-countdown',
+  'rosetta-cubes',
+  'rosetta-newline-omission',
+  'rosetta-standard-error',
+  'rosetta-post-test',
+  'rosetta-loop-control',
+  'rosetta-loop-continue',
+  'rosetta-loop-break',
+  'rosetta-loop-break-jvm',
+  'rosetta-arithmetic',
+  'rosetta-sum-of-squares',
+  'controlled-length',
+  'controlled-gcd',
+  'controlled-arithmetic',
+  'controlled-tasks',
+  'controlled-integers',
+  'controlled-text',
+  'controlled-terminal',
+  'controlled-terminal-cursor',
+  'controlled-terminal-colour',
+  'controlled-sum-of-squares',
+  'controlled-loops-for',
+  'controlled-loop-variants',
+  'controlled-loop-continue',
+  'controlled-loop-break',
+  'file-io-sources',
+  'file-io-binaries',
+  'portable',
+];
+
 describe('CI execution budgets', () => {
   it('keeps every cross-language matrix group within its runner backstop', () => {
     const groups = crossLanguageWorkflow.matchAll(
@@ -378,41 +416,7 @@ describe('CI execution budgets', () => {
       ).toBe(true);
       return group;
     });
-    expect(budgets).toEqual([
-      'rosetta-core',
-      'rosetta-terminal',
-      'rosetta-integer-search',
-      'rosetta-binaries',
-      'rosetta-loops',
-      'rosetta-countdown',
-      'rosetta-cubes',
-      'rosetta-newline-omission',
-      'rosetta-standard-error',
-      'rosetta-post-test',
-      'rosetta-loop-control',
-      'rosetta-loop-continue',
-      'rosetta-loop-break',
-      'rosetta-loop-break-jvm',
-      'rosetta-arithmetic',
-      'rosetta-sum-of-squares',
-      'controlled-length',
-      'controlled-gcd',
-      'controlled-arithmetic',
-      'controlled-tasks',
-      'controlled-integers',
-      'controlled-text',
-      'controlled-terminal',
-      'controlled-terminal-cursor',
-      'controlled-terminal-colour',
-      'controlled-sum-of-squares',
-      'controlled-loops-for',
-      'controlled-loop-variants',
-      'controlled-loop-continue',
-      'controlled-loop-break',
-      'file-io-sources',
-      'file-io-binaries',
-      'portable',
-    ]);
+    expect(budgets).toEqual(crossLanguageGroups);
   });
 
   it('lets publish and Docker waits complete their default propagation window', async () => {

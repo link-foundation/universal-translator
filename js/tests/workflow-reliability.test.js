@@ -520,6 +520,8 @@ describe('translation checks', () => {
       'group: rosetta-core',
       'group: rosetta-terminal',
       'group: rosetta-integer-search',
+      'group: rosetta-prime-sequences',
+      'group: rosetta-number-theory',
       'group: rosetta-binaries',
       'group: rosetta-loops',
       'group: rosetta-newline-omission',

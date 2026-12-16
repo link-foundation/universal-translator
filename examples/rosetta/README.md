@@ -1113,9 +1113,9 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-Pages 12044, 13317, 13490, 13942, 14003, 14023, 14067, 14085 and 14119
-compare a JavaScript reference with a different Python solution and expected
-rows in [tasks.mjs](integer-search/tasks.mjs). The independent solutions
+The 23 contracts in [tasks.mjs](integer-search/tasks.mjs) and
+[sequences.mjs](integer-search/sequences.mjs) compare a JavaScript reference
+with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
@@ -1126,12 +1126,22 @@ Run the following checks from the repository root.
 node experiments/issue-57-session/build-integer-search.mjs --check
 bun test js/tests/rosetta-integer-search.test.js
 bash scripts/check-cross-language.sh rosetta-integer-search
+bash scripts/check-cross-language.sh rosetta-prime-sequences
+bash scripts/check-cross-language.sh rosetta-number-theory
 ```
 
-The last command requires the tested Rust executable and native toolchains.
+The last three commands require the tested Rust executable and native toolchains.
 For page 12044 the requested sequence starts at the first positive square
 that is not a cube. Page 14085 includes zero, whose square ends in zero.
 For 13490 the Python solution skips positive even roots because their cube
 plus two is an even number greater than two. The reference checks every
 positive root below 200. The expected rows use a sieve. The fixture for the
 JVM branch regression is the decoded class from that task.
+
+For the prime sequences the oracle uses a sieve and the programs use trial
+division. Cousin primes appear as pairs on consecutive lines. Page 13839
+prints the one-based position, prime and cumulative sum in that order.
+For page 13720, an integer with a prime number of divisors greater than two
+must be a prime power whose exponent plus one is prime. The expected rows
+use that identity for the requested range below 1,000. Page 13833 checks
+the product of the unique triple with perimeter 1,000 using Euclid’s formula.
