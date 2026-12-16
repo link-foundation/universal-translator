@@ -1125,8 +1125,10 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 23 contracts in [tasks.mjs](integer-search/tasks.mjs) and
-[sequences.mjs](integer-search/sequences.mjs) compare a JavaScript reference
+The 43 contracts in [tasks.mjs](integer-search/tasks.mjs),
+[sequences.mjs](integer-search/sequences.mjs),
+[digit-searches.mjs](integer-search/digit-searches.mjs) and
+[divisibility.mjs](integer-search/divisibility.mjs) compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
@@ -1140,9 +1142,12 @@ bun test js/tests/rosetta-integer-search.test.js
 bash scripts/check-cross-language.sh rosetta-integer-search
 bash scripts/check-cross-language.sh rosetta-prime-sequences
 bash scripts/check-cross-language.sh rosetta-number-theory
+bash scripts/check-cross-language.sh rosetta-digit-searches
+bash scripts/check-cross-language.sh rosetta-divisibility
 ```
 
-The last three commands require the tested Rust executable and native toolchains.
+The five Bash commands require the tested Rust executable and native toolchains.
+Pass one or more page IDs after `--check` to rebuild only those contracts.
 For page 12044 the requested sequence starts at the first positive square
 that is not a cube. Page 14085 includes zero, whose square ends in zero.
 For 13490 the Python solution skips positive even roots because their cube
@@ -1157,3 +1162,11 @@ For page 13720, an integer with a prime number of divisors greater than two
 must be a prime power whose exponent plus one is prime. The expected rows
 use that identity for the requested range below 1,000. Page 13833 checks
 the product of the unique triple with perimeter 1,000 using Euclid’s formula.
+
+The divisibility cases use string operations, a sieve and divisor sets to
+derive expected rows. Page 13504 prints the optional total after the primes.
+Page 13596 reports coprimality as 1 or 0 in the five pairs' original order.
+The Python solution tries every possible common divisor while JavaScript
+uses Euclid's algorithm. For 13567 the two programs use direct remainders
+and a sum of quotients respectively. The oracle sums the digits of the
+binary and ternary strings.

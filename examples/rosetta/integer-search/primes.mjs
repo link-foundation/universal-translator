@@ -43,8 +43,8 @@ while square <= candidate:
         square = factor * factor
     if marked == 1:
         square = candidate + 1`;
-export const indent = (s) =>
+export const indent = (s, levels = 1) =>
   s
     .split('\n')
-    .map((line) => `    ${line}`)
+    .map((line) => '    '.repeat(levels) + line)
     .join('\n');

@@ -134,6 +134,31 @@ export function managed(names, id) {
   };
 }
 
+// A set of independent Python guards can exhaust the input cases, but
+// the JVM verifier still considers the path that bypasses all of them.
+function conditionalLocals(statements) {
+  const scopes = [new Set()];
+  const seeds = new Set();
+  for (const { control, end, left, right, name } of statements) {
+    if (end) {
+      scopes.pop();
+      continue;
+    }
+    for (const v of [left, right]) {
+      if (v && !digit(v) && !scopes.some((scope) => scope.has(v))) {
+        seeds.add(v);
+      }
+    }
+    if (name) {
+      scopes.at(-1).add(name);
+    }
+    if (control) {
+      scopes.push(new Set());
+    }
+  }
+  return seeds;
+}
+
 function stackProgram({ statements, names }, id) {
   const lang = assembly[id] ? cpu(names, id) : managed(names, id);
   const { header, footer, prefix = '' } = lang;
@@ -143,6 +168,11 @@ function stackProgram({ statements, names }, id) {
       ...lines.map((line) => (id === 'cil' ? '        ' : '    ') + line)
     );
   emit(...lang.init);
+  if (id === 'jvm') {
+    for (const key of conditionalLocals(statements)) {
+      emit(...lang.input('0'), ...lang.save(key));
+    }
+  }
   for (const {
     control,
     end,

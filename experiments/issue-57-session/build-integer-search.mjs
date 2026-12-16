@@ -7,7 +7,22 @@ import { independentSources } from './integer-fixtures.mjs';
 import { binaries } from './fixture-binaries.mjs';
 
 const catalog = await readCatalog();
+const pages = new Set(
+  process.argv
+    .slice(2)
+    .filter((arg) => arg !== '--check')
+    .map(Number)
+);
+for (const page of pages) {
+  assert.ok(
+    tasks.some((task) => task.pageid === page),
+    `Unknown integer search ${page}`
+  );
+}
 for (const { pageid, revision, expected, js, python } of tasks) {
+  if (pages.size && !pages.has(pageid)) {
+    continue;
+  }
   const task = catalog.find((t) => t.pageid === pageid);
   assert.equal(task.revision, revision);
   const path = new URL(

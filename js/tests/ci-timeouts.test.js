@@ -365,6 +365,7 @@ const crossLanguageGroups = [
   'rosetta-prime-sequences',
   'rosetta-number-theory',
   'rosetta-digit-searches',
+  'rosetta-divisibility',
   'rosetta-binaries',
   'rosetta-loops',
   'rosetta-countdown',

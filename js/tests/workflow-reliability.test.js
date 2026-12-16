@@ -523,6 +523,7 @@ describe('translation checks', () => {
       'group: rosetta-prime-sequences',
       'group: rosetta-number-theory',
       'group: rosetta-digit-searches',
+      'group: rosetta-divisibility',
       'group: rosetta-binaries',
       'group: rosetta-loops',
       'group: rosetta-newline-omission',

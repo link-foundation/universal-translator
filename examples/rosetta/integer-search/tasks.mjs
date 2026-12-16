@@ -9,6 +9,7 @@ import {
 } from './primes.mjs';
 import { searches } from './sequences.mjs';
 import { digitSearches } from './digit-searches.mjs';
+import { divisibility } from './divisibility.mjs';
 
 const squares = sequence(31).map((n) => n * n);
 export const tasks = [
@@ -239,4 +240,5 @@ ${indent(composite)}
   },
   ...searches,
   ...digitSearches,
+  ...divisibility,
 ];
