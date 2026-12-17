@@ -19,6 +19,13 @@ const python2 = {
 const cPrelude = (header) =>
   `${header}\n#include <stdarg.h>\n\n${builders.c.replaceAll('$TEXT$', 'ut_text').trimEnd()}`;
 const bindings = {
+  gml: [
+    '// Universal Translator I/O operation: ut_read_line\n' +
+      operations.gml.ReadLine.replaceAll('@NAME@', 'ut_read_line'),
+    'ut_read_line',
+    'var %s',
+    'var %s',
+  ],
   zig: [
     'const std = @import("std");\nconst common_library = @import("common_library.zig");',
     'common_library.readLine',

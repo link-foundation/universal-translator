@@ -40,3 +40,15 @@ assert.equal(
   observeProgram(input, 'gml', { input: 'first\n😀\0last' }).stdout,
   'first\n😀\0last\n'
 );
+// Seeking to offset zero in an empty growable buffer can allocate 64 bytes.
+const loaded = `var data = buffer_load("input.txt");
+show_debug_message(buffer_get_size(data));
+buffer_delete(data);
+`;
+for (const size of [0, 1, 64]) {
+  const files = { 'input.txt': Buffer.alloc(size) };
+  assert.equal(
+    observeProgram(loaded, 'gml', { ...fixture, files }).stdout,
+    `${size}\n`
+  );
+}

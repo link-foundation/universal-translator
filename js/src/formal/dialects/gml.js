@@ -232,10 +232,11 @@ const emitter = (Base) =>
       if (step) {
         throw new Error('GameMaker counting loops require a unit step');
       }
+      // OpenGML's ++ narrows subsequent sums involving the index to i32.
       const initial = this.expression(start);
       const limit = this.expression(end, 5);
       this.openBlock(
-        `for (var ${variable} = ${initial}; ${variable} < ${limit}; ${variable}++)`
+        `for (var ${variable} = ${initial}; ${variable} < ${limit}; ${variable} += 1)`
       );
       this.body(body);
       this.closeBlock();
@@ -251,6 +252,10 @@ const emitter = (Base) =>
     // show_debug_message ends every line it writes.
     print({ value, newline }) {
       if (!newline) {
+        const output = this.runtimeOperations.get('PrintInteger');
+        if (output && (value.type === 'integer' || value.kind === 'Number' && Number.isSafeInteger(value.value))) {
+          return `${output}(${this.expression(value)});`;
+        }
         throw new Error(
           `${this.syntax.label} writes whole lines only (show_debug_message)`
         );

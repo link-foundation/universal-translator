@@ -61,6 +61,7 @@ const byteTargets = [
   'bash',
   'matlab',
   'zig',
+  'gml',
   'ada',
   'c',
   'objc',
@@ -91,7 +92,7 @@ function inGroup(target) {
   if (group === 'standard' || group === 'extended') {
     return (
       (group === 'extended') ===
-      ['lean', 'rocq', 'matlab', 'zig'].includes(base)
+      ['lean', 'rocq', 'matlab', 'zig', 'gml'].includes(base)
     );
   }
   const managed = [
@@ -243,7 +244,7 @@ writeFileBytes("output.bin", contents);
 writeFileBytes("output.bin", [0, 128, 255]);
 `;
     for (const target of outputTargets.filter((id) =>
-      ['c', 'objc', 'bash', 'matlab', 'zig'].includes(id)
+      ['c', 'objc', 'bash', 'matlab', 'zig', 'gml'].includes(id)
     )) {
       const source = mutateBytes.replace(
         'contents[0]',

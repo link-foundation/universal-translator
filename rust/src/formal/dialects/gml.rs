@@ -237,6 +237,12 @@ fn lower_console_writes(program: &Node) -> Option<Node> {
     )
 }
 
+pub(crate) fn integer_fragment(node: &Node) -> bool {
+    node.is("Print") && node.flag("newline") == Some(false) && node.node("value").is_some_and(|value| {
+        value.str("type") == Some("integer") || value.is("Number") && value.number("value").is_some_and(|n| n.fract() == 0.0 && n.abs() <= crate::meta::MAX_SAFE_INTEGER)
+    })
+}
+
 pub(crate) struct GameMaker;
 
 impl ParserDialect for GameMaker {
@@ -257,6 +263,7 @@ impl EmitterDialect for GameMaker {
     }
 
     fn counting_loop(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        // OpenGML's ++ narrows subsequent sums involving the index to i32.
         if statement.node("step").is_some() {
             return Err(GrammarError::new(
                 "GameMaker counting loops require a unit step",
@@ -266,7 +273,7 @@ impl EmitterDialect for GameMaker {
         let initial = e.expression(field(statement, "start")?)?;
         let limit = e.expression_in(field(statement, "end")?, 5.0)?;
         e.open_block(&format!(
-            "for (var {variable} = {initial}; {variable} < {limit}; {variable}++)"
+            "for (var {variable} = {initial}; {variable} < {limit}; {variable} += 1)"
         ));
         e.body(field(statement, "body")?)?;
         e.close_block();
@@ -283,6 +290,11 @@ impl EmitterDialect for GameMaker {
 
     /// `show_debug_message` ends every line it writes.
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if integer_fragment(statement) {
+            let item = Node::new("PrintInteger").with("arguments", vec![field(statement, "value")?.clone()]);
+            let call = crate::formal::runtime_operations::write(e, &item)?;
+            return Ok(format!("{call};"));
+        }
         if statement.flag("newline") != Some(true) {
             return Err(GrammarError::new(format!(
                 "{} writes whole lines only (show_debug_message)",

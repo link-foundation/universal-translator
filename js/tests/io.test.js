@@ -47,7 +47,7 @@ describe('file buffers', () => {
     }
   });
 
-  for (const target of ['c', 'objc', 'bash', 'matlab', 'zig']) {
+  for (const target of ['c', 'objc', 'bash', 'matlab', 'zig', 'gml']) {
     it(`round-trips file lengths, mutations and byte writes in ${target}`, () => {
       for (const body of [
         'writeFileBytes("out", readFileBytes("in"));',

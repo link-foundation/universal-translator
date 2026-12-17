@@ -2,6 +2,7 @@
 // then pass the read result directly to the writer, with no mutable locals.
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
+import runtime from '../../data/runtime/runtime-operations.json' with { type: 'json' };
 import { inputProvers } from './input-provers.mjs';
 
 const operations = ['text_value', 'read_file_bytes', 'write_file_bytes'];
@@ -91,6 +92,14 @@ const scala = `object Main {
 `;
 const copies = {
   ...inputProvers(16),
+  gml: `// Universal Translator I/O operation: ut_read_file_bytes
+${runtime.gml.ReadFileBytes.replaceAll('@NAME@', 'ut_read_file_bytes')}
+
+// Universal Translator I/O operation: ut_write_file_bytes
+${runtime.gml.WriteFileBytes.replaceAll('@NAME@', 'ut_write_file_bytes')}
+
+ut_write_file_bytes("output.txt", ut_read_file_bytes("input.txt"));
+`,
   zig: `const common_library = @import("common_library.zig");
 
 pub fn main() void {

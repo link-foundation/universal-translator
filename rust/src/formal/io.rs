@@ -46,6 +46,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
                 | "bash"
                 | "matlab"
                 | "zig"
+                | "gml"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -81,6 +82,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
                 | "bash"
                 | "matlab"
                 | "zig"
+                | "gml"
                 | "c"
                 | "objc"
                 | "cpp"
@@ -378,6 +380,9 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
             spec.name
         )));
     };
+    if e.syntax.id == "gml" {
+        return super::runtime_operations::write(e, expression);
+    }
     if expression.flag("localArray") == Some(true) && expression.is("WriteFileBytes") {
         return Ok(format!(
             "ut_write_array({}, ({}))",

@@ -4,6 +4,7 @@ import {
   runtimeOperations,
   usesNativeByteText,
 } from '../meta/runtime-operations.js';
+import { ioOperations } from '../meta/io.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineIoName } from './machine-io.js';
 import { machineTargetIds } from './machine-targets.js';
@@ -14,7 +15,17 @@ const utf16Marker = 'Universal Translator UTF-16 operation:';
 const utf8Marker = 'Universal Translator UTF-8 operation:';
 const binary64Marker = 'Universal Translator binary64 operation:';
 const randomMarker = 'Universal Translator bounded random operation:';
-const markers = [marker, utf16Marker, utf8Marker, binary64Marker, randomMarker];
+const ioMarker = 'Universal Translator I/O operation:';
+// OpenGML scripts have no module loader. Bind I/O only after verifying the
+// complete inlined definition, using the same signatures as linked libraries.
+const helpers = {
+  ...runtimeOperations,
+  PrintInteger: { native: 'ut_print_integer' },
+  ReadLine: { native: 'ut_read_line' },
+  ReadFileBytes: { native: 'ut_read_file_bytes' },
+  WriteFileBytes: { native: 'ut_write_file_bytes' },
+};
+const markers = [ioMarker, marker, utf16Marker, utf8Marker, binary64Marker, randomMarker];
 const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
@@ -24,7 +35,7 @@ const markerFor = (kind) =>
     TextUtf8Byte: utf8Marker,
     DecodeFloat64LE: binary64Marker,
     EncodeFloat64LE: binary64Marker,
-  })[kind] ?? marker;
+  })[kind] ?? (kind === 'PrintInteger' || ioOperations.has(kind) ? ioMarker : marker);
 
 const nulEscapes = {
   javascript: '\\u0000',
@@ -135,7 +146,7 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
       prefix.length,
       heading.length - suffix.length
     );
-    const kind = Object.keys(runtimeOperations).find(
+    const kind = Object.keys(helpers).find(
       (kind) =>
         bindingIs(kind, binding) &&
         prefix.includes(markerFor(kind)) &&
@@ -182,7 +193,7 @@ export function runtimeOperationSource(source, syntax, textBuilders = ['']) {
 }
 
 function bindingIs(kind, binding) {
-  const base = runtimeOperations[kind].native;
+  const base = helpers[kind].native;
   return binding.startsWith(base) && /^\d*$/u.test(binding.slice(base.length));
 }
 
@@ -252,12 +263,20 @@ export function recognizeRuntimeHelpers(program) {
   const bindings = new Map(
     textOperationBindings.map((binding) => [
       binding,
-      Object.keys(runtimeOperations).find((kind) => bindingIs(kind, binding)),
+      Object.keys(helpers).find((kind) => bindingIs(kind, binding)),
     ])
   );
   return rewrite(rest, (current) => {
+    const call = current.expression;
+    if (current.kind === 'Evaluate' && call?.kind === 'Call' &&
+      bindings.get(call.callee) === 'PrintInteger' && call.arguments.length === 1) {
+      return node('Print', { value: call.arguments[0], newline: false });
+    }
     const kind =
       current.kind === 'Call' && bindings.get(bindingName(current.callee));
+    if (kind && ioOperations.get(kind)?.parameters.length === current.arguments.length) {
+      return node(kind, { arguments: current.arguments, sourceMember: current.callee });
+    }
     return kind
       ? (runtimeOperation(kind, current.arguments) ?? current)
       : current;
@@ -291,7 +310,7 @@ const operationImports = [
 
 function operationBindings(language, used, taken) {
   const bindings = new Map();
-  for (const [kind, { native: base }] of Object.entries(runtimeOperations)) {
+  for (const [kind, { native: base }] of Object.entries(helpers)) {
     if (!used.has(kind)) {
       continue;
     }
@@ -318,8 +337,12 @@ export function prepareRuntimeOperations(emitter, program) {
   let readsLine = false;
   walk(program, (current) => {
     readsLine ||= current.kind === 'ReadLine';
+    if (emitter.syntax.id === 'gml' && current.kind === 'Print' && !current.newline &&
+      (current.value.type === 'integer' || current.value.kind === 'Number' && Number.isSafeInteger(current.value.value))) {
+      used.add('PrintInteger');
+    }
     if (
-      runtimeOperations[current.kind] &&
+      (runtimeOperations[current.kind] || (emitter.syntax.id === 'gml' && helpers[current.kind])) &&
       !nativeCppLengthReceiver(emitter.id, current) &&
       !(emitter.id === 'rocq' && current.kind === 'RandomBelow')
     ) {

@@ -80,3 +80,7 @@
 @@ -150 +151 @@
 -            _vec.back().copy(vn);
 +            _vec.back().copy(value);
+--- a/src/interpreter/library/fn_buffer.cpp
++++ b/src/interpreter/library/fn_buffer.cpp
+@@ -382 +381,0 @@
+-    frame.m_buffers.get_buffer(buffer_index).seek(0);
