@@ -327,3 +327,5 @@ Preserve scanner state across grammar extras and compose Visual Basic directives
 Compose Ruby delimiters, ordered heredocs and statement boundaries, preserving scanner spans through Links.
 
 Import Bash assignments, redirections, heredocs and expansions into Links and verify their concrete spans.
+
+Preserve all Unicode White_Space controls and their complements in imported Tree-sitter patterns.

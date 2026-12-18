@@ -1337,8 +1337,7 @@ rejected 87. In command arguments, a slash or percent followed by a
 space could start a literal and consume the next division or remainder.
 After excluding these openers, [nine programs](data/2026-12-18/ruby-operators.jsonl.gz)
 still exceeded 256 nested rule calls. The call stack on page 11653
-showed a new `if` inside the preceding body at offsets 43, 92, 141 and
-190. Restrict command arguments and postfix modifiers to the current
+showed a new `if` inside the preceding body at offsets 43, 92, 141 and 190. Restrict command arguments and postfix modifiers to the current
 line and exclude standalone `end` from statement starts. Leave `x.end`
 and `ending` available. The same program now reaches depth 57.
 

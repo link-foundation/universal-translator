@@ -1,5 +1,27 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 native grammar whitespace
+
+The pinned Tree-sitter importer maps Unicode `White_Space` to separator
+categories alone. This dropped six controls, including LF, and broke every
+multiline Perl fixture. Extend the shared character table before generating
+either a positive or a complemented class. Compare both forms with the
+JavaScript Unicode property on tabs, line breaks, separators, U+0085,
+U+200B, U+FEFF and a letter. The [regression](data/2026-12-18/white-space.log.gz)
+fails before the patch and passes after it. Run
+`bun test js/tests/grammar-catalog.test.js -t White_Space`.
+Applying the patch to the pinned upstream bytes reproduces the local
+importer exactly. See [meta-language issue 273](https://github.com/link-foundation/meta-language/issues/273).
+
+The [complete manual log](data/2026-12-18/ci-50204356379.log.gz)
+records the earlier ontology failures at lines 18864 and 22089. The
+[draft at 15a684a8](data/2026-12-18/ci-50205191777.log.gz) and
+[Visual Basic draft](data/2026-12-18/ci-50206003852.log.gz) stopped
+after reporting the inventory gap at lines 230 and 237. In the
+[Ruby run](data/2026-12-18/ci-50207504243.log.gz), line 2710 flags
+a Markdown line break before `190.` in the bulk grammar guide. Keep
+that number on the preceding line. Line 230 still shows 1,595 absent.
+
 ## December 18 ontology validation
 
 The [earlier hosted checks](data/2026-12-18/ci-50195595488.log.gz)

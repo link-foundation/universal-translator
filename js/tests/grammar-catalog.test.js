@@ -77,6 +77,27 @@ import {
   renderTreeSitterNative,
 } from '../../vendor/meta-language-grammar/src/grammar-importers/tree-sitter-native.js';
 
+it('preserves Unicode White_Space controls and their complement', () => {
+  for (const property of ['\\p{White_Space}', '\\P{White_Space}']) {
+    const native = importTreeSitterNative({
+      name: 'space',
+      rules: { start: { type: 'PATTERN', value: property } },
+    });
+    const workspace = createGrammarWorkspace();
+    workspace.import({
+      id: 'toy',
+      language: 'toy',
+      format: 'links',
+      source: renderTreeSitterNative(native),
+    });
+    for (const char of '\t\n\v\f\r \u0085\u00a0\u2028\u2029\u200b\ufeffa') {
+      expect(workspace.parse(char, { sourceId: 'toy' }).ok).toBe(
+        new RegExp(property, 'u').test(char)
+      );
+    }
+  }
+});
+
 it('imports simple case folding without invalid scalar expansions', () => {
   for (const value of ['ß', '[ß]']) {
     const native = importTreeSitterNative({

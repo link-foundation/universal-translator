@@ -110,7 +110,10 @@ function treeSitterNative(bytes) {
   const imported = folded.replace(anchor, `${anchor}\nimport { foldTreeSitterPattern as caseFold } from '../../simple-case-folding.js';`);
   const order = 'for (const order of imported.precedences ?? [])';
   if (source.split(order).length !== 2) throw new Error('Review the Tree-sitter precedence patch against upstream');
-  return Buffer.from(imported.replace(order, 'for (const order of (imported.precedences ?? []).filter((entries) => entries.length > 1))'));
+  const properties = 'const PROPERTY_CHARACTERS = { Emoji:';
+  if (source.split(properties).length !== 2) throw new Error('Review Tree-sitter White_Space against upstream');
+  const spaces = imported.replace(properties, String.raw`const PROPERTY_CHARACTERS = { White_Space: '\t\n\v\f\r\u0085', Emoji:`);
+  return Buffer.from(spaces.replace(order, 'for (const order of (imported.precedences ?? []).filter((entries) => entries.length > 1))'));
 }
 
 function treeSitterReserved(bytes) {

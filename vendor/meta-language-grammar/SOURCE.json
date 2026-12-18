@@ -8,7 +8,8 @@
     "Lower Tree-sitter case-insensitive patterns with pinned Unicode 16 simple case-folding equivalence classes instead of JavaScript full case conversion.",
     "Omit empty and singleton Tree-sitter precedence orders, which impose no ordering constraints and are invalid Links declarations.",
     "Lower a single global set of reserved literal words and report unsupported contextual keyword sets.",
-    "Carry scanner state through selected extras and restore it at token boundaries from meta-language commit 98b6ce0a533773a1d04e209daada318167a19946."
+    "Carry scanner state through selected extras and restore it at token boundaries from meta-language commit 98b6ce0a533773a1d04e209daada318167a19946.",
+    "Include the six control characters in Unicode White_Space when importing Tree-sitter patterns."
   ],
   "files": {
     "src/grammar-importers.js": {
@@ -805,7 +806,7 @@
     },
     "src/grammar-importers/tree-sitter-native.js": {
       "upstreamSha256": "26f0d3d0849d7fd39a17ab1f96d237398f21724fee2914a67d9a73032fd17f8c",
-      "sha256": "3e1488049ab85d2817d275c00b11d7d0a8366560a3a33f7b3dbac657cfb49dd8"
+      "sha256": "e7bf3621fe26780c7ad877582dcef85295c30786c3a952f2f1fb38ce52bcb69f"
     },
     "src/grammar-importers/tree-sitter-keywords.js": {
       "upstreamSha256": "7598caf1c0a74fbb48d6d43e34c3c87646bfaed7bd51dd53987fa0b030485d2e",
