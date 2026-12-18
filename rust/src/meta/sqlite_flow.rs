@@ -3,7 +3,7 @@
 use super::sqlite_recurrence::{
     Diagnostic, closed_main, condition, evaluate_condition, evaluate_integer, integer_expression,
 };
-use super::{GrammarError, Node, binary, block, name, number, walk};
+use super::{GrammarError, Node, binary, block, name, number, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const FLOW_LIMIT: usize = 96;
@@ -61,6 +61,53 @@ pub(crate) fn evaluate_guard(test: &Node, values: &BTreeMap<&str, f64>) -> Optio
     evaluate_condition(test, values)
 }
 
+// Never use a source string as the format. Every part, including
+// text with percent signs, occupies exactly one argument.
+pub(crate) fn output(
+    expr: &Node,
+    scope: &Scope,
+    invalid: Diagnostic,
+    sql: bool,
+) -> Result<Node, GrammarError> {
+    let part = |item: &Node| {
+        if !item.is("Text") {
+            return integer_expression(item, scope, invalid, sql);
+        }
+        let value = item
+            .str("value")
+            .filter(|s| super::sql_values::writes_unescaped(s))
+            .ok_or_else(|| invalid("unsafe text in SQLite output"))?;
+        Ok(text(value))
+    };
+    let parts = if !sql && expr.is("Interpolation") {
+        expr.nodes("parts")
+    } else if sql
+        && expr.is("Call")
+        && expr
+            .str("callee")
+            .is_some_and(|s| s.eq_ignore_ascii_case("printf"))
+    {
+        let mut args = expr.nodes("arguments").into_iter();
+        let format = args
+            .next()
+            .filter(|n| n.is("Text"))
+            .and_then(|n| n.str("value"));
+        if format != Some("%s".repeat(args.len()).as_str()) {
+            return Err(invalid("invalid SQLite output format"));
+        }
+        args.collect()
+    } else {
+        return part(expr);
+    };
+    if !(1..=32).contains(&parts.len()) {
+        return Err(invalid("invalid SQLite output arity"));
+    }
+    let parts = parts.into_iter().map(part).collect::<Result<Vec<_>, _>>()?;
+    Ok(Node::new("Interpolation")
+        .with("parts", parts)
+        .with("type", "text"))
+}
+
 fn bounded(steps: &[Step]) -> Option<()> {
     let mut values = BTreeMap::new();
     let mut pc = 0;
@@ -81,11 +128,24 @@ fn bounded(steps: &[Step]) -> Option<()> {
             };
         } else {
             if let Some(expr) = &step.value {
-                let result = evaluate_integer(expr, &values)?;
                 if let Some(key) = &step.key {
+                    let result = evaluate_integer(expr, &values)?;
                     values.insert(key.as_str(), result);
-                } else if result == 0.0 && result.is_sign_negative() {
-                    return None;
+                } else {
+                    let check = |part: &Node| {
+                        if !part.is("Text") {
+                            let result = evaluate_integer(part, &values)?;
+                            if result == 0.0 && result.is_sign_negative() {
+                                return None;
+                            }
+                        }
+                        Some(())
+                    };
+                    if expr.is("Interpolation") {
+                        expr.nodes("parts").into_iter().try_for_each(check)?;
+                    } else {
+                        check(expr)?;
+                    }
                 }
             }
             pc = step.next;
@@ -220,7 +280,7 @@ impl<'a> Builder<'a> {
                 "Print" if item.flag("newline") != Some(false) => {
                     self.add(
                         None,
-                        integer_expression(item.node("value")?, &scope, &fail, false).ok()?,
+                        output(item.node("value")?, &scope, &fail, false).ok()?,
                     );
                 }
                 "Assignment" | "Declaration" => {

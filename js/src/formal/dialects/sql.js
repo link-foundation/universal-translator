@@ -831,7 +831,9 @@ const emitter = (Base) =>
         } else {
           const flow = planIntegerFlow(program);
           if (flow) {
-            this.lines.push(writeIntegerFlow(flow, writeIntegerValue));
+            this.lines.push(
+              writeIntegerFlow(flow, writeIntegerValue, this.quote.bind(this))
+            );
             return `${this.lines.join('\n')}\n`;
           }
           for (const item of program.main.statements) {

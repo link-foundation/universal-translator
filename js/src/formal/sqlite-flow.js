@@ -1,4 +1,9 @@
-import { flowGuard, flowLimit, liftIntegerFlow } from '../meta/sqlite-flow.js';
+import {
+  flowGuard,
+  flowOutput,
+  flowLimit,
+  liftIntegerFlow,
+} from '../meta/sqlite-flow.js';
 import { integerExpression } from '../meta/sql-recurrence.js';
 import { asciiLowercase } from '../meta/names.js';
 
@@ -7,7 +12,13 @@ const projection =
   'SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick';
 const fields = ['ut_tick', 'ut_pc', 'ut_row'];
 
-export function writeIntegerFlow({ names, steps }, render) {
+export function writeIntegerFlow({ names, steps }, render, quote) {
+  const part = (item) =>
+    item.kind === 'Text' ? quote(item.value) : render(item, column);
+  const output = (item) =>
+    item.kind === 'Interpolation'
+      ? `printf('${'%s'.repeat(item.parts.length)}', ${item.parts.map(part).join(', ')})`
+      : part(item);
   const columns = names.map(column);
   const lines = [
     `WITH RECURSIVE ut_run(${[...fields, ...columns].join(', ')}) AS (`,
@@ -17,7 +28,7 @@ export function writeIntegerFlow({ names, steps }, render) {
     const next = row.guard
       ? `CASE WHEN ${render(row.guard, column)} THEN ${index + 1} ELSE ${row.next} END`
       : row.next;
-    const result = row.value && !row.key ? render(row.value, column) : 'NULL';
+    const result = row.value && !row.key ? output(row.value) : 'NULL';
     const updates = names.map((key) =>
       key === row.key ? render(row.value, column) : column(key)
     );
@@ -74,7 +85,7 @@ function transition(parser, index, scope, fail) {
     step.guard = guard;
   }
   if (!parser.accept('null')) {
-    step.value = integerExpression(parser.expression(), scope, fail);
+    step.value = flowOutput(parser.expression(), scope, fail);
   }
   for (const [id, key] of scope) {
     parser.expect(',');

@@ -1,5 +1,20 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 labeled SQLite results
+
+The published Nim example on page 14003 preserved its numeric loop but
+SQLite rejected its final interpolated line. The flow planner required
+an integer in every output row. Both implementations now validate each
+integer independently and pass text as quoted arguments to a fixed format.
+Changing the number or type of conversions invalidates the recovered plan.
+The regression also tests division by zero inside an interpolation.
+
+Run `bun test js/tests/sqlite-flow.test.js js/tests/sql-values.test.js`
+and `cargo test -j 1 --test sql_values sqlite_keeps_loop_output`.
+[JavaScript checks and native SQLite output](data/2026-12-18/sqlite-output.log.gz)
+include all 123 textual profiles for the Nim example. Page 12044 still
+requires an alternate branch and page 13560 uses a strict-mode directive.
+
 ## December 18 divisor classification
 
 [Run 50195593066](data/2026-12-18/ci-50195593066.log.gz) reported 1,609

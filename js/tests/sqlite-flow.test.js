@@ -635,3 +635,22 @@ console.log(bound);`;
     check(source.replace('let next = n + 1;', 'const next = n; next += 1;'))
   );
 });
+
+it('keeps literal text separate from the SQLite output format in loops', () => {
+  const source = `let n = 0;
+console.log("start");
+while (n < 3) {
+  n += 1;
+  console.log(\`it's 100%: \${n} / \${n * n}\`);
+}`;
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const sql = report.translation;
+  assert.match(sql, /printf\('%s%s%s%s', 'it''s 100%: '/u);
+  assert.throws(() => check(source, sql.replace('%s%s', '%d%s')));
+  assert.throws(() => check(source, sql.replace('%s%s', '%s')));
+  assert.throws(() =>
+    check(source.replace('n * n', 'Math.trunc(n / (n - 2))'))
+  );
+  assert.throws(() => check(source.replace('start', 'bad\\u0000text')));
+});

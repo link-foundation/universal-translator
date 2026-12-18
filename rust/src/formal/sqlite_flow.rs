@@ -2,7 +2,7 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
-use crate::meta::sqlite_flow::{FLOW_LIMIT, Flow, Step, guard as flow_guard};
+use crate::meta::sqlite_flow::{FLOW_LIMIT, Flow, Step, guard as flow_guard, output};
 use crate::meta::sqlite_recurrence::{Diagnostic, integer_expression};
 use std::collections::BTreeMap;
 
@@ -11,7 +11,14 @@ fn column(key: &str) -> String {
     format!("v_{}", key.replace('-', "_"))
 }
 
-pub(super) fn write(flow: &Flow) -> String {
+pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
+    let part = |item: &crate::meta::Node| {
+        if item.is("Text") {
+            quote(item.str("value").expect("checked SQLite text"))
+        } else {
+            write_integer_value(item, column)
+        }
+    };
     let columns = flow
         .names
         .iter()
@@ -36,7 +43,14 @@ pub(super) fn write(flow: &Flow) -> String {
         let value = step
             .value
             .as_ref()
-            .map(|e| write_integer_value(e, column))
+            .map(|e| {
+                if e.is("Interpolation") {
+                    let args = e.nodes("parts").into_iter().map(part).collect::<Vec<_>>();
+                    format!("printf('{}', {})", "%s".repeat(args.len()), args.join(", "))
+                } else {
+                    part(e)
+                }
+            })
             .unwrap_or_else(|| "NULL".to_owned());
         let result = if step.key.is_some() {
             "NULL"
@@ -108,12 +122,7 @@ fn transition(
         ..Step::default()
     };
     if !parser.accept("null") {
-        step.value = Some(integer_expression(
-            &parser.expression()?,
-            scope,
-            fail,
-            true,
-        )?);
+        step.value = Some(output(&parser.expression()?, scope, fail, true)?);
     }
     Ok(step)
 }

@@ -7,7 +7,8 @@ import {
   evaluateInteger,
   integerExpression,
 } from './sql-recurrence.js';
-import { block, name, node, number, walk } from './tree.js';
+import { sqliteWritesUnescaped } from './sql-values.js';
+import { block, name, node, number, text, walk } from './tree.js';
 
 export const flowLimit = 96;
 const fail = () => {
@@ -48,6 +49,40 @@ export function evaluateGuard(test, evaluate) {
   return evaluateCondition(test, evaluate);
 }
 
+// The format contains only %s conversions. Keep all user text in the
+// arguments, including literal percent signs and quotes.
+export function flowOutput(expr, scope, invalid, sql = true) {
+  function part(item) {
+    if (item.kind !== 'Text') {
+      return integerExpression(item, scope, invalid, sql);
+    }
+    if (!sqliteWritesUnescaped(item.value)) {
+      return invalid('unsafe text in SQLite output');
+    }
+    return text(item.value);
+  }
+  let parts;
+  if (!sql && expr.kind === 'Interpolation') {
+    parts = expr.parts;
+  } else if (
+    sql &&
+    expr.kind === 'Call' &&
+    expr.callee.toLowerCase() === 'printf'
+  ) {
+    const [format, ...args] = expr.arguments;
+    if (format?.kind !== 'Text' || format.value !== '%s'.repeat(args.length)) {
+      return invalid('invalid SQLite output format');
+    }
+    parts = args;
+  } else {
+    return part(expr);
+  }
+  if (!parts.length || parts.length > 32) {
+    return invalid('invalid SQLite output arity');
+  }
+  return node('Interpolation', { parts: parts.map(part), type: 'text' });
+}
+
 function bounded(steps) {
   const values = new Map();
   const evaluate = (expr) => evaluateInteger(expr, values, fail);
@@ -72,12 +107,11 @@ function bounded(steps) {
     if (row.guard) {
       pc = evaluateGuard(row.guard, evaluate) ? pc + 1 : row.next;
     } else {
-      if (row.value) {
-        const result = evaluate(row.value);
-        if (row.key) {
-          values.set(row.key, result);
-        } else {
-          requireFlow(!Object.is(result, -0));
+      if (row.key) {
+        values.set(row.key, evaluate(row.value));
+      } else if (row.value) {
+        for (const part of row.value.parts ?? [row.value]) {
+          requireFlow(part.kind === 'Text' || !Object.is(evaluate(part), -0));
         }
       }
       pc = row.next;
@@ -159,7 +193,7 @@ function compile(statements) {
       if (loop(item) || item.kind === 'If') {
         control(item, scope, depth);
       } else if (item.kind === 'Print' && item.newline !== false) {
-        add({ value: integerExpression(item.value, scope, fail, false) });
+        add({ value: flowOutput(item.value, scope, fail, false) });
       } else if (['Declaration', 'Assignment'].includes(item.kind)) {
         const key = item.name;
         const value = integerExpression(item.value, scope, fail, false);

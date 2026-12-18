@@ -1738,3 +1738,38 @@ console.log(bound);"#;
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_keeps_loop_output_text_separate_from_format() {
+    let source = r#"let n = 0;
+console.log("start");
+while (n < 3) {
+  n += 1;
+  console.log(`it's 100%: ${n} / ${n * n}`);
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    assert!(sql.contains("printf('%s%s%s%s', 'it''s 100%: '"));
+    for format in ["%d%s", "%s"] {
+        let changed = sql.replacen("%s%s", format, 1);
+        assert!(
+            translator
+                .translate(&changed, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+    let invalid = source.replace("n * n", "Math.trunc(n / (n - 2))");
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
