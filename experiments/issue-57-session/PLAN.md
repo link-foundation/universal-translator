@@ -31,6 +31,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] Check three positional contracts and replay all 195 fixtures through
       Kotlin. Compare PSI and 58 syntax cases and report upstream issue 336.
       Six grammar conversions and 1,598 fixture sets remain open.
+- [x] Check pages 11740, 13512 and 18563 in JavaScript and six native
+      textual profiles. Inventory reports 198 populated and 1,595 absent.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

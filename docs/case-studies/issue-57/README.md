@@ -1,5 +1,14 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 digit divisibility and prime sums
+
+[Three searches](../../../examples/rosetta/integer-search/README.md#digit-divisibility-and-prime-sums)
+passed the JavaScript audit over all 123 profiles and both binary recoveries
+plus six native textual probes. Run
+`bun experiments/issue-57-session/audit-contracts.mjs - 11740 13512 18563`.
+The [audit and inventory](data/2026-12-18/prime-sums.log.gz) show 198
+populated sets and 1,595 missing. The native matrix is still open.
+
 ## December 18 guide size
 
 [Run 50201578385](data/2026-12-18/ci-50201578385.log.gz) reported 1,512

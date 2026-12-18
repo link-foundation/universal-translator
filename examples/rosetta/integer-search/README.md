@@ -334,3 +334,23 @@ composite. The Python searches skip candidates with a middle term divisible
 by three. Both versions must stay within the SQLite transition limit. Run
 `ROSETTA_VERBOSE=1 bun experiments/issue-57-session/trace-sqlite-flow.mjs 13587 13622 13751`
 to inspect both the JavaScript control flow and the independent SQLite input.
+
+## Digit divisibility and prime sums
+
+Page 11740 searches for the largest decimal Lynch-Bell number. A number
+with seven or more distinct nonzero digits contains an even digit, so it
+cannot contain 5. The remaining eight digits sum to 40, ruling out all
+eight together since 9 must divide the number. The largest possible
+seven-digit permutation is at most 9,876,543. Both searches find a
+solution beginning with 98. Such a solution must be divisible by 72.
+Omitting one more digit from the eight requires a digit sum divisible
+by nine, so the omitted digit must be 4. That leaves 7 as a required
+divisor too, justifying the second search's stride of 504. The oracle
+checks every integer from the upper bound through 9,867,312.
+
+Page 13512 lists the 17 primes below 5,000 with digit sum 25. One search
+starts at 799, the least possible number with that digit sum. The other
+tests only numbers congruent to 7 modulo 9. Page 18563 prints the first
+30 prime prefix sums of consecutive primes beginning at 2. A sieve checks
+both lists independently. The hexadecimal and large-range stretch goals
+are outside these three fixtures.

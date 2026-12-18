@@ -156,7 +156,88 @@ const quadruples = primes.filter(
   (p) => p + 8 < 1000 && prime(p + 2) && prime(p + 6) && prime(p + 8)
 );
 
+const extreme = [];
+let running = 0;
+for (const p of sequence(5000).filter(prime)) {
+  running += p;
+  if (prime(running)) {
+    extreme.push(running);
+    if (extreme.length === 30) {
+      break;
+    }
+  }
+}
+
 export const primeSeries = [
+  {
+    pageid: 13512,
+    revision: 420752,
+    expected: sequence(4999).filter((n) => prime(n) && digitSum(n) === 25),
+    js: `${trialDivision}for (let n = 799; n < 5000; n += 2) {
+  let total = 0;
+  let rest = n;
+  while (rest > 0) {
+    total += rest % 10;
+    rest = Math.trunc(rest / 10);
+  }
+  if (total === 25) {
+    if (isPrime(n) === 1) {
+      console.log(n);
+    }
+  }
+}`,
+    // Every solution is congruent to 25 modulo nine.
+    python: `value = 7
+while value < 5000:
+${indent(sumDigits)}
+    if total == 25:
+        candidate = value
+${indent(composite, 2)}
+        if marked == 0:
+            print(value)
+    value = value + 9`,
+  },
+  {
+    pageid: 18563,
+    revision: 420825,
+    expected: extreme,
+    js: `${trialDivision}let count = 0;
+let n = 2;
+let total = 0;
+while (count < 30) {
+  if (isPrime(n) === 1) {
+    total += n;
+    let valid = 1;
+    let d = 2;
+    while (d * d <= total && valid === 1) {
+      if (total % d === 0) {
+        valid = 0;
+      }
+      d++;
+    }
+    if (valid === 1) {
+      console.log(total);
+      count++;
+    }
+  }
+  n++;
+}`,
+    python: `total = 2
+print(total)
+count = 1
+current = 3
+while count < 30:
+    candidate = current
+${indent(composite)}
+    if marked == 0:
+        total = total + current
+        candidate = total
+${indent(composite, 2)}
+        if marked == 0:
+            count = count + 1
+            print(total)
+    current = current + 2`,
+  },
   {
     pageid: 13541,
     revision: 420707,

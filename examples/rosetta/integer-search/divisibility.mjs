@@ -30,7 +30,71 @@ while pending > 0:
     ${output} = ${output} + digit
     pending = pending // 10`;
 
+// Every larger seven-digit candidate starts with 98. Check every
+// number from the largest possible permutation down to the first match.
+function largestLynchBell() {
+  for (let n = 9876543; n >= 9800000; n--) {
+    const parts = digits(n);
+    if (new Set(parts).size === 7 && parts.every((d) => d && n % d === 0)) {
+      return n;
+    }
+  }
+  throw new Error('No Lynch-Bell number starting with 98');
+}
+
 export const divisibility = [
+  {
+    pageid: 11740,
+    revision: 417418,
+    expected: [largestLynchBell()],
+    js: `let n = Math.trunc(9876543 / 72) * 72;
+let found = 0;
+while (n >= 9800000 && found === 0) {
+  let matches = 0;
+  for (let digit = 1; digit <= 9; digit++) {
+    if (n % digit === 0) {
+      let rest = n;
+      let seen = 0;
+      while (rest > 0) {
+        if (rest % 10 === digit) {
+          seen = 1;
+        }
+        rest = Math.trunc(rest / 10);
+      }
+      matches += seen;
+    }
+  }
+  if (matches === 7) {
+    console.log(n);
+    found = 1;
+  }
+  n -= 72;
+}`,
+    python: `value = 9876543 // 504
+value = value * 504
+while 9800000 <= value:
+    rest = value
+    valid = 1
+    while rest > 0:
+        digit = rest % 10
+        rest = rest // 10
+        if digit == 0:
+            valid = 0
+        if digit > 0:
+            residue = value % digit
+            if residue != 0:
+                valid = 0
+        prefix = rest
+        while prefix > 0:
+            other = prefix % 10
+            if other == digit:
+                valid = 0
+            prefix = prefix // 10
+    if valid == 1:
+        print(value)
+        value = 504
+    value = value - 504`,
+  },
   {
     pageid: 13428,
     revision: 420772,
