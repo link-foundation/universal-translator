@@ -1148,13 +1148,16 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 156 contracts in [the integer search directory](integer-search)
+The 157 contracts in [the integer search directory](integer-search)
 are registered in [tasks.mjs](integer-search/tasks.mjs). They compare a JavaScript reference
 with a different Python solution and expected rows. The independent solutions
 use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+Page 13667 enumerates the 69 values below 100,000 whose decimal and
+hexadecimal digits form the same set. Both searches include zero.
 
 Page 11548 prints each four-square solution as the seven digits abcdefg,
 ordered by b, c, d and f. Eight rows use digits 1–7 and four use 3–9.

@@ -1,5 +1,14 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 decimal and hexadecimal digit sets
+
+[Page 13667](data/2026-12-18/hex-digits.log.gz) compares all 100,000
+inputs with two searches that skip every spelling containing A through F.
+The JavaScript search reweights the place values. Python carries at ten
+in each hexadecimal position and checks both directions of membership.
+All 69 results matched in the JavaScript audit and six native textual
+probes. Run `bun test js/tests/rosetta-integer-search.test.js -t "page 13667$"`.
+
 ## December 18 four squares
 
 [Page 11548](data/2026-12-18/four-squares.log.gz) compares digit searches

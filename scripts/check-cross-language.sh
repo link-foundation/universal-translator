@@ -140,7 +140,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-constrained 
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-representations ]]; then
-  for page in 11427 13499 13689 13695; do
+  for page in 11427 13499 13667 13689 13695; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi
