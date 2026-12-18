@@ -1,6 +1,7 @@
 // Specialize one closed, non-recursive integer helper at a single eager
-// call site inside a search. Parameters are copied once per invocation.
+// call site in a closed program. Parameters are copied once per invocation.
 // A return skips the rest of the block and exits an enclosing while.
+import { planSqliteRecurrences } from './sql-recurrence.js';
 import { block, name, node, number, rewrite, walk } from './tree.js';
 
 const declare = (key, value) =>
@@ -103,6 +104,7 @@ function specialize(items, inside = false) {
 function bindings(fn, main) {
   const declared = new Set(fn.parameters.map((p) => p.name));
   const locals = new Set(privateNames);
+  const constants = new Set();
   let count = 0;
   walk(fn.body, (item) => {
     if (item.kind === 'Call' || item.kind === 'Print') {
@@ -110,6 +112,9 @@ function bindings(fn, main) {
     }
     if (item.kind === 'Declaration') {
       declared.add(item.name);
+      if (!item.mutable) {
+        constants.add(item.name);
+      }
     } else if (item.kind === 'CountingLoop') {
       declared.add(item.variable);
     }
@@ -126,8 +131,9 @@ function bindings(fn, main) {
   }
   walk(fn.body, (item) => {
     if (
-      ['Name', 'Assignment'].includes(item.kind) &&
-      !declared.has(item.name)
+      (['Name', 'Assignment'].includes(item.kind) &&
+        !declared.has(item.name)) ||
+      (item.kind === 'Assignment' && constants.has(item.name))
     ) {
       unsupported();
     }
@@ -213,12 +219,11 @@ function expand(program, fn) {
       })
     );
   }
-  const statements = program.main.statements.map((loop) => {
-    if (!['While', 'CountingLoop'].includes(loop.kind)) {
-      return loop;
-    }
-    return { ...loop, body: visit(loop.body, 1) };
-  });
+  // Preserve the compact query for closed calls it can already represent.
+  if (planSqliteRecurrences(program)) {
+    return undefined;
+  }
+  const { statements } = visit(program.main, 0);
   return used
     ? { ...program, functions: [], main: { ...program.main, statements } }
     : undefined;

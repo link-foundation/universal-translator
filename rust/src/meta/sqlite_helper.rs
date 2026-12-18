@@ -103,13 +103,18 @@ fn bindings(function: &Node, main: &Node) -> Option<()> {
         .map(|p| p.str("name").map(str::to_owned))
         .collect::<Option<BTreeSet<_>>>()?;
     let mut valid = true;
+    let mut constants = BTreeSet::new();
     let mut count = 0;
     walk(body, |item| {
         if item.is("Call") || item.is("Print") {
             valid = false;
         }
         if item.is("Declaration") {
-            declared.insert(item.str("name").unwrap_or_default().to_owned());
+            let key = item.str("name").unwrap_or_default();
+            declared.insert(key.to_owned());
+            if item.flag("mutable") != Some(true) {
+                constants.insert(key.to_owned());
+            }
         } else if item.is("CountingLoop") {
             declared.insert(item.str("variable").unwrap_or_default().to_owned());
         }
@@ -121,6 +126,7 @@ fn bindings(function: &Node, main: &Node) -> Option<()> {
     walk(body, |item| {
         if matches!(item.kind.as_str(), "Name" | "Assignment")
             && !declared.contains(item.str("name").unwrap_or_default())
+            || item.is("Assignment") && constants.contains(item.str("name").unwrap_or_default())
         {
             valid = false;
         }
@@ -339,14 +345,10 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     };
     bindings(function, main)?;
     let mut used = false;
-    let mut statements = Vec::new();
-    for item in main.nodes("statements") {
-        if matches!(item.kind.as_str(), "While" | "CountingLoop") {
-            let body = visit(item.node("body")?, function, &mut used, 1)?;
-            statements.push(item.clone().with("body", body));
-        } else {
-            statements.push(item.clone());
-        }
+    // Prefer a compact recurrence for closed calls when available.
+    if super::sqlite_recurrence::plans(program).is_some() {
+        return None;
     }
-    used.then_some(statements)
+    let body = visit(main, function, &mut used, 0)?;
+    used.then(|| body.nodes("statements").into_iter().cloned().collect())
 }

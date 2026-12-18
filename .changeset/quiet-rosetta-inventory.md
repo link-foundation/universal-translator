@@ -309,3 +309,5 @@ Read Zig input lines and mutable binary files, preserve Unicode scalar operation
 Write executable grammars and Tree-sitter data as nested Links Notation and continue to read existing parenthesized grammar files.
 
 Show Rosetta Code fixture progress and per-task gaps in the CLI and CI summary. Exercise duplicate removal, maximum subsequence sum, binary search and array reductions. Preserve Nim keyword boundaries and inline branches in converted grammars.
+
+Preserve caller bindings when translating a single top-level integer helper call to SQLite.

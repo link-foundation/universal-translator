@@ -609,3 +609,29 @@ console.log(total);`,
     'let n = 0;\nif (n === 0) { let slot = 4; }\nconsole.log(slot);';
   assert.throws(() => check(outside));
 });
+
+it('copies a mutated integer argument for a single top-level SQLite call', () => {
+  const source = `function previousTriangle(n) {
+  n -= 1;
+  let next = n + 1;
+  n = Math.trunc(n * next / 2);
+  return n;
+}
+let bound = 10;
+console.log(previousTriangle(bound));
+console.log(bound);`;
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const recovered = translator.translate(
+    report.translation,
+    'sql',
+    'javascript'
+  );
+  assert.equal(
+    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+    '45\n10\n'
+  );
+  assert.throws(() =>
+    check(source.replace('let next = n + 1;', 'const next = n; next += 1;'))
+  );
+});

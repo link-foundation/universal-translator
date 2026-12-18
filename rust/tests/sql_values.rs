@@ -1710,3 +1710,31 @@ console.log(total);",
         .is_err()
     );
 }
+
+#[test]
+fn sqlite_copies_mutated_parameters_for_top_level_calls() {
+    let source = r#"function previousTriangle(n) {
+  n -= 1;
+  let next = n + 1;
+  n = Math.trunc(n * next / 2);
+  return n;
+}
+let bound = 10;
+console.log(previousTriangle(bound));
+console.log(bound);"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let invalid = source.replace("let next = n + 1;", "const next = n; next += 1;");
+    assert!(
+        translator
+            .translate(&invalid, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}

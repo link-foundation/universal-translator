@@ -1,10 +1,27 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 top-level SQLite calls
+
+The Go example on page 9566 (source digest beginning `5f0d3c6a`) passed
+122 textual targets. SQLite rejected the helper that assigns to a
+parameter before declaring more locals. The compact recurrence expects
+initializers at the beginning, and only loop bodies reached the general
+helper expansion. The expansion now starts at the main block, preserves
+existing compact recurrences and rejects writes to constant locals.
+The JavaScript engine now passes all 123 targets for this example.
+A second Go program on the page still fails translation.
+
+Run `bun test js/tests/sqlite-flow.test.js js/tests/sql-values.test.js`
+to compare the [reproduction](data/2026-12-18/before-sql.log.gz)
+and [78 passing tests](data/2026-12-18/after-sql.log.gz).
+Executing the generated query in SQLite returned 45, then 10, preserving
+the caller's bound. The Rust regression is
+`sqlite_copies_mutated_parameters_for_top_level_calls`.
+
 ## December 18 published examples
 
 [Run 50192594354](data/2026-12-18/ci-50192594354.log.gz) failed the inventory
-at lines 229–246 with 178 populated sets. The aggregate failed at line
-12824. To find more usable examples, the extractor now accepts spaces in
+at lines 229–246 with 178 populated sets. The aggregate failed at line 12824. To find more usable examples, the extractor now accepts spaces in
 output templates, plain output labels and explicitly typed text blocks.
 The number of pages with matching output in multiple languages rose from
 687 to 775. The number of paired blocks rose from 17,439 to 19,003, including
