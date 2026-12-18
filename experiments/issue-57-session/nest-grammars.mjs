@@ -33,6 +33,7 @@ for (const file of [
   ...['go', 'cpp', 'dart', 'lua', 'gml', 'wat', 'sql'].map(
     (language) => `data/grammars/${language}/grammar.lino`
   ),
+  'data/grammars/rocq/prefix.lino',
   'data/grammars/rust/scanner.lino',
   'data/grammars/python/scanner.lino',
   'data/grammars/csharp/scanner.lino',

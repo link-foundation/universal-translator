@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { composeRocqGrammar } from './rocq-grammar.mjs';
 import { importNasmGrammar } from './nasm-grammar.mjs';
 import { importCilGrammar } from './cil-grammar.mjs';
 import { importScalaTreeSitterGrammar } from './scala-tree-sitter-grammar.mjs';
@@ -178,6 +179,17 @@ const ecmaWordsCorrection = {
 };
 
 async function prepareLinks(entry, source, result) {
+  if (entry.id === 'rocq') {
+    result.diagnostics = {
+      syntaxCorrections: [
+        {
+          rule: 'unary_minus',
+          issue: 'https://github.com/link-foundation/meta-language/issues/274',
+        },
+      ],
+    };
+    return { ...entry, source: await composeRocqGrammar(source) };
+  }
   if (['native-javascript', 'native-typescript'].includes(entry.id)) {
     result.diagnostics = { syntaxCorrections: [ecmaWordsCorrection] };
     return { ...entry, source: await applyEcmaScriptWords(source) };

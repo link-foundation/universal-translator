@@ -1,0 +1,12 @@
+grammar-document:
+  grammar
+    start unary_minus
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule unary_minus normal
+    namedPrecedence negation left
+      seq
+        literal -
+        ref operand_term
+  rule operand_term silent
+    ref import_term

@@ -1,3 +1,4 @@
+import { composeRocqGrammar } from '../../scripts/rocq-grammar.mjs';
 import nasmSamples from '../../data/grammars/nasm/scanner-samples.json' with { type: 'json' };
 import { importNasmGrammar } from '../../scripts/nasm-grammar.mjs';
 import scalaSamples from '../../data/grammars/scala/scanner-samples.json' with { type: 'json' };
@@ -960,6 +961,42 @@ it('binds Rust scanner operations and preserves raw text and documentation spans
           : (node?.children ?? []).flatMap(spans);
       expect([feature, spans(result.tree)]).toEqual([feature, contents]);
     }
+  }
+});
+
+it('reads Rocq unary minus, tuple binders and consecutive lets', async () => {
+  const read = (file) =>
+    readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+  const source = await read(
+    'vendor/meta-language-grammar/src/data/native-grammars/rocq.lino'
+  );
+  const workspace = createGrammarWorkspace();
+  workspace.import({
+    id: 'rocq',
+    language: 'rocq',
+    format: 'links',
+    source: await composeRocqGrammar(source),
+  });
+  const samples = [
+    [await read('experiments/issue-57-session/rocq-opposite.v'), true],
+    ['Definition neg (n : Z) := - .', false],
+    ['Definition diff (n m : Z) := n - m.', true],
+    ['Definition lt (n m : Z) := n < - m.', true],
+    ['Definition pair (n : Z) := let x := n in let y := (n, x) in y.', true],
+    ['Definition f := let x := 1 in let y := 2 in .', false],
+    ['Definition mix (n : Z) := (n, - n, (n, n)).', true],
+  ];
+  for (const page of [1122, 13343]) {
+    const fixture = JSON.parse(await read(`examples/rosetta/${page}.json`));
+    samples.push([fixture.sources.rocq, true]);
+  }
+  for (const [text, ok] of samples) {
+    const result = workspace.parse(text, {
+      sourceId: 'rocq',
+      limits: { stepLimit: 4_000_000 },
+    });
+    expect([text.slice(0, 55), result.ok]).toEqual([text.slice(0, 55), ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(text);
   }
 });
 
