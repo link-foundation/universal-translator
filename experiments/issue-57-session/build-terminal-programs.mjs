@@ -74,6 +74,11 @@ function independentSources(message) {
       bytes,
       (v) => `\\${v.toString(8).padStart(3, '0')}`
     );
+    for (const id of ['swift', 'swift@1']) {
+      sources[id] = sources[id]
+        .replaceAll(escape, '\\u{1b}')
+        .replaceAll('\x07', '\\u{7}');
+    }
     sources.sql = `.print "${octal.join('')}"\n`;
   }
   if (bytes.length !== message.length) {

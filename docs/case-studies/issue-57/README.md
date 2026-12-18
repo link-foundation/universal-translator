@@ -1,5 +1,22 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 Swift terminal controls
+
+Swift 6.4.3 rejected six independent programs containing literal BEL or
+ESC bytes. The writers also copied these bytes directly. Both readers
+could read them back, which concealed the invalid native source. The
+[diagnostics, regression and probes](data/2026-12-18/swift-controls.log.gz)
+show the failing JavaScript test, 59 passing tests after escaping controls,
+and seven passing Swift probes. The generator and both writers now use
+braced Unicode escapes in both Swift profiles. The native Swift 1 and
+hosted Rust checks still require verification.
+
+Run `bun test js/tests/text-operations.test.js -t "Swift terminal"`,
+`cargo test -j 1 --test swift_text` and
+`bun scripts/check-rosetta.mjs probe 5908 swift`. To reproduce the native
+rejection at 522f8ed3, pipe the Swift source from page 5908 into
+`swift-frontend -parse -`.
+
 ## December 18 digit divisibility and prime sums
 
 [Three searches](../../../examples/rosetta/integer-search/README.md#digit-divisibility-and-prime-sums)

@@ -36,7 +36,7 @@
     "ruby": "puts \"\u001b[6;3HHello\"\n",
     "rust": "fn main() {\n    println!(\"\u001b[6;3HHello\");\n}\n",
     "scala@2.9": "object Main extends App {\n  println(\"\u001b[6;3HHello\")\n}\n",
-    "swift": "print(\"\u001b[6;3HHello\")\n",
+    "swift": "print(\"\\u{1b}[6;3HHello\")\n",
     "typescript": "const greeting: string = \"\u001b[6;3HHello\";\nconsole.log(greeting);\n",
     "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"\u001b[6;3HHello\")\n    End Sub\nEnd Module\n",
     "arabic": "اكتب «\u001b[6;3HHello» ثم أنه السطر.\n",
@@ -121,7 +121,7 @@
     "julia": "println(\"\u001b[6;3HHello\")\n",
     "matlab": "disp('\u001b[6;3HHello');\n",
     "sql": ".print \"\\033\\133\\066\\073\\063\\110\\110\\145\\154\\154\\157\"\n",
-    "swift@1": "let greeting = \"\u001b[6;3HHello\"\nprintln(greeting)\n",
+    "swift@1": "let greeting = \"\\u{1b}[6;3HHello\"\nprintln(greeting)\n",
     "javascript@es5": "console.log(\"\u001b[6;3HHello\");\n",
     "wat": "(module\n  (import \"env\" \"print_text\" (func $print (param i32 i32)))\n  (import \"env\" \"print_newline\" (func $newline))\n  (memory (export \"memory\") 1)\n  (data (i32.const 16) \"\\1b\\5b\\36\\3b\\33\\48\\48\\65\\6c\\6c\\6f\")\n  (func (export \"main\")\n    i32.const 16\n    i32.const 11\n    call $print\n    call $newline\n  )\n)\n"
   },

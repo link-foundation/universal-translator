@@ -783,3 +783,17 @@ describe('scalar indexing and ordering in line input', () => {
     });
   }
 });
+
+it('escapes Swift terminal controls while preserving literal backslashes', () => {
+  const source = 'console.log("\x07\x1b[H\x7f\\\\u{7}");';
+  for (const target of ['swift', 'swift@1']) {
+    const swift = translator.translate(source, 'javascript', target);
+    expect(swift).toContain('"\\u{7}\\u{1b}[H\\u{7f}\\\\u{7}"');
+    expect(
+      meaningDifference(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(swift, target)
+      )
+    ).toBe(undefined);
+  }
+});

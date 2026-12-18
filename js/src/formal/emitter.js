@@ -4,7 +4,7 @@ import { carryCArrayLengths, prepareFileBytes } from './c-array-lengths.js';
 import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
-  escapeTextNul,
+  escapeTextControls,
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
   writeRuntimeOperation,
@@ -343,7 +343,7 @@ class BaseEmitter {
       .replace(/\n/g, '\\n')
       .replace(/\t/g, '\\t')
       .replace(/\r/g, '\\r');
-    result = escapeTextNul(result, this.id);
+    result = escapeTextControls(result, this.id);
     // Characters that would start an embedded variable, such as $ in PHP.
     for (const sigil of this.syntax.escapeSigils ?? []) {
       result = result.replaceAll(sigil, `\\${sigil}`);

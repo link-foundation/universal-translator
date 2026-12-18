@@ -36,7 +36,7 @@
     "ruby": "puts \"\u001b[?25l\u001b[?25h\"\n",
     "rust": "fn main() {\n    println!(\"\u001b[?25l\u001b[?25h\");\n}\n",
     "scala@2.9": "object Main extends App {\n  println(\"\u001b[?25l\u001b[?25h\")\n}\n",
-    "swift": "print(\"\u001b[?25l\u001b[?25h\")\n",
+    "swift": "print(\"\\u{1b}[?25l\\u{1b}[?25h\")\n",
     "typescript": "const greeting: string = \"\u001b[?25l\u001b[?25h\";\nconsole.log(greeting);\n",
     "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"\u001b[?25l\u001b[?25h\")\n    End Sub\nEnd Module\n",
     "arabic": "اكتب «\u001b[?25l\u001b[?25h» ثم أنه السطر.\n",
@@ -121,7 +121,7 @@
     "julia": "println(\"\u001b[?25l\u001b[?25h\")\n",
     "matlab": "disp('\u001b[?25l\u001b[?25h');\n",
     "sql": ".print \"\\033\\133\\077\\062\\065\\154\\033\\133\\077\\062\\065\\150\"\n",
-    "swift@1": "let greeting = \"\u001b[?25l\u001b[?25h\"\nprintln(greeting)\n",
+    "swift@1": "let greeting = \"\\u{1b}[?25l\\u{1b}[?25h\"\nprintln(greeting)\n",
     "javascript@es5": "console.log(\"\u001b[?25l\u001b[?25h\");\n",
     "wat": "(module\n  (import \"env\" \"print_text\" (func $print (param i32 i32)))\n  (import \"env\" \"print_newline\" (func $newline))\n  (memory (export \"memory\") 1)\n  (data (i32.const 16) \"\\1b\\5b\\3f\\32\\35\\6c\\1b\\5b\\3f\\32\\35\\68\")\n  (func (export \"main\")\n    i32.const 16\n    i32.const 12\n    call $print\n    call $newline\n  )\n)\n"
   },

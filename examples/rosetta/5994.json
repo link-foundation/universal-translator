@@ -36,7 +36,7 @@
     "ruby": "puts \"\u0007\"\n",
     "rust": "fn main() {\n    println!(\"\u0007\");\n}\n",
     "scala@2.9": "object Main extends App {\n  println(\"\u0007\")\n}\n",
-    "swift": "print(\"\u0007\")\n",
+    "swift": "print(\"\\u{7}\")\n",
     "typescript": "const greeting: string = \"\u0007\";\nconsole.log(greeting);\n",
     "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"\u0007\")\n    End Sub\nEnd Module\n",
     "arabic": "اكتب «\u0007» ثم أنه السطر.\n",
@@ -121,7 +121,7 @@
     "julia": "println(\"\u0007\")\n",
     "matlab": "disp('\u0007');\n",
     "sql": ".print \"\\007\"\n",
-    "swift@1": "let greeting = \"\u0007\"\nprintln(greeting)\n",
+    "swift@1": "let greeting = \"\\u{7}\"\nprintln(greeting)\n",
     "javascript@es5": "console.log(\"\u0007\");\n",
     "wat": "(module\n  (import \"env\" \"print_text\" (func $print (param i32 i32)))\n  (import \"env\" \"print_newline\" (func $newline))\n  (memory (export \"memory\") 1)\n  (data (i32.const 16) \"\\07\")\n  (func (export \"main\")\n    i32.const 16\n    i32.const 1\n    call $print\n    call $newline\n  )\n)\n"
   },

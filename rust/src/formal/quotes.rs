@@ -13,11 +13,23 @@ impl Emitter {
             | "kotlin" | "dart" => Some("\\u0000"),
             "php" | "perl" | "d" | "nim" | "lean" | "zig" => Some("\\x00"),
             "lua" | "cpp" => Some("\\000"),
-            "rust" | "swift" => Some("\\u{0}"),
+            "rust" => Some("\\u{0}"),
             _ => None,
         };
         if let Some(nul) = nul {
             result = result.replace('\0', nul);
+        }
+        if self.id() == "swift" && result.chars().any(char::is_control) {
+            use std::fmt::Write;
+            let mut escaped = String::with_capacity(result.len());
+            for ch in result.chars() {
+                if ch.is_control() {
+                    write!(escaped, "\\u{{{:x}}}", ch as u32).unwrap();
+                } else {
+                    escaped.push(ch);
+                }
+            }
+            result = escaped;
         }
         // Characters that would start an embedded variable, such as $ in PHP.
         for sigil in self.syntax.escape_sigils {

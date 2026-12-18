@@ -36,7 +36,7 @@
     "ruby": "puts \"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\"\n",
     "rust": "fn main() {\n    println!(\"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\");\n}\n",
     "scala@2.9": "object Main extends App {\n  println(\"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\")\n}\n",
-    "swift": "print(\"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\")\n",
+    "swift": "print(\"\\u{1b}[31mcolour \\u{1b}[32mcolour \\u{1b}[33mcolour \\u{1b}[34mcolour \\u{1b}[35mcolour \\u{1b}[36mcolour\\u{1b}[0m\")\n",
     "typescript": "const greeting: string = \"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\";\nconsole.log(greeting);\n",
     "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\")\n    End Sub\nEnd Module\n",
     "arabic": "اكتب «\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m» ثم أنه السطر.\n",
@@ -121,7 +121,7 @@
     "julia": "println(\"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\")\n",
     "matlab": "disp('\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m');\n",
     "sql": ".print \"\\033\\133\\063\\061\\155\\143\\157\\154\\157\\165\\162\\040\\033\\133\\063\\062\\155\\143\\157\\154\\157\\165\\162\\040\\033\\133\\063\\063\\155\\143\\157\\154\\157\\165\\162\\040\\033\\133\\063\\064\\155\\143\\157\\154\\157\\165\\162\\040\\033\\133\\063\\065\\155\\143\\157\\154\\157\\165\\162\\040\\033\\133\\063\\066\\155\\143\\157\\154\\157\\165\\162\\033\\133\\060\\155\"\n",
-    "swift@1": "let greeting = \"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\"\nprintln(greeting)\n",
+    "swift@1": "let greeting = \"\\u{1b}[31mcolour \\u{1b}[32mcolour \\u{1b}[33mcolour \\u{1b}[34mcolour \\u{1b}[35mcolour \\u{1b}[36mcolour\\u{1b}[0m\"\nprintln(greeting)\n",
     "javascript@es5": "console.log(\"\u001b[31mcolour \u001b[32mcolour \u001b[33mcolour \u001b[34mcolour \u001b[35mcolour \u001b[36mcolour\u001b[0m\");\n",
     "wat": "(module\n  (import \"env\" \"print_text\" (func $print (param i32 i32)))\n  (import \"env\" \"print_newline\" (func $newline))\n  (memory (export \"memory\") 1)\n  (data (i32.const 16) \"\\1b\\5b\\33\\31\\6d\\63\\6f\\6c\\6f\\75\\72\\20\\1b\\5b\\33\\32\\6d\\63\\6f\\6c\\6f\\75\\72\\20\\1b\\5b\\33\\33\\6d\\63\\6f\\6c\\6f\\75\\72\\20\\1b\\5b\\33\\34\\6d\\63\\6f\\6c\\6f\\75\\72\\20\\1b\\5b\\33\\35\\6d\\63\\6f\\6c\\6f\\75\\72\\20\\1b\\5b\\33\\36\\6d\\63\\6f\\6c\\6f\\75\\72\\1b\\5b\\30\\6d\")\n  (func (export \"main\")\n    i32.const 16\n    i32.const 75\n    call $print\n    call $newline\n  )\n)\n"
   },

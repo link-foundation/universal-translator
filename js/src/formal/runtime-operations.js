@@ -64,10 +64,18 @@ const nulEscapes = {
   d: '\\x00',
   nim: '\\x00',
   rust: '\\u{0}',
-  swift: '\\u{0}',
 };
-export const escapeTextNul = (value, target) =>
-  nulEscapes[target] ? value.replaceAll('\0', nulEscapes[target]) : value;
+export function escapeTextControls(value, target) {
+  if (target === 'swift') {
+    return value.replace(
+      /\p{Cc}/gu,
+      (c) => `\\u{${c.codePointAt(0).toString(16)}}`
+    );
+  }
+  return nulEscapes[target]
+    ? value.replaceAll('\0', nulEscapes[target])
+    : value;
+}
 
 function runtime(target) {
   const { id } = splitVersion(target);

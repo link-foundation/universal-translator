@@ -36,7 +36,7 @@
     "ruby": "puts \"\u001b[7mreverse\u001b[0m normal\"\n",
     "rust": "fn main() {\n    println!(\"\u001b[7mreverse\u001b[0m normal\");\n}\n",
     "scala@2.9": "object Main extends App {\n  println(\"\u001b[7mreverse\u001b[0m normal\")\n}\n",
-    "swift": "print(\"\u001b[7mreverse\u001b[0m normal\")\n",
+    "swift": "print(\"\\u{1b}[7mreverse\\u{1b}[0m normal\")\n",
     "typescript": "const greeting: string = \"\u001b[7mreverse\u001b[0m normal\";\nconsole.log(greeting);\n",
     "vb": "Module Program\n    Sub Main()\n        System.Console.WriteLine(\"\u001b[7mreverse\u001b[0m normal\")\n    End Sub\nEnd Module\n",
     "arabic": "اكتب «\u001b[7mreverse\u001b[0m normal» ثم أنه السطر.\n",
@@ -121,7 +121,7 @@
     "julia": "println(\"\u001b[7mreverse\u001b[0m normal\")\n",
     "matlab": "disp('\u001b[7mreverse\u001b[0m normal');\n",
     "sql": ".print \"\\033\\133\\067\\155\\162\\145\\166\\145\\162\\163\\145\\033\\133\\060\\155\\040\\156\\157\\162\\155\\141\\154\"\n",
-    "swift@1": "let greeting = \"\u001b[7mreverse\u001b[0m normal\"\nprintln(greeting)\n",
+    "swift@1": "let greeting = \"\\u{1b}[7mreverse\\u{1b}[0m normal\"\nprintln(greeting)\n",
     "javascript@es5": "console.log(\"\u001b[7mreverse\u001b[0m normal\");\n",
     "wat": "(module\n  (import \"env\" \"print_text\" (func $print (param i32 i32)))\n  (import \"env\" \"print_newline\" (func $newline))\n  (memory (export \"memory\") 1)\n  (data (i32.const 16) \"\\1b\\5b\\37\\6d\\72\\65\\76\\65\\72\\73\\65\\1b\\5b\\30\\6d\\20\\6e\\6f\\72\\6d\\61\\6c\")\n  (func (export \"main\")\n    i32.const 16\n    i32.const 22\n    call $print\n    call $newline\n  )\n)\n"
   },

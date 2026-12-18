@@ -317,3 +317,5 @@ Preserve qualified Nim command arguments. Support labeled integer output and alt
 Share question and answer key generation across the natural language components. Check both translation directions and add positional arithmetic contracts for Bernoulli's triangle, Disarium numbers and digit permutations.
 
 Import Kotlin grammar data and compose scanner operations for nested comments, string interpolation, identifiers and statement boundaries. Check the original Kotlin and Nim notices against their pinned digests.
+
+Escape terminal controls in Swift literals in both engines and the independent programs.
