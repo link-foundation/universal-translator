@@ -499,6 +499,12 @@ packed = settled`,
 };
 
 const algorithms = [
+  {
+    pageid: 321,
+    revision: 418114,
+    js: selection.js,
+    python: insertion(false).python,
+  },
   ...rangeSorts,
   ...distributionSorts,
   bubble,

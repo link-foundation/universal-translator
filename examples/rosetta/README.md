@@ -1148,28 +1148,18 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 150 contracts in [tasks.mjs](integer-search/tasks.mjs),
-[sequences.mjs](integer-search/sequences.mjs),
-[digit-searches.mjs](integer-search/digit-searches.mjs),
-[damm.mjs](integer-search/damm.mjs),
-[decimal.mjs](integer-search/decimal.mjs),
-[modular.mjs](integer-search/modular.mjs),
-[magic.mjs](integer-search/magic.mjs),
-[matrices.mjs](integer-search/matrices.mjs),
-[collections.mjs](integer-search/collections.mjs),
-[lists.mjs](integer-search/lists.mjs),
-[array-scans.mjs](integer-search/array-scans.mjs),
-[increasing.mjs](integer-search/increasing.mjs),
-[wallet.mjs](integer-search/wallet.mjs),
-[sorts.mjs](integer-search/sorts.mjs),
-[range-sorts.mjs](integer-search/range-sorts.mjs),
-[distribution-sorts.mjs](integer-search/distribution-sorts.mjs),
-[divisibility.mjs](integer-search/divisibility.mjs),
-[prime-patterns.mjs](integer-search/prime-patterns.mjs),
-[prime-pairs.mjs](integer-search/prime-pairs.mjs),
-[divisor-counts.mjs](integer-search/divisor-counts.mjs),
-[prime-digits.mjs](integer-search/prime-digits.mjs),
-[representations.mjs](integer-search/representations.mjs),
+The 154 contracts in [tasks.mjs](integer-search/tasks.mjs),
+[sequences.mjs](integer-search/sequences.mjs), [digit-searches.mjs](integer-search/digit-searches.mjs),
+[damm.mjs](integer-search/damm.mjs), [decimal.mjs](integer-search/decimal.mjs),
+[modular.mjs](integer-search/modular.mjs), [magic.mjs](integer-search/magic.mjs),
+[matrices.mjs](integer-search/matrices.mjs), [collections.mjs](integer-search/collections.mjs),
+[lists.mjs](integer-search/lists.mjs), [array-scans.mjs](integer-search/array-scans.mjs),
+[increasing.mjs](integer-search/increasing.mjs), [wallet.mjs](integer-search/wallet.mjs),
+[combinations.mjs](integer-search/combinations.mjs), [sorts.mjs](integer-search/sorts.mjs),
+[range-sorts.mjs](integer-search/range-sorts.mjs), [distribution-sorts.mjs](integer-search/distribution-sorts.mjs),
+[divisibility.mjs](integer-search/divisibility.mjs), [prime-patterns.mjs](integer-search/prime-patterns.mjs),
+[prime-pairs.mjs](integer-search/prime-pairs.mjs), [divisor-counts.mjs](integer-search/divisor-counts.mjs),
+[prime-digits.mjs](integer-search/prime-digits.mjs), [representations.mjs](integer-search/representations.mjs),
 [recurrences.mjs](integer-search/recurrences.mjs),
 [arithmetic.mjs](integer-search/arithmetic.mjs) and
 [constrained.mjs](integer-search/constrained.mjs) compare a JavaScript reference
@@ -1178,6 +1168,14 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+Pages 774 and 6224 list combinations in lexicographic order, one index
+per line, then their count. The doughnut indices denote iced, jam and
+plain in order from zero. The ten-type case prints only the count, 220.
+Page 321 uses selection and insertion sorts because the portable integer
+subset lacks a sorting primitive. Page 11446 prints the length of each
+result and its zero-based indices, including two distinct equal values
+and two empty results where a single element cannot be reused.
 
 Page 13343 treats identical coins at different indices as distinct. Each
 wallet prints the size of one valid selection, its zero-based index and

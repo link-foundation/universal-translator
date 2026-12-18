@@ -212,3 +212,105 @@ while group < 2:
     group = group + 1`,
   },
 ];
+
+const pairs = [
+  [[0, 2, 11, 19, 90], 21],
+  [[0, 2, 11, 19, 90], 22],
+  [[0, 2, 2, 5, 9], 4],
+  [[0, 2, 2, 5, 9], 9],
+  [[0, 2, 2, 5, 9], 18],
+];
+
+function pairIndices([items, target]) {
+  const seen = new Map();
+  for (const [index, item] of items.entries()) {
+    if (seen.has(target - item)) {
+      return [2, seen.get(target - item), index];
+    }
+    seen.set(item, index);
+  }
+  return [0];
+}
+
+// Keep the leading zero by addressing the five positions with explicit
+// powers of the radix. A result starts with the number of indices.
+arrayScans.push({
+  pageid: 11446,
+  revision: 420677,
+  expected: pairs.flatMap(pairIndices),
+  js: `let trial = 0;
+while (trial < ${pairs.length}) {
+  let packed = 0;
+  let goal = 0;
+  ${pairs
+    .map(
+      ([items, goal], i) => `if (trial === ${i}) {
+    packed = ${pack([...items].reverse(), 100)};
+    goal = ${goal};
+  }`
+    )
+    .join('\n  ')}
+  let low = 0;
+  let high = 4;
+  let left = 100000000;
+  let right = 1;
+  let count = 0;
+  while (low < high) {
+    const total = Math.trunc(packed / left) % 100 + Math.trunc(packed / right) % 100;
+    if (total === goal) {
+      count = 2;
+      console.log(count);
+      console.log(low);
+      console.log(high);
+      low = high;
+    }
+    if (total < goal) {
+      low++;
+      left = Math.trunc(left / 100);
+    }
+    if (total > goal) {
+      high--;
+      right *= 100;
+    }
+  }
+  if (count === 0) {
+    console.log(count);
+  }
+  trial++;
+}`,
+  python: `sample = 0
+while sample < ${pairs.length}:
+    data = 0
+    target = 0
+${pairs
+  .map(
+    ([items, goal], i) => `    if sample == ${i}:
+        data = ${pack([...items].reverse(), 91)}
+        target = ${goal}`
+  )
+  .join('\n')}
+    found = 0
+    second = 4
+    rest = data
+    while second > 0:
+        item = rest % 91
+        rest = rest // 91
+        wanted = target - item
+        prefix = rest
+        first = second
+        while first > 0:
+            first = first - 1
+            value = prefix % 91
+            if value == wanted:
+                found = 2
+                print(found)
+                print(first)
+                print(second)
+                first = 0
+                second = 0
+            prefix = prefix // 91
+        second = second - 1
+    if found == 0:
+        print(found)
+    sample = sample + 1`,
+});

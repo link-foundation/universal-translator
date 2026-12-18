@@ -19,6 +19,7 @@ import { lists } from './lists.mjs';
 import { arrayScans } from './array-scans.mjs';
 import { increasing } from './increasing.mjs';
 import { wallet } from './wallet.mjs';
+import { selections } from './combinations.mjs';
 import { sorts } from './sorts.mjs';
 import { recurrences } from './recurrences.mjs';
 import { arithmetic } from './arithmetic.mjs';
@@ -268,6 +269,7 @@ ${indent(composite)}
   ...arrayScans,
   increasing,
   wallet,
+  ...selections,
   ...sorts,
   ...constrained,
   ...recurrences,

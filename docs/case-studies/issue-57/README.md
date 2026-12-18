@@ -1,5 +1,25 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 combinations and arrays
+
+[Checks for pages 321, 774, 6224 and 11446](data/2026-12-18/combinations.log.gz)
+bring the inventory to 189 populated sets and 1,604 absent. Selection
+and insertion sorts cover the integer sort. Two sum compares an inward
+scan to a reverse search and an independent map of previously seen
+indices. Combinations compare radix enumeration, subset masks and recursive
+selection. Empty and impossible cases differ in their counts. The extra
+case on page 6224 has 220 multisets and prints only that number.
+All 210 static Cargo test fixture references are packaged.
+
+```sh
+bun test js/tests/rosetta-integer-search.test.js -t 'page (321|774|6224|11446)$|sorts independent'
+bun experiments/issue-57-session/audit-contracts.mjs - 321 774 6224 11446
+for page in 321 774 6224 11446
+do
+  bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,sql
+done
+```
+
 ## December 18 counting coins
 
 [Run 50194658820](data/2026-12-18/ci-50194658820.log.gz) reported 1,610

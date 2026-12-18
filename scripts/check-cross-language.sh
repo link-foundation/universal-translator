@@ -86,13 +86,13 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recursive-so
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-sorting ]]; then
-  for page in 121 625 1212 1473 1481 1995 2090 3159 4434 5616 6623 12876; do
+  for page in 121 321 625 1212 1473 1481 1995 2090 3159 4434 5616 6623 12876; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-collections ]]; then
-  for page in 148 515 612 748 9691 13431 13446 13447 13485 13948 13603 13729 14056 14097 14125; do
+  for page in 148 515 612 748 9691 11446 13431 13446 13447 13485 13948 13603 13729 14056 14097 14125; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi
@@ -134,7 +134,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recurrences 
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-constrained ]]; then
-  for page in 13343 13559 14189 14197 14210 18188 18579; do
+  for page in 774 6224 13343 13559 14189 14197 14210 18188 18579; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi
