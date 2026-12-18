@@ -1387,3 +1387,37 @@ bun test js/tests/grammar-catalog.test.js -t 'Bash assignments'
 node experiments/issue-57-session/verify-scanner.mjs bash .cache/bash-replay/bash/grammar.json
 node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/bash-replay --steps=4000000
 ```
+
+## Perl quote operators and attribute scanning
+
+All four artifacts match the catalog at b5093852. In the
+[first replay](data/2026-12-18/perl-first.jsonl.gz) even a one-line
+comment followed by LF failed. The shared [Unicode property correction](README.md#december-18-native-grammar-whitespace)
+fixed the line boundaries. The [next replay](data/2026-12-18/perl-whitespace.jsonl.gz)
+still exceeded 200,000 memo cells on 36 programs.
+
+Tracing the executor on page 560 showed that a semicolon after `use strict`
+triggered attribute scanning. The recursive attribute rule returned 1,688
+possible ends in a single call. Restrict attribute and format content to
+positions following their openers. Check [the resulting trace](data/2026-12-18/perl-trace.log.gz)
+and retain the page as a test under the same memory limit.
+
+Distinguish a prototype from an attribute argument, a file glob from a
+readline handle and a heredoc argument from a shift. Check nested delimiters,
+interpolation, replacements, comments, data sections, keywords used as
+variable names and the source order of queued heredocs. Editor recovery
+markers cannot satisfy missing delimiters. [Perl 5.44.0](data/2026-12-18/perl-syntax.jsonl.gz)
+agrees on all 74 [scanner cases](data/2026-12-18/perl-scanner.jsonl.gz)
+and accepts all 198 reviewed programs. Use only reviewed inputs for
+`perl -c`, since compile-time blocks can execute. The [Links replay](data/2026-12-18/perl-replay.jsonl.gz)
+preserves 134,463 fragments and JavaScript meaning. This leaves general
+context-sensitive Perl parsing and semantic lowering unverified. Of the
+47 sources, 46 have conversions. Scala remains open.
+
+```sh
+node experiments/issue-57-session/perl-syntax.mjs
+ROSETTA_VERBOSE=1 node experiments/issue-57-session/trace-perl.mjs 560 9691
+bun test js/tests/grammar-catalog.test.js -t 'Perl heredocs'
+node experiments/issue-57-session/verify-scanner.mjs perl .cache/perl-replay/perl/grammar.json
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/perl-replay --steps=4000000
+```

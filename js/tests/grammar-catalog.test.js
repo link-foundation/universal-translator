@@ -1,3 +1,5 @@
+import perlSamples from '../../data/grammars/perl/scanner-samples.json' with { type: 'json' };
+import { importPerlTreeSitterGrammar } from '../../scripts/perl-tree-sitter-grammar.mjs';
 import bashSamples from '../../data/grammars/bash/scanner-samples.json' with { type: 'json' };
 import rubySamples from '../../data/grammars/ruby/scanner-samples.json' with { type: 'json' };
 import { importBashTreeSitterGrammar } from '../../scripts/bash-tree-sitter-grammar.mjs';
@@ -1027,6 +1029,12 @@ for (const variant of [
 
 for (const [language, importer, samples, description] of [
   [
+    'perl',
+    importPerlTreeSitterGrammar,
+    perlSamples,
+    'Perl heredocs, quote operators and contexts',
+  ],
+  [
     'bash',
     importBashTreeSitterGrammar,
     bashSamples,
@@ -1146,14 +1154,17 @@ for (const [language, importer, samples, description] of [
       workspace.export('links', options)
     );
     expect(restored.normalized()).toEqual(entry.grammar.normalized());
-    if (language === 'matlab') {
-      // The separate binary alternatives exhausted the default 200,000
-      // memo cells on this formatter. Keep the memory bound in force.
+    if (language === 'matlab' || language === 'perl') {
+      // Separate MATLAB binary alternatives and eager Perl attribute
+      // scanning exhausted the default 200,000 memo cells.
+      const page = language === 'matlab' ? 780 : 560;
       const fixture = new URL(
-        '../../examples/rosetta/780.json',
+        `../../examples/rosetta/${page}.json`,
         import.meta.url
       );
-      const text = JSON.parse(await readFile(fixture, 'utf8')).sources.matlab;
+      const text = JSON.parse(await readFile(fixture, 'utf8')).sources[
+        language
+      ];
       const full = workspace.parse(text, {
         sourceId: language,
         limits: { stepLimit: 4_000_000 },

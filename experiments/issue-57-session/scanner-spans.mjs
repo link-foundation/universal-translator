@@ -100,6 +100,32 @@ const d = new Set([
 
 export function scannerSpans(language, tree, source) {
   const kinds = {
+    perl: new Set([
+      'comment',
+      'pod',
+      'heredoc_content',
+      'heredoc_end',
+      'heredoc_token',
+      'command_heredoc_token',
+      'quoted_word_list',
+      'string_literal',
+      'interpolated_string_literal',
+      'command_string',
+      'quoted_regexp',
+      'match_regexp',
+      'substitution_regexp',
+      'transliteration_expression',
+      'autoquoted_bareword',
+      'readline_expression',
+      'fileglob_expression',
+      'prototype',
+      'attribute_value',
+      'format_content',
+      'data_section',
+      'escape_sequence',
+      'escaped_delimiter',
+      'varname',
+    ]),
     bash: new Set([
       'variable_assignment',
       'command_name',

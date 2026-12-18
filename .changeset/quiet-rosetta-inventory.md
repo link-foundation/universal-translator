@@ -329,3 +329,5 @@ Compose Ruby delimiters, ordered heredocs and statement boundaries, preserving s
 Import Bash assignments, redirections, heredocs and expansions into Links and verify their concrete spans.
 
 Preserve all Unicode White_Space controls and their complements in imported Tree-sitter patterns.
+
+Import Perl quote operators, heredocs and attributes into Links. Verify attribute scanning under the existing memory budget.

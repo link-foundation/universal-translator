@@ -1,3 +1,4 @@
+import { importPerlTreeSitterGrammar } from '../../scripts/perl-tree-sitter-grammar.mjs';
 import { importBashTreeSitterGrammar } from '../../scripts/bash-tree-sitter-grammar.mjs';
 import { importRubyTreeSitterGrammar } from '../../scripts/ruby-tree-sitter-grammar.mjs';
 import { importVbTreeSitterGrammar } from '../../scripts/vb-tree-sitter-grammar.mjs';
@@ -27,6 +28,7 @@ import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mj
 const [, , language, path, output] = process.argv;
 const importer = {
   python: importPythonTreeSitterGrammar,
+  perl: importPerlTreeSitterGrammar,
   bash: importBashTreeSitterGrammar,
   ruby: importRubyTreeSitterGrammar,
   vb: importVbTreeSitterGrammar,

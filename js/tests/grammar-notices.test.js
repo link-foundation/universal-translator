@@ -25,6 +25,7 @@ it('ships the Unlicense for original work alongside pinned source notices', () =
       dart: 'dart',
       gml: 'gml',
       julia: 'julia',
+      perl: 'perl',
       bash: 'bash',
       ruby: 'ruby',
       vb: 'vb',
