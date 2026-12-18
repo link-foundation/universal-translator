@@ -1245,3 +1245,13 @@ at 93848814, lines 504–520 show the inventory failure with 1,603 absent
 contracts. Lines 12534–12538 show 3,511 passing Bun tests and two skips.
 The next push canceled the workflow. GitHub could not return a log for
 job 154818026497.
+
+### December 18 positional arithmetic
+
+The [three contracts](../../../examples/rosetta/README.md#positional-arithmetic)
+passed the [focused checks](data/2026-12-18/positions.log.gz) for all 146
+outputs. Run `bun experiments/issue-57-session/audit-contracts.mjs - 12740 14144 21575`
+for all 123 textual profiles and both binary recoveries with JavaScript.
+The native probes covered JavaScript, Python, C, Ruby, WebAssembly and
+SQLite plus both binary formats. Inventory still fails with 195 fixture
+sets and 1,598 absent contracts.

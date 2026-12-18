@@ -313,3 +313,5 @@ Show Rosetta Code fixture progress and per-task gaps in the CLI and CI summary. 
 Preserve caller bindings when translating a single top-level integer helper call to SQLite.
 
 Preserve qualified Nim command arguments. Support labeled integer output and alternate branches in recursive SQLite queries. Check wallet selections, sorting, combinations, two sum, divisor classifications, four squares and digit sets across bases.
+
+Share question and answer key generation across the natural language components. Check both translation directions and add positional arithmetic contracts for Bernoulli's triangle, Disarium numbers and digit permutations.

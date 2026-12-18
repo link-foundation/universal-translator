@@ -1490,3 +1490,21 @@ composite. The Python searches skip candidates with a middle term divisible
 by three. Both versions must stay within the SQLite transition limit. Run
 `ROSETTA_VERBOSE=1 bun experiments/issue-57-session/trace-sqlite-flow.mjs 13587 13622 13751`
 to inspect both the JavaScript control flow and the independent SQLite input.
+
+### Positional arithmetic
+
+Run `bun experiments/issue-57-session/build-integer-search.mjs --check 12740 14144 21575`
+to regenerate the sources and compare the binaries.
+
+- Page 12740 checks all eight required inputs, including repeated zeros and
+  cases without a successor. Exhaustive permutations verify the two searches
+  that find a pivot and rebuild its suffix.
+- Page 14144 checks the first 18 Disarium numbers, starting at zero.
+  Both programs stop on a count. A separate decimal string calculation
+  checks every candidate through 2,499, including the eighteenth at 2,427.
+- Page 21575 prints 15 Bernoulli rows in order, one coefficient per line.
+  Row n starts at zero-based offset n(n+1)/2 and ends with 2ⁿ. Adjacent
+  parent sums check both binomial implementations.
+
+The optional 22-digit permutation and the Disarium extension to 20 results
+are outside these fixtures.
