@@ -1,4 +1,6 @@
+import vbSamples from '../../data/grammars/vb/scanner-samples.json' with { type: 'json' };
 import swiftSamples from '../../data/grammars/swift/scanner-samples.json' with { type: 'json' };
+import { importVbTreeSitterGrammar } from '../../scripts/vb-tree-sitter-grammar.mjs';
 import { importSwiftTreeSitterGrammar } from '../../scripts/swift-tree-sitter-grammar.mjs';
 import kotlinSamples from '../../data/grammars/kotlin/scanner-samples.json' with { type: 'json' };
 import { importKotlinTreeSitterGrammar } from '../../scripts/kotlin-tree-sitter-grammar.mjs';
@@ -999,6 +1001,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'vb',
+    importVbTreeSitterGrammar,
+    vbSamples,
+    'Visual Basic statements, XML and interpolation',
+  ],
   [
     'swift',
     importSwiftTreeSitterGrammar,

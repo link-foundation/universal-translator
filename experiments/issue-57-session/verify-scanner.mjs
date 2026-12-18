@@ -1,3 +1,4 @@
+import { importVbTreeSitterGrammar } from '../../scripts/vb-tree-sitter-grammar.mjs';
 import { importSwiftTreeSitterGrammar } from '../../scripts/swift-tree-sitter-grammar.mjs';
 import { importKotlinTreeSitterGrammar } from '../../scripts/kotlin-tree-sitter-grammar.mjs';
 import { importNimTreeSitterGrammar } from '../../scripts/nim-tree-sitter-grammar.mjs';
@@ -24,6 +25,7 @@ import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mj
 const [, , language, path, output] = process.argv;
 const importer = {
   python: importPythonTreeSitterGrammar,
+  vb: importVbTreeSitterGrammar,
   swift: importSwiftTreeSitterGrammar,
   kotlin: importKotlinTreeSitterGrammar,
   nim: importNimTreeSitterGrammar,

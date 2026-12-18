@@ -1286,3 +1286,36 @@ node experiments/issue-57-session/swift-syntax.mjs
 node experiments/issue-57-session/verify-scanner.mjs swift .cache/swift-replay/swift/grammar.json
 node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/swift-replay --steps=4000000
 ```
+
+## Visual Basic directives and scanner state
+
+The grammar at `1bce7c41` needs case-insensitive keyword boundaries,
+line continuations, generic arguments, interpolation and XML literals.
+Keep the MIT notice and generator data with the Links scanner operations.
+The direct import disagreed with [45 of 61 cases](data/2026-12-18/vb-scanner.jsonl.gz).
+Four cases still failed after composing the scanner. In particular,
+`#If False Then` failed to suppress invalid syntax on the next line.
+
+The pinned meta-language executor selected the longest trivia match
+and discarded its scanner state. The [minimal example](../../../experiments/issue-57-session/scanner-extra.mjs)
+pushes a flag on `a` and requires it at `b`. Explicitly parsing `a`
+accepted `axb`. Treating the same token as trivia [failed at byte two](data/2026-12-18/scanner-extra-before.jsonl.gz).
+Backport the [upstream fix](https://github.com/link-foundation/meta-language/commit/98b6ce0a533773a1d04e209daada318167a19946)
+to the pinned executor. Preserve the state after each chosen leaf so
+a later token can reclaim a trivia prefix. Both forms [now accept](data/2026-12-18/scanner-extra-after.jsonl.gz)
+`axb` and reject `xb`. The materializer verifies both digests.
+
+All 61 cases match [Roslyn](data/2026-12-18/vb-roslyn.jsonl.gz), including
+nested inactive branches. All 198 programs parse in Roslyn and [preserve](data/2026-12-18/vb-replay.jsonl.gz)
+192,621 concrete fragments and JavaScript meaning. This tests literal
+false and zero conditions, without evaluating arbitrary compilation
+constants. Of 47 sources, 43 now have conversions. Bash, Perl, Ruby and
+Scala remain incomplete.
+
+```sh
+node experiments/issue-57-session/scanner-extra.mjs
+bash experiments/issue-57-session/csharp-scanner-oracle.sh vb
+bun test js/tests/grammar-catalog.test.js -t 'Visual Basic statements'
+node experiments/issue-57-session/verify-scanner.mjs vb .cache/vb-replay/vb/grammar.json
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/vb-replay --steps=4000000
+```

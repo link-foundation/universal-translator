@@ -321,3 +321,5 @@ Import Kotlin grammar data and compose scanner operations for nested comments, s
 Escape terminal controls in Swift literals in both engines and the independent programs.
 
 Compose Swift grammar rules for raw strings, nested comments and operators.
+
+Preserve scanner state across grammar extras and compose Visual Basic directives, generic arguments, interpolation and XML.

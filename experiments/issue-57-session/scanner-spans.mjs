@@ -100,6 +100,20 @@ const d = new Set([
 
 export function scannerSpans(language, tree, source) {
   const kinds = {
+    vb: new Set([
+      'comment',
+      'preprocessor_directive',
+      'inactive_preprocessor_branch',
+      'xml_name',
+      'xml_attribute_value',
+      'interpolated_text',
+      'interpolation_format',
+      'xml_text',
+      'xml_comment',
+      'xml_cdata',
+      'xml_processing_instruction',
+      'xml_declaration',
+    ]),
     swift: new Set([
       'raw_string_literal',
       'raw_str_interpolation',

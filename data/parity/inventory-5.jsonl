@@ -228,6 +228,11 @@
 {"id":"rule-set:data/grammars/swift/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/swift/scanner-samples.json","sha256":"30b3349d746a1447179c10e90dee226d576eb218e039137753f4738c2d0e685f"}]}}
 {"id":"rule-set:data/grammars/swift/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/swift/scanner.lino","sha256":"ed64ba6487a5776974ca6b35ea26a473e2417e3a1bf446b9a89a72ee05a715cc"}]}}
 {"id":"rule-set:data/grammars/swift/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/swift/substitutions.lino","sha256":"98b2ed670d21cea7b8bd712a099d41d3aa4b1cd45029e6e40e53364c2b84345e"}]}}
+{"id":"rule-set:data/grammars/vb/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/vb/grammar.lino","sha256":"11faa6b2ef0a40d5ef052005e8d15a3384f94853abe58e009b1b1454338a69bb"}]}}
+{"id":"rule-set:data/grammars/vb/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/vb/node-types.lino","sha256":"c1125f654bdf6740f57cd98773d4da27ae48d7a3b1e3ba594b9bc547f4ca8d0b"}]}}
+{"id":"rule-set:data/grammars/vb/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/vb/scanner-samples.json","sha256":"9bb6f850c1e839799541bf951527ce579615f3833398d76629974b6c429a3897"}]}}
+{"id":"rule-set:data/grammars/vb/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/vb/scanner.lino","sha256":"4b08874cc4114ed9039b1189b57da12d58ef9c17a2167ee248417ca0c4cf105f"}]}}
+{"id":"rule-set:data/grammars/vb/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/vb/substitutions.lino","sha256":"682848a48d706e527990ffb36e71f3605ed45150e250ed960097a29067dd1117"}]}}
 {"id":"rule-set:data/grammars/wat/comment-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/comment-samples.json","sha256":"9ee02bf927bc643841ce5d4f1ba45d72e45781f9fbeef60ccfa248cee29fc55b"}]}}
 {"id":"rule-set:data/grammars/wat/comments.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/comments.lino","sha256":"e81b2db30681224805bf3b0cfd95b2a0a6c2304674370393825e1fc7218135b9"}]}}
 {"id":"rule-set:data/grammars/wat/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/wat/grammar.lino","sha256":"0b0f43198dfa777d6719265c7d8ef6bfe64854a7d43d104a6827131b559de5b2"}]}}
