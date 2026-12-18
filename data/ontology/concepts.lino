@@ -1935,7 +1935,7 @@ ontology:
     means: Interpolation
   aspect-reexport:
     is: module-reexport
-    means: static-text-array-export
+    means: EcmaModuleReexport EcmaStaticTextArrayExport
   split-once:
     is: text-function-export
     means: TextSlice TextItem

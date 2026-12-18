@@ -1,5 +1,25 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 ontology validation
+
+The [earlier hosted checks](data/2026-12-18/ci-50195595488.log.gz)
+failed only the inventory at line 124169 and the pipeline at line 273.
+The [draft](data/2026-12-18/ci-50202329989.log.gz) and
+[manual](data/2026-12-18/ci-50202349349.log.gz) runs at e9694044
+reported the guide size at lines 1510 and 767. Splitting the guide
+restored that check and let the tests run.
+
+At 2b67ab2b, [Bun](data/2026-12-18/ci-50204224978.log.gz) line 9998
+and [Rust](data/2026-12-18/rust-154833581783.log.gz) line 11161
+identified a capability used as the target of `means`. The formal
+validator accepts nodes, types and operators. Use the nodes for the
+re-export and its static text array, then rebuild the embedded ontology.
+The [focused regression](data/2026-12-18/aspect.log.gz) includes the
+failure and 148 passing tests. Reproduce with
+`bun test js/tests/ontology.test.js -t "defines every term"`
+and `cargo test -j 1 --lib every_term_is_formally_defined`.
+The inventory failure at line 231 is independent.
+
 ## December 18 Swift terminal controls
 
 Swift 6.4.3 rejected six independent programs containing literal BEL or
