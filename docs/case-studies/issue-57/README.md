@@ -1,5 +1,20 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 counting coins
+
+[Run 50194658820](data/2026-12-18/ci-50194658820.log.gz) reported 1,610
+absent contracts at line 499. Bun ran 3,504 tests before the aggregate
+job was canceled. [Page 13343](../../../examples/rosetta/integer-search/wallet.mjs)
+now checks all three wallets and both extra requirements. In an early
+version, reducing the last coin modulo 16 changed 25 to 9, producing
+623 subsets. The dynamic program with original indices found 464.
+Read the last coin as a separate integer in both searches. The
+[checks](data/2026-12-18/wallet.log.gz) match the pinned ordered and
+unordered counts and verify one selection per wallet. Run
+`bun test js/tests/rosetta-integer-search.test.js -t 'page 13343$|coin indices'`
+and `bun scripts/check-rosetta.mjs probe 13343 javascript,python,c,ruby,wat,sql`.
+The inventory reports 185 populated sets and 1,608 absent.
+
 ## December 18 unpaired examples
 
 Run `node --max-old-space-size=192 experiments/issue-57-session/published-examples.mjs --unpaired`

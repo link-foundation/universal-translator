@@ -169,3 +169,13 @@ it('sorts independent arrays with repeated, zero and boundary digits', () => {
   expect(() => sortingExamples([8])).toThrow();
   expect(() => sortingExamples(Array(8).fill(0))).toThrow();
 });
+
+it('counts distinct coin indices and reports a valid selection for each wallet', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13343);
+  // Size, (index, coin) pairs, permutation count, subset count.
+  expect(expected).toEqual([
+    ...[3, 0, 1, 1, 2, 2, 3, 10, 3],
+    ...[3, 0, 1, 2, 2, 3, 3, 38, 9],
+    ...[8, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 5, 8, 15, 3782932, 464],
+  ]);
+});

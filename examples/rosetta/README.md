@@ -1148,7 +1148,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 149 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 150 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [damm.mjs](integer-search/damm.mjs),
@@ -1160,6 +1160,7 @@ The 149 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [lists.mjs](integer-search/lists.mjs),
 [array-scans.mjs](integer-search/array-scans.mjs),
 [increasing.mjs](integer-search/increasing.mjs),
+[wallet.mjs](integer-search/wallet.mjs),
 [sorts.mjs](integer-search/sorts.mjs),
 [range-sorts.mjs](integer-search/range-sorts.mjs),
 [distribution-sorts.mjs](integer-search/distribution-sorts.mjs),
@@ -1177,6 +1178,13 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+Page 13343 treats identical coins at different indices as distinct. Each
+wallet prints the size of one valid selection, its zero-based index and
+value pairs, then the ordered and unordered counts. The first matching
+subset in ascending mask order breaks ties. A binary counter and a split
+search agree with a dynamic program that inserts each new coin into every
+position. Only the 100-value coin exceeds the largest goal on its own.
 
 Page 9691 prints the length followed by each element of a longest strictly
 increasing subsequence for both specified lists. Ties use the earliest
