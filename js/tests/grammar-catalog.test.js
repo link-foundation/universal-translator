@@ -1,4 +1,6 @@
+import bashSamples from '../../data/grammars/bash/scanner-samples.json' with { type: 'json' };
 import rubySamples from '../../data/grammars/ruby/scanner-samples.json' with { type: 'json' };
+import { importBashTreeSitterGrammar } from '../../scripts/bash-tree-sitter-grammar.mjs';
 import { importRubyTreeSitterGrammar } from '../../scripts/ruby-tree-sitter-grammar.mjs';
 import vbSamples from '../../data/grammars/vb/scanner-samples.json' with { type: 'json' };
 import swiftSamples from '../../data/grammars/swift/scanner-samples.json' with { type: 'json' };
@@ -1003,6 +1005,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'bash',
+    importBashTreeSitterGrammar,
+    bashSamples,
+    'Bash assignments, expansions and heredocs',
+  ],
   [
     'ruby',
     importRubyTreeSitterGrammar,

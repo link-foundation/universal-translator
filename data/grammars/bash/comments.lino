@@ -1,0 +1,12 @@
+grammar-document:
+  grammar
+    start SH_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule SH_COMMENT token
+    token
+      seq
+        literal %23
+        repeat0
+          class negated
+            char %0A

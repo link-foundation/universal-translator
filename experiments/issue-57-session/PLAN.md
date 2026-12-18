@@ -40,6 +40,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
       61 scanner cases and 198 programs. Four conversions remain open.
 - [x] Compare Ruby syntax with Prism on 86 cases and 198 programs.
       Recheck sibling conditions at depth 57. Three conversions remain open.
+- [x] Verify Bash syntax and spans on 88 cases and 198 programs.
+      Reproduce tree-sitter-bash issue 351. Two conversions remain open.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

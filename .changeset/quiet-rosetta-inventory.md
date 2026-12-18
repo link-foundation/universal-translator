@@ -325,3 +325,5 @@ Compose Swift grammar rules for raw strings, nested comments and operators.
 Preserve scanner state across grammar extras and compose Visual Basic directives, generic arguments, interpolation and XML.
 
 Compose Ruby delimiters, ordered heredocs and statement boundaries, preserving scanner spans through Links.
+
+Import Bash assignments, redirections, heredocs and expansions into Links and verify their concrete spans.

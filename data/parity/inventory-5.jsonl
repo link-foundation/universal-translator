@@ -129,6 +129,12 @@
 {"id":"rule-set:data/grammar-native-smoke.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-native-smoke.json","sha256":"b499370d0dea037eb8fa1531de2130a04bd0a354d8258a50e3832bee9ef1df0a"}]}}
 {"id":"rule-set:data/grammar-parser-generators.json","kind":"rule-set","files":{"shared":[{"path":"data/grammar-parser-generators.json","sha256":"ad8b2715f9989ee7b2f0348ccc4a45f598226265c28d5c778f168677f1e7ca91"}]}}
 {"id":"rule-set:data/grammar-substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammar-substitutions.lino","sha256":"57f248c1be116aef476c0d9d12182303602a1cef7af6116037eb04e87503f146"}]}}
+{"id":"rule-set:data/grammars/bash/comments.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/bash/comments.lino","sha256":"88386525c33a2c0139407185c3c94cb0aa289ebdb488a51c577e00ee30a15a69"}]}}
+{"id":"rule-set:data/grammars/bash/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/bash/grammar.lino","sha256":"1fde0fba5d504c83d774991ab20ba5e08bfdb6c2de98c5aa428d5bdf4bd96b60"}]}}
+{"id":"rule-set:data/grammars/bash/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/bash/node-types.lino","sha256":"0a92d7aff76e2b50f09e2b9065a57455bc871b4cb1ef31bab4afedf844b28470"}]}}
+{"id":"rule-set:data/grammars/bash/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/bash/scanner-samples.json","sha256":"d7632c65e229f217079a899c38f7d1c041f613592ede28da6a6fbbbb7ab714cf"}]}}
+{"id":"rule-set:data/grammars/bash/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/bash/scanner.lino","sha256":"25d764a1ad94b8fb8d20f6fbdea8407a3c81375605f819ab6bdce5313db6468d"}]}}
+{"id":"rule-set:data/grammars/bash/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/bash/substitutions.lino","sha256":"9b6b0f410240bbfa3b475dbb46a40c90f82e54161db9034dbb1602c7eb10f7d3"}]}}
 {"id":"rule-set:data/grammars/catalog.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/catalog.json","sha256":"bfd885a7aecfbb2f9d323a54ee44b11616c18e61f4e3df01ebc338281a1203ec"}]}}
 {"id":"rule-set:data/grammars/cil/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cil/scanner.lino","sha256":"68da819ab6f91da0f6e3de4c44c92c2c9e34c5c0b23b91100792b6117c7c9665"}]}}
 {"id":"rule-set:data/grammars/cil/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/cil/substitutions.lino","sha256":"5d76c833f1cfec6a01523ec6c32605349a33c320bd96aa1ba1b3897c018328f4"}]}}

@@ -1356,3 +1356,35 @@ bun test js/tests/grammar-catalog.test.js -t 'Ruby delimiters'
 node experiments/issue-57-session/verify-scanner.mjs ruby .cache/ruby-replay/ruby/grammar.json
 node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/ruby-replay --steps=4000000
 ```
+
+## Bash assignments and expansions
+
+The [initial replay](data/2026-12-18/bash-first.jsonl.gz) rejected five
+of 198 programs. Pages 469 and 1541 use a base prefix followed by an
+unbraced expansion. Both the grammar and scanner in tree-sitter-bash
+0.25.1 match the catalog by SHA-256. Its [WebAssembly parser](data/2026-12-18/bash-radix.log.gz)
+reports an error for `x=$((10#$1))` but accepts `x=$((10#${n}))`.
+This reproduces [upstream issue 351](https://github.com/tree-sitter/tree-sitter-bash/issues/351).
+Allow simple expansions in the same position as braced ones.
+
+Pages 9502 and 11653 exceeded the nesting limit and page 13787 exhausted
+the step budget. A command could absorb the next line, including a sibling
+condition or assignment. Keep command arguments on the current line,
+require adjacent assignment values and reserve file descriptors before
+redirects. Check [scanner results](data/2026-12-18/bash-scanner.jsonl.gz)
+and concrete spans including the empty assignment before a newline.
+
+[Bash syntax checks](data/2026-12-18/bash-syntax.jsonl.gz) agree on 88
+cases and accept all 198 programs. Treat heredoc warnings as failures.
+The [Links replay](data/2026-12-18/bash-replay.jsonl.gz) preserved 109,104
+fragments and JavaScript meaning under the original step and depth limits.
+This does not verify general shell expansion or execution. Of 47 sources,
+45 have conversions. Perl and Scala remain open.
+
+```sh
+node experiments/issue-57-session/bash-syntax.mjs
+node experiments/issue-57-session/bash-radix.mjs .cache/bash-oracle/package/tree-sitter-bash.wasm
+bun test js/tests/grammar-catalog.test.js -t 'Bash assignments'
+node experiments/issue-57-session/verify-scanner.mjs bash .cache/bash-replay/bash/grammar.json
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/bash-replay --steps=4000000
+```
