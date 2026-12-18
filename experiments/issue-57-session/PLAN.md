@@ -44,6 +44,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
       Reproduce tree-sitter-bash issue 351. Two conversions remain open.
 - [x] Compare Perl syntax on 74 cases and 198 programs, trace attribute
       parsing and report meta-language issue 273. Scala remains open.
+- [x] Verify Scala layout, comments and string boundaries with 72 cases,
+      record the Scala 3 symbol-literal difference and replay 198 programs.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

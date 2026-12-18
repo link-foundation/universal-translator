@@ -1,3 +1,5 @@
+import scalaSamples from '../../data/grammars/scala/scanner-samples.json' with { type: 'json' };
+import { importScalaTreeSitterGrammar } from '../../scripts/scala-tree-sitter-grammar.mjs';
 import perlSamples from '../../data/grammars/perl/scanner-samples.json' with { type: 'json' };
 import { importPerlTreeSitterGrammar } from '../../scripts/perl-tree-sitter-grammar.mjs';
 import bashSamples from '../../data/grammars/bash/scanner-samples.json' with { type: 'json' };
@@ -1029,6 +1031,12 @@ for (const variant of [
 
 for (const [language, importer, samples, description] of [
   [
+    'scala',
+    importScalaTreeSitterGrammar,
+    scalaSamples,
+    'Scala indentation, comments and string boundaries',
+  ],
+  [
     'perl',
     importPerlTreeSitterGrammar,
     perlSamples,
@@ -1154,10 +1162,10 @@ for (const [language, importer, samples, description] of [
       workspace.export('links', options)
     );
     expect(restored.normalized()).toEqual(entry.grammar.normalized());
-    if (language === 'matlab' || language === 'perl') {
-      // Separate MATLAB binary alternatives and eager Perl attribute
-      // scanning exhausted the default 200,000 memo cells.
-      const page = language === 'matlab' ? 780 : 560;
+    // MATLAB binary alternatives and Perl attributes exhausted memo cells.
+    // Duplicate indentation paths in Scala exceeded the step limit.
+    const page = { matlab: 780, perl: 560, scala: 13343 }[language];
+    if (page) {
       const fixture = new URL(
         `../../examples/rosetta/${page}.json`,
         import.meta.url

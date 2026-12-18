@@ -1,0 +1,466 @@
+grammar-document:
+  grammar
+    start block_comment
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  scanner layout
+    tokens _automatic_semicolon _def_semicolon _indent _case_body_indent _outdent _comma_outdent
+    operations mark
+      set line
+        integer 0
+      set width
+        integer 0
+      while
+        next
+          choice ordered
+            class plain
+              char %0A
+              char %0D
+              char %20
+              char %09
+            literal %2F%2F
+        do
+          if
+            next
+              literal %2F%2F
+            then
+              consume
+                seq
+                  literal %2F%2F
+                  repeat0
+                    class negated
+                      char %0A
+                      char %0D
+            else (if (next (class plain (char %20) (char %09))) (then (set width (add (variable width) (integer 1)))) (else (set line (integer 1)) (set width (integer 0)))) advance
+      if
+        greater
+          depth indents
+          integer 0
+        then
+          if
+            all
+              valid _comma_outdent
+              next
+                literal %2C
+            then
+              pop indents
+              emit _comma_outdent
+          if
+            all
+              valid _outdent
+              some atEnd
+                next
+                  class plain
+                    char %29
+                    char %5D
+                    char %7D
+                all
+                  equal
+                    variable line
+                    integer 1
+                  less
+                    variable width
+                    top indents
+            then
+              pop indents
+              emit _outdent
+      if
+        some (equal (variable line) (integer 0)) atEnd
+        then fail
+      if
+        greater
+          variable width
+          top indents
+        then
+          if
+            valid _indent
+            then
+              push indents
+                variable width
+              emit _indent
+          if
+            valid _case_body_indent
+            then
+              push indents
+                variable width
+              emit _case_body_indent
+      if
+        all
+          valid _def_semicolon
+          next
+            class plain
+              char %28
+              char %5B
+              char %3A
+        then
+          emit _def_semicolon
+      if
+        next
+          choice ordered
+            class plain
+              char .
+              char %2C
+              char %29
+              char %5D
+              char %7D
+            seq
+              choice ordered
+                literal else
+                literal catch
+                literal finally
+                literal extends
+                literal derives
+                literal with
+              not
+                class plain
+                  category L
+                  category Nd
+                  char _
+        then fail
+      if
+        valid _automatic_semicolon
+        then
+          emit _automatic_semicolon
+  rule SC_BLOCK silent
+    seq
+      literal %2F%2A
+      repeat0
+        choice ordered
+          ref SC_BLOCK
+          seq (not (choice ordered (literal %2A%2F) (literal %2F%2A))) any
+      literal %2A%2F
+  rule block_comment token
+    immediateToken
+      ref SC_BLOCK
+  rule _suppress_block_comment silent
+    immediateToken
+      and
+        literal %2F%2A
+  rule _simple_string_start silent
+    token
+      seq
+        not
+          literal %22%22%22
+        literal %22
+  rule _simple_multiline_string_start silent
+    token
+      literal %22%22%22
+  rule _raw_string_start silent
+    token
+      seq
+        literal raw
+        and
+          literal %22
+  rule _single_line_string_end silent
+    immediateToken
+      literal %22
+  rule _multiline_string_end silent
+    immediateToken
+      seq
+        literal %22%22%22
+        repeat0
+          literal %22
+  rule _simple_string_middle silent
+    immediateToken
+      repeat0
+        class negated
+          char %22
+          char %5C
+          char %0A
+          char %0D
+  rule _interpolated_string_middle silent
+    immediateToken
+      repeat0
+        class negated
+          char %22
+          char %5C
+          char %24
+          char %0A
+          char %0D
+  rule _raw_string_middle silent
+    immediateToken
+      repeat0
+        choice ordered
+          seq
+            literal %5C
+            class plain
+              char %22
+              char %5C
+          class negated
+            char %22
+            char %24
+            char %0A
+            char %0D
+  rule SC_MULTI silent
+    repeat0
+      seq (not (literal %22%22%22)) (not (literal %24)) any
+  rule _interpolated_multiline_string_middle silent
+    immediateToken
+      ref SC_MULTI
+  rule _raw_string_multiline_middle silent
+    immediateToken
+      ref SC_MULTI
+  rule SC_TEXT silent
+    immediateToken
+      repeat0
+        seq (not (literal %22%22%22)) any
+  rule SC_SPACE silent
+    class plain
+      char %20
+      char %09
+  rule SC_NEXT silent
+    seq
+      repeat1
+        ref SC_SPACE
+      class plain
+        category L
+        char _
+        char %60
+        char %24
+  rule SC_EOL silent
+    seq
+      repeat0
+        ref SC_SPACE
+      optional
+        seq
+          literal %2F%2F
+          repeat0
+            class negated
+              char %0A
+              char %0D
+      class plain
+        char %0A
+        char %0D
+  rule _colon_eol silent
+    token
+      seq
+        literal %3A
+        and
+          ref SC_EOL
+  rule _end_keyword silent
+    token
+      seq
+        literal end
+        and
+          ref SC_NEXT
+  rule _case_definition_keyword silent
+    token
+      seq
+        literal case
+        and
+          seq
+            repeat1
+              ref SC_SPACE
+            choice ordered
+              literal object
+              literal class
+  rule _xml_tag_start silent
+    token
+      seq
+        literal %3C
+        and
+          class plain
+            category L
+            char _
+  rule _using_directive_start silent
+    immediateToken
+      seq
+        literal %3E
+        and
+          seq
+            repeat1
+              ref SC_SPACE
+            literal using
+  rule _wildcard_bound_start silent
+    token
+      class plain
+        char _
+        char %3F
+  rule _control_tail_gate silent
+    token
+      and
+        choice ordered
+          literal then
+          literal else
+          literal catch
+          literal finally
+          literal yield
+          literal do
+  rule _name_gate silent
+    token
+      and
+        choice ordered
+          ref SC_OP
+          class plain
+            category L
+            char _
+            char %60
+            char %24
+  rule SC_OP silent
+    class plain
+      char -
+      char %21
+      char %23
+      char %25
+      char %26
+      char %2A
+      char %2B
+      char %5C
+      char %3A
+      char %3C
+      char %3D
+      char %3E
+      char %3F
+      char %40
+      char %5E
+      char %7C
+      char %7E
+  rule SC_BOUNDARY silent
+    seq
+      repeat0
+        ref SC_SPACE
+      choice ordered
+        class plain
+          char %29
+          char %5D
+          char %7D
+          char %2C
+          char %3B
+          char %0A
+          char %0D
+        not any
+  rule _postfix_star silent
+    token
+      seq
+        literal %2A
+        and
+          ref SC_BOUNDARY
+  rule _postfix_op silent
+    token
+      seq
+        not
+          choice ordered
+            literal %3D%3E
+            literal %3C-
+            literal %3F%3D%3E
+        not
+          seq
+            class plain
+              char %3D
+              char %3A
+              char %23
+              char %40
+            ref SC_BOUNDARY
+        repeat1
+          ref SC_OP
+        and
+          ref SC_BOUNDARY
+  rule _word_operator_eol silent
+    token
+      seq
+        ref _alpha_identifier
+        and
+          ref SC_EOL
+  rule SC_DIGITS silent
+    seq
+      class plain
+        range 0 9
+      repeat0
+        seq
+          repeat0
+            literal _
+          class plain
+            range 0 9
+  rule _floating_point_with_separators silent
+    token
+      seq
+        ref SC_DIGITS
+        choice ordered
+          seq
+            literal .
+            ref SC_DIGITS
+            optional
+              ref SC_EXP
+            optional
+              ref SC_SUFFIX
+          seq
+            ref SC_EXP
+            optional
+              ref SC_SUFFIX
+          ref SC_SUFFIX
+  rule SC_EXP silent
+    seq
+      class plain
+        char e
+        char E
+      optional
+        class plain
+          char %2B
+          char -
+      ref SC_DIGITS
+  rule SC_SUFFIX silent
+    class plain
+      char f
+      char F
+      char d
+      char D
+  rule _erased_modifier silent
+    token
+      seq
+        literal erased
+        and
+          ref SC_NEXT
+  rule _open_modifier silent
+    token
+      seq
+        literal open
+        and
+          ref SC_NEXT
+  rule _opaque_modifier silent
+    token
+      seq
+        literal opaque
+        and
+          ref SC_NEXT
+  rule _infix_modifier silent
+    token
+      seq
+        literal infix
+        and
+          ref SC_NEXT
+  rule _tracked_modifier silent
+    token
+      seq
+        literal tracked
+        and
+          ref SC_NEXT
+  rule _transparent_modifier silent
+    token
+      seq
+        literal transparent
+        and
+          ref SC_NEXT
+  rule _inline_modifier silent
+    token
+      seq
+        literal inline
+        and
+          ref SC_NEXT
+  rule _into_modifier silent
+    token
+      seq
+        literal into
+        and
+          ref SC_NEXT
+  rule _update_modifier silent
+    token
+      seq
+        literal update
+        and
+          ref SC_NEXT
+  rule _consume_modifier silent
+    token
+      seq
+        literal consume
+        and
+          ref SC_NEXT

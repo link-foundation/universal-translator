@@ -1421,3 +1421,46 @@ bun test js/tests/grammar-catalog.test.js -t 'Perl heredocs'
 node experiments/issue-57-session/verify-scanner.mjs perl .cache/perl-replay/perl/grammar.json
 node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/perl-replay --steps=4000000
 ```
+
+## Scala strings and indentation
+
+The four Scala artifacts match revision 5bcbc364. The first conversion
+stopped at the end of `"hello"`. The external scanner returns the last text
+segment with the closing delimiter. Supply that segment for plain, raw and
+interpolated strings. Keep the two comment openers distinct from division.
+Use explicit spacing inside directive comments because an extra cannot
+consume another extra as ordinary whitespace.
+
+Six of the [first 58 programs](data/2026-12-18/scala-first.jsonl.gz)
+failed. Returning a nested conditional stopped at the end of its alternative
+on page 469. The precedence of the return forced early reduction. Read the
+whole expression instead. On page 13343 the same braced template reached
+infix parsing with both an empty stack and an indentation of two. Each
+reading explored twenty operator branches. Prefer the ordinary braced
+reading only if it reaches the matching brace. The [trace](data/2026-12-18/scala-trace.log.gz)
+and regression test use the original four million step limit.
+
+All 72 [syntax cases](data/2026-12-18/scala-scanner.jsonl.gz) meet their
+Links expectations. [Scala 3.3.4](data/2026-12-18/scala-syntax.jsonl.gz)
+agrees on 71. It rejects the legacy symbol literal `'x` by default,
+while the shared grammar accepts it through the quote production.
+Record the two expectations separately. The compiler parsed all 198
+reviewed programs. The [replay](data/2026-12-18/scala-replay.jsonl.gz)
+preserved 192,466 fragments and their JavaScript meaning. This completes
+the last individual conversion in the 47-source catalog. The scanner
+tests do not establish equivalence for all Scala syntax or semantic
+lowering across editions.
+
+```sh
+node experiments/issue-57-session/scala-syntax.mjs .cache/scala3-3.3.4/bin/scalac
+ROSETTA_VERBOSE=1 node experiments/issue-57-session/trace-scala.mjs 13343
+bun test js/tests/grammar-catalog.test.js -t 'Scala indentation'
+node experiments/issue-57-session/verify-scanner.mjs scala .cache/scala-replay/scala/grammar.json
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/scala-replay --steps=4000000
+```
+
+The [checks-only run](data/2026-12-18/ci-50205190451.log.gz) at 15a684a8
+finished with 1,595 absent contracts at line 124504. Line 271 identifies
+the inventory as the only failed dependency. The [Perl run](data/2026-12-18/ci-50210555909.log.gz)
+at b4bb221c reports the same gap at lines 231 and 12969. No task was
+credited for passing syntax tests alone.

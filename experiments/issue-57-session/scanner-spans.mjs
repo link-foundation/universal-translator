@@ -100,6 +100,22 @@ const d = new Set([
 
 export function scannerSpans(language, tree, source) {
   const kinds = {
+    scala: new Set([
+      'quote_expression',
+      'string',
+      'interpolated_string',
+      'interpolation',
+      'block_comment',
+      'using_directive',
+      'comment',
+      'escape_sequence',
+      'integer_literal',
+      'floating_point_literal',
+      'xml_name',
+      'end_marker',
+      'operator_identifier',
+      'indented_block',
+    ]),
     perl: new Set([
       'comment',
       'pod',

@@ -31,7 +31,7 @@ export async function nativeScanners(language) {
 // Read ordinary grammar rules for external tokens. Keep helper rules and
 // their actions in the same grammar so imports can be replayed from Links
 // alone. A token without a rule retains the native importer's diagnostic.
-function readScannerRules(source) {
+function scannerDocument(source) {
   const [document, ...rest] = new Parser({ comments: false }).parse(source, {
     syntax: false,
   });
@@ -44,8 +44,18 @@ function readScannerRules(source) {
   ) {
     throw new Error('Expected one grammar-document with scanner rules');
   }
+  return rules;
+}
+
+function readScannerRules(source) {
   const entries = new Map();
-  for (const { values } of rules) {
+  const scanners = [];
+  for (const link of scannerDocument(source)) {
+    const { values } = link;
+    if (values[0]?.id === 'scanner') {
+      scanners.push(link.format());
+      continue;
+    }
     const [tag, name, kind, body, ...fields] = values;
     if (tag?.id !== 'rule' || !name?.id || !body || entries.has(name.id)) {
       throw new Error('Expected distinct scanner rules');
@@ -57,16 +67,20 @@ function readScannerRules(source) {
       fields: fields.map((link) => link.format()),
     });
   }
-  return entries;
+  return { entries, scanners: scanners.join('\n') };
 }
 
-function importTreeSitterWithRules(grammar, source, transform) {
-  const entries = readScannerRules(source);
+function importTreeSitterWithRules(grammar, source, transform, immediate) {
+  const { entries, scanners } = readScannerRules(source);
   const externals = Object.create(null);
   for (const { name, body } of entries.values()) {
     externals[name] = body;
   }
-  const native = importTreeSitterNative(grammar, { externals });
+  const native = importTreeSitterNative(grammar, {
+    externals,
+    scanners,
+    immediate,
+  });
   const names = new Map(native.rules.map((rule) => [rule.name, rule]));
   for (const rule of entries.values()) {
     const original = names.get(rule.name);
@@ -89,7 +103,8 @@ export async function composeTreeSitterScanner(
   grammar,
   language,
   overlay,
-  transform
+  transform,
+  immediate
 ) {
   const read = (file) =>
     readFile(
@@ -99,7 +114,8 @@ export async function composeTreeSitterScanner(
   const native = importTreeSitterWithRules(
     grammar,
     await read('scanner'),
-    transform
+    transform,
+    immediate
   );
   const workspace = createGrammarWorkspace();
   const entry = { id: language, language, format: 'links' };
