@@ -1,5 +1,14 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 four squares
+
+[Page 11548](data/2026-12-18/four-squares.log.gz) compares digit searches
+with all permutations for the two distinct sets. For unrestricted digits,
+fixing the common sum and middle digit makes the left and right halves
+independent. Squaring each count of valid halves and summing gives 2,860.
+Run `bun test js/tests/rosetta-integer-search.test.js -t "page 11548$"`.
+The JavaScript audit and six native textual probes passed.
+
 ## December 18 alternate SQLite branches
 
 The Rust example on page 12044 prints a label for cubes and increments
