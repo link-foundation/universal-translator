@@ -25,6 +25,7 @@ it('ships the Unlicense for original work alongside pinned source notices', () =
       dart: 'dart',
       gml: 'gml',
       julia: 'julia',
+      kotlin: 'kotlin',
       r: 'r',
       lua: 'lua',
       sql: 'sql',
@@ -38,6 +39,9 @@ it('ships the Unlicense for original work alongside pinned source notices', () =
         artifact(entry).sha256,
         entry.id
       );
+    }
+    if (entry.id === 'nim') {
+      assert.equal(digest('nim/LICENSE.txt'), artifact(entry).sha256);
     }
     if (entry.id === 'gml') {
       assert.equal(

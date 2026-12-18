@@ -1,0 +1,338 @@
+[
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "line",
+    "source": "// hello",
+    "ok": true
+  },
+  {
+    "feature": "nested",
+    "source": "/* a /* nested */ b */",
+    "ok": true,
+    "spans": [["multiline_comment", "/* a /* nested */ b */"]]
+  },
+  {
+    "feature": "entry",
+    "source": "fun main() {}",
+    "ok": true
+  },
+  {
+    "feature": "print",
+    "source": "fun main() {\n println(\"hi\")\n}\n",
+    "ok": true,
+    "spans": [["string_literal", "\"hi\""]]
+  },
+  {
+    "feature": "newline",
+    "source": "val n = 1\nval b = n + 2",
+    "ok": true
+  },
+  {
+    "feature": "explicit",
+    "source": "val x = 1; val y = 2",
+    "ok": true
+  },
+  {
+    "feature": "keyword",
+    "source": "val `val` = 1",
+    "ok": true
+  },
+  {
+    "feature": "embedded nul",
+    "source": "val `a\u0000b` = 2",
+    "ok": true
+  },
+  {
+    "feature": "constructor",
+    "source": "class A constructor(val i: Int)",
+    "ok": true,
+    "spans": [["primary_constructor", " constructor(val i: Int)"]]
+  },
+  {
+    "feature": "import",
+    "source": "import a.b.c\nfun main() {}",
+    "ok": true
+  },
+  {
+    "feature": "reference",
+    "source": "val f = String?::plus",
+    "ok": true,
+    "spans": [["callable_reference", " String?::plus"]]
+  },
+  {
+    "feature": "navigation",
+    "source": "val s = a?.b ?: c",
+    "ok": true
+  },
+  {
+    "feature": "chain",
+    "source": "val result = list\n  .map { it + 1 }",
+    "ok": true
+  },
+  {
+    "feature": "empty string",
+    "source": "val s = \"\"",
+    "ok": true,
+    "spans": [["string_literal", " \"\""]]
+  },
+  {
+    "feature": "literal",
+    "source": "val s = \"a\"",
+    "ok": true,
+    "spans": [["string_literal", " \"a\""]]
+  },
+  {
+    "feature": "name",
+    "source": "val s = \"foo $bar\"",
+    "ok": true,
+    "spans": [
+      ["string_literal", " \"foo $bar\""],
+      ["interpolation_identifier_start", "$"]
+    ]
+  },
+  {
+    "feature": "expression",
+    "source": "val s = \"${1 + 2}\"",
+    "ok": true,
+    "spans": [
+      ["string_literal", " \"${1 + 2}\""],
+      ["interpolation_expression_start", "${"]
+    ]
+  },
+  {
+    "feature": "unicode",
+    "source": "val s = \"字 $名\"",
+    "ok": true,
+    "spans": [
+      ["string_literal", " \"字 $名\""],
+      ["interpolation_identifier_start", "$"]
+    ]
+  },
+  {
+    "feature": "nested strings",
+    "source": "val s = \"${\"a\"}\"",
+    "ok": true,
+    "spans": [
+      ["string_literal", " \"${\"a\"}\""],
+      ["interpolation_expression_start", "${"],
+      ["string_literal", "\"a\""]
+    ]
+  },
+  {
+    "feature": "escaped",
+    "source": "val s = \"a\\$b\"",
+    "ok": true,
+    "spans": [["string_literal", " \"a\\$b\""]]
+  },
+  {
+    "feature": "multiline",
+    "source": "val s = \"\"\"a\nb\"\"\"",
+    "ok": true,
+    "spans": [["string_literal", " \"\"\"a\nb\"\"\""]]
+  },
+  {
+    "feature": "quote",
+    "source": "val s = \"\"\"a\"b\"\"\"",
+    "ok": true,
+    "spans": [["string_literal", " \"\"\"a\"b\"\"\""]]
+  },
+  {
+    "feature": "multi dollar",
+    "source": "val s = $$\"a $b $$c\"",
+    "ok": true,
+    "spans": [
+      ["string_literal", " $$\"a $b $$c\""],
+      ["interpolation_identifier_start", "$$"]
+    ]
+  },
+  {
+    "feature": "excess dollars",
+    "source": "val s = $$\"x $$$${3}\"",
+    "ok": true,
+    "spans": [
+      ["string_literal", " $$\"x $$$${3}\""],
+      ["interpolation_expression_start", "$${"]
+    ]
+  },
+  {
+    "feature": "backslash",
+    "source": "val s = \"\\\\\"",
+    "ok": true,
+    "spans": [["string_literal", " \"\\\\\""]]
+  },
+  {
+    "feature": "open comment",
+    "source": "/* open",
+    "ok": false
+  },
+  {
+    "feature": "open nested",
+    "source": "/* /* */",
+    "ok": false,
+    "psiAccepts": true
+  },
+  {
+    "feature": "empty name",
+    "source": "val `` = 1",
+    "ok": false
+  },
+  {
+    "feature": "broken name",
+    "source": "val `a\nb` = 1",
+    "ok": false
+  },
+  {
+    "feature": "open string",
+    "source": "val a = \"unterminated",
+    "ok": false
+  },
+  {
+    "feature": "open raw",
+    "source": "val a = \"\"\"two\"\"",
+    "ok": false
+  },
+  {
+    "feature": "empty interpolation",
+    "source": "val s = \"${}\"",
+    "ok": false
+  },
+  {
+    "feature": "broken literal",
+    "source": "val s = \"a\nb\"",
+    "ok": false
+  },
+  {
+    "feature": "missing separator",
+    "source": "val a = 1 val b = 2",
+    "ok": false
+  },
+  {
+    "feature": "missing operand",
+    "source": "val a = 1 +",
+    "ok": false
+  },
+  {
+    "feature": "block separator",
+    "source": "val x = 1 /* hi */\nval y = x",
+    "ok": true,
+    "spans": [["multiline_comment", "/* hi */"]]
+  },
+  {
+    "feature": "multiple comments",
+    "source": "val x = 1 /* a */ /* b */\nval y = x",
+    "ok": true,
+    "spans": [
+      ["multiline_comment", "/* a */"],
+      ["multiline_comment", "/* b */"]
+    ]
+  },
+  {
+    "feature": "inline block",
+    "source": "val x = 1 /* a */ val y = x",
+    "ok": false
+  },
+  {
+    "feature": "operator continuation",
+    "source": "fun f() = 6\n * 7",
+    "ok": false
+  },
+  {
+    "feature": "line comment continuation",
+    "source": "fun f() = foo // a\n .bar",
+    "ok": true
+  },
+  {
+    "feature": "block comment continuation",
+    "source": "fun f() = foo /* a */\n .bar",
+    "ok": true,
+    "spans": [["multiline_comment", "/* a */"]]
+  },
+  {
+    "feature": "lambda continuation",
+    "source": "fun f() = foo()\n { it + 1 }",
+    "ok": true
+  },
+  {
+    "feature": "bare statements",
+    "source": "fun f() { foo()\n (a + b).bar() }",
+    "ok": true
+  },
+  {
+    "feature": "delegation",
+    "source": "class C : I by delegate { fun f() {} }",
+    "ok": true
+  },
+  {
+    "feature": "try clause",
+    "source": "fun f() { try { foo() }\ncatch (e: Exception) { bar() } }",
+    "ok": true
+  },
+  {
+    "feature": "quoted dot",
+    "source": "import `a.b`.c",
+    "ok": true
+  },
+  {
+    "feature": "empty import",
+    "source": "import a.\nimport b",
+    "ok": false
+  },
+  {
+    "feature": "annotation",
+    "source": "class A @Inject constructor(val n: Int)",
+    "ok": true,
+    "spans": [["primary_constructor", " @Inject constructor(val n: Int)"]]
+  },
+  {
+    "feature": "trailing comment",
+    "source": "val a = 1 /* tail */",
+    "ok": true,
+    "spans": [["multiline_comment", "/* tail */"]]
+  },
+  {
+    "feature": "line comment",
+    "source": "val x = 1 // a\nval y = x",
+    "ok": true
+  },
+  {
+    "feature": "empty multiline",
+    "source": "val a = \"\"\"\"\"\"",
+    "ok": true,
+    "spans": [["string_literal", " \"\"\"\"\"\""]]
+  },
+  {
+    "feature": "unicode dollar",
+    "source": "val a = \"$🌱\"",
+    "ok": true,
+    "spans": [["string_literal", " \"$🌱\""]]
+  },
+  {
+    "feature": "unpaired nested",
+    "source": "/* /* */ text",
+    "ok": false
+  },
+  {
+    "feature": "after operator",
+    "source": "fun f() = 6 *\n 7",
+    "ok": true
+  },
+  {
+    "feature": "new unary statement",
+    "source": "fun f() { foo()\n -1 }",
+    "ok": true
+  },
+  {
+    "feature": "spread argument",
+    "source": "fun f() = listOf(*items)",
+    "ok": true
+  },
+  {
+    "feature": "standalone spread",
+    "source": "fun f() { *items }",
+    "ok": false
+  }
+]

@@ -315,3 +315,5 @@ Preserve caller bindings when translating a single top-level integer helper call
 Preserve qualified Nim command arguments. Support labeled integer output and alternate branches in recursive SQLite queries. Check wallet selections, sorting, combinations, two sum, divisor classifications, four squares and digit sets across bases.
 
 Share question and answer key generation across the natural language components. Check both translation directions and add positional arithmetic contracts for Bernoulli's triangle, Disarium numbers and digit permutations.
+
+Import Kotlin grammar data and compose scanner operations for nested comments, string interpolation, identifiers and statement boundaries. Check the original Kotlin and Nim notices against their pinned digests.

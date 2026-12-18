@@ -1,3 +1,5 @@
+import kotlinSamples from '../../data/grammars/kotlin/scanner-samples.json' with { type: 'json' };
+import { importKotlinTreeSitterGrammar } from '../../scripts/kotlin-tree-sitter-grammar.mjs';
 import cilWords from '../../data/runtime/cil-words.json' with { type: 'json' };
 import {
   cilInputs,
@@ -995,6 +997,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'kotlin',
+    importKotlinTreeSitterGrammar,
+    kotlinSamples,
+    'Kotlin comments, statement separators and string interpolation',
+  ],
   [
     'nim',
     importNimTreeSitterGrammar,

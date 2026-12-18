@@ -1203,3 +1203,55 @@ bun test js/tests/grammar-catalog.test.js -t 'Nim indentation'
 node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/nim-replay --steps=800000 1185
 node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/nim-replay --steps=4000000
 ```
+
+## Kotlin statements, nested comments and interpolation
+
+The December 18 replay used the four Kotlin artifacts from the
+[December 5 archive](data/2026-12-05-continuation/grammar-catalog-artifacts.tar.gz).
+Their SHA-256 digests match the catalog, including the MIT notice.
+The original native importer had no Kotlin scanner. Its
+[comparison against the composed grammar](data/2026-12-18/kotlin-scanner.jsonl.gz)
+shows 42 disagreements with the 58 expected cases before the conversion.
+The composed grammar matches all 58.
+
+The external comment scanner and the fallback token both define
+`multiline_comment`. Keeping both causes a runtime name collision.
+The scanner counts nested openers and closers. The grammar uses the
+external scanner and keeps the original unmodified generator rules in
+the data document. String delimiters and interpolation widths have
+separate stacks, including inside nested expressions. A dollar sign
+before an emoji stays literal. Scanner hints used as Tree-sitter parser
+state have no text. Contexts such as delegation and trailing lambdas still
+need broader differential coverage.
+
+The [Kotlin PSI comparison](data/2026-12-18/kotlin-oracles.log.gz)
+uses Kotlin 2.5.0 without code generation. It parses all 195 independent
+Kotlin sources and agrees with 57 of the 58 scanner expectations.
+For `/* /* */` PSI accepts an unclosed outer comment. The Links scanner
+and released Tree-sitter parser reject it. The sample records the
+difference explicitly. The Kotlin GitHub repository has issues disabled.
+
+The [upstream report](https://github.com/fwcd/tree-sitter-kotlin/issues/336)
+and [spread reproducer](data/2026-12-18/kotlin-spread.md) compare a
+standalone spread, a spread argument and an operator on a new line.
+The Tree-sitter 0.3.8 WebAssembly release accepts all three.
+The Links implementation follows PSI and accepts only the argument.
+It checks for a line break before the arithmetic operator and confines
+the spread to the argument rule.
+
+The [replay](data/2026-12-18/kotlin-replay.jsonl.gz) checks 70,265
+concrete fragments and JavaScript meaning recovery across all 195
+Kotlin sources. The catalog now has 41 conversions. Bash, Perl, Ruby,
+Scala, Swift and Visual Basic remain incomplete. The replay does not
+establish complete Kotlin semantics or native execution.
+
+Use the Kotlin entry alone with the catalog importer, then run
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t 'Kotlin comments'
+node experiments/issue-57-session/kotlin-syntax.mjs "$KOTLIN_HOME"
+node experiments/issue-57-session/verify-scanner.mjs kotlin .cache/kotlin-replay/kotlin/grammar.json
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/kotlin-replay --steps=4000000
+gh release download 0.3.8 --repo fwcd/tree-sitter-kotlin --pattern tree-sitter-kotlin.wasm --dir .cache/kotlin-replay
+node experiments/issue-57-session/kotlin-spread.mjs .cache/kotlin-replay/tree-sitter-kotlin.wasm
+```

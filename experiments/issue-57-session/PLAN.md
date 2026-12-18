@@ -28,6 +28,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
       and verify pages 11548 and 13667. The inventory has 1,601 gaps.
 - [x] Translate a third pair including a verified re-export, execute both
       directions and audit all 457 files. 451 files remain blocked.
+- [x] Check three positional contracts and replay all 195 fixtures through
+      Kotlin. Compare PSI and 58 syntax cases and report upstream issue 336.
+      Six grammar conversions and 1,598 fixture sets remain open.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

@@ -1255,3 +1255,13 @@ for all 123 textual profiles and both binary recoveries with JavaScript.
 The native probes covered JavaScript, Python, C, Ruby, WebAssembly and
 SQLite plus both binary formats. Inventory still fails with 195 fixture
 sets and 1,598 absent contracts.
+
+### December 18 Kotlin grammar and canceled checks
+
+The [Kotlin replay](bulk-grammar-conversion.md#kotlin-statements-nested-comments-and-interpolation)
+and PSI comparison cover all 195 fixtures. GitHub canceled two draft
+runs when subsequent commits arrived. The partial logs for
+[52fef280](data/2026-12-18/ci-50199820471.partial.log.gz) and
+[df1386bd](data/2026-12-18/ci-50200128978.partial.log.gz) exclude
+unavailable job logs 154818055347 and 154823992450 respectively.
+The latter inventory failed with 1,601 absent contracts at lines 239–255.

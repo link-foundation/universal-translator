@@ -63,6 +63,8 @@ for (const language of [
   'rust',
   'python',
   'julia',
+  'kotlin',
+  'nim',
   'd',
   'r',
   'csharp',

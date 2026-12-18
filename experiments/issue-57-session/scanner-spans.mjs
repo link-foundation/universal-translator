@@ -1,5 +1,14 @@
 import { Buffer } from 'node:buffer';
 
+const kotlin = new Set([
+  'string_literal',
+  'interpolation_expression_start',
+  'interpolation_identifier_start',
+  'multiline_comment',
+  '_backtick_identifier',
+  'primary_constructor',
+  'callable_reference',
+]);
 const nim = new Set([
   'block_comment',
   'block_documentation_comment',
@@ -90,9 +99,18 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { nim, matlab, fortran, php, csharp, julia, d, python, r }[
-    language
-  ];
+  const kinds = {
+    kotlin,
+    nim,
+    matlab,
+    fortran,
+    php,
+    csharp,
+    julia,
+    d,
+    python,
+    r,
+  }[language];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {
