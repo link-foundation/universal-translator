@@ -1,3 +1,7 @@
+import {
+  draftContracts,
+  draftSummary,
+} from '../../experiments/issue-57-session/draft-contracts.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 import {
@@ -91,4 +95,36 @@ describe('pinned source and published output', () => {
       observe('let counter = 0; while (counter < 50000) { counter += 1; }')
     ).toThrow('instruction limit');
   });
+});
+
+it('drafts separate observations without voting by duplicate program count', () => {
+  const page = {
+    pageid: 42,
+    revision: 3,
+    sha1: 'pin',
+    wikitext: [
+      '=={{header|Python}}==',
+      '<lang python>print(1)</lang>{{out}}<pre>1\n</pre>',
+      '<lang python>print(1)</lang>{{out}}<pre>1\n</pre>',
+      '<lang python>print(2)</lang>{{out}}<pre>2\n</pre>',
+      '<lang python>print(3)</lang>',
+      '=={{header|JavaScript}}==',
+      '<lang javascript>console.log(2)</lang>{{out}}<pre>2\n</pre>',
+      '<lang javascript>console.log(1)</lang>{{out}}<pre>1</pre>',
+    ].join('\n'),
+  };
+  const drafts = draftContracts(page);
+  expect(drafts.length).toBe(4);
+  expect(drafts[3].runs).toEqual([]);
+  expect(drafts[3].alternatives.python).toEqual(['print(3)']);
+  expect(drafts[0].alternatives).toEqual({
+    python: ['print(2)'],
+    javascript: ['console.log(2)'],
+  });
+  expect(drafts[1].alternatives).toEqual({ python: ['print(1)'] });
+  expect(drafts[2].runs).toEqual([{ stdout: '1' }]);
+  const summary = draftSummary(page, drafts);
+  expect(summary.groups[0].programs.python[0].length).toBe(64);
+  expect(JSON.stringify(summary).includes('print(')).toBe(false);
+  expect(draftContracts({ ...page, wikitext: '' })).toEqual([]);
 });

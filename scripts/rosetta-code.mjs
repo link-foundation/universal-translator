@@ -127,12 +127,14 @@ function* sourceBlocks(wikitext) {
 // Only pair a complete code block with its immediately following labeled
 // output. Preserve spaces and line endings except for the opening pre newline.
 // This is evidence for an example, never a substitute for a task contract.
-export function* publishedExamples(wikitext) {
+export function* publishedExamples(wikitext, { includeUnpaired = false } = {}) {
   const label = /^\s*\{\{(?:out|output)\}\}\s*<pre>\n?([\s\S]*?)<\/pre>/iu;
   for (const { id, source, section, end } of sourceBlocks(wikitext)) {
     const output = label.exec(section.slice(end));
     if (output?.[1]) {
       yield { id, source, stdout: decode(output[1]) };
+    } else if (includeUnpaired) {
+      yield { id, source };
     }
   }
 }

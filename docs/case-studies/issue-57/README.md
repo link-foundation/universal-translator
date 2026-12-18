@@ -1,5 +1,50 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 bulk drafts and array contracts
+
+[Run 50191419118](data/2026-12-18/ci-50191419118.log.gz) passed formatting
+(line 6239) and displayed the inventory bar (line 12777). Only inventory
+failed the aggregate (line 289). After that run, [four array scans](../../../examples/rosetta/integer-search/array-scans.mjs)
+brought the populated count to 178 of 1,793. Each program uses a bounded
+packed representation. The [fixture tests](data/2026-12-18/array57.log.gz)
+and [JavaScript audit](data/2026-12-18/audit57.log.gz) checked both directions,
+all textual profiles, recovered binary inputs and expected JavaScript output.
+[Native probes](data/2026-12-18/native57.log.gz) covered JavaScript, Python,
+C, Ruby, WAT and the binaries. Rust and the full native matrix remain open.
+
+To reproduce the bulk pass, run these commands from the repository root.
+
+```sh
+node experiments/issue-57-session/cache-pinned-revisions.mjs
+node experiments/issue-57-session/draft-contracts.mjs > .cache/drafts.jsonl
+bun test js/tests/rosetta-published.test.js
+bun experiments/issue-57-session/audit-contracts.mjs - 148 515 612 748
+```
+
+The cache verifies page ID, revision and content digest. The draft generator
+groups programs on the same page by exact adjacent labeled output, retaining
+alternative programs and grouping unpaired blocks separately with no runs.
+The [digest index](data/2026-12-18/drafts.jsonl.gz) contains one row per page.
+Only the ignored local cache contains the wiki programs. Treat all downloaded
+programs as untrusted. The generator never runs them.
+
+| Evidence from the pinned revisions                      |  Count |
+| ------------------------------------------------------- | -----: |
+| Pages with a recognized source block                    |  1,784 |
+| Pages with an adjacent labeled output                   |  1,643 |
+| Pages with the same output in at least two language IDs |    687 |
+| Distinct page and output pairs                          | 15,321 |
+| Program alternatives across groups                      | 40,548 |
+| Alternatives with an adjacent labeled output            | 17,438 |
+
+Matching text can come from different inputs, and a single observation may
+omit required behavior. None of these candidates increases the verified
+count automatically. [Extraction tests](data/2026-12-18/draft-tests.log.gz)
+cover duplicate programs, differing line endings and unpaired blocks.
+Pages 1383, 8897, 9290, 10145, 12253, 13870, 14313, 20113 and 22777 had
+no recognized inline block in a supported language. These include prose,
+external solutions and examples in other languages.
+
 ## December 18 inventory and Nim scanner
 
 [Run 50037447869](data/2026-12-18/ci-50037447869.log.gz) at `260711df`
