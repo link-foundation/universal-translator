@@ -654,3 +654,32 @@ while (n < 3) {
   );
   assert.throws(() => check(source.replace('start', 'bad\\u0000text')));
 });
+
+it('recovers jumps over alternate branches inside a SQLite loop', () => {
+  const source = `let n = 0;
+let total = 0;
+while (n < 4) {
+  if (n < 2) {
+    total += n;
+  } else if (n > 2) {
+    total += 5;
+  } else {
+    total += 6;
+  }
+  n += 1;
+}
+console.log(total);`;
+  const report = check(source);
+  assert.ok(report.equivalent, JSON.stringify(report.differences));
+  const sql = report.translation;
+  assert.equal(observePortableOutput(translator.toMeta(sql, 'sql')), '12\n');
+  assert.match(sql, /ut_tick \+ 1, 10, NULL/u);
+  for (const jump of [5, 6, 12, 96]) {
+    assert.throws(() =>
+      check(source, sql.replace('1, 10, NULL', `1, ${jump}, NULL`))
+    );
+  }
+  assert.throws(() =>
+    check(source.replace('total += 6;', 'total = Math.trunc(1 / (n - 2));'))
+  );
+});

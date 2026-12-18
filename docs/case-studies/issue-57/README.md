@@ -1,5 +1,21 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 alternate SQLite branches
+
+The Rust example on page 12044 prints a label for cubes and increments
+the count only for other squares. A guard with a single successor after
+the true arm could not represent that choice. Emit a forward jump over
+the alternate arm and verify the graph again after reconstructing scopes.
+The first attempt exposed a fallback that accepted 20,001 mixed rows
+after the projection planner rejected them. Both engines now check the
+same 20,000 rows and eight million UTF-16 units for mixed results.
+
+[Before and after](data/2026-12-18/sqlite-branches.log.gz) includes the
+80 passing JavaScript tests, native SQLite result 12 for the nested
+branches and all 123 textual round trips for the published Rust example.
+Run the two suites below and
+`cargo test -j 1 --test sql_values sqlite_recovers_alternate_branches`.
+
 ## December 18 labeled SQLite results
 
 The published Nim example on page 14003 preserved its numeric loop but

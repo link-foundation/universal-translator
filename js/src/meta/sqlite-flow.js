@@ -92,6 +92,13 @@ function bounded(steps) {
   // evaluated and a second cap bounds the total number of recursive rows.
   let transitions = 600_000;
   let rows = 2_400_000;
+  // A rejected range can reach this more general planner. Retain the
+  // projection limits for queries that can emit text.
+  const mixed = steps.some(({ value }) =>
+    ['Text', 'Interpolation'].includes(value?.kind)
+  );
+  let lines = 20_000;
+  let remaining = 8_000_000;
   while (pc < steps.length) {
     const row = steps[pc];
     if (--rows < 0) {
@@ -110,9 +117,14 @@ function bounded(steps) {
       if (row.key) {
         values.set(row.key, evaluate(row.value));
       } else if (row.value) {
+        requireFlow(!mixed || --lines >= 0);
+        remaining--;
         for (const part of row.value.parts ?? [row.value]) {
-          requireFlow(part.kind === 'Text' || !Object.is(evaluate(part), -0));
+          const value = part.kind === 'Text' ? part.value : evaluate(part);
+          requireFlow(!Object.is(value, -0));
+          remaining -= String(value).length;
         }
+        requireFlow(!mixed || remaining >= 0);
       }
       pc = row.next;
     }
@@ -171,13 +183,28 @@ function compile(statements) {
       add({ key, value });
       test = binary('less', name(key), end);
     } else {
-      requireFlow(!item.otherwise);
+      requireFlow(!item.otherwise || item.kind === 'If');
       test = flowGuard(item.condition, scope, fail, false);
     }
     const start = steps.length;
     add({ guard: test });
     visit((item.body ?? item.then).statements, new Map(scope), depth + 1);
     requireFlow(steps.length > start + 1);
+    if (item.otherwise) {
+      // Only the true arm executes the forward jump over the false arm.
+      const jump = steps.length;
+      add({});
+      steps[start].next = steps.length;
+      const arm = item.otherwise;
+      visit(
+        arm.kind === 'If' ? [arm] : arm.statements,
+        new Map(scope),
+        depth + 1
+      );
+      requireFlow(steps.length > jump + 1);
+      steps[jump].next = steps.length;
+      return;
+    }
     if (counted) {
       counters.delete(key);
       requireStableEnd(steps, start);
@@ -238,6 +265,14 @@ function recoverControl(rows, start, end, lifted, read) {
   const { guard, next } = rows[start];
   requireFlow(next > start + 1 && next <= end);
   const last = rows[next - 1];
+  if (!last.value && !last.guard && last.next > next) {
+    requireFlow(last.next <= end && next > start + 2);
+    return node('If', {
+      condition: guard,
+      then: read(start + 1, next - 1),
+      otherwise: read(next, last.next),
+    });
+  }
   if (last.next !== start) {
     return node('If', { condition: guard, then: read(start + 1, next) });
   }
@@ -272,7 +307,7 @@ export function readFlowBlock(plan, types = new Map(), returns = false) {
           declared.delete(control.variable);
         }
         items.push(control);
-        i = next;
+        i = control.otherwise ? steps[next - 1].next : next;
         continue;
       }
       requireFlow(value && next === (returns && !key ? steps.length : i + 1));

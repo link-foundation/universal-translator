@@ -115,6 +115,14 @@ fn bounded(steps: &[Step]) -> Option<()> {
     // The total row cap also bounds straight-line arithmetic.
     let mut transitions = 600_000_usize;
     let mut rows = 2_400_000_usize;
+    // Retain projection limits when a range can also use this planner.
+    let mixed = steps.iter().any(|row| {
+        row.value
+            .as_ref()
+            .is_some_and(|n| n.is("Text") || n.is("Interpolation"))
+    });
+    let mut lines = 20_000_usize;
+    let mut remaining = 8_000_000_usize;
     while let Some(step) = steps.get(pc) {
         rows = rows.checked_sub(1)?;
         if step.key.is_none() || step.next != pc + 1 {
@@ -132,11 +140,21 @@ fn bounded(steps: &[Step]) -> Option<()> {
                     let result = evaluate_integer(expr, &values)?;
                     values.insert(key.as_str(), result);
                 } else {
-                    let check = |part: &Node| {
-                        if !part.is("Text") {
+                    if mixed {
+                        lines = lines.checked_sub(1)?;
+                        remaining = remaining.checked_sub(1)?;
+                    }
+                    let mut check = |part: &Node| {
+                        if part.is("Text") {
+                            remaining =
+                                remaining.checked_sub(part.str("value")?.encode_utf16().count())?;
+                        } else {
                             let result = evaluate_integer(part, &values)?;
                             if result == 0.0 && result.is_sign_negative() {
                                 return None;
+                            }
+                            if mixed {
+                                remaining = remaining.checked_sub(result.to_string().len())?;
                             }
                         }
                         Some(())
@@ -234,7 +252,7 @@ impl<'a> Builder<'a> {
             self.add(Some(key), value);
             binary("less", name(key), end)
         } else {
-            if item.node("otherwise").is_some() {
+            if !item.is("If") && item.node("otherwise").is_some() {
                 return None;
             }
             guard(item.node("condition")?, &scope, &fail, false).ok()?
@@ -246,11 +264,30 @@ impl<'a> Builder<'a> {
         });
         self.visit(
             item.node(if item.is("If") { "then" } else { "body" })?,
-            scope,
+            scope.clone(),
             depth + 1,
         )?;
         if self.plan.steps.len() <= start + 1 {
             return None;
+        }
+        if let Some(arm) = item.node("otherwise") {
+            // Only the true arm executes the forward jump over the false arm.
+            let jump = self.plan.steps.len();
+            self.plan.steps.push(Step::default());
+            self.plan.steps[start].next = jump + 1;
+            if arm.is("If") {
+                if depth >= 16 {
+                    return None;
+                }
+                self.control(arm, scope, depth + 1)?;
+            } else {
+                self.visit(arm, scope, depth + 1)?;
+            }
+            if self.plan.steps.len() <= jump + 1 {
+                return None;
+            }
+            self.plan.steps[jump].next = self.plan.steps.len();
+            return Some(());
         }
         if counted {
             stable_end(&self.plan.steps[start..])?;
@@ -368,6 +405,23 @@ impl Flow {
             return None;
         }
         let last = &self.steps[next - 1];
+        if last.value.is_none() && last.guard.is_none() && last.next > next {
+            if last.next > end || next <= start + 2 {
+                return None;
+            }
+            return Some(
+                Node::new("If")
+                    .with("condition", guard.clone())
+                    .with(
+                        "then",
+                        self.read(start + 1, next - 1, &mut bindings.clone(), depth + 1)?,
+                    )
+                    .with(
+                        "otherwise",
+                        self.read(next, last.next, &mut bindings.clone(), depth + 1)?,
+                    ),
+            );
+        }
         if last.next != start {
             return Some(Node::new("If").with("condition", guard.clone()).with(
                 "then",
@@ -412,8 +466,12 @@ impl Flow {
             let step = self.steps.get(index)?;
             if step.guard.is_some() {
                 let item = self.recover_control(index, end, &mut items, bindings, depth)?;
+                index = if item.node("otherwise").is_some() {
+                    self.steps[step.next - 1].next
+                } else {
+                    step.next
+                };
                 items.push(item);
-                index = step.next;
                 continue;
             }
             let returning = bindings.returns && step.key.is_none();

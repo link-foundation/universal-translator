@@ -1773,3 +1773,39 @@ while (n < 3) {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_recovers_alternate_branches_inside_loops() {
+    let source = r#"let n = 0;
+let total = 0;
+while (n < 4) {
+  if (n < 2) {
+    total += n;
+  } else if (n > 2) {
+    total += 5;
+  } else {
+    total += 6;
+  }
+  n += 1;
+}
+console.log(total);"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let sql = result.translation;
+    assert!(sql.contains("ut_tick + 1, 10, NULL"));
+    for jump in [5, 6, 12, 96] {
+        let changed = sql.replacen("1, 10, NULL", &format!("1, {jump}, NULL"), 1);
+        assert!(
+            translator
+                .translate(&changed, "sql", "javascript", Mode::default())
+                .is_err()
+        );
+    }
+}
