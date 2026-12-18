@@ -1,3 +1,5 @@
+import nasmSamples from '../../data/grammars/nasm/scanner-samples.json' with { type: 'json' };
+import { importNasmGrammar } from '../../scripts/nasm-grammar.mjs';
 import scalaSamples from '../../data/grammars/scala/scanner-samples.json' with { type: 'json' };
 import { importScalaTreeSitterGrammar } from '../../scripts/scala-tree-sitter-grammar.mjs';
 import perlSamples from '../../data/grammars/perl/scanner-samples.json' with { type: 'json' };
@@ -1031,6 +1033,12 @@ for (const variant of [
 
 for (const [language, importer, samples, description] of [
   [
+    'nasm',
+    importNasmGrammar,
+    nasmSamples,
+    'NASM local macros, ELF sections and scaled addresses',
+  ],
+  [
     'scala',
     importScalaTreeSitterGrammar,
     scalaSamples,
@@ -1163,8 +1171,8 @@ for (const [language, importer, samples, description] of [
     );
     expect(restored.normalized()).toEqual(entry.grammar.normalized());
     // MATLAB binary alternatives and Perl attributes exhausted memo cells.
-    // Duplicate indentation paths in Scala exceeded the step limit.
-    const page = { matlab: 780, perl: 560, scala: 13343 }[language];
+    // Scala indentation and NASM register alternatives exceeded the step limit.
+    const page = { matlab: 780, perl: 560, scala: 13343, nasm: 780 }[language];
     if (page) {
       const fixture = new URL(
         `../../examples/rosetta/${page}.json`,

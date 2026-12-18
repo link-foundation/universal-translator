@@ -1364,3 +1364,33 @@ warning at line 909 and the inventory failure at line 231. The
 inventory at line 230 before cancellation. The [Scala run](data/2026-12-18/ci-50213476845.log.gz)
 passed 3,532 Bun tests with two skips at lines 12701–12704. Only inventory failed at line 508,
 propagating to pipeline status at line 13013.
+
+## NASM names and scaled addresses
+
+NASM 2.16.01 accepted both a context-local definition and an ELF stack
+section. The generated parser rejected both at the pinned revision. See
+[the upstream reproducer](https://github.com/naclsn/tree-sitter-nasm/issues/7)
+and [parser output](data/2026-12-18/nasm-upstream.log.gz). The importer
+now extends the name fields independently so subtraction still works.
+Horizontal extras leave newlines available as instruction boundaries.
+
+[Five programs](data/2026-12-18/nasm-addresses.jsonl.gz) exposed another
+problem. The outer precedence on binary expressions hid the distinct
+precedences inside `rax + rcx * 8`. Keeping the inner levels restored the
+grouping. Page 780 still spent 1,993,668 steps on register alternatives
+and exhausted the four million step budget. Sharing prefixes inside the
+register token reduced that cost to 137,104 steps. Compare the traces
+[before](data/2026-12-18/nasm-trace-before.jsonl.gz) and
+[after](data/2026-12-18/nasm-trace.jsonl.gz).
+
+Run `bun test js/tests/grammar-catalog.test.js -t NASM` and
+`node experiments/issue-57-session/nasm-syntax.mjs`.
+The [22 syntax cases](data/2026-12-18/nasm-scanner.jsonl.gz) agreed with
+[the assembler](data/2026-12-18/nasm-syntax.jsonl.gz). The
+[203 successful readings](data/2026-12-18/nasm-replay.jsonl.gz) preserve
+251,745 fragments. These checks cover source reading and assembly.
+They do not establish native output equivalence for all tasks.
+
+At 18e4d232 the [CI log](data/2026-12-18/ci-50214622285.log.gz) records
+1,590 missing contracts at line 498 and identifies the inventory as the
+only failing dependency at line 13017.

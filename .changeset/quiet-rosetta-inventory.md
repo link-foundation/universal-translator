@@ -335,3 +335,5 @@ Import Perl quote operators, heredocs and attributes into Links. Verify attribut
 Import Scala layout, string boundaries and directives into Links. Check both readings of braced templates within the original step limit.
 
 Check five integer puzzles against independent searches and both binary recoveries.
+
+Preserve NASM context-local definitions, ELF section names and scaled address precedence in the grammar importer.

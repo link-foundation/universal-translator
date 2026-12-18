@@ -195,6 +195,9 @@
 {"id":"rule-set:data/grammars/matlab/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/matlab/scanner-samples.json","sha256":"e810481f086730998c01ef66d5bb9a8f3814d9682136c23e25e9a00c888e1ed9"}]}}
 {"id":"rule-set:data/grammars/matlab/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/matlab/scanner.lino","sha256":"b638a66d83914194bf953f777c27bb44c380aba8849333014a45736e2b63582b"}]}}
 {"id":"rule-set:data/grammars/matlab/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/matlab/substitutions.lino","sha256":"85f483ec20b8a3228723a7245ad7c505c92745ae03126e1180f3a5f70a6829f3"}]}}
+{"id":"rule-set:data/grammars/nasm/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nasm/grammar.lino","sha256":"c81c5adeacb49d78c48460f7ff223a450592d6e897c0d75ab0a1fa3b8ea8e8f0"}]}}
+{"id":"rule-set:data/grammars/nasm/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nasm/node-types.lino","sha256":"0231770186ffa110f0d717367a9340736216ba3b289952bd5080b7fbfe98ad89"}]}}
+{"id":"rule-set:data/grammars/nasm/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nasm/scanner-samples.json","sha256":"7f221153ba10eeba851c77f4bb7b19e69e0e42658d6f85023c9a354b71ad97e6"}]}}
 {"id":"rule-set:data/grammars/native/sources.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/native/sources.json","sha256":"f82f2a8510b4add1f0a14ad53915bec14c729c6ed1fd68720871175b3c86a4b0"}]}}
 {"id":"rule-set:data/grammars/nim/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nim/grammar.lino","sha256":"4927da0dd52ea2f9e9a86280e14823fe85636d5578b3e206fb03aec6379a6bee"}]}}
 {"id":"rule-set:data/grammars/nim/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nim/node-types.lino","sha256":"f12e853123fd99b8d78a3c623d49e53863f8a32ff90162d318ab0d32a088fe86"}]}}

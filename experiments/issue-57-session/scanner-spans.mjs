@@ -100,6 +100,16 @@ const d = new Set([
 
 export function scannerSpans(language, tree, source) {
   const kinds = {
+    nasm: new Set([
+      'register',
+      'call_syntax_expression',
+      'preproc_function_def',
+      'preproc_def',
+      'preproc_expression',
+      'binary_expression',
+      'assembl_directive_sections',
+      'effective_address',
+    ]),
     scala: new Set([
       'quote_expression',
       'string',

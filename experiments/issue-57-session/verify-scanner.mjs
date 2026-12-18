@@ -1,3 +1,4 @@
+import { importNasmGrammar } from '../../scripts/nasm-grammar.mjs';
 import { importScalaTreeSitterGrammar } from '../../scripts/scala-tree-sitter-grammar.mjs';
 import { importPerlTreeSitterGrammar } from '../../scripts/perl-tree-sitter-grammar.mjs';
 import { importBashTreeSitterGrammar } from '../../scripts/bash-tree-sitter-grammar.mjs';
@@ -29,6 +30,7 @@ import { importDTreeSitterGrammar } from '../../scripts/d-tree-sitter-grammar.mj
 const [, , language, path, output] = process.argv;
 const importer = {
   python: importPythonTreeSitterGrammar,
+  nasm: importNasmGrammar,
   scala: importScalaTreeSitterGrammar,
   perl: importPerlTreeSitterGrammar,
   bash: importBashTreeSitterGrammar,

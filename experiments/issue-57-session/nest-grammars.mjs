@@ -71,6 +71,7 @@ for (const language of [
   'rust',
   'python',
   'julia',
+  'nasm',
   'scala',
   'perl',
   'bash',

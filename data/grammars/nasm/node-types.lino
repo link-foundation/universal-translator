@@ -1,0 +1,5225 @@
+tree-sitter-node-types:
+  node:
+    type:
+      string: actual_instruction
+    named:
+      boolean: true
+    fields:
+      object:
+        instruction:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        operands:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: operands
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_absolute
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: assembl_directive_common
+    named:
+      boolean: true
+    fields:
+      object:
+        extension:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: symbol_extension
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        value:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_cpu
+    named:
+      boolean: true
+    fields:
+      object:
+        dependency:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: cpu_instruction_set
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_defaults
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_floathandling
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_map
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_org
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_absolute
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_common
+    named:
+      boolean: true
+    fields:
+      object:
+        extension:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: symbol_extension
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        value:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_cpu
+    named:
+      boolean: true
+    fields:
+      object:
+        dependency:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: cpu_instruction_set
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_defaults
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_primitive_floathandling
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_primitive_org
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_sectalign
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_primitive_sections
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        properties:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: assembl_directive_sections_properties
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_symbolfixes
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_symbols
+    named:
+      boolean: true
+    fields:
+      object:
+        extension:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: symbol_extension
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_target
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_sectalign
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: assembl_directive_sections
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        properties:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: assembl_directive_sections_properties
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_sections_properties
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: assembl_directive_symbolfixes
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_symbols
+    named:
+      boolean: true
+    fields:
+      object:
+        extension:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: symbol_extension
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: assembl_directive_target
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: binary_expression
+    named:
+      boolean: true
+    fields:
+      object:
+        left:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        operator:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: !=
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: %
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: %%
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: %+
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: %,
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: &
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: &&
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: *
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: +
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: -
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: /
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: //
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <<
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <<<
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <=
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <=>
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <>
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: =
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ==
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: >
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: >=
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: >>
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: >>>
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ^
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ^^
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: |
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ||
+                  named:
+                    boolean: false
+        right:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: body
+    named:
+      boolean: true
+    fields:
+      object:
+        filename:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: assembl_directive_map
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: assembl_directive_absolute
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_common
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_cpu
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_defaults
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_floathandling
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_map
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_org
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_absolute
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_common
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_cpu
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_defaults
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_floathandling
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_map
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_org
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_sectalign
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_sections
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_symbolfixes
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_symbols
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_target
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_warning
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_sectalign
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_sections
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_symbolfixes
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_symbols
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_target
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_warning
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_alias
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_arg
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_clear
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_def
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_depend
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_function_def
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_if
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_include
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_line
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_local
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_multiline_macro
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_multiline_unmacro
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_pathsearch
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_pop
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_pragma
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_push
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_rep_loop
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_repl
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_reporting
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_rotate
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_stacksize
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_undef
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_use
+              named:
+                boolean: true
+            object:
+              type:
+                string: source_line
+              named:
+                boolean: true
+            object:
+              type:
+                string: struc_declaration
+              named:
+                boolean: true
+            object:
+              type:
+                string: struc_instance
+              named:
+                boolean: true
+  node:
+    type:
+      string: call_syntax_arguments
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: call_syntax_expression
+    named:
+      boolean: true
+    fields:
+      object:
+        arguments:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: call_syntax_arguments
+                  named:
+                    boolean: true
+        base:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: conditional_expression
+    named:
+      boolean: true
+    fields:
+      object:
+        alternative:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        condition:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        consequence:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: effective_address
+    named:
+      boolean: true
+    fields:
+      object:
+        segment:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: ':'
+                  named:
+                    boolean: false
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: float_literal
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: grouped_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: instruction
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: actual_instruction
+              named:
+                boolean: true
+            object:
+              type:
+                string: instruction_prefix
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_alignx_macro
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_dx
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_equ_command
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_incbin_command
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_resx
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_times_prefix
+              named:
+                boolean: true
+  node:
+    type:
+      string: instruction_prefix
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: label
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: %%
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: number_literal
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: operand
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: effective_address
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: operand_prefix
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: segment_offset
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: operand_prefix
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: size_hint
+              named:
+                boolean: true
+  node:
+    type:
+      string: operands
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: operand
+              named:
+                boolean: true
+  node:
+    type:
+      string: packed_bcd_literal
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: parenthesized_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: preproc_alias
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        value:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_arg
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        size:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: size_hint
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_clear
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: preproc_def
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        value:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: preproc_arg
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_depend
+    named:
+      boolean: true
+    fields:
+      object:
+        path:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_expression
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: preproc_function_def
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        parameters:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: preproc_function_def_parameters
+                  named:
+                    boolean: true
+        value:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: preproc_arg
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_function_def_parameters
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: preproc_if
+    named:
+      boolean: true
+    fields:
+      object:
+        condition:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        consequence:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: body
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_include
+    named:
+      boolean: true
+    fields:
+      object:
+        path:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_line
+    named:
+      boolean: true
+    fields:
+      object:
+        path:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_local
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        size:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: size_hint
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_multiline_macro
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: body
+                  named:
+                    boolean: true
+        default:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: ,
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        spec:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: preproc_multiline_macro_arg_spec
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_multiline_unmacro
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        spec:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: preproc_multiline_macro_arg_spec
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_pathsearch
+    named:
+      boolean: true
+    fields:
+      object:
+        path:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: preproc_pop
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_pragma
+    named:
+      boolean: true
+    fields:
+      object:
+        argument:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+        directive:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        namespace:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_push
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_rep_loop
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: body
+                  named:
+                    boolean: true
+        count:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_repl
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_reporting
+    named:
+      boolean: true
+    fields:
+      object:
+        message:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_rotate
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: preproc_stacksize
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: preproc_undef
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: preproc_use
+    named:
+      boolean: true
+    fields:
+      object:
+        path:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: pseudo_instruction_alignx_macro
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: instruction
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: pseudo_instruction_dx
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: size_hint
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: pseudo_instruction_equ_command
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: pseudo_instruction_incbin_command
+    named:
+      boolean: true
+    fields:
+      object:
+        length:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        offset:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        path:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: pseudo_instruction_resx
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: pseudo_instruction_times_prefix
+    named:
+      boolean: true
+    fields:
+      object:
+        count:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: instruction
+              named:
+                boolean: true
+  node:
+    type:
+      string: register
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: segment_offset
+    named:
+      boolean: true
+    fields:
+      object:
+        segment:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: ':'
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: false
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: binary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: call_syntax_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: conditional_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: float_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: grouped_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: line_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: number_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: packed_bcd_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: register
+              named:
+                boolean: true
+            object:
+              type:
+                string: section_here_token
+              named:
+                boolean: true
+            object:
+              type:
+                string: string_literal
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: size_hint
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: source_file
+    named:
+      boolean: true
+    fields:
+      object:
+        filename:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: assembl_directive_map
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: assembl_directive_absolute
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_common
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_cpu
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_defaults
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_floathandling
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_map
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_org
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_absolute
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_common
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_cpu
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_defaults
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_floathandling
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_map
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_org
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_sectalign
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_sections
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_symbolfixes
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_symbols
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_target
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_primitive_warning
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_sectalign
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_sections
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_symbolfixes
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_symbols
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_target
+              named:
+                boolean: true
+            object:
+              type:
+                string: assembl_directive_warning
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_alias
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_arg
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_clear
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_def
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_depend
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_function_def
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_if
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_include
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_line
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_local
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_multiline_macro
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_multiline_unmacro
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_pathsearch
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_pop
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_pragma
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_push
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_rep_loop
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_repl
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_reporting
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_rotate
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_stacksize
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_undef
+              named:
+                boolean: true
+            object:
+              type:
+                string: preproc_use
+              named:
+                boolean: true
+            object:
+              type:
+                string: source_line
+              named:
+                boolean: true
+            object:
+              type:
+                string: struc_declaration
+              named:
+                boolean: true
+            object:
+              type:
+                string: struc_instance
+              named:
+                boolean: true
+  node:
+    type:
+      string: source_line
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: true
+        types:
+          array:
+            object:
+              type:
+                string: instruction
+              named:
+                boolean: true
+            object:
+              type:
+                string: label
+              named:
+                boolean: true
+  node:
+    type:
+      string: string_literal
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: struc_declaration
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: struc_declaration_body
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: struc_declaration_body
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: label
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_alignx_macro
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_resx
+              named:
+                boolean: true
+  node:
+    type:
+      string: struc_instance
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: struc_instance_body
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: struc_instance_body
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: label
+              named:
+                boolean: true
+            object:
+              type:
+                string: pseudo_instruction_dx
+              named:
+                boolean: true
+            object:
+              type:
+                string: word
+              named:
+                boolean: true
+  node:
+    type:
+      string: unary_expression
+    named:
+      boolean: true
+    fields:
+      object:
+        argument:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call_syntax_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: conditional_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: grouped_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: line_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: number_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: packed_bcd_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: preproc_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: register
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: section_here_token
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string_literal
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: word
+                  named:
+                    boolean: true
+        operator:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: !
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: +
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: -
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ~
+                  named:
+                    boolean: false
+  node:
+    type:
+      string: word
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: ~1{0a}
+    named:
+      boolean: false
+  node:
+    type:
+      string: !
+    named:
+      boolean: false
+  node:
+    type:
+      string: !=
+    named:
+      boolean: false
+  node:
+    type:
+      string: %
+    named:
+      boolean: false
+  node:
+    type:
+      string: %%
+    named:
+      boolean: false
+  node:
+    type:
+      string: %*?
+    named:
+      boolean: false
+  node:
+    type:
+      string: %*??
+    named:
+      boolean: false
+  node:
+    type:
+      string: %+
+    named:
+      boolean: false
+  node:
+    type:
+      string: %,
+    named:
+      boolean: false
+  node:
+    type:
+      string: %0
+    named:
+      boolean: false
+  node:
+    type:
+      string: %00
+    named:
+      boolean: false
+  node:
+    type:
+      string: %?
+    named:
+      boolean: false
+  node:
+    type:
+      string: %??
+    named:
+      boolean: false
+  node:
+    type:
+      string: %[
+    named:
+      boolean: false
+  node:
+    type:
+      string: %{
+    named:
+      boolean: false
+  node:
+    type:
+      string: &
+    named:
+      boolean: false
+  node:
+    type:
+      string: &&
+    named:
+      boolean: false
+  node:
+    type:
+      string: '('
+    named:
+      boolean: false
+  node:
+    type:
+      string: ')'
+    named:
+      boolean: false
+  node:
+    type:
+      string: *
+    named:
+      boolean: false
+  node:
+    type:
+      string: +
+    named:
+      boolean: false
+  node:
+    type:
+      string: ,
+    named:
+      boolean: false
+  node:
+    type:
+      string: -
+    named:
+      boolean: false
+  node:
+    type:
+      string: /
+    named:
+      boolean: false
+  node:
+    type:
+      string: //
+    named:
+      boolean: false
+  node:
+    type:
+      string: ':'
+    named:
+      boolean: false
+  node:
+    type:
+      string: <
+    named:
+      boolean: false
+  node:
+    type:
+      string: <<
+    named:
+      boolean: false
+  node:
+    type:
+      string: <<<
+    named:
+      boolean: false
+  node:
+    type:
+      string: <=
+    named:
+      boolean: false
+  node:
+    type:
+      string: <=>
+    named:
+      boolean: false
+  node:
+    type:
+      string: <>
+    named:
+      boolean: false
+  node:
+    type:
+      string: =
+    named:
+      boolean: false
+  node:
+    type:
+      string: ==
+    named:
+      boolean: false
+  node:
+    type:
+      string: >
+    named:
+      boolean: false
+  node:
+    type:
+      string: >=
+    named:
+      boolean: false
+  node:
+    type:
+      string: >>
+    named:
+      boolean: false
+  node:
+    type:
+      string: >>>
+    named:
+      boolean: false
+  node:
+    type:
+      string: ?
+    named:
+      boolean: false
+  node:
+    type:
+      string: [
+    named:
+      boolean: false
+  node:
+    type:
+      string: ]
+    named:
+      boolean: false
+  node:
+    type:
+      string: ^
+    named:
+      boolean: false
+  node:
+    type:
+      string: ^^
+    named:
+      boolean: false
+  node:
+    type:
+      string: assembl_directive_primitive_map
+    named:
+      boolean: true
+  node:
+    type:
+      string: assembl_directive_primitive_warning
+    named:
+      boolean: true
+  node:
+    type:
+      string: assembl_directive_warning
+    named:
+      boolean: true
+  node:
+    type:
+      string: comment
+    named:
+      boolean: true
+  node:
+    type:
+      string: cpu_instruction_set
+    named:
+      boolean: true
+  node:
+    type:
+      string: line_here_token
+    named:
+      boolean: true
+  node:
+    type:
+      string: preproc_multiline_macro_arg_spec
+    named:
+      boolean: true
+  node:
+    type:
+      string: section_here_token
+    named:
+      boolean: true
+  node:
+    type:
+      string: symbol_extension
+    named:
+      boolean: true
+  node:
+    type:
+      string: {
+    named:
+      boolean: false
+  node:
+    type:
+      string: |
+    named:
+      boolean: false
+  node:
+    type:
+      string: ||
+    named:
+      boolean: false
+  node:
+    type:
+      string: }
+    named:
+      boolean: false
+  node:
+    type:
+      string: ~
+    named:
+      boolean: false

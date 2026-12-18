@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { importNasmGrammar } from './nasm-grammar.mjs';
 import { importCilGrammar } from './cil-grammar.mjs';
 import { importScalaTreeSitterGrammar } from './scala-tree-sitter-grammar.mjs';
 import { importPerlTreeSitterGrammar } from './perl-tree-sitter-grammar.mjs';
@@ -197,6 +198,7 @@ async function prepareLinks(entry, source, result) {
 
 const scannerImporters = new Map([
   ['gas', importGnuAssemblyGrammar],
+  ['nasm', importNasmGrammar],
   ['arm64', importGnuAssemblyGrammar],
   ['dart', importDartTreeSitterGrammar],
   ['d', importDTreeSitterGrammar],
