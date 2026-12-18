@@ -14,6 +14,7 @@ import {
   assertBehavior,
   caseProblems,
   inventoryProblems,
+  inventoryReport,
   javascriptEngine,
   requireMatchingTargets,
   rosettaTargets,
@@ -849,6 +850,36 @@ it('requires both binary fixtures by default and supports an explicit text probe
     'Text coverage / wasm source: Missing wasm source fixtures',
     'Text coverage / jvm-class source: Missing jvm-class source fixtures',
   ]);
+});
+
+it('counts only current populated contracts in the inventory bar', () => {
+  const test = greeting;
+  const tasks = [1, 2, 3, 4].map((pageid) => ({
+    revision: test.revision,
+    pageid,
+    title: `Task ${pageid}`,
+  }));
+  const contracts = new Map([
+    [1, test],
+    [2, { ...test, revision: 10 }],
+    [3, { ...test, binaries: {} }],
+  ]);
+  const { summary, rows } = inventoryReport(
+    tasks,
+    contracts,
+    inventoryProblems(tasks, contracts)
+  );
+  expect(summary).toContain(
+    '[#######-----------------------] 1/4 populated (25.0%)'
+  );
+  expect(summary).toContain('1 absent, 1 stale, 1 incomplete');
+  expect(rows.map((line) => line.split(' ')[0])).toEqual([
+    'populated',
+    'stale',
+    'incomplete',
+    'absent',
+  ]);
+  expect(rows[2]).toContain('Task 3 — missing wasm source fixtures');
 });
 
 describe('Rosetta Code conformance', () => {

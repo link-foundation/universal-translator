@@ -1,5 +1,29 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 inventory and Nim scanner
+
+[Run 50037447869](data/2026-12-18/ci-50037447869.log.gz) at `260711df`
+reported 1,619 missing contracts at line 507 and 18 formatting errors at
+lines 2721–2745. The aggregate failed at lines 5387–5388. Prettier corrected
+the scanner trace and both grammar scripts. Comparing all 14 recovery paths
+at `74b41e20` with `f8b3240c` showed identical contents.
+
+The [verbose inventory](data/2026-12-18/inventory.log.gz) lists all 1,793
+tasks. Run `ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs inventory` to
+reproduce the failure. The CLI and Actions summary count 174 populated
+fixture sets, 1,619 absent, zero stale and zero incomplete current sets.
+Both engines still need native and recursive equivalence checks.
+
+The [initial Nim test](data/2026-12-18/before-nim.log.gz) stopped at a
+missing block comment span. Tracing the remaining examples exposed a
+collision between the identifier boundary and the generated `continue`
+keyword. Separate names preserve keyword boundaries. The converted grammar
+also distinguishes spaced infix operators from command arguments and
+separates statements without requiring a final layout token after an
+inline suite. [Focused tests](data/2026-12-18/focused-tests.log.gz) cover
+these cases and the inventory breakdown. Reproduce with
+`bun test js/tests/rosetta-conformance.test.js js/tests/grammar-catalog.test.js -t 'inventory bar|requires current textual fixtures|Nim indentation'`.
+
 [Issue 57](https://github.com/link-foundation/universal-translator/issues/57) requires behavioral and ontology coverage for every Rosetta Code task and every supported language. On December 4, 2026, the wiki listed **1,792 distinct tasks** across its 1,363 programming and 429 draft task pages. The two translator implementations expose **123 target identifiers**, including 11 non-default formal editions. The scope includes controlled natural languages, SQL, machine text targets, and both binary input formats. [Programming tasks](https://rosettacode.org/wiki/Category:Programming_Tasks) · [Draft tasks](https://rosettacode.org/wiki/Category:Draft_Programming_Tasks)
 
 The [December 16 investigation](december-16.md) records the current inventory of **1,793 tasks**. The newest member is Quarter square multiplication. At `890b0559`, 1,758 tasks lack a pinned contract and 14 have partial fixtures. The remaining 21 have complete fixture sets. Full native and recursive verification in both engines is open. [PR 58](https://github.com/link-foundation/universal-translator/pull/58) remains a draft.

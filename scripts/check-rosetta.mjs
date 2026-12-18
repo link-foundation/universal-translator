@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { readdir, readFile } from 'node:fs/promises';
+import { appendFile, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -200,6 +200,52 @@ export function inventoryProblems(tasks, contracts) {
     const problems = caseProblems(contracts.get(task.pageid), task);
     return problems.length ? [{ ...task, problems }] : [];
   });
+}
+
+export function inventoryReport(tasks, contracts, gaps) {
+  const issues = new Map(
+    gaps.map(({ pageid, problems }) => [pageid, problems])
+  );
+  const counts = { populated: 0, incomplete: 0, stale: 0, absent: 0 };
+  const rows = tasks.map(({ pageid, title, revision }) => {
+    const problems = issues.get(pageid);
+    const contract = contracts.get(pageid);
+    let status = 'populated';
+    if (!contracts.has(pageid)) {
+      status = 'absent';
+    } else if (contract?.revision !== revision) {
+      status = 'stale';
+    } else if (problems) {
+      status = 'incomplete';
+    }
+    counts[status]++;
+    const detail = problems ? ` — ${problems.join(', ')}` : '';
+    return `${status.padEnd(10)} ${pageid} ${title}${detail}`;
+  });
+  const fraction = counts.populated / tasks.length;
+  const filled = Math.floor(30 * fraction);
+  const bar = '#'.repeat(filled) + '-'.repeat(30 - filled);
+  const summary = [
+    `Rosetta Code fixture inventory (${rosettaTargets.length} textual profiles, ${binaryFormats.length} binary formats)`,
+    `[${bar}] ${counts.populated}/${tasks.length} populated (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`,
+    `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete`,
+    'Native execution and ontology equivalence are checked separately.',
+  ].join('\n');
+  return { summary, rows };
+}
+
+async function printInventory(tasks, contracts, gaps) {
+  const { summary, rows } = inventoryReport(tasks, contracts, gaps);
+  console.log(summary);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    await appendFile(
+      process.env.GITHUB_STEP_SUMMARY,
+      `## Rosetta Code task coverage\n\n    ${summary.replaceAll('\n', '\n    ')}\n\n<details><summary>All tasks by page ID</summary>\n\n    ${rows.join('\n    ')}\n\n</details>\n`
+    );
+  }
+  if (process.env.ROSETTA_VERBOSE === '1') {
+    console.log(rows.join('\n'));
+  }
 }
 
 export function selectTaskShard(tasks, shard = '1/1') {
@@ -529,6 +575,21 @@ function verifyTasks(tasks, contracts, binary, shard) {
   }
 }
 
+function reportGaps(mode, gaps, total) {
+  const visible =
+    process.env.ROSETTA_VERBOSE === '1'
+      ? mode === 'inventory'
+        ? []
+        : gaps
+      : gaps.slice(0, 12);
+  for (const { pageid, title, problems } of visible) {
+    console.error(`${title} (${pageid}): ${problems.join(', ')}`);
+  }
+  reportFailure(
+    `${gaps.length} of ${total} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`
+  );
+}
+
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
        node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]
@@ -555,15 +616,11 @@ async function main(mode, ...args) {
     return;
   }
   const gaps = inventoryProblems(tasks, contracts);
+  if (mode === 'inventory') {
+    await printInventory(tasks, contracts, gaps);
+  }
   if (gaps.length) {
-    const visible =
-      process.env.ROSETTA_VERBOSE === '1' ? gaps : gaps.slice(0, 12);
-    for (const { pageid, title, problems } of visible) {
-      console.error(`${title} (${pageid}): ${problems.join(', ')}`);
-    }
-    reportFailure(
-      `${gaps.length} of ${tasks.length} Rosetta Code tasks have incomplete contracts across ${rosettaTargets.length} target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.`
-    );
+    reportGaps(mode, gaps, tasks.length);
   } else if (mode === 'verify') {
     verifyTasks(selected, contracts, ...args);
   } else {

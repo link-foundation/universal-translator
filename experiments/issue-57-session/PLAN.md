@@ -3,6 +3,23 @@
 Objective: implement and verify every issue 57 requirement in PR 58 on
 `issue-57-e3577fb80f73`, with no reduction of the strict conformance gate.
 
+## December 18 continuation
+
+- [x] Check issue, sub-issues, discussion, inline feedback and reviews.
+      Retain R1–R8 and the December 16 requirements below. The
+      [new request](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7825274938)
+      adds one readable CLI bar and a CI summary showing delivered and missing tasks.
+- [x] Compare all 14 recovery paths at 74b41e20 against f8b3240c.
+      They match exactly. Keep the subsequent edits.
+- [x] Fix formatting in the three files named by run 50037447869.
+- [x] Test absent, stale, partial and populated contracts and publish the
+      inventory details even when the gate fails.
+- [ ] Automate remaining contracts and verify native behavior, recursive
+      equivalence and both binary formats across every profile in both engines.
+- [ ] Finish grammar conversion, substitutions, self-translation, licensing
+      review, evidence collection, dependency checks and upstream reports.
+- [ ] Check the branch diff, latest CI and review responses before readiness.
+
 ## December 16 working plan for PR 58
 
 [Latest feedback](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256)
