@@ -1,6 +1,12 @@
 import { composeScannerOperations } from './tree-sitter-operations.mjs';
 
 const symbol = (name) => ({ type: 'SYMBOL', name });
+const commands = new Set([
+  '_command_expression',
+  '_command_statement',
+  '_command_block',
+  '_command_complex_expression',
+]);
 const internal = new Set([
   // Initialisation, recovery and parser-state flags have no input spelling.
   '_synchronize',
@@ -41,6 +47,19 @@ function closeKeywords(rules, names) {
   const identifier = rules.find((rule) => rule.name === 'identifier');
   const alternatives = [];
   for (const rule of rules) {
+    // A qualified callee can also be the complete basic expression.
+    // Try the member access before the general left-recursive alternative
+    // so the following space-separated arguments stay in the same call.
+    if (commands.has(rule.name)) {
+      const field = '(capture labeled function (ref _basic_expression))';
+      if (!rule.body.includes(field)) {
+        throw new Error('Unexpected Nim command callee');
+      }
+      rule.body = rule.body.replace(
+        field,
+        '(capture labeled function (choice ordered (ref dot_expression) (ref _basic_expression)))'
+      );
+    }
     // Separate statements at layout boundaries. Requiring a terminator
     // after the final inline suite loses the enclosing else branch at EOF.
     if (rule.name === '_semi_statement_list') {
@@ -116,12 +135,7 @@ export function importNimTreeSitterGrammar(source) {
     rules[name] = guard('_on_line', rules[name]);
   }
   rules._statement = guard('_at_level', rules._statement);
-  for (const name of [
-    '_command_expression',
-    '_command_statement',
-    '_command_block',
-    '_command_complex_expression',
-  ]) {
+  for (const name of commands) {
     rules[name].members.splice(1, 0, symbol('_on_line'));
   }
 

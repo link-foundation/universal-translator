@@ -23,6 +23,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] Verify six more contracts covering coins, arrays, combinations
       and divisor sums in JavaScript and six native textual profiles.
       The inventory has 190 populated sets and 1,603 absent.
+- [x] Replay 192 Nim sources after repairing qualified commands. Check
+      SQLite output and alternate branches with both published examples,
+      and verify pages 11548 and 13667. The inventory has 1,601 gaps.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

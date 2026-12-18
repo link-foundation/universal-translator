@@ -311,3 +311,5 @@ Write executable grammars and Tree-sitter data as nested Links Notation and cont
 Show Rosetta Code fixture progress and per-task gaps in the CLI and CI summary. Exercise duplicate removal, maximum subsequence sum, binary search and array reductions. Preserve Nim keyword boundaries and inline branches in converted grammars.
 
 Preserve caller bindings when translating a single top-level integer helper call to SQLite.
+
+Preserve qualified Nim command arguments. Support labeled integer output and alternate branches in recursive SQLite queries. Check wallet selections, sorting, combinations, two sum, divisor classifications, four squares and digit sets across bases.

@@ -240,5 +240,20 @@
     "feature": "inlineElse",
     "source": "if x: discard\nelse: discard\n",
     "ok": true
+  },
+  {
+    "feature": "memberCommand",
+    "source": "stdout.write i, \", \"\n",
+    "ok": true
+  },
+  {
+    "feature": "returnedReceiver",
+    "source": "stream().write value\n",
+    "ok": true
+  },
+  {
+    "feature": "missingMember",
+    "source": "stdout.\n",
+    "ok": false
   }
 ]

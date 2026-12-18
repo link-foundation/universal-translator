@@ -1175,3 +1175,31 @@ shows zero in all three immediates, and one for 2⁶⁴ + 1. The
 accumulates modulo 2⁶⁴, and the prefix check at lines 1237–1249 accepts
 an empty digit span. Our lexical rules require digits and compare
 magnitudes before conversion. See the [reproduction](../../../data/grammars/README.md#common-intermediate-language).
+
+## Nim command calls and indentation
+
+The [first replay](data/2026-12-18/nim-before.jsonl.gz) at 800,000 steps
+accepted 138 programs. Another 53 reached the bound. Page 1185 stopped
+at the first argument of `stdout.write i, ", "` because the left-recursive
+basic expression had already consumed the member access. In all four
+command productions, try the qualified callee before the general one.
+[Page 1185 and 48 scanner samples](data/2026-12-18/nim-checks.log.gz)
+passed at the original bound. The samples include a receiver returned
+by a function, a missing member and a keyword used as an identifier.
+
+The [bounded catalog replay](data/2026-12-18/nim-replay.jsonl.gz) used
+the existing four-million-step option and left production limits intact.
+All 192 Nim sources preserved 60,375 fragments and their meaning after
+translation to JavaScript. This checks grammar and ontology recovery.
+Native execution and the reverse direction are separate checks.
+Nim brings the conversion count to 40 of 47 catalog sources.
+Bash, Kotlin, Perl, Ruby, Scala, Swift and Visual Basic remain incomplete.
+
+To reproduce, use the [catalog importer](../../../scripts/import-grammar-catalog.mjs)
+with the pinned Nim entry, then run the replay on its output directory.
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t 'Nim indentation'
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/nim-replay --steps=800000 1185
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/nim-replay --steps=4000000
+```
