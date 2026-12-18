@@ -92,7 +92,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-sorting ]]; 
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-collections ]]; then
-  for page in 148 515 612 748 13431 13446 13447 13485 13948 13603 13729 14056 14097 14125; do
+  for page in 148 515 612 748 9691 13431 13446 13447 13485 13948 13603 13729 14056 14097 14125; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi

@@ -1,5 +1,23 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 longest increasing subsequences
+
+[Run 50193490808](data/2026-12-18/ci-50193490808.log.gz) reported 1,610
+absent contracts at line 498. The next push canceled the Bun job at
+line 11511. GitHub did not return a log for job 154800597395.
+The [next contract](../../../examples/rosetta/integer-search/increasing.mjs)
+exercises both required lists on page 9691. Reproduce the
+[fixture, JavaScript and native checks](data/2026-12-18/increasing.log.gz)
+with the following commands. The inventory now reports 184 populated sets
+and 1,609 absent.
+
+```sh
+bun experiments/issue-57-session/build-integer-search.mjs --check 9691
+bun test js/tests/rosetta-integer-search.test.js -t 'page 9691$'
+bun experiments/issue-57-session/audit-contracts.mjs - 9691
+bun scripts/check-rosetta.mjs probe 9691 javascript,python,c,ruby,wat,sql
+```
+
 ## December 18 top-level SQLite calls
 
 The Go example on page 9566 (source digest beginning `5f0d3c6a`) passed

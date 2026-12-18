@@ -1148,7 +1148,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 148 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 149 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [damm.mjs](integer-search/damm.mjs),
@@ -1159,6 +1159,7 @@ The 148 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [collections.mjs](integer-search/collections.mjs),
 [lists.mjs](integer-search/lists.mjs),
 [array-scans.mjs](integer-search/array-scans.mjs),
+[increasing.mjs](integer-search/increasing.mjs),
 [sorts.mjs](integer-search/sorts.mjs),
 [range-sorts.mjs](integer-search/range-sorts.mjs),
 [distribution-sorts.mjs](integer-search/distribution-sorts.mjs),
@@ -1176,6 +1177,12 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+Page 9691 prints the length followed by each element of a longest strictly
+increasing subsequence for both specified lists. Ties use the earliest
+index sequence. A depth-first traversal and a descending subset search
+with prefix pruning agree with a suffix-length dynamic program.
+The longest stack has six entries and fits in a signed 32-bit integer.
 
 Page 10462 prints each number from 1 to 10, its proper divisor count
 and those divisors. The last two rows identify the first maximum through
