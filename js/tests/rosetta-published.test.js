@@ -8,7 +8,10 @@ import {
   extractSolutions,
   publishedExamples,
 } from '../../scripts/rosetta-code.mjs';
-import { inspectExample } from '../../experiments/issue-57-session/published-examples.mjs';
+import {
+  inspectExample,
+  inspectUnpaired,
+} from '../../experiments/issue-57-session/published-examples.mjs';
 import { observePortableOutput } from '../../experiments/issue-57-session/observe-portable-output.mjs';
 
 const translator = createTranslator();
@@ -146,4 +149,23 @@ it('pairs spaced output markers and explicitly typed text without consuming a se
     ['print(2)', ' 2 '],
     ['print(3)', '3'],
   ]);
+});
+
+it('separates bounded matches for unpaired blocks from published observations', () => {
+  const source = [
+    '=={{header|Python}}==',
+    '<lang python>print(1 + 1)</lang>',
+    '<lang python>print(3)</lang>',
+    '<lang python>print(4)</lang>{{out}}<pre>4\n</pre>',
+  ].join('\n');
+  const label =
+    '\n=={{header|JavaScript}}==\n<lang javascript>console.log(2)</lang>{{out}}<pre>2\n</pre>';
+  const reports = inspectUnpaired(source + label, ['rust']);
+  expect(reports.map(({ stage }) => stage)).toEqual(['candidate', 'unpaired']);
+  expect(reports[0].failures).toEqual({});
+  expect(reports[0].output.length).toBe(64);
+  expect(inspectUnpaired(source, [])[0].stage).toBe('unpaired');
+  expect(inspectUnpaired(source + label.replace('2\n', '2'), [])[0].stage).toBe(
+    'unpaired'
+  );
 });

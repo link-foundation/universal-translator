@@ -46,7 +46,11 @@ function readBackTargets(js, expected, targets) {
   return failures;
 }
 
-export function inspectExample({ id, source, stdout }, targets) {
+export function inspectExample(
+  { id, source, stdout },
+  targets,
+  candidates = new Set()
+) {
   const record = {
     id,
     sha256: createHash('sha256').update(source).digest('hex'),
@@ -54,7 +58,7 @@ export function inspectExample({ id, source, stdout }, targets) {
   if (
     Buffer.byteLength(source) > 32768 ||
     source.split('\n').length > 400 ||
-    stdout.length > 65536
+    stdout?.length > 65536
   ) {
     return { ...record, stage: 'size' };
   }
@@ -67,6 +71,20 @@ export function inspectExample({ id, source, stdout }, targets) {
     const original = observe(source, id);
     if (original !== observe(js, 'javascript')) {
       return { ...record, stage: 'changed' };
+    }
+    if (stdout === undefined) {
+      // Only compare with output from this revision. A match for an unpaired
+      // block cannot establish which inputs the author used.
+      if (!original || !candidates.has(original)) {
+        return { ...record, stage: 'unpaired' };
+      }
+      return {
+        ...record,
+        stage: 'candidate',
+        output: createHash('sha256').update(original).digest('hex'),
+        targets: targets.length,
+        failures: readBackTargets(js, original, targets),
+      };
     }
     if (original !== stdout) {
       return {
@@ -88,13 +106,35 @@ export function inspectExample({ id, source, stdout }, targets) {
   }
 }
 
+export function inspectUnpaired(wikitext, targets) {
+  const candidates = new Set();
+  const unpaired = [];
+  for (const example of publishedExamples(wikitext, {
+    includeUnpaired: true,
+  })) {
+    if (example.stdout === undefined) {
+      unpaired.push(example);
+    } else {
+      candidates.add(example.stdout);
+    }
+  }
+  return unpaired.map((example) =>
+    inspectExample(example, targets, candidates)
+  );
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const tasks = selectTaskShard(await readCatalog(), process.argv[2] ?? '1/1');
+  const tasks = selectTaskShard(
+    await readCatalog(),
+    process.argv.slice(2).find((arg) => arg !== '--unpaired') ?? '1/1'
+  );
   for (const task of tasks) {
     const { sha1, wikitext } = await cachedRevision(task);
-    const examples = Array.from(publishedExamples(wikitext), (example) =>
-      inspectExample(example, rosettaTargets)
-    );
+    const examples = process.argv.includes('--unpaired')
+      ? inspectUnpaired(wikitext, rosettaTargets)
+      : Array.from(publishedExamples(wikitext), (example) =>
+          inspectExample(example, rosettaTargets)
+        );
     console.log(JSON.stringify({ ...task, sha1, examples }));
   }
 }
