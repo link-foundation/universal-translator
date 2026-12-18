@@ -184,6 +184,11 @@
 {"id":"rule-set:data/grammars/matlab/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/matlab/scanner.lino","sha256":"b638a66d83914194bf953f777c27bb44c380aba8849333014a45736e2b63582b"}]}}
 {"id":"rule-set:data/grammars/matlab/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/matlab/substitutions.lino","sha256":"85f483ec20b8a3228723a7245ad7c505c92745ae03126e1180f3a5f70a6829f3"}]}}
 {"id":"rule-set:data/grammars/native/sources.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/native/sources.json","sha256":"f82f2a8510b4add1f0a14ad53915bec14c729c6ed1fd68720871175b3c86a4b0"}]}}
+{"id":"rule-set:data/grammars/nim/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nim/grammar.lino","sha256":"4927da0dd52ea2f9e9a86280e14823fe85636d5578b3e206fb03aec6379a6bee"}]}}
+{"id":"rule-set:data/grammars/nim/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nim/node-types.lino","sha256":"f12e853123fd99b8d78a3c623d49e53863f8a32ff90162d318ab0d32a088fe86"}]}}
+{"id":"rule-set:data/grammars/nim/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nim/scanner-samples.json","sha256":"2034980d21fefd789949885de1e0a5e6559880beb13860dedb75e40e833e6f6c"}]}}
+{"id":"rule-set:data/grammars/nim/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nim/scanner.lino","sha256":"23f6437eeb25cfbf327830a1d279e19891e58c66925fb4ff7a04d1d72757223f"}]}}
+{"id":"rule-set:data/grammars/nim/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/nim/substitutions.lino","sha256":"c398146bdbd4ce5ed47f4e69a0c63c46ce470587236f4398ed264cd864aad4b1"}]}}
 {"id":"rule-set:data/grammars/php/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/grammar.lino","sha256":"8811c8d120225f9f3c295f38c11faaf1998532d1d2465d68dcdcc782ec438e00"}]}}
 {"id":"rule-set:data/grammars/php/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/node-types.lino","sha256":"c506252a9d07d11d06ab5f217b3782a0f31878becdaf13b317c8e55c8457a7ff"}]}}
 {"id":"rule-set:data/grammars/php/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/scanner-samples.json","sha256":"dd9b4f5447f98001353548b1d2f9d86ebb02f1e7fee4919038eca665dfed1133"}]}}

@@ -17,17 +17,20 @@
   {
     "feature": "block",
     "source": "#[ text ]#\n",
-    "ok": true
+    "ok": true,
+    "spans": [["block_comment", "#[ text ]#"]]
   },
   {
     "feature": "nested",
     "source": "#[ test #[ 2 ]# ]#\n",
-    "ok": true
+    "ok": true,
+    "spans": [["block_comment", "#[ test #[ 2 ]# ]#"]]
   },
   {
     "feature": "documentation",
     "source": "##[ test ]##\n",
-    "ok": true
+    "ok": true,
+    "spans": [["block_documentation_comment", "##[ test ]##"]]
   },
   {
     "feature": "let",
@@ -57,7 +60,8 @@
   {
     "feature": "add",
     "source": "echo a + b\n",
-    "ok": true
+    "ok": true,
+    "spans": [["infix_expression", "a + b"]]
   },
   {
     "feature": "call",
@@ -72,12 +76,14 @@
   {
     "feature": "long",
     "source": "echo \"\"\"abcd\"\"\"\n",
-    "ok": true
+    "ok": true,
+    "spans": [["long_string_literal", "\"\"\"abcd\"\"\""]]
   },
   {
     "feature": "internal",
     "source": "echo \"\"\"a \"\" b\"\"\"\n",
-    "ok": true
+    "ok": true,
+    "spans": [["long_string_literal", "\"\"\"a \"\" b\"\"\""]]
   },
   {
     "feature": "two",
@@ -117,7 +123,11 @@
   {
     "feature": "loop",
     "source": "while x > 0:\n  x = x - 1\n",
-    "ok": true
+    "ok": true,
+    "spans": [
+      ["infix_expression", "x > 0"],
+      ["infix_expression", "x - 1"]
+    ]
   },
   {
     "feature": "declare",
@@ -127,22 +137,29 @@
   {
     "feature": "proc",
     "source": "proc f*(x: int): int =\n  return x + 1\n",
-    "ok": true
+    "ok": true,
+    "spans": [
+      ["exported_symbol", "f*"],
+      ["infix_expression", "x + 1"]
+    ]
   },
   {
     "feature": "cases",
     "source": "case x\nof 1: discard\nelse: discard\n",
-    "ok": true
+    "ok": true,
+    "spans": [["of_branch", "of 1: discard"]]
   },
   {
     "feature": "prefix",
     "source": "let y = -x\n",
-    "ok": true
+    "ok": true,
+    "spans": [["prefix_expression", "-x"]]
   },
   {
     "feature": "sigil",
     "source": "let x = @[1, 2]\n",
-    "ok": true
+    "ok": true,
+    "spans": [["prefix_expression", "@[1, 2]"]]
   },
   {
     "feature": "unicode",
@@ -203,5 +220,25 @@
     "feature": "final",
     "source": "let x =\n",
     "ok": false
+  },
+  {
+    "feature": "continueKeyword",
+    "source": "while true:\n  continue\n",
+    "ok": true
+  },
+  {
+    "feature": "keywordPrefix",
+    "source": "let continued = 1\n",
+    "ok": true
+  },
+  {
+    "feature": "reservedContinue",
+    "source": "let continue = 1\n",
+    "ok": false
+  },
+  {
+    "feature": "inlineElse",
+    "source": "if x: discard\nelse: discard\n",
+    "ok": true
   }
 ]

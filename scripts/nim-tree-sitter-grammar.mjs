@@ -41,8 +41,22 @@ function closeKeywords(rules, names) {
   const identifier = rules.find((rule) => rule.name === 'identifier');
   const alternatives = [];
   for (const rule of rules) {
+    // Separate statements at layout boundaries. Requiring a terminator
+    // after the final inline suite loses the enclosing else branch at EOF.
+    if (rule.name === '_semi_statement_list') {
+      rule.body =
+        '(seq (ref _statement) (repeat0 (seq (choice unordered (literal %3B) (immediateToken (ref _layout_terminator))) (ref _statement))) (optional (literal %3B)))';
+    }
+    // A branch belongs to its case even at the surrounding indentation.
+    if (rule.name === '_statement') {
+      rule.body = `(seq (not (ref _nim_of)) ${rule.body})`;
+    }
+    // Keep a spaced binary operator out of command argument prefixes.
+    if (rule.name === '_prefix_operator') {
+      rule.body = `(seq ${rule.body} (not (class plain (char %20) (char %0A) (char %0D))))`;
+    }
     if (names.has(rule.name)) {
-      rule.body = `(seq ${rule.body} (not (ref _nim_continue)))`;
+      rule.body = `(seq ${rule.body} (not (ref _nim_identifier_tail)))`;
       alternatives.push(rule.body);
     }
   }
@@ -77,7 +91,8 @@ export function importNimTreeSitterGrammar(source) {
     throw new Error('Missing Nim case keyword');
   }
   Object.assign(rules, Object.fromEntries(words));
-  rules._nim_continue = {
+  // _nim_continue is already the keyword generated from the continue alias.
+  rules._nim_identifier_tail = {
     type: 'PATTERN',
     value: '[a-zA-Z0-9_\\U00000080-\\U0010FFFF]',
   };
@@ -95,6 +110,11 @@ export function importNimTreeSitterGrammar(source) {
     members: [symbol(name), rule],
   });
   rules._line_statement_list = guard('_on_line', rules._line_statement_list);
+  for (const name of Object.keys(rules).filter((name) =>
+    name.startsWith('_infix_operator')
+  )) {
+    rules[name] = guard('_on_line', rules[name]);
+  }
   rules._statement = guard('_at_level', rules._statement);
   for (const name of [
     '_command_expression',
