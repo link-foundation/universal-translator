@@ -61,7 +61,8 @@ export function importNimTreeSitterGrammar(source) {
   if (
     extras[1].name !== '_synchronize' ||
     rules.statement_list.members.at(-1).name !== '_layout_empty' ||
-    rules._block_statement_list.members[1].members[0].name !== '_semi_statement_list' ||
+    rules._block_statement_list.members[1].members[0].name !==
+      '_semi_statement_list' ||
     rules._sigil_operator.type !== 'TOKEN' ||
     rules._prefix_operator.type !== 'TOKEN'
   ) {
@@ -76,8 +77,11 @@ export function importNimTreeSitterGrammar(source) {
     throw new Error('Missing Nim case keyword');
   }
   Object.assign(rules, Object.fromEntries(words));
-  rules._nim_continue = { type: 'PATTERN', value: '[a-zA-Z0-9_\\U00000080-\\U0010FFFF]' };
-  grammar.extras = extras.filter(({name}) => !internal.has(name));
+  rules._nim_continue = {
+    type: 'PATTERN',
+    value: '[a-zA-Z0-9_\\U00000080-\\U0010FFFF]',
+  };
+  grammar.extras = extras.filter(({ name }) => !internal.has(name));
   grammar.externals = grammar.externals.filter(
     ({ name }) => !internal.has(name) && name !== '_case_of'
   );
@@ -86,22 +90,35 @@ export function importNimTreeSitterGrammar(source) {
   }
   const block = rules._block_statement_list.members;
   block[1] = block[1].members[0];
-  const guard = (name, rule) => ({type:'SEQ',members:[symbol(name),rule]});
+  const guard = (name, rule) => ({
+    type: 'SEQ',
+    members: [symbol(name), rule],
+  });
   rules._line_statement_list = guard('_on_line', rules._line_statement_list);
   rules._statement = guard('_at_level', rules._statement);
-  for (const name of ['_command_expression', '_command_statement', '_command_block', '_command_complex_expression']) {
+  for (const name of [
+    '_command_expression',
+    '_command_statement',
+    '_command_block',
+    '_command_complex_expression',
+  ]) {
     rules[name].members.splice(1, 0, symbol('_on_line'));
   }
 
-  return composeScannerOperations('nim', grammar, [
-    '_on_line',
-    '_at_level',
-    '_layout_start',
-    '_layout_end',
-    '_layout_terminator',
-    '_long_string_quote',
-    '_block_comment_content',
-    '_block_documentation_comment_content',
-    'comment_content',
-  ], (native) => closeKeywords(native, words));
+  return composeScannerOperations(
+    'nim',
+    grammar,
+    [
+      '_on_line',
+      '_at_level',
+      '_layout_start',
+      '_layout_end',
+      '_layout_terminator',
+      '_long_string_quote',
+      '_block_comment_content',
+      '_block_documentation_comment_content',
+      'comment_content',
+    ],
+    (native) => closeKeywords(native, words)
+  );
 }

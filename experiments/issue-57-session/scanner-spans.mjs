@@ -90,7 +90,9 @@ const d = new Set([
 ]);
 
 export function scannerSpans(language, tree, source) {
-  const kinds = { nim, matlab, fortran, php, csharp, julia, d, python, r }[language];
+  const kinds = { nim, matlab, fortran, php, csharp, julia, d, python, r }[
+    language
+  ];
   const bytes = Buffer.from(source);
   const spans = [];
   function visit(node) {

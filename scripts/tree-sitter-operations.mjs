@@ -12,7 +12,12 @@ const read = (language, file) =>
     'utf8'
   );
 
-export async function composeScannerOperations(language, grammar, immediate, transform) {
+export async function composeScannerOperations(
+  language,
+  grammar,
+  immediate,
+  transform
+) {
   const overlay = await read(language, 'scanner');
   const [document] = new Parser({ comments: false }).parse(overlay, {
     syntax: false,
