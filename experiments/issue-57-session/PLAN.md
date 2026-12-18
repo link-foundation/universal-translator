@@ -20,6 +20,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] Check ten further contracts through JavaScript in all textual
       profiles and both binary formats plus selected native probes.
       At e0cde064, 184 sets are populated and 1,609 are absent.
+- [x] Verify six more contracts covering coins, arrays, combinations
+      and divisor sums in JavaScript and six native textual profiles.
+      The inventory has 190 populated sets and 1,603 absent.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

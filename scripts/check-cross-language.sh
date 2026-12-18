@@ -152,7 +152,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-digits
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-divisor-counts ]]; then
-  for page in 10462 13315 12167 12307 12308 12315 13316; do
+  for page in 10462 10466 13315 12167 12307 12308 12315 13316; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi

@@ -326,3 +326,114 @@ while value <= 120:
     value = value + 1`,
   },
 ];
+
+// Every number has a unique odd part. Above 10,000 no further doubling
+// is possible. If that odd part also misses 3, it has at most four distinct
+// prime factors (5*7*11*13*17 > 20,000), hence sigma(n)/n is bounded by
+// (5/4)(7/6)(11/10)(13/12) < 2. Such numbers are necessarily deficient.
+function classifications() {
+  const sums = new Uint32Array(20001);
+  for (let d = 1; d <= 10000; d++) {
+    for (let n = 2 * d; n <= 20000; n += d) {
+      sums[n] += d;
+    }
+  }
+  const totals = [0, 0, 0];
+  for (let n = 1; n <= 20000; n++) {
+    totals[1 + Math.sign(sums[n] - n)]++;
+  }
+  return totals;
+}
+
+divisorCounts.push({
+  pageid: 10466,
+  revision: 419727,
+  expected: classifications(),
+  js: `let odd = 1;
+let step = 2;
+let perfect = 0;
+let abundant = 0;
+while (odd < 20000) {
+  let remaining = odd;
+  let divisor = 3;
+  let sigma = 1;
+  while (divisor * divisor <= remaining) {
+    let series = 1;
+    while (remaining % divisor === 0) {
+      series = series * divisor + 1;
+      remaining = Math.trunc(remaining / divisor);
+    }
+    sigma *= series;
+    divisor += 2;
+  }
+  if (remaining > 1) {
+    sigma *= remaining + 1;
+  }
+  let value = odd;
+  let total = sigma;
+  while (value <= 20000) {
+    value *= 2;
+    if (total === value) {
+      perfect++;
+    }
+    if (total > value) {
+      abundant++;
+    }
+    total = total * 2 + sigma;
+  }
+  if (odd === 9999) {
+    step = 6;
+  }
+  odd += step;
+}
+console.log(20000 - perfect - abundant);
+console.log(perfect);
+console.log(abundant);`,
+  // Descend from the greatest odd multiple of three. Use a geometric
+  // quotient for each prime power, then multiply by the power-of-two sum.
+  python: `base = 19995
+stride = 6
+equalcount = 0
+excess = 0
+while base > 0:
+    rest = base
+    factor = 3
+    square = 9
+    product = 1
+    while square <= rest:
+        power = factor
+        residue = rest % factor
+        while residue == 0:
+            rest = rest // factor
+            power = power * factor
+            residue = rest % factor
+        numerator = power - 1
+        denominator = factor - 1
+        series = numerator // denominator
+        product = product * series
+        factor = factor + 2
+        square = factor * factor
+    if rest > 1:
+        rest = rest + 1
+        product = product * rest
+    power = 2
+    square = base
+    while square <= 20000:
+        numerator = power - 1
+        series = product * numerator
+        series = series - square
+        if series == square:
+            equalcount = equalcount + 1
+        if series > square:
+            excess = excess + 1
+        square = square * 2
+        power = power * 2
+    if base == 9999:
+        stride = 2
+    base = base - stride
+shortfall = 20000 - equalcount
+shortfall = shortfall - excess
+print(shortfall)
+print(equalcount)
+print(excess)`,
+});

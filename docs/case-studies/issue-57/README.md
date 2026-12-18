@@ -1,5 +1,20 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 divisor classification
+
+[Run 50195593066](data/2026-12-18/ci-50195593066.log.gz) reported 1,609
+missing contracts at line 498. Bun ran 3,506 tests at line 12521 and
+the aggregate identified the inventory at line 12830.
+[Page 10466](data/2026-12-18/divisor-sums.log.gz) brings coverage to
+190 populated sets and 1,603 absent. A sieve and prime factorization
+agree on 15,043 deficient, four perfect and 4,953 abundant integers.
+
+```sh
+bun test js/tests/rosetta-integer-search.test.js -t 'page 10466$'
+bun experiments/issue-57-session/audit-contracts.mjs - 10466
+bun scripts/check-rosetta.mjs probe 10466 javascript,python,c,ruby,wat,sql
+```
+
 ## December 18 combinations and arrays
 
 [Checks for pages 321, 774, 6224 and 11446](data/2026-12-18/combinations.log.gz)

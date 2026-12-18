@@ -1148,7 +1148,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 154 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 155 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs), [digit-searches.mjs](integer-search/digit-searches.mjs),
 [damm.mjs](integer-search/damm.mjs), [decimal.mjs](integer-search/decimal.mjs),
 [modular.mjs](integer-search/modular.mjs), [magic.mjs](integer-search/magic.mjs),
@@ -1189,6 +1189,9 @@ increasing subsequence for both specified lists. Ties use the earliest
 index sequence. A depth-first traversal and a descending subset search
 with prefix pruning agree with a suffix-length dynamic program.
 The longest stack has six entries and fits in a signed 32-bit integer.
+
+Page 10466 counts deficient, perfect and abundant integers through 20,000.
+The divisor sieve checks sums computed from prime powers of odd parts.
 
 Page 10462 prints each number from 1 to 10, its proper divisor count
 and those divisors. The last two rows identify the first maximum through
