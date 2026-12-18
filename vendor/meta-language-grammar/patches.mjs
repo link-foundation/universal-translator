@@ -1,3 +1,5 @@
+import { statefulExtras } from './stateful-extras.mjs';
+
 // Temporary compatibility patches for the pinned upstream dependency.
 function portableHash(source) {
   const from = "import { createHash } from 'node:crypto';";
@@ -137,6 +139,9 @@ ${extras}`)
 }
 
 export function patchMetaLanguage(path, bytes, revision, repository) {
+  if (path === 'src/grammar-runtime/executor.js') {
+    return statefulExtras(bytes);
+  }
   if (path === 'src/grammar-merge.js') {
     return Buffer.from(portableHash(bytes.toString('utf8')));
   }
