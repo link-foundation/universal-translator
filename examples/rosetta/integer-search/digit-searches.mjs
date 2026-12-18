@@ -1,3 +1,4 @@
+import { damm } from './damm.mjs';
 // Separate executable solutions, with checks derived from string operations,
 // a prime sieve, and explicit sets of divisors, multiples and coprime pairs.
 import { sequence, prime, indent } from './primes.mjs';
@@ -107,6 +108,7 @@ while quotient > 1:
     factor = factor + 1`;
 
 export const digitSearches = [
+  damm,
   {
     pageid: 2555,
     revision: 420043,

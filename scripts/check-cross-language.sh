@@ -62,7 +62,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-number-theor
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-digit-searches ]]; then
-  for page in 2555 9375 9566 9919 9927 14087 14126 14396 18190 18191; do
+  for page in 11653 2555 9375 9566 9919 9927 14087 14126 14396 18190 18191; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi
@@ -128,7 +128,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-numeric-puzz
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recurrences ]]; then
-  for page in 1357 2034 6685 6828 8848 9502 10091; do
+  for page in 10798 12024 1357 2034 6685 6828 8848 9502 10091; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi
@@ -152,7 +152,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-digits
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-divisor-counts ]]; then
-  for page in 12167 12307 12308 12315 13316; do
+  for page in 10462 13315 12167 12307 12308 12315 13316; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
   done
 fi

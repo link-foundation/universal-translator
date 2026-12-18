@@ -1148,9 +1148,10 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 143 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 148 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
+[damm.mjs](integer-search/damm.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
 [modular.mjs](integer-search/modular.mjs),
 [magic.mjs](integer-search/magic.mjs),
@@ -1175,6 +1176,15 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+Page 10462 prints each number from 1 to 10, its proper divisor count
+and those divisors. The last two rows identify the first maximum through
+20,000 and its proper divisor count. An exhaustive sieve checks the search
+and supplies the first hundred values of the tau function for page 13315.
+Page 10798 builds 64 Thue–Morse terms by parity and by descending through
+complemented halves. Page 12024 traverses decimal prefixes up to 13 and 105.
+Page 11653 checks the Damm state in both directions for nine inputs,
+including all adjacent swaps of 5724.
 
 The array scans encode short integer arrays as digits in different bases.
 Page 148 keeps the first copy of each repeated value. Page 748 reads the

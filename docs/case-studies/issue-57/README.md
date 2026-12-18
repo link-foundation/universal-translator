@@ -1,5 +1,20 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 numeric contracts
+
+Five more contracts bring the inventory to 183 populated sets and 1,610
+absent. The [fixture tests](data/2026-12-18/numeric-tests.log.gz),
+[JavaScript audit](data/2026-12-18/numeric-audit.jsonl.gz) and
+[native probes](data/2026-12-18/numeric-native.log.gz) cover proper
+divisors, Thue–Morse, the Damm checksum, lexicographic sorting and the
+tau function. Reproduce the audit with
+`bun experiments/issue-57-session/audit-contracts.mjs - 10462 10798 11653 12024 13315`.
+The native probes use JavaScript, Python, C, Ruby, WAT and SQLite plus
+both binary inputs. The SQL writer rejected the initial multiple helper
+calls and branching traversal. A single divisor-count call per iteration
+and an explicit next prefix fit the supported SQL control flow. The
+full native and two-engine gate remains red.
+
 ## December 18 bulk drafts and array contracts
 
 [Run 50191419118](data/2026-12-18/ci-50191419118.log.gz) passed formatting

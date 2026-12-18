@@ -36,7 +36,91 @@ const extract = columns.slice(1).map(
         print(answer)`
 );
 
+// Appending the complement doubles the length at each step.
+let morse = [0];
+while (morse.length < 64) {
+  morse = [...morse, ...morse.map((bit) => 1 - bit)];
+}
+
 export const recurrences = [
+  {
+    pageid: 10798,
+    revision: 420107,
+    expected: morse,
+    // Binary digit parity versus descending halves of the substitution.
+    js: `for (let n = 0; n < 64; n++) {
+  let index = n;
+  let ones = 0;
+  while (index > 0) {
+    ones += index % 2;
+    index = Math.trunc(index / 2);
+  }
+  console.log(ones % 2);
+}`,
+    python: `position = 0
+while position < 64:
+    offset = position
+    span = 32
+    digit = 0
+    while span > 0:
+        if span <= offset:
+            digit = 1 - digit
+            offset = offset - span
+        span = span // 2
+    print(digit)
+    position = position + 1`,
+  },
+  {
+    pageid: 12024,
+    revision: 419107,
+    expected: [13, 105].flatMap((n) => sequence(n).sort()),
+    // Preorder traversal versus scanning all roots and their descendants.
+    js: `for (let sample = 0; sample < 2; sample++) {
+  let limit = 13;
+  if (sample === 1) {
+    limit = 105;
+  }
+  let current = 1;
+  for (let count = 0; count < limit; count++) {
+    console.log(current);
+    let next = current * 10;
+    if (next > limit) {
+      if (current === limit) {
+        current = Math.trunc(current / 10);
+      }
+      while (current % 10 === 9) {
+        current = Math.trunc(current / 10);
+      }
+      next = current + 1;
+    }
+    current = next;
+  }
+}`,
+    python: `sample = 0
+while sample < 2:
+    limit = 13
+    if sample == 1:
+        limit = 105
+    root = 1
+    while root <= 9:
+        item = root
+        while item > 0:
+            print(item)
+            child = item * 10
+            if child > limit:
+                trailing = item % 10
+                if item == limit:
+                    trailing = 9
+                while trailing == 9:
+                    item = item // 10
+                    trailing = item % 10
+                child = item + 1
+                if item < 10:
+                    child = 0
+            item = child
+        root = root + 1
+    sample = sample + 1`,
+  },
   {
     pageid: 1357,
     revision: 419249,

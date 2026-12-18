@@ -2,7 +2,7 @@
 // The bound is for constructing and checking the expected rows only.
 import { indent, prime, sequence, trialDivision } from './primes.mjs';
 
-const counts = new Uint16Array(10001);
+const counts = new Uint16Array(20001);
 for (let d = 1; d < counts.length; d++) {
   for (let n = d; n < counts.length; n += d) {
     counts[n]++;
@@ -129,11 +129,99 @@ function attractive(n) {
   return prime(factors);
 }
 
+const maximum = counts.reduce(
+  (best, n, index) => (n > counts[best] ? index : best),
+  1
+);
+const smallDivisors = sequence(10).flatMap((n) => [
+  n,
+  counts[n] - 1,
+  ...sequence(n - 1).filter((d) => n % d === 0),
+]);
+
+// The first maximizer has consecutive prime factors. With just 2 and 3,
+// (a+1)(b+1) for 2^a 3^b <= 20000 is at most 42 (check b = 0..9).
+// Already 2520 has 48 divisors, so the first maximizer is divisible by 30.
+const properDivisors = {
+  pageid: 10462,
+  revision: 419104,
+  expected: [...smallDivisors, maximum, counts[maximum] - 1],
+  js: `${divisorCount}let winner = 1;
+let best = 0;
+let n = 1;
+while (n <= 20000) {
+  const tally = divisorCount(n);
+  const proper = tally - 1;
+  let step = 30;
+  if (n <= 10) {
+    console.log(n);
+    console.log(proper);
+    for (let factor = 1; factor < n; factor++) {
+      if (n % factor === 0) {
+        console.log(factor);
+      }
+    }
+    step = 1;
+    if (n === 10) {
+      step = 20;
+    }
+  }
+  if (proper > best) {
+    winner = n;
+    best = proper;
+  }
+  n += step;
+}
+console.log(winner);
+console.log(best);`,
+  python: `value = 1
+recorded = 0
+winner = 1
+while value <= 20000:
+${indent(pairs)}
+    proper = tally - 1
+    if value <= 10:
+        print(value)
+        print(proper)
+        factor = 1
+        while factor < value:
+            residue = value % factor
+            if residue == 0:
+                print(factor)
+            factor = factor + 1
+    if proper > recorded:
+        recorded = proper
+        winner = value
+    advance = 30
+    if value < 10:
+        advance = 1
+    if value == 10:
+        advance = 20
+    value = value + advance
+print(winner)
+print(recorded)`,
+};
+
 // A record has consecutive prime factors (substituting any missing
 // smaller prime gives the same count sooner). For k >= 3, 3 * 2^(k-2)
 // already has 2(k-1) >= k+1 divisors before 2^k. Thus beyond 4 only
 // multiples of 6 can set records.
 export const divisorCounts = [
+  properDivisors,
+  {
+    pageid: 13315,
+    revision: 419120,
+    expected: Array.from(counts.slice(1, 101)),
+    js: `${divisorCount}for (let n = 1; n <= 100; n++) {
+  const count = divisorCount(n);
+  console.log(count);
+}`,
+    python: `value = 1
+while value <= 100:
+${indent(pairs)}
+    print(tally)
+    value = value + 1`,
+  },
   {
     pageid: 12167,
     revision: 420349,
