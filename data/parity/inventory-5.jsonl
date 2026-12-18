@@ -213,6 +213,12 @@
 {"id":"rule-set:data/grammars/r/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/scanner-samples.json","sha256":"266d9852757a92464d80b2bbf3ab44eb3b25d238f6c75cf20f62959c36845be4"}]}}
 {"id":"rule-set:data/grammars/r/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/scanner.lino","sha256":"4c1e3db88a2202649e051805c755e70ac1cc0e3b42772dd6e9c7daabc037c268"}]}}
 {"id":"rule-set:data/grammars/r/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/substitutions.lino","sha256":"1e2d05d7311f2fd3c5663bcad6dc37ee434151707fb74dc368f9016fe0c5a127"}]}}
+{"id":"rule-set:data/grammars/ruby/comments.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/ruby/comments.lino","sha256":"4172f2b90e8e7a010e081a52aa077bd2a801177b09bb63b31a7ecdee642ab7da"}]}}
+{"id":"rule-set:data/grammars/ruby/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/ruby/grammar.lino","sha256":"b2eb106e8d3fd3630e7b6f098ad5bf6437f938afdf8eb206c42f5a5c18ba3d82"}]}}
+{"id":"rule-set:data/grammars/ruby/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/ruby/node-types.lino","sha256":"755629356a7b1842b4e5ec991c2bcb0e2ba68d540bf090639c3e349a0c7e5e1d"}]}}
+{"id":"rule-set:data/grammars/ruby/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/ruby/scanner-samples.json","sha256":"38bdbf7bd798c39f122379a79e272f2a70e7235dc4acd49b0014bb0af2b1e905"}]}}
+{"id":"rule-set:data/grammars/ruby/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/ruby/scanner.lino","sha256":"1c7a8c692312245c6b4e4b92b98b5b87a22270776aa19396491b6e4550b951f7"}]}}
+{"id":"rule-set:data/grammars/ruby/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/ruby/substitutions.lino","sha256":"40b19a7e7b9c5b452cbf1814e5eaea5b682444c5dab913b2ca0f4de607fc21a9"}]}}
 {"id":"rule-set:data/grammars/rust/coverage.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/coverage.lino","sha256":"4bdfeeadb09c0de1c48907042570a61cf1162865c9463abe816691d0e976de82"}]}}
 {"id":"rule-set:data/grammars/rust/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/grammar.lino","sha256":"e89634c6de21807f7764cf4780d4e2416ed0f74054890bee7f06320f25d8aa99"}]}}
 {"id":"rule-set:data/grammars/rust/mapping.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rust/mapping.lino","sha256":"503731b6e5060bd47405cd961f37ada8815ea03c3dbbca7518125dcadea04500"}]}}

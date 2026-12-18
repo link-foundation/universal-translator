@@ -100,6 +100,16 @@ const d = new Set([
 
 export function scannerSpans(language, tree, source) {
   const kinds = {
+    ruby: new Set([
+      'string_content',
+      'heredoc_content',
+      'heredoc_beginning',
+      'heredoc_end',
+      'simple_symbol',
+      'hash_key_symbol',
+      'comment',
+      'interpolation',
+    ]),
     vb: new Set([
       'comment',
       'preprocessor_directive',

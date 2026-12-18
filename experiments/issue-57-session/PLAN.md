@@ -38,6 +38,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
       native terminal probes. Five grammar conversions remain open.
 - [x] Verify the stateful extras backport on Visual Basic directives,
       61 scanner cases and 198 programs. Four conversions remain open.
+- [x] Compare Ruby syntax with Prism on 86 cases and 198 programs.
+      Recheck sibling conditions at depth 57. Three conversions remain open.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

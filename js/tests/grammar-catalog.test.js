@@ -1,3 +1,5 @@
+import rubySamples from '../../data/grammars/ruby/scanner-samples.json' with { type: 'json' };
+import { importRubyTreeSitterGrammar } from '../../scripts/ruby-tree-sitter-grammar.mjs';
 import vbSamples from '../../data/grammars/vb/scanner-samples.json' with { type: 'json' };
 import swiftSamples from '../../data/grammars/swift/scanner-samples.json' with { type: 'json' };
 import { importVbTreeSitterGrammar } from '../../scripts/vb-tree-sitter-grammar.mjs';
@@ -1001,6 +1003,12 @@ for (const variant of [
 }
 
 for (const [language, importer, samples, description] of [
+  [
+    'ruby',
+    importRubyTreeSitterGrammar,
+    rubySamples,
+    'Ruby delimiters, heredocs and operators',
+  ],
   [
     'vb',
     importVbTreeSitterGrammar,

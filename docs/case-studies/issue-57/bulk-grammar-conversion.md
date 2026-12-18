@@ -1319,3 +1319,40 @@ bun test js/tests/grammar-catalog.test.js -t 'Visual Basic statements'
 node experiments/issue-57-session/verify-scanner.mjs vb .cache/vb-replay/vb/grammar.json
 node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/vb-replay --steps=4000000
 ```
+
+## Ruby operators and heredocs
+
+At `ad907a69`, the unchanged generator data without scanner bindings
+disagreed with [51 of 86 syntax cases](data/2026-12-18/ruby-scanner.jsonl.gz).
+Keep delimiter pairs on a stack. The current pair governs escapes,
+interpolation and nesting. Take heredoc bodies in declaration order on
+the first line break. Letting them float as trivia caused a subtle
+failure. The parser accepted a squiggly heredoc, but parsed the first
+word as a statement and the interpolation as a comment. Check the
+concrete spans as well as acceptance. Include single-quoted markers,
+tab and space indentation, a pair of documents and reversed terminators.
+
+Of 198 independent programs, the [first replay](data/2026-12-18/ruby-first.jsonl.gz)
+rejected 87. In command arguments, a slash or percent followed by a
+space could start a literal and consume the next division or remainder.
+After excluding these openers, [nine programs](data/2026-12-18/ruby-operators.jsonl.gz)
+still exceeded 256 nested rule calls. The call stack on page 11653
+showed a new `if` inside the preceding body at offsets 43, 92, 141 and
+190. Restrict command arguments and postfix modifiers to the current
+line and exclude standalone `end` from statement starts. Leave `x.end`
+and `ending` available. The same program now reaches depth 57.
+
+[Ruby 4.0.10 Prism](data/2026-12-18/ruby-prism.jsonl.gz) agreed on all
+86 cases and parsed all 198 programs. The [Links replay](data/2026-12-18/ruby-replay.jsonl.gz)
+preserves 95,726 fragments and JavaScript meaning. The inputs do not
+establish complete Ruby semantics or scope-dependent disambiguation
+of shifts from command arguments. Of 47 sources, 44 have conversions.
+Bash, Perl and Scala remain incomplete.
+
+```sh
+ruby experiments/issue-57-session/ruby-syntax.rb
+node experiments/issue-57-session/trace-ruby.mjs 11653
+bun test js/tests/grammar-catalog.test.js -t 'Ruby delimiters'
+node experiments/issue-57-session/verify-scanner.mjs ruby .cache/ruby-replay/ruby/grammar.json
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/ruby-replay --steps=4000000
+```
