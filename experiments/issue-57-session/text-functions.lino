@@ -52,3 +52,15 @@ text-functions:
       "pub fn " $name "(" $argument ": &str) -> bool {"
       "    " $argument ".is_empty()"
       "}"
+  prefix-text:
+    javascript:
+      "export const " $name " = (" $argument ") => `" $prefix "${" $argument "}`;"
+    rust:
+      "pub(crate) fn " $name "(" $argument ": &str) -> String {"
+      '    format!("' $prefix '{' $argument '}")'
+      "}"
+  aspect-reexport:
+    javascript:
+      "export { ASPECTS as questionAspects } from './question-aspects.js';"
+    rust:
+      "pub(crate) use super::questions::ASPECTS as QUESTION_ASPECTS;"

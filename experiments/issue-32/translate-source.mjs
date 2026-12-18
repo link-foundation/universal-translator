@@ -52,7 +52,7 @@ function fragment(source, item, translator) {
 export function translateModule(source, file, translator) {
   return (
     translateStaticModule(file, translator) ??
-    translateTextModule(source, 'javascript')?.output
+    translateTextModule(source, 'javascript', file.program.loc.filename)?.output
   );
 }
 

@@ -15,6 +15,9 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import { derivedModules } from '../issue-32/module-paths.mjs';
+
+const literal = (key) => key === 'character' || key === 'prefix';
 const document = readFileSync(
   new URL('./text-functions.lino', import.meta.url),
   'utf8'
@@ -24,7 +27,7 @@ const concepts = linkFields(
 );
 const conventions = { javascript: 'camel', rust: 'snake' };
 const comments = { javascript: '// ', rust: '/// ' };
-const slot = (token) => token.startsWith('$');
+const slot = (token) => /^[$][a-z]+$/u.test(token);
 const newline = G.literal('\n');
 const name = G.seq(
   G.charRange('a', 'z'),
@@ -52,8 +55,14 @@ function compile(language) {
   // JavaScript adds one UTF-16 code unit to the split position. Only
   // a single BMP scalar has that width on every well-formed input.
   rules.set('character', { expression: G.any() });
+  rules.set('prefix', {
+    expression: G.repeat1(G.choice(G.charRange('a', 'z'), G.literal('-'))),
+  });
   for (const [concept, variants] of concepts) {
-    if (!reaches(concept, 'text-function-export')) {
+    if (
+      !reaches(concept, 'text-function-export') &&
+      !reaches(concept, 'module-reexport')
+    ) {
       throw new Error('Unrecognized public text operation');
     }
     const lines = linkFields(variants).get(language);
@@ -127,13 +136,16 @@ function readFunction(item, bytes, language, exported) {
     if (key === 'character' && value.length !== 1) {
       throw new Error('Expected a one-unit delimiter');
     }
-    const canonical = key === 'character' ? value : binding(value, language);
+    const canonical = literal(key) ? value : binding(value, language);
     if (fields.has(key) && fields.get(key) !== canonical) {
       throw new Error('Inconsistent text binding');
     }
     fields.set(key, canonical);
   }
-  const id = fields.get('name');
+  const id =
+    item.kind === 'aspect-reexport'
+      ? neutralName('questionAspects')
+      : fields.get('name');
   if (
     exported.has(id) ||
     (fields.has('first') && fields.get('first') === fields.get('second'))
@@ -164,7 +176,7 @@ function emit(meta, language) {
           }
           const field = token.slice(1);
           const value = reference(fields.get(field));
-          return field === 'character'
+          return literal(field)
             ? value
             : spellName(value, conventions[language]);
         });
@@ -191,18 +203,35 @@ function read(source, language) {
   return meta;
 }
 
-export function translateTextModule(source, language) {
+export function translateTextModule(source, language, path) {
   if (
     !languages.has(language) ||
     !source.isWellFormed() ||
     /[\r\u2028\u2029]/u.test(source) ||
-    !/^(?:\/\/|pub fn |export function )/u.test(source)
+    !/^(?:\/\/|pub fn |pub\(crate\) |export function |export const |export \{ )/u.test(
+      source
+    )
   ) {
     return undefined;
   }
   const meta = read(source, language);
   if (!meta) {
     return undefined;
+  }
+  if (
+    linkFields(parseLinks(meta))
+      .get('module')
+      .some(({ id }) => id === 'aspect-reexport')
+  ) {
+    const owner = 'js/src/meta/questions.js';
+    if (
+      path !==
+        (language === 'javascript' ? owner : derivedModules.get(owner)) ||
+      derivedModules.get('js/src/meta/question-aspects.js') !==
+        'rust/src/meta/questions.rs'
+    ) {
+      return undefined;
+    }
   }
   const other = language === 'rust' ? 'javascript' : 'rust';
   const output = emit(meta, other);

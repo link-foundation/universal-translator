@@ -86,7 +86,7 @@ export function auditSource(path, source, translator) {
   let stage = 'module';
   try {
     const file = from === 'rust' ? undefined : parseModule(source, path);
-    const textModule = translateTextModule(source, from);
+    const textModule = translateTextModule(source, from, path);
     if (textModule) {
       requireOutput(source, textModule.output);
       return { ...row, status: 'roundtrip', profile: 'text-function-export' };

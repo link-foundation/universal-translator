@@ -26,6 +26,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] Replay 192 Nim sources after repairing qualified commands. Check
       SQLite output and alternate branches with both published examples,
       and verify pages 11548 and 13667. The inventory has 1,601 gaps.
+- [x] Translate a third pair including a verified re-export, execute both
+      directions and audit all 457 files. 451 files remain blocked.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

@@ -131,3 +131,24 @@ because an inner documentation comment followed a different item.
 Compiling each in its own module preserves the comments.
 [Execution](data/2026-12-16-continuation/tx4-rust.log.gz) compares both
 languages on missing, empty, repeated and Unicode separator cases.
+
+## December 18 question and answer keys
+
+The third pair connects `js/src/meta/questions.js` and
+`rust/src/meta/question_keys.rs`. Both sides now use the same aspect
+list to build the question and answer keys used by the natural language
+reader, writer and catalog. The Links grammar captures a literal prefix
+and the argument to interpolate. It requires the argument to be bound
+and accepts only lowercase ASCII letters and hyphens in the prefix.
+The re-export has a distinct dependency on the static array pair above.
+An unknown owner, a different dependency or an inconsistent binding fails
+the translation.
+
+The 17 tests in `js/tests/self-translation*.test.js` and
+`js/tests/source-roundtrip.test.js` passed under Node and Bun.
+The Rust probe compiled the translated modules together and compared both
+functions against JavaScript with all four aspects and seven additional
+strings, including empty and multilingual text. The
+[whole-file audit](data/2026-12-18/self-translation.jsonl.gz) found
+three complete pairs among 457 files. It still rejects 219 JavaScript
+modules, 219 Rust modules and 13 declaration files.

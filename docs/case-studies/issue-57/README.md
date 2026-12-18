@@ -1235,3 +1235,13 @@ and both emitters. Both readers also recovered the recursive ontology.
 
 See [Typed array parameters](array-parameters.md) for the Ada, Free Pascal,
 Zig, GNU Octave and Perl changes and their native Sum of squares verification.
+
+### December 18 question keys and hosted checks
+
+The [question key audit](self-translation.md#december-18-question-and-answer-keys)
+includes the generated Rust runtime comparison. In the
+[partial log for run 50197177998](data/2026-12-18/ci-50197177998.partial.log.gz)
+at 93848814, lines 504–520 show the inventory failure with 1,603 absent
+contracts. Lines 12534–12538 show 3,511 passing Bun tests and two skips.
+The next push canceled the workflow. GitHub could not return a log for
+job 154818026497.

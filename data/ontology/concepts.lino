@@ -1930,6 +1930,12 @@ ontology:
     is: source-capability
     means: Function Parameter text
     gloss: 'a public function of one well-formed Unicode string'
+  prefix-text:
+    is: text-function-export
+    means: Interpolation
+  aspect-reexport:
+    is: module-reexport
+    means: static-text-array-export
   split-once:
     is: text-function-export
     means: TextSlice TextItem

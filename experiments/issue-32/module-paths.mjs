@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 export const derivedModules = new Map([
   ['js/src/meta/language-id.js', 'rust/src/meta/language_id.rs'],
   ['js/src/meta/question-aspects.js', 'rust/src/meta/questions.rs'],
+  ['js/src/meta/questions.js', 'rust/src/meta/question_keys.rs'],
 ]);
 
 // Explicit pairings for ports that reorganized or combined source modules.

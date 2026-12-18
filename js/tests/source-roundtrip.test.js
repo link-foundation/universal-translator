@@ -9,7 +9,7 @@ const js = 'console.log(3);\n';
 const rs = 'fn main() {\n    println!("{}", 3);\n}\n';
 
 describe('whole file self-translation audit', () => {
-  it('reads both complete programs and both checked-in engine modules independently', () => {
+  it('reads both complete programs and registered engine modules independently', () => {
     for (const [path, source] of [
       ['print.js', js],
       ['print.rs', rs],
@@ -21,6 +21,8 @@ describe('whole file self-translation audit', () => {
     for (const path of [
       'js/src/meta/language-id.js',
       'rust/src/meta/language_id.rs',
+      'js/src/meta/questions.js',
+      'rust/src/meta/question_keys.rs',
     ]) {
       const source = readFileSync(
         new URL(`../../${path}`, import.meta.url),

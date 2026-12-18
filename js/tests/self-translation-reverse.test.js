@@ -16,11 +16,11 @@ import { createGrammarTranslator } from '../src/translator.js';
 const translator = createGrammarTranslator();
 const root = new URL('../../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
-const forward = (source) =>
-  translateModule(source, parseModule(source, 'module.js'), translator);
-const reverse = (source) =>
+const forward = (source, path = 'module.js') =>
+  translateModule(source, parseModule(source, path), translator);
+const reverse = (source, path) =>
   reverseStaticModule(source, translator) ??
-  translateTextModule(source, 'rust')?.output;
+  translateTextModule(source, 'rust', path)?.output;
 const load = (source) =>
   import(
     `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`
@@ -30,12 +30,19 @@ describe('bidirectional engine translation', () => {
   it('runs the JS recovered from each independent Rust module and regenerates both ways', async () => {
     for (const [js, rs] of derivedModules) {
       const original = await import(new URL(js, root).href);
-      const recovered = reverse(read(rs));
-      const actual = await load(recovered);
+      const recovered = reverse(read(rs), rs);
+      const actual = await load(
+        recovered.replace(
+          './question-aspects.js',
+          new URL('js/src/meta/question-aspects.js', root).href
+        )
+      );
       assert.deepEqual(Object.keys(actual), Object.keys(original));
       for (const name of Object.keys(original)) {
         if (typeof original[name] === 'function') {
-          assert.equal(name, 'splitVersion');
+          assert.ok(
+            ['splitVersion', 'questionKey', 'answerKey'].includes(name)
+          );
           for (const text of [
             '',
             'python',
@@ -52,9 +59,21 @@ describe('bidirectional engine translation', () => {
         assert.deepEqual(actual[name], original[name]);
         assert.ok(Object.isFrozen(actual[name]));
       }
-      assert.equal(forward(recovered), read(rs));
-      assert.equal(reverse(forward(read(js))), recovered);
+      assert.equal(forward(recovered, js), read(rs));
+      assert.equal(reverse(forward(read(js), js), rs), recovered);
     }
+  });
+
+  it('only resolves registered re-exports and consistent prefix bindings', () => {
+    assert.equal(forward(read('js/src/meta/questions.js')), undefined);
+    assert.equal(reverse(read('rust/src/meta/question_keys.rs')), undefined);
+    const source = 'export const tagValue = (value) => `pre-${value}`;\n';
+    assert.equal(reverse(forward(source)), source);
+    assert.throws(
+      () => forward(source.replace('${value}', '${other}')),
+      /Inconsistent/
+    );
+    assert.equal(forward(source.replace('pre-', '${other}')), undefined);
   });
 
   it('preserves string values and rejects changed bounds, expressions and extra items', async () => {

@@ -21,6 +21,7 @@ pub(crate) mod names;
 pub mod notation;
 pub mod ontology;
 pub(crate) mod queries;
+pub(crate) mod question_keys;
 pub(crate) mod questions;
 pub(crate) mod real_reductions;
 pub(crate) mod runtime_operations;

@@ -13,6 +13,7 @@ use std::sync::LazyLock;
 use super::tokens::{Spelling, Token, fold, tokenize};
 use crate::meta::links::Link;
 pub(crate) use crate::meta::links::{label_of, parse_root, values_of};
+use crate::meta::question_keys::{QUESTION_ASPECTS, answer_key, question_key};
 
 /// The embedded data/natural/*.lino files, in file name order.
 pub const SOURCES: &[(&str, &str)] = &[
@@ -715,11 +716,11 @@ fn reflection_templates(
         .cloned()
         .unwrap_or_default();
     let operation = |name: &str, slot: &str| super::schema::technical((open, close), name, &[slot]);
-    for aspect in ["type", "documentation", "source", "details"] {
+    for aspect in QUESTION_ASPECTS {
         let answer = operation(aspect, "subject");
-        templates.insert(&format!("answer-{aspect}"), vec![answer.clone()]);
+        templates.insert(&answer_key(aspect), vec![answer.clone()]);
         templates.insert(
-            &format!("question-{aspect}"),
+            &question_key(aspect),
             vec![instruction.replace("{expression}", &answer)],
         );
     }

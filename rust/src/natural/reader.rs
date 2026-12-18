@@ -19,7 +19,7 @@ use super::levels::{Associativity, LEVELS, level_index, operator_of_template};
 use super::lines::{note_pattern, sentence_lines};
 use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::for_each::raise_for_each;
-use crate::meta::questions::ASPECTS;
+use crate::meta::question_keys::{QUESTION_ASPECTS, answer_key};
 use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, number};
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
@@ -388,8 +388,8 @@ impl<'a> SentenceReader<'a> {
             }
         }
         // A contextual reflection phrase takes priority over a bare callee spelling.
-        for aspect in ASPECTS {
-            for template in self.language.variants(&format!("answer-{aspect}")) {
+        for aspect in QUESTION_ASPECTS {
+            for template in self.language.variants(&answer_key(aspect)) {
                 let mut reader = |_template: &[Token], _slot: &str, from: usize, to: usize| {
                     self.expression(tokens, from, to, 0).map(Slot::Expression)
                 };
@@ -759,7 +759,7 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
     }
     if let Some(aspect) = key
         .strip_prefix("question-")
-        .filter(|aspect| ASPECTS.contains(aspect))
+        .filter(|aspect| QUESTION_ASPECTS.contains(aspect))
     {
         return Some(
             Node::new("Evaluate").with(

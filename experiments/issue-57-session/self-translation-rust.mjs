@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
 import { translateTextModule } from './text-functions.mjs';
+import { questionKey, answerKey } from '../../js/src/meta/questions.js';
 import { ASPECTS } from '../../js/src/meta/question-aspects.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
@@ -22,6 +23,12 @@ const textModule = translateTextModule(
   ),
   'javascript'
 );
+const keys = 'js/src/meta/questions.js';
+const keyModule = translateTextModule(
+  readFileSync(new URL(`../../${keys}`, import.meta.url), 'utf8'),
+  'javascript',
+  keys
+);
 const samples = ['', 'python', '@', '@2', 'python@', 'a@@b', '語🌿@Д@5'];
 const program = [
   `mod language_id {
@@ -29,7 +36,9 @@ ${textModule.output}}
 use language_id::split_version;`,
   `mod questions {
 ${moduleText}}
-use questions::ASPECTS;`,
+mod question_keys {
+${keyModule.output}}
+use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
   ...functions.map(({ rust }) => rust),
   'fn main() {',
   ...samples.map((input) => {
@@ -38,7 +47,12 @@ use questions::ASPECTS;`,
     const suffix = version === undefined ? 'None' : `Some(${data(version)})`;
     return `assert_eq!(split_version(${data(input)}), (${data(id)}, ${suffix}));`;
   }),
-  `assert_eq!(ASPECTS, ${JSON.stringify(ASPECTS)});`,
+  `assert_eq!(QUESTION_ASPECTS, ${JSON.stringify(ASPECTS)});`,
+  ...[...samples, ...ASPECTS].map(
+    (input) =>
+      `assert_eq!(question_key(${JSON.stringify(input)}), ${JSON.stringify(questionKey(input))});
+assert_eq!(answer_key(${JSON.stringify(input)}), ${JSON.stringify(answerKey(input))});`
+  ),
   ...functions.flatMap(({ name, original }) =>
     inputs.map(
       ([a, b]) => `assert_eq!(${name}(${a}, ${b}), ${original(a, b)});`
@@ -54,7 +68,7 @@ try {
   });
   execFileSync(executable);
   console.log(
-    'Rust matches the JavaScript version splits, introspection aspects and arithmetic examples.'
+    'Rust matches the JavaScript version splits, introspection aspects, keys and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

@@ -14,7 +14,7 @@ use super::levels::{
 };
 use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::for_each::lower_for_each;
-use crate::meta::questions::ASPECTS;
+use crate::meta::question_keys::{QUESTION_ASPECTS, answer_key, question_key};
 use crate::meta::{Node, layout, number, subtract};
 
 const INDENT_UNIT: &str = "  ";
@@ -211,24 +211,21 @@ fn matches_reflection_frame(tokens: &[Token], language: &Language) -> bool {
                 literal.value == token.value
             }
     };
-    ASPECTS.iter().any(|aspect| {
-        language
-            .variants(&format!("answer-{aspect}"))
-            .iter()
-            .any(|phrase| {
-                let subject = phrase
+    QUESTION_ASPECTS.iter().any(|aspect| {
+        language.variants(&answer_key(aspect)).iter().any(|phrase| {
+            let subject = phrase
+                .iter()
+                .position(|token| token.kind == Kind::Slot && token.value == "subject");
+            let Some(subject) = subject.filter(|_| tokens.len() >= phrase.len()) else {
+                return false;
+            };
+            let suffix = &phrase[subject + 1..];
+            phrase[..subject].iter().zip(tokens).all(matches)
+                && suffix
                     .iter()
-                    .position(|token| token.kind == Kind::Slot && token.value == "subject");
-                let Some(subject) = subject.filter(|_| tokens.len() >= phrase.len()) else {
-                    return false;
-                };
-                let suffix = &phrase[subject + 1..];
-                phrase[..subject].iter().zip(tokens).all(matches)
-                    && suffix
-                        .iter()
-                        .zip(&tokens[tokens.len() - suffix.len()..])
-                        .all(matches)
-            })
+                    .zip(&tokens[tokens.len() - suffix.len()..])
+                    .all(matches)
+        })
     })
 }
 
@@ -294,7 +291,7 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
         ),
         "Question" => fill(
             language,
-            &format!("answer-{}", expression.str("aspect").unwrap_or_default()),
+            &answer_key(expression.str("aspect").unwrap_or_default()),
             &Slots::from([(
                 "subject",
                 write_expression(
@@ -609,7 +606,7 @@ impl Writer<'_> {
                     let subject = self.expression(expression.node("subject"))?;
                     return self.sentence(
                         depth,
-                        &format!("question-{}", expression.str("aspect").unwrap_or_default()),
+                        &question_key(expression.str("aspect").unwrap_or_default()),
                         &Slots::from([("subject", subject)]),
                         false,
                     );
