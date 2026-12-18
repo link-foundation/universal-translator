@@ -1,5 +1,25 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 published examples
+
+[Run 50192594354](data/2026-12-18/ci-50192594354.log.gz) failed the inventory
+at lines 229–246 with 178 populated sets. The aggregate failed at line
+12824. To find more usable examples, the extractor now accepts spaces in
+output templates, plain output labels and explicitly typed text blocks.
+The number of pages with matching output in multiple languages rose from
+687 to 775. The number of paired blocks rose from 17,439 to 19,003, including
+one duplicate within a group.
+
+Run `node --max-old-space-size=192 experiments/issue-57-session/published-examples.mjs`
+after preparing the pinned cache. The [bounded interpreter audit](data/2026-12-18/published.jsonl.gz)
+found 134 oversized blocks, 18,096 translation failures, 144 equivalence
+failures, 570 observation failures, 27 output differences and 12 final
+newline differences. Of 20 exact output matches, only three survived all
+123 textual round trips. These were the Kotlin examples on pages 1172
+and 1185 and the R example on page 6077. This measures the JavaScript
+engine before extending SQLite helper support. No wiki source was run
+natively.
+
 ## December 18 numeric contracts
 
 Five more contracts bring the inventory to 183 populated sets and 1,610
@@ -46,11 +66,11 @@ programs as untrusted. The generator never runs them.
 | Evidence from the pinned revisions                      |  Count |
 | ------------------------------------------------------- | -----: |
 | Pages with a recognized source block                    |  1,784 |
-| Pages with an adjacent labeled output                   |  1,643 |
-| Pages with the same output in at least two language IDs |    687 |
-| Distinct page and output pairs                          | 15,321 |
+| Pages with an adjacent labeled output                   |  1,651 |
+| Pages with the same output in at least two language IDs |    775 |
+| Distinct page and output pairs                          | 16,565 |
 | Program alternatives across groups                      | 40,548 |
-| Alternatives with an adjacent labeled output            | 17,438 |
+| Alternatives with an adjacent labeled output            | 19,002 |
 
 Matching text can come from different inputs, and a single observation may
 omit required behavior. None of these candidates increases the verified

@@ -128,9 +128,15 @@ function* sourceBlocks(wikitext) {
 // output. Preserve spaces and line endings except for the opening pre newline.
 // This is evidence for an example, never a substitute for a task contract.
 export function* publishedExamples(wikitext, { includeUnpaired = false } = {}) {
-  const label = /^\s*\{\{(?:out|output)\}\}\s*<pre>\n?([\s\S]*?)<\/pre>/iu;
+  const label = /^\s*(?:\{\{\s*(?:out|output)\s*\}\}|output\s*:)\s*/iu;
+  const block = /^<pre\s*>\n?([\s\S]*?)<\/pre>/iu;
+  const textBlock =
+    /^<syntaxhighlight\s+lang\s*=\s*(?:"text"|'text'|text)\s*>\n?([\s\S]*?)<\/syntaxhighlight>/iu;
   for (const { id, source, section, end } of sourceBlocks(wikitext)) {
-    const output = label.exec(section.slice(end));
+    const rest = section.slice(end);
+    const prefix = label.exec(rest);
+    const body = prefix && rest.slice(prefix[0].length);
+    const output = body && (block.exec(body) ?? textBlock.exec(body));
     if (output?.[1]) {
       yield { id, source, stdout: decode(output[1]) };
     } else if (includeUnpaired) {

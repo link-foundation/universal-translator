@@ -128,3 +128,22 @@ it('drafts separate observations without voting by duplicate program count', () 
   expect(JSON.stringify(summary).includes('print(')).toBe(false);
   expect(draftContracts({ ...page, wikitext: '' })).toEqual([]);
 });
+
+it('pairs spaced output markers and explicitly typed text without consuming a second program', () => {
+  const page = [
+    '=={{header|Python}}==',
+    '<lang python>print(1)</lang>{{ out }}<pre>1\n</pre>',
+    '<lang python>print(2)</lang>Output: <pre >\n 2 </pre>',
+    '<lang python>print(3)</lang>{{ Output }}\n<syntaxhighlight lang="text">3</syntaxhighlight>',
+    '<lang python>print(4)</lang>Output: <syntaxhighlight lang="python">print(5)</syntaxhighlight>',
+    '<lang python>print(6)</lang>{{out|incorrect}}<pre>7</pre>',
+    '<lang python>print(8)</lang>{{out}}more text<pre>8</pre>',
+  ].join('\n');
+  expect(
+    [...publishedExamples(page)].map(({ source, stdout }) => [source, stdout])
+  ).toEqual([
+    ['print(1)', '1\n'],
+    ['print(2)', ' 2 '],
+    ['print(3)', '3'],
+  ]);
+});
