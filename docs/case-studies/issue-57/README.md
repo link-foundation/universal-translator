@@ -1,5 +1,13 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 guide size
+
+[Run 50201578385](data/2026-12-18/ci-50201578385.log.gz) reported 1,512
+lines at line 4404 and identified the Rosetta guide at line 5481. Move
+the [search notes](../../../examples/rosetta/integer-search/README.md)
+beside the programs and run `bash scripts/check-file-line-limits.sh`.
+Line 230 separately reports 1,598 absent contracts.
+
 ## December 18 decimal and hexadecimal digit sets
 
 [Page 13667](data/2026-12-18/hex-digits.log.gz) compares all 100,000
