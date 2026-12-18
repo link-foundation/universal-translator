@@ -14,6 +14,12 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] Fix formatting in the three files named by run 50037447869.
 - [x] Test absent, stale, partial and populated contracts and publish the
       inventory details even when the gate fails.
+- [x] Run R9 extraction on all 1,793 revisions, including the 19,003
+      paired and 21,589 unpaired program blocks. Keep candidate evidence
+      separate from the [contract inventory](../../docs/case-studies/issue-57/README.md).
+- [x] Check ten further contracts through JavaScript in all textual
+      profiles and both binary formats plus selected native probes.
+      At e0cde064, 184 sets are populated and 1,609 are absent.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

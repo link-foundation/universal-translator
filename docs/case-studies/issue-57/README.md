@@ -1,5 +1,24 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 18 unpaired examples
+
+Run `node --max-old-space-size=192 experiments/issue-57-session/published-examples.mjs --unpaired`
+against the pinned cache. The [interpreter audit](data/2026-12-18/unpaired.jsonl.gz)
+checks each block without an adjacent labeled output. It compares the
+original and translated programs through the same bounded interpreter
+used for paired examples. Only a nonempty byte match to output on the
+same revision qualifies for further round trips. The output digest
+joins each candidate to the [draft index](data/2026-12-18/drafts.jsonl.gz).
+The [tests](data/2026-12-18/unpaired-tests.log.gz) check page isolation,
+different final newlines and the distinction from a direct observation.
+
+Of 21,589 blocks, 102 exceeded size limits, 18,730 failed translation,
+230 failed equivalence, 1,897 failed observation and 581 had no matching
+output. Of 49 candidates on nine pages, 24 on six pages passed all 123
+textual round trips in JavaScript. Four came from page 3157. A matching
+factorial cannot establish compile-time evaluation. Six came from page 14052. Even exact output cannot prove shortest program length or absence
+of literals. The original task requirements remain mandatory.
+
 ## December 18 longest increasing subsequences
 
 [Run 50193490808](data/2026-12-18/ci-50193490808.log.gz) reported 1,610
@@ -8,7 +27,8 @@ line 11511. GitHub did not return a log for job 154800597395.
 The [next contract](../../../examples/rosetta/integer-search/increasing.mjs)
 exercises both required lists on page 9691. Reproduce the
 [fixture, JavaScript and native checks](data/2026-12-18/increasing.log.gz)
-with the following commands. The inventory now reports 184 populated sets
+with the following commands. [Additional probes](data/2026-12-18/increasing-extra.log.gz)
+passed in Perl, PHP, R, C++ and Java. The inventory now reports 184 populated sets
 and 1,609 absent.
 
 ```sh
