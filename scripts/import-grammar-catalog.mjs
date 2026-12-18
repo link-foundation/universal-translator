@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { importCilGrammar } from './cil-grammar.mjs';
+import { importSwiftTreeSitterGrammar } from './swift-tree-sitter-grammar.mjs';
 import { importKotlinTreeSitterGrammar } from './kotlin-tree-sitter-grammar.mjs';
 import { importNimTreeSitterGrammar } from './nim-tree-sitter-grammar.mjs';
 import { importMatlabTreeSitterGrammar } from './matlab-tree-sitter-grammar.mjs';
@@ -196,6 +197,7 @@ const scannerImporters = new Map([
   ['d', importDTreeSitterGrammar],
   ['julia', importJuliaTreeSitterGrammar],
   ['python', importPythonTreeSitterGrammar],
+  ['swift', importSwiftTreeSitterGrammar],
   ['kotlin', importKotlinTreeSitterGrammar],
   ['nim', importNimTreeSitterGrammar],
   ['matlab', importMatlabTreeSitterGrammar],

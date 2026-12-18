@@ -33,6 +33,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
       Six grammar conversions and 1,598 fixture sets remain open.
 - [x] Check pages 11740, 13512 and 18563 in JavaScript and six native
       textual profiles. Inventory reports 198 populated and 1,595 absent.
+- [x] Compare 61 scanner cases against Swift and replay 198 programs.
+      Correct the six terminal programs rejected by Swift. Verify seven
+      native terminal probes. Five grammar conversions remain open.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing

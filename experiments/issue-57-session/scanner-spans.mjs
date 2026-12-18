@@ -100,6 +100,14 @@ const d = new Set([
 
 export function scannerSpans(language, tree, source) {
   const kinds = {
+    swift: new Set([
+      'raw_string_literal',
+      'raw_str_interpolation',
+      'custom_operator',
+      'multiline_comment',
+      'directive',
+      'try_operator',
+    ]),
     kotlin,
     nim,
     matlab,

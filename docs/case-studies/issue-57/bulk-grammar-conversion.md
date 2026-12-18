@@ -1255,3 +1255,34 @@ node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .c
 gh release download 0.3.8 --repo fwcd/tree-sitter-kotlin --pattern tree-sitter-kotlin.wasm --dir .cache/kotlin-replay
 node experiments/issue-57-session/kotlin-spread.mjs .cache/kotlin-replay/tree-sitter-kotlin.wasm
 ```
+
+## Swift operators and raw strings
+
+The Swift entry at `a8bf5cf4` has 34 external tokens. Keep the original
+generator data and MIT license alongside the Links operations. Fixed
+spellings can be ordinary rules. A stack tracks opening hash counts and
+quote widths through nested interpolations. The scanner counts nested
+comments. Exclude comment starts from both custom operators and division.
+Otherwise an unclosed comment such as `/* open` parses as division and
+multiplication. Exclude unescaped controls and newlines from single-line
+strings and prevent trivia from consuming them between string fragments.
+
+The [61 syntax cases](data/2026-12-18/swift-scanner.jsonl.gz) exposed 48
+disagreements in the direct import without the scanner. All 61 match
+[Swift 6.4.3](data/2026-12-18/swift-oracles.log.gz) after composition.
+The first native parse also revealed [invalid terminal literals](README.md#december-18-swift-terminal-controls).
+After correcting the literals, all 198 independent sources parse in Swift
+and preserve 66,671 concrete fragments and JavaScript meaning in the
+[replay](data/2026-12-18/swift-replay.jsonl.gz). These checks leave
+operator precedence outside the examples and general semantic lowering
+unverified. Of the 47 grammar sources, 42 have conversions. Bash, Perl,
+Ruby, Scala and Visual Basic remain incomplete.
+
+Use the Swift entry alone with the catalog importer, then run
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t 'Swift operators'
+node experiments/issue-57-session/swift-syntax.mjs
+node experiments/issue-57-session/verify-scanner.mjs swift .cache/swift-replay/swift/grammar.json
+node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .cache/swift-replay --steps=4000000
+```
