@@ -75,6 +75,8 @@ export function importSqlTreeSitterGrammar(source) {
       [dollarString]: `(token (seq (ref ${stringStart}) (repeat0 (seq (not (ref ${stringEnd})) (not ${outerEnd}) any)) (ref ${stringEnd})))`,
     },
   });
+  extendQueryForms(native);
+  addSqliteCommands(native);
   const identifier = native.rules.find(({ name }) => name === '_identifier');
   const createFunction = native.rules.find(
     ({ name }) => name === 'create_function'
@@ -145,4 +147,72 @@ export function importSqlTreeSitterGrammar(source) {
     }),
     report: native.report,
   };
+}
+
+function extendQueryForms(native) {
+  // VALUES can stand alone or seed a compound query in a recursive CTE.
+  // The generic list also accepts (), which is not a query row.
+  const select = native.rules.find(({ name }) => name === '_select_body');
+  const values = native.rules.find(({ name }) => name === 'values');
+  if (
+    !select?.body.startsWith('(seq (ref select)') ||
+    values?.body.split('(ref list)').length !== 3
+  ) {
+    throw new Error('The pinned SQL query alternatives changed');
+  }
+  const row = '(seq (not (seq (literal %28) (literal %29))) (ref list))';
+  const query = values.body.replaceAll('(ref list)', row);
+  // WHERE can filter the implicit single row of a SELECT without FROM.
+  select.body = select.body.replace(
+    '(optional (ref from))',
+    '(optional (choice unordered (ref from) (ref where)))'
+  );
+  select.body = `(choice unordered ${select.body} (alias values ${query}))`;
+  // Avoid exploring every expression at each column in long projections.
+  // Commit only at a comma or clause boundary. Otherwise the full
+  // grammar handles aliases, qualified names and compound expressions.
+  // A comma cannot prefix a longer SQL token. Lex it once to avoid
+  // testing every token rule for each separator.
+  const projection = native.rules.find(
+    ({ name }) => name === 'select_expression'
+  );
+  projection.body = projection.body.replace(
+    '(literal %2C)',
+    '(token (literal %2C))'
+  );
+  const term = native.rules.find(({ name }) => name === 'term');
+  const boundary = (keyword) =>
+    `(token (seq (ref keyword_${keyword}) (not ${identifierContinue})))`;
+  const atom = '(choice ordered (ref literal) (ref field))';
+  const binary = (operator) =>
+    `(alias binary_expression (seq (capture labeled left ${atom}) (capture labeled operator (literal ${operator})) (capture labeled right (ref literal))))`;
+  const simple = `(capture labeled value (choice ordered ${binary('%2B')} ${atom}))`;
+  const end = `(and (choice ordered (token (literal %2C)) ${boundary('from')}))`;
+  term.body = `(choice ordered (seq ${simple} ${end}) ${term.body})`;
+
+  const relation = native.rules.find(({ name }) => name === 'relation');
+  relation.body = `(choice ordered (seq (ref object_reference) (and ${boundary('where')})) ${relation.body})`;
+  const where = native.rules.find(({ name }) => name === 'where');
+  const filter = `(seq (ref keyword_where) (capture labeled predicate ${binary('%3D')}) (and ${boundary('union')}))`;
+  where.body = `(choice ordered ${filter} ${where.body})`;
+}
+
+function addSqliteCommands(native) {
+  // SQLite shell commands must begin in column zero and end on their line.
+  // Keep the accepted commands separate from SQL statements and expressions.
+  const program = native.rules.find(({ name }) => name === 'program');
+  const space = '(repeat1 (class plain (char %20) (char %09)))';
+  const quoted =
+    '(seq (literal %22) (repeat0 (class negated (char %22) (char %0A) (char %0D))) (literal %22))';
+  const commands = [
+    `(seq (literal .output) ${space} (literal stderr))`,
+    `(seq (literal .print) ${space} ${quoted})`,
+    `(seq (literal .separator) ${space} ${quoted} ${space} ${quoted})`,
+  ];
+  native.rules.push({
+    name: 'sqlite_command',
+    kind: 'token',
+    body: `(predicate (seq (choice ordered ${commands.join(' ')}) (choice ordered (seq (optional (literal %0D)) (literal %0A)) (not any))) (equal column (integer 0)))`,
+  });
+  program.body = `(seq (repeat0 (ref sqlite_command)) ${program.body})`;
 }

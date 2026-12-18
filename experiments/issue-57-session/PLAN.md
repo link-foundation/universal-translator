@@ -6,6 +6,7 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 ## December 18 continuation
 
 - [x] Verify NASM macro names, section names and scaled operands against 22 cases and all 203 populated programs.
+- [x] Verify all 203 SQL readings, query and shell boundaries, and 11 native SQLite probes.
 
 - [x] Check issue, sub-issues, discussion, inline feedback and reviews.
       Retain R1–R8 and the December 16 requirements below. The

@@ -312,6 +312,10 @@ async function prepareGrammar(entry, inputs, directory, result) {
     result.lowering = native.report;
     result.diagnostics.syntaxCorrections = [
       {
+        rule: '_select_body',
+        issue: 'https://github.com/derekstride/tree-sitter-sql/issues/438',
+      },
+      {
         rule: 'function_body',
         issue: 'https://github.com/derekstride/tree-sitter-sql/issues/409',
       },

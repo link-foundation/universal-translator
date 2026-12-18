@@ -249,7 +249,7 @@
 {"id":"rule-set:data/grammars/scala/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/scala/substitutions.lino","sha256":"cfb03f00e8de97e09cb7c7a2c87418fd79904dd2f1eeb09564fffc5fdecb7cc7"}]}}
 {"id":"rule-set:data/grammars/sources.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sources.json","sha256":"c5358447c945cbc7ec59a9d11fdbad2753608edfc137899324a4ce97bd52e9d9"}]}}
 {"id":"rule-set:data/grammars/sql/dollar-quote-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/dollar-quote-samples.json","sha256":"ae750dc775dcf800a36b39d5cd1f0676eb82971bb7ecc18dab407eac00475c45"}]}}
-{"id":"rule-set:data/grammars/sql/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/grammar.lino","sha256":"b73fe387c50b49eee0befba3b79870df16800f72a661e2939a93f9ccaa56e8a9"}]}}
+{"id":"rule-set:data/grammars/sql/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/sql/grammar.lino","sha256":"0c30b219dd81a8193bc04e3d15761db026fdc9b2678b7c1e778f25cf06900e32"}]}}
 {"id":"rule-set:data/grammars/swift/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/swift/grammar.lino","sha256":"abf88d9e875b2e0992a1e0b407ae51bd4baa1fe07ebdec184d75c25352cbd1a8"}]}}
 {"id":"rule-set:data/grammars/swift/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/swift/node-types.lino","sha256":"33e55ec9bc8e98b8ead8363afe6a67f2dc3b6ff96d61bcf2194aff9d1678abfc"}]}}
 {"id":"rule-set:data/grammars/swift/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/swift/scanner-samples.json","sha256":"30b3349d746a1447179c10e90dee226d576eb218e039137753f4738c2d0e685f"}]}}

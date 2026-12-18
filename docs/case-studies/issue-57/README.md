@@ -1394,3 +1394,34 @@ They do not establish native output equivalence for all tasks.
 At 18e4d232 the [CI log](data/2026-12-18/ci-50214622285.log.gz) records
 1,590 missing contracts at line 498 and identifies the inventory as the
 only failing dependency at line 13017.
+
+## SQL recursive queries
+
+Page 1122 stopped at the first VALUES row. The pinned grammar required
+SELECT, then accepted WHERE only inside FROM. SQLite accepted the three
+queries that Tree-sitter 0.3.13 rejected. See the [upstream report](https://github.com/DerekStride/tree-sitter-sql/issues/438)
+and [parser comparison](data/2026-12-18/sql-upstream.log.gz).
+Allowing nonempty VALUES rows left [32 failures](data/2026-12-18/sql-values.jsonl.gz).
+Three used WHERE without FROM, eight began with SQLite shell commands
+and 21 exhausted the 200,000 memo cells.
+
+The importer recognizes leading .print, .output stderr and .separator
+lines separately from SQL. A comma in a projection is a single token.
+Previously each comma triggered comparisons with every token rule,
+including hundreds of keyword patterns. The parser can also commit to
+a simple column, addition, table reference or equality filter at a
+confirmed boundary. Other expressions retain the general alternatives.
+Page 13343 now reads 22,911 characters within the same four million
+steps. Compare [the earlier trace](data/2026-12-18/sql-trace-before.jsonl.gz)
+with [the final trace](data/2026-12-18/sql-trace.jsonl.gz).
+
+Run `bun test js/tests/grammar-catalog.test.js -t SQL` and
+`node experiments/issue-57-session/trace-sql.mjs <grammar.json> 13343`.
+Both tests passed, including malformed rows and command boundaries.
+The [full replay](data/2026-12-18/sql-replay.jsonl.gz) preserved 454,134
+fragments across all 203 programs and passed the JavaScript meaning checks.
+[Eleven SQLite probes](data/2026-12-18/sql-native.log.gz) covered the
+eight shell programs and pages 563, 1122 and 13343.
+[Dollar quoting](data/2026-12-18/sql-dollars.jsonl.gz) still matches its fixtures.
+At 69b95376 the [CI log](data/2026-12-18/ci-50215928078.log.gz) shows
+1,590 missing tasks at line 230 and only that dependency failing at line 13018.

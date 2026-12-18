@@ -348,6 +348,40 @@ it('round-trips pinned C++ raw strings and their delimiters in Links', async () 
   }
 });
 
+it('reads SQL recursive queries and SQLite shell prefixes within the memo budget', async () => {
+  const workspace = createGrammarWorkspace();
+  const read = (file) =>
+    readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+  workspace.import({
+    id: 'sql',
+    language: 'sql',
+    format: 'links',
+    source: await read('data/grammars/sql/grammar.lino'),
+  });
+  const options = { sourceId: 'sql', limits: { stepLimit: 4_000_000 } };
+  for (const [source, ok] of [
+    ['VALUES (1), (2);', true],
+    ['VALUES ();', false],
+    ['VALUES (1), ();', false],
+    ['WITH t(n) AS (VALUES (1)) SELECT n FROM t;', true],
+    ['SELECT 1 WHERE 1 < 2;', true],
+    ['SELECT a + 1 AS x, t.b FROM t WHERE a = 1 AND b > 0;', true],
+    ['SELECT a fromage FROM t;', true],
+    ['.output stderr\nSELECT 1;', true],
+    ['.print "hello"\r\n', true],
+    ['.separator "|" ""\nSELECT 1;', true],
+    [' .output stderr\nSELECT 1;', false],
+    ['.print "hello" SELECT 1;', false],
+    ['.print "unfinished', false],
+    ['.unknown syntax', false],
+    [JSON.parse(await read('examples/rosetta/13343.json')).sources.sql, true],
+  ]) {
+    const result = workspace.parse(source, options);
+    expect([source.slice(0, 60), result.ok]).toEqual([source.slice(0, 60), ok]);
+    expect(reconstructConcrete(result.syntax)).toBe(source);
+  }
+});
+
 it('round-trips SQL dollar-quoted values and procedural bodies in Links', async () => {
   const source = await readFile(
     new URL('../../data/grammars/sql/grammar.lino', import.meta.url),

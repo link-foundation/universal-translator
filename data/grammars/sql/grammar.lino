@@ -97,14 +97,17 @@ grammar-document:
   rule program normal
     seq
       repeat0
-        seq
-          choice unordered
-            ref transaction
-            ref statement
-            ref block
-          literal %3B
-      optional
-        ref statement
+        ref sqlite_command
+      seq
+        repeat0
+          seq
+            choice unordered
+              ref transaction
+              ref statement
+              ref block
+            literal %3B
+        optional
+          ref statement
   rule comment token
     seq
       literal --
@@ -14777,14 +14780,36 @@ grammar-document:
           ref _select_body
           literal %29
   rule _select_body silent
-    seq
-      ref select
-      optional
+    choice unordered
+      seq
+        ref select
+        optional
+          seq
+            ref keyword_into
+            ref select_expression
+        optional
+          choice unordered
+            ref from
+            ref where
+      alias values
         seq
-          ref keyword_into
-          ref select_expression
-      optional
-        ref from
+          ref keyword_values
+          seq
+            not
+              seq
+                literal %28
+                literal %29
+            ref list
+          optional
+            repeat0
+              seq
+                literal %2C
+                seq
+                  not
+                    seq
+                      literal %28
+                      literal %29
+                  ref list
   rule select normal
     seq
       ref keyword_select
@@ -14797,16 +14822,49 @@ grammar-document:
       ref term
       repeat0
         seq
-          literal %2C
+          token
+            literal %2C
           ref term
   rule term normal
-    seq
-      capture labeled value
-        choice unordered
-          ref all_fields
-          ref _expression
-      optional
-        ref _alias
+    choice ordered
+      seq
+        capture labeled value
+          choice ordered
+            alias binary_expression
+              seq
+                capture labeled left
+                  choice ordered
+                    ref literal
+                    ref field
+                capture labeled operator
+                  literal %2B
+                capture labeled right
+                  ref literal
+            choice ordered
+              ref literal
+              ref field
+        and
+          choice ordered
+            token
+              literal %2C
+            token
+              seq
+                ref keyword_from
+                not
+                  class plain
+                    range 0 9
+                    range A Z
+                    range a z
+                    char _
+                    char %24
+                    range %C3%80 %C5%BF
+      seq
+        capture labeled value
+          choice unordered
+            ref all_fields
+            ref _expression
+        optional
+          ref _alias
   rule all_fields normal
     seq
       optional
@@ -14995,29 +15053,44 @@ grammar-document:
       optional
         ref limit
   rule relation normal
-    precedence 0 right
+    choice ordered
       seq
-        choice unordered
-          ref subquery
-          ref invocation
-          ref object_reference
-          precedence 0 right
-            choice unordered
-              ref values
-              seq
-                literal %28
-                ref values
-                literal %29
-        optional
-          seq
-            ref _alias
-            optional
-              alias list
-                ref _column_list
-        repeat0
+        ref object_reference
+        and
+          token
+            seq
+              ref keyword_where
+              not
+                class plain
+                  range 0 9
+                  range A Z
+                  range a z
+                  char _
+                  char %24
+                  range %C3%80 %C5%BF
+      precedence 0 right
+        seq
           choice unordered
-            ref pivot
-            ref unpivot
+            ref subquery
+            ref invocation
+            ref object_reference
+            precedence 0 right
+              choice unordered
+                ref values
+                seq
+                  literal %28
+                  ref values
+                  literal %29
+          optional
+            seq
+              ref _alias
+              optional
+                alias list
+                  ref _column_list
+          repeat0
+            choice unordered
+              ref pivot
+              ref unpivot
   rule _lateral_relation silent
     precedence 0 right
       seq
@@ -15250,10 +15323,36 @@ grammar-document:
           capture labeled alias
             ref identifier
   rule where normal
-    seq
-      ref keyword_where
-      capture labeled predicate
-        ref _expression
+    choice ordered
+      seq
+        ref keyword_where
+        capture labeled predicate
+          alias binary_expression
+            seq
+              capture labeled left
+                choice ordered
+                  ref literal
+                  ref field
+              capture labeled operator
+                literal %3D
+              capture labeled right
+                ref literal
+        and
+          token
+            seq
+              ref keyword_union
+              not
+                class plain
+                  range 0 9
+                  range A Z
+                  range a z
+                  char _
+                  char %24
+                  range %C3%80 %C5%BF
+      seq
+        ref keyword_where
+        capture labeled predicate
+          ref _expression
   rule group_by normal
     precedence 0 right
       seq
@@ -15539,6 +15638,65 @@ grammar-document:
         ref _ut_dollar_string_end
     action
       set sql_string_tag
+        integer 0
+  rule sqlite_command token
+    predicate
+      seq
+        choice ordered
+          seq
+            literal .output
+            repeat1
+              class plain
+                char %20
+                char %09
+            literal stderr
+          seq
+            literal .print
+            repeat1
+              class plain
+                char %20
+                char %09
+            seq
+              literal %22
+              repeat0
+                class negated
+                  char %22
+                  char %0A
+                  char %0D
+              literal %22
+          seq
+            literal .separator
+            repeat1
+              class plain
+                char %20
+                char %09
+            seq
+              literal %22
+              repeat0
+                class negated
+                  char %22
+                  char %0A
+                  char %0D
+              literal %22
+            repeat1
+              class plain
+                char %20
+                char %09
+            seq
+              literal %22
+              repeat0
+                class negated
+                  char %22
+                  char %0A
+                  char %0D
+              literal %22
+        choice ordered
+          seq
+            optional
+              literal %0D
+            literal %0A
+          not any
+      equal column
         integer 0
   rule _ut_dollar_string_start silent
     seq

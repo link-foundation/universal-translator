@@ -337,3 +337,5 @@ Import Scala layout, string boundaries and directives into Links. Check both rea
 Check five integer puzzles against independent searches and both binary recoveries.
 
 Preserve NASM context-local definitions, ELF section names and scaled address precedence in the grammar importer.
+
+Read SQL VALUES queries, SELECT filters without FROM and leading SQLite shell output commands.
