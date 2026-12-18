@@ -307,3 +307,5 @@ Keep GameMaker integer counters precise and support standard input, Unicode text
 Read Zig input lines and mutable binary files, preserve Unicode scalar operations and reuse compiled programs across isolated input runs.
 
 Write executable grammars and Tree-sitter data as nested Links Notation and continue to read existing parenthesized grammar files.
+
+Show Rosetta Code fixture progress and per-task gaps in the CLI and CI summary. Exercise duplicate removal, maximum subsequence sum, binary search and array reductions. Preserve Nim keyword boundaries and inline branches in converted grammars.

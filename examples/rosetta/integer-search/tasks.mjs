@@ -16,6 +16,7 @@ import { matrices } from './matrices.mjs';
 import { magicConstants } from './magic.mjs';
 import { collections } from './collections.mjs';
 import { lists } from './lists.mjs';
+import { arrayScans } from './array-scans.mjs';
 import { sorts } from './sorts.mjs';
 import { recurrences } from './recurrences.mjs';
 import { arithmetic } from './arithmetic.mjs';
@@ -262,6 +263,7 @@ ${indent(composite)}
   magicConstants,
   ...collections,
   ...lists,
+  ...arrayScans,
   ...sorts,
   ...constrained,
   ...recurrences,

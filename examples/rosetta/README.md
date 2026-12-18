@@ -1148,7 +1148,7 @@ individual failures. Only run this script on reviewed repository fixtures.
 
 ## Integer searches
 
-The 139 contracts in [tasks.mjs](integer-search/tasks.mjs),
+The 143 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [sequences.mjs](integer-search/sequences.mjs),
 [digit-searches.mjs](integer-search/digit-searches.mjs),
 [decimal.mjs](integer-search/decimal.mjs),
@@ -1157,6 +1157,7 @@ The 139 contracts in [tasks.mjs](integer-search/tasks.mjs),
 [matrices.mjs](integer-search/matrices.mjs),
 [collections.mjs](integer-search/collections.mjs),
 [lists.mjs](integer-search/lists.mjs),
+[array-scans.mjs](integer-search/array-scans.mjs),
 [sorts.mjs](integer-search/sorts.mjs),
 [range-sorts.mjs](integer-search/range-sorts.mjs),
 [distribution-sorts.mjs](integer-search/distribution-sorts.mjs),
@@ -1174,6 +1175,15 @@ use integer assignments, bounded searches and decimal output. The fixture
 builder renders this small Python subset directly using separate templates
 for the individual languages, without invoking the translator under test.
 It compiles Java with `javac --release 8 -g:none` and WebAssembly with WABT.
+
+The array scans encode short integer arrays as digits in different bases.
+Page 148 keeps the first copy of each repeated value. Page 748 reads the
+same array in opposite directions and checks both reductions. Page 612
+compares inclusive and half-open binary searches on eleven keys, including
+both endpoints and misses. A hit prints 1 followed by its zero-based index,
+and a miss prints 0. Page 515 compares a running maximum with exhaustive
+interval sums and prints the winning length and elements. An all-negative
+input must yield length zero.
 
 The eighteen sorting examples use one to seven values from 0 through 7.
 Each list fits in a signed 32-bit integer. JavaScript addresses octal digits
