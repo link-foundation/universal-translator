@@ -202,6 +202,13 @@ export function inventoryProblems(tasks, contracts) {
   });
 }
 
+function progressBar(done, total, label) {
+  const fraction = total ? done / total : 0;
+  const filled = Math.floor(30 * fraction);
+  const bar = '#'.repeat(filled) + '-'.repeat(30 - filled);
+  return `[${bar}] ${done}/${total} ${label} (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`;
+}
+
 export function inventoryReport(tasks, contracts, gaps) {
   const issues = new Map(
     gaps.map(({ pageid, problems }) => [pageid, problems])
@@ -222,25 +229,21 @@ export function inventoryReport(tasks, contracts, gaps) {
     const detail = problems ? ` — ${problems.join(', ')}` : '';
     return `${status.padEnd(10)} ${pageid} ${title}${detail}`;
   });
-  const fraction = counts.populated / tasks.length;
-  const filled = Math.floor(30 * fraction);
-  const bar = '#'.repeat(filled) + '-'.repeat(30 - filled);
   const summary = [
     `Rosetta Code fixture inventory (${rosettaTargets.length} textual profiles, ${binaryFormats.length} binary formats)`,
-    `[${bar}] ${counts.populated}/${tasks.length} populated (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`,
+    progressBar(counts.populated, tasks.length, 'populated'),
     `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete`,
     'Native execution and ontology equivalence are checked separately.',
   ].join('\n');
   return { summary, rows };
 }
 
-async function printInventory(tasks, contracts, gaps) {
-  const { summary, rows } = inventoryReport(tasks, contracts, gaps);
+async function printReport(title, { summary, rows }) {
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) {
     await appendFile(
       process.env.GITHUB_STEP_SUMMARY,
-      `## Rosetta Code task coverage\n\n    ${summary.replaceAll('\n', '\n    ')}\n\n<details><summary>All tasks by page ID</summary>\n\n    ${rows.join('\n    ')}\n\n</details>\n`
+      `## ${title}\n\n    ${summary.replaceAll('\n', '\n    ')}\n\n<details><summary>All tasks by page ID</summary>\n\n    ${rows.join('\n    ')}\n\n</details>\n`
     );
   }
   if (process.env.ROSETTA_VERBOSE === '1') {
@@ -562,17 +565,60 @@ function probe(tasks, contracts, pageId, selection, binary, { formats }) {
   }
 }
 
-function verifyTasks(tasks, contracts, binary, shard) {
-  const engines = [javascriptEngine(), rustEngine(binary)];
+export function verificationReport(tasks, verify, report, progress) {
+  let passed = 0;
+  const rows = [];
   for (const task of tasks) {
-    verifyContract(contracts.get(task.pageid), task, engines, reportFailure);
+    let failures = 0;
+    verify(task, (message) => {
+      failures++;
+      report(message);
+    });
+    if (!failures) {
+      passed++;
+    }
+    const status = failures
+      ? `failed (${failures} error${failures === 1 ? '' : 's'})`
+      : 'passed';
+    rows.push(`${status} ${task.pageid} ${task.title}`);
+    progress(progressBar(rows.length, tasks.length, 'checked'));
   }
-  if (!process.exitCode) {
-    const scope = shard ? ` (shard ${shard} of the pinned catalog)` : '';
-    console.log(
-      `Verified ${tasks.length} Rosetta Code tasks${scope} across ${rosettaTargets.length} targets in both engines`
-    );
-  }
+  return {
+    summary: [
+      progressBar(passed, tasks.length, 'passed'),
+      `${tasks.length - passed} failed across ${rosettaTargets.length} textual profiles and ${binaryFormats.length} binary formats in both engines`,
+    ].join('\n'),
+    rows,
+  };
+}
+
+async function verifyTasks(tasks, contracts, binary, shard) {
+  const engines = [javascriptEngine(), rustEngine(binary)];
+  const interactive =
+    process.stderr.isTTY && process.env.ROSETTA_VERBOSE !== '1';
+  const clear = () => {
+    if (interactive) {
+      process.stderr.write('\r\x1b[2K');
+    }
+  };
+  const result = verificationReport(
+    tasks,
+    (task, report) =>
+      verifyContract(contracts.get(task.pageid), task, engines, report),
+    (message) => {
+      clear();
+      reportFailure(message);
+    },
+    (line) => {
+      if (interactive) {
+        process.stderr.write(`\r${line}`);
+      }
+    }
+  );
+  clear();
+  const scope = shard ? ` (shard ${shard})` : '';
+  console.log(`Rosetta Code conformance${scope}`);
+  await printReport(`Rosetta Code conformance${scope}`, result);
 }
 
 function reportGaps(mode, gaps, total) {
@@ -617,12 +663,15 @@ async function main(mode, ...args) {
   }
   const gaps = inventoryProblems(tasks, contracts);
   if (mode === 'inventory') {
-    await printInventory(tasks, contracts, gaps);
+    await printReport(
+      'Rosetta Code task coverage',
+      inventoryReport(tasks, contracts, gaps)
+    );
   }
   if (gaps.length) {
     reportGaps(mode, gaps, tasks.length);
   } else if (mode === 'verify') {
-    verifyTasks(selected, contracts, ...args);
+    await verifyTasks(selected, contracts, ...args);
   } else {
     console.log(
       `Found current contracts for all ${tasks.length} Rosetta Code tasks`

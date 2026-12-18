@@ -15,6 +15,7 @@ import {
   caseProblems,
   inventoryProblems,
   inventoryReport,
+  verificationReport,
   javascriptEngine,
   requireMatchingTargets,
   rosettaTargets,
@@ -850,6 +851,29 @@ it('requires both binary fixtures by default and supports an explicit text probe
     'Text coverage / wasm source: Missing wasm source fixtures',
     'Text coverage / jvm-class source: Missing jvm-class source fixtures',
   ]);
+});
+
+it('counts a task once even when several conformance checks fail', () => {
+  const failures = [];
+  const progress = [];
+  const { summary, rows } = verificationReport(
+    [
+      { pageid: 1, title: 'One' },
+      { pageid: 2, title: 'Two' },
+    ],
+    ({ pageid }, fail) => {
+      if (pageid === 1) {
+        fail('native behavior');
+        fail('ontology');
+      }
+    },
+    (message) => failures.push(message),
+    (line) => progress.push(line)
+  );
+  expect(failures).toEqual(['native behavior', 'ontology']);
+  expect(progress[1]).toContain('2/2 checked (100.0%)');
+  expect(summary).toContain('1/2 passed (50.0%)');
+  expect(rows).toEqual(['failed (2 errors) 1 One', 'passed 2 Two']);
 });
 
 it('counts only current populated contracts in the inventory bar', () => {
