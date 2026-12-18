@@ -1341,3 +1341,26 @@ runs when subsequent commits arrived. The partial logs for
 [df1386bd](data/2026-12-18/ci-50200128978.partial.log.gz) exclude
 unavailable job logs 154818055347 and 154823992450 respectively.
 The latter inventory failed with 1,601 absent contracts at lines 239–255.
+
+### December 18 puzzles and catalog replay
+
+The [five puzzles](../../../examples/rosetta/integer-search/README.md#puzzle-searches)
+passed [JavaScript verification](data/2026-12-18/puzzles.log.gz) for
+123 textual profiles, binary recoveries and native probes of JavaScript,
+Python, C, Ruby, WebAssembly and SQLite. Reproduce the profile checks with
+`bun experiments/issue-57-session/audit-contracts.mjs - 1122 10602 11125 12120 13964`.
+The [inventory](data/2026-12-18/puzzles-inventory.log.gz) now has 203
+populated fixture sets and 1,590 absent contracts.
+
+The [complete import](data/2026-12-18/catalog.json.gz) verified all 47
+digest-pinned sources in one run. The [two-page replay](data/2026-12-18/greeting-pyramid.jsonl.gz)
+retained exact bytes and JavaScript meaning for 40 of 41 profiles on
+page 19 and 38 on page 1122. NASM failed on section attributes and a
+context-local macro. The pyramid also failed on SQLite and Rocq syntax.
+
+The [Bash run](data/2026-12-18/ci-50209156104.log.gz) repeated the Markdown
+warning at line 909 and the inventory failure at line 231. The
+[whitespace run](data/2026-12-18/ci-50209553582.log.gz) reported the
+inventory at line 230 before cancellation. The [Scala run](data/2026-12-18/ci-50213476845.log.gz)
+passed 3,532 Bun tests with two skips at lines 12701–12704. Only inventory failed at line 508,
+propagating to pipeline status at line 13013.

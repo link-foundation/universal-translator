@@ -333,3 +333,5 @@ Preserve all Unicode White_Space controls and their complements in imported Tree
 Import Perl quote operators, heredocs and attributes into Links. Verify attribute scanning under the existing memory budget.
 
 Import Scala layout, string boundaries and directives into Links. Check both readings of braced templates within the original step limit.
+
+Check five integer puzzles against independent searches and both binary recoveries.

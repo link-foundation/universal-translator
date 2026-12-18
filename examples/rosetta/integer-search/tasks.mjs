@@ -20,6 +20,7 @@ import { arrayScans } from './array-scans.mjs';
 import { increasing } from './increasing.mjs';
 import { wallet } from './wallet.mjs';
 import { positions } from './positions.mjs';
+import { puzzles } from './puzzles.mjs';
 import { fourSquares } from './four-squares.mjs';
 import { hexDigits } from './hex-digits.mjs';
 import { selections } from './combinations.mjs';
@@ -273,6 +274,7 @@ ${indent(composite)}
   increasing,
   wallet,
   ...positions,
+  ...puzzles,
   fourSquares,
   hexDigits,
   ...selections,

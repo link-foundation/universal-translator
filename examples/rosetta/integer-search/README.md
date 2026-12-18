@@ -354,3 +354,28 @@ tests only numbers congruent to 7 modulo 9. Page 18563 prints the first
 30 prime prefix sums of consecutive primes beginning at 2. A sieve checks
 both lists independently. The hexadecimal and large-range stretch goals
 are outside these three fixtures.
+
+## Puzzle searches
+
+- On page 1122 the bottom row is X, 11, Y, 4, Z. The third row starts
+  with X + 22 + Y = 40. Substitute Y = X + Z into the apex to obtain
+  60 + 7Y = 151. Both programs print X, Y and Z in that order.
+- Page 10602 tests every night and the morning division for five sailors,
+  then six. For n sailors the first pile must leave one after division by
+  n. To satisfy the second night its quotient must be congruent to n − 1
+  modulo n. This gives a stride of n². The reverse search starts at the
+  morning pile, a multiple of both n and n − 1. Each reverse step increases
+  strictly with the pile, so the first solution minimizes the initial pile.
+- On page 11125 start at two. Odd roots have odd squares. Square each
+  even root in turn and keep its last six digits by taking the remainder
+  after division by a million. Stop at 269696. The second program checks
+  only roots ending in 14, 36, 64 or 86, the four endings whose squares
+  end in 96. Both find 25264 before Babbage's proposed 99736.
+- Page 12120 scans 0 through 100 for the largest total that cannot be
+  packed in boxes of 6, 9 and 20. The reverse search tests a different
+  pair of box sizes and stops at the first unpackable total.
+- Page 13964 finds the largest palindrome product of two three-digit
+  numbers. One search reverses products. The other mirrors three-digit
+  prefixes. A six-digit palindrome is divisible by 11, so one factor
+  must be a multiple of 11. The search succeeds before reaching any
+  shorter product. Larger factor widths are optional extensions.

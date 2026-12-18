@@ -46,6 +46,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
       parsing and report meta-language issue 273. Scala remains open.
 - [x] Verify Scala layout, comments and string boundaries with 72 cases,
       record the Scala 3 symbol-literal difference and replay 198 programs.
+- [x] Reimport all 47 sources together. Replay pages 19 and 1122. Verify
+      five puzzle contracts across all JavaScript profiles and six native
+      probes. 203 sets are populated and 1,590 are absent.
 - [ ] Automate remaining contracts and verify native behavior, recursive
       equivalence and both binary formats across every profile in both engines.
 - [ ] Finish grammar conversion, substitutions, self-translation, licensing
