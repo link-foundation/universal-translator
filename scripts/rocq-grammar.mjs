@@ -13,7 +13,7 @@ export async function composeRocqGrammar(source) {
   workspace.import({ ...entry, source });
   workspace.import({ ...entry, id: 'prefix', source: await read('prefix') });
   const grammar = workspace.compose(await read('substitutions'), entry);
-  // The two silent precedence aliases add calls to every nested term.
+  // Silent precedence levels add calls to every nested term.
   // Reference the same alternatives directly and keep the named cast node.
   const term = grammar.rule('term');
   const cast = grammar.rule('term_cast');
@@ -24,14 +24,18 @@ export async function composeRocqGrammar(source) {
   ) {
     throw new Error('Expected the pinned Rocq term levels');
   }
+  const alternatives = grammar.rule(inner.name).expression;
   const [, ...suffix] = cast.expression.item.items;
   grammar.rules.set('term_cast', {
     ...cast,
-    expression: { ...cast.expression, item: build.seq(inner, ...suffix) },
+    expression: {
+      ...cast.expression,
+      item: build.seq(alternatives, ...suffix),
+    },
   });
   grammar.rules.set('term', {
     ...term,
-    expression: build.choice(build.ref('term_cast'), inner),
+    expression: build.choice(build.ref('term_cast'), alternatives),
   });
   groupBindings(grammar);
   separateOperators(grammar);
