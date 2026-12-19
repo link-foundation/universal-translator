@@ -17,6 +17,27 @@ the notice shared by TypeScript and TSX. Regenerate that index and the notices
 with `node experiments/issue-57-session/grammar-notices.mjs` after updating
 the vendored revision.
 
+## Verified source cache
+
+Ordinary tests read the converted Links documents offline. Keep the upstream
+originals outside version control. The bulk importer uses its output directory
+as a cache. For individual conversions and Tree-sitter builds, set
+`GRAMMAR_CACHE` to that directory or use the default `.cache/grammars`
+relative to the working directory. Inputs are stored under the language ID.
+A missing or corrupt input triggers an HTTPS download. Each input must match
+its pinned SHA-256 digest and fit within 16 MiB before use.
+
+Run this comparison to populate the cache for GameMaker, Jasmin, ILAsm and
+the three external C scanners. It checks the generated Links byte for byte
+and verifies the upstream vocabulary and action counts. A populated cache
+can repeat the comparison offline.
+
+```sh
+VERIFY_GRAMMAR_SOURCES=1 node --test --test-concurrency=1 \
+  --test-name-pattern='GameMaker|Jasmin CUP|ILAsm Bison|round-trips both pinned' \
+  js/tests/grammar-catalog.test.js js/tests/tree-sitter-data.test.js
+```
+
 ## Composing imported grammars
 
 Use `workspace.compose(document, { language, edition })` in JavaScript or
@@ -109,7 +130,8 @@ JavaScript, Python, and Rust each have four Links Notation documents.
 [`sources.json`](sources.json) records the exact upstream revisions, the MIT
 licenses, and SHA-256 digests of the source files. The JSON digests use
 `JSON.stringify(JSON.parse(source))` to ignore indentation. Each directory
-ships the corresponding external `scanner.c` and upstream `LICENSE`. Tree-sitter
+retains the upstream `LICENSE`. The build retrieves `scanner.c` from the
+pinned repository revision via the verified source cache. Tree-sitter
 requires these scanners for features such as JavaScript automatic semicolon
 insertion, Python indentation, and Rust raw strings.
 
@@ -214,7 +236,7 @@ translation from the imported grammar still needs independent verification.
 
 ## GameMaker syntax
 
-The [GameMaker sources](gml) include the PEG.js grammar and both notices
+The [GameMaker files](gml) include the converted Links grammar and both notices
 for its GameMaker and ECMAScript authors. The importer checks the audited
 revision before stripping 82 AST construction regions, then requires
 identical productions with and without those regions. The PEG.js grammar
@@ -421,8 +443,8 @@ node experiments/issue-57-session/php-scanner-oracle.mjs
 ## Jasmin assembly
 
 The [JVM catalog entry](catalog.json) pins the Java CUP grammar, two
-vocabulary tables and the scanner sources. The three parser inputs stored
-[here](jvm) for offline regression tests retain the [Jasmin notice](jvm/LICENSE).
+vocabulary tables and the scanner sources. The [converted grammar](jvm/grammar.lino)
+retains the [Jasmin notice](jvm/LICENSE).
 The importer reads the tables as data. It never evaluates Java initializers
 or CUP actions. The [scanner](jvm/scanner.lino) and
 [substitutions](jvm/substitutions.lino) bind the terminal names, check

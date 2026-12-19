@@ -17,11 +17,11 @@ import { importFortranTreeSitterGrammar } from './fortran-tree-sitter-grammar.mj
 import { importPhpTreeSitterGrammar } from './php-tree-sitter-grammar.mjs';
 import { importCSharpTreeSitterGrammar } from './csharp-tree-sitter-grammar.mjs';
 import { importRTreeSitterGrammar } from './r-tree-sitter-grammar.mjs';
-import { createHash } from 'node:crypto';
+import { artifact, safeName } from './grammar-cache.mjs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isDeepStrictEqual, TextDecoder } from 'node:util';
+import { isDeepStrictEqual } from 'node:util';
 import {
   importTreeSitterNative,
   renderTreeSitterNative,
@@ -51,60 +51,7 @@ import {
 } from './rust-tree-sitter-grammar.mjs';
 import { importSqlTreeSitterGrammar } from './sql-tree-sitter-grammar.mjs';
 
-const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const maxBytes = 16 * 1024 * 1024;
-const safeName = (name) =>
-  typeof name === 'string' &&
-  /^[a-zA-Z0-9._-]+$/u.test(name) &&
-  name !== '.' &&
-  name !== '..';
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
-
-async function artifact(file, directory, fetchResponse) {
-  if (!safeName(file.name) || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
-    throw new Error('Artifact needs a safe name and SHA-256');
-  }
-  const destination = join(directory, file.name);
-  let bytes;
-  try {
-    bytes = await readFile(destination);
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      throw error;
-    }
-  }
-  if (
-    bytes !== undefined &&
-    (bytes.length > maxBytes || digest(bytes) !== file.sha256)
-  ) {
-    bytes = undefined;
-  }
-  if (bytes === undefined) {
-    const url = new URL(file.url);
-    if (url.protocol !== 'https:') {
-      throw new Error('Grammar downloads require HTTPS');
-    }
-    const response = await fetchResponse(url);
-    if (!response.ok) {
-      throw new Error(`${file.name}: HTTP ${response.status}`);
-    }
-    const chunks = [];
-    let length = 0;
-    for await (const chunk of response.body) {
-      length += chunk.length;
-      if (length > maxBytes) {
-        throw new Error(`${file.name}: exceeds ${maxBytes} bytes`);
-      }
-      chunks.push(chunk);
-    }
-    bytes = Buffer.concat(chunks);
-  }
-  if (bytes.length > maxBytes || digest(bytes) !== file.sha256) {
-    throw new Error(`${file.name}: SHA-256 or size mismatch`);
-  }
-  await writeFile(destination, bytes);
-  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-}
 
 function treeSitterDiagnostics(source) {
   const grammar = JSON.parse(source);

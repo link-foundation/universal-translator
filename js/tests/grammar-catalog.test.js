@@ -16,10 +16,7 @@ import { importSwiftTreeSitterGrammar } from '../../scripts/swift-tree-sitter-gr
 import kotlinSamples from '../../data/grammars/kotlin/scanner-samples.json' with { type: 'json' };
 import { importKotlinTreeSitterGrammar } from '../../scripts/kotlin-tree-sitter-grammar.mjs';
 import cilWords from '../../data/runtime/cil-words.json' with { type: 'json' };
-import {
-  cilInputs,
-  reservedNames,
-} from '../../experiments/issue-57-session/cil-words.mjs';
+import { catalogInputs } from '../../scripts/grammar-cache.mjs';
 import { cilSamples } from '../../experiments/issue-57-session/cil-samples.mjs';
 import { importCilGrammar } from '../../scripts/cil-grammar.mjs';
 import nimSamples from '../../data/grammars/nim/scanner-samples.json' with { type: 'json' };
@@ -739,20 +736,21 @@ it('round-trips real GameMaker syntax from the licensed catalog grammar', async 
     new URL('../../data/grammars/gml/grammar.lino', import.meta.url),
     'utf8'
   );
-  const upstream = await readFile(
-    new URL('../../data/grammars/gml/gml.pegjs', import.meta.url),
-    'utf8'
-  );
-  const converted = await importGameMakerGrammar(upstream);
-  expect(converted.links).toBe(source);
-  expect(converted.diagnostics.actions.length).toBe(82);
-  expect(converted.lowering).toEqual({ unsupported: [], approximations: [] });
-  await assert.rejects(
-    importGameMakerGrammar(
-      upstream.replace('return program;', 'throw Error();')
-    ),
-    /Review GML/u
-  );
+  if (process.env.VERIFY_GRAMMAR_SOURCES) {
+    const upstream = (await catalogInputs('gml', [entry.source])).get(
+      entry.source
+    );
+    const converted = await importGameMakerGrammar(upstream);
+    expect(converted.links).toBe(source);
+    expect(converted.diagnostics.actions.length).toBe(82);
+    expect(converted.lowering).toEqual({ unsupported: [], approximations: [] });
+    await assert.rejects(
+      importGameMakerGrammar(
+        upstream.replace('return program;', 'throw Error();')
+      ),
+      /Review GML/u
+    );
+  }
   const workspace = createGrammarWorkspace();
   const options = { sourceId: entry.id };
   const grammar = workspace.import({
@@ -1275,38 +1273,35 @@ for (const [language, importer, samples, description] of [
 }
 
 it('binds Jasmin CUP terminals and preserves concrete source through Links', async () => {
-  const descriptor = catalog.sources.find(({ id }) => id === 'jvm');
-  const files = new Map();
-  for (const name of [
-    descriptor.source,
-    'ReservedWords.java',
-    'InsnInfo.java',
-  ]) {
-    const source = await readFile(
-      new URL(`../../data/grammars/jvm/${name}`, import.meta.url),
-      'utf8'
-    );
-    const artifact = descriptor.artifacts.find((file) => file.name === name);
-    expect(createHash('sha256').update(source).digest('hex')).toBe(
-      artifact.sha256
-    );
-    files.set(name, source);
-  }
-  for (const source of [
-    files.get('ReservedWords.java'),
-    files.get('InsnInfo.java'),
-  ]) {
-    for (const [, word] of source.matchAll(
-      /(?:reserved_words\.put|addInfo)\("(\w+)"/gu
-    )) {
-      expect([word, isJasminWord(word)]).toEqual([word, true]);
-    }
-  }
-  const { links, diagnostics } = await importJasminGrammar(
-    files.get(descriptor.source),
-    files
+  const links = await readFile(
+    new URL('../../data/grammars/jvm/grammar.lino', import.meta.url),
+    'utf8'
   );
-  expect(diagnostics.actions.length).toBe(116);
+  if (process.env.VERIFY_GRAMMAR_SOURCES) {
+    const descriptor = catalog.sources.find(({ id }) => id === 'jvm');
+    const files = await catalogInputs('jvm', [
+      descriptor.source,
+      'ReservedWords.java',
+      'InsnInfo.java',
+    ]);
+
+    for (const source of [
+      files.get('ReservedWords.java'),
+      files.get('InsnInfo.java'),
+    ]) {
+      for (const [, word] of source.matchAll(
+        /(?:reserved_words\.put|addInfo)\("(\w+)"/gu
+      )) {
+        expect([word, isJasminWord(word)]).toEqual([word, true]);
+      }
+    }
+    const { links: converted, diagnostics } = await importJasminGrammar(
+      files.get(descriptor.source),
+      files
+    );
+    expect(diagnostics.actions.length).toBe(116);
+    expect(converted).toBe(links);
+  }
   const workspace = createGrammarWorkspace();
   const entry = workspace.import({
     id: 'jasmin',
@@ -1329,19 +1324,23 @@ it('binds Jasmin CUP terminals and preserves concrete source through Links', asy
 });
 
 it('binds ILAsm Bison terminals and shares the pinned vocabulary with CIL emitters', async () => {
-  const descriptor = catalog.sources.find(({ id }) => id === 'cil');
-  for (const [name, source] of cilInputs) {
-    const artifact = descriptor.artifacts.find((file) => file.name === name);
-    expect(createHash('sha256').update(source).digest('hex')).toBe(
-      artifact.sha256
-    );
-  }
-  expect(reservedNames).toEqual(cilWords);
-  const { links, diagnostics } = await importCilGrammar(
-    cilInputs.get(descriptor.source),
-    cilInputs
+  const links = await readFile(
+    new URL('../../data/grammars/cil/grammar.lino', import.meta.url),
+    'utf8'
   );
-  expect(diagnostics.actions.length).toBe(786);
+  if (process.env.VERIFY_GRAMMAR_SOURCES) {
+    const descriptor = catalog.sources.find(({ id }) => id === 'cil');
+    const { cilInputs, reservedNames } =
+      await import('../../experiments/issue-57-session/cil-words.mjs');
+
+    expect(reservedNames).toEqual(cilWords);
+    const { links: converted, diagnostics } = await importCilGrammar(
+      cilInputs.get(descriptor.source),
+      cilInputs
+    );
+    expect(diagnostics.actions.length).toBe(786);
+    expect(converted).toBe(links);
+  }
   const workspace = createGrammarWorkspace();
   const entry = workspace.import({
     id: 'cil',

@@ -1,16 +1,8 @@
 *.pdf binary
 # The upstream snapshot is verified byte for byte by its digest manifest.
 vendor/meta-language-grammar/src/** -text -whitespace
-data/grammars/*/scanner.c -text
 data/grammars/*/LICENSE -text
 data/grammars/*/*.lino text eol=lf
 # The Jasmin inputs are pinned byte for byte, including mixed indentation.
-data/grammars/jvm/*.java -text -whitespace
-data/grammars/jvm/parser.cup -text -whitespace
-data/grammars/gml/gml.pegjs -text -whitespace
 
 # ILAsm generator inputs are pinned by digest.
-data/grammars/cil/asmparse.y -text -whitespace
-data/grammars/cil/grammar_after.cpp -text -whitespace
-data/grammars/cil/il_kywd.h -text -whitespace
-data/grammars/cil/opcode.def -text -whitespace

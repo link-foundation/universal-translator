@@ -1,6 +1,7 @@
+import { catalogInputs } from '../../scripts/grammar-cache.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import peggy from 'peggy';
@@ -14,10 +15,7 @@ import {
 } from '../../scripts/gml-grammar.mjs';
 import samples from '../../data/grammars/gml/syntax-samples.json' with { type: 'json' };
 
-const source = await readFile(
-  new URL('../../data/grammars/gml/gml.pegjs', import.meta.url),
-  'utf8'
-);
+const source = (await catalogInputs('gml', ['gml.pegjs'])).get('gml.pegjs');
 const { links, syntax } = gameMakerSyntax(source);
 // Compile only the grammar after stripping the audited AST actions.
 const peg = peggy.generate(syntax);

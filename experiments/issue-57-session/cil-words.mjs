@@ -1,15 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { catalogInputs } from '../../scripts/grammar-cache.mjs';
 import { cilReservedNames } from '../../scripts/cil-grammar.mjs';
 
-export const cilInputs = new Map(
-  ['asmparse.y', 'grammar_after.cpp', 'il_kywd.h', 'opcode.def'].map((name) => [
-    name,
-    readFileSync(
-      new URL(`../../data/grammars/cil/${name}`, import.meta.url),
-      'utf8'
-    ),
-  ])
-);
+export const cilInputs = await catalogInputs('cil', [
+  'asmparse.y',
+  'grammar_after.cpp',
+  'il_kywd.h',
+  'opcode.def',
+]);
 export const reservedNames = cilReservedNames(cilInputs);
 if (
   process.argv[1] &&

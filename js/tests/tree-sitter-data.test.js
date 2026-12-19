@@ -1,3 +1,4 @@
+import { scannerSource } from '../../scripts/grammar-cache.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -49,7 +50,7 @@ const examples = {
 
 describe('full Tree-sitter grammar data', () => {
   for (const [language, example] of Object.entries(examples)) {
-    it(`round-trips both pinned ${language} JSON documents through Links Notation`, () => {
+    it(`round-trips both pinned ${language} JSON documents through Links Notation`, async () => {
       const lino = load(language);
       const { grammar, nodeTypes } = readTreeSitterData(
         lino.grammar,
@@ -59,10 +60,12 @@ describe('full Tree-sitter grammar data', () => {
       const nodeTypesJson = JSON.stringify(nodeTypes);
       assert.equal(sha256(grammarJson), pins[language].grammarSha256);
       assert.equal(sha256(nodeTypesJson), pins[language].nodeTypesSha256);
-      assert.equal(
-        sha256(read(`${language}/scanner.c`)),
-        pins[language].scannerSha256
-      );
+      if (process.env.VERIFY_GRAMMAR_SOURCES) {
+        assert.equal(
+          sha256(await scannerSource(language)),
+          pins[language].scannerSha256
+        );
+      }
       assert.equal(
         sha256(read(`${language}/LICENSE`)),
         pins[language].licenseSha256

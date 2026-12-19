@@ -1,0 +1,7146 @@
+grammar-document:
+  grammar
+    start decls
+    matching generalized
+  extra
+    ref IL_SPACE
+  extra
+    ref IL_COMMENT
+  rule IL_SPACE token
+    repeat1
+      class plain
+        char %20
+        char %0C
+        char %0A
+        char %0D
+        char %09
+    source-names
+      cil IL_SPACE
+  rule IL_COMMENT token
+    choice ordered
+      seq
+        literal %2F%2F
+        repeat0
+          class negated
+            char %0A
+            char %0D
+      seq
+        literal %2F%2A
+        repeat0
+          seq (not (literal %2A%2F)) any
+        literal %2A%2F
+    source-names
+      cil IL_COMMENT
+  rule IL_START silent
+    class plain
+      char %24
+      char %40
+      range A Z
+      char _
+      range a z
+    source-names
+      cil IL_START
+  rule IL_CONTINUE silent
+    class plain
+      char %24
+      range 0 9
+      char %3F
+      char %40
+      range A Z
+      char _
+      char %60
+      range a z
+    source-names
+      cil IL_CONTINUE
+  rule IL_BOUNDARY silent
+    not
+      choice ordered
+        ref IL_CONTINUE
+        seq
+          literal .
+          ref IL_CONTINUE
+    source-names
+      cil IL_BOUNDARY
+  rule IL_IDENTIFIER silent
+    seq
+      not
+        ref IL_RESERVED
+      choice ordered
+        ref IL_START
+        seq
+          literal %3F
+          and
+            ref IL_CONTINUE
+      repeat0
+        ref IL_CONTINUE
+    source-names
+      cil IL_IDENTIFIER
+  rule IL_SUFFIX silent
+    seq
+      literal .
+      not
+        ref IL_DIGIT
+      repeat1
+        ref IL_CONTINUE
+    source-names
+      cil IL_SUFFIX
+  rule ID token
+    seq
+      ref IL_IDENTIFIER
+      ref IL_BOUNDARY
+    source-names
+      cil ID
+  rule DOTTEDNAME token
+    seq
+      ref IL_IDENTIFIER
+      repeat1
+        ref IL_SUFFIX
+      ref IL_BOUNDARY
+    source-names
+      cil DOTTEDNAME
+  rule DCOLON token
+    literal %3A%3A
+    source-names
+      cil DCOLON
+  rule ELLIPSIS token
+    literal ...
+    source-names
+      cil ELLIPSIS
+  rule IL_ESCAPE silent
+    seq
+      literal %5C
+      choice ordered (literal %0D%0A) any
+    source-names
+      cil IL_ESCAPE
+  rule QSTRING token
+    seq
+      literal %22
+      repeat0
+        choice ordered
+          ref IL_ESCAPE
+          class negated
+            char %22
+            char %5C
+            char %0A
+            char %0D
+            char %00
+      literal %22
+    source-names
+      cil QSTRING
+  rule SQSTRING token
+    seq
+      literal %27
+      repeat0
+        choice ordered
+          ref IL_ESCAPE
+          class negated
+            char %27
+            char %5C
+            char %0A
+            char %0D
+            char %00
+      literal %27
+    source-names
+      cil SQSTRING
+  rule IL_HEX silent
+    class plain
+      range 0 9
+      range A F
+      range a f
+    source-names
+      cil IL_HEX
+  rule HEXBYTE token
+    seq
+      ref IL_HEX
+      optional
+        ref IL_HEX
+    source-names
+      cil HEXBYTE
+  rule IL_OCTAL silent
+    range 0 7
+    source-names
+      cil IL_OCTAL
+  rule IL_DIGIT silent
+    range 0 9
+    source-names
+      cil IL_DIGIT
+  rule IL_END_NUMBER silent
+    not
+      choice ordered
+        ref IL_CONTINUE
+        seq
+          literal .
+          not
+            literal .
+    source-names
+      cil IL_END_NUMBER
+  rule INT32_V token
+    ref IL_INT32
+    source-names
+      cil INT32_V
+  rule INT64_V token
+    seq
+      not
+        ref IL_INT32
+      ref IL_INT64
+    source-names
+      cil INT64_V
+  rule IL_EXPONENT silent
+    seq
+      class plain
+        char E
+        char e
+      optional
+        class plain
+          char %2B
+          char -
+      repeat1
+        ref IL_DIGIT
+    source-names
+      cil IL_EXPONENT
+  rule FLOAT64 token
+    seq
+      choice ordered
+        seq
+          literal .
+          repeat1
+            ref IL_DIGIT
+          optional
+            ref IL_EXPONENT
+        seq
+          optional
+            literal -
+          choice ordered
+            seq
+              literal 0
+              and
+                literal .
+            seq
+              range 1 9
+              repeat0
+                ref IL_DIGIT
+          choice ordered
+            seq
+              literal .
+              not
+                literal .
+              repeat0
+                ref IL_DIGIT
+              optional
+                ref IL_EXPONENT
+            ref IL_EXPONENT
+      ref IL_END_NUMBER
+    source-names
+      cil FLOAT64
+  rule BAD_LITERAL_ silent
+    not empty
+    source-names
+      cil BAD_COMMENT_
+      cil BAD_LITERAL_
+      cil _IMPORT
+  rule IL_TYPEDEF normal
+    seq
+      ref _TYPEDEF
+      choice unordered
+        seq
+          ref type
+          ref AS_
+          ref IL_BIND_TS
+        seq
+          ref className
+          ref AS_
+          ref IL_BIND_T
+        seq
+          and
+            ref FIELD_
+          ref memberRef
+          ref AS_
+          ref IL_BIND_F
+        seq
+          not
+            choice ordered
+              ref FIELD_
+              ref MDTOKEN_
+          ref memberRef
+          ref AS_
+          ref IL_BIND_M
+        seq
+          ref mdtoken
+          ref AS_
+          ref IL_BIND_MR
+        seq
+          choice unordered
+            ref customDescr
+            ref customDescrWithOwner
+          ref AS_
+          ref IL_BIND_CA
+    source-names
+      cil IL_TYPEDEF
+  rule IL_BIND_T token
+    choice ordered
+      ref DOTTEDNAME
+      ref ID
+      ref SQSTRING
+    action
+      push aliases matched
+      push kinds
+        text T
+    source-names
+      cil IL_BIND_T
+  rule IL_BIND_TS token
+    choice ordered
+      ref DOTTEDNAME
+      ref ID
+      ref SQSTRING
+    action
+      push aliases matched
+      push kinds
+        text TS
+    source-names
+      cil IL_BIND_TS
+  rule IL_BIND_M token
+    choice ordered
+      ref DOTTEDNAME
+      ref ID
+      ref SQSTRING
+    action
+      push aliases matched
+      push kinds
+        text M
+    source-names
+      cil IL_BIND_M
+  rule IL_BIND_F token
+    choice ordered
+      ref DOTTEDNAME
+      ref ID
+      ref SQSTRING
+    action
+      push aliases matched
+      push kinds
+        text F
+    source-names
+      cil IL_BIND_F
+  rule IL_BIND_MR token
+    choice ordered
+      ref DOTTEDNAME
+      ref ID
+      ref SQSTRING
+    action
+      push aliases matched
+      push kinds
+        text MR
+    source-names
+      cil IL_BIND_MR
+  rule IL_BIND_CA token
+    choice ordered
+      ref DOTTEDNAME
+      ref ID
+      ref SQSTRING
+    action
+      push aliases matched
+      push kinds
+        text CA
+    source-names
+      cil IL_BIND_CA
+  rule IL_ALIAS token
+    token
+      seq
+        ref IL_IDENTIFIER
+        repeat0
+          ref IL_SUFFIX
+        ref IL_BOUNDARY
+    action
+      while
+        all
+          greater
+            depth aliases
+            integer 0
+          not
+            equal matched
+              top aliases
+        do
+          push saved
+            top aliases
+          push tags
+            top kinds
+          pop aliases
+          pop kinds
+      if
+        equal
+          depth aliases
+          integer 0
+        then fail
+      set kind
+        top kinds
+      while
+        greater
+          depth saved
+          integer 0
+        do
+          push aliases
+            top saved
+          push kinds
+            top tags
+          pop saved
+          pop tags
+    source-names
+      cil IL_ALIAS
+  rule TYPEDEF_T normal
+    predicate
+      ref IL_ALIAS
+      equal
+        variable kind
+        text T
+    source-names
+      cil TYPEDEF_T
+  rule TYPEDEF_TS normal
+    predicate
+      ref IL_ALIAS
+      equal
+        variable kind
+        text TS
+    source-names
+      cil TYPEDEF_TS
+  rule TYPEDEF_M normal
+    predicate
+      ref IL_ALIAS
+      equal
+        variable kind
+        text M
+    source-names
+      cil TYPEDEF_M
+  rule TYPEDEF_F normal
+    predicate
+      ref IL_ALIAS
+      equal
+        variable kind
+        text F
+    source-names
+      cil TYPEDEF_F
+  rule TYPEDEF_MR normal
+    predicate
+      ref IL_ALIAS
+      equal
+        variable kind
+        text MR
+    source-names
+      cil TYPEDEF_MR
+  rule TYPEDEF_CA normal
+    predicate
+      ref IL_ALIAS
+      equal
+        variable kind
+        text CA
+    source-names
+      cil TYPEDEF_CA
+  rule decls normal
+    choice unordered empty
+      seq
+        ref decls
+        ref decl
+    source-names
+      bison decls
+      cil decls
+  rule decl normal
+    choice unordered
+      seq
+        ref classHead
+        literal %7B
+        ref classDecls
+        literal %7D
+      seq
+        ref nameSpaceHead
+        literal %7B
+        ref decls
+        literal %7D
+      seq
+        ref methodHead
+        ref methodDecls
+        literal %7D
+      ref fieldDecl
+      ref dataDecl
+      ref vtableDecl
+      ref vtfixupDecl
+      ref extSourceSpec
+      ref fileDecl
+      seq
+        ref assemblyHead
+        literal %7B
+        ref assemblyDecls
+        literal %7D
+      seq
+        ref assemblyRefHead
+        literal %7B
+        ref assemblyRefDecls
+        literal %7D
+      seq
+        ref exptypeHead
+        literal %7B
+        ref exptypeDecls
+        literal %7D
+      seq
+        ref manifestResHead
+        literal %7B
+        ref manifestResDecls
+        literal %7D
+      ref moduleHead
+      ref secDecl
+      ref customAttrDecl
+      seq
+        ref _SUBSYSTEM
+        ref int32
+      seq
+        ref _CORFLAGS
+        ref int32
+      seq
+        ref _FILE
+        ref ALIGNMENT_
+        ref int32
+      seq
+        ref _IMAGEBASE
+        ref int64
+      seq
+        ref _STACKRESERVE
+        ref int64
+      ref languageDecl
+      ref typedefDecl
+      ref compControl
+      seq
+        ref _TYPELIST
+        literal %7B
+        ref classNameSeq
+        literal %7D
+      ref _MSCORLIB
+    source-names
+      bison decl
+      cil decl
+  rule classNameSeq normal
+    choice unordered empty
+      seq
+        ref className
+        ref classNameSeq
+    source-names
+      bison classNameSeq
+      cil classNameSeq
+  rule compQstring normal
+    choice unordered
+      ref QSTRING
+      seq
+        ref compQstring
+        literal %2B
+        ref QSTRING
+    source-names
+      bison compQstring
+      cil compQstring
+  rule languageDecl normal
+    choice unordered
+      seq
+        ref _LANGUAGE
+        ref SQSTRING
+      seq
+        ref _LANGUAGE
+        ref SQSTRING
+        literal %2C
+        ref SQSTRING
+      seq
+        ref _LANGUAGE
+        ref SQSTRING
+        literal %2C
+        ref SQSTRING
+        literal %2C
+        ref SQSTRING
+    source-names
+      bison languageDecl
+      cil languageDecl
+  rule id normal
+    choice unordered
+      ref ID
+      ref NATIVE_
+      ref CIL_
+      ref OPTIL_
+      ref MANAGED_
+      ref UNMANAGED_
+      ref FORWARDREF_
+      ref PRESERVESIG_
+      ref RUNTIME_
+      ref INTERNALCALL_
+      ref SYNCHRONIZED_
+      ref NOINLINING_
+      ref AGGRESSIVEINLINING_
+      ref NOOPTIMIZATION_
+      ref AGGRESSIVEOPTIMIZATION_
+      ref ASYNC_
+      ref EXTENDED_
+      ref SQSTRING
+    source-names
+      bison id
+      cil id
+  rule dottedName normal
+    choice unordered
+      ref id
+      ref DOTTEDNAME
+      seq
+        ref dottedName
+        literal .
+        ref dottedName
+    source-names
+      bison dottedName
+      cil dottedName
+  rule int32 normal
+    ref INT32_V
+    source-names
+      bison int32
+      cil int32
+  rule int64 normal
+    choice unordered
+      ref INT64_V
+      ref INT32_V
+    source-names
+      bison int64
+      cil int64
+  rule float64 normal
+    choice unordered
+      ref FLOAT64
+      seq
+        ref FLOAT32_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref FLOAT64_
+        literal %28
+        ref int64
+        literal %29
+    source-names
+      bison float64
+      cil float64
+  rule typedefDecl normal
+    ref IL_TYPEDEF
+    source-names
+      bison typedefDecl
+      cil typedefDecl
+  rule compControl normal
+    choice unordered
+      seq
+        ref P_DEFINE
+        ref dottedName
+      seq
+        ref P_DEFINE
+        ref dottedName
+        ref compQstring
+      seq
+        ref P_UNDEF
+        ref dottedName
+      seq
+        ref P_IFDEF
+        ref dottedName
+      seq
+        ref P_IFNDEF
+        ref dottedName
+      ref P_ELSE
+      ref P_ENDIF
+      seq
+        ref P_INCLUDE
+        ref QSTRING
+      literal %3B
+    source-names
+      bison compControl
+      cil compControl
+  rule customDescr normal
+    choice unordered
+      seq
+        ref _CUSTOM
+        ref customType
+      seq
+        ref _CUSTOM
+        ref customType
+        literal %3D
+        ref compQstring
+      seq
+        ref _CUSTOM
+        ref customType
+        literal %3D
+        literal %7B
+        ref customBlobDescr
+        literal %7D
+      seq
+        ref customHead
+        ref bytes
+        literal %29
+    source-names
+      bison customDescr
+      cil customDescr
+  rule customDescrWithOwner normal
+    choice unordered
+      seq
+        ref _CUSTOM
+        literal %28
+        ref ownerType
+        literal %29
+        ref customType
+      seq
+        ref _CUSTOM
+        literal %28
+        ref ownerType
+        literal %29
+        ref customType
+        literal %3D
+        ref compQstring
+      seq
+        ref _CUSTOM
+        literal %28
+        ref ownerType
+        literal %29
+        ref customType
+        literal %3D
+        literal %7B
+        ref customBlobDescr
+        literal %7D
+      seq
+        ref customHeadWithOwner
+        ref bytes
+        literal %29
+    source-names
+      bison customDescrWithOwner
+      cil customDescrWithOwner
+  rule customHead normal
+    seq
+      ref _CUSTOM
+      ref customType
+      literal %3D
+      literal %28
+    source-names
+      bison customHead
+      cil customHead
+  rule customHeadWithOwner normal
+    seq
+      ref _CUSTOM
+      literal %28
+      ref ownerType
+      literal %29
+      ref customType
+      literal %3D
+      literal %28
+    source-names
+      bison customHeadWithOwner
+      cil customHeadWithOwner
+  rule customType normal
+    ref methodRef
+    source-names
+      bison customType
+      cil customType
+  rule ownerType normal
+    choice unordered
+      ref typeSpec
+      ref memberRef
+    source-names
+      bison ownerType
+      cil ownerType
+  rule customBlobDescr normal
+    seq
+      ref customBlobArgs
+      ref customBlobNVPairs
+    source-names
+      bison customBlobDescr
+      cil customBlobDescr
+  rule customBlobArgs normal
+    choice unordered empty
+      seq
+        ref customBlobArgs
+        ref serInit
+      seq
+        ref customBlobArgs
+        ref compControl
+    source-names
+      bison customBlobArgs
+      cil customBlobArgs
+  rule customBlobNVPairs normal
+    choice unordered empty
+      seq
+        ref customBlobNVPairs
+        ref fieldOrProp
+        ref serializType
+        ref dottedName
+        literal %3D
+        ref serInit
+      seq
+        ref customBlobNVPairs
+        ref compControl
+    source-names
+      bison customBlobNVPairs
+      cil customBlobNVPairs
+  rule fieldOrProp normal
+    choice unordered
+      ref FIELD_
+      ref PROPERTY_
+    source-names
+      bison fieldOrProp
+      cil fieldOrProp
+  rule customAttrDecl normal
+    choice unordered
+      ref customDescr
+      ref customDescrWithOwner
+      ref TYPEDEF_CA
+    source-names
+      bison customAttrDecl
+      cil customAttrDecl
+  rule serializType normal
+    choice unordered
+      ref simpleType
+      ref TYPE_
+      ref OBJECT_
+      seq
+        ref ENUM_
+        ref CLASS_
+        ref SQSTRING
+      seq
+        ref ENUM_
+        ref className
+      seq
+        ref serializType
+        literal %5B
+        literal %5D
+    source-names
+      bison serializType
+      cil serializType
+  rule moduleHead normal
+    choice unordered
+      ref _MODULE
+      seq
+        ref _MODULE
+        ref dottedName
+      seq
+        ref _MODULE
+        ref EXTERN_
+        ref dottedName
+    source-names
+      bison moduleHead
+      cil moduleHead
+  rule vtfixupDecl normal
+    seq
+      ref _VTFIXUP
+      literal %5B
+      ref int32
+      literal %5D
+      ref vtfixupAttr
+      ref AT_
+      ref id
+    source-names
+      bison vtfixupDecl
+      cil vtfixupDecl
+  rule vtfixupAttr normal
+    choice unordered empty
+      seq
+        ref vtfixupAttr
+        ref INT32_
+      seq
+        ref vtfixupAttr
+        ref INT64_
+      seq
+        ref vtfixupAttr
+        ref FROMUNMANAGED_
+      seq
+        ref vtfixupAttr
+        ref CALLMOSTDERIVED_
+      seq
+        ref vtfixupAttr
+        ref RETAINAPPDOMAIN_
+    source-names
+      bison vtfixupAttr
+      cil vtfixupAttr
+  rule vtableDecl normal
+    seq
+      ref vtableHead
+      ref bytes
+      literal %29
+    source-names
+      bison vtableDecl
+      cil vtableDecl
+  rule vtableHead normal
+    seq
+      ref _VTABLE
+      literal %3D
+      literal %28
+    source-names
+      bison vtableHead
+      cil vtableHead
+  rule nameSpaceHead normal
+    seq
+      ref _NAMESPACE
+      ref dottedName
+    source-names
+      bison nameSpaceHead
+      cil nameSpaceHead
+  rule _class normal
+    ref _CLASS
+    source-names
+      bison _class
+      cil _class
+  rule classHeadBegin normal
+    seq
+      ref _class
+      ref classAttr
+      ref dottedName
+      ref typarsClause
+    source-names
+      bison classHeadBegin
+      cil classHeadBegin
+  rule classHead normal
+    seq
+      ref classHeadBegin
+      ref extendsClause
+      ref implClause
+    source-names
+      bison classHead
+      cil classHead
+  rule classAttr normal
+    choice unordered empty
+      seq
+        ref classAttr
+        ref PUBLIC_
+      seq
+        ref classAttr
+        ref PRIVATE_
+      seq
+        ref classAttr
+        ref VALUE_
+      seq
+        ref classAttr
+        ref ENUM_
+      seq
+        ref classAttr
+        ref INTERFACE_
+      seq
+        ref classAttr
+        ref SEALED_
+      seq
+        ref classAttr
+        ref ABSTRACT_
+      seq
+        ref classAttr
+        ref AUTO_
+      seq
+        ref classAttr
+        ref SEQUENTIAL_
+      seq
+        ref classAttr
+        ref EXPLICIT_
+      seq
+        ref classAttr
+        ref EXTENDED_
+      seq
+        ref classAttr
+        ref ANSI_
+      seq
+        ref classAttr
+        ref UNICODE_
+      seq
+        ref classAttr
+        ref AUTOCHAR_
+      seq
+        ref classAttr
+        ref IMPORT_
+      seq
+        ref classAttr
+        ref SERIALIZABLE_
+      seq
+        ref classAttr
+        ref WINDOWSRUNTIME_
+      seq
+        ref classAttr
+        ref NESTED_
+        ref PUBLIC_
+      seq
+        ref classAttr
+        ref NESTED_
+        ref PRIVATE_
+      seq
+        ref classAttr
+        ref NESTED_
+        ref FAMILY_
+      seq
+        ref classAttr
+        ref NESTED_
+        ref ASSEMBLY_
+      seq
+        ref classAttr
+        ref NESTED_
+        ref FAMANDASSEM_
+      seq
+        ref classAttr
+        ref NESTED_
+        ref FAMORASSEM_
+      seq
+        ref classAttr
+        ref BEFOREFIELDINIT_
+      seq
+        ref classAttr
+        ref SPECIALNAME_
+      seq
+        ref classAttr
+        ref RTSPECIALNAME_
+      seq
+        ref classAttr
+        ref FLAGS_
+        literal %28
+        ref int32
+        literal %29
+    source-names
+      bison classAttr
+      cil classAttr
+  rule extendsClause normal
+    choice unordered empty
+      seq
+        ref EXTENDS_
+        ref typeSpec
+    source-names
+      bison extendsClause
+      cil extendsClause
+  rule implClause normal
+    choice unordered empty
+      seq
+        ref IMPLEMENTS_
+        ref implList
+    source-names
+      bison implClause
+      cil implClause
+  rule classDecls normal
+    choice unordered empty
+      seq
+        ref classDecls
+        ref classDecl
+    source-names
+      bison classDecls
+      cil classDecls
+  rule implList normal
+    choice unordered
+      seq
+        ref implList
+        literal %2C
+        ref typeSpec
+      ref typeSpec
+    source-names
+      bison implList
+      cil implList
+      cil typeListNotEmpty
+  rule typeList normal
+    choice unordered empty
+      ref implList
+    source-names
+      bison typeList
+      cil typeList
+  rule typarsClause normal
+    choice unordered empty
+      seq
+        literal %3C
+        ref typars
+        literal %3E
+    source-names
+      bison typarsClause
+      cil typarsClause
+  rule typarAttrib normal
+    choice unordered
+      literal %2B
+      literal -
+      ref CLASS_
+      ref VALUETYPE_
+      ref BYREFLIKE_
+      ref _CTOR
+      seq
+        ref FLAGS_
+        literal %28
+        ref int32
+        literal %29
+    source-names
+      bison typarAttrib
+      cil typarAttrib
+  rule typarAttribs normal
+    choice unordered empty
+      seq
+        ref typarAttrib
+        ref typarAttribs
+    source-names
+      bison typarAttribs
+      cil typarAttribs
+  rule typars normal
+    choice unordered
+      seq
+        ref typarAttribs
+        ref tyBound
+        ref dottedName
+        ref typarsRest
+      seq
+        ref typarAttribs
+        ref dottedName
+        ref typarsRest
+    source-names
+      bison typars
+      cil typars
+  rule typarsRest normal
+    choice unordered empty
+      seq
+        literal %2C
+        ref typars
+    source-names
+      bison typarsRest
+      cil typarsRest
+  rule tyBound normal
+    seq
+      literal %28
+      ref typeList
+      literal %29
+    source-names
+      bison tyBound
+      cil tyBound
+  rule genArity normal
+    choice unordered empty
+      ref genArityNotEmpty
+    source-names
+      bison genArity
+      cil genArity
+  rule genArityNotEmpty normal
+    seq
+      literal %3C
+      literal %5B
+      ref int32
+      literal %5D
+      literal %3E
+    source-names
+      bison genArityNotEmpty
+      cil genArityNotEmpty
+  rule classDecl normal
+    choice unordered
+      seq
+        ref methodHead
+        ref methodDecls
+        literal %7D
+      seq
+        ref classHead
+        literal %7B
+        ref classDecls
+        literal %7D
+      seq
+        ref eventHead
+        literal %7B
+        ref eventDecls
+        literal %7D
+      seq
+        ref propHead
+        literal %7B
+        ref propDecls
+        literal %7D
+      ref fieldDecl
+      ref dataDecl
+      ref secDecl
+      ref extSourceSpec
+      ref customAttrDecl
+      seq
+        ref _SIZE
+        ref int32
+      seq
+        ref _PACK
+        ref int32
+      seq
+        ref exportHead
+        literal %7B
+        ref exptypeDecls
+        literal %7D
+      seq
+        ref _OVERRIDE
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+        ref WITH_
+        ref callConv
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+        literal %28
+        ref sigArgs0
+        literal %29
+      seq
+        ref _OVERRIDE
+        ref METHOD_
+        ref callConv
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+        ref genArity
+        literal %28
+        ref sigArgs0
+        literal %29
+        ref WITH_
+        ref METHOD_
+        ref callConv
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+        ref genArity
+        literal %28
+        ref sigArgs0
+        literal %29
+      ref languageDecl
+      ref compControl
+      seq
+        ref _PARAM
+        ref TYPE_
+        literal %5B
+        ref int32
+        literal %5D
+      seq
+        ref _PARAM
+        ref TYPE_
+        ref dottedName
+      seq
+        ref _PARAM
+        ref CONSTRAINT_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %2C
+        ref typeSpec
+      seq
+        ref _PARAM
+        ref CONSTRAINT_
+        ref dottedName
+        literal %2C
+        ref typeSpec
+      seq
+        ref _INTERFACEIMPL
+        ref TYPE_
+        ref typeSpec
+        ref customDescr
+    source-names
+      bison classDecl
+      cil classDecl
+  rule fieldDecl normal
+    seq
+      ref _FIELD
+      ref repeatOpt
+      ref fieldAttr
+      ref type
+      ref dottedName
+      ref atOpt
+      ref initOpt
+    source-names
+      bison fieldDecl
+      cil fieldDecl
+  rule fieldAttr normal
+    choice unordered empty
+      seq
+        ref fieldAttr
+        ref STATIC_
+      seq
+        ref fieldAttr
+        ref PUBLIC_
+      seq
+        ref fieldAttr
+        ref PRIVATE_
+      seq
+        ref fieldAttr
+        ref FAMILY_
+      seq
+        ref fieldAttr
+        ref INITONLY_
+      seq
+        ref fieldAttr
+        ref RTSPECIALNAME_
+      seq
+        ref fieldAttr
+        ref SPECIALNAME_
+      seq
+        ref fieldAttr
+        ref MARSHAL_
+        literal %28
+        ref marshalBlob
+        literal %29
+      seq
+        ref fieldAttr
+        ref ASSEMBLY_
+      seq
+        ref fieldAttr
+        ref FAMANDASSEM_
+      seq
+        ref fieldAttr
+        ref FAMORASSEM_
+      seq
+        ref fieldAttr
+        ref PRIVATESCOPE_
+      seq
+        ref fieldAttr
+        ref LITERAL_
+      seq
+        ref fieldAttr
+        ref NOTSERIALIZED_
+      seq
+        ref fieldAttr
+        ref FLAGS_
+        literal %28
+        ref int32
+        literal %29
+    source-names
+      bison fieldAttr
+      cil fieldAttr
+  rule atOpt normal
+    choice unordered empty
+      seq
+        ref AT_
+        ref id
+    source-names
+      bison atOpt
+      cil atOpt
+  rule initOpt normal
+    choice unordered empty
+      seq
+        literal %3D
+        ref fieldInit
+    source-names
+      bison initOpt
+      cil initOpt
+  rule repeatOpt normal
+    choice unordered empty
+      seq
+        literal %5B
+        ref int32
+        literal %5D
+    source-names
+      bison repeatOpt
+      cil ddItemCount
+      cil repeatOpt
+  rule methodRef normal
+    choice unordered
+      seq
+        ref callConv
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+        ref tyArgs0
+        literal %28
+        ref sigArgs0
+        literal %29
+      seq
+        ref callConv
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+        ref genArityNotEmpty
+        literal %28
+        ref sigArgs0
+        literal %29
+      seq
+        ref callConv
+        ref type
+        ref methodName
+        ref tyArgs0
+        literal %28
+        ref sigArgs0
+        literal %29
+      seq
+        ref callConv
+        ref type
+        ref methodName
+        ref genArityNotEmpty
+        literal %28
+        ref sigArgs0
+        literal %29
+      ref mdtoken
+      ref TYPEDEF_M
+      ref TYPEDEF_MR
+    source-names
+      bison methodRef
+      cil methodRef
+  rule callConv normal
+    choice unordered
+      seq
+        ref INSTANCE_
+        ref callConv
+      seq
+        ref EXPLICIT_
+        ref callConv
+      ref callKind
+      seq
+        ref CALLCONV_
+        literal %28
+        ref int32
+        literal %29
+    source-names
+      bison callConv
+      cil callConv
+  rule callKind normal
+    choice unordered empty
+      ref DEFAULT_
+      ref VARARG_
+      seq
+        ref UNMANAGED_
+        ref CDECL_
+      seq
+        ref UNMANAGED_
+        ref STDCALL_
+      seq
+        ref UNMANAGED_
+        ref THISCALL_
+      seq
+        ref UNMANAGED_
+        ref FASTCALL_
+      ref UNMANAGED_
+    source-names
+      bison callKind
+      cil callKind
+  rule mdtoken normal
+    seq
+      ref MDTOKEN_
+      literal %28
+      ref int32
+      literal %29
+    source-names
+      bison mdtoken
+      cil mdtoken
+  rule memberRef normal
+    choice unordered
+      seq
+        ref methodSpec
+        ref methodRef
+      seq
+        ref FIELD_
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref dottedName
+      seq
+        ref FIELD_
+        ref type
+        ref dottedName
+      seq
+        ref FIELD_
+        ref TYPEDEF_F
+      seq
+        ref FIELD_
+        ref TYPEDEF_MR
+      ref mdtoken
+    source-names
+      bison memberRef
+      cil memberRef
+  rule eventHead normal
+    choice unordered
+      seq
+        ref _EVENT
+        ref eventAttr
+        ref typeSpec
+        ref dottedName
+      seq
+        ref _EVENT
+        ref eventAttr
+        ref dottedName
+    source-names
+      bison eventHead
+      cil eventHead
+  rule eventAttr normal
+    choice unordered empty
+      seq
+        ref eventAttr
+        ref RTSPECIALNAME_
+      seq
+        ref eventAttr
+        ref SPECIALNAME_
+    source-names
+      bison eventAttr
+      cil eventAttr
+      cil propAttr
+  rule eventDecls normal
+    choice unordered empty
+      seq
+        ref eventDecls
+        ref eventDecl
+    source-names
+      bison eventDecls
+      cil eventDecls
+  rule eventDecl normal
+    choice unordered
+      seq
+        ref _ADDON
+        ref methodRef
+      seq
+        ref _REMOVEON
+        ref methodRef
+      seq
+        ref _FIRE
+        ref methodRef
+      seq
+        ref _OTHER
+        ref methodRef
+      ref extSourceSpec
+      ref customAttrDecl
+      ref languageDecl
+      ref compControl
+    source-names
+      bison eventDecl
+      cil eventDecl
+  rule propHead normal
+    seq
+      ref _PROPERTY
+      ref eventAttr
+      ref callConv
+      ref type
+      ref dottedName
+      literal %28
+      ref sigArgs0
+      literal %29
+      ref initOpt
+    source-names
+      bison propHead
+      cil propHead
+  rule propDecls normal
+    choice unordered empty
+      seq
+        ref propDecls
+        ref propDecl
+    source-names
+      bison propDecls
+      cil propDecls
+  rule propDecl normal
+    choice unordered
+      seq
+        ref _SET
+        ref methodRef
+      seq
+        ref _GET
+        ref methodRef
+      seq
+        ref _OTHER
+        ref methodRef
+      ref customAttrDecl
+      ref extSourceSpec
+      ref languageDecl
+      ref compControl
+    source-names
+      bison propDecl
+      cil propDecl
+  rule methodHeadPart1 normal
+    ref _METHOD
+    source-names
+      bison methodHeadPart1
+      cil methodHeadPart1
+  rule marshalClause normal
+    choice unordered empty
+      seq
+        ref MARSHAL_
+        literal %28
+        ref marshalBlob
+        literal %29
+    source-names
+      bison marshalClause
+      cil marshalClause
+  rule marshalBlob normal
+    choice unordered
+      ref nativeType
+      seq
+        ref marshalBlobHead
+        ref hexbytes
+        literal %7D
+    source-names
+      bison marshalBlob
+      cil marshalBlob
+  rule marshalBlobHead normal
+    literal %7B
+    source-names
+      bison marshalBlobHead
+      cil marshalBlobHead
+      cil scopeOpen
+  rule methodHead normal
+    seq
+      ref methodHeadPart1
+      ref methAttr
+      ref callConv
+      ref paramAttr
+      ref type
+      ref marshalClause
+      ref methodName
+      ref typarsClause
+      literal %28
+      ref sigArgs0
+      literal %29
+      ref implAttr
+      literal %7B
+    source-names
+      bison methodHead
+      cil methodHead
+  rule methAttr normal
+    choice unordered empty
+      seq
+        ref methAttr
+        ref STATIC_
+      seq
+        ref methAttr
+        ref PUBLIC_
+      seq
+        ref methAttr
+        ref PRIVATE_
+      seq
+        ref methAttr
+        ref FAMILY_
+      seq
+        ref methAttr
+        ref FINAL_
+      seq
+        ref methAttr
+        ref SPECIALNAME_
+      seq
+        ref methAttr
+        ref VIRTUAL_
+      seq
+        ref methAttr
+        ref STRICT_
+      seq
+        ref methAttr
+        ref ABSTRACT_
+      seq
+        ref methAttr
+        ref ASSEMBLY_
+      seq
+        ref methAttr
+        ref FAMANDASSEM_
+      seq
+        ref methAttr
+        ref FAMORASSEM_
+      seq
+        ref methAttr
+        ref PRIVATESCOPE_
+      seq
+        ref methAttr
+        ref HIDEBYSIG_
+      seq
+        ref methAttr
+        ref NEWSLOT_
+      seq
+        ref methAttr
+        ref RTSPECIALNAME_
+      seq
+        ref methAttr
+        ref UNMANAGEDEXP_
+      seq
+        ref methAttr
+        ref REQSECOBJ_
+      seq
+        ref methAttr
+        ref FLAGS_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref methAttr
+        ref PINVOKEIMPL_
+        literal %28
+        ref compQstring
+        ref AS_
+        ref compQstring
+        ref pinvAttr
+        literal %29
+      seq
+        ref methAttr
+        ref PINVOKEIMPL_
+        literal %28
+        ref compQstring
+        ref pinvAttr
+        literal %29
+      seq
+        ref methAttr
+        ref PINVOKEIMPL_
+        literal %28
+        ref pinvAttr
+        literal %29
+    source-names
+      bison methAttr
+      cil methAttr
+  rule pinvAttr normal
+    choice unordered empty
+      seq
+        ref pinvAttr
+        ref NOMANGLE_
+      seq
+        ref pinvAttr
+        ref ANSI_
+      seq
+        ref pinvAttr
+        ref UNICODE_
+      seq
+        ref pinvAttr
+        ref AUTOCHAR_
+      seq
+        ref pinvAttr
+        ref LASTERR_
+      seq
+        ref pinvAttr
+        ref WINAPI_
+      seq
+        ref pinvAttr
+        ref CDECL_
+      seq
+        ref pinvAttr
+        ref STDCALL_
+      seq
+        ref pinvAttr
+        ref THISCALL_
+      seq
+        ref pinvAttr
+        ref FASTCALL_
+      seq
+        ref pinvAttr
+        ref BESTFIT_
+        literal %3A
+        ref ON_
+      seq
+        ref pinvAttr
+        ref BESTFIT_
+        literal %3A
+        ref OFF_
+      seq
+        ref pinvAttr
+        ref CHARMAPERROR_
+        literal %3A
+        ref ON_
+      seq
+        ref pinvAttr
+        ref CHARMAPERROR_
+        literal %3A
+        ref OFF_
+      seq
+        ref pinvAttr
+        ref FLAGS_
+        literal %28
+        ref int32
+        literal %29
+    source-names
+      bison pinvAttr
+      cil pinvAttr
+  rule methodName normal
+    choice unordered
+      ref _CTOR
+      ref _CCTOR
+      ref dottedName
+    source-names
+      bison methodName
+      cil methodName
+  rule paramAttr normal
+    choice unordered empty
+      seq
+        ref paramAttr
+        literal %5B
+        ref IN_
+        literal %5D
+      seq
+        ref paramAttr
+        literal %5B
+        ref OUT_
+        literal %5D
+      seq
+        ref paramAttr
+        literal %5B
+        ref OPT_
+        literal %5D
+      seq
+        ref paramAttr
+        literal %5B
+        ref int32
+        literal %5D
+    source-names
+      bison paramAttr
+      cil paramAttr
+  rule implAttr normal
+    choice unordered empty
+      seq
+        ref implAttr
+        ref NATIVE_
+      seq
+        ref implAttr
+        ref CIL_
+      seq
+        ref implAttr
+        ref OPTIL_
+      seq
+        ref implAttr
+        ref MANAGED_
+      seq
+        ref implAttr
+        ref UNMANAGED_
+      seq
+        ref implAttr
+        ref FORWARDREF_
+      seq
+        ref implAttr
+        ref PRESERVESIG_
+      seq
+        ref implAttr
+        ref RUNTIME_
+      seq
+        ref implAttr
+        ref INTERNALCALL_
+      seq
+        ref implAttr
+        ref SYNCHRONIZED_
+      seq
+        ref implAttr
+        ref NOINLINING_
+      seq
+        ref implAttr
+        ref AGGRESSIVEINLINING_
+      seq
+        ref implAttr
+        ref NOOPTIMIZATION_
+      seq
+        ref implAttr
+        ref AGGRESSIVEOPTIMIZATION_
+      seq
+        ref implAttr
+        ref ASYNC_
+      seq
+        ref implAttr
+        ref FLAGS_
+        literal %28
+        ref int32
+        literal %29
+    source-names
+      bison implAttr
+      cil implAttr
+  rule localsHead normal
+    ref _LOCALS
+    source-names
+      bison localsHead
+      cil localsHead
+  rule methodDecls normal
+    choice unordered empty
+      seq
+        ref methodDecls
+        ref methodDecl
+    source-names
+      bison methodDecls
+      cil methodDecls
+  rule methodDecl normal
+    choice unordered
+      seq
+        ref _EMITBYTE
+        ref int32
+      ref sehBlock
+      seq
+        ref _MAXSTACK
+        ref int32
+      seq
+        ref localsHead
+        literal %28
+        ref sigArgs0
+        literal %29
+      seq
+        ref localsHead
+        ref INIT_
+        literal %28
+        ref sigArgs0
+        literal %29
+      ref _ENTRYPOINT
+      ref _ZEROINIT
+      ref dataDecl
+      ref instr
+      seq
+        ref id
+        literal %3A
+      ref secDecl
+      ref extSourceSpec
+      ref languageDecl
+      ref customAttrDecl
+      ref compControl
+      seq
+        ref _EXPORT
+        literal %5B
+        ref int32
+        literal %5D
+      seq
+        ref _EXPORT
+        literal %5B
+        ref int32
+        literal %5D
+        ref AS_
+        ref id
+      seq
+        ref _VTENTRY
+        ref int32
+        literal %3A
+        ref int32
+      seq
+        ref _OVERRIDE
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+      seq
+        ref _OVERRIDE
+        ref METHOD_
+        ref callConv
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref methodName
+        ref genArity
+        literal %28
+        ref sigArgs0
+        literal %29
+      ref scopeBlock
+      seq
+        ref _PARAM
+        ref TYPE_
+        literal %5B
+        ref int32
+        literal %5D
+      seq
+        ref _PARAM
+        ref TYPE_
+        ref dottedName
+      seq
+        ref _PARAM
+        ref CONSTRAINT_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %2C
+        ref typeSpec
+      seq
+        ref _PARAM
+        ref CONSTRAINT_
+        ref dottedName
+        literal %2C
+        ref typeSpec
+      seq
+        ref _PARAM
+        literal %5B
+        ref int32
+        literal %5D
+        ref initOpt
+    source-names
+      bison methodDecl
+      cil methodDecl
+  rule scopeBlock normal
+    seq
+      ref marshalBlobHead
+      ref methodDecls
+      literal %7D
+    source-names
+      bison scopeBlock
+      cil scopeBlock
+  rule sehBlock normal
+    seq
+      ref tryBlock
+      ref sehClauses
+    source-names
+      bison sehBlock
+      cil sehBlock
+  rule sehClauses normal
+    choice unordered
+      seq
+        ref sehClause
+        ref sehClauses
+      ref sehClause
+    source-names
+      bison sehClauses
+      cil sehClauses
+  rule tryBlock normal
+    choice unordered
+      seq
+        ref tryHead
+        ref scopeBlock
+      seq
+        ref tryHead
+        ref id
+        ref TO_
+        ref id
+      seq
+        ref tryHead
+        ref int32
+        ref TO_
+        ref int32
+    source-names
+      bison tryBlock
+      cil tryBlock
+  rule tryHead normal
+    ref _TRY
+    source-names
+      bison tryHead
+      cil tryHead
+  rule sehClause normal
+    choice unordered
+      seq
+        ref catchClause
+        ref handlerBlock
+      seq
+        ref filterClause
+        ref handlerBlock
+      seq
+        ref finallyClause
+        ref handlerBlock
+      seq
+        ref faultClause
+        ref handlerBlock
+    source-names
+      bison sehClause
+      cil sehClause
+  rule filterClause normal
+    choice unordered
+      seq
+        ref filterHead
+        ref scopeBlock
+      seq
+        ref filterHead
+        ref id
+      seq
+        ref filterHead
+        ref int32
+    source-names
+      bison filterClause
+      cil filterClause
+  rule filterHead normal
+    ref FILTER_
+    source-names
+      bison filterHead
+      cil filterHead
+  rule catchClause normal
+    seq
+      ref CATCH_
+      ref typeSpec
+    source-names
+      bison catchClause
+      cil catchClause
+  rule finallyClause normal
+    ref FINALLY_
+    source-names
+      bison finallyClause
+      cil finallyClause
+  rule faultClause normal
+    ref FAULT_
+    source-names
+      bison faultClause
+      cil faultClause
+  rule handlerBlock normal
+    choice unordered
+      ref scopeBlock
+      seq
+        ref HANDLER_
+        ref id
+        ref TO_
+        ref id
+      seq
+        ref HANDLER_
+        ref int32
+        ref TO_
+        ref int32
+    source-names
+      bison handlerBlock
+      cil handlerBlock
+  rule dataDecl normal
+    seq
+      ref ddHead
+      ref ddBody
+    source-names
+      bison dataDecl
+      cil dataDecl
+  rule ddHead normal
+    choice unordered
+      seq
+        ref _DATA
+        ref tls
+        ref id
+        literal %3D
+      seq
+        ref _DATA
+        ref tls
+    source-names
+      bison ddHead
+      cil ddHead
+  rule tls normal
+    choice unordered empty
+      ref TLS_
+      ref CIL_
+    source-names
+      bison tls
+      cil tls
+  rule ddBody normal
+    choice unordered
+      seq
+        literal %7B
+        ref ddItemList
+        literal %7D
+      ref ddItem
+    source-names
+      bison ddBody
+      cil ddBody
+  rule ddItemList normal
+    choice unordered
+      seq
+        ref ddItem
+        literal %2C
+        ref ddItemList
+      ref ddItem
+    source-names
+      bison ddItemList
+      cil ddItemList
+  rule ddItem normal
+    choice unordered
+      seq
+        ref CHAR_
+        literal %2A
+        literal %28
+        ref compQstring
+        literal %29
+      seq
+        literal %26
+        literal %28
+        ref id
+        literal %29
+      seq
+        ref bytearrayhead
+        ref bytes
+        literal %29
+      seq
+        ref FLOAT32_
+        literal %28
+        ref float64
+        literal %29
+        ref repeatOpt
+      seq
+        ref FLOAT64_
+        literal %28
+        ref float64
+        literal %29
+        ref repeatOpt
+      seq
+        ref INT64_
+        literal %28
+        ref int64
+        literal %29
+        ref repeatOpt
+      seq
+        ref INT32_
+        literal %28
+        ref int32
+        literal %29
+        ref repeatOpt
+      seq
+        ref INT16_
+        literal %28
+        ref int32
+        literal %29
+        ref repeatOpt
+      seq
+        ref INT8_
+        literal %28
+        ref int32
+        literal %29
+        ref repeatOpt
+      seq
+        ref FLOAT32_
+        ref repeatOpt
+      seq
+        ref FLOAT64_
+        ref repeatOpt
+      seq
+        ref INT64_
+        ref repeatOpt
+      seq
+        ref INT32_
+        ref repeatOpt
+      seq
+        ref INT16_
+        ref repeatOpt
+      seq
+        ref INT8_
+        ref repeatOpt
+    source-names
+      bison ddItem
+      cil ddItem
+  rule fieldSerInit normal
+    choice unordered
+      seq
+        ref FLOAT32_
+        literal %28
+        ref float64
+        literal %29
+      seq
+        ref FLOAT64_
+        literal %28
+        ref float64
+        literal %29
+      seq
+        ref FLOAT32_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref FLOAT64_
+        literal %28
+        ref int64
+        literal %29
+      seq
+        ref INT64_
+        literal %28
+        ref int64
+        literal %29
+      seq
+        ref INT32_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref INT16_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref INT8_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT64_
+        literal %28
+        ref int64
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT32_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT16_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT8_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref UINT64_
+        literal %28
+        ref int64
+        literal %29
+      seq
+        ref UINT32_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref UINT16_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref UINT8_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref CHAR_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref BOOL_
+        literal %28
+        ref truefalse
+        literal %29
+      seq
+        ref bytearrayhead
+        ref bytes
+        literal %29
+    source-names
+      bison fieldSerInit
+      cil fieldSerInit
+  rule bytearrayhead normal
+    seq
+      ref BYTEARRAY_
+      literal %28
+    source-names
+      bison bytearrayhead
+      cil bytearrayhead
+  rule bytes normal
+    choice unordered empty
+      ref hexbytes
+    source-names
+      bison bytes
+      cil bytes
+  rule hexbytes normal
+    choice unordered
+      ref HEXBYTE
+      seq
+        ref hexbytes
+        ref HEXBYTE
+    source-names
+      bison hexbytes
+      cil hexbytes
+  rule fieldInit normal
+    choice unordered
+      ref fieldSerInit
+      ref compQstring
+      ref NULLREF_
+    source-names
+      bison fieldInit
+      cil fieldInit
+  rule serInit normal
+    choice unordered
+      ref fieldSerInit
+      seq
+        ref STRING_
+        literal %28
+        ref NULLREF_
+        literal %29
+      seq
+        ref STRING_
+        literal %28
+        ref SQSTRING
+        literal %29
+      seq
+        ref TYPE_
+        literal %28
+        ref CLASS_
+        ref SQSTRING
+        literal %29
+      seq
+        ref TYPE_
+        literal %28
+        ref className
+        literal %29
+      seq
+        ref TYPE_
+        literal %28
+        ref NULLREF_
+        literal %29
+      seq
+        ref OBJECT_
+        literal %28
+        ref serInit
+        literal %29
+      seq
+        ref FLOAT32_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref f32seq
+        literal %29
+      seq
+        ref FLOAT64_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref f64seq
+        literal %29
+      seq
+        ref INT64_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i64seq
+        literal %29
+      seq
+        ref INT32_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref INT16_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref INT8_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref UINT64_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i64seq
+        literal %29
+      seq
+        ref UINT32_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref UINT16_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref UINT8_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT64_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i64seq
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT32_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT16_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref UNSIGNED_
+        ref INT8_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref CHAR_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref i32seq
+        literal %29
+      seq
+        ref BOOL_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref boolSeq
+        literal %29
+      seq
+        ref STRING_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref sqstringSeq
+        literal %29
+      seq
+        ref TYPE_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref classSeq
+        literal %29
+      seq
+        ref OBJECT_
+        literal %5B
+        ref int32
+        literal %5D
+        literal %28
+        ref objSeq
+        literal %29
+    source-names
+      bison serInit
+      cil serInit
+  rule f32seq normal
+    choice unordered empty
+      seq
+        ref f32seq
+        ref float64
+      seq
+        ref f32seq
+        ref int32
+    source-names
+      bison f32seq
+      cil f32seq
+  rule f64seq normal
+    choice unordered empty
+      seq
+        ref f64seq
+        ref float64
+      seq
+        ref f64seq
+        ref int64
+    source-names
+      bison f64seq
+      cil f64seq
+  rule i64seq normal
+    choice unordered empty
+      seq
+        ref i64seq
+        ref int64
+    source-names
+      bison i64seq
+      cil i64seq
+  rule i32seq normal
+    choice unordered empty
+      seq
+        ref i32seq
+        ref int32
+    source-names
+      bison i32seq
+      cil i16seq
+      cil i32seq
+      cil i8seq
+  rule boolSeq normal
+    choice unordered empty
+      seq
+        ref boolSeq
+        ref truefalse
+    source-names
+      bison boolSeq
+      cil boolSeq
+  rule sqstringSeq normal
+    choice unordered empty
+      seq
+        ref sqstringSeq
+        ref NULLREF_
+      seq
+        ref sqstringSeq
+        ref SQSTRING
+    source-names
+      bison sqstringSeq
+      cil sqstringSeq
+  rule classSeq normal
+    choice unordered empty
+      seq
+        ref classSeq
+        ref NULLREF_
+      seq
+        ref classSeq
+        ref CLASS_
+        ref SQSTRING
+      seq
+        ref classSeq
+        ref className
+    source-names
+      bison classSeq
+      cil classSeq
+  rule objSeq normal
+    choice unordered empty
+      seq
+        ref objSeq
+        ref serInit
+    source-names
+      bison objSeq
+      cil objSeq
+  rule methodSpec normal
+    ref METHOD_
+    source-names
+      bison methodSpec
+      cil methodSpec
+  rule instr_none normal
+    ref INSTR_NONE
+    source-names
+      bison instr_none
+      cil instr_none
+  rule instr_var normal
+    ref INSTR_VAR
+    source-names
+      bison instr_var
+      cil instr_var
+  rule instr_i normal
+    ref INSTR_I
+    source-names
+      bison instr_i
+      cil instr_i
+  rule instr_i8 normal
+    ref INSTR_I8
+    source-names
+      bison instr_i8
+      cil instr_i8
+  rule instr_r normal
+    ref INSTR_R
+    source-names
+      bison instr_r
+      cil instr_r
+  rule instr_brtarget normal
+    ref INSTR_BRTARGET
+    source-names
+      bison instr_brtarget
+      cil instr_brtarget
+  rule instr_method normal
+    ref INSTR_METHOD
+    source-names
+      bison instr_method
+      cil instr_method
+  rule instr_field normal
+    ref INSTR_FIELD
+    source-names
+      bison instr_field
+      cil instr_field
+  rule instr_type normal
+    ref INSTR_TYPE
+    source-names
+      bison instr_type
+      cil instr_type
+  rule instr_string normal
+    ref INSTR_STRING
+    source-names
+      bison instr_string
+      cil instr_string
+  rule instr_sig normal
+    ref INSTR_SIG
+    source-names
+      bison instr_sig
+      cil instr_sig
+  rule instr_tok normal
+    ref INSTR_TOK
+    source-names
+      bison instr_tok
+      cil instr_tok
+  rule instr_switch normal
+    ref INSTR_SWITCH
+    source-names
+      bison instr_switch
+      cil instr_switch
+  rule instr_r_head normal
+    seq
+      ref instr_r
+      literal %28
+    source-names
+      bison instr_r_head
+      cil instr_r_head
+  rule instr normal
+    choice unordered
+      ref instr_none
+      seq
+        ref instr_var
+        ref int32
+      seq
+        ref instr_var
+        ref id
+      seq
+        ref instr_i
+        ref int32
+      seq
+        ref instr_i8
+        ref int64
+      seq
+        ref instr_r
+        ref float64
+      seq
+        ref instr_r
+        ref int64
+      seq
+        ref instr_r_head
+        ref bytes
+        literal %29
+      seq
+        ref instr_brtarget
+        ref int32
+      seq
+        ref instr_brtarget
+        ref id
+      seq
+        ref instr_method
+        ref methodRef
+      seq
+        ref instr_field
+        ref type
+        ref typeSpec
+        ref DCOLON
+        ref dottedName
+      seq
+        ref instr_field
+        ref type
+        ref dottedName
+      seq
+        ref instr_field
+        ref mdtoken
+      seq
+        ref instr_field
+        ref TYPEDEF_F
+      seq
+        ref instr_field
+        ref TYPEDEF_MR
+      seq
+        ref instr_type
+        ref typeSpec
+      seq
+        ref instr_string
+        ref compQstring
+      seq
+        ref instr_string
+        ref ANSI_
+        literal %28
+        ref compQstring
+        literal %29
+      seq
+        ref instr_string
+        ref bytearrayhead
+        ref bytes
+        literal %29
+      seq
+        ref instr_sig
+        ref callConv
+        ref type
+        literal %28
+        ref sigArgs0
+        literal %29
+      seq
+        ref instr_tok
+        ref ownerType
+      seq
+        ref instr_switch
+        literal %28
+        ref labels
+        literal %29
+    source-names
+      bison instr
+      cil instr
+  rule labels normal
+    choice unordered empty
+      seq
+        ref id
+        literal %2C
+        ref labels
+      seq
+        ref int32
+        literal %2C
+        ref labels
+      ref id
+      ref int32
+    source-names
+      bison labels
+      cil labels
+  rule tyArgs0 normal
+    choice unordered empty
+      seq
+        literal %3C
+        ref tyArgs1
+        literal %3E
+    source-names
+      bison tyArgs0
+      cil tyArgs0
+  rule tyArgs1 normal
+    choice unordered empty
+      ref tyArgs2
+    source-names
+      bison tyArgs1
+      cil tyArgs1
+  rule tyArgs2 normal
+    choice unordered
+      ref type
+      seq
+        ref tyArgs2
+        literal %2C
+        ref type
+    source-names
+      bison tyArgs2
+      cil tyArgs2
+  rule sigArgs0 normal
+    choice unordered empty
+      ref sigArgs1
+    source-names
+      bison sigArgs0
+      cil sigArgs0
+  rule sigArgs1 normal
+    choice unordered
+      ref sigArg
+      seq
+        ref sigArgs1
+        literal %2C
+        ref sigArg
+    source-names
+      bison sigArgs1
+      cil sigArgs1
+  rule sigArg normal
+    choice unordered
+      ref ELLIPSIS
+      seq
+        ref paramAttr
+        ref type
+        ref marshalClause
+      seq
+        ref paramAttr
+        ref type
+        ref marshalClause
+        ref id
+    source-names
+      bison sigArg
+      cil sigArg
+  rule className normal
+    choice unordered
+      seq
+        literal %5B
+        ref dottedName
+        literal %5D
+        ref slashedName
+      seq
+        literal %5B
+        ref mdtoken
+        literal %5D
+        ref slashedName
+      seq
+        literal %5B
+        literal %2A
+        literal %5D
+        ref slashedName
+      seq
+        literal %5B
+        ref _MODULE
+        ref dottedName
+        literal %5D
+        ref slashedName
+      ref slashedName
+      ref mdtoken
+      ref TYPEDEF_T
+      ref _THIS
+      ref _BASE
+      ref _NESTER
+    source-names
+      bison className
+      cil className
+  rule slashedName normal
+    choice unordered
+      ref dottedName
+      seq
+        ref slashedName
+        literal %2F
+        ref dottedName
+    source-names
+      bison slashedName
+      cil slashedName
+  rule typeSpec normal
+    choice unordered
+      ref className
+      seq
+        literal %5B
+        ref dottedName
+        literal %5D
+      seq
+        literal %5B
+        ref _MODULE
+        ref dottedName
+        literal %5D
+      ref type
+    source-names
+      bison typeSpec
+      cil typeSpec
+  rule nativeType normal
+    choice unordered empty
+      seq
+        ref CUSTOM_
+        literal %28
+        ref compQstring
+        literal %2C
+        ref compQstring
+        literal %2C
+        ref compQstring
+        literal %2C
+        ref compQstring
+        literal %29
+      seq
+        ref CUSTOM_
+        literal %28
+        ref compQstring
+        literal %2C
+        ref compQstring
+        literal %29
+      seq
+        ref FIXED_
+        ref SYSSTRING_
+        literal %5B
+        ref int32
+        literal %5D
+      seq
+        ref FIXED_
+        ref ARRAY_
+        literal %5B
+        ref int32
+        literal %5D
+        ref nativeType
+      ref VARIANT_
+      ref CURRENCY_
+      ref SYSCHAR_
+      ref VOID_
+      ref BOOL_
+      ref INT8_
+      ref INT16_
+      ref INT32_
+      ref INT64_
+      ref FLOAT32_
+      ref FLOAT64_
+      ref ERROR_
+      seq
+        ref UNSIGNED_
+        ref INT8_
+      seq
+        ref UNSIGNED_
+        ref INT16_
+      seq
+        ref UNSIGNED_
+        ref INT32_
+      seq
+        ref UNSIGNED_
+        ref INT64_
+      ref UINT8_
+      ref UINT16_
+      ref UINT32_
+      ref UINT64_
+      seq
+        ref nativeType
+        literal %2A
+      seq
+        ref nativeType
+        literal %5B
+        literal %5D
+      seq
+        ref nativeType
+        literal %5B
+        ref int32
+        literal %5D
+      seq
+        ref nativeType
+        literal %5B
+        ref int32
+        literal %2B
+        ref int32
+        literal %5D
+      seq
+        ref nativeType
+        literal %5B
+        literal %2B
+        ref int32
+        literal %5D
+      ref DECIMAL_
+      ref DATE_
+      ref BSTR_
+      ref LPSTR_
+      ref LPWSTR_
+      ref LPTSTR_
+      ref OBJECTREF_
+      seq
+        ref IUNKNOWN_
+        ref iidParamIndex
+      seq
+        ref IDISPATCH_
+        ref iidParamIndex
+      ref STRUCT_
+      seq
+        ref INTERFACE_
+        ref iidParamIndex
+      seq
+        ref SAFEARRAY_
+        ref variantType
+      seq
+        ref SAFEARRAY_
+        ref variantType
+        literal %2C
+        ref compQstring
+      ref INT_
+      seq
+        ref UNSIGNED_
+        ref INT_
+      ref UINT_
+      seq
+        ref NESTED_
+        ref STRUCT_
+      ref BYVALSTR_
+      seq
+        ref ANSI_
+        ref BSTR_
+      ref TBSTR_
+      seq
+        ref VARIANT_
+        ref BOOL_
+      ref METHOD_
+      seq
+        ref AS_
+        ref ANY_
+      ref LPSTRUCT_
+      ref TYPEDEF_TS
+    source-names
+      bison nativeType
+      cil nativeType
+  rule iidParamIndex normal
+    choice unordered empty
+      seq
+        literal %28
+        ref IIDPARAM_
+        literal %3D
+        ref int32
+        literal %29
+    source-names
+      bison iidParamIndex
+      cil iidParamIndex
+  rule variantType normal
+    choice unordered empty
+      ref NULL_
+      ref VARIANT_
+      ref CURRENCY_
+      ref VOID_
+      ref BOOL_
+      ref INT8_
+      ref INT16_
+      ref INT32_
+      ref INT64_
+      ref FLOAT32_
+      ref FLOAT64_
+      seq
+        ref UNSIGNED_
+        ref INT8_
+      seq
+        ref UNSIGNED_
+        ref INT16_
+      seq
+        ref UNSIGNED_
+        ref INT32_
+      seq
+        ref UNSIGNED_
+        ref INT64_
+      ref UINT8_
+      ref UINT16_
+      ref UINT32_
+      ref UINT64_
+      literal %2A
+      seq
+        ref variantType
+        literal %5B
+        literal %5D
+      seq
+        ref variantType
+        ref VECTOR_
+      seq
+        ref variantType
+        literal %26
+      ref DECIMAL_
+      ref DATE_
+      ref BSTR_
+      ref LPSTR_
+      ref LPWSTR_
+      ref IUNKNOWN_
+      ref IDISPATCH_
+      ref SAFEARRAY_
+      ref INT_
+      seq
+        ref UNSIGNED_
+        ref INT_
+      ref UINT_
+      ref ERROR_
+      ref HRESULT_
+      ref CARRAY_
+      ref USERDEFINED_
+      ref RECORD_
+      ref FILETIME_
+      ref BLOB_
+      ref STREAM_
+      ref STORAGE_
+      ref STREAMED_OBJECT_
+      ref STORED_OBJECT_
+      ref BLOB_OBJECT_
+      ref CF_
+      ref CLSID_
+    source-names
+      bison variantType
+      cil variantType
+  rule type normal
+    choice unordered
+      seq
+        ref CLASS_
+        ref className
+      ref OBJECT_
+      seq
+        ref VALUE_
+        ref CLASS_
+        ref className
+      seq
+        ref VALUETYPE_
+        ref className
+      seq
+        ref type
+        literal %5B
+        literal %5D
+      seq
+        ref type
+        literal %5B
+        ref bounds1
+        literal %5D
+      seq
+        ref type
+        literal %26
+      seq
+        ref type
+        literal %2A
+      seq
+        ref type
+        ref PINNED_
+      seq
+        ref type
+        ref MODREQ_
+        literal %28
+        ref typeSpec
+        literal %29
+      seq
+        ref type
+        ref MODOPT_
+        literal %28
+        ref typeSpec
+        literal %29
+      seq
+        ref methodSpec
+        ref callConv
+        ref type
+        literal %2A
+        literal %28
+        ref sigArgs0
+        literal %29
+      seq
+        ref type
+        literal %3C
+        ref tyArgs1
+        literal %3E
+      seq
+        literal %21
+        literal %21
+        ref int32
+      seq
+        literal %21
+        ref int32
+      seq
+        literal %21
+        literal %21
+        ref dottedName
+      seq
+        literal %21
+        ref dottedName
+      ref TYPEDREF_
+      ref VOID_
+      seq
+        ref NATIVE_
+        ref INT_
+      seq
+        ref NATIVE_
+        ref UNSIGNED_
+        ref INT_
+      seq
+        ref NATIVE_
+        ref UINT_
+      ref simpleType
+      seq
+        ref ELLIPSIS
+        ref type
+    source-names
+      bison type
+      cil type
+  rule simpleType normal
+    choice unordered
+      ref CHAR_
+      ref STRING_
+      ref BOOL_
+      ref INT8_
+      ref INT16_
+      ref INT32_
+      ref INT64_
+      ref FLOAT32_
+      ref FLOAT64_
+      seq
+        ref UNSIGNED_
+        ref INT8_
+      seq
+        ref UNSIGNED_
+        ref INT16_
+      seq
+        ref UNSIGNED_
+        ref INT32_
+      seq
+        ref UNSIGNED_
+        ref INT64_
+      ref UINT8_
+      ref UINT16_
+      ref UINT32_
+      ref UINT64_
+      ref TYPEDEF_TS
+    source-names
+      bison simpleType
+      cil simpleType
+  rule bounds1 normal
+    choice unordered
+      ref bound
+      seq
+        ref bounds1
+        literal %2C
+        ref bound
+    source-names
+      bison bounds1
+      cil bounds1
+  rule bound normal
+    choice unordered empty
+      ref ELLIPSIS
+      ref int32
+      seq
+        ref int32
+        ref ELLIPSIS
+        ref int32
+      seq
+        ref int32
+        ref ELLIPSIS
+    source-names
+      bison bound
+      cil bound
+  rule secDecl normal
+    choice unordered
+      seq
+        ref _PERMISSION
+        ref secAction
+        ref typeSpec
+        literal %28
+        ref nameValPairs
+        literal %29
+      seq
+        ref _PERMISSION
+        ref secAction
+        ref typeSpec
+        literal %3D
+        literal %7B
+        ref customBlobDescr
+        literal %7D
+      seq
+        ref _PERMISSION
+        ref secAction
+        ref typeSpec
+      seq
+        ref psetHead
+        ref bytes
+        literal %29
+      seq
+        ref _PERMISSIONSET
+        ref secAction
+        ref compQstring
+      seq
+        ref _PERMISSIONSET
+        ref secAction
+        literal %3D
+        literal %7B
+        ref secAttrSetBlob
+        literal %7D
+    source-names
+      bison secDecl
+      cil secDecl
+  rule secAttrSetBlob normal
+    choice unordered empty
+      ref secAttrBlob
+      seq
+        ref secAttrBlob
+        literal %2C
+        ref secAttrSetBlob
+    source-names
+      bison secAttrSetBlob
+      cil secAttrSetBlob
+  rule secAttrBlob normal
+    choice unordered
+      seq
+        ref typeSpec
+        literal %3D
+        literal %7B
+        ref customBlobNVPairs
+        literal %7D
+      seq
+        ref CLASS_
+        ref SQSTRING
+        literal %3D
+        literal %7B
+        ref customBlobNVPairs
+        literal %7D
+    source-names
+      bison secAttrBlob
+      cil secAttrBlob
+  rule psetHead normal
+    choice unordered
+      seq
+        ref _PERMISSIONSET
+        ref secAction
+        literal %3D
+        literal %28
+      seq
+        ref _PERMISSIONSET
+        ref secAction
+        ref BYTEARRAY_
+        literal %28
+    source-names
+      bison psetHead
+      cil psetHead
+  rule nameValPairs normal
+    choice unordered
+      ref nameValPair
+      seq
+        ref nameValPair
+        literal %2C
+        ref nameValPairs
+    source-names
+      bison nameValPairs
+      cil nameValPairs
+  rule nameValPair normal
+    seq
+      ref compQstring
+      literal %3D
+      ref caValue
+    source-names
+      bison nameValPair
+      cil nameValPair
+  rule truefalse normal
+    choice unordered
+      ref TRUE_
+      ref FALSE_
+    source-names
+      bison truefalse
+      cil truefalse
+  rule caValue normal
+    choice unordered
+      ref truefalse
+      ref int32
+      seq
+        ref INT32_
+        literal %28
+        ref int32
+        literal %29
+      ref compQstring
+      seq
+        ref className
+        literal %28
+        ref INT8_
+        literal %3A
+        ref int32
+        literal %29
+      seq
+        ref className
+        literal %28
+        ref INT16_
+        literal %3A
+        ref int32
+        literal %29
+      seq
+        ref className
+        literal %28
+        ref INT32_
+        literal %3A
+        ref int32
+        literal %29
+      seq
+        ref className
+        literal %28
+        ref int32
+        literal %29
+    source-names
+      bison caValue
+      cil caValue
+  rule secAction normal
+    choice unordered
+      ref REQUEST_
+      ref DEMAND_
+      ref ASSERT_
+      ref DENY_
+      ref PERMITONLY_
+      ref LINKCHECK_
+      ref INHERITCHECK_
+      ref REQMIN_
+      ref REQOPT_
+      ref REQREFUSE_
+      ref PREJITGRANT_
+      ref PREJITDENY_
+      ref NONCASDEMAND_
+      ref NONCASLINKDEMAND_
+      ref NONCASINHERITANCE_
+    source-names
+      bison secAction
+      cil secAction
+  rule esHead normal
+    choice unordered
+      ref _LINE
+      ref P_LINE
+    source-names
+      bison esHead
+      cil esHead
+  rule extSourceSpec normal
+    choice unordered
+      seq
+        ref esHead
+        ref int32
+        ref SQSTRING
+      seq
+        ref esHead
+        ref int32
+      seq
+        ref esHead
+        ref int32
+        literal %3A
+        ref int32
+        ref SQSTRING
+      seq
+        ref esHead
+        ref int32
+        literal %3A
+        ref int32
+      seq
+        ref esHead
+        ref int32
+        literal %3A
+        ref int32
+        literal %2C
+        ref int32
+        ref SQSTRING
+      seq
+        ref esHead
+        ref int32
+        literal %3A
+        ref int32
+        literal %2C
+        ref int32
+      seq
+        ref esHead
+        ref int32
+        literal %2C
+        ref int32
+        literal %3A
+        ref int32
+        ref SQSTRING
+      seq
+        ref esHead
+        ref int32
+        literal %2C
+        ref int32
+        literal %3A
+        ref int32
+      seq
+        ref esHead
+        ref int32
+        literal %2C
+        ref int32
+        literal %3A
+        ref int32
+        literal %2C
+        ref int32
+        ref SQSTRING
+      seq
+        ref esHead
+        ref int32
+        literal %2C
+        ref int32
+        literal %3A
+        ref int32
+        literal %2C
+        ref int32
+      seq
+        ref esHead
+        ref int32
+        ref QSTRING
+    source-names
+      bison extSourceSpec
+      cil extSourceSpec
+  rule fileDecl normal
+    choice unordered
+      seq
+        ref _FILE
+        ref fileAttr
+        ref dottedName
+        ref fileEntry
+        ref hashHead
+        ref bytes
+        literal %29
+        ref fileEntry
+      seq
+        ref _FILE
+        ref fileAttr
+        ref dottedName
+        ref fileEntry
+    source-names
+      bison fileDecl
+      cil fileDecl
+  rule fileAttr normal
+    choice unordered empty
+      seq
+        ref fileAttr
+        ref NOMETADATA_
+    source-names
+      bison fileAttr
+      cil fileAttr
+  rule fileEntry normal
+    choice unordered empty
+      ref _ENTRYPOINT
+    source-names
+      bison fileEntry
+      cil fileEntry
+  rule hashHead normal
+    seq
+      ref _HASH
+      literal %3D
+      literal %28
+    source-names
+      bison hashHead
+      cil hashHead
+  rule assemblyHead normal
+    seq
+      ref _ASSEMBLY
+      ref asmAttr
+      ref dottedName
+    source-names
+      bison assemblyHead
+      cil assemblyHead
+  rule asmAttr normal
+    choice unordered empty
+      seq
+        ref asmAttr
+        ref RETARGETABLE_
+      seq
+        ref asmAttr
+        ref WINDOWSRUNTIME_
+      seq
+        ref asmAttr
+        ref NOPLATFORM_
+      seq
+        ref asmAttr
+        ref LEGACY_
+        ref LIBRARY_
+      seq
+        ref asmAttr
+        ref CIL_
+      seq
+        ref asmAttr
+        ref X86_
+      seq
+        ref asmAttr
+        ref AMD64_
+      seq
+        ref asmAttr
+        ref ARM_
+      seq
+        ref asmAttr
+        ref ARM64_
+    source-names
+      bison asmAttr
+      cil asmAttr
+  rule assemblyDecls normal
+    choice unordered empty
+      seq
+        ref assemblyDecls
+        ref assemblyDecl
+    source-names
+      bison assemblyDecls
+      cil assemblyDecls
+  rule assemblyDecl normal
+    choice unordered
+      seq
+        ref _HASH
+        ref ALGORITHM_
+        ref int32
+      ref secDecl
+      ref asmOrRefDecl
+    source-names
+      bison assemblyDecl
+      cil assemblyDecl
+  rule intOrWildcard normal
+    choice unordered
+      ref int32
+      literal %2A
+    source-names
+      bison intOrWildcard
+      cil intOrWildcard
+  rule asmOrRefDecl normal
+    choice unordered
+      seq
+        ref publicKeyHead
+        ref bytes
+        literal %29
+      seq
+        ref _VER
+        ref intOrWildcard
+        literal %3A
+        ref intOrWildcard
+        literal %3A
+        ref intOrWildcard
+        literal %3A
+        ref intOrWildcard
+      seq
+        ref _LOCALE
+        ref compQstring
+      seq
+        ref localeHead
+        ref bytes
+        literal %29
+      ref customAttrDecl
+      ref compControl
+    source-names
+      bison asmOrRefDecl
+      cil asmOrRefDecl
+  rule publicKeyHead normal
+    seq
+      ref _PUBLICKEY
+      literal %3D
+      literal %28
+    source-names
+      bison publicKeyHead
+      cil publicKeyHead
+  rule publicKeyTokenHead normal
+    seq
+      ref _PUBLICKEYTOKEN
+      literal %3D
+      literal %28
+    source-names
+      bison publicKeyTokenHead
+      cil publicKeyTokenHead
+  rule localeHead normal
+    seq
+      ref _LOCALE
+      literal %3D
+      literal %28
+    source-names
+      bison localeHead
+      cil localeHead
+  rule assemblyRefHead normal
+    choice unordered
+      seq
+        ref _ASSEMBLY
+        ref EXTERN_
+        ref asmAttr
+        ref dottedName
+      seq
+        ref _ASSEMBLY
+        ref EXTERN_
+        ref asmAttr
+        ref dottedName
+        ref AS_
+        ref dottedName
+    source-names
+      bison assemblyRefHead
+      cil assemblyRefHead
+  rule assemblyRefDecls normal
+    choice unordered empty
+      seq
+        ref assemblyRefDecls
+        ref assemblyRefDecl
+    source-names
+      bison assemblyRefDecls
+      cil assemblyRefDecls
+  rule assemblyRefDecl normal
+    choice unordered
+      seq
+        ref hashHead
+        ref bytes
+        literal %29
+      ref asmOrRefDecl
+      seq
+        ref publicKeyTokenHead
+        ref bytes
+        literal %29
+      ref AUTO_
+    source-names
+      bison assemblyRefDecl
+      cil assemblyRefDecl
+  rule exptypeHead normal
+    seq
+      ref _CLASS
+      ref EXTERN_
+      ref exptAttr
+      ref dottedName
+    source-names
+      bison exptypeHead
+      cil exptypeHead
+  rule exportHead normal
+    seq
+      ref _EXPORT
+      ref exptAttr
+      ref dottedName
+    source-names
+      bison exportHead
+      cil exportHead
+  rule exptAttr normal
+    choice unordered empty
+      seq
+        ref exptAttr
+        ref PRIVATE_
+      seq
+        ref exptAttr
+        ref PUBLIC_
+      seq
+        ref exptAttr
+        ref FORWARDER_
+      seq
+        ref exptAttr
+        ref NESTED_
+        ref PUBLIC_
+      seq
+        ref exptAttr
+        ref NESTED_
+        ref PRIVATE_
+      seq
+        ref exptAttr
+        ref NESTED_
+        ref FAMILY_
+      seq
+        ref exptAttr
+        ref NESTED_
+        ref ASSEMBLY_
+      seq
+        ref exptAttr
+        ref NESTED_
+        ref FAMANDASSEM_
+      seq
+        ref exptAttr
+        ref NESTED_
+        ref FAMORASSEM_
+    source-names
+      bison exptAttr
+      cil exptAttr
+  rule exptypeDecls normal
+    choice unordered empty
+      seq
+        ref exptypeDecls
+        ref exptypeDecl
+    source-names
+      bison exptypeDecls
+      cil exptypeDecls
+  rule exptypeDecl normal
+    choice unordered
+      seq
+        ref _FILE
+        ref dottedName
+      seq
+        ref _CLASS
+        ref EXTERN_
+        ref slashedName
+      seq
+        ref _ASSEMBLY
+        ref EXTERN_
+        ref dottedName
+      seq
+        ref MDTOKEN_
+        literal %28
+        ref int32
+        literal %29
+      seq
+        ref _CLASS
+        ref int32
+      ref customAttrDecl
+      ref compControl
+    source-names
+      bison exptypeDecl
+      cil exptypeDecl
+  rule manifestResHead normal
+    choice unordered
+      seq
+        ref _MRESOURCE
+        ref manresAttr
+        ref dottedName
+      seq
+        ref _MRESOURCE
+        ref manresAttr
+        ref dottedName
+        ref AS_
+        ref dottedName
+    source-names
+      bison manifestResHead
+      cil manifestResHead
+  rule manresAttr normal
+    choice unordered empty
+      seq
+        ref manresAttr
+        ref PUBLIC_
+      seq
+        ref manresAttr
+        ref PRIVATE_
+    source-names
+      bison manresAttr
+      cil manresAttr
+  rule manifestResDecls normal
+    choice unordered empty
+      seq
+        ref manifestResDecls
+        ref manifestResDecl
+    source-names
+      bison manifestResDecls
+      cil manifestResDecls
+  rule manifestResDecl normal
+    choice unordered
+      seq
+        ref _FILE
+        ref dottedName
+        ref AT_
+        ref int32
+      seq
+        ref _ASSEMBLY
+        ref EXTERN_
+        ref dottedName
+      ref customAttrDecl
+      ref compControl
+    source-names
+      bison manifestResDecl
+      cil manifestResDecl
+  rule INSTR_NONE token
+    seq
+      choice ordered
+        literal conv.ovf.i1.un
+        literal conv.ovf.i2.un
+        literal conv.ovf.i4.un
+        literal conv.ovf.i8.un
+        literal conv.ovf.u1.un
+        literal conv.ovf.u2.un
+        literal conv.ovf.u4.un
+        literal conv.ovf.u8.un
+        literal conv.ovf.i.un
+        literal conv.ovf.u.un
+        literal conv.ovf.i1
+        literal conv.ovf.u1
+        literal conv.ovf.i2
+        literal conv.ovf.u2
+        literal conv.ovf.i4
+        literal conv.ovf.u4
+        literal conv.ovf.i8
+        literal conv.ovf.u8
+        literal ldelem.ref
+        literal stelem.ref
+        literal conv.ovf.i
+        literal conv.ovf.u
+        literal add.ovf.un
+        literal mul.ovf.un
+        literal sub.ovf.un
+        literal endfinally
+        literal refanytype
+        literal ldc.i4.m1
+        literal ldind.ref
+        literal stind.ref
+        literal conv.r.un
+        literal ldelem.i1
+        literal ldelem.u1
+        literal ldelem.i2
+        literal ldelem.u2
+        literal ldelem.i4
+        literal ldelem.u4
+        literal ldelem.i8
+        literal ldelem.r4
+        literal ldelem.r8
+        literal stelem.i1
+        literal stelem.i2
+        literal stelem.i4
+        literal stelem.i8
+        literal stelem.r4
+        literal stelem.r8
+        literal prefixref
+        literal endfilter
+        literal volatile.
+        literal readonly.
+        literal codelabel
+        literal ldelem.u8
+        literal ldc.i4.M1
+        literal ldc.i4.0
+        literal ldc.i4.1
+        literal ldc.i4.2
+        literal ldc.i4.3
+        literal ldc.i4.4
+        literal ldc.i4.5
+        literal ldc.i4.6
+        literal ldc.i4.7
+        literal ldc.i4.8
+        literal ldind.i1
+        literal ldind.u1
+        literal ldind.i2
+        literal ldind.u2
+        literal ldind.i4
+        literal ldind.u4
+        literal ldind.i8
+        literal ldind.r4
+        literal ldind.r8
+        literal stind.i1
+        literal stind.i2
+        literal stind.i4
+        literal stind.i8
+        literal stind.r4
+        literal stind.r8
+        literal ldelem.i
+        literal stelem.i
+        literal ckfinite
+        literal localloc
+        literal ldind.u8
+        literal endfault
+        literal ldarg.0
+        literal ldarg.1
+        literal ldarg.2
+        literal ldarg.3
+        literal ldloc.0
+        literal ldloc.1
+        literal ldloc.2
+        literal ldloc.3
+        literal stloc.0
+        literal stloc.1
+        literal stloc.2
+        literal stloc.3
+        literal ldind.i
+        literal conv.i1
+        literal conv.i2
+        literal conv.i4
+        literal conv.i8
+        literal conv.r4
+        literal conv.r8
+        literal conv.u4
+        literal conv.u8
+        literal conv.u2
+        literal conv.u1
+        literal add.ovf
+        literal mul.ovf
+        literal sub.ovf
+        literal stind.i
+        literal prefix7
+        literal prefix6
+        literal prefix5
+        literal prefix4
+        literal prefix3
+        literal prefix2
+        literal prefix1
+        literal arglist
+        literal initblk
+        literal rethrow
+        literal illegal
+        literal ldnull
+        literal unused
+        literal div.un
+        literal rem.un
+        literal shr.un
+        literal conv.i
+        literal conv.u
+        literal cgt.un
+        literal clt.un
+        literal endmac
+        literal break
+        literal throw
+        literal ldlen
+        literal tail.
+        literal cpblk
+        literal nop
+        literal dup
+        literal pop
+        literal ret
+        literal add
+        literal sub
+        literal mul
+        literal div
+        literal rem
+        literal and
+        literal xor
+        literal shl
+        literal shr
+        literal neg
+        literal not
+        literal ceq
+        literal cgt
+        literal clt
+        literal or
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_NONE
+  rule INSTR_VAR token
+    seq
+      choice ordered
+        literal ldarga.s
+        literal ldloca.s
+        literal ldarg.s
+        literal starg.s
+        literal ldloc.s
+        literal stloc.s
+        literal ldarga
+        literal ldloca
+        literal ldarg
+        literal starg
+        literal ldloc
+        literal stloc
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_VAR
+  rule INSTR_I token
+    seq
+      choice ordered
+        literal unaligned.
+        literal ldc.i4.s
+        literal ldc.i4
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_I
+  rule INSTR_I8 token
+    seq
+      literal ldc.i8
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_I8
+  rule INSTR_R token
+    seq
+      choice ordered
+        literal ldc.r4
+        literal ldc.r8
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_R
+  rule INSTR_METHOD token
+    seq
+      choice ordered
+        literal ldvirtftn
+        literal callvirt
+        literal newobj
+        literal ldftn
+        literal call
+        literal jmp
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_METHOD
+  rule INSTR_SIG token
+    seq
+      literal calli
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_SIG
+  rule INSTR_BRTARGET token
+    seq
+      choice ordered
+        literal brfalse.s
+        literal brtrue.s
+        literal bne.un.s
+        literal bge.un.s
+        literal bgt.un.s
+        literal ble.un.s
+        literal blt.un.s
+        literal brnull.s
+        literal brzero.s
+        literal brinst.s
+        literal brfalse
+        literal leave.s
+        literal brtrue
+        literal bne.un
+        literal bge.un
+        literal bgt.un
+        literal ble.un
+        literal blt.un
+        literal brnull
+        literal brzero
+        literal brinst
+        literal beq.s
+        literal bge.s
+        literal bgt.s
+        literal ble.s
+        literal blt.s
+        literal leave
+        literal br.s
+        literal beq
+        literal bge
+        literal bgt
+        literal ble
+        literal blt
+        literal br
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_BRTARGET
+  rule INSTR_SWITCH token
+    seq
+      literal switch
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_SWITCH
+  rule INSTR_TYPE token
+    seq
+      choice ordered
+        literal constrained.
+        literal ldelem.any
+        literal stelem.any
+        literal castclass
+        literal unbox.any
+        literal refanyval
+        literal mkrefany
+        literal ldelema
+        literal initobj
+        literal isinst
+        literal newarr
+        literal ldelem
+        literal stelem
+        literal sizeof
+        literal cpobj
+        literal ldobj
+        literal unbox
+        literal stobj
+        literal box
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_TYPE
+  rule INSTR_STRING token
+    seq
+      literal ldstr
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_STRING
+  rule INSTR_FIELD token
+    seq
+      choice ordered
+        literal ldsflda
+        literal ldflda
+        literal ldsfld
+        literal stsfld
+        literal ldfld
+        literal stfld
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_FIELD
+  rule INSTR_TOK token
+    seq
+      literal ldtoken
+      ref IL_BOUNDARY
+    source-names
+      cil INSTR_TOK
+  rule VOID_ token
+    seq
+      literal void
+      ref IL_BOUNDARY
+    source-names
+      cil VOID_
+  rule BOOL_ token
+    seq
+      literal bool
+      ref IL_BOUNDARY
+    source-names
+      cil BOOL_
+  rule CHAR_ token
+    seq
+      choice ordered
+        literal wchar
+        literal char
+      ref IL_BOUNDARY
+    source-names
+      cil CHAR_
+  rule INT_ token
+    seq
+      literal int
+      ref IL_BOUNDARY
+    source-names
+      cil INT_
+  rule INT8_ token
+    seq
+      literal int8
+      ref IL_BOUNDARY
+    source-names
+      cil INT8_
+  rule INT16_ token
+    seq
+      literal int16
+      ref IL_BOUNDARY
+    source-names
+      cil INT16_
+  rule INT32_ token
+    seq
+      literal int32
+      ref IL_BOUNDARY
+    source-names
+      cil INT32_
+  rule INT64_ token
+    seq
+      literal int64
+      ref IL_BOUNDARY
+    source-names
+      cil INT64_
+  rule UINT_ token
+    seq
+      literal uint
+      ref IL_BOUNDARY
+    source-names
+      cil UINT_
+  rule UINT8_ token
+    seq
+      literal uint8
+      ref IL_BOUNDARY
+    source-names
+      cil UINT8_
+  rule UINT16_ token
+    seq
+      literal uint16
+      ref IL_BOUNDARY
+    source-names
+      cil UINT16_
+  rule UINT32_ token
+    seq
+      literal uint32
+      ref IL_BOUNDARY
+    source-names
+      cil UINT32_
+  rule UINT64_ token
+    seq
+      literal uint64
+      ref IL_BOUNDARY
+    source-names
+      cil UINT64_
+  rule FLOAT_ token
+    seq
+      literal float
+      ref IL_BOUNDARY
+    source-names
+      cil FLOAT_
+  rule FLOAT32_ token
+    seq
+      literal float32
+      ref IL_BOUNDARY
+    source-names
+      cil FLOAT32_
+  rule FLOAT64_ token
+    seq
+      literal float64
+      ref IL_BOUNDARY
+    source-names
+      cil FLOAT64_
+  rule TYPEDREF_ token
+    seq
+      choice ordered
+        literal typedref
+        literal refany
+      ref IL_BOUNDARY
+    source-names
+      cil TYPEDREF_
+  rule OBJECT_ token
+    seq
+      literal object
+      ref IL_BOUNDARY
+    source-names
+      cil OBJECT_
+  rule STRING_ token
+    seq
+      literal string
+      ref IL_BOUNDARY
+    source-names
+      cil STRING_
+  rule NATIVE_ token
+    seq
+      literal native
+      ref IL_BOUNDARY
+    source-names
+      cil NATIVE_
+  rule UNSIGNED_ token
+    seq
+      literal unsigned
+      ref IL_BOUNDARY
+    source-names
+      cil UNSIGNED_
+  rule VALUE_ token
+    seq
+      literal value
+      ref IL_BOUNDARY
+    source-names
+      cil VALUE_
+  rule VALUETYPE_ token
+    seq
+      literal valuetype
+      ref IL_BOUNDARY
+    source-names
+      cil VALUETYPE_
+  rule CLASS_ token
+    seq
+      literal class
+      ref IL_BOUNDARY
+    source-names
+      cil CLASS_
+  rule BYREFLIKE_ token
+    seq
+      literal byreflike
+      ref IL_BOUNDARY
+    source-names
+      cil BYREFLIKE_
+  rule VARARG_ token
+    seq
+      literal vararg
+      ref IL_BOUNDARY
+    source-names
+      cil VARARG_
+  rule DEFAULT_ token
+    seq
+      literal default
+      ref IL_BOUNDARY
+    source-names
+      cil DEFAULT_
+  rule STDCALL_ token
+    seq
+      literal stdcall
+      ref IL_BOUNDARY
+    source-names
+      cil STDCALL_
+  rule THISCALL_ token
+    seq
+      literal thiscall
+      ref IL_BOUNDARY
+    source-names
+      cil THISCALL_
+  rule FASTCALL_ token
+    seq
+      literal fastcall
+      ref IL_BOUNDARY
+    source-names
+      cil FASTCALL_
+  rule UNMANAGED_ token
+    seq
+      literal unmanaged
+      ref IL_BOUNDARY
+    source-names
+      cil UNMANAGED_
+  rule BEFOREFIELDINIT_ token
+    seq
+      literal beforefieldinit
+      ref IL_BOUNDARY
+    source-names
+      cil BEFOREFIELDINIT_
+  rule INSTANCE_ token
+    seq
+      literal instance
+      ref IL_BOUNDARY
+    source-names
+      cil INSTANCE_
+  rule FILTER_ token
+    seq
+      literal filter
+      ref IL_BOUNDARY
+    source-names
+      cil FILTER_
+  rule CATCH_ token
+    seq
+      literal catch
+      ref IL_BOUNDARY
+    source-names
+      cil CATCH_
+  rule STATIC_ token
+    seq
+      literal static
+      ref IL_BOUNDARY
+    source-names
+      cil STATIC_
+  rule PUBLIC_ token
+    seq
+      literal public
+      ref IL_BOUNDARY
+    source-names
+      cil PUBLIC_
+  rule PRIVATE_ token
+    seq
+      literal private
+      ref IL_BOUNDARY
+    source-names
+      cil PRIVATE_
+  rule FORWARDER_ token
+    seq
+      literal forwarder
+      ref IL_BOUNDARY
+    source-names
+      cil FORWARDER_
+  rule SYNCHRONIZED_ token
+    seq
+      literal synchronized
+      ref IL_BOUNDARY
+    source-names
+      cil SYNCHRONIZED_
+  rule INTERFACE_ token
+    seq
+      literal interface
+      ref IL_BOUNDARY
+    source-names
+      cil INTERFACE_
+  rule EXTENDS_ token
+    seq
+      literal extends
+      ref IL_BOUNDARY
+    source-names
+      cil EXTENDS_
+  rule IMPLEMENTS_ token
+    seq
+      literal implements
+      ref IL_BOUNDARY
+    source-names
+      cil IMPLEMENTS_
+  rule HANDLER_ token
+    seq
+      literal handler
+      ref IL_BOUNDARY
+    source-names
+      cil HANDLER_
+  rule FINALLY_ token
+    seq
+      literal finally
+      ref IL_BOUNDARY
+    source-names
+      cil FINALLY_
+  rule FAULT_ token
+    seq
+      literal fault
+      ref IL_BOUNDARY
+    source-names
+      cil FAULT_
+  rule TO_ token
+    seq
+      literal to
+      ref IL_BOUNDARY
+    source-names
+      cil TO_
+  rule ABSTRACT_ token
+    seq
+      literal abstract
+      ref IL_BOUNDARY
+    source-names
+      cil ABSTRACT_
+  rule AUTO_ token
+    seq
+      literal auto
+      ref IL_BOUNDARY
+    source-names
+      cil AUTO_
+  rule SEQUENTIAL_ token
+    seq
+      literal sequential
+      ref IL_BOUNDARY
+    source-names
+      cil SEQUENTIAL_
+  rule EXPLICIT_ token
+    seq
+      literal explicit
+      ref IL_BOUNDARY
+    source-names
+      cil EXPLICIT_
+  rule EXTENDED_ token
+    seq
+      literal extended
+      ref IL_BOUNDARY
+    source-names
+      cil EXTENDED_
+  rule ANSI_ token
+    seq
+      literal ansi
+      ref IL_BOUNDARY
+    source-names
+      cil ANSI_
+  rule UNICODE_ token
+    seq
+      literal unicode
+      ref IL_BOUNDARY
+    source-names
+      cil UNICODE_
+  rule AUTOCHAR_ token
+    seq
+      literal autochar
+      ref IL_BOUNDARY
+    source-names
+      cil AUTOCHAR_
+  rule IMPORT_ token
+    seq
+      literal import
+      ref IL_BOUNDARY
+    source-names
+      cil IMPORT_
+  rule ENUM_ token
+    seq
+      literal enum
+      ref IL_BOUNDARY
+    source-names
+      cil ENUM_
+  rule VIRTUAL_ token
+    seq
+      literal virtual
+      ref IL_BOUNDARY
+    source-names
+      cil VIRTUAL_
+  rule STRICT_ token
+    seq
+      literal strict
+      ref IL_BOUNDARY
+    source-names
+      cil STRICT_
+  rule CIL_ token
+    seq
+      choice ordered
+        literal cil
+        literal il
+      ref IL_BOUNDARY
+    source-names
+      cil CIL_
+  rule OPTIL_ token
+    seq
+      literal optil
+      ref IL_BOUNDARY
+    source-names
+      cil OPTIL_
+  rule MANAGED_ token
+    seq
+      literal managed
+      ref IL_BOUNDARY
+    source-names
+      cil MANAGED_
+  rule PRESERVESIG_ token
+    seq
+      literal preservesig
+      ref IL_BOUNDARY
+    source-names
+      cil PRESERVESIG_
+  rule RUNTIME_ token
+    seq
+      literal runtime
+      ref IL_BOUNDARY
+    source-names
+      cil RUNTIME_
+  rule METHOD_ token
+    seq
+      literal method
+      ref IL_BOUNDARY
+    source-names
+      cil METHOD_
+  rule FIELD_ token
+    seq
+      literal field
+      ref IL_BOUNDARY
+    source-names
+      cil FIELD_
+  rule PROPERTY_ token
+    seq
+      literal property
+      ref IL_BOUNDARY
+    source-names
+      cil PROPERTY_
+  rule BYTEARRAY_ token
+    seq
+      literal bytearray
+      ref IL_BOUNDARY
+    source-names
+      cil BYTEARRAY_
+  rule FINAL_ token
+    seq
+      literal final
+      ref IL_BOUNDARY
+    source-names
+      cil FINAL_
+  rule SEALED_ token
+    seq
+      literal sealed
+      ref IL_BOUNDARY
+    source-names
+      cil SEALED_
+  rule SPECIALNAME_ token
+    seq
+      literal specialname
+      ref IL_BOUNDARY
+    source-names
+      cil SPECIALNAME_
+  rule FAMILY_ token
+    seq
+      literal family
+      ref IL_BOUNDARY
+    source-names
+      cil FAMILY_
+  rule ASSEMBLY_ token
+    seq
+      literal assembly
+      ref IL_BOUNDARY
+    source-names
+      cil ASSEMBLY_
+  rule FAMANDASSEM_ token
+    seq
+      literal famandassem
+      ref IL_BOUNDARY
+    source-names
+      cil FAMANDASSEM_
+  rule FAMORASSEM_ token
+    seq
+      literal famorassem
+      ref IL_BOUNDARY
+    source-names
+      cil FAMORASSEM_
+  rule PRIVATESCOPE_ token
+    seq
+      literal privatescope
+      ref IL_BOUNDARY
+    source-names
+      cil PRIVATESCOPE_
+  rule NESTED_ token
+    seq
+      literal nested
+      ref IL_BOUNDARY
+    source-names
+      cil NESTED_
+  rule HIDEBYSIG_ token
+    seq
+      literal hidebysig
+      ref IL_BOUNDARY
+    source-names
+      cil HIDEBYSIG_
+  rule NEWSLOT_ token
+    seq
+      literal newslot
+      ref IL_BOUNDARY
+    source-names
+      cil NEWSLOT_
+  rule AGGRESSIVEINLINING_ token
+    seq
+      literal aggressiveinlining
+      ref IL_BOUNDARY
+    source-names
+      cil AGGRESSIVEINLINING_
+  rule RTSPECIALNAME_ token
+    seq
+      literal rtspecialname
+      ref IL_BOUNDARY
+    source-names
+      cil RTSPECIALNAME_
+  rule PINVOKEIMPL_ token
+    seq
+      literal pinvokeimpl
+      ref IL_BOUNDARY
+    source-names
+      cil PINVOKEIMPL_
+  rule UNMANAGEDEXP_ token
+    seq
+      literal unmanagedexp
+      ref IL_BOUNDARY
+    source-names
+      cil UNMANAGEDEXP_
+  rule REQSECOBJ_ token
+    seq
+      literal reqsecobj
+      ref IL_BOUNDARY
+    source-names
+      cil REQSECOBJ_
+  rule _CTOR token
+    seq
+      literal .ctor
+      ref IL_BOUNDARY
+    source-names
+      cil _CTOR
+  rule _CCTOR token
+    seq
+      literal .cctor
+      ref IL_BOUNDARY
+    source-names
+      cil _CCTOR
+  rule INITONLY_ token
+    seq
+      literal initonly
+      ref IL_BOUNDARY
+    source-names
+      cil INITONLY_
+  rule LITERAL_ token
+    seq
+      literal literal
+      ref IL_BOUNDARY
+    source-names
+      cil LITERAL_
+  rule NOTSERIALIZED_ token
+    seq
+      literal notserialized
+      ref IL_BOUNDARY
+    source-names
+      cil NOTSERIALIZED_
+  rule FORWARDREF_ token
+    seq
+      literal forwardref
+      ref IL_BOUNDARY
+    source-names
+      cil FORWARDREF_
+  rule INTERNALCALL_ token
+    seq
+      literal internalcall
+      ref IL_BOUNDARY
+    source-names
+      cil INTERNALCALL_
+  rule NOINLINING_ token
+    seq
+      literal noinlining
+      ref IL_BOUNDARY
+    source-names
+      cil NOINLINING_
+  rule NOOPTIMIZATION_ token
+    seq
+      literal nooptimization
+      ref IL_BOUNDARY
+    source-names
+      cil NOOPTIMIZATION_
+  rule AGGRESSIVEOPTIMIZATION_ token
+    seq
+      literal aggressiveoptimization
+      ref IL_BOUNDARY
+    source-names
+      cil AGGRESSIVEOPTIMIZATION_
+  rule ASYNC_ token
+    seq
+      literal async
+      ref IL_BOUNDARY
+    source-names
+      cil ASYNC_
+  rule NOMANGLE_ token
+    seq
+      literal nomangle
+      ref IL_BOUNDARY
+    source-names
+      cil NOMANGLE_
+  rule LASTERR_ token
+    seq
+      literal lasterr
+      ref IL_BOUNDARY
+    source-names
+      cil LASTERR_
+  rule WINAPI_ token
+    seq
+      literal winapi
+      ref IL_BOUNDARY
+    source-names
+      cil WINAPI_
+  rule CDECL_ token
+    seq
+      literal cdecl
+      ref IL_BOUNDARY
+    source-names
+      cil CDECL_
+  rule AS_ token
+    seq
+      literal as
+      ref IL_BOUNDARY
+    source-names
+      cil AS_
+  rule PINNED_ token
+    seq
+      literal pinned
+      ref IL_BOUNDARY
+    source-names
+      cil PINNED_
+  rule MODREQ_ token
+    seq
+      literal modreq
+      ref IL_BOUNDARY
+    source-names
+      cil MODREQ_
+  rule MODOPT_ token
+    seq
+      literal modopt
+      ref IL_BOUNDARY
+    source-names
+      cil MODOPT_
+  rule SERIALIZABLE_ token
+    seq
+      literal serializable
+      ref IL_BOUNDARY
+    source-names
+      cil SERIALIZABLE_
+  rule AT_ token
+    seq
+      literal at
+      ref IL_BOUNDARY
+    source-names
+      cil AT_
+  rule TLS_ token
+    seq
+      literal tls
+      ref IL_BOUNDARY
+    source-names
+      cil TLS_
+  rule TRUE_ token
+    seq
+      literal true
+      ref IL_BOUNDARY
+    source-names
+      cil TRUE_
+  rule FALSE_ token
+    seq
+      literal false
+      ref IL_BOUNDARY
+    source-names
+      cil FALSE_
+  rule ON_ token
+    seq
+      literal on
+      ref IL_BOUNDARY
+    source-names
+      cil ON_
+  rule OFF_ token
+    seq
+      literal off
+      ref IL_BOUNDARY
+    source-names
+      cil OFF_
+  rule BESTFIT_ token
+    seq
+      literal bestfit
+      ref IL_BOUNDARY
+    source-names
+      cil BESTFIT_
+  rule CHARMAPERROR_ token
+    seq
+      literal charmaperror
+      ref IL_BOUNDARY
+    source-names
+      cil CHARMAPERROR_
+  rule _CLASS token
+    seq
+      literal .class
+      ref IL_BOUNDARY
+    source-names
+      cil _CLASS
+  rule _THIS token
+    seq
+      literal .this
+      ref IL_BOUNDARY
+    source-names
+      cil _THIS
+  rule _BASE token
+    seq
+      literal .base
+      ref IL_BOUNDARY
+    source-names
+      cil _BASE
+  rule _NESTER token
+    seq
+      literal .nester
+      ref IL_BOUNDARY
+    source-names
+      cil _NESTER
+  rule _NAMESPACE token
+    seq
+      literal .namespace
+      ref IL_BOUNDARY
+    source-names
+      cil _NAMESPACE
+  rule _METHOD token
+    seq
+      literal .method
+      ref IL_BOUNDARY
+    source-names
+      cil _METHOD
+  rule _FIELD token
+    seq
+      literal .field
+      ref IL_BOUNDARY
+    source-names
+      cil _FIELD
+  rule _EMITBYTE token
+    seq
+      literal .emitbyte
+      ref IL_BOUNDARY
+    source-names
+      cil _EMITBYTE
+  rule _TRY token
+    seq
+      literal .try
+      ref IL_BOUNDARY
+    source-names
+      cil _TRY
+  rule _MAXSTACK token
+    seq
+      literal .maxstack
+      ref IL_BOUNDARY
+    source-names
+      cil _MAXSTACK
+  rule _LOCALS token
+    seq
+      literal .locals
+      ref IL_BOUNDARY
+    source-names
+      cil _LOCALS
+  rule _ENTRYPOINT token
+    seq
+      literal .entrypoint
+      ref IL_BOUNDARY
+    source-names
+      cil _ENTRYPOINT
+  rule _ZEROINIT token
+    seq
+      literal .zeroinit
+      ref IL_BOUNDARY
+    source-names
+      cil _ZEROINIT
+  rule _DATA token
+    seq
+      literal .data
+      ref IL_BOUNDARY
+    source-names
+      cil _DATA
+  rule _PARAM token
+    seq
+      literal .param
+      ref IL_BOUNDARY
+    source-names
+      cil _PARAM
+  rule _EVENT token
+    seq
+      literal .event
+      ref IL_BOUNDARY
+    source-names
+      cil _EVENT
+  rule _ADDON token
+    seq
+      literal .addon
+      ref IL_BOUNDARY
+    source-names
+      cil _ADDON
+  rule _REMOVEON token
+    seq
+      literal .removeon
+      ref IL_BOUNDARY
+    source-names
+      cil _REMOVEON
+  rule _FIRE token
+    seq
+      literal .fire
+      ref IL_BOUNDARY
+    source-names
+      cil _FIRE
+  rule _OTHER token
+    seq
+      literal .other
+      ref IL_BOUNDARY
+    source-names
+      cil _OTHER
+  rule _PROPERTY token
+    seq
+      literal .property
+      ref IL_BOUNDARY
+    source-names
+      cil _PROPERTY
+  rule _SET token
+    seq
+      literal .set
+      ref IL_BOUNDARY
+    source-names
+      cil _SET
+  rule _GET token
+    seq
+      literal .get
+      ref IL_BOUNDARY
+    source-names
+      cil _GET
+  rule _PERMISSION token
+    seq
+      literal .permission
+      ref IL_BOUNDARY
+    source-names
+      cil _PERMISSION
+  rule _PERMISSIONSET token
+    seq
+      literal .permissionset
+      ref IL_BOUNDARY
+    source-names
+      cil _PERMISSIONSET
+  rule REQUEST_ token
+    seq
+      literal request
+      ref IL_BOUNDARY
+    source-names
+      cil REQUEST_
+  rule DEMAND_ token
+    seq
+      literal demand
+      ref IL_BOUNDARY
+    source-names
+      cil DEMAND_
+  rule ASSERT_ token
+    seq
+      literal assert
+      ref IL_BOUNDARY
+    source-names
+      cil ASSERT_
+  rule DENY_ token
+    seq
+      literal deny
+      ref IL_BOUNDARY
+    source-names
+      cil DENY_
+  rule PERMITONLY_ token
+    seq
+      literal permitonly
+      ref IL_BOUNDARY
+    source-names
+      cil PERMITONLY_
+  rule LINKCHECK_ token
+    seq
+      literal linkcheck
+      ref IL_BOUNDARY
+    source-names
+      cil LINKCHECK_
+  rule INHERITCHECK_ token
+    seq
+      literal inheritcheck
+      ref IL_BOUNDARY
+    source-names
+      cil INHERITCHECK_
+  rule REQMIN_ token
+    seq
+      literal reqmin
+      ref IL_BOUNDARY
+    source-names
+      cil REQMIN_
+  rule REQOPT_ token
+    seq
+      literal reqopt
+      ref IL_BOUNDARY
+    source-names
+      cil REQOPT_
+  rule REQREFUSE_ token
+    seq
+      literal reqrefuse
+      ref IL_BOUNDARY
+    source-names
+      cil REQREFUSE_
+  rule PREJITGRANT_ token
+    seq
+      literal prejitgrant
+      ref IL_BOUNDARY
+    source-names
+      cil PREJITGRANT_
+  rule PREJITDENY_ token
+    seq
+      literal prejitdeny
+      ref IL_BOUNDARY
+    source-names
+      cil PREJITDENY_
+  rule NONCASDEMAND_ token
+    seq
+      literal noncasdemand
+      ref IL_BOUNDARY
+    source-names
+      cil NONCASDEMAND_
+  rule NONCASLINKDEMAND_ token
+    seq
+      literal noncaslinkdemand
+      ref IL_BOUNDARY
+    source-names
+      cil NONCASLINKDEMAND_
+  rule NONCASINHERITANCE_ token
+    seq
+      literal noncasinheritance
+      ref IL_BOUNDARY
+    source-names
+      cil NONCASINHERITANCE_
+  rule _LINE token
+    seq
+      literal .line
+      ref IL_BOUNDARY
+    source-names
+      cil _LINE
+  rule _LANGUAGE token
+    seq
+      literal .language
+      ref IL_BOUNDARY
+    source-names
+      cil _LANGUAGE
+  rule P_LINE token
+    seq
+      literal %23line
+      ref IL_BOUNDARY
+    source-names
+      cil P_LINE
+  rule _CUSTOM token
+    seq
+      literal .custom
+      ref IL_BOUNDARY
+    source-names
+      cil _CUSTOM
+  rule INIT_ token
+    seq
+      literal init
+      ref IL_BOUNDARY
+    source-names
+      cil INIT_
+  rule _SIZE token
+    seq
+      literal .size
+      ref IL_BOUNDARY
+    source-names
+      cil _SIZE
+  rule _PACK token
+    seq
+      literal .pack
+      ref IL_BOUNDARY
+    source-names
+      cil _PACK
+  rule _FILE token
+    seq
+      literal .file
+      ref IL_BOUNDARY
+    source-names
+      cil _FILE
+  rule NOMETADATA_ token
+    seq
+      literal nometadata
+      ref IL_BOUNDARY
+    source-names
+      cil NOMETADATA_
+  rule _HASH token
+    seq
+      literal .hash
+      ref IL_BOUNDARY
+    source-names
+      cil _HASH
+  rule _ASSEMBLY token
+    seq
+      literal .assembly
+      ref IL_BOUNDARY
+    source-names
+      cil _ASSEMBLY
+  rule RETARGETABLE_ token
+    seq
+      literal retargetable
+      ref IL_BOUNDARY
+    source-names
+      cil RETARGETABLE_
+  rule WINDOWSRUNTIME_ token
+    seq
+      literal windowsruntime
+      ref IL_BOUNDARY
+    source-names
+      cil WINDOWSRUNTIME_
+  rule NOPLATFORM_ token
+    seq
+      literal noplatform
+      ref IL_BOUNDARY
+    source-names
+      cil NOPLATFORM_
+  rule LEGACY_ token
+    seq
+      literal legacy
+      ref IL_BOUNDARY
+    source-names
+      cil LEGACY_
+  rule LIBRARY_ token
+    seq
+      literal library
+      ref IL_BOUNDARY
+    source-names
+      cil LIBRARY_
+  rule X86_ token
+    seq
+      literal x86
+      ref IL_BOUNDARY
+    source-names
+      cil X86_
+  rule AMD64_ token
+    seq
+      literal amd64
+      ref IL_BOUNDARY
+    source-names
+      cil AMD64_
+  rule ARM_ token
+    seq
+      literal arm
+      ref IL_BOUNDARY
+    source-names
+      cil ARM_
+  rule ARM64_ token
+    seq
+      literal arm64
+      ref IL_BOUNDARY
+    source-names
+      cil ARM64_
+  rule _PUBLICKEY token
+    seq
+      literal .publickey
+      ref IL_BOUNDARY
+    source-names
+      cil _PUBLICKEY
+  rule _PUBLICKEYTOKEN token
+    seq
+      literal .publickeytoken
+      ref IL_BOUNDARY
+    source-names
+      cil _PUBLICKEYTOKEN
+  rule ALGORITHM_ token
+    seq
+      literal algorithm
+      ref IL_BOUNDARY
+    source-names
+      cil ALGORITHM_
+  rule _VER token
+    seq
+      literal .ver
+      ref IL_BOUNDARY
+    source-names
+      cil _VER
+  rule _LOCALE token
+    seq
+      literal .locale
+      ref IL_BOUNDARY
+    source-names
+      cil _LOCALE
+  rule EXTERN_ token
+    seq
+      literal extern
+      ref IL_BOUNDARY
+    source-names
+      cil EXTERN_
+  rule _EXPORT token
+    seq
+      literal .export
+      ref IL_BOUNDARY
+    source-names
+      cil _EXPORT
+  rule _MRESOURCE token
+    seq
+      choice ordered
+        literal .manifestres
+        literal .mresource
+      ref IL_BOUNDARY
+    source-names
+      cil _MRESOURCE
+  rule _MODULE token
+    seq
+      literal .module
+      ref IL_BOUNDARY
+    source-names
+      cil _MODULE
+  rule MARSHAL_ token
+    seq
+      literal marshal
+      ref IL_BOUNDARY
+    source-names
+      cil MARSHAL_
+  rule CUSTOM_ token
+    seq
+      literal custom
+      ref IL_BOUNDARY
+    source-names
+      cil CUSTOM_
+  rule SYSSTRING_ token
+    seq
+      literal sysstring
+      ref IL_BOUNDARY
+    source-names
+      cil SYSSTRING_
+  rule FIXED_ token
+    seq
+      literal fixed
+      ref IL_BOUNDARY
+    source-names
+      cil FIXED_
+  rule VARIANT_ token
+    seq
+      literal variant
+      ref IL_BOUNDARY
+    source-names
+      cil VARIANT_
+  rule CURRENCY_ token
+    seq
+      literal currency
+      ref IL_BOUNDARY
+    source-names
+      cil CURRENCY_
+  rule SYSCHAR_ token
+    seq
+      literal syschar
+      ref IL_BOUNDARY
+    source-names
+      cil SYSCHAR_
+  rule DECIMAL_ token
+    seq
+      literal decimal
+      ref IL_BOUNDARY
+    source-names
+      cil DECIMAL_
+  rule DATE_ token
+    seq
+      literal date
+      ref IL_BOUNDARY
+    source-names
+      cil DATE_
+  rule BSTR_ token
+    seq
+      literal bstr
+      ref IL_BOUNDARY
+    source-names
+      cil BSTR_
+  rule TBSTR_ token
+    seq
+      literal tbstr
+      ref IL_BOUNDARY
+    source-names
+      cil TBSTR_
+  rule LPSTR_ token
+    seq
+      literal lpstr
+      ref IL_BOUNDARY
+    source-names
+      cil LPSTR_
+  rule LPWSTR_ token
+    seq
+      literal lpwstr
+      ref IL_BOUNDARY
+    source-names
+      cil LPWSTR_
+  rule LPTSTR_ token
+    seq
+      literal lptstr
+      ref IL_BOUNDARY
+    source-names
+      cil LPTSTR_
+  rule OBJECTREF_ token
+    seq
+      literal objectref
+      ref IL_BOUNDARY
+    source-names
+      cil OBJECTREF_
+  rule IUNKNOWN_ token
+    seq
+      literal iunknown
+      ref IL_BOUNDARY
+    source-names
+      cil IUNKNOWN_
+  rule IDISPATCH_ token
+    seq
+      literal idispatch
+      ref IL_BOUNDARY
+    source-names
+      cil IDISPATCH_
+  rule IIDPARAM_ token
+    seq
+      literal iidparam
+      ref IL_BOUNDARY
+    source-names
+      cil IIDPARAM_
+  rule STRUCT_ token
+    seq
+      literal struct
+      ref IL_BOUNDARY
+    source-names
+      cil STRUCT_
+  rule SAFEARRAY_ token
+    seq
+      literal safearray
+      ref IL_BOUNDARY
+    source-names
+      cil SAFEARRAY_
+  rule BYVALSTR_ token
+    seq
+      literal byvalstr
+      ref IL_BOUNDARY
+    source-names
+      cil BYVALSTR_
+  rule LPVOID_ token
+    seq
+      literal lpvoid
+      ref IL_BOUNDARY
+    source-names
+      cil LPVOID_
+  rule ANY_ token
+    seq
+      literal any
+      ref IL_BOUNDARY
+    source-names
+      cil ANY_
+  rule ARRAY_ token
+    seq
+      literal array
+      ref IL_BOUNDARY
+    source-names
+      cil ARRAY_
+  rule LPSTRUCT_ token
+    seq
+      literal lpstruct
+      ref IL_BOUNDARY
+    source-names
+      cil LPSTRUCT_
+  rule _VTFIXUP token
+    seq
+      literal .vtfixup
+      ref IL_BOUNDARY
+    source-names
+      cil _VTFIXUP
+  rule FROMUNMANAGED_ token
+    seq
+      literal fromunmanaged
+      ref IL_BOUNDARY
+    source-names
+      cil FROMUNMANAGED_
+  rule RETAINAPPDOMAIN_ token
+    seq
+      literal retainappdomain
+      ref IL_BOUNDARY
+    source-names
+      cil RETAINAPPDOMAIN_
+  rule CALLMOSTDERIVED_ token
+    seq
+      literal callmostderived
+      ref IL_BOUNDARY
+    source-names
+      cil CALLMOSTDERIVED_
+  rule _VTENTRY token
+    seq
+      literal .vtentry
+      ref IL_BOUNDARY
+    source-names
+      cil _VTENTRY
+  rule IN_ token
+    seq
+      literal in
+      ref IL_BOUNDARY
+    source-names
+      cil IN_
+  rule OUT_ token
+    seq
+      literal out
+      ref IL_BOUNDARY
+    source-names
+      cil OUT_
+  rule OPT_ token
+    seq
+      literal opt
+      ref IL_BOUNDARY
+    source-names
+      cil OPT_
+  rule _OVERRIDE token
+    seq
+      literal .override
+      ref IL_BOUNDARY
+    source-names
+      cil _OVERRIDE
+  rule WITH_ token
+    seq
+      literal with
+      ref IL_BOUNDARY
+    source-names
+      cil WITH_
+  rule NULL_ token
+    seq
+      literal null
+      ref IL_BOUNDARY
+    source-names
+      cil NULL_
+  rule ERROR_ token
+    seq
+      literal error
+      ref IL_BOUNDARY
+    source-names
+      cil ERROR_
+  rule HRESULT_ token
+    seq
+      literal hresult
+      ref IL_BOUNDARY
+    source-names
+      cil HRESULT_
+  rule CARRAY_ token
+    seq
+      literal carray
+      ref IL_BOUNDARY
+    source-names
+      cil CARRAY_
+  rule USERDEFINED_ token
+    seq
+      literal userdefined
+      ref IL_BOUNDARY
+    source-names
+      cil USERDEFINED_
+  rule RECORD_ token
+    seq
+      literal record
+      ref IL_BOUNDARY
+    source-names
+      cil RECORD_
+  rule FILETIME_ token
+    seq
+      literal filetime
+      ref IL_BOUNDARY
+    source-names
+      cil FILETIME_
+  rule BLOB_ token
+    seq
+      literal blob
+      ref IL_BOUNDARY
+    source-names
+      cil BLOB_
+  rule STREAM_ token
+    seq
+      literal stream
+      ref IL_BOUNDARY
+    source-names
+      cil STREAM_
+  rule STORAGE_ token
+    seq
+      literal storage
+      ref IL_BOUNDARY
+    source-names
+      cil STORAGE_
+  rule STREAMED_OBJECT_ token
+    seq
+      literal streamed_object
+      ref IL_BOUNDARY
+    source-names
+      cil STREAMED_OBJECT_
+  rule STORED_OBJECT_ token
+    seq
+      literal stored_object
+      ref IL_BOUNDARY
+    source-names
+      cil STORED_OBJECT_
+  rule BLOB_OBJECT_ token
+    seq
+      literal blob_object
+      ref IL_BOUNDARY
+    source-names
+      cil BLOB_OBJECT_
+  rule CF_ token
+    seq
+      literal cf
+      ref IL_BOUNDARY
+    source-names
+      cil CF_
+  rule CLSID_ token
+    seq
+      literal clsid
+      ref IL_BOUNDARY
+    source-names
+      cil CLSID_
+  rule VECTOR_ token
+    seq
+      literal vector
+      ref IL_BOUNDARY
+    source-names
+      cil VECTOR_
+  rule NULLREF_ token
+    seq
+      literal nullref
+      ref IL_BOUNDARY
+    source-names
+      cil NULLREF_
+  rule TYPE_ token
+    seq
+      literal type
+      ref IL_BOUNDARY
+    source-names
+      cil TYPE_
+  rule _INTERFACEIMPL token
+    seq
+      literal .interfaceimpl
+      ref IL_BOUNDARY
+    source-names
+      cil _INTERFACEIMPL
+  rule _SUBSYSTEM token
+    seq
+      literal .subsystem
+      ref IL_BOUNDARY
+    source-names
+      cil _SUBSYSTEM
+  rule _CORFLAGS token
+    seq
+      literal .corflags
+      ref IL_BOUNDARY
+    source-names
+      cil _CORFLAGS
+  rule ALIGNMENT_ token
+    seq
+      literal alignment
+      ref IL_BOUNDARY
+    source-names
+      cil ALIGNMENT_
+  rule _IMAGEBASE token
+    seq
+      literal .imagebase
+      ref IL_BOUNDARY
+    source-names
+      cil _IMAGEBASE
+  rule _STACKRESERVE token
+    seq
+      literal .stackreserve
+      ref IL_BOUNDARY
+    source-names
+      cil _STACKRESERVE
+  rule FLAGS_ token
+    seq
+      literal flags
+      ref IL_BOUNDARY
+    source-names
+      cil FLAGS_
+  rule CALLCONV_ token
+    seq
+      literal callconv
+      ref IL_BOUNDARY
+    source-names
+      cil CALLCONV_
+  rule MDTOKEN_ token
+    seq
+      literal mdtoken
+      ref IL_BOUNDARY
+    source-names
+      cil MDTOKEN_
+  rule _TYPEDEF token
+    seq
+      literal .typedef
+      ref IL_BOUNDARY
+    source-names
+      cil _TYPEDEF
+  rule _TEMPLATE token
+    seq
+      literal .template
+      ref IL_BOUNDARY
+    source-names
+      cil _TEMPLATE
+  rule _TYPELIST token
+    seq
+      literal .typelist
+      ref IL_BOUNDARY
+    source-names
+      cil _TYPELIST
+  rule _MSCORLIB token
+    seq
+      literal .mscorlib
+      ref IL_BOUNDARY
+    source-names
+      cil _MSCORLIB
+  rule P_DEFINE token
+    seq
+      literal %23define
+      ref IL_BOUNDARY
+    source-names
+      cil P_DEFINE
+  rule P_UNDEF token
+    seq
+      literal %23undef
+      ref IL_BOUNDARY
+    source-names
+      cil P_UNDEF
+  rule P_IFDEF token
+    seq
+      literal %23ifdef
+      ref IL_BOUNDARY
+    source-names
+      cil P_IFDEF
+  rule P_IFNDEF token
+    seq
+      literal %23ifndef
+      ref IL_BOUNDARY
+    source-names
+      cil P_IFNDEF
+  rule P_ELSE token
+    seq
+      literal %23else
+      ref IL_BOUNDARY
+    source-names
+      cil P_ELSE
+  rule P_ENDIF token
+    seq
+      literal %23endif
+      ref IL_BOUNDARY
+    source-names
+      cil P_ENDIF
+  rule P_INCLUDE token
+    seq
+      literal %23include
+      ref IL_BOUNDARY
+    source-names
+      cil P_INCLUDE
+  rule CONSTRAINT_ token
+    seq
+      literal constraint
+      ref IL_BOUNDARY
+    source-names
+      cil CONSTRAINT_
+  rule _VTABLE token
+    seq
+      literal .vtable
+      ref IL_BOUNDARY
+    source-names
+      cil _VTABLE
+  rule IL_RESERVED silent
+    seq
+      choice ordered
+        literal aggressiveoptimization
+        literal aggressiveinlining
+        literal noncasinheritance
+        literal noncaslinkdemand
+        literal beforefieldinit
+        literal .publickeytoken
+        literal retainappdomain
+        literal callmostderived
+        literal streamed_object
+        literal conv.ovf.i1.un
+        literal conv.ovf.i2.un
+        literal conv.ovf.i4.un
+        literal conv.ovf.i8.un
+        literal conv.ovf.u1.un
+        literal conv.ovf.u2.un
+        literal conv.ovf.u4.un
+        literal conv.ovf.u8.un
+        literal nooptimization
+        literal .permissionset
+        literal windowsruntime
+        literal .interfaceimpl
+        literal conv.ovf.i.un
+        literal conv.ovf.u.un
+        literal rtspecialname
+        literal notserialized
+        literal fromunmanaged
+        literal stored_object
+        literal .stackreserve
+        literal constrained.
+        literal synchronized
+        literal privatescope
+        literal unmanagedexp
+        literal internalcall
+        literal serializable
+        literal charmaperror
+        literal inheritcheck
+        literal noncasdemand
+        literal retargetable
+        literal .manifestres
+        literal conv.ovf.i1
+        literal conv.ovf.u1
+        literal conv.ovf.i2
+        literal conv.ovf.u2
+        literal conv.ovf.i4
+        literal conv.ovf.u4
+        literal conv.ovf.i8
+        literal conv.ovf.u8
+        literal preservesig
+        literal specialname
+        literal famandassem
+        literal pinvokeimpl
+        literal .entrypoint
+        literal .permission
+        literal prejitgrant
+        literal userdefined
+        literal blob_object
+        literal ldelem.ref
+        literal stelem.ref
+        literal conv.ovf.i
+        literal conv.ovf.u
+        literal add.ovf.un
+        literal mul.ovf.un
+        literal sub.ovf.un
+        literal endfinally
+        literal refanytype
+        literal unaligned.
+        literal ldelem.any
+        literal stelem.any
+        literal implements
+        literal sequential
+        literal famorassem
+        literal forwardref
+        literal noinlining
+        literal .namespace
+        literal permitonly
+        literal prejitdeny
+        literal nometadata
+        literal noplatform
+        literal .publickey
+        literal .mresource
+        literal .subsystem
+        literal .imagebase
+        literal constraint
+        literal ldc.i4.m1
+        literal ldind.ref
+        literal stind.ref
+        literal conv.r.un
+        literal ldelem.i1
+        literal ldelem.u1
+        literal ldelem.i2
+        literal ldelem.u2
+        literal ldelem.i4
+        literal ldelem.u4
+        literal ldelem.i8
+        literal ldelem.r4
+        literal ldelem.r8
+        literal stelem.i1
+        literal stelem.i2
+        literal stelem.i4
+        literal stelem.i8
+        literal stelem.r4
+        literal stelem.r8
+        literal prefixref
+        literal endfilter
+        literal volatile.
+        literal readonly.
+        literal codelabel
+        literal ldelem.u8
+        literal ldc.i4.M1
+        literal ldvirtftn
+        literal brfalse.s
+        literal castclass
+        literal unbox.any
+        literal refanyval
+        literal valuetype
+        literal byreflike
+        literal unmanaged
+        literal forwarder
+        literal interface
+        literal bytearray
+        literal hidebysig
+        literal reqsecobj
+        literal .emitbyte
+        literal .maxstack
+        literal .zeroinit
+        literal .removeon
+        literal .property
+        literal linkcheck
+        literal reqrefuse
+        literal .language
+        literal .assembly
+        literal algorithm
+        literal sysstring
+        literal objectref
+        literal idispatch
+        literal safearray
+        literal .override
+        literal .corflags
+        literal alignment
+        literal .template
+        literal .typelist
+        literal .mscorlib
+        literal ldc.i4.0
+        literal ldc.i4.1
+        literal ldc.i4.2
+        literal ldc.i4.3
+        literal ldc.i4.4
+        literal ldc.i4.5
+        literal ldc.i4.6
+        literal ldc.i4.7
+        literal ldc.i4.8
+        literal ldind.i1
+        literal ldind.u1
+        literal ldind.i2
+        literal ldind.u2
+        literal ldind.i4
+        literal ldind.u4
+        literal ldind.i8
+        literal ldind.r4
+        literal ldind.r8
+        literal stind.i1
+        literal stind.i2
+        literal stind.i4
+        literal stind.i8
+        literal stind.r4
+        literal stind.r8
+        literal ldelem.i
+        literal stelem.i
+        literal ckfinite
+        literal localloc
+        literal ldind.u8
+        literal endfault
+        literal ldarga.s
+        literal ldloca.s
+        literal ldc.i4.s
+        literal callvirt
+        literal brtrue.s
+        literal bne.un.s
+        literal bge.un.s
+        literal bgt.un.s
+        literal ble.un.s
+        literal blt.un.s
+        literal brnull.s
+        literal brzero.s
+        literal brinst.s
+        literal mkrefany
+        literal typedref
+        literal unsigned
+        literal thiscall
+        literal fastcall
+        literal instance
+        literal abstract
+        literal explicit
+        literal extended
+        literal autochar
+        literal property
+        literal assembly
+        literal initonly
+        literal nomangle
+        literal currency
+        literal iunknown
+        literal iidparam
+        literal byvalstr
+        literal lpstruct
+        literal .vtfixup
+        literal .vtentry
+        literal filetime
+        literal callconv
+        literal .typedef
+        literal %23include
+        literal ldarg.0
+        literal ldarg.1
+        literal ldarg.2
+        literal ldarg.3
+        literal ldloc.0
+        literal ldloc.1
+        literal ldloc.2
+        literal ldloc.3
+        literal stloc.0
+        literal stloc.1
+        literal stloc.2
+        literal stloc.3
+        literal ldind.i
+        literal conv.i1
+        literal conv.i2
+        literal conv.i4
+        literal conv.i8
+        literal conv.r4
+        literal conv.r8
+        literal conv.u4
+        literal conv.u8
+        literal conv.u2
+        literal conv.u1
+        literal add.ovf
+        literal mul.ovf
+        literal sub.ovf
+        literal stind.i
+        literal prefix7
+        literal prefix6
+        literal prefix5
+        literal prefix4
+        literal prefix3
+        literal prefix2
+        literal prefix1
+        literal arglist
+        literal initblk
+        literal rethrow
+        literal illegal
+        literal ldarg.s
+        literal starg.s
+        literal ldloc.s
+        literal stloc.s
+        literal brfalse
+        literal leave.s
+        literal ldelema
+        literal initobj
+        literal ldsflda
+        literal ldtoken
+        literal float32
+        literal float64
+        literal default
+        literal stdcall
+        literal private
+        literal extends
+        literal handler
+        literal finally
+        literal unicode
+        literal virtual
+        literal managed
+        literal runtime
+        literal newslot
+        literal literal
+        literal lasterr
+        literal bestfit
+        literal .nester
+        literal .method
+        literal .locals
+        literal request
+        literal .custom
+        literal library
+        literal .locale
+        literal .export
+        literal .module
+        literal marshal
+        literal variant
+        literal syschar
+        literal decimal
+        literal hresult
+        literal storage
+        literal nullref
+        literal mdtoken
+        literal %23define
+        literal %23ifndef
+        literal .vtable
+        literal ldnull
+        literal unused
+        literal div.un
+        literal rem.un
+        literal shr.un
+        literal conv.i
+        literal conv.u
+        literal cgt.un
+        literal clt.un
+        literal endmac
+        literal ldarga
+        literal ldloca
+        literal ldc.i4
+        literal ldc.i8
+        literal ldc.r4
+        literal ldc.r8
+        literal newobj
+        literal brtrue
+        literal bne.un
+        literal bge.un
+        literal bgt.un
+        literal ble.un
+        literal blt.un
+        literal brnull
+        literal brzero
+        literal brinst
+        literal switch
+        literal isinst
+        literal newarr
+        literal ldelem
+        literal stelem
+        literal sizeof
+        literal ldflda
+        literal ldsfld
+        literal stsfld
+        literal uint16
+        literal uint32
+        literal uint64
+        literal refany
+        literal object
+        literal string
+        literal native
+        literal vararg
+        literal filter
+        literal static
+        literal public
+        literal import
+        literal strict
+        literal method
+        literal sealed
+        literal family
+        literal nested
+        literal .cctor
+        literal winapi
+        literal pinned
+        literal modreq
+        literal modopt
+        literal .class
+        literal .field
+        literal .param
+        literal .event
+        literal .addon
+        literal .other
+        literal demand
+        literal assert
+        literal reqmin
+        literal reqopt
+        literal legacy
+        literal extern
+        literal custom
+        literal lpwstr
+        literal lptstr
+        literal struct
+        literal lpvoid
+        literal carray
+        literal record
+        literal stream
+        literal vector
+        literal %23undef
+        literal %23ifdef
+        literal %23endif
+        literal break
+        literal throw
+        literal ldlen
+        literal tail.
+        literal cpblk
+        literal ldarg
+        literal starg
+        literal ldloc
+        literal stloc
+        literal ldftn
+        literal calli
+        literal beq.s
+        literal bge.s
+        literal bgt.s
+        literal ble.s
+        literal blt.s
+        literal leave
+        literal cpobj
+        literal ldobj
+        literal unbox
+        literal stobj
+        literal ldstr
+        literal ldfld
+        literal stfld
+        literal wchar
+        literal int16
+        literal int32
+        literal int64
+        literal uint8
+        literal float
+        literal value
+        literal class
+        literal catch
+        literal fault
+        literal optil
+        literal field
+        literal final
+        literal .ctor
+        literal async
+        literal cdecl
+        literal false
+        literal .this
+        literal .base
+        literal .data
+        literal .fire
+        literal .line
+        literal %23line
+        literal .size
+        literal .pack
+        literal .file
+        literal .hash
+        literal amd64
+        literal arm64
+        literal fixed
+        literal tbstr
+        literal lpstr
+        literal array
+        literal error
+        literal clsid
+        literal flags
+        literal %23else
+        literal call
+        literal br.s
+        literal void
+        literal bool
+        literal char
+        literal int8
+        literal uint
+        literal auto
+        literal ansi
+        literal enum
+        literal true
+        literal .try
+        literal .set
+        literal .get
+        literal deny
+        literal init
+        literal .ver
+        literal date
+        literal bstr
+        literal with
+        literal null
+        literal blob
+        literal type
+        literal nop
+        literal dup
+        literal pop
+        literal ret
+        literal add
+        literal sub
+        literal mul
+        literal div
+        literal rem
+        literal and
+        literal xor
+        literal shl
+        literal shr
+        literal neg
+        literal not
+        literal ceq
+        literal cgt
+        literal clt
+        literal jmp
+        literal beq
+        literal bge
+        literal bgt
+        literal ble
+        literal blt
+        literal box
+        literal int
+        literal cil
+        literal tls
+        literal off
+        literal x86
+        literal arm
+        literal any
+        literal out
+        literal opt
+        literal or
+        literal br
+        literal to
+        literal il
+        literal as
+        literal at
+        literal on
+        literal in
+        literal cf
+      ref IL_BOUNDARY
+    source-names
+      cil IL_RESERVED
+  rule IL_INT32 silent
+    choice ordered
+      seq
+        literal -
+        choice ordered
+          seq
+            literal 0
+            class plain
+              char X
+              char x
+            and
+              ref IL_HEX
+            repeat0
+              literal 0
+            choice ordered
+              seq
+                not
+                  seq
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                repeat0
+                  ref IL_HEX
+                ref IL_END_NUMBER
+              seq
+                not
+                  choice ordered
+                    class plain
+                      char 9
+                      range A F
+                      range a f
+                    seq
+                      literal 8
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 80
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 800
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 8000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 80000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 800000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 8000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_END_NUMBER
+          seq
+            and
+              literal 0
+            and
+              ref IL_OCTAL
+            repeat0
+              literal 0
+            choice ordered
+              seq
+                not
+                  seq
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                repeat0
+                  ref IL_OCTAL
+                ref IL_END_NUMBER
+              seq
+                not
+                  choice ordered
+                    range 3 7
+                    seq
+                      literal 2
+                      range 1 7
+                    seq
+                      literal 20
+                      range 1 7
+                    seq
+                      literal 200
+                      range 1 7
+                    seq
+                      literal 2000
+                      range 1 7
+                    seq
+                      literal 20000
+                      range 1 7
+                    seq
+                      literal 200000
+                      range 1 7
+                    seq
+                      literal 2000000
+                      range 1 7
+                    seq
+                      literal 20000000
+                      range 1 7
+                    seq
+                      literal 200000000
+                      range 1 7
+                    seq
+                      literal 2000000000
+                      range 1 7
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_END_NUMBER
+          seq
+            not
+              literal 0
+            and
+              ref IL_DIGIT
+            repeat0
+              literal 0
+            choice ordered
+              seq
+                not
+                  seq
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                repeat0
+                  ref IL_DIGIT
+                ref IL_END_NUMBER
+              seq
+                not
+                  choice ordered
+                    range 3 9
+                    seq
+                      literal 2
+                      range 2 9
+                    seq
+                      literal 21
+                      range 5 9
+                    seq
+                      literal 214
+                      range 8 9
+                    seq
+                      literal 2147
+                      range 5 9
+                    seq
+                      literal 21474
+                      literal 9
+                    seq
+                      literal 214748
+                      range 4 9
+                    seq
+                      literal 2147483
+                      range 7 9
+                    seq
+                      literal 21474836
+                      range 5 9
+                    seq
+                      literal 214748364
+                      literal 9
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_END_NUMBER
+      seq
+        literal 0
+        class plain
+          char X
+          char x
+        and
+          ref IL_HEX
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+            repeat0
+              ref IL_HEX
+            ref IL_END_NUMBER
+          seq
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_END_NUMBER
+      seq
+        and
+          literal 0
+        and
+          ref IL_OCTAL
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+            repeat0
+              ref IL_OCTAL
+            ref IL_END_NUMBER
+          seq
+            not
+              range 4 7
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_END_NUMBER
+      seq
+        not
+          literal 0
+        and
+          ref IL_DIGIT
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+            repeat0
+              ref IL_DIGIT
+            ref IL_END_NUMBER
+          seq
+            not
+              choice ordered
+                range 5 9
+                seq
+                  literal 4
+                  range 3 9
+                seq
+                  literal 429
+                  range 5 9
+                seq
+                  literal 42949
+                  range 7 9
+                seq
+                  literal 429496
+                  range 8 9
+                seq
+                  literal 4294967
+                  range 3 9
+                seq
+                  literal 429496729
+                  range 6 9
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_END_NUMBER
+    source-names
+      cil IL_INT32
+  rule IL_INT64 silent
+    choice ordered
+      seq
+        literal -
+        choice ordered
+          seq
+            literal 0
+            class plain
+              char X
+              char x
+            and
+              ref IL_HEX
+            repeat0
+              literal 0
+            choice ordered
+              seq
+                not
+                  seq
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                    ref IL_HEX
+                repeat0
+                  ref IL_HEX
+                ref IL_END_NUMBER
+              seq
+                not
+                  choice ordered
+                    class plain
+                      char 9
+                      range A F
+                      range a f
+                    seq
+                      literal 8
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 80
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 800
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 8000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 80000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 800000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 8000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 80000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 800000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 8000000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 80000000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 800000000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 8000000000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 80000000000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                    seq
+                      literal 800000000000000
+                      class plain
+                        range 1 9
+                        range A F
+                        range a f
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_END_NUMBER
+          seq
+            and
+              literal 0
+            and
+              ref IL_OCTAL
+            repeat0
+              literal 0
+            choice ordered
+              seq
+                not
+                  seq
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                    ref IL_OCTAL
+                repeat0
+                  ref IL_OCTAL
+                ref IL_END_NUMBER
+              seq
+                not
+                  choice ordered
+                    range 2 7
+                    seq
+                      literal 1
+                      range 1 7
+                    seq
+                      literal 10
+                      range 1 7
+                    seq
+                      literal 100
+                      range 1 7
+                    seq
+                      literal 1000
+                      range 1 7
+                    seq
+                      literal 10000
+                      range 1 7
+                    seq
+                      literal 100000
+                      range 1 7
+                    seq
+                      literal 1000000
+                      range 1 7
+                    seq
+                      literal 10000000
+                      range 1 7
+                    seq
+                      literal 100000000
+                      range 1 7
+                    seq
+                      literal 1000000000
+                      range 1 7
+                    seq
+                      literal 10000000000
+                      range 1 7
+                    seq
+                      literal 100000000000
+                      range 1 7
+                    seq
+                      literal 1000000000000
+                      range 1 7
+                    seq
+                      literal 10000000000000
+                      range 1 7
+                    seq
+                      literal 100000000000000
+                      range 1 7
+                    seq
+                      literal 1000000000000000
+                      range 1 7
+                    seq
+                      literal 10000000000000000
+                      range 1 7
+                    seq
+                      literal 100000000000000000
+                      range 1 7
+                    seq
+                      literal 1000000000000000000
+                      range 1 7
+                    seq
+                      literal 10000000000000000000
+                      range 1 7
+                    seq
+                      literal 100000000000000000000
+                      range 1 7
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_END_NUMBER
+          seq
+            not
+              literal 0
+            and
+              ref IL_DIGIT
+            repeat0
+              literal 0
+            choice ordered
+              seq
+                not
+                  seq
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                    ref IL_DIGIT
+                repeat0
+                  ref IL_DIGIT
+                ref IL_END_NUMBER
+              seq
+                not
+                  choice ordered
+                    seq
+                      literal 9
+                      range 3 9
+                    seq
+                      literal 92
+                      range 3 9
+                    seq
+                      literal 922
+                      range 4 9
+                    seq
+                      literal 9223
+                      range 4 9
+                    seq
+                      literal 92233
+                      range 8 9
+                    seq
+                      literal 922337
+                      range 3 9
+                    seq
+                      literal 9223372
+                      range 1 9
+                    seq
+                      literal 92233720
+                      range 4 9
+                    seq
+                      literal 922337203
+                      range 7 9
+                    seq
+                      literal 9223372036
+                      literal 9
+                    seq
+                      literal 92233720368
+                      range 6 9
+                    seq
+                      literal 922337203685
+                      range 5 9
+                    seq
+                      literal 9223372036854
+                      range 8 9
+                    seq
+                      literal 92233720368547
+                      range 8 9
+                    seq
+                      literal 922337203685477
+                      range 6 9
+                    seq
+                      literal 9223372036854775
+                      literal 9
+                    seq
+                      literal 92233720368547758
+                      range 1 9
+                    seq
+                      literal 922337203685477580
+                      literal 9
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_END_NUMBER
+      seq
+        literal 0
+        class plain
+          char X
+          char x
+        and
+          ref IL_HEX
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+                ref IL_HEX
+            repeat0
+              ref IL_HEX
+            ref IL_END_NUMBER
+          seq
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_HEX
+            ref IL_END_NUMBER
+      seq
+        and
+          literal 0
+        and
+          ref IL_OCTAL
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+                ref IL_OCTAL
+            repeat0
+              ref IL_OCTAL
+            ref IL_END_NUMBER
+          seq
+            not
+              range 2 7
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_OCTAL
+            ref IL_END_NUMBER
+      seq
+        not
+          literal 0
+        and
+          ref IL_DIGIT
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+                ref IL_DIGIT
+            repeat0
+              ref IL_DIGIT
+            ref IL_END_NUMBER
+          seq
+            not
+              choice ordered
+                range 2 9
+                seq
+                  literal 1
+                  literal 9
+                seq
+                  literal 18
+                  range 5 9
+                seq
+                  literal 184
+                  range 5 9
+                seq
+                  literal 1844
+                  range 7 9
+                seq
+                  literal 18446
+                  range 8 9
+                seq
+                  literal 184467
+                  range 5 9
+                seq
+                  literal 1844674
+                  range 5 9
+                seq
+                  literal 18446744
+                  range 1 9
+                seq
+                  literal 184467440
+                  range 8 9
+                seq
+                  literal 1844674407
+                  range 4 9
+                seq
+                  literal 18446744073
+                  range 8 9
+                seq
+                  literal 184467440737
+                  range 1 9
+                seq
+                  literal 18446744073709
+                  range 6 9
+                seq
+                  literal 184467440737095
+                  range 6 9
+                seq
+                  literal 1844674407370955
+                  range 2 9
+                seq
+                  literal 18446744073709551
+                  range 7 9
+                seq
+                  literal 184467440737095516
+                  range 2 9
+                seq
+                  literal 1844674407370955161
+                  range 6 9
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_DIGIT
+            ref IL_END_NUMBER
+    source-names
+      cil IL_INT64

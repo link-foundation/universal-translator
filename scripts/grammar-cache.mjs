@@ -1,0 +1,103 @@
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { TextDecoder } from 'node:util';
+import catalog from '../data/grammars/catalog.json' with { type: 'json' };
+import pins from '../data/grammars/sources.json' with { type: 'json' };
+
+const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const maxBytes = 16 * 1024 * 1024;
+export const safeName = (name) =>
+  typeof name === 'string' &&
+  /^[a-zA-Z0-9._-]+$/u.test(name) &&
+  name !== '.' &&
+  name !== '..';
+
+export async function artifact(file, directory, fetchResponse) {
+  if (!safeName(file.name) || !/^[a-f0-9]{64}$/u.test(file.sha256)) {
+    throw new Error('Artifact needs a safe name and SHA-256');
+  }
+  const destination = join(directory, file.name);
+  let bytes;
+  try {
+    bytes = await readFile(destination);
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  if (
+    bytes !== undefined &&
+    (bytes.length > maxBytes || digest(bytes) !== file.sha256)
+  ) {
+    bytes = undefined;
+  }
+  if (bytes === undefined) {
+    const url = new URL(file.url);
+    if (url.protocol !== 'https:') {
+      throw new Error('Grammar downloads require HTTPS');
+    }
+    const response = await fetchResponse(url);
+    if (!response.ok) {
+      throw new Error(`${file.name}: HTTP ${response.status}`);
+    }
+    const chunks = [];
+    let length = 0;
+    for await (const chunk of response.body) {
+      length += chunk.length;
+      if (length > maxBytes) {
+        throw new Error(`${file.name}: exceeds ${maxBytes} bytes`);
+      }
+      chunks.push(chunk);
+    }
+    bytes = Buffer.concat(chunks);
+  }
+  if (bytes.length > maxBytes || digest(bytes) !== file.sha256) {
+    throw new Error(`${file.name}: SHA-256 or size mismatch`);
+  }
+  await writeFile(destination, bytes);
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+}
+
+async function cacheDirectory(id) {
+  const directory = join(process.env.GRAMMAR_CACHE || '.cache/grammars', id);
+  await mkdir(directory, { recursive: true });
+  return directory;
+}
+
+export async function catalogInputs(id, names) {
+  const entry = catalog.sources.find((source) => source.id === id);
+  if (!entry || !safeName(id)) {
+    throw new Error(`Unknown grammar ${id}`);
+  }
+  const directory = await cacheDirectory(id);
+  const inputs = new Map();
+  for (const name of names) {
+    const file = entry.artifacts.find((item) => item.name === name);
+    if (!file) {
+      throw new Error(`Unknown artifact ${id}/${name}`);
+    }
+    inputs.set(name, await artifact(file, directory, fetch));
+  }
+  return inputs;
+}
+
+export async function scannerSource(language) {
+  if (!Object.hasOwn(pins, language)) {
+    throw new Error('Unknown scanner');
+  }
+  const { repository, revision, scannerSha256 } = pins[language];
+  const base = repository.replace(
+    'https://github.com/',
+    'https://raw.githubusercontent.com/'
+  );
+  return artifact(
+    {
+      name: 'scanner.c',
+      url: `${base}/${revision}/src/scanner.c`,
+      sha256: scannerSha256,
+    },
+    await cacheDirectory(language),
+    fetch
+  );
+}
