@@ -227,7 +227,7 @@ files requiring an API mapping. No executable syntax coverage is assigned
 to those declarations.
 
 The separate grammar pass attempted 888 readings of 444 implementation
-modules at a limit of one million steps per reading. Before the attribute
+modules at a limit of one million steps per executor pass. Before the attribute
 correction both grammars reconstructed 50 JavaScript and 60 Rust modules.
 Another 12 Rust files passed one grammar. Of the 656 unsuccessful readings,
 654 reached the step bound. That outcome gives no evidence that the file
@@ -253,6 +253,69 @@ replay](data/2026-12-19/attr-module.jsonl.gz) reconstructs all 657 source
 fragments with both JavaScript grammars. The semantic reader still fails
 on the first exported constant. The same two-page replay produced
 byte-identical results after this change.
+
+### Repeated contextual words
+
+The [initial trace](data/2026-12-19/source-trace.jsonl.gz) counts evaluator
+steps under the innermost active grammar rule. On the 2,237 bytes of
+`js/src/grammar/roundtrip.js`, both JavaScript grammars ran out of steps.
+The primary expression alone accounted for 279,540 and 297,767 steps.
+The Rust grammars also spent heavily on names in expressions and paths.
+Recursive rules retry an inline list of contextual words at the same
+position on each attempt. A named rule lets the existing executor reuse
+the result for that position and scanner state.
+
+Extract the repeated identifier alias as one silent rule per grammar.
+Require structurally identical choices. Keep the alias inside the rule
+to preserve the original token. Factoring Rust's primitive type too
+changed the classification of `bool` to a type identifier. A regression
+now checks that classification explicitly. Four [failing examples](data/2026-12-19/before-contextual.log.gz)
+now pass along with the second Rust variant in [five tests](data/2026-12-19/after-contextual.log.gz).
+Comparing the two catalog versions produced [158 identical trees](data/2026-12-19/trees.jsonl.gz)
+and matching acceptance decisions across JavaScript, TypeScript and Rust.
+All [47 conversions](data/2026-12-19/report-contextual.json.gz) completed.
+The 82 merged replay records again matched the two-page baseline byte for byte.
+
+The [new trace](data/2026-12-19/after-trace.jsonl.gz) separates each
+executor pass, including the second parsing of reconstructed bytes.
+The JavaScript example now takes 891,861 and 894,895 steps per pass.
+Both Rust readers finish `rust/src/formal/rust_print.rs` within 687,000
+steps per pass. Both still stop on `rust/src/natural/lines.rs`.
+
+| Whole modules | Both grammars before | Both after | Just one after | Neither after |
+| ------------- | -------------------: | ---------: | -------------: | ------------: |
+| JavaScript    |                   50 |         71 |              2 |           149 |
+| Rust          |                   60 |        101 |              1 |           120 |
+
+Across both fixes the [new audit](data/2026-12-19/self-after.jsonl.gz)
+gained 115 readings without losing any accepted reading. All previous
+fragment counts were stable. The remaining 541 rejections hit the same
+step bound. The [semantic summary](data/2026-12-19/self-after.log.gz)
+is unchanged. The [438 first failures](data/2026-12-19/source-lines.jsonl.gz)
+now include the half-open UTF-8 byte interval of the reported source line.
+All intervals were checked against the original bytes. See the [failure](data/2026-12-19/line-before.log.gz)
+and [regression test](data/2026-12-19/line-after.log.gz) for Unicode,
+CRLF and the exclusion of target-side failures.
+
+The first errors in 150 Rust modules involve a single quote. For example,
+`rust/src/meta/io.rs` line 32 uses a character literal. Lifetime annotations
+also use that punctuation. In 86 JavaScript modules the first error is a
+caret, including the regular expression in `js/src/formal/array-growth.js`
+line 91. Classify each use by its owning production before deciding how
+to express its meaning. Counting these errors as a single missing operator
+would mix unrelated semantics.
+
+To compare revisions, save an import from `ef67f9ff` in
+`.cache/grammars-before` and import the current catalog in `.cache/grammars`
+using the reproduction commands above. Then run the focused checks.
+
+```sh
+bun test js/tests/grammar-catalog.test.js -t 'uses context-specific|Rust'
+bun test js/tests/source-roundtrip.test.js
+node experiments/issue-57-session/compare-contextual.mjs .cache/grammars-before .cache/grammars
+node experiments/issue-57-session/trace-source-grammar.mjs .cache/grammars js/src/grammar/roundtrip.js
+node experiments/issue-57-session/trace-source-grammar.mjs .cache/grammars rust/src/formal/rust_print.rs
+```
 
 ### Remaining work in this PR
 
