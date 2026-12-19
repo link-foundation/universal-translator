@@ -17,7 +17,7 @@ the older recovery branch would overwrite later fixes.
 
 ## Work and evidence required in this PR
 
-- [ ] Compare recovery by file, reproduce the Rocq failure, test positive
+- [x] Compare recovery by file, reproduce the Rocq failure, test positive
       and negative CST examples, regenerate parity and verify both inventories.
 - [ ] Bulk draft task families from pinned specifications. Require independent
       algorithms and expected results. Exercise original, translated and recovered
@@ -29,7 +29,7 @@ the older recovery branch would overwrite later fixes.
       and meta-ontology integration and upstream reports.
 - [ ] Audit both directions of repository JavaScript and Rust translation,
       preserving source behavior through the shared meta language.
-- [ ] Separate CI feedback on implemented tasks from the mandatory complete
+- [x] Separate CI feedback on implemented tasks from the mandatory complete
       inventory and execution gates. Show a single progress bar, exact missing
       cases and reproducible failures. Keep release and merge blocked on gaps.
 - [ ] Preserve logs, analyses, test commands, comparison data and external
@@ -40,3 +40,238 @@ Run independent grammar, source acquisition and contract work concurrently.
 Run focused checks locally and use CI for memory-intensive validation.
 For each failure, group by the earliest failing stage and shared feature,
 then replay that group across all affected tasks before claiming coverage.
+
+## What changed the plan
+
+[Issue 57](data/2026-12-19/issue.txt.gz) sets one release criterion. The
+[conversation](data/2026-12-19/conversation.jsonl.gz) has 44 entries.
+The [index](data/2026-12-19/discussion.tsv) lists dates and permanent links.
+The following six requests add detail to the issue. The remaining entries
+record execution, recovery and status. Recheck all four empty endpoints
+(issue comments, sub-issues, inline comments and reviews) before release.
+
+| Request                                                                                                                                                                                                           | Implementation and outstanding work                                                                                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [December 5](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7437656278) bulk import, transform and merge grammars                                                                   | [47 pinned conversions](data/2026-12-19/report.json.gz), concrete reading, shared substitutions and native Links. Semantics remain unverified across the complete corpus.                                             |
+| [December 6](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7464673519) continue in this PR                                                                                         | Checked the recovery branch and retained the later work on the issue branch. The execution history spans several interrupted sessions.                                                                                |
+| [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256) automate both directions, prefer concrete grammar, check upstream components and translate this repository | [Concrete replay](grammar-roundtrip.md) and [self-translation](self-translation.md) exercise different properties. Only three whole module pairs pass.                                                                |
+| [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7778637854) common nested format, substitutions and licensing                                                          | [Workspace rules and provenance](../../../data/grammars/README.md) cover original contributions and pinned imports. A format change alone cannot establish independent authorship.                                    |
+| [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7825274938) readable progress and automated coverage                                                                   | [Inventory](data/2026-12-19/inventory.log.gz) has a single progress bar. Each missing task has a dated diagnostic in verbose output and the CI summary. Fixture completeness and native verification remain separate. |
+| [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7856480077) parallel batches, remove originals, diagnose blockers and validate consistently                            | Grammar input management, Rocq recursion and eight contracts were drafted concurrently. Shared checks follow the registry. Added 23 contracts in three batches. Full coverage and passing CI remain open.             |
+
+### Recovery and CI sequence
+
+- The [earlier manifest](data/2026-12-16-continuation/historical-sessions.json)
+  and [four more downloads](data/2026-12-19/recent-sessions.json) account
+  for twelve linked Gists and the public log. Two new uploads end with
+  code 137 at the same timestamp. Treat them as overlapping evidence.
+  That code alone cannot establish an out-of-memory kill. The indexer
+  retains hashes and exit events without publishing worker internals.
+- The fourteen paths in recovery commit `74b41e20` already match
+  `f8b3240c` byte for byte. Restoring the older tree would undo later
+  edits. Compare with
+  `git diff 74b41e20 f8b3240c -- $(git diff-tree --no-commit-id --name-only -r 74b41e20)`.
+- [December 18 run 50217558765](data/2026-12-19/pipeline-50217558765.log.gz)
+  on `34d387fd` reports 1,590 absent at lines 497–512. At lines
+  9564–9571 the Rocq grammar rejects page 13343. Lines 9731 and 11292–11379
+  describe a stale shared file list and generated parity records.
+  See [Rocq](rocq.md) for the concrete counterexample. Inlining the
+  silent choice brought maximum depth down to 238 under the existing
+  256 limit. The [regenerated inventory](data/2026-12-19/parity-final.log.gz)
+  has 4,496 entries with 33 recorded gaps. All [17 sync and inventory
+  tests](data/2026-12-19/parity-tests-final.log.gz) passed.
+- [First push](data/2026-12-19/pipeline-50416037237.log.gz) on
+  `2fa18286` reached 211 contracts. Line 5229 flags checklist formatting.
+  The formatter fixed the document. The live category request received
+  an HTTP 403 challenge. A later [live check](data/2026-12-19/catalog-retry.log.gz)
+  and line 538 of the next run both verify all 1,793 members.
+- [Draft run 50417707001](data/2026-12-19/pipeline-50417707001.log.gz)
+  on `9498f0b8` shows 214 contracts at lines 499–500, 3,558 Bun tests
+  passing at lines 12813–12815 and only the inventory job failing at
+  line 13130. The [manual checks](https://github.com/link-foundation/universal-translator/actions/runs/50417710002)
+  on the same SHA exercise the [Rust suite](data/2026-12-19/rust-ci.log.gz).
+  Its documentation job stalled in [git fetch](data/2026-12-19/docs-checkout.log.gz)
+  at lines 90–92, before invoking the checker. The matching PR job took
+  11 seconds. The [sparse checkout](data/2026-12-19/docs-sparse.log.gz)
+  limits the transfer to the five files this job consumes. A regression
+  compares those paths with the checker's own requirement list.
+
+### Where time went
+
+At the starting revision a single missing contract blocked all 64
+full conformance shards. Individual probes still ran, but hand-written
+lists omitted 19 registered tasks. Every new fixture could therefore
+move the inventory bar without being scheduled for either engine's
+native comparison. The integer generator, tests and 19 native groups now
+derive their inputs from one registry. The scheduling test rejects missing
+pages, duplicate groups and absent workflow entries. The narrower probes
+cover 12 textual profiles and both binary formats. The full gate still
+requires every profile.
+
+The [published](data/2026-12-18/published.jsonl.gz) and
+[unpaired](data/2026-12-18/unpaired.jsonl.gz) audits measure what the
+reader, translator and observer could do on December 18. Each absent page
+contributes once, using its best observed example. The report checks page
+and revision against the catalog and compares both audit digests. A changed
+pin gets no diagnosis from the old observation. The ranks prioritize exact
+published output over a newline difference or an unpaired candidate.
+No observation adds a fixture or counts as independent verification.
+
+| Remaining tasks | Best evidence from the audit | Required work and check                                                                                                                                                     |
+| --------------: | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+|             944 | Translation failed           | Group first unsupported constructs by source grammar and reader. Exercise both acceptance and rejection, reconstruct source bytes, then compare the effect in both engines. |
+|             417 | Observation failed           | Model the needed input, files, clock, output or other effects. Supply deterministic fixtures and compare with native execution in isolation.                                |
+|             134 | No matching output           | Recover input conditions from the pinned specification. Write independent programs and compute the oracle separately.                                                       |
+|              36 | Equivalence failed           | Compare bindings, control flow and typed values on each translation leg before changing the reader or writer.                                                               |
+|              14 | Published output mismatch    | Check edition, examples and presentation against the revision. Preserve true discrepancies.                                                                                 |
+|               9 | No recognized example        | Check headings, language aliases and absent examples. Supply original cases when necessary.                                                                                 |
+|               5 | Published output matched     | Verify task semantics, independent programs, negative cases and native runs for all profiles.                                                                               |
+|               4 | Probe size limit             | Split observations at complete program boundaries or run a separately bounded parser.                                                                                       |
+|               2 | One extra newline            | Check the specified output stream byte for byte.                                                                                                                            |
+|               2 | Possible unpaired match      | Establish the input and the actual output owner.                                                                                                                            |
+
+The count is 226 populated and 1,567 absent. None are stale or partial.
+Page 7215, Vigenère cipher/Cryptanalysis, is outside the work I can
+implement. Its absence remains visible in the same mandatory inventory.
+No allowlist or alternative success threshold applies.
+
+### Reusable solutions and evidence
+
+- The [matrix and digit batch](integer-batch.md) and [integer examples](../../../examples/rosetta/integer-search/README.md)
+  describe the bounded input choices. The JavaScript program and a separately
+  written Python algorithm are checked against an independent oracle. A
+  test renderer expands that Python algorithm into the other fixture
+  dialects. This avoids using the production translator as its own oracle.
+  It does not establish that arbitrary published code in those dialects
+  will translate.
+- When a helper took the same parameter names as its caller's loop
+  counters, both SQLite implementations rejected the closed expression.
+  Renaming only bindings inside the helper preserves argument evaluation
+  in caller scope. See the [failure](data/2026-12-19/before-sqlite.log.gz),
+  [regression](data/2026-12-19/after-sqlite.log.gz), [SQL suite](data/2026-12-19/sqlite.log.gz)
+  and Rust line 12208. The calendar batch then exposed the 16-column
+  flow limit and the single call site restriction. Page 22193 uses
+  15 columns and a single call inside the input loop. The general
+  translator still rejects multiple helper call sites on that path.
+- The [eleven tasks](data/2026-12-19/batch.jsonl.gz) and [seven calendar
+  tasks](data/2026-12-19/calendar.jsonl.gz) and [five more cases](data/2026-12-19/rows.jsonl.gz) pass all 123 textual profile
+  round trips plus two binary inputs with the JavaScript engine. The
+  audit observed 338 distinct JavaScript executions across those cases.
+  The [first](data/2026-12-19/batch-native.log.gz) and
+  [second](data/2026-12-19/calendar-native.log.gz) native probes cover
+  JavaScript, Python, C, Ruby, SQL, WAT and the binaries. Using the
+  Rust CLI artifact from 50417710002, the [calendar probes](data/2026-12-19/calendar-rust.log.gz)
+  and [last batch](data/2026-12-19/rows-native.log.gz) passed with both engines.
+  These probes use the CLI from before the fixture-only additions. The
+  [display tests](data/2026-12-19/rows-tests.log.gz) also check alignment,
+  thousands separators, leading zeroes, century boundaries and positions
+  in the removal order. The integer root example stops at 7¹¹ under the
+  task's allowance for targets with bounded integers. The gap between
+  those checks and the complete two-engine native matrix remains open.
+- [Download checks](data/2026-12-19/downloads.log.gz) distinguish cached
+  success, bad digests, temporary failures and permanent rejection.
+  Eleven raw upstream files were removed. Five historical archives keep
+  116 reports and supporting files and replace 304 inputs with digest and
+  length records. The shared [notice](../../../data/grammars/NOTICE)
+  groups identical terms for the pinned imports, including the
+  [MIT notice condition](https://opensource.org/license/mit). Original
+  work uses the repository's [Unlicense](../../../data/grammars/LICENSE).
+  No change of terms for the upstream contributions is assumed.
+- [Meta Language PR 272](https://github.com/link-foundation/meta-language/pull/272)
+  merged on December 17. Both readers use indented Links by default.
+  The [Meta Language grammar snapshot](https://github.com/link-foundation/meta-language/blob/main/js/scripts/morphology-source/meta-ontology-russian-grammar.lino)
+  and [Meta Ontology network](https://github.com/link-foundation/meta-ontology/blob/main/networks/grammar/ru.lino)
+  share Git blob `a8b4d34c6d493987459931bb8657b2b76c0568dd`. This is
+  source reuse. Runtime integration across all grammars remains unverified.
+  See [previous upstream reports](bulk-grammar-conversion.md) and
+  [the whitespace reproducer](README.md#december-18-native-grammar-whitespace).
+  The local binding, scheduling and depth defects have local reproductions.
+  A separate source-grammar defect is described below.
+- [Two-page replay](data/2026-12-19/greeting-pyramid.jsonl.gz) records
+  94 successful readings by 47 grammars. All 82 merged results reconstruct
+  the reviewed source and pass the JS meaning check. This corrects the
+  four rejected readings in the previous sample. All 47 conversions
+  still require independent semantic verification.
+
+### Reproduction
+
+Use the repository dependencies, the pinned grammar bootstrap, WABT,
+a JDK and the native toolchains from the workflows. The inventory and
+self-translation audits intentionally return nonzero on unfinished work.
+
+```sh
+pages="900 1581 3941 4575 6046 6970 8020 8788 9045 9083 9224 9457 11611 12692 12720 12963 13476 13560 14030 18546 21058 21609 22193"
+node experiments/issue-57-session/build-integer-search.mjs --check $pages
+bun experiments/issue-57-session/audit-contracts.mjs - $pages
+bun test js/tests/sqlite-flow.test.js js/tests/rosetta-conformance.test.js
+bun test js/tests/grammar-catalog.test.js -t 'reads Rocq|uses context-specific'
+bun test js/tests/rosetta-integer-search.test.js -t 'schedules|Gregorian|Floyd|Josephus|page 22193$'
+node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/grammars
+node experiments/issue-57-session/ecmascript-scanners.mjs .cache/grammars
+node experiments/issue-57-session/replay-catalog.mjs .cache/grammars --steps=4000000 19 1122
+for page in $pages; do
+  bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,sql,wat target/debug/universal-translator
+done
+ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs inventory
+node experiments/issue-57-session/audit-self-translation.mjs 1/1 .cache/grammars
+```
+
+### Repository translation and concrete grammar evidence
+
+The [whole-source audit](data/2026-12-19/self-syntax.jsonl.gz) records two
+independent measurements per JavaScript and Rust module. The translator
+reads and round trips three modules in each direction through the meta
+language. For each language 219 modules still fail at the semantic reader.
+The [summary](data/2026-12-19/self-syntax.log.gz) also lists 13 declaration
+files requiring an API mapping. No executable syntax coverage is assigned
+to those declarations.
+
+The separate grammar pass attempted 888 readings of 444 implementation
+modules at a limit of one million steps per reading. Before the attribute
+correction both grammars reconstructed 50 JavaScript and 60 Rust modules.
+Another 12 Rust files passed one grammar. Of the 656 unsuccessful readings,
+654 reached the step bound. That outcome gives no evidence that the file
+has invalid syntax. Both remaining failures point to line 93 of
+[rocq-runtime.js](../../../js/src/formal/rocq-runtime.js). The module
+re-exports a JSON asset with an explicit type.
+
+[ECMAScript module syntax](https://tc39.es/ecma262/multipage/ecmascript-language-scripts-and-modules.html#sec-exports)
+permits an attribute clause on exports with a module source. The upstream
+rules reserve a slot for imports only. [Tree-sitter JavaScript issue 396](https://github.com/tree-sitter/tree-sitter-javascript/issues/396),
+[TypeScript issue 389](https://github.com/tree-sitter/tree-sitter-typescript/issues/389)
+and [Meta Language issue 275](https://github.com/link-foundation/meta-language/issues/275)
+include reproductions, workarounds and suggested changes. The
+[upstream readings](data/2026-12-19/upstream-attributes.log.gz) use both
+released Tree-sitter packages and Meta Language data at `1510a751`.
+
+Substitute the source clause only within re-exports. Share the restricted
+key and string value grammar with imports. Preserve the word boundary
+and the TypeScript keyword alternatives. All three [failing unit cases](data/2026-12-19/attr-before.log.gz)
+now [pass](data/2026-12-19/attr-after.log.gz). The [module syntax comparison](data/2026-12-19/attr-oracle.log.gz)
+covers both variants of both languages and the Node parser. The [targeted
+replay](data/2026-12-19/attr-module.jsonl.gz) reconstructs all 657 source
+fragments with both JavaScript grammars. The semantic reader still fails
+on the first exported constant. The same two-page replay produced
+byte-identical results after this change.
+
+### Remaining work in this PR
+
+1. Prioritize a complete reading of each module that fits the existing
+   resource budget. Record the first unsupported construct and its source
+   range. Resolve the meaning of module imports, exports and live bindings
+   against the actual dependency graph. Verify assets, error handling,
+   ownership and public types in both target runtimes. Reject an unresolved
+   binding even when the concrete grammar reconstructs the source exactly.
+2. Profile the readings that reach the step bound separately. Identify the
+   repeated grammar choices, compare a minimized reproducer with the native
+   parser and check that grammar substitutions preserve every source byte.
+   Recheck whole modules after each change. Partial parses cannot satisfy
+   the whole-module requirement.
+3. For each remaining task, validate the revision and all input and output
+   obligations, including exceptions, user interaction and external state.
+   Group by the earliest failure in the table above. Validate each group
+   against independent examples before running the production compilers.
+4. Require the complete inventory, all native shards, both semantic
+   directions, negative cases and the repository translation audit to pass
+   before readiness. Recheck all review threads and the default branch
+   before any release decision. A population count alone is insufficient.
