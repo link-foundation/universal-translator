@@ -39,6 +39,34 @@ import {
 } from '../../scripts/rosetta-catalog.mjs';
 import empty from '../../examples/rosetta/96.json' with { type: 'json' };
 import greeting from '../../examples/rosetta/19.json' with { type: 'json' };
+import art from '../../examples/rosetta/6452.json' with { type: 'json' };
+import unicode from '../../examples/rosetta/7349.json' with { type: 'json' };
+
+it('preserves the indentation and line endings of the ASCII lettering', () => {
+  const rows = art.runs[0].stdout.split('\n');
+  expect(rows.length).toBe(14);
+  expect(rows[0]).toBe('   ++++++++++      ++++++++++');
+  expect(rows[12]).toBe('##########/     ##########/');
+  expect(rows[13]).toBe('');
+  for (const id of ['jvm', 'cil', 'nasm']) {
+    verifySource(art, id, javascriptEngine());
+  }
+});
+
+it('preserves both spellings of Å and a supplementary character', () => {
+  const [composed, decomposed, greek, japanese, globe] = unicode.runs[0].stdout
+    .trimEnd()
+    .split(' ');
+  expect(composed).toBe('\u00c5');
+  expect(decomposed).toBe('A\u030a');
+  expect(decomposed.normalize('NFC')).toBe(composed);
+  expect([greek, japanese, globe]).toEqual(['Ελληνικά', '東京', '\u{1f30d}']);
+  expect(globe.length).toBe(2);
+  expect([...globe].length).toBe(1);
+  for (const id of ['python@2', 'wat', 'cil', 'jvm']) {
+    verifySource(unicode, id, javascriptEngine());
+  }
+});
 
 it('preserves the independent greeting and empty program in every controlled profile', () => {
   const engine = javascriptEngine();

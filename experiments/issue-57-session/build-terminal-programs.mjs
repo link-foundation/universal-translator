@@ -18,6 +18,26 @@ const tasks = [
   [6077, 415091, '£'],
   [6078, 415093, `${csi}7mreverse${csi}0m normal`],
   [
+    6452,
+    417742,
+    [
+      '   ++++++++++      ++++++++++',
+      '  /::::::::/|     /::::::::/|',
+      ' /::::::::/ |    /::::::::/ |',
+      '##########  |   ##########  |',
+      '## |     | /    ## |    ##  |',
+      '## |  +++++++   ## |    ##  |',
+      '## | /:::::/|   ## |    ##  |',
+      '## |/:::::/ |   ## |    ##  |',
+      '##  ######  |   ## |    ##  |',
+      '## +++++##  |   ## +++++##  |',
+      '##/:::::##  /   ##/:::::##  /',
+      '##::::::## /    ##::::::## /',
+      '##########/     ##########/',
+    ].join('\n'),
+  ],
+  [7349, 420483, 'Å A\u030a Ελληνικά 東京 🌍'],
+  [
     7753,
     417718,
     `${
@@ -42,6 +62,45 @@ function moduleText(bytes) {
 `;
 }
 
+// Use one statement per row in languages without multiline literals.
+// Keep the bytes of a single string for the machine data sections.
+function outputLines(id, template, message) {
+  const marker = 'Hello world!';
+  if (!message.includes('\n') || id === 'rocq') {
+    return template.replace(marker, message);
+  }
+  if (id === 'nasm') {
+    return template.replace(marker, message.replaceAll('\n', '", 10, "'));
+  }
+  if (
+    [
+      'arm64',
+      'gas',
+      'jvm',
+      'cil',
+      'lean',
+      'swift@1',
+      'lua',
+      'lua@5.1',
+      'nim',
+      'zig',
+      'typescript',
+      'dart',
+    ].includes(id)
+  ) {
+    return template.replace(marker, message.replaceAll('\n', '\\n'));
+  }
+  const rows = message.split('\n');
+  return template
+    .split('\n')
+    .flatMap((line) =>
+      line.includes(marker)
+        ? rows.map((row) => line.replace(marker, row))
+        : [line]
+    )
+    .join('\n');
+}
+
 function independentSources(message) {
   const sources = {};
   const bytes = Buffer.from(message);
@@ -61,10 +120,14 @@ function independentSources(message) {
   for (const [id, program] of Object.entries(greeting.sources)) {
     const template = greeting.sources[alias[id]] ?? program;
     if (template.includes('Hello world!')) {
-      sources[id] = template.replace('Hello world!', message);
+      sources[id] = outputLines(id, template, message);
     }
   }
-  sources['javascript@es5'] = `console.log("${message}");\n`;
+  sources['javascript@es5'] = outputLines(
+    'javascript@es5',
+    'console.log("Hello world!");\n',
+    message
+  );
   sources.llvm = greeting.sources.llvm
     .replace('[13 x i8]', `[${bytes.length + 1} x i8]`)
     .replace('Hello world!', encoded);
@@ -88,12 +151,23 @@ function independentSources(message) {
 }
 
 const catalog = await readCatalog();
+const pages = process.argv.slice(2).filter((arg) => arg !== '--check');
+assert.ok(
+  pages.every((id) => tasks.some(([page]) => String(page) === id)),
+  'Expected terminal task IDs'
+);
 for (const [pageid, revision, message] of tasks) {
+  if (pages.length && !pages.includes(String(pageid))) {
+    continue;
+  }
   const task = catalog.find((t) => t.pageid === pageid);
   const sources = independentSources(message);
   const contract = {
     revision,
-    source: `console.log("${message}");\n`,
+    source: message
+      .split('\n')
+      .map((line) => `console.log("${line}");\n`)
+      .join(''),
     sources,
     runs: [{ stdout: `${message}\n` }],
     binaries: await binaries(sources),

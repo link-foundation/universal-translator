@@ -359,3 +359,5 @@ Preserve instructions after the sixth register parameter when translating NASM f
 Check Conway's Doomsday rule, the order-four Sierpiński triangle, the upper multiplication table, prime decompositions and point inclusion in a triangle.
 
 Restrict raw-string payload scans to C++ raw literals, preserve C# contextual identifiers and match Julia operator classes without exceeding the parser budget.
+
+Decode line escapes exactly once in Jasmin and ILAsm. Check multiline ASCII art and Unicode output with distinct normalization forms.

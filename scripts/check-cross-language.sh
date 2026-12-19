@@ -35,7 +35,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-terminal ]]; then
-  pages=(5908 5909 5994 6076 6077 6078 7753)
+  pages=(5908 5909 5994 6076 6077 6078 6452 7349 7753)
   bun experiments/issue-57-session/build-terminal-programs.mjs --check
   for page in "${pages[@]}"; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,ruby,c,sql,wat,arm64 "$translator"
@@ -277,13 +277,13 @@ fi
 # Check all 123 profiles and both binary inputs. Only the native terminal
 # executions above require the complete set of native toolchains.
 if [[ "$phase" == all || "$phase" == rosetta ]]; then
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5909 5994 6076 6077 6078 7753
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5909 5994 6076 6077 6078 6452 7349 7753
 elif [[ "$phase" == controlled-terminal ]]; then
   ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5994 6077
 elif [[ "$phase" == controlled-terminal-cursor ]]; then
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5909 6076
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5909 6076 6452
 elif [[ "$phase" == controlled-terminal-colour ]]; then
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 6078 7753
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 6078 7349 7753
 fi
 
 if [[ "$phase" == all || "$phase" == controlled-arithmetic ]]; then

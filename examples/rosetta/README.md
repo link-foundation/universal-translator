@@ -1123,7 +1123,7 @@ bun scripts/check-rosetta.mjs probe-text 19 swift@1 target/debug/universal-trans
 
 ## Terminal control
 
-The [seven terminal programs](../../experiments/issue-57-session/build-terminal-programs.mjs)
+The [nine terminal programs](../../experiments/issue-57-session/build-terminal-programs.mjs)
 use the output statements of the independent greeting programs. They emit
 VT control sequences for clearing the screen, moving the cursor, hiding and
 showing it, inverse video and six foreground colours. The bell uses BEL and
@@ -1131,6 +1131,23 @@ the extended character is U+00A3 encoded as UTF-8. Each line ends with LF.
 SQLite uses a restricted octal-byte form of `.print` to avoid list-mode
 escaping. The check compares exact bytes without changing the operator's
 terminal or depending on its fonts, palette or bell configuration.
+
+[Write language name in 3D ASCII](6452.json) draws Go in thirteen rows.
+The spaces to the left of the top faces and the line breaks between rows
+are part of the output. The NASM data section uses byte 10 between rows.
+Jasmin and ILAsm use escaped line breaks inside a single string.
+
+[Unicode strings](7349.json) prints `Å Å Ελληνικά 東京 🌍` in UTF-8.
+JavaScript lets the author type Greek and Japanese text directly into the
+source. The first two words look alike, but the first uses U+00C5 and the
+second uses U+0041 followed by U+030A. JavaScript preserves both forms.
+Calling `.normalize('NFC')` on the second produces the first. The globe
+is one Unicode code point, two UTF-16 code units (`.length` in JavaScript)
+and four bytes in UTF-8. Iterating over the string with `for...of` keeps
+the globe together but visits the combining ring separately.
+Python 2 declares the source encoding explicitly. The WAT and LLVM
+programs store the UTF-8 bytes as hexadecimal escapes. The test compares
+the original output bytes so that accidental normalization fails.
 
 With a JDK and WABT installed, regenerate with the first command by
 omitting `--check`. The second command checks the two-way ontology and
@@ -1140,7 +1157,7 @@ inputs for the cursor-positioning program.
 
 ```sh
 bun experiments/issue-57-session/build-terminal-programs.mjs --check
-bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 7753
+bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 6452 7349 7753
 bun scripts/check-rosetta.mjs probe 5909 javascript,python,ruby,c,sql,wat,arm64 target/debug/universal-translator
 ```
 
