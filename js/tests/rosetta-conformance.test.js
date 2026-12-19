@@ -9,6 +9,10 @@ import { runZigSource } from '../../examples/programs/compiled-source.mjs';
 import { runGroovy } from '../../examples/programs/java-source.mjs';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import { inspectRevision } from '../../experiments/issue-57-session/rosetta-pinned-coverage.mjs';
+import {
+  exampleDiagnosis,
+  exampleDiagnoses,
+} from '../../scripts/rosetta-coverage.mjs';
 import { checkText, naturalLanguageIds } from '../src/index.js';
 import {
   assertBehavior,
@@ -887,6 +891,52 @@ it('counts a task once even when several conformance checks fail', () => {
   expect(progress[1]).toContain('2/2 checked (100.0%)');
   expect(summary).toContain('1/2 passed (50.0%)');
   expect(rows).toEqual(['failed (2 errors) 1 One', 'passed 2 Two']);
+});
+
+it('uses matching example audits for diagnosis without giving coverage credit', async () => {
+  const task = { pageid: 1, title: 'Task', revision: 99 };
+  const paired = { ...task, sha1: 'abc', examples: [{ stage: 'exact' }] };
+  const unpaired = {
+    ...paired,
+    examples: [{ stage: 'translate' }, { stage: 'observe' }],
+  };
+  const reason = exampleDiagnosis(task, paired, unpaired);
+  expect(reason).toContain('independent verification needed');
+  expect(exampleDiagnosis(task, { ...paired, examples: [] }, unpaired)).toBe(
+    'observation failed'
+  );
+  for (const stale of [
+    undefined,
+    { ...paired, sha1: 'xyz' },
+    { ...paired, revision: 100 },
+    { ...paired, pageid: 2 },
+  ]) {
+    expect(exampleDiagnosis(task, paired, stale)).toContain(
+      'no matching audit'
+    );
+    expect(exampleDiagnosis(task, stale, unpaired)).toContain(
+      'no matching audit'
+    );
+  }
+  const contracts = new Map([[2, greeting]]);
+  const tasks = [task, { ...task, pageid: 2, revision: greeting.revision }];
+  const gaps = inventoryProblems(tasks, contracts);
+  const { summary, rows } = inventoryReport(
+    tasks,
+    contracts,
+    gaps,
+    new Map([
+      [1, reason],
+      [2, reason],
+    ])
+  );
+  expect(summary).toContain('1/2 populated');
+  expect(summary).toContain(`1 ${reason}`);
+  expect(rows[0]).toContain(reason);
+  expect(rows[1]).not.toContain(reason);
+  const [first] = await readCatalog();
+  const observations = await exampleDiagnoses([{ ...first, revision: -1 }]);
+  expect(observations.get(first.pageid)).toContain('no matching audit');
 });
 
 it('counts only current populated contracts in the inventory bar', () => {

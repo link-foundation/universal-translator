@@ -18,6 +18,7 @@ import {
 } from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { readCatalog } from './rosetta-catalog.mjs';
+import { auditDate, exampleDiagnoses } from './rosetta-coverage.mjs';
 
 const directory = new URL('../examples/rosetta/', import.meta.url);
 const binaryFormats = ['wasm', 'jvm-class'];
@@ -209,7 +210,8 @@ function progressBar(done, total, label) {
   return `[${bar}] ${done}/${total} ${label} (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`;
 }
 
-export function inventoryReport(tasks, contracts, gaps) {
+export function inventoryReport(tasks, contracts, gaps, diagnoses = new Map()) {
+  const reasons = new Map();
   const issues = new Map(
     gaps.map(({ pageid, problems }) => [pageid, problems])
   );
@@ -227,13 +229,26 @@ export function inventoryReport(tasks, contracts, gaps) {
     }
     counts[status]++;
     const detail = problems ? ` — ${problems.join(', ')}` : '';
-    return `${status.padEnd(10)} ${pageid} ${title}${detail}`;
+    const reason = status === 'absent' && diagnoses.get(pageid);
+    if (reason) {
+      reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+    }
+    const annotation = reason ? ` (${auditDate} audit: ${reason})` : '';
+    return `${status.padEnd(10)} ${pageid} ${title}${detail}${annotation}`;
   });
   const summary = [
     `Rosetta Code fixture inventory (${rosettaTargets.length} textual profiles, ${binaryFormats.length} binary formats)`,
     progressBar(counts.populated, tasks.length, 'populated'),
     `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete`,
     'Native execution and ontology equivalence are checked separately.',
+    ...(reasons.size
+      ? [
+          `Published example audit on ${auditDate}, best observation per absent task`,
+          ...[...reasons]
+            .sort((a, b) => b[1] - a[1])
+            .map(([reason, count]) => `  ${count} ${reason}`),
+        ]
+      : []),
   ].join('\n');
   return { summary, rows };
 }
@@ -733,7 +748,7 @@ async function main(mode, ...args) {
   if (mode === 'inventory') {
     await printReport(
       'Rosetta Code task coverage',
-      inventoryReport(tasks, contracts, gaps)
+      inventoryReport(tasks, contracts, gaps, await exampleDiagnoses(gaps))
     );
   }
   if (gaps.length) {
