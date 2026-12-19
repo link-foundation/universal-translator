@@ -34,6 +34,8 @@ env:
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
+  GIT_HTTP_LOW_SPEED_LIMIT: '100'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
 
 jobs:
   detect-changes:
@@ -233,13 +235,18 @@ jobs:
       - zizmor
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: gate-checkout
+        continue-on-error: true
+        with: &gate-inputs
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/workflows.yml
             /scripts/check-pipeline-status.sh
             /scripts/read-job-cancel-in-progress.sh
+      - uses: actions/checkout@v7
+        if: steps.gate-checkout.outcome == 'failure'
+        with: *gate-inputs
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

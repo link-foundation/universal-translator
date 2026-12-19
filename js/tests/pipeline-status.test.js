@@ -235,6 +235,23 @@ describe('pipeline status gate in every workflow', () => {
     }
   });
 
+  it('bounds stalled Git transfers and requires a successful retry after checkout fails', () => {
+    for (const source of Object.values(gatedWorkflows)) {
+      expect(source).toContain("GIT_HTTP_LOW_SPEED_LIMIT: '100'");
+      expect(source).toContain("GIT_HTTP_LOW_SPEED_TIME: '30'");
+      const gate = getJobBlock(source, 'pipeline-status');
+      const [first, retry] = gate
+        .split('      - uses: actions/checkout@v7')
+        .slice(1);
+      expect(first).toContain('id: gate-checkout');
+      expect(first).toContain('continue-on-error: true');
+      expect(first).toContain('with: &gate-inputs');
+      expect(retry).toContain("if: steps.gate-checkout.outcome == 'failure'");
+      expect(retry).toContain('with: *gate-inputs');
+      expect(retry).not.toContain('continue-on-error');
+    }
+  });
+
   it('gates every workflow and observes every other job', () => {
     const problems = [];
 

@@ -137,6 +137,8 @@ jobs:
       GIT_CONFIG_COUNT: '1'
       GIT_CONFIG_KEY_0: init.defaultBranch
       GIT_CONFIG_VALUE_0: main
+      GIT_HTTP_LOW_SPEED_LIMIT: '100'
+      GIT_HTTP_LOW_SPEED_TIME: '30'
     steps:
       - uses: actions/checkout@v7
         with:

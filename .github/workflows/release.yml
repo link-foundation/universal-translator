@@ -68,6 +68,8 @@ env:
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
+  GIT_HTTP_LOW_SPEED_LIMIT: '100'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
 
 jobs:
   detect-changes:
@@ -164,7 +166,6 @@ jobs:
   version-check:
     name: Check for Manual Version Changes
     runs-on: ubuntu-24.04
-    # Typical run: ~6s. Read-only package.json diff inspection.
     timeout-minutes: 5
     needs: [detect-changes]
     if: github.event_name == 'pull_request' && needs.detect-changes.outputs.package-metadata-changed == 'true'
@@ -214,16 +215,13 @@ jobs:
 
       - name: Check for changesets
         env:
-          # Pass PR context to the validation script
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           GITHUB_HEAD_REF: ${{ github.head_ref }}
           GITHUB_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RELEASE_PR_ACTOR: ${{ vars.RELEASE_PR_ACTOR }}
         run: |
-          # Run changeset validation script
-          # This validates that exactly ONE changeset was ADDED by this PR
-          # Pre-existing changesets from other merged PRs are ignored
+          # Require one new changeset relative to the base branch.
           node scripts/validate-changeset.mjs
 
   # Keep lint independent of changeset-check (https://github.com/link-assistant/hive-mind/pull/1024).
@@ -231,8 +229,7 @@ jobs:
   lint:
     name: Lint and Format Check
     runs-on: ubuntu-24.04
-    # Typical run: <1min including install, ESLint, Prettier, jscpd,
-    # and secretlint. 10min protects against a hung lint plugin.
+    # Allow for cold installs and bound stalled lint plugins.
     timeout-minutes: 10
     needs: [detect-changes]
     if: |
@@ -246,7 +243,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # For PRs, fetch enough history to merge with base branch
           fetch-depth: 0
           persist-credentials: false
 
@@ -289,7 +285,6 @@ jobs:
         # package is deprecated, and .secretlintrc.json keeps its rule id.
         run: npx --yes -p secretlint@14.1.0 secretlint "**/*"
 
-  # The Bun suite covers JavaScript on Ubuntu.
   test:
     name: Test (bun)
     runs-on: ubuntu-24.04
@@ -320,7 +315,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # For PRs, fetch enough history to merge with base branch
           fetch-depth: 0
           persist-credentials: false
 
@@ -1469,13 +1463,18 @@ jobs:
       - changeset-pr
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: gate-checkout
+        continue-on-error: true
+        with: &gate-inputs
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/release.yml
             /scripts/check-pipeline-status.sh
             /scripts/read-job-cancel-in-progress.sh
+      - uses: actions/checkout@v7
+        if: steps.gate-checkout.outcome == 'failure'
+        with: *gate-inputs
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

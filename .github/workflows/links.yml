@@ -13,6 +13,9 @@ on:
       - '.lycheeignore'
       - 'scripts/check-web-archive.mjs'
       - 'scripts/recheck-broken-links.mjs'
+      - 'scripts/rosetta-catalog.mjs'
+      - 'scripts/github-api.mjs'
+      - 'docs/case-studies/issue-57/data/task-catalog.jsonl'
       - 'scripts/read-job-cancel-in-progress.sh'
       - 'scripts/detect-code-changes.mjs'
       - 'scripts/js-paths.mjs'
@@ -35,6 +38,8 @@ env:
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
+  GIT_HTTP_LOW_SPEED_LIMIT: '100'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
 
 jobs:
   detect-changes:
@@ -185,13 +190,18 @@ jobs:
       - link-checker
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: gate-checkout
+        continue-on-error: true
+        with: &gate-inputs
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /.github/workflows/links.yml
             /scripts/check-pipeline-status.sh
             /scripts/read-job-cancel-in-progress.sh
+      - uses: actions/checkout@v7
+        if: steps.gate-checkout.outcome == 'failure'
+        with: *gate-inputs
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
