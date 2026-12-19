@@ -347,3 +347,5 @@ Retrieve pinned scanner and generator sources on demand and verify their digests
 Verify rectangular matrices, Luhn checks, self-describing numbers, middle digits, signum, prime triplets and multiplicatively perfect numbers. Schedule each registered integer case for native comparison across both translators.
 
 Keep caller arguments distinct from similarly named SQLite helper parameters, loop counters and local variables in both translators. Exercise binomial coefficients, multifactorials and wide decimal squares.
+
+Check seven calendar tasks against independent Gregorian calculations, including century boundaries and missing weekdays.

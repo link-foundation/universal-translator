@@ -2,6 +2,7 @@
 // solution. The expected rows come from explicit results or a third method.
 import { rectangles } from './rectangles.mjs';
 import { products } from './products.mjs';
+import { calendar } from './calendar.mjs';
 import { validation } from './validation.mjs';
 import {
   sequence,
@@ -288,7 +289,7 @@ export const integerGroups = {
   'rosetta-modular': [...modular, ...puzzles],
   'rosetta-decimal': [...decimal, ...positions],
   'rosetta-prime-patterns': primePatterns,
-  'rosetta-numeric-puzzles': arithmetic,
+  'rosetta-numeric-puzzles': [...arithmetic, ...calendar],
   'rosetta-recurrences': [...recurrences, ...products],
   'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
   'rosetta-representations': [...representations, hexDigits, ...validation],

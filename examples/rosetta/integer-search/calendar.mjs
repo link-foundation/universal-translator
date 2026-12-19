@@ -1,0 +1,358 @@
+import { sequence, indent } from './primes.mjs';
+
+// UTC calendar queries supply the oracle. Neither solution uses Date.
+const weekday = (year, month, day) =>
+  new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+
+const leaps = `extra = 0
+residue = year % 4
+if residue == 0:
+    extra = 1
+residue = year % 100
+if residue == 0:
+    extra = 0
+residue = year % 400
+if residue == 0:
+    extra = 1`;
+
+// December 25 and the following January 1 are a week apart.
+const christmas = {
+  pageid: 1581,
+  revision: 420416,
+  expected: sequence(114, 2008).filter((year) => weekday(year, 12, 25) === 0),
+  js: `for (let year = 2008; year <= 2121; year++) {
+  const leapDays = Math.trunc(year / 4) - Math.trunc(year / 100) + Math.trunc(year / 400);
+  if ((year + leapDays + 1) % 7 === 0) {
+    console.log(year);
+  }
+}`,
+  // January 1, 2008 was a Tuesday.
+  python: `year = 2008
+day = 2
+while year <= 2121:
+${indent(leaps)}
+    day = day + extra
+    day = day + 1
+    day = day % 7
+    if day == 0:
+        print(year)
+    year = year + 1`,
+};
+
+const holiday = {
+  pageid: 14030,
+  revision: 420687,
+  expected: [weekday(2021, 12, 25), weekday(2022, 1, 1)],
+  // Count complete days from Monday, January 1, year 1.
+  js: `for (let year = 2021; year <= 2022; year++) {
+  const prior = year - 1;
+  let ordinal = 1;
+  if (year === 2021) {
+    ordinal = 359;
+  }
+  const total = prior * 365 + Math.trunc(prior / 4) - Math.trunc(prior / 100) + Math.trunc(prior / 400);
+  console.log((total + ordinal) % 7);
+}`,
+  // Advance from Saturday, January 1, 2000 to December 25, 2021.
+  python: `day = 6
+year = 2000
+while year < 2022:
+${indent(leaps)}
+    day = day + extra
+    day = day + 365
+    year = year + 1
+day = day - 7
+endday = day + 7
+while day <= endday:
+    result = day % 7
+    print(result)
+    day = day + 7`,
+};
+
+// Every ISO week belongs to the year containing its Thursday. A full
+// Gregorian cycle tests both sides of the century exceptions.
+const longYear = {
+  pageid: 12692,
+  revision: 419948,
+  expected: sequence(400, 2000).filter((year) => {
+    const first = 1 + ((11 - weekday(year, 1, 1)) % 7);
+    return (
+      new Date(Date.UTC(year, 0, first + 52 * 7)).getUTCFullYear() === year
+    );
+  }),
+  js: `function longYear(year) {
+  const prior = year - 1;
+  const start = prior + Math.trunc(prior / 4) - Math.trunc(prior / 100) + Math.trunc(prior / 400) + 1;
+  const end = year + Math.trunc(year / 4) - Math.trunc(year / 100) + Math.trunc(year / 400);
+  if (start % 7 === 4 || end % 7 === 4) {
+    return 1;
+  }
+  return 0;
+}
+
+for (let y = 2000; y < 2400; y++) {
+  if (longYear(y) === 1) {
+    console.log(y);
+  }
+}`,
+  // The Monday of the week containing January 4 starts ISO week one.
+  // January 4, 2000 was one day past Monday.
+  python: `year = 2000
+offset = 1
+while year < 2400:
+${indent(leaps)}
+    days = 365 + extra
+    span = days + offset
+    offset = span % 7
+    weeks = span // 7
+    if weeks == 53:
+        print(year)
+    year = year + 1`,
+};
+
+// For March-based month m, floor((153*m+2)/5) counts days from March 1.
+// Use the first day of the following month, and step back 1 to 7 days.
+const monthStart = `  let m = month - 1;
+  let y = year;
+  if (m < 2) {
+    m += 12;
+    y--;
+  }
+  const start = Math.trunc((153 * (m - 2) + 2) / 5);
+  let length = Math.trunc((153 * (m - 1) + 2) / 5) - start;
+  if (month === 2) {
+    length = 28;
+    if (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) {
+      length++;
+    }
+  }
+  const first = y + Math.trunc(y / 4) - Math.trunc(y / 100) + Math.trunc(y / 400) + 3 + start;
+`;
+
+function lastWeekday(pageid, revision, year, target) {
+  return {
+    pageid,
+    revision,
+    expected: sequence(12).map((month) => {
+      let day = 31;
+      while (
+        new Date(Date.UTC(year, month - 1, day)).getUTCMonth() !== month - 1 ||
+        weekday(year, month, day) !== target
+      ) {
+        day--;
+      }
+      return year * 10000 + month * 100 + day;
+    }),
+    js: `const year = ${year};
+for (let month = 1; month <= 12; month++) {
+${monthStart}  const back = (first + length - 1 + ${7 - target}) % 7;
+  console.log(year * 10000 + month * 100 + length - back);
+}`,
+    // Track the first occurrence in each month, then advance by full weeks.
+    python: `year = ${year}
+prior = year - 1
+fourths = prior // 4
+centuries = prior // 100
+cycles = prior // 400
+first = year + fourths
+first = first - centuries
+first = first + cycles
+first = first % 7
+${leaps}
+month = 1
+while month <= 12:
+    parity = month
+    if month > 7:
+        parity = parity + 1
+    odd = parity % 2
+    length = 30 + odd
+    if month == 2:
+        length = 28 + extra
+    delta = ${7 + target} - first
+    delta = delta % 7
+    day = delta + 1
+    nextday = day + 7
+    while nextday <= length:
+        day = nextday
+        nextday = day + 7
+    answer = year * 100
+    answer = answer + month
+    answer = answer * 100
+    answer = answer + day
+    print(answer)
+    first = first + length
+    first = first % 7
+    month = month + 1`,
+  };
+}
+
+export const calendar = [
+  christmas,
+  holiday,
+  longYear,
+  lastWeekday(8020, 419993, 2012, 5),
+  lastWeekday(9457, 419982, 2013, 0),
+];
+
+// A fifth Friday, Saturday and Sunday can only fall on days 29, 30 and 31.
+const weekends = [];
+let missing = 0;
+for (const year of sequence(201, 1900)) {
+  const size = weekends.length;
+  for (const month of sequence(12)) {
+    if (
+      new Date(Date.UTC(year, month, 0)).getUTCDate() === 31 &&
+      weekday(year, month, 29) === 5
+    ) {
+      weekends.push(year * 100 + month);
+    }
+  }
+  if (size === weekends.length) {
+    missing++;
+  }
+}
+calendar.push({
+  pageid: 6046,
+  revision: 419990,
+  expected: [...weekends, weekends.length, missing],
+  js: `let count = 0;
+let missing = 0;
+for (let year = 1900; year <= 2100; year++) {
+  let found = 0;
+  for (let month = 1; month <= 12; month++) {
+${monthStart}    if (length === 31 && first % 7 === 5) {
+      console.log(year * 100 + month);
+      count++;
+      found = 1;
+    }
+  }
+  if (found === 0) {
+    missing++;
+  }
+}
+console.log(count);
+console.log(missing);`,
+  // Track the weekday of each month's last day from December 31, 1899.
+  python: `finalday = 0
+year = 1900
+total = 0
+emptyyears = 0
+while year <= 2100:
+${indent(leaps)}
+    previous = total
+    month = 1
+    while month <= 12:
+        index = month
+        if month > 7:
+            index = index + 1
+        odd = index % 2
+        days = 30 + odd
+        if month == 2:
+            days = 28 + extra
+        finalday = finalday + days
+        finalday = finalday % 7
+        if finalday == 0:
+            if days == 31:
+                stamp = year * 100
+                stamp = stamp + month
+                print(stamp)
+                total = total + 1
+        month = month + 1
+    if total == previous:
+        emptyyears = emptyyears + 1
+    year = year + 1
+print(total)
+print(emptyyears)`,
+});
+
+function nthWeekday(year, month, target, position) {
+  const days = sequence(new Date(Date.UTC(year, month, 0)).getUTCDate());
+  const day = days.filter((d) => weekday(year, month, d) === target)[
+    position - 1
+  ];
+  return day ? year * 10000 + month * 100 + day : 0;
+}
+
+calendar.push({
+  pageid: 22193,
+  revision: 420863,
+  expected: [
+    ...sequence(10, 2020).flatMap((year) => [
+      nthWeekday(year, 10, 1, 2),
+      nthWeekday(year, 11, 4, 4),
+    ]),
+    nthWeekday(2030, 2, 0, 5),
+  ],
+  js: `function occurrence(year, month, target, position) {
+${monthStart}  const day = 1 + (target + 7 - first % 7) % 7 + (position - 1) * 7;
+  if (day > length) {
+    return 0;
+  }
+  return year * 10000 + month * 100 + day;
+}
+
+for (let i = 0; i <= 20; i++) {
+  let selected = 10;
+  let weekday = 1;
+  let nth = 2;
+  if (i % 2 === 1) {
+    selected = 11;
+    weekday = 4;
+    nth = 4;
+  }
+  if (i === 20) {
+    selected = 2;
+    weekday = 0;
+    nth = 5;
+  }
+  console.log(occurrence(2020 + Math.trunc(i / 2), selected, weekday, nth));
+}`,
+  // Walk each requested month a day at a time from Wednesday, January 1, 2020.
+  python: `index = 0
+while index <= 20:
+    year = index // 2
+    year = year + 2020
+    month = 10
+    needed = 2
+    target = 1
+    offset = 273
+    days = 31
+    residue = index % 2
+    if residue == 1:
+        month = 11
+        needed = 4
+        target = 4
+        offset = 304
+        days = 30
+    if index == 20:
+        month = 2
+        needed = 5
+        target = 0
+        offset = 31
+        days = 28
+    residue = year % 4
+    if month > 2:
+        if residue == 0:
+            offset = offset + 1
+    elapsed = year - 2020
+    leaps = elapsed + 3
+    leaps = leaps // 4
+    number = elapsed + 3
+    number = number + leaps
+    number = number + offset
+    day = 1
+    answer = 0
+    while day <= days:
+        current = number % 7
+        if current == target:
+            needed = needed - 1
+            if needed == 0:
+                stamp = year * 100
+                stamp = stamp + month
+                stamp = stamp * 100
+                answer = stamp + day
+        day = day + 1
+        number = number + 1
+    print(answer)
+    index = index + 1`,
+});

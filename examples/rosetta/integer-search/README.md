@@ -425,3 +425,28 @@ helper joins the two computed words into one decimal number.
 jq -r '.source' examples/rosetta/9083.json | node | node examples/rosetta/display-matrix.mjs 9083
 jq -r '.sources.python' examples/rosetta/13560.json | python3 | node examples/rosetta/display-squares.mjs
 ```
+
+## Gregorian calendar
+
+The calendar examples use Sunday = 0 through Saturday = 6. Page 1581 lists
+Christmas Sundays between 2008 and 2121, inclusive. Page 14030 checks
+Christmas 2021 and New Year's Day 2022 separately. Page 12692 prints the
+71 ISO years with 53 weeks in a 400-year cycle. One program tests for a
+Thursday on January 1 or December 31. The second counts weeks between
+the Mondays of consecutive January 4 weeks. The oracle locates each
+year's 53rd Thursday in the UTC Gregorian calendar.
+
+The fixed year at the top of each last-weekday example is the input.
+Pages 8020 and 9457 return the last Fridays in 2012 and the last Sundays
+in 2013. Page 22193 returns Canadian and American Thanksgiving in order
+for each year from 2020 through 2029, followed by zero for the missing
+fifth Sunday in February 2030. The portable encoding is YYYYMMDD.
+Page 6046 prints all 201 qualifying YYYYMM months, their total and the
+number of years without a qualifying month. The portable solutions use
+March-based day counts and weekday recurrences. The oracle uses UTC to
+avoid daylight saving transitions.
+
+```sh
+jq -r '.source' examples/rosetta/8020.json | node | node examples/rosetta/display-calendar.mjs 8020
+jq -r '.sources.python' examples/rosetta/22193.json | python3 | node examples/rosetta/display-calendar.mjs 22193
+```

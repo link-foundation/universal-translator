@@ -230,8 +230,15 @@ it('counts distinct coin indices and reports a valid selection for each wallet',
 
 function displayRows(pageid, input) {
   const script =
-    { 9224: 'display-middle-digits', 13560: 'display-squares' }[pageid] ??
-    'display-matrix';
+    {
+      6046: 'display-calendar',
+      8020: 'display-calendar',
+      9457: 'display-calendar',
+      14030: 'display-calendar',
+      22193: 'display-calendar',
+      9224: 'display-middle-digits',
+      13560: 'display-squares',
+    }[pageid] ?? 'display-matrix';
   const display = fileURLToPath(
     new URL(`../../examples/rosetta/${script}.mjs`, import.meta.url)
   );
@@ -305,4 +312,32 @@ it('prints the decimal square for every requested prefix of ones', () => {
   expect(stdout.trim().split(/\r?\n/u)).toEqual(squares);
   expect(displayRows(13560, '1\n2\n3').status).not.toBe(0);
   expect(displayRows(13560, '1\n100000000').status).not.toBe(0);
+});
+
+it('checks full Gregorian cycles, weekend counts and missing fifth weekdays', () => {
+  const values = (page) => tasks.find(({ pageid }) => pageid === page).expected;
+  const lines = (page) => {
+    const { stdout, status } = displayRows(page, values(page).join('\n'));
+    expect(status).toBe(0);
+    return stdout.trim().split(/\r?\n/u);
+  };
+  expect(values(12692).length).toBe(71);
+  expect(values(1581)).toContain(2112);
+  expect(lines(6046).slice(-2)).toEqual([
+    '201 months',
+    '29 years without a qualifying month',
+  ]);
+  const date = (year, month, day) =>
+    new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+  expect(lines(8020)[1]).toBe(date(2012, 2, 24));
+  expect(lines(9457)[2]).toBe(date(2013, 3, 31));
+  expect(lines(14030)).toEqual(['Saturday', 'Saturday']);
+  expect(lines(22193).slice(-3)).toEqual([
+    date(2029, 10, 8),
+    date(2029, 11, 22),
+    'no such weekday',
+  ]);
+  expect(
+    displayRows(9457, Array(12).fill('20130229').join('\n')).status
+  ).not.toBe(0);
 });
