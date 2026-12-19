@@ -61,9 +61,9 @@ text-functions:
       "}"
   aspect-reexport:
     javascript:
-      "export { ASPECTS as questionAspects } from './question-aspects.js';"
+      "export { ASPECTS as " $alias " } from './question-aspects.js';"
     rust:
-      "pub(crate) use super::questions::ASPECTS as QUESTION_ASPECTS;"
+      "pub(crate) use super::questions::ASPECTS as " $alias ";"
   delimited-scan:
     javascript:
       "export function " $name "("

@@ -116,12 +116,9 @@ describe('static module binding resolution', () => {
     const root = new URL('../../', import.meta.url);
     const entries = sourcePaths(root, /\.m?js$/u, 'js/src');
     const plan = linkModules(entries);
-    for (const path of [
-      'js/src/index.js',
-      'js/src/grammar/index.js',
-      'js/src/common-library.mjs',
-      'js/src/meta/questions.js',
-    ]) {
+    // Load the public entry point first to initialize circular imports.
+    await import('../src/index.js');
+    for (const path of entries) {
       const loaded = await import(new URL(path, root).href);
       assert.deepEqual(
         [...plan.get(path).exports.keys()].sort(),

@@ -87,6 +87,33 @@ describe('bidirectional engine translation', () => {
     assert.equal(forward(source.replace('pre-', '${other}')), undefined);
   });
 
+  it('resolves re-export aliases and rejects a mismatched dependency in either direction', () => {
+    const js = 'js/src/meta/questions.js';
+    const rust = derivedModules.get(js);
+    for (const [path, language] of [
+      [js, 'javascript'],
+      [rust, 'rust'],
+    ]) {
+      const source = read(path);
+      const wrong = (file) =>
+        file.endsWith('.rs')
+          ? read(file).replace('"type"', '"wrong"')
+          : read(file);
+      assert.equal(
+        translateTextModule(source, language, path, wrong),
+        undefined
+      );
+    }
+    const input = read(js).replace('questionAspects', 'exportedFields');
+    const output = read(rust).replace('QUESTION_ASPECTS', 'EXPORTED_FIELDS');
+    assert.equal(forward(input, js), output);
+    assert.equal(reverse(output, rust), input);
+    assert.throws(
+      () => reverse(output.replace('EXPORTED_FIELDS', 'ANSWER_KEY'), rust),
+      /Duplicate text binding/u
+    );
+  });
+
   it('preserves string values and rejects changed bounds, expressions and extra items', async () => {
     const rust = forward(
       String.raw`export const WORDS = Object.freeze(['\u0000', 'a"b', '\u{1f680}']);`

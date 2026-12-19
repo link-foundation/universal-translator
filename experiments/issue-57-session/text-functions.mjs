@@ -6,6 +6,7 @@ import { Grammar, createGrammarParser } from '../../js/src/grammar/engine.js';
 import { GrammarBuilder as G } from '../../vendor/meta-language-grammar/src/grammar.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { grammarConcrete } from '../../js/src/grammar/concrete.js';
+import { createGrammarTranslator } from '../../js/src/translator.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import {
@@ -16,6 +17,9 @@ import {
 } from '../../js/src/meta/links.js';
 
 import { derivedModules } from '../issue-32/module-paths.mjs';
+import { parseModule } from '../issue-32/source-obligations.mjs';
+import { translateStaticModule } from '../issue-32/static-module.mjs';
+import { linkModules, readSource } from './module-bindings.mjs';
 
 const literal = (key) => key === 'character' || key === 'prefix';
 const document = readFileSync(
@@ -57,6 +61,21 @@ function compile(language) {
   // JavaScript adds one UTF-16 code unit to the split position. Only
   // a single BMP scalar has that width on every well-formed input.
   rules.set('character', { expression: G.any() });
+  rules.set('alias', {
+    expression:
+      language === 'javascript'
+        ? name
+        : G.seq(
+            G.charRange('A', 'Z'),
+            G.repeat0(
+              G.choice(
+                G.charRange('A', 'Z'),
+                G.charRange('0', '9'),
+                G.literal('_')
+              )
+            )
+          ),
+  });
   rules.set('prefix', {
     expression: G.repeat1(G.choice(G.charRange('a', 'z'), G.literal('-'))),
   });
@@ -170,7 +189,7 @@ function readFunction(item, bytes, language, exported) {
     if (key === 'character' && value.length !== 1) {
       throw new Error('Expected a one-unit delimiter');
     }
-    const canonical = literal(key) ? value : binding(value, language);
+    const canonical = canonicalField(key, value, language);
     if (fields.has(key) && fields.get(key) !== canonical) {
       throw new Error('Inconsistent text binding');
     }
@@ -192,6 +211,22 @@ function readFunction(item, bytes, language, exported) {
       : []),
     ...Array.from(fields, ([key, value]) => new Link(key, [new Link(value)])),
   ]);
+}
+
+function canonicalField(key, text, language) {
+  if (literal(key)) {
+    return text;
+  }
+  const alias = key === 'alias' && language === 'rust';
+  return binding(alias ? text.toLowerCase() : text, language);
+}
+
+function renderField(key, value, language) {
+  if (literal(key)) {
+    return value;
+  }
+  const word = spellName(value, conventions[language]);
+  return key === 'alias' && language === 'rust' ? word.toUpperCase() : word;
 }
 
 function emit(meta, language) {
@@ -217,9 +252,7 @@ function emit(meta, language) {
                 .join(separator(language));
             }
             const value = reference(fields.get(field));
-            return literal(field)
-              ? value
-              : spellName(value, conventions[language]);
+            return renderField(field, value, language);
           })
           .join('');
       return docs.join('') + render(id);
@@ -249,7 +282,44 @@ function read(source, language) {
   return meta;
 }
 
-export function translateTextModule(source, language, path) {
+// An alias alone cannot prove that the linked array has the same value.
+// Resolve the binding, then regenerate its dependency independently.
+function matchesAspects(items, meta, language, path, load) {
+  const owner = 'js/src/meta/questions.js';
+  const dependency = 'js/src/meta/question-aspects.js';
+  const rust = derivedModules.get(dependency);
+  if (
+    path !== (language === 'javascript' ? owner : derivedModules.get(owner)) ||
+    rust !== 'rust/src/meta/questions.rs'
+  ) {
+    return false;
+  }
+  const input = emit(meta, 'javascript');
+  const source = load(dependency);
+  const graph = linkModules([owner], (file) =>
+    file === owner ? input : source
+  );
+  const { exports } = graph.get(owner);
+  for (const { values } of items) {
+    const alias = reference(linkFields(values).get('alias'));
+    const origin = exports.get(spellName(alias, 'camel'));
+    if (
+      origin?.path !== dependency ||
+      origin.name !== 'ASPECTS' ||
+      origin.external
+    ) {
+      return false;
+    }
+  }
+  return (
+    translateStaticModule(
+      parseModule(source, dependency),
+      createGrammarTranslator()
+    ) === load(rust)
+  );
+}
+
+export function translateTextModule(source, language, path, load = readSource) {
   if (
     !languages.has(language) ||
     !source.isWellFormed() ||
@@ -265,16 +335,9 @@ export function translateTextModule(source, language, path) {
     return undefined;
   }
   const items = linkFields(parseLinks(meta)).get('module');
-  if (items.some(({ id }) => id === 'aspect-reexport')) {
-    const owner = 'js/src/meta/questions.js';
-    if (
-      path !==
-        (language === 'javascript' ? owner : derivedModules.get(owner)) ||
-      derivedModules.get('js/src/meta/question-aspects.js') !==
-        'rust/src/meta/questions.rs'
-    ) {
-      return undefined;
-    }
+  const aliases = items.filter(({ id }) => id === 'aspect-reexport');
+  if (aliases.length && !matchesAspects(aliases, meta, language, path, load)) {
+    return undefined;
   }
   const other = language === 'rust' ? 'javascript' : 'rust';
   const output = emit(meta, other);
@@ -294,9 +357,7 @@ export function translateTextModule(source, language, path) {
 
 function registerExport(kind, fields, exported) {
   const id =
-    kind === 'aspect-reexport'
-      ? neutralName('questionAspects')
-      : fields.get('name');
+    kind === 'aspect-reexport' ? fields.get('alias') : fields.get('name');
   if (
     exported.has(id) ||
     (fields.has('first') && fields.get('first') === fields.get('second'))
