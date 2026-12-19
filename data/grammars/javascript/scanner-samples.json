@@ -9,7 +9,11 @@
     "source": "a?.delete();",
     "ok": true
   },
-  { "feature": "longer binding", "source": "const className = 1;", "ok": true },
+  {
+    "feature": "longer binding",
+    "source": "const className = 1;",
+    "ok": true
+  },
   {
     "feature": "keyword as binding",
     "source": "const class = 1;",
@@ -45,7 +49,11 @@
     "source": "const s=`a${b`;",
     "ok": false
   },
-  { "feature": "ternary", "source": "const x = ok ? .2 : .3;", "ok": true },
+  {
+    "feature": "ternary",
+    "source": "const x = ok ? .2 : .3;",
+    "ok": true
+  },
   {
     "feature": "null coalescing",
     "source": "const x = o?.x ?? 0;",
@@ -85,5 +93,50 @@
     "source": "const x: = 3;",
     "ok": false,
     "language": "typescript"
+  },
+  {
+    "feature": "named re-export with attributes",
+    "source": "export { default as data } from './data.json' with { type: 'json' };",
+    "ok": true
+  },
+  {
+    "feature": "namespace re-export with attributes",
+    "source": "export * as data from './data.json' with { 'type': 'json', };",
+    "ok": true
+  },
+  {
+    "feature": "wildcard re-export with attributes",
+    "source": "export * from './data.json' with { default: 'yes', type: 'json' };",
+    "ok": true
+  },
+  {
+    "feature": "empty re-export attributes",
+    "source": "export * from './data.json' with {};",
+    "ok": true
+  },
+  {
+    "feature": "import with attributes",
+    "source": "import data from './data.json' with { type: 'json' };",
+    "ok": true
+  },
+  {
+    "feature": "local export with attributes",
+    "source": "export { data } with { type: 'json' };",
+    "ok": false
+  },
+  {
+    "feature": "non-string attribute value",
+    "source": "export * from './data.json' with { type: 1 };",
+    "ok": false
+  },
+  {
+    "feature": "computed attribute key",
+    "source": "import data from './data.json' with { [type]: 'json' };",
+    "ok": false
+  },
+  {
+    "feature": "multiple attribute clauses",
+    "source": "export * from './data.json' with {} with {};",
+    "ok": false
   }
 ]

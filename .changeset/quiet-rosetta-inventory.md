@@ -349,3 +349,5 @@ Verify rectangular matrices, Luhn checks, self-describing numbers, middle digits
 Keep caller arguments distinct from similarly named SQLite helper parameters, loop counters and local variables in both translators. Exercise binomial coefficients, multifactorials and wide decimal squares.
 
 Check seven calendar tasks against independent Gregorian calculations, including century boundaries and missing weekdays.
+
+Read JavaScript and TypeScript re-exports with import attributes and validate their keys and string values.

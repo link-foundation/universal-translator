@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { Script } from 'node:vm';
 import { stripTypeScriptTypes } from 'node:module';
 import {
-  applyEcmaScriptWords,
+  composeEcmaScriptGrammar,
   importEcmaScriptGrammar,
 } from '../../scripts/ecmascript-tree-sitter-grammar.mjs';
 import {
@@ -37,7 +38,7 @@ for (const language of ['javascript', 'typescript']) {
     ['original', renderTreeSitterNative(native)],
     [language, links],
     ['shared', shared],
-    ['corrected', await applyEcmaScriptWords(shared)],
+    ['corrected', await composeEcmaScriptGrammar(shared)],
   ]) {
     workspace.import({ id, language, format: 'links', source: text });
   }
@@ -70,7 +71,20 @@ for (const language of ['javascript', 'typescript']) {
       return parsed.ok;
     };
     let node = null;
-    if (only !== 'jsx') {
+    if (/^(?:import|export)\s/u.test(text)) {
+      const result = spawnSync(
+        process.execPath,
+        ['--input-type=module', '--check'],
+        {
+          input: text,
+          encoding: 'utf8',
+        }
+      );
+      if (result.status !== 0 && !result.stderr?.includes('SyntaxError')) {
+        throw result.error ?? new Error(result.stderr);
+      }
+      node = result.status === 0;
+    } else if (only !== 'jsx') {
       try {
         new Script(
           language === 'typescript' ? stripTypeScriptTypes(text) : text

@@ -51,7 +51,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { importAntlrParts } from '../../scripts/antlr-grammar.mjs';
 import {
-  applyEcmaScriptWords,
+  composeEcmaScriptGrammar,
   importEcmaScriptGrammar,
 } from '../../scripts/ecmascript-tree-sitter-grammar.mjs';
 import ecmaScannerSamples from '../../data/grammars/javascript/scanner-samples.json' with { type: 'json' };
@@ -1067,7 +1067,7 @@ for (const variant of [
       expect(report).toEqual({ approximations: [], unsupported: [] });
       source = links;
     } else {
-      source = await applyEcmaScriptWords(
+      source = await composeEcmaScriptGrammar(
         await read(
           `vendor/meta-language-grammar/src/data/native-grammars/${language}.lino`
         )

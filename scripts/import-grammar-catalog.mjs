@@ -42,7 +42,7 @@ import { importJuliaTreeSitterGrammar } from './julia-tree-sitter-grammar.mjs';
 import { importPythonTreeSitterGrammar } from './python-tree-sitter-grammar.mjs';
 import { importLuaTreeSitterGrammar } from './lua-tree-sitter-grammar.mjs';
 import {
-  applyEcmaScriptWords,
+  composeEcmaScriptGrammar,
   importEcmaScriptGrammar,
 } from './ecmascript-tree-sitter-grammar.mjs';
 import {
@@ -120,10 +120,16 @@ function grammarParts(entry, inputs) {
   return parts;
 }
 
-const ecmaWordsCorrection = {
-  rule: 'identifier',
-  issue: 'https://github.com/link-foundation/meta-language/issues/271',
-};
+const ecmaCorrections = [
+  {
+    rule: 'identifier',
+    issue: 'https://github.com/link-foundation/meta-language/issues/271',
+  },
+  {
+    rule: 'export_statement',
+    issue: 'https://github.com/link-foundation/meta-language/issues/275',
+  },
+];
 
 async function prepareLinks(entry, source, result) {
   if (entry.id === 'rocq') {
@@ -138,8 +144,8 @@ async function prepareLinks(entry, source, result) {
     return { ...entry, source: await composeRocqGrammar(source) };
   }
   if (['native-javascript', 'native-typescript'].includes(entry.id)) {
-    result.diagnostics = { syntaxCorrections: [ecmaWordsCorrection] };
-    return { ...entry, source: await applyEcmaScriptWords(source) };
+    result.diagnostics = { syntaxCorrections: ecmaCorrections };
+    return { ...entry, source: await composeEcmaScriptGrammar(source) };
   }
   if (entry.id === 'native-rust') {
     result.diagnostics = {
@@ -224,7 +230,7 @@ async function prepareGrammar(entry, inputs, directory, result) {
   }
   if (['javascript', 'typescript'].includes(entry.id)) {
     const native = await importEcmaScriptGrammar(source, entry.id);
-    result.diagnostics.syntaxCorrections = [ecmaWordsCorrection];
+    result.diagnostics.syntaxCorrections = ecmaCorrections;
     result.lowering = native.report;
     return { ...entry, format: 'links', source: native.links };
   }

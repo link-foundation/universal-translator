@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { grammarEngine } from '../js/src/index.js';
 import { readTreeSitterData } from '../js/src/grammar/tree-sitter-data.js';
+import { GrammarBuilder as build } from '../vendor/meta-language-grammar/src/grammar.js';
 import { mapReferences } from '../vendor/meta-language-grammar/src/grammar-rename.js';
 import {
   importTreeSitterNative,
@@ -75,7 +76,7 @@ export async function importEcmaScriptGrammar(source, language) {
   const native = await withScanners(JSON.parse(source), language);
   const sourceLinks = renderTreeSitterNative(native);
   return {
-    links: await applyEcmaScriptWords(sourceLinks),
+    links: await composeEcmaScriptGrammar(sourceLinks),
     report: native.report,
   };
 }
@@ -138,7 +139,63 @@ function propertyAliases(expression, exportName = false) {
   return expression;
 }
 
-export async function applyEcmaScriptWords(source) {
+// A WithClause belongs to a re-export's FromClause, never to a local
+// export. Imports already have a separate slot for the same clause.
+function moduleAttributes(grammar) {
+  const attributes = grammar.rule('import_attribute');
+  const statement = grammar.rule('export_statement');
+  const from = grammar.rules.has('_from_clause')
+    ? '_from_clause'
+    : 'from_clause';
+  const name = 'export_from_clause';
+  const [keyword, object] = attributes.expression.items;
+  if (
+    object.name !== 'object' ||
+    !grammar.rules.has(from) ||
+    grammar.rules.has(name)
+  ) {
+    throw new Error('The pinned ECMAScript module rules changed');
+  }
+  // Keep the original keyword boundary and TypeScript's assert token.
+  // Attribute values are string literals, not arbitrary object expressions.
+  const string = build.ref('string');
+  const entry = build.seq(
+    build.choice(build.ref('word_characters'), string),
+    build.literal(':'),
+    string
+  );
+  const comma = build.literal(',');
+  const entries = build.seq(
+    entry,
+    build.repeat0(build.seq(comma, entry)),
+    build.optional(comma)
+  );
+  grammar.rules.set(attributes.name, {
+    ...attributes,
+    expression: build.seq(
+      keyword,
+      build.literal('{'),
+      build.optional(entries),
+      build.literal('}')
+    ),
+  });
+  grammar.rules.set(name, {
+    name,
+    kind: 'silent',
+    expression: build.seq(
+      build.ref(from),
+      build.optional(build.ref(attributes.name))
+    ),
+  });
+  grammar.rules.set(statement.name, {
+    ...statement,
+    expression: mapReferences(statement.expression, (ref) =>
+      ref === from ? name : ref
+    ),
+  });
+}
+
+export async function composeEcmaScriptGrammar(source) {
   const grammar = grammarEngine.parseGrammarLinks(source);
   const identifier = grammar.rule('identifier');
   if (
@@ -168,5 +225,6 @@ export async function applyEcmaScriptWords(source) {
       grammar.rules.set(name, Object.freeze({ ...rule, expression }));
     }
   }
+  moduleAttributes(grammar);
   return grammarEngine.renderGrammarLinks(grammar);
 }
