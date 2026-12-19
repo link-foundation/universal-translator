@@ -1052,9 +1052,7 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: node scripts/format-github-release.mjs --release-version "$PACKAGE_VERSION" --repository "$REPOSITORY" --commit-sha "$COMMIT_SHA"
 
-  # Manual Instant Release - triggered via workflow_dispatch with instant mode
-  # This job is in release.yml because npm trusted publishing
-  # only allows one workflow file to be registered as a trusted publisher
+  # The manual instant release shares the npm trusted publishing workflow.
   instant-release:
     name: Instant Release
     # Publishing must wait for both quality gates and require explicit success.
@@ -1439,9 +1437,8 @@ jobs:
             3. The automated release workflow will create a version PR
             4. Merge the version PR to publish to npm and create a GitHub release
 
-  # GitHub reports jobs killed by timeout-minutes as cancelled rather than
-  # failed. Observe every job and excuse only cancellations that the tested
-  # workflow explicitly permits when a newer commit supersedes this run.
+  # Treat timeouts as failures. Only allow cancellations the workflow
+  # explicitly permits when a newer commit supersedes this run.
   pipeline-status:
     name: Pipeline Status
     runs-on: ubuntu-24.04
@@ -1474,6 +1471,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/release.yml
+            /scripts/check-pipeline-status.sh
+            /scripts/read-job-cancel-in-progress.sh
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

@@ -220,6 +220,21 @@ describe('pipeline status gate', () => {
 });
 
 describe('pipeline status gate in every workflow', () => {
+  it('fetches only the gate, its concurrency reader and the tested workflow', () => {
+    for (const [name, source] of Object.entries(gatedWorkflows)) {
+      const gate = getJobBlock(source, 'pipeline-status');
+      expect(gate).toContain('sparse-checkout-cone-mode: false');
+      const files = gate.match(
+        /sparse-checkout: \|\n((?: +\/[^\n]+\n)+)/u
+      )?.[1];
+      expect(files?.trim().split(/\s+/u).sort()).toEqual([
+        `/.github/workflows/${name}`,
+        '/scripts/check-pipeline-status.sh',
+        '/scripts/read-job-cancel-in-progress.sh',
+      ]);
+    }
+  });
+
   it('gates every workflow and observes every other job', () => {
     const problems = [];
 
