@@ -16,17 +16,36 @@ if (number > count || count > files.length) {
   throw new Error('Invalid shard');
 }
 const translator = createGrammarTranslator();
+const directory = process.argv[3];
+const syntax = new Map();
+if (directory) {
+  const { loadGroups, prepareReplay } = await import('./replay-catalog.mjs');
+  const languages = ['javascript', 'rust'];
+  const groups = await loadGroups(directory, languages);
+  for (const language of languages) {
+    const descriptors = groups.get(language);
+    if (!descriptors?.length) {
+      throw new Error(`Missing grammar group for ${language}`);
+    }
+    syntax.set(
+      language,
+      prepareReplay(descriptors, undefined, { stepLimit: 1_000_000 })
+    );
+  }
+}
 const summary = {};
 let blocked = false;
 for (const [index, path] of files.entries()) {
   if (index % count !== number - 1) {
     continue;
   }
-  const row = auditSource(
-    path,
-    readFileSync(new URL(path, root), 'utf8'),
-    translator
-  );
+  const source = readFileSync(new URL(path, root), 'utf8');
+  const row = auditSource(path, source, translator);
+  const parse = syntax.get(row.from);
+  if (parse) {
+    row.syntax = parse(source);
+    blocked ||= Object.keys(row.syntax.rejected).length > 0;
+  }
   console.log(JSON.stringify(row));
   const totals = (summary[row.from] ??= {});
   const key = row.stage ?? row.profile;

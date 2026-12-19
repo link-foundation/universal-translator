@@ -92,7 +92,7 @@ it('separates languages and editions even for identical grammar text', () => {
 });
 
 it('records rejected grammar alternatives separately from semantic failures', async () => {
-  const { replaySource } =
+  const { replaySource, prepareReplay } =
     await import('../../experiments/issue-57-session/replay-catalog.mjs');
   const { javascriptEngine } = await import('../../scripts/check-rosetta.mjs');
   const source = 'console.log(1);';
@@ -113,6 +113,12 @@ it('records rejected grammar alternatives separately from semantic failures', as
     source: 'start = "different" ;',
   };
   const engine = javascriptEngine();
+  const parsers = prepareReplay([descriptor, split, other]);
+  const syntax = parsers(source);
+  expect(syntax.equivalent).toBeUndefined();
+  expect(syntax.accepted).toEqual(['whole', 'split']);
+  expect(syntax.fragments).toBe(3);
+  expect(parsers('different').accepted).toEqual(['rejected']);
   const result = replaySource(source, [descriptor, split, other], engine);
   expect(result.accepted).toEqual(['whole', 'split']);
   expect(result.fragments).toBe(3);

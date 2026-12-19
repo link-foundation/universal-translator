@@ -19,7 +19,7 @@ export function replaySource(source, descriptors, engine) {
   return prepareReplay(descriptors, engine)(source);
 }
 
-function prepareReplay(descriptors, engine, limits) {
+export function prepareReplay(descriptors, engine, limits) {
   const versions = new Set(
     descriptors.map(({ language, edition = '' }) =>
       JSON.stringify([language, edition])
@@ -76,6 +76,9 @@ function replay(source, target, parsers, engine) {
     throw new Error('Merged grammar lost source bytes');
   }
   record.fragments = syntax.children.length;
+  if (!engine) {
+    return record;
+  }
   try {
     const javascript = engine.translate(recovered, target, 'javascript');
     engine.assertMeaning(source, javascript, target, 'javascript');
@@ -87,10 +90,14 @@ function replay(source, target, parsers, engine) {
   return record;
 }
 
-async function loadGroups(directory) {
+export async function loadGroups(directory, languages) {
   const catalog = JSON.parse(await readFile(join(directory, 'report.json')));
   const groups = new Map();
   for (const { id, language, edition, revision, status } of catalog.sources) {
+    const key = edition ? `${language}@${edition}` : language;
+    if (languages && !languages.includes(key)) {
+      continue;
+    }
     if (status === 'failed') {
       throw new Error(`Conversion failed for ${id}`);
     }
@@ -98,7 +105,6 @@ async function loadGroups(directory) {
       join(directory, id, 'executable.lino'),
       'utf8'
     );
-    const key = edition ? `${language}@${edition}` : language;
     if (!groups.has(key)) {
       groups.set(key, []);
     }
