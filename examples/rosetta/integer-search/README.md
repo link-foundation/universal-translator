@@ -518,3 +518,31 @@ for page in 1058 2957 6475; do
   jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-rows.mjs "$page"
 done
 ```
+
+Page 10001 counts set bits for powers of three from 3⁰ through 3²⁹.
+The JavaScript reference splits a number into two 23-bit words. Its
+two lists use the opposite parity of the population counts for `2n`
+and `2n + 1`. The independent program splits at bit 24, counts pairs
+of bits and scans the even and odd populations separately. The oracle
+counts ones in the base-two representation of a BigInt.
+
+Page 13882 emits a whole part, the digits after the decimal point,
+the separator 10 and the period length. The reference starts counting
+the period when the remainder is divisible by every factor of two
+and five in the denominator. The independent program detects the cycle
+with two moving remainders. Both stream the digits without a precision
+cutoff. The oracle keeps a map of previously seen remainders and
+their first positions. The demonstration uses small positive integers
+so the intermediate products fit even in 32-bit profiles. Very large
+numerators and denominators would need arbitrary-precision integers.
+The five examples cover the 148-digit cycle of 1/149, a nonrepeating
+prefix, a finite fraction, an integer and an improper fraction.
+
+Pipe each translated program's numeric output to the same renderer.
+For example, the following commands use the independent Python sources.
+
+```sh
+for page in 10001 13882; do
+  jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-rows.mjs "$page"
+done
+```

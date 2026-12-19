@@ -239,7 +239,9 @@ function displayRows(pageid, input) {
       12720: 'display-calendar',
       21609: 'display-calendar',
       8788: 'display-rows',
+      10001: 'display-rows',
       12963: 'display-rows',
+      13882: 'display-rows',
       8020: 'display-calendar',
       9457: 'display-calendar',
       14030: 'display-calendar',
@@ -473,5 +475,50 @@ it('includes the three vertices and edge points on the half-unit grid', () => {
     [3.5, 4.5],
   ]) {
     expect(inside(x, y)).toBe(0);
+  }
+});
+
+it('lists all 30 population counts and partitions 0 through 59', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 10001);
+  const output = displayRows(10001, expected.join('\n'));
+  expect(output.status).toBe(0);
+  const rows = output.stdout.trim().split('\n');
+  expect(rows.length).toBe(3);
+  const [counts, evil, odious] = rows.map((row) =>
+    row.split(': ')[1].split(' ').map(Number)
+  );
+  expect(counts).toEqual([
+    1, 2, 2, 4, 3, 6, 6, 5, 6, 8, 9, 13, 10, 11, 14, 15, 11, 14, 14, 17, 17, 20,
+    19, 22, 16, 18, 24, 30, 25, 25,
+  ]);
+  expect(evil.length).toBe(30);
+  expect(odious.length).toBe(30);
+  for (let i = 0; i < 30; i++) {
+    expect(evil[i] ^ 1).toBe(odious[i]);
+    expect(Math.trunc(evil[i] / 2)).toBe(i);
+  }
+  expect(displayRows(10001, expected.slice(1).join('\n')).status).not.toBe(0);
+});
+
+it('prints the full 148-digit repetend and stops exactly at the first repeat', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13882);
+  const output = displayRows(13882, expected.join('\n'));
+  expect(output.status).toBe(0);
+  const digits = String((10n ** 148n - 1n) / 149n).padStart(148, '0');
+  expect(output.stdout.trim().split('\n')).toEqual([
+    `1/149 = 0.${digits} (period 148)`,
+    '1/6 = 0.16 (period 1)',
+    '7/2 = 3.5 (period 0)',
+    '8/4 = 2 (period 0)',
+    '22/7 = 3.142857 (period 6)',
+  ]);
+  for (const [index, value] of [
+    [1, 11],
+    [149, 0],
+    [150, 149],
+  ]) {
+    const bad = expected.slice();
+    bad[index] = value;
+    expect(displayRows(13882, bad.join('\n')).status).not.toBe(0);
   }
 });

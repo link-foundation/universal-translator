@@ -361,3 +361,5 @@ Check Conway's Doomsday rule, the order-four Sierpiński triangle, the upper mul
 Restrict raw-string payload scans to C++ raw literals, preserve C# contextual identifiers and match Julia operator classes without exceeding the parser budget.
 
 Decode line escapes exactly once in Jasmin and ILAsm. Check multiline ASCII art and Unicode output with distinct normalization forms.
+
+Keep comment markers inside quoted PHP and R strings. Preserve ordered output from an integer helper used directly as a SQLite variable initializer. Exercise population counts and long division across both engines.

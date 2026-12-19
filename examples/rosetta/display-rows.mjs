@@ -5,7 +5,15 @@ const page = Number(process.argv[2]);
 const cells = readFileSync(0, 'utf8').trim().split(/\r?\n/u);
 if (
   cells.length !==
-    { 1058: 496, 2957: 78, 6475: 347, 8788: 120, 12963: 72 }[page] ||
+    {
+      1058: 496,
+      2957: 78,
+      6475: 347,
+      8788: 120,
+      10001: 90,
+      12963: 72,
+      13882: 172,
+    }[page] ||
   !cells.every((cell) => /^\d+$/u.test(cell))
 ) {
   throw new Error('Expected a complete stream of nonnegative integers');
@@ -55,6 +63,37 @@ if (page === 1058) {
     if (cells.length) {
       console.log();
     }
+  }
+} else if (page === 10001) {
+  for (const label of [
+    'Population counts of powers of 3',
+    'Evil numbers',
+    'Odious numbers',
+  ]) {
+    console.log(`${label}: ${cells.splice(0, 30).join(' ')}`);
+  }
+} else if (page === 13882) {
+  for (const fraction of ['1/149', '1/6', '7/2', '8/4', '22/7']) {
+    const whole = cells.shift();
+    const end = cells.indexOf('10');
+    if (
+      whole === undefined ||
+      end < 0 ||
+      !cells.slice(0, end).every((digit) => digit.length === 1)
+    ) {
+      throw new Error('Expected decimal digits followed by a separator');
+    }
+    const digits = cells.splice(0, end).join('');
+    cells.shift();
+    const period = Number(cells.shift());
+    if (!Number.isInteger(period) || period > digits.length) {
+      throw new Error('Invalid period length');
+    }
+    const decimal = digits ? `.${digits}` : '';
+    console.log(`${fraction} = ${whole}${decimal} (period ${period})`);
+  }
+  if (cells.length) {
+    throw new Error('Extra digits after the last division');
   }
 } else {
   console.log(cells.splice(0, 66).join(' '));

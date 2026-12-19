@@ -3,6 +3,7 @@
 import { rectangles } from './rectangles.mjs';
 import { containsPoint, gasket, timesTable } from './triangles.mjs';
 import { products } from './products.mjs';
+import { division, population } from './expansions.mjs';
 import { rows } from './rows.mjs';
 import { calendar } from './calendar.mjs';
 import { validation } from './validation.mjs';
@@ -296,12 +297,17 @@ export const integerGroups = {
     containsPoint,
   ],
   'rosetta-modular': [...modular, ...puzzles],
-  'rosetta-decimal': [...decimal, ...positions],
+  'rosetta-decimal': [...decimal, ...positions, division],
   'rosetta-prime-patterns': primePatterns,
   'rosetta-numeric-puzzles': [...arithmetic, ...calendar],
   'rosetta-recurrences': [...recurrences, ...products, ...rows],
   'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
-  'rosetta-representations': [...representations, hexDigits, ...validation],
+  'rosetta-representations': [
+    ...representations,
+    hexDigits,
+    ...validation,
+    population,
+  ],
   'rosetta-prime-digits': [...digitPrimes, ...primeSeries, squareTwins],
   'rosetta-divisor-counts': divisorCounts,
 };
