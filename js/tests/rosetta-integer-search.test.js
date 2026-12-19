@@ -232,6 +232,10 @@ function displayRows(pageid, input) {
   const script =
     {
       6046: 'display-calendar',
+      12720: 'display-calendar',
+      21609: 'display-calendar',
+      8788: 'display-rows',
+      12963: 'display-rows',
       8020: 'display-calendar',
       9457: 'display-calendar',
       14030: 'display-calendar',
@@ -321,14 +325,34 @@ it('checks full Gregorian cycles, weekend counts and missing fifth weekdays', ()
     expect(status).toBe(0);
     return stdout.trim().split(/\r?\n/u);
   };
+  const date = (year, month, day) =>
+    new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+  const dates = lines(12720);
+  expect(dates[0]).toBe(date(2021, 12, 2));
+  expect(dates.at(-1)).toBe(date(2140, 4, 12));
+  for (const value of dates) {
+    const digits = value.replaceAll('-', '');
+    expect([...digits].reverse().join('')).toBe(digits);
+  }
+  expect(lines(21609)).toEqual([
+    '01/01/0000',
+    '28/02/0000',
+    '29/02/0000',
+    '01/03/0000',
+    '31/12/0000',
+    '01/01/0001',
+    '31/12/0099',
+    '01/01/0100',
+    '28/02/0100',
+    '01/03/0100',
+    '31/12/0399',
+  ]);
   expect(values(12692).length).toBe(71);
   expect(values(1581)).toContain(2112);
   expect(lines(6046).slice(-2)).toEqual([
     '201 months',
     '29 years without a qualifying month',
   ]);
-  const date = (year, month, day) =>
-    new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
   expect(lines(8020)[1]).toBe(date(2012, 2, 24));
   expect(lines(9457)[2]).toBe(date(2013, 3, 31));
   expect(lines(14030)).toEqual(['Saturday', 'Saturday']);
@@ -340,4 +364,40 @@ it('checks full Gregorian cycles, weekend counts and missing fifth weekdays', ()
   expect(
     displayRows(9457, Array(12).fill('20130229').join('\n')).status
   ).not.toBe(0);
+});
+
+it('prints aligned Floyd triangles and integer roots including the largest odd power', () => {
+  const values = (page) => tasks.find(({ pageid }) => pageid === page).expected;
+  const triangles = displayRows(8788, values(8788).join('\n'));
+  expect(triangles.status).toBe(0);
+  const [small, large] = triangles.stdout.trimEnd().split('\n\n');
+  expect(small).toBe(' 1\n 2  3\n 4  5  6\n 7  8  9 10\n11 12 13 14 15');
+  const lines = large.split('\n');
+  expect(lines.length).toBe(14);
+  expect(lines.at(-1)).toBe('92 93 94 95 96 97 98 99 100 101 102 103 104 105');
+  for (const [index, line] of lines.entries()) {
+    const ends = [...line.matchAll(/\d+/gu)].map(
+      (match) => match.index + match[0].length
+    );
+    expect(ends).toEqual(
+      [...lines.at(-1).matchAll(/\d+/gu)]
+        .slice(0, index + 1)
+        .map((match) => match.index + match[0].length)
+    );
+  }
+  const output = displayRows(12963, values(12963).join('\n'));
+  expect(output.status).toBe(0);
+  const [smallRoots, ...powers] = output.stdout.trim().split('\n');
+  expect(smallRoots.split(' ').length).toBe(66);
+  expect(powers).toEqual(['2', '18', '129', '907', '6,352', '44,467']);
+  for (const page of [8788, 12963]) {
+    expect(displayRows(page, '1\n').status).not.toBe(0);
+  }
+});
+
+it('checks the full Josephus elimination order and zero-based survivor', () => {
+  const order = tasks.find(({ pageid }) => pageid === 9045).expected;
+  expect(order.slice(0, 5)).toEqual([1, 3, 0, 4, 2]);
+  expect(order.at(-1)).toBe(30);
+  expect(new Set(order.slice(5)).size).toBe(41);
 });

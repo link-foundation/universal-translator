@@ -351,3 +351,5 @@ Keep caller arguments distinct from similarly named SQLite helper parameters, lo
 Check seven calendar tasks against independent Gregorian calculations, including century boundaries and missing weekdays.
 
 Read JavaScript and TypeScript re-exports with import attributes and validate their keys and string values.
+
+Check Floyd’s triangle, the Josephus problem, integer square roots and two additional calendar tasks with independently computed results.

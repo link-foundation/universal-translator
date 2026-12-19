@@ -356,3 +356,157 @@ while index <= 20:
     print(answer)
     index = index + 1`,
 });
+
+// Construct each month/day directly from the digits of its year. The
+// independent program scans only dates with a day ending in 2.
+const mirrored = [];
+for (let year = 2021; year <= 2200 && mirrored.length < 15; year++) {
+  for (let month = 0; month < 12; month++) {
+    for (const day of [2, 12, 22]) {
+      const date = new Date(Date.UTC(year, month, day));
+      const digits = date.toISOString().slice(0, 10).replaceAll('-', '');
+      if ([...digits].reverse().join('') === digits) {
+        mirrored.push(Number(digits));
+      }
+    }
+  }
+}
+calendar.push({
+  pageid: 12720,
+  revision: 420574,
+  expected: mirrored,
+  js: `let count = 0;
+for (let year = 2021; count < 15; year++) {
+  let month = year % 10 * 10 + Math.trunc(year / 10) % 10;
+  let day = Math.trunc(year / 100) % 10 * 10 + Math.trunc(year / 1000);
+  let length = 31;
+  if (month === 2) {
+    length = 28;
+  }
+  if (month === 4 || month === 6 || month === 9 || month === 11) {
+    length = 30;
+  }
+  if (month > 0 && month <= 12 && day <= length) {
+    console.log(year * 10000 + month * 100 + day);
+    count++;
+  }
+}`,
+  python: `year = 2021
+found = 0
+while found < 15:
+    month = 1
+    while month <= 12:
+        day = 2
+        while day <= 22:
+            suffix = month * 100
+            suffix = suffix + day
+            reverse = 0
+            remaining = suffix
+            count = 4
+            while count > 0:
+                digit = remaining % 10
+                reverse = reverse * 10
+                reverse = reverse + digit
+                remaining = remaining // 10
+                count = count - 1
+            if reverse == year:
+                stamp = year * 10000
+                stamp = stamp + suffix
+                print(stamp)
+                found = found + 1
+            day = day + 10
+        month = month + 1
+    year = year + 1`,
+});
+
+// Offset zero denotes January 1 of the leap year 0000. Exercise the
+// century exception, leap day, year rollover and both ends of the cycle.
+const offsets = [0, 58, 59, 60, 365, 366, 36524, 36525, 36583, 36584, 146096];
+const epoch = Date.parse('0000-01-01T00:00:00Z');
+calendar.push({
+  pageid: 21609,
+  revision: 420648,
+  expected: offsets.map((days) =>
+    Number(
+      new Date(epoch + 86400000 * days)
+        .toISOString()
+        .slice(0, 10)
+        .replaceAll('-', '')
+    )
+  ),
+  js: `function ordinal(offset) {
+  let year = 0;
+  let month = 1;
+  let length = 0;
+  while (offset >= length) {
+    offset -= length;
+    if (month > 12) {
+      year++;
+      month = 1;
+    }
+    length = 31;
+    if (month === 4 || month === 6 || month === 9 || month === 11) {
+      length = 30;
+    }
+    if (month === 2) {
+      length = 28;
+      if (year % 4 === 0 && (year % 100 !== 0 || year === 0)) {
+        length++;
+      }
+    }
+    month++;
+  }
+  return year * 10000 + (month - 1) * 100 + offset + 1;
+}
+
+for (let index = 0; index < ${offsets.length}; index++) {
+  let days = 0;
+${offsets
+  .slice(1)
+  .map((value, i) => `  if (index === ${i + 1}) { days = ${value}; }`)
+  .join('\n')}
+  console.log(ordinal(days));
+}`,
+  // Move the start to March, then use 400-year and 153-day blocks.
+  python: `index = 0
+while index < ${offsets.length}:
+    days = 0
+${offsets
+  .slice(1)
+  .map((value, i) => `    if index == ${i + 1}:\n        days = ${value}`)
+  .join('\n')}
+    days = days + 146037
+    remainder = days % 146097
+    a = remainder // 1460
+    b = remainder // 36524
+    c = remainder // 146096
+    y = remainder - a
+    y = y + b
+    y = y - c
+    y = y // 365
+    a = y * 365
+    b = y // 4
+    c = y // 100
+    d = remainder - a
+    d = d - b
+    d = d + c
+    m = d * 5
+    m = m + 2
+    m = m // 153
+    a = m * 153
+    a = a + 2
+    a = a // 5
+    d = d - a
+    d = d + 1
+    m = m + 3
+    if m > 12:
+        m = m - 12
+        y = y + 1
+    y = y % 400
+    result = y * 100
+    result = result + m
+    result = result * 100
+    result = result + d
+    print(result)
+    index = index + 1`,
+});

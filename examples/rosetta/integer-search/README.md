@@ -450,3 +450,33 @@ avoid daylight saving transitions.
 jq -r '.source' examples/rosetta/8020.json | node | node examples/rosetta/display-calendar.mjs 8020
 jq -r '.sources.python' examples/rosetta/22193.json | python3 | node examples/rosetta/display-calendar.mjs 22193
 ```
+
+Page 12720 reports the next fifteen YYYYMMDD palindromes after 2020-02-02.
+For the years considered, days end in 2. They can only be 2, 12 or 22,
+so even the shortest February is long enough. Page 21609 uses day zero
+for January 1 of year 0000, a leap year in the proleptic Gregorian
+calendar. Compare subtracting month lengths with counting from March
+in 400-year cycles. The eleven inputs include both ends of the cycle,
+leap day and the century exception in year 0100. The calendar display
+prints these results in DD/MM/YYYY order.
+
+Page 9045 gives the full zero-based removal order, with the survivor
+last, for both (5, 2) and (41, 3). The reference answers each turn by
+undoing the rotations in reverse. The second program walks the shrinking
+circle using two bit sets. A queue simulation checks both sequences.
+For page 8788 the programs increment a counter and compute triangular
+offsets. The display helper assigns each column the width of its final
+number for both the five-row and fourteen-row triangles.
+
+Page 12963 uses the requested integer square-root recurrence, starting at
+the largest usable power of four. The second program tests one bit at a
+time using integer division to avoid overflowing a trial square. Check
+0 through 65 and the odd powers of seven through 7¹¹. The task allows
+shorter ranges for bounded integers. The next requested power, 7¹³,
+exceeds the signed 32-bit range of the portable targets.
+
+```sh
+jq -r '.source' examples/rosetta/21609.json | node | node examples/rosetta/display-calendar.mjs 21609
+jq -r '.sources.python' examples/rosetta/8788.json | python3 | node examples/rosetta/display-rows.mjs 8788
+jq -r '.source' examples/rosetta/12963.json | node | node examples/rosetta/display-rows.mjs 12963
+```
