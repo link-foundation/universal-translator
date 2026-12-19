@@ -227,3 +227,64 @@ it('counts distinct coin indices and reports a valid selection for each wallet',
     ...[8, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 5, 8, 15, 3782932, 464],
   ]);
 });
+
+function displayRows(pageid, input) {
+  const script = pageid === 9224 ? 'display-middle-digits' : 'display-matrix';
+  const display = fileURLToPath(
+    new URL(`../../examples/rosetta/${script}.mjs`, import.meta.url)
+  );
+  return spawnSync(process.execPath, [display, String(pageid)], {
+    encoding: 'utf8',
+    input,
+  });
+}
+
+it('displays the transposed rectangle and both Kronecker products in row order', () => {
+  for (const [pageid, shapes] of [
+    [900, [[3, 2]]],
+    [
+      11611,
+      [
+        [4, 4],
+        [9, 12],
+      ],
+    ],
+  ]) {
+    const { expected } = tasks.find((task) => task.pageid === pageid);
+    const { status, stdout } = displayRows(pageid, expected.join('\n'));
+    expect(status).toBe(0);
+    const grids = stdout
+      .trim()
+      .split(/\r?\n\r?\n/u)
+      .map((grid) =>
+        grid.split(/\r?\n/u).map((row) => row.trim().split(/ +/u).map(Number))
+      );
+    expect(grids.length).toBe(shapes.length);
+    for (const [index, [height, width]] of shapes.entries()) {
+      expect(grids[index].length).toBe(height);
+      expect(grids[index].every((row) => row.length === width)).toBe(true);
+    }
+    expect(grids.flat(2)).toEqual(expected);
+  }
+  expect(displayRows(11611, '0\n').status).not.toBe(0);
+});
+
+it('preserves all three decimal places and distinguishes errors on page 9224', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 9224);
+  const { stdout, status } = displayRows(9224, expected.join('\n'));
+  expect(status).toBe(0);
+  expect(stdout.trim().split(/\r?\n/u)).toEqual([
+    '123',
+    '234',
+    '345',
+    '654',
+    '000',
+    '000',
+    '123',
+    '100',
+    '100',
+    '234',
+    ...Array(7).fill('error'),
+  ]);
+  expect(displayRows(9224, '1000').status).not.toBe(0);
+});

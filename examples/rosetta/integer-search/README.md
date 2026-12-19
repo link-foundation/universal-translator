@@ -395,3 +395,15 @@ Each group checks the original and emitted programs in twelve textual
 profiles plus JVM and WebAssembly inputs. The summary states the group
 and the actual number of profiles checked. The complete catalog and
 all-profile checks remain separate requirements for release.
+
+Page 900 prints a transposed rectangle. Page 11611 prints both Kronecker
+products as consecutive cells. The display helper separates the products
+with a blank line. Page 9224 uses one integer per result, with −1 for an
+invalid input. Its display helper renders all three places, so both 10001
+and −10001 yield `000`.
+
+```sh
+jq -r '.source' examples/rosetta/900.json | node | node examples/rosetta/display-matrix.mjs 900
+jq -r '.sources.python' examples/rosetta/11611.json | python3 | node examples/rosetta/display-matrix.mjs 11611
+jq -r '.source' examples/rosetta/9224.json | node | node examples/rosetta/display-middle-digits.mjs
+```

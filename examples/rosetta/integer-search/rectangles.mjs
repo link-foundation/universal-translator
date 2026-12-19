@@ -70,6 +70,7 @@ function assignments(values, prefix, suffix, spaces) {
 export const rectangles = [
   {
     pageid: 900,
+    shapes: [[rectangle[0].length, rectangle.length]],
     revision: 420421,
     expected: rectangle[0].flatMap((_, i) => rectangle.map((row) => row[i])),
     js: `let packed = ${pack(rectangle.flat(), 8)};
@@ -109,6 +110,10 @@ while pos < area:
   },
   {
     pageid: 11611,
+    shapes: samples.map(([a, b]) => [
+      a.length * b.length,
+      a[0].length * b[0].length,
+    ]),
     revision: 414296,
     expected: samples.flatMap(product),
     js: `for (let sample = 0; sample < 2; sample++) {

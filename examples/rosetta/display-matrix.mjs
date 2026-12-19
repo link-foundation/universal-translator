@@ -2,29 +2,38 @@
 // Only the dimensions come from the task. All displayed cells come from stdin.
 import { readFileSync } from 'node:fs';
 import { matrices } from './integer-search/matrices.mjs';
+import { rectangles } from './integer-search/rectangles.mjs';
 
-const matrix = matrices.find(
+const examples = [...matrices, ...rectangles];
+const matrix = examples.find(
   ({ pageid }) => pageid === Number(process.argv[2])
 );
 if (!matrix) {
   throw new Error(
-    `Specify a page ID from ${matrices.map(({ pageid }) => pageid).join(', ')}`
+    `Specify a page ID from ${examples.map(({ pageid }) => pageid).join(', ')}`
   );
 }
-const { size } = matrix;
+const { shapes = [[matrix.size, matrix.size]] } = matrix;
+const count = shapes.reduce((n, [rows, cols]) => n + rows * cols, 0);
 const cells = readFileSync(0, 'utf8').trim().split(/\r?\n/u);
-if (
-  cells.length !== size * size ||
-  cells.some((cell) => !/^\d+$/u.test(cell))
-) {
-  throw new Error(`Expected ${size * size} nonnegative integer cells`);
+if (cells.length !== count || cells.some((cell) => !/^\d+$/u.test(cell))) {
+  throw new Error(`Expected ${count} nonnegative integer cells`);
 }
-const width = Math.max(...cells.map((cell) => cell.length));
-for (let offset = 0; offset < cells.length; offset += size) {
-  console.log(
-    cells
-      .slice(offset, offset + size)
-      .map((cell) => cell.padStart(width))
-      .join(' ')
+let offset = 0;
+for (const [rows, cols] of shapes) {
+  if (offset > 0) {
+    console.log('');
+  }
+  const end = offset + rows * cols;
+  const width = Math.max(
+    ...cells.slice(offset, end).map((cell) => cell.length)
   );
+  for (; offset < end; offset += cols) {
+    console.log(
+      cells
+        .slice(offset, offset + cols)
+        .map((cell) => cell.padStart(width))
+        .join(' ')
+    );
+  }
 }
