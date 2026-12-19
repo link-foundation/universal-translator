@@ -391,7 +391,7 @@ function readNasmProcedure(name, comments, lines, texts, errorRules) {
   while (
     parameterCount < argumentRegisters.length &&
     lines[index]?.match(/^mov %\$\w+, (\w+)$/)?.[1] ===
-    argumentRegisters[parameterCount]
+      argumentRegisters[parameterCount]
   ) {
     parameterCount += 1;
     index += 1;
