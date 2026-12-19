@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { Buffer } from 'node:buffer';
 import { effectOf } from '../../js/src/translation/equivalence.js';
 import {
   isDeclaration,
@@ -78,6 +79,33 @@ function direction(path) {
   return { path, from, to };
 }
 
+// Reader diagnostics identify a line, not a token. Match the concrete
+// grammar's half-open UTF-8 ranges without counting a CRLF terminator.
+function reportedLine(source, line) {
+  if (!Number.isSafeInteger(line) || line < 1) {
+    return undefined;
+  }
+  let start = 0;
+  for (let number = 1; number < line; number++) {
+    start = source.indexOf('\n', start) + 1;
+    if (!start) {
+      return undefined;
+    }
+  }
+  let end = source.indexOf('\n', start);
+  if (end < 0) {
+    end = source.length;
+  } else if (end > start && source[end - 1] === '\r') {
+    end--;
+  }
+  return {
+    line,
+    unit: 'utf8',
+    start: Buffer.byteLength(source.slice(0, start)),
+    end: Buffer.byteLength(source.slice(0, end)),
+  };
+}
+
 // With no independent Rust module AST, require the entire returned source
 // to match as well as both effects. Keep layout mismatches distinguishable.
 export function auditSource(path, source, translator) {
@@ -149,6 +177,9 @@ export function auditSource(path, source, translator) {
   } catch (error) {
     return {
       ...row,
+      ...(stage === 'read-source'
+        ? { sourceLine: reportedLine(source, error.line) }
+        : {}),
       status: 'blocked',
       stage,
       reason: error.message.slice(0, 320),

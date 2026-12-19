@@ -9,6 +9,24 @@ const js = 'console.log(3);\n';
 const rs = 'fn main() {\n    println!("{}", 3);\n}\n';
 
 describe('whole file self-translation audit', () => {
+  it('locates the reported reader line in the original UTF-8 bytes only', () => {
+    const source = '// café 🐚\r\nconst test = /^x/;\r\n';
+    const report = auditSource('module.js', source, translator);
+    assert.equal(report.stage, 'read-source');
+    const encoder = new globalThis.TextEncoder();
+    assert.deepEqual(report.sourceLine, {
+      line: 2,
+      unit: 'utf8',
+      start: encoder.encode('// café 🐚\r\n').length,
+      end: encoder.encode(source.slice(0, -2)).length,
+    });
+    const broken = auditSource('app.js', js, {
+      ...translator,
+      fromMeta: () => 'fn main() { ^ }',
+    });
+    assert.equal(broken.stage, 'read-target');
+    assert.equal(broken.sourceLine, undefined);
+  });
   it('reads both complete programs and registered engine modules independently', () => {
     for (const [path, source] of [
       ['print.js', js],
