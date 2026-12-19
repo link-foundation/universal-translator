@@ -68,7 +68,7 @@ and preserve their original generator JSON and node types. Perl has 289
 draft rules and 64 unported scanner tokens. VB.NET has 217 draft rules and
 21 unported scanner tokens. The full catalog now reports **19 converted,
 26 incomplete and one failed**, with semantic lowering unverified for
-all 46. [Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-perl-vb.tar.gz) · [Perl upstream release](https://github.com/tree-sitter-perl/tree-sitter-perl/releases/tag/v2.1.2) · [VB.NET source](https://github.com/WillBooster/tree-sitter-vbnet/tree/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23)
+all 46. [Input digests and complete report](data/2026-12-06-continuation/grammar-catalog-perl-vb.tar.gz) · [Perl upstream release](https://github.com/tree-sitter-perl/tree-sitter-perl/releases/tag/v2.1.2) · [VB.NET source](https://github.com/WillBooster/tree-sitter-vbnet/tree/1bce7c41f2e147a4ad1a74d3178f181f3f5e7d23)
 
 The catalog now pins the .NET runtime's MIT-licensed ILAsm Bison grammar and
 Jasmin's BSD-style Java CUP grammar for JVM assembly. The importer writes
@@ -81,7 +81,7 @@ imports 185 rules, 288 external tokens and 786 action references. Jasmin imports
 rules. The catalog reports **19 converted, 28 incomplete and zero failed
 across 47 sources**, and every semantic lowering is unverified. Scanner
 behavior, precedence, side effects and binary readers remain open.
-[Pinned inputs and complete report](data/2026-12-06-continuation/grammar-catalog-cil-jvm.tar.gz) · [ILAsm parser](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y) · [Jasmin parser](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
+[Input digests and complete report](data/2026-12-06-continuation/grammar-catalog-cil-jvm.tar.gz) · [ILAsm parser](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/asmparse.y) · [Jasmin parser](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
 
 The previous `gml` entry referenced the ANTLR grammar for Graph Modelling
 Language. Its generated parser accepted a graph document and rejected each of
@@ -94,7 +94,7 @@ regions without running them. The GameMaker fixture covers hexadecimal literals,
 syntax. The 47-source conversion summary remains 19 converted, 28 incomplete
 and zero failed. The GameMaker entry remains incomplete pending AST actions,
 Unicode edge cases, ontology lowering, modern syntax coverage and runtime tests.
-[GameMaker grammar](https://github.com/ThomasHickman/gml-pegjs/tree/59278a5f4ead338506b91f209e8debd3c70b7ebb) · [Graph grammar](https://github.com/antlr/grammars-v4/blob/87a918f83e312505db4dd3576a0c1569537ab239/gml/gml.g4) · [Pinned inputs and verification](data/2026-12-06-continuation/grammar-catalog-gamemaker.tar.gz)
+[GameMaker grammar](https://github.com/ThomasHickman/gml-pegjs/tree/59278a5f4ead338506b91f209e8debd3c70b7ebb) · [Graph grammar](https://github.com/antlr/grammars-v4/blob/87a918f83e312505db4dd3576a0c1569537ab239/gml/gml.g4) · [Input digests and verification](data/2026-12-06-continuation/grammar-catalog-gamemaker.tar.gz)
 
 Run the before and after probe with the catalog output directory and the
 archived `before/graph.lino`. Omit the latter to verify the current fixture only.
@@ -1000,7 +1000,7 @@ ordinary keyword context. The scanner samples check both directions.
 
 ### Jasmin assembly and reserved words
 
-The pinned [Java CUP grammar](../../../data/grammars/jvm/parser.cup)
+The pinned [Java CUP grammar](https://github.com/davidar/jasmin/blob/8c74d999dbbf0c064d13083beda09bd3eb4ec2d0/src/jasmin/parser.cup)
 depends on the order in which the scanner classifies words. A spelling
 like `offset` becomes a keyword before the parser can consume a local
 variable name. The two writers missed 30 spellings from the keyword
@@ -1171,7 +1171,7 @@ disagreed on four cases. A zero-byte file fails to open, although the
 grammar permits an empty document. ILAsm also accepts `0x` with no digits
 and 2⁶⁴ in decimal or hexadecimal. [Direct byte inspection](data/2026-12-16-continuation/cil15-literals.jsonl.gz)
 shows zero in all three immediates, and one for 2⁶⁴ + 1. The
-[scanner](../../../data/grammars/cil/grammar_after.cpp#L365-L385)
+[scanner](https://github.com/dotnet/runtime/blob/6d574553e558082e62acb45eec182efb57f44762/src/coreclr/ilasm/grammar_after.cpp#L365-L385)
 accumulates modulo 2⁶⁴, and the prefix check at lines 1237–1249 accepts
 an empty digit span. Our lexical rules require digits and compare
 magnitudes before conversion. See the [reproduction](../../../data/grammars/README.md#common-intermediate-language).
@@ -1206,7 +1206,7 @@ node --max-old-space-size=192 experiments/issue-57-session/replay-catalog.mjs .c
 
 ## Kotlin statements, nested comments and interpolation
 
-The December 18 replay used the four Kotlin artifacts from the
+The December 18 replay used the four Kotlin artifacts recorded in the
 [December 5 archive](data/2026-12-05-continuation/grammar-catalog-artifacts.tar.gz).
 Their SHA-256 digests match the catalog, including the MIT notice.
 The original native importer had no Kotlin scanner. Its

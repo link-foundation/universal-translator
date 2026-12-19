@@ -3,15 +3,29 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { it } from 'test-anywhere';
 
+import {
+  readNotices,
+  renderNotices,
+} from '../../experiments/issue-57-session/notice-bundle.mjs';
+
 const directory = new URL('../../data/grammars/', import.meta.url);
 const read = (file) => readFileSync(new URL(file, directory));
-const digest = (file) => createHash('sha256').update(read(file)).digest('hex');
+const bundle = read('NOTICE').toString('utf8');
+const notices = readNotices(bundle);
+const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+function digest(file) {
+  assert.ok(notices.has(file), `Missing attribution for ${file}`);
+  return hash(notices.get(file));
+}
 const { sources } = JSON.parse(read('catalog.json'));
 const artifact = (entry, name = entry.license) =>
   entry.artifacts.find((part) => part.name === name);
 
 it('ships the Unlicense for original work alongside pinned source notices', () => {
   assert.deepEqual(read('LICENSE'), read('../../LICENSE'));
+  assert.equal(renderNotices(notices), bundle);
+  assert.match(notices.get('wat/LICENSE'), /Renata Hodovan/u);
+  assert.match(notices.get('jvm/LICENSE'), /Jon Meyer/u);
   for (const entry of sources) {
     assert.match(artifact(entry).sha256, /^[a-f0-9]{64}$/u);
     const folder = {
@@ -68,7 +82,7 @@ it('preserves the upstream notices for every imported native grammar', () => {
   assert.equal(index.sources.length, 14);
   for (const source of index.sources) {
     const path = `src/data/native-grammars/${source.language}.lino`;
-    assert.equal(digest(vendor + path), meta.files[path].upstreamSha256);
+    assert.equal(hash(read(vendor + path)), meta.files[path].upstreamSha256);
     assert.equal(digest(`native/${source.licenseFile}`), source.licenseSha256);
   }
   for (const entry of sources.filter(({ format }) => format === 'links')) {

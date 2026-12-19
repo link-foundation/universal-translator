@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { readNotices, renderNotices } from './notice-bundle.mjs';
 
 const directory = new URL('../../data/grammars/native/', import.meta.url);
 const { repository, revision } = JSON.parse(
@@ -12,10 +13,7 @@ const { repository, revision } = JSON.parse(
 );
 const base = `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/`;
 const digest = (data) => createHash('sha256').update(data).digest('hex');
-async function load(path, local) {
-  if (process.argv[2]) {
-    return await readFile(local);
-  }
+async function load(path) {
   const response = await fetch(base + path);
   if (!response.ok) {
     throw new Error(`${path}: HTTP ${response.status}`);
@@ -23,7 +21,14 @@ async function load(path, local) {
   return Buffer.from(await response.arrayBuffer());
 }
 
-const registry = await load('parity/grammars/sources.json', process.argv[2]);
+const file = new URL('../NOTICE', directory);
+const previous = readNotices(await readFile(file, 'utf8'));
+const notices = new Map(
+  [...previous].filter(([id]) => !id.startsWith('native/'))
+);
+const registry = process.argv[2]
+  ? await readFile(process.argv[2])
+  : await load('parity/grammars/sources.json');
 const sources = [];
 const licenses = new Map();
 for (const source of JSON.parse(registry).sources) {
@@ -39,11 +44,11 @@ for (const source of JSON.parse(registry).sources) {
     throw new Error(`Unexpected license name ${name}`);
   }
   if (!licenses.has(name)) {
-    const file = new URL(name, directory);
-    const bytes = await load(licenseFile, file);
-    if (!process.argv[2]) {
-      await writeFile(file, bytes);
-    }
+    const id = `native/${name}`;
+    const bytes = process.argv[2]
+      ? Buffer.from(previous.get(id))
+      : await load(licenseFile);
+    notices.set(id, bytes.toString('utf8'));
     licenses.set(name, digest(bytes));
   }
   sources.push({
@@ -59,3 +64,4 @@ await writeFile(
   new URL('sources.json', directory),
   `${JSON.stringify({ repository, revision, registrySha256: digest(registry), sources }, null, 2)}\n`
 );
+await writeFile(file, renderNotices(notices));

@@ -4,8 +4,9 @@
 
 Original grammar rules, mappings and changes by Universal Translator
 contributors are released under the repository's [Unlicense](LICENSE).
-Keep the notices for incorporated upstream material with every conversion.
-Converting a grammar to Links Notation preserves its upstream terms.
+The [third-party notices](NOTICE) group identical terms by source. Each
+label identifies the grammar and notice in the source registry. Include
+these attributions when distributing the imported material.
 
 The [catalog](catalog.json) pins inputs and license artifacts. The importer
 writes those artifacts, including any secondary notices, beside each generated
@@ -129,8 +130,8 @@ JavaScript, Python, and Rust each have four Links Notation documents.
 
 [`sources.json`](sources.json) records the exact upstream revisions, the MIT
 licenses, and SHA-256 digests of the source files. The JSON digests use
-`JSON.stringify(JSON.parse(source))` to ignore indentation. Each directory
-retains the upstream `LICENSE`. The build retrieves `scanner.c` from the
+`JSON.stringify(JSON.parse(source))` to ignore indentation. The [notices](NOTICE)
+retain the upstream attributions. The build retrieves `scanner.c` from the
 pinned repository revision via the verified source cache. Tree-sitter
 requires these scanners for features such as JavaScript automatic semicolon
 insertion, Python indentation, and Rust raw strings.
@@ -298,13 +299,13 @@ JavaScript and Rust workspace tests import the checked-in Links documents,
 export them again and check the same samples for exact byte reconstruction.
 Regenerate both files from the catalog's `gas` and `arm64` entries using
 `scripts/import-grammar-catalog.mjs`. Each file comes from the respective
-`executable.lino` output. The original source license is in [gnu-asm](gnu-asm/LICENSE).
+`executable.lino` output. See the [assembly grammar notice](NOTICE).
 
 ## Julia strings, commands and comments
 
 [The Julia fixture](julia) stores the nested grammar and node type data
 for the revision in [the catalog](catalog.json), together with its
-[MIT notice](julia/LICENSE). The scanner reads five zero-width adjacency
+[MIT notice](NOTICE). The scanner reads five zero-width adjacency
 tests, nested comments, and interpolating and raw contents. The adapter
 splits the two end tokens by delimiter width at each use, retaining the
 context when an interpolation contains another string. Explicit
@@ -324,7 +325,7 @@ with the directory produced by `scripts/import-grammar-catalog.mjs`.
 ## D lexical rules
 
 [The D fixture](d) includes the nested grammar, node types and [MIT
-notice](d/LICENSE) for the catalog revision of gdamore/tree-sitter-d.
+notice](NOTICE) for the catalog revision of gdamore/tree-sitter-d.
 The upstream scanner is copyright 2024 Garrett D'Amore. Seven consuming
 external symbols have [Links rules](d/scanner.lino). The adapter checks
 that the eighth symbol remains an unused recovery flag. The scanner
@@ -361,7 +362,7 @@ detect ambiguous indentation. It uses the whitespace before an explicit
 line continuation. The complete-program adapter requires nonempty
 suites and compares each sibling's indentation with the stack.
 [String and comment rules](python/substitutions.lino) use the upstream
-[MIT-licensed grammar](python/LICENSE). The comment substitution keeps
+[MIT-licensed grammar](NOTICE). The comment substitution keeps
 the carriage return of CRLF outside the comment.
 
 Use the catalog cache to reproduce the conversion and comparison.
@@ -387,7 +388,7 @@ newlines before `else` and empty statements between separators. Each raw
 string records its opening quote, closing bracket and exact dash count.
 The [substitution](r/substitutions.lino) keeps comment bytes separate from
 the line ending. The grammar and node types come from the pinned
-[MIT-licensed source](r/LICENSE). The source data retains the original
+[MIT-licensed source](NOTICE). The source data retains the original
 recovery rules. For complete programs the importer requires separators
 between expressions, including adjacent raw strings.
 
@@ -413,7 +414,7 @@ parent's delimiter widths. The [substitution](csharp/substitutions.lino)
 keeps C# comment boundaries at Unicode line terminators. The importer
 uses grammar productions for optional semicolons, modified lambda
 parameters and a conditional directive before an else clause. The
-pinned grammar and node types retain their [MIT notice](csharp/LICENSE).
+pinned grammar and node types retain their [MIT notice](NOTICE).
 
 Compare the 60 samples with Roslyn using the installed .NET SDK.
 Both commands parse without executing the examples.
@@ -430,7 +431,7 @@ variables and names within interpolated strings. The [scanner](php/scanner.lino)
 keeps the active heredoc and nowdoc names on a stack. The [substitution
 rules](php/substitutions.lino) bind the [markup rules](php/tags.lino)
 so an opening PHP tag inside markup always starts a program. Keep the
-[MIT notice](php/LICENSE) with the original grammar and node types.
+[MIT notice](NOTICE) with the original grammar and node types.
 
 Compare the composed grammar with the PHP syntax checker. The second
 command passes each sample to PHP on standard input with execution disabled.
@@ -444,7 +445,7 @@ node experiments/issue-57-session/php-scanner-oracle.mjs
 
 The [JVM catalog entry](catalog.json) pins the Java CUP grammar, two
 vocabulary tables and the scanner sources. The [converted grammar](jvm/grammar.lino)
-retains the [Jasmin notice](jvm/LICENSE).
+retains the [Jasmin notice](NOTICE).
 The importer reads the tables as data. It never evaluates Java initializers
 or CUP actions. The [scanner](jvm/scanner.lino) and
 [substitutions](jvm/substitutions.lino) bind the terminal names, check
@@ -465,7 +466,7 @@ node experiments/issue-57-session/jasmin-oracle.mjs CACHE/jvm/executable.lino ja
 ## Free-form Fortran
 
 The [Fortran snapshot](fortran) retains the grammar, node types and
-[pinned license](fortran/LICENSE). The [scanner](fortran/scanner.lino)
+[pinned license](NOTICE). The [scanner](fortran/scanner.lino)
 keeps newlines between statements, consumes continuation lines and
 compares a DO label with the innermost matching loop. A shared terminal
 statement can finish more than one loop. The literal rules check the

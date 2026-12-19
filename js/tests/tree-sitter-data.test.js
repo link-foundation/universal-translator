@@ -1,3 +1,4 @@
+import { readNotices } from '../../experiments/issue-57-session/notice-bundle.mjs';
 import { scannerSource } from '../../scripts/grammar-cache.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -19,6 +20,7 @@ import {
 
 const directory = new URL('../../data/grammars/', import.meta.url);
 const read = (file) => readFileSync(new URL(file, directory), 'utf8');
+const notices = readNotices(read('NOTICE'));
 const pins = JSON.parse(read('sources.json'));
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const load = (language) => {
@@ -67,7 +69,7 @@ describe('full Tree-sitter grammar data', () => {
         );
       }
       assert.equal(
-        sha256(read(`${language}/LICENSE`)),
+        sha256(notices.get(`${language}/LICENSE`)),
         pins[language].licenseSha256
       );
       assert.equal(Object.keys(grammar.rules)[0], example.root);
