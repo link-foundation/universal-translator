@@ -162,7 +162,9 @@ No allowlist or alternative success threshold applies.
   JavaScript, Python, C, Ruby, SQL, WAT and the binaries. Using the
   Rust CLI artifact from 50417710002, the [calendar probes](data/2026-12-19/calendar-rust.log.gz)
   and [last batch](data/2026-12-19/rows-native.log.gz) passed with both engines.
-  These probes use the CLI from before the fixture-only additions. The
+  [ARM64 and LLVM](data/2026-12-19/arm-llvm.log.gz) also passed in both
+  engines on all twelve cases. These probes use the Rust CLI from before
+  the fixture-only additions. The
   [display tests](data/2026-12-19/rows-tests.log.gz) also check alignment,
   thousands separators, leading zeroes, century boundaries and positions
   in the removal order. The integer root example stops at 7¹¹ under the
@@ -211,6 +213,9 @@ node experiments/issue-57-session/ecmascript-scanners.mjs .cache/grammars
 node experiments/issue-57-session/replay-catalog.mjs .cache/grammars --steps=4000000 19 1122
 for page in $pages; do
   bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,sql,wat target/debug/universal-translator
+done
+for page in 1581 6046 8020 9457 12692 14030 22193 8788 9045 12720 12963 21609; do
+  bun scripts/check-rosetta.mjs probe-text "$page" arm64,llvm target/debug/universal-translator
 done
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs inventory
 node experiments/issue-57-session/audit-self-translation.mjs 1/1 .cache/grammars
