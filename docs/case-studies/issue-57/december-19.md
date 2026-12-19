@@ -57,7 +57,7 @@ record execution, recovery and status. Recheck all four empty endpoints
 | [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256) automate both directions, prefer concrete grammar, check upstream components and translate this repository | [Concrete replay](grammar-roundtrip.md) and [self-translation](self-translation.md) exercise different properties. Only three whole module pairs pass.                                                                |
 | [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7778637854) common nested format, substitutions and licensing                                                          | [Workspace rules and provenance](../../../data/grammars/README.md) cover original contributions and pinned imports. A format change alone cannot establish independent authorship.                                    |
 | [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7825274938) readable progress and automated coverage                                                                   | [Inventory](data/2026-12-19/inventory.log.gz) has a single progress bar. Each missing task has a dated diagnostic in verbose output and the CI summary. Fixture completeness and native verification remain separate. |
-| [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7856480077) parallel batches, remove originals, diagnose blockers and validate consistently                            | Grammar input management, Rocq recursion and eight contracts were drafted concurrently. Shared checks follow the registry. Added 23 contracts in three batches. Full coverage and passing CI remain open.             |
+| [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7856480077) parallel batches, remove originals, diagnose blockers and validate consistently                            | Grammar input management, Rocq recursion and eight contracts were drafted concurrently. Shared checks follow the registry. Added 28 contracts in four batches. Full coverage and passing CI remain open.              |
 
 ### Recovery and CI sequence
 
@@ -116,6 +116,14 @@ record execution, recovery and status. Recheck all four empty endpoints
   All 1,376 files passed, with 14 warnings above the 1,350-line threshold.
   All [39 workflow checks](data/2026-12-19/workflow-after.log.gz)
   passed with `bun test js/tests/workflow-reliability.test.js`.
+- [Run 50424247717](data/2026-12-19/pipeline-50424247717.log.gz)
+  on `51d98f1b` passed both documentation and line limits. The restored
+  Bun job surfaced a stale digest for the JavaScript re-export samples
+  added in `2ca67777`. See lines 9781 and 11375–11381. Regenerating
+  the inventory after the NASM correction included both new digests.
+  The [161 focused tests](data/2026-12-19/nasm-suite.log.gz) include
+  the two that failed in this job. Run `node scripts/build-parity-inventory.mjs`
+  after editing grammar samples as well as after translator changes.
 
 ### Where time went
 
@@ -140,10 +148,10 @@ No observation adds a fixture or counts as independent verification.
 
 | Remaining tasks | Best evidence from the audit | Required work and check                                                                                                                                                     |
 | --------------: | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|             944 | Translation failed           | Group first unsupported constructs by source grammar and reader. Exercise both acceptance and rejection, reconstruct source bytes, then compare the effect in both engines. |
-|             417 | Observation failed           | Model the needed input, files, clock, output or other effects. Supply deterministic fixtures and compare with native execution in isolation.                                |
-|             134 | No matching output           | Recover input conditions from the pinned specification. Write independent programs and compute the oracle separately.                                                       |
-|              36 | Equivalence failed           | Compare bindings, control flow and typed values on each translation leg before changing the reader or writer.                                                               |
+|             943 | Translation failed           | Group first unsupported constructs by source grammar and reader. Exercise both acceptance and rejection, reconstruct source bytes, then compare the effect in both engines. |
+|             415 | Observation failed           | Model the needed input, files, clock, output or other effects. Supply deterministic fixtures and compare with native execution in isolation.                                |
+|             133 | No matching output           | Recover input conditions from the pinned specification. Write independent programs and compute the oracle separately.                                                       |
+|              35 | Equivalence failed           | Compare bindings, control flow and typed values on each translation leg before changing the reader or writer.                                                               |
 |              14 | Published output mismatch    | Check edition, examples and presentation against the revision. Preserve true discrepancies.                                                                                 |
 |               9 | No recognized example        | Check headings, language aliases and absent examples. Supply original cases when necessary.                                                                                 |
 |               5 | Published output matched     | Verify task semantics, independent programs, negative cases and native runs for all profiles.                                                                               |
@@ -151,7 +159,7 @@ No observation adds a fixture or counts as independent verification.
 |               2 | One extra newline            | Check the specified output stream byte for byte.                                                                                                                            |
 |               2 | Possible unpaired match      | Establish the input and the actual output owner.                                                                                                                            |
 
-The count is 226 populated and 1,567 absent. None are stale or partial.
+The [new count](data/2026-12-19/inventory-231.log.gz) is 231 populated and 1,562 absent. None are stale or partial.
 Page 7215, Vigenère cipher/Cryptanalysis, is outside the work I can
 implement. Its absence remains visible in the same mandatory inventory.
 No allowlist or alternative success threshold applies.
@@ -183,14 +191,36 @@ No allowlist or alternative success threshold applies.
   JavaScript, Python, C, Ruby, SQL, WAT and the binaries. Using the
   Rust CLI artifact from 50417710002, the [calendar probes](data/2026-12-19/calendar-rust.log.gz)
   and [last batch](data/2026-12-19/rows-native.log.gz) passed with both engines.
-  [ARM64 and LLVM](data/2026-12-19/arm-llvm.log.gz) also passed in both
-  engines on all twelve cases. These probes use the Rust CLI from before
+  [ARM64 and LLVM](data/2026-12-19/arm-llvm.log.gz) and
+  [NASM, GNU as, CIL and Jasmin](data/2026-12-19/x86-cil-jvm.log.gz)
+  also passed in both engines on all twelve cases. These probes use the Rust CLI from before
   the fixture-only additions. The
   [display tests](data/2026-12-19/rows-tests.log.gz) also check alignment,
   thousands separators, leading zeroes, century boundaries and positions
   in the removal order. The integer root example stops at 7¹¹ under the
   task's allowance for targets with bounded integers. The gap between
   those checks and the complete two-engine native matrix remains open.
+- [Five further tasks](data/2026-12-19/tri-final.jsonl.gz) exercise
+  Conway's rule, the order-four Sierpiński triangle, multiplication,
+  prime decomposition and a signed area test on 121 grid points. The
+  last of these required eight coordinates. Both x86 targets [reject
+  more than six parameters](data/2026-12-19/tri-before.log.gz).
+  Translating the first vertex to the origin reduces the input to
+  three vectors and preserves all signs. The six-parameter form exposed
+  an independent defect in the JavaScript NASM reader.
+- After the sixth register, looking up the next register in an array
+  produced `undefined`. A failed match against the first instruction
+  also returned `undefined`. Equality therefore allowed the prologue
+  scan to consume the calculation until the first matching store,
+  or continue beyond the end of the function. The [dot product](data/2026-12-19/nasm-before.log.gz)
+  reproduces the lost instructions. Stop scanning at the register count,
+  as the GNU as and Rust readers already do. The [regression](data/2026-12-19/nasm-after.log.gz)
+  checks the first load and the complete ontology comparison.
+  The [five native probes](data/2026-12-19/tri-native.log.gz)
+  passed on twelve profiles and both binary inputs in both engines.
+  The [display and behavior tests](data/2026-12-19/tri-tests.log.gz)
+  check the edges and vertices of the triangle, all table entries,
+  81 lit pixels, repeated factors, weekdays and malformed inputs.
 - [Download checks](data/2026-12-19/downloads.log.gz) distinguish cached
   success, bad digests, temporary failures and permanent rejection.
   Eleven raw upstream files were removed. Five historical archives keep
@@ -223,20 +253,18 @@ a JDK and the native toolchains from the workflows. The inventory and
 self-translation audits intentionally return nonzero on unfinished work.
 
 ```sh
-pages="900 1581 3941 4575 6046 6970 8020 8788 9045 9083 9224 9457 11611 12692 12720 12963 13476 13560 14030 18546 21058 21609 22193"
+pages="900 1058 1581 2957 3941 4575 6046 6475 6970 8020 8788 9045 9083 9224 9457 11611 12692 12720 12963 13240 13476 13560 13654 14030 18546 21058 21609 22193"
 node experiments/issue-57-session/build-integer-search.mjs --check $pages
 bun experiments/issue-57-session/audit-contracts.mjs - $pages
 bun test js/tests/sqlite-flow.test.js js/tests/rosetta-conformance.test.js
 bun test js/tests/grammar-catalog.test.js -t 'reads Rocq|uses context-specific'
-bun test js/tests/rosetta-integer-search.test.js -t 'schedules|Gregorian|Floyd|Josephus|page 22193$'
+bun test js/tests/machine-dialects.test.js -t 'ends the NASM prologue'
+bun test js/tests/rosetta-integer-search.test.js -t 'schedules|Gregorian|Floyd|Josephus|gasket|half-unit|page (1058|2957|6475|13240|13654|22193)$'
 node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/grammars
 node experiments/issue-57-session/ecmascript-scanners.mjs .cache/grammars
 node experiments/issue-57-session/replay-catalog.mjs .cache/grammars --steps=4000000 19 1122
 for page in $pages; do
-  bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,sql,wat target/debug/universal-translator
-done
-for page in 1581 6046 8020 9457 12692 14030 22193 8788 9045 12720 12963 21609; do
-  bun scripts/check-rosetta.mjs probe-text "$page" arm64,llvm target/debug/universal-translator
+  bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,sql,wat,arm64,llvm,nasm,gas,cil,jvm target/debug/universal-translator
 done
 ROSETTA_VERBOSE=1 bun scripts/check-rosetta.mjs inventory
 node experiments/issue-57-session/audit-self-translation.mjs 1/1 .cache/grammars
