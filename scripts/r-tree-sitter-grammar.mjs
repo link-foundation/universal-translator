@@ -70,6 +70,19 @@ export function importRTreeSitterGrammar(source) {
   );
   grammar.extras[1].value = '[ \\t\\r\\f\\v]';
   grammar.extras.push(symbol('_ignored_newline'));
+  // Inside quotes a hash starts literal text, even when an extra comment
+  // would match a longer span. Keep escape sequences as separate tokens.
+  for (const quote of ['single', 'double']) {
+    const parts =
+      grammar.rules[`_${quote}_quoted_string_content`].content.members;
+    if (parts[0].type !== 'PATTERN' || parts[1].name !== 'escape_sequence') {
+      throw new Error('Expected R quoted text and escapes');
+    }
+    parts[0] = {
+      type: 'IMMEDIATE_TOKEN',
+      content: { type: 'PREC', value: 1, content: parts[0] },
+    };
+  }
   program.members[1] = expressions(program.members[1]);
   block.content.members[1] = expressions(block.content.members[1]);
   return composeScannerOperations('r', grammar, [

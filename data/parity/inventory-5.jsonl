@@ -214,7 +214,7 @@
 {"id":"rule-set:data/grammars/perl/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/perl/substitutions.lino","sha256":"4415b4d505092a6f5b9319cc2302d0990f477b4276bba62bc6b10ba3aa6a6903"}]}}
 {"id":"rule-set:data/grammars/php/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/grammar.lino","sha256":"8811c8d120225f9f3c295f38c11faaf1998532d1d2465d68dcdcc782ec438e00"}]}}
 {"id":"rule-set:data/grammars/php/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/node-types.lino","sha256":"c506252a9d07d11d06ab5f217b3782a0f31878becdaf13b317c8e55c8457a7ff"}]}}
-{"id":"rule-set:data/grammars/php/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/scanner-samples.json","sha256":"dd9b4f5447f98001353548b1d2f9d86ebb02f1e7fee4919038eca665dfed1133"}]}}
+{"id":"rule-set:data/grammars/php/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/scanner-samples.json","sha256":"3fc76a4bca3de66ac0788875c3659af3807c3111919f712c08474da55fc199da"}]}}
 {"id":"rule-set:data/grammars/php/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/scanner.lino","sha256":"a5b3ec106a022ac554545f015d789d9965f66eb52aae2199b6e18f9ce1ad66ee"}]}}
 {"id":"rule-set:data/grammars/php/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/substitutions.lino","sha256":"f04331bcaf55c5410a3ce5ae79b469948b26407913e0f888522661fdd34f7d01"}]}}
 {"id":"rule-set:data/grammars/php/tags.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/php/tags.lino","sha256":"7667dd42ce3b2b259d419c1bfee48b4ab493fb70e13f02ff19e90bc8232e70a4"}]}}
@@ -227,7 +227,7 @@
 {"id":"rule-set:data/grammars/python/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/python/substitutions.lino","sha256":"3c29d0781a3bcc05f563a5cb8a10cbc2195cf804ce9df99df84be6c475312769"}]}}
 {"id":"rule-set:data/grammars/r/grammar.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/grammar.lino","sha256":"27ca912cfd35606856d22a38329f7269dc49a0604983f0200782fe081f38276f"}]}}
 {"id":"rule-set:data/grammars/r/node-types.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/node-types.lino","sha256":"4497626e2fe63ccf4ad197f4911fb9e0aeaff1abfbbef1633bef678e6a638f19"}]}}
-{"id":"rule-set:data/grammars/r/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/scanner-samples.json","sha256":"266d9852757a92464d80b2bbf3ab44eb3b25d238f6c75cf20f62959c36845be4"}]}}
+{"id":"rule-set:data/grammars/r/scanner-samples.json","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/scanner-samples.json","sha256":"aca4c9c7aa29ed061ef2da4879ff9b125efae77d1e9d6479571c2ba8abac14e5"}]}}
 {"id":"rule-set:data/grammars/r/scanner.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/scanner.lino","sha256":"4c1e3db88a2202649e051805c755e70ac1cc0e3b42772dd6e9c7daabc037c268"}]}}
 {"id":"rule-set:data/grammars/r/substitutions.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/r/substitutions.lino","sha256":"1e2d05d7311f2fd3c5663bcad6dc37ee434151707fb74dc368f9016fe0c5a127"}]}}
 {"id":"rule-set:data/grammars/rocq/prefix.lino","kind":"rule-set","files":{"shared":[{"path":"data/grammars/rocq/prefix.lino","sha256":"8c3678cf930fe3792e03dd71e8c7d8641271463bf8e1437f2d6024a3de1b4806"}]}}

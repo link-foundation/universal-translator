@@ -106,6 +106,24 @@ function stringNames(rules) {
 }
 
 function strings(rules) {
+  // Give the quoted text precedence over comments at the point where
+  // the parser asks for a token, before it skips extras in the scanner.
+  for (const body of [
+    rules._interpolated_string_body,
+    rules._interpolated_execution_operator_body,
+    rules._interpolated_string_body_heredoc,
+  ]) {
+    const [, variable, literal] = body.content.members;
+    for (const part of [variable.members[1], literal]) {
+      if (part.value !== 'string_content' || part.content.type !== 'SYMBOL') {
+        throw new Error('Expected PHP string content');
+      }
+      part.content = {
+        type: 'IMMEDIATE_TOKEN',
+        content: { type: 'PREC', value: 1, content: part.content },
+      };
+    }
+  }
   // Pair the optional quotes and require a newline after every opening
   // label. A closing marker belongs at the beginning of a later line.
   const [start, open, label, close, , end] = rules.heredoc.members;

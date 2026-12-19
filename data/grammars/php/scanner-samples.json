@@ -1,5 +1,19 @@
 [
   {
+    "feature": "quoted comment prefixes",
+    "source": "<?php echo \"## |\", ' // hi', \"/* hi */\", \" # $name\", `#`; // end",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "## |"],
+      ["string_content", " // hi"],
+      ["string_content", "/* hi */"],
+      ["string_content", " # "],
+      ["variable_name", "$name"],
+      ["string_content", "#"]
+    ]
+  },
+  {
     "feature": "PHP program",
     "source": "<?php echo 1;",
     "ok": true,
@@ -203,6 +217,19 @@
     "feature": "execution missing closer",
     "source": "<?php echo `x;",
     "ok": false
+  },
+  {
+    "feature": "comment prefixes after interpolation",
+    "source": "<?php echo <<<TAG\n#$x//tail\nTAG;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "TAG"],
+      ["string_content", "#"],
+      ["variable_name", "$x"],
+      ["string_content", "//tail"],
+      ["heredoc_end", "TAG"]
+    ]
   },
   {
     "feature": "heredoc",

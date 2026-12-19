@@ -1305,6 +1305,7 @@ for (const [language, importer, samples, description] of [
     expect(restored.normalized()).toEqual(entry.grammar.normalized());
     // MATLAB binary alternatives and Perl attributes exhausted memo cells.
     // Scala indentation and NASM register alternatives exceeded the step limit.
+    // Comment prefixes in the ASCII letters belong to the quoted text.
     const page = {
       matlab: 780,
       perl: 560,
@@ -1312,6 +1313,8 @@ for (const [language, importer, samples, description] of [
       nasm: 780,
       csharp: 13476,
       julia: 13476,
+      php: 6452,
+      r: 6452,
     }[language];
     if (page) {
       await checkCatalogFixture(workspace, language, page);

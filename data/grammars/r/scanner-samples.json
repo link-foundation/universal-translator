@@ -1,5 +1,22 @@
 [
   {
+    "feature": "quoted and unquoted comment prefixes",
+    "source": "cat(\"## |\", ' # hi', \"\\n#\") # end\n",
+    "ok": true,
+    "spans": [
+      ["string_open", "\""],
+      ["string_content", "## |"],
+      ["string_close", "\""],
+      ["string_open", "'"],
+      ["string_content", " # hi"],
+      ["string_close", "'"],
+      ["string_open", "\""],
+      ["string_content", "\\n#"],
+      ["string_close", "\""],
+      ["comment", "# end"]
+    ]
+  },
+  {
     "feature": "empty",
     "source": "",
     "ok": true
