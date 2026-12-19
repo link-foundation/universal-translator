@@ -4,6 +4,8 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
+import { retryRead } from './github-api.mjs';
+
 const api = 'https://rosettacode.org/w/api.php';
 const catalogFile = new URL(
   '../docs/case-studies/issue-57/data/task-catalog.jsonl',
@@ -14,7 +16,11 @@ const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 
 class CatalogChallenge extends Error {}
 
-async function request(parameters, fetchResponse = fetch) {
+function request(parameters, fetchResponse = fetch) {
+  return retryRead(() => readResponse(parameters, fetchResponse));
+}
+
+async function readResponse(parameters, fetchResponse) {
   const query = new URLSearchParams({
     action: 'query',
     format: 'json',

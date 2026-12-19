@@ -348,6 +348,7 @@ jobs:
       - name: Run tests (Bun)
         # The flag is a per-test bound and does not bound the suite.
         env:
+          VERIFY_GRAMMAR_SOURCES: '1'
           COLLECT_COVERAGE: ${{ github.event_name != 'pull_request' || github.event.action == 'ready_for_review' }}
         run: bash scripts/run-with-budget-warning.sh 540 "Bun test suite" bash scripts/test-bun.sh
 

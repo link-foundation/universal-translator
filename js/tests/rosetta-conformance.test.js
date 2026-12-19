@@ -321,6 +321,19 @@ describe('Rosetta Code task catalog', () => {
     );
   });
 
+  it('retries a reset while preserving the original category query', async () => {
+    const requests = [];
+    const fetchResponse = (url) => {
+      requests.push(url);
+      if (requests.length === 1) {
+        throw Object.assign(new Error('reset'), { code: 'ECONNRESET' });
+      }
+      return new globalThis.Response('Forbidden', { status: 403 });
+    };
+    await rejects(checkCatalog([], { fetchResponse }), /HTTP 403$/u);
+    expect(requests).toEqual([requests[0], requests[0]]);
+  });
+
   it('still rejects upstream drift when the challenge exception is enabled', async () => {
     const fetchResponse = (url) => {
       const title = new URL(url).searchParams.get('cmtitle');

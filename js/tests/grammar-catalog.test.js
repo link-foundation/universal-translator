@@ -802,8 +802,13 @@ it('bulk converts pinned sources, preserves generator data and reports failures'
     artifacts: artifacts.slice(0, 3),
   };
   let requests = 0;
+  let retried = false;
   const fetchResponse = (url) => {
     requests++;
+    if (url.pathname === '/grammar.json' && !retried) {
+      retried = true;
+      return new globalThis.Response('Busy', { status: 503 });
+    }
     return new globalThis.Response(files[url.pathname.slice(1)]);
   };
   try {
@@ -829,6 +834,7 @@ it('bulk converts pinned sources, preserves generator data and reports failures'
       directory,
       fetchResponse
     );
+    expect(retried).toBe(true);
     expect(report.converted).toBe(1);
     expect(report.failed).toBe(2);
     expect(report.incomplete).toBe(1);

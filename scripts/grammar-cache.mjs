@@ -1,3 +1,4 @@
+import { HttpError, retryRead } from './github-api.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -37,25 +38,27 @@ export async function artifact(file, directory, fetchResponse) {
     if (url.protocol !== 'https:') {
       throw new Error('Grammar downloads require HTTPS');
     }
-    const response = await fetchResponse(url);
-    if (!response.ok) {
-      throw new Error(`${file.name}: HTTP ${response.status}`);
-    }
-    const chunks = [];
-    let length = 0;
-    for await (const chunk of response.body) {
-      length += chunk.length;
-      if (length > maxBytes) {
-        throw new Error(`${file.name}: exceeds ${maxBytes} bytes`);
+    bytes = await retryRead(async () => {
+      const response = await fetchResponse(url);
+      if (!response.ok) {
+        throw new HttpError(response.status, `retrieving ${file.name}`);
       }
-      chunks.push(chunk);
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of response.body) {
+        length += chunk.length;
+        if (length > maxBytes) {
+          throw new Error(`${file.name}: exceeds ${maxBytes} bytes`);
+        }
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks);
+    });
+    if (digest(bytes) !== file.sha256) {
+      throw new Error(`${file.name}: SHA-256 or size mismatch`);
     }
-    bytes = Buffer.concat(chunks);
+    await writeFile(destination, bytes);
   }
-  if (bytes.length > maxBytes || digest(bytes) !== file.sha256) {
-    throw new Error(`${file.name}: SHA-256 or size mismatch`);
-  }
-  await writeFile(destination, bytes);
   return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 }
 
