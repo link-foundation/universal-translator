@@ -422,6 +422,78 @@ node experiments/issue-57-session/trace-source-grammar.mjs .cache/grammars js/sr
 node experiments/issue-57-session/trace-source-grammar.mjs .cache/grammars rust/src/formal/rust_print.rs
 ```
 
+### Replaying all 28 new searches
+
+The [initial run](data/2026-12-19/28-replay.jsonl.gz) compared every
+independent program in these pages with the 41 matching catalog targets.
+There were 1,148 comparisons and 1,316 grammar readings. All three
+rejections belonged to page 13476, a nested search for prime triplets.
+[The regression tests](data/2026-12-19/before-13476.log.gz) and
+[Julia test](data/2026-12-19/before-julia.log.gz) reproduce these failures
+with the same four-million-step bound as the replay.
+
+| Reader | First failure                                    | Steps per successful pass after the change |
+| ------ | ------------------------------------------------ | -----------------------------------------: |
+| C++    | Step limit, furthest call at byte 2,431 of 2,833 |                                  1,445,824 |
+| C#     | Assignment to `partial` at line 54, column 41    |                                    819,291 |
+| Julia  | Step limit despite reaching byte 2,435 of 2,435  |                                  1,067,104 |
+
+The [first trace](data/2026-12-19/before-operators.jsonl.gz) attributed
+708,368 steps to C++ assignments. Sharing the assignment operator rule
+still exhausted the budget at byte 2,821. The real cost was a discriminator
+inside the lexer. It tried the raw-string payload at each ordinary literal
+when looking for a longer token. Make the payload an atomic rule, keeping
+the inner token and delimiter check. Only the raw-string production now
+requests it. All 13 raw-string cases kept their previous trees.
+
+In C# the pinned grammar recognizes `partial`, `required` and `async`
+as modifiers at the start of a statement. Allow their identifier readings at
+lower dynamic precedence, with the original identifier token name. This keeps
+the field in `partial class Program { int partial; }` distinct from the modifier.
+[Upstream issue 276](https://github.com/tree-sitter/tree-sitter-c-sharp/issues/276#issuecomment-7193752609)
+already records the tradeoff for async lambdas. The [released parser](data/2026-12-19/csharp-native.jsonl.gz)
+also rejects assignment to a variable named `async`. The [Links check](data/2026-12-19/csharp-decision.jsonl.gz)
+covers both kinds of use and rejects `static = 1;`. [Roslyn](data/2026-12-19/cs-oracle.jsonl.gz)
+agreed with all 67 samples and accepted all 231 independent programs as syntax.
+
+Julia tried hundreds of alternatives for a single operator. Group single
+scalars into a character class within the token, leaving longer spellings
+in the same choice. The [comparison](data/2026-12-19/operators.jsonl.gz)
+includes 599 distinct operator spellings, each with and without a dot.
+Across the three languages, 707 trees were identical and two previously
+rejected C# samples passed. See the [final traces](data/2026-12-19/after-operators.jsonl.gz),
+[tests](data/2026-12-19/after-13476.log.gz),
+[47 imports](data/2026-12-19/report-operators.json.gz)
+and [parity checks](data/2026-12-19/ops-sync.log.gz).
+
+Rerunning the [84 affected comparisons](data/2026-12-19/28-final.jsonl.gz)
+resolved the three rejections. The other 81 records matched exactly.
+Together with the 1,064 unchanged comparisons, all 1,148 reconstructed
+the original bytes and passed JavaScript ontology read-back. The separate
+native checks remain necessary. The replay does not verify how each
+grammar production maps to a semantic concept.
+
+Use `pages` from the reproduction section. Save the baseline grammar
+import at `792468a7` as `.cache/grammars-before` for the tree comparison.
+
+```sh
+node experiments/issue-57-session/replay-catalog.mjs .cache/grammars --steps=4000000 $pages
+node experiments/issue-57-session/replay-catalog.mjs .cache/grammars --steps=4000000 --targets=cpp,csharp,julia $pages
+for lang in cpp csharp julia; do
+  node experiments/issue-57-session/trace-source-grammar.mjs .cache/grammars examples/rosetta/13476.json "$lang"
+done
+node experiments/issue-57-session/compare-operators.mjs .cache/grammars-before .cache/grammars
+bash experiments/issue-57-session/csharp-scanner-oracle.sh
+VERIFY_GRAMMAR_SOURCES=1 bun test js/tests/grammar-catalog.test.js -t 'C# raw|pinned C\+\+ raw|Julia comment'
+```
+
+[Run 50426316461](https://github.com/link-foundation/universal-translator/actions/runs/50426316461)
+on the baseline passed all 3,587 Bun tests, including the package checks.
+The [log](data/2026-12-19/pipeline-50426316461.log.gz) records cache
+save and restore at lines 8010 and 8508, the live catalog HTTP 403 at
+line 282 and the sole failing job at line 13241. Lines 243–244 put the
+missing contract count at 1,562.
+
 ### Remaining work in this PR
 
 1. Prioritize a complete reading of each module that fits the existing
