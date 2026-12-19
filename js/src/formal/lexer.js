@@ -7,6 +7,7 @@ import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
 import { SyntaxError } from '../translation/source-syntax.js';
+import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
 export { SyntaxError };
 
@@ -704,9 +705,12 @@ class Lexer {
       this.source.startsWith(candidate, this.index)
     );
     if (!symbol) {
-      throw new SyntaxError(
-        `Unexpected character "${this.source[this.index]}"`,
-        this.line
+      const character = String.fromCodePoint(
+        this.source.codePointAt(this.index)
+      );
+      throw withOrigin(
+        new SyntaxError(`Unexpected character "${character}"`, this.line),
+        sourceLocator(this.source)(this.index, this.index + character.length)
       );
     }
     // Newlines inside parentheses and brackets do not end a statement.

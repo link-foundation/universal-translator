@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { Buffer } from 'node:buffer';
 import { effectOf } from '../../js/src/translation/equivalence.js';
+import { sourceOrigin } from '../../js/src/translation/source-origins.js';
 import {
   isDeclaration,
   parseModule,
@@ -79,7 +80,7 @@ function direction(path) {
   return { path, from, to };
 }
 
-// Reader diagnostics identify a line, not a token. Match the concrete
+// Most reader diagnostics identify only a line. Match the concrete
 // grammar's half-open UTF-8 ranges without counting a CRLF terminator.
 function reportedLine(source, line) {
   if (!Number.isSafeInteger(line) || line < 1) {
@@ -175,6 +176,15 @@ export function auditSource(path, source, translator) {
     }
     return { ...row, status: 'roundtrip', profile: 'program' };
   } catch (error) {
+    const origin = sourceOrigin(error);
+    if (
+      stage === 'read-source' &&
+      origin?.source === source &&
+      origin.spans.length === 1
+    ) {
+      const [[start, end]] = origin.spans;
+      row.sourceToken = { unit: 'utf8', start, end };
+    }
     return {
       ...row,
       ...(stage === 'read-source'

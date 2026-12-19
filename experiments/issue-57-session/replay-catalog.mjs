@@ -43,10 +43,36 @@ export function prepareReplay(descriptors, engine, limits) {
       return { id: descriptor.id, problem: error.message.slice(0, 180) };
     }
   });
-  return (source) => replay(source, target, parsers, engine);
+  return (source, token) => replay(source, target, parsers, engine, token);
 }
 
-function replay(source, target, parsers, engine) {
+// A rejected scalar may belong to different productions in two grammars.
+// Preserve each path from the root to the most specific enclosing rule.
+function enclosingRules(source, readings, { unit, start, end }) {
+  const bytes = new globalThis.TextEncoder().encode(source);
+  if (
+    unit !== 'utf8' ||
+    !Number.isInteger(start) ||
+    !Number.isInteger(end) ||
+    start < 0 ||
+    start >= end ||
+    end > bytes.length ||
+    (bytes[start] & 0xc0) === 0x80 ||
+    (bytes[end] & 0xc0) === 0x80
+  ) {
+    throw new Error('Invalid diagnostic byte range');
+  }
+  return Object.fromEntries(
+    readings.map(({ grammar, productions }) => [
+      grammar[0].id,
+      productions
+        .filter((p) => p.start <= start && end <= p.end)
+        .map((p) => p.rule),
+    ])
+  );
+}
+
+function replay(source, target, parsers, engine, token) {
   const readings = [];
   const rejected = {};
   for (const { id, parse, problem } of parsers) {
@@ -76,6 +102,9 @@ function replay(source, target, parsers, engine) {
     throw new Error('Merged grammar lost source bytes');
   }
   record.fragments = syntax.children.length;
+  if (token) {
+    record.enclosingRules = enclosingRules(source, readings, token);
+  }
   if (!engine) {
     return record;
   }

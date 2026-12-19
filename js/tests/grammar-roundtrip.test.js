@@ -142,6 +142,36 @@ it('records rejected grammar alternatives separately from semantic failures', as
   }
 });
 
+it('locates rejected tokens separately in each successful concrete reading', async () => {
+  const { prepareReplay } =
+    await import('../../experiments/issue-57-session/replay-catalog.mjs');
+  const parse = prepareReplay([
+    { id: 'flat', language: 'demo', format: 'ebnf', source: 'start = "🌿^" ;' },
+    {
+      id: 'pair',
+      language: 'demo',
+      format: 'ebnf',
+      source: 'start = "🌿", mark ; mark = "^" ;',
+    },
+    { id: 'other', language: 'demo', format: 'ebnf', source: 'start = "🌿" ;' },
+  ]);
+  const span = { unit: 'utf8', start: 4, end: 5 };
+  expect(parse('🌿^', span).enclosingRules).toEqual({
+    flat: ['start'],
+    pair: ['start', 'mark'],
+  });
+  expect(parse('🌿^').enclosingRules).toBeUndefined();
+  expect(parse('!', span).enclosingRules).toBeUndefined();
+  for (const change of [
+    { unit: 'utf16' },
+    { start: 1 },
+    { start: 5 },
+    { end: 6 },
+  ]) {
+    expect(() => parse('🌿^', { ...span, ...change })).toThrow(/byte range/u);
+  }
+});
+
 it('reuses compiled grammar pairs without sharing parse results or state', () => {
   const inputs = [
     {

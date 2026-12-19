@@ -20,12 +20,29 @@ describe('whole file self-translation audit', () => {
       start: encoder.encode('// café 🐚\r\n').length,
       end: encoder.encode(source.slice(0, -2)).length,
     });
+    const caret = encoder.encode(source.slice(0, source.indexOf('^'))).length;
+    assert.deepEqual(report.sourceToken, {
+      unit: 'utf8',
+      start: caret,
+      end: caret + 1,
+    });
     const broken = auditSource('app.js', js, {
       ...translator,
       fromMeta: () => 'fn main() { ^ }',
     });
     assert.equal(broken.stage, 'read-target');
     assert.equal(broken.sourceLine, undefined);
+    assert.equal(broken.sourceToken, undefined);
+  });
+  it('reports the entire rejected scalar and checks its source before attaching a range', () => {
+    const source = 'let x = 💡;\n';
+    const report = auditSource('module.rs', source, translator);
+    assert.equal(report.reason, 'Unexpected character "💡" (line 1)');
+    assert.deepEqual(report.sourceToken, { unit: 'utf8', start: 8, end: 12 });
+    const rewritten = auditSource('module.rs', source, {
+      toMeta: () => translator.toMeta('let y = 💡;', 'rust'),
+    });
+    assert.equal(rewritten.sourceToken, undefined);
   });
   it('reads both complete programs and registered engine modules independently', () => {
     for (const [path, source] of [

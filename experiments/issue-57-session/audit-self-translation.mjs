@@ -43,7 +43,7 @@ for (const [index, path] of files.entries()) {
   const row = auditSource(path, source, translator);
   const parse = syntax.get(row.from);
   if (parse) {
-    row.syntax = parse(source);
+    row.syntax = parse(source, row.sourceToken);
     blocked ||= Object.keys(row.syntax.rejected).length > 0;
   }
   console.log(JSON.stringify(row));
