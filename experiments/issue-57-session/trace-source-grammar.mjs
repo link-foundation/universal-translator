@@ -1,14 +1,25 @@
 // Count evaluator steps by innermost active grammar rule for a single
-// implementation file. The ordinary parser and limits remain unchanged.
+// implementation file or an independent Rosetta fixture.
 import { readFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import { Executor } from '../../vendor/meta-language-grammar/src/grammar-runtime/executor.js';
 import { loadGroups, prepareReplay } from './replay-catalog.mjs';
 
-const [directory, path] = process.argv.slice(2);
-const language = path?.endsWith('.rs') ? 'rust' : 'javascript';
+const [directory, path, profile] = process.argv.slice(2);
+const language = profile ?? (path?.endsWith('.rs') ? 'rust' : 'javascript');
 const groups = await loadGroups(directory, [language]);
-const text = readFileSync(path, 'utf8');
+const source = readFileSync(path, 'utf8');
+const fixture = profile ? JSON.parse(source) : null;
+const text = fixture
+  ? profile === 'javascript'
+    ? fixture.source
+    : fixture.sources[profile]
+  : source;
+if (!groups.has(language) || typeof text !== 'string') {
+  throw new Error(
+    `Expected an independent fixture and grammar for ${language}`
+  );
+}
 const { step } = Executor.prototype;
 const counts = new Map();
 const passes = [];
@@ -32,7 +43,7 @@ try {
     highest = 0;
     cells = 0;
     const run = prepareReplay([descriptor], undefined, {
-      stepLimit: 1_000_000,
+      stepLimit: profile ? 4_000_000 : 1_000_000,
     });
     const result = run(text);
     const sorted = [...counts].sort((a, b) => b[1] - a[1]);

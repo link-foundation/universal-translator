@@ -115,8 +115,11 @@ export async function loadGroups(directory, languages) {
   return groups;
 }
 
-async function replayCatalog(directory, pages, limits) {
-  const groups = await loadGroups(directory);
+async function replayCatalog(directory, pages, limits, targets) {
+  const groups = await loadGroups(directory, targets);
+  if (targets?.some((target) => !groups.has(target))) {
+    throw new Error('Expected catalog targets with executable grammars');
+  }
   const engine = javascriptEngine();
   const root = new URL('../../examples/rosetta/', import.meta.url);
   const files = new Set(await readdir(root));
@@ -171,5 +174,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     limits.stepLimit = steps;
   }
-  await replayCatalog(directory, pages, limits);
+  const targets = pages[0]?.startsWith('--targets=')
+    ? pages.shift().slice('--targets='.length).split(',')
+    : undefined;
+  await replayCatalog(directory, pages, limits, targets);
 }
