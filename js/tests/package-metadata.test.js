@@ -122,6 +122,7 @@ describe('publishable package metadata', () => {
       'CHANGELOG.md',
       'LICENSE',
       'README.md',
+      'scripts/github-api.mjs',
       'scripts/update-meta-grammar.mjs',
     ]);
   });
