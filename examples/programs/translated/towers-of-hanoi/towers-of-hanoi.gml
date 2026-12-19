@@ -5,7 +5,7 @@ function move_disks(count, source, target, spare) {
         return;
     }
     move_disks(count - 1, source, spare, target);
-    show_debug_message($"Move disk {count} from {source} to {target}");
+    show_debug_message("Move disk " + string(count) + " from " + string(source) + " to " + string(target));
     move_disks(count - 1, spare, target, source);
 }
 

@@ -5,15 +5,15 @@ use universal_translator::custom_rules::lino_value;
 use universal_translator::meta::notation::format_meta;
 use universal_translator::meta::{format_number, to_json};
 use universal_translator::natural::check_text;
-use universal_translator::server::{serve, serve_configuration};
+use universal_translator::server::{languages_json, serve, serve_configuration};
 use universal_translator::translator::{Translator, languages, natural_languages};
 use universal_translator::{
     CustomRules, Detection, Equivalence, Mode, Options, PartialReading, SourceDocument,
-    check_equivalence, nest_grammars, translate_program,
+    check_binary_equivalence, check_equivalence, nest_grammars, translate_program,
 };
 
 const USAGE: &str = "Usage:
-  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
+  universal-translator translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--all-or-nothing] [--check-equivalence] [--rules <file.lino>] [--comment-language <natural>] [--comment-from <natural>] [--identifier-language <natural>] [--identifier-from <natural>] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>] [--candidates]
   universal-translator meta <language> [file|-] [--json] [--shallow]
   universal-translator check-equivalence <from> <to> [file|-] [translation] [--json]
   universal-translator coverage <language> [file|-] [--json]
@@ -23,7 +23,7 @@ const USAGE: &str = "Usage:
   universal-translator decode-source [file|-]
   universal-translator encode-cst <language> [file|-]
   universal-translator decode-cst [file|-]
-  universal-translator languages
+  universal-translator languages [--json]
   universal-translator check-words <natural> [file|-]
   universal-translator serve [--port <port>] [--host <host>]
   universal-translator --version
@@ -301,16 +301,31 @@ fn check_equivalence_command(arguments: &[&str]) -> (String, Option<String>) {
     if files.len() > 2 {
         return (String::new(), Some(USAGE.into()));
     }
-    let checked = source(files.first().copied()).and_then(|text| {
+    let checked = (|| {
+        let file = files.first().copied();
+        let translator = Translator::new();
+        let options = Options::default();
+        if matches!(*from, "wasm" | "jvm-class") {
+            let bytes = source_bytes(file)?;
+            let translation = files.get(1).map(|file| source(Some(file))).transpose()?;
+            return check_binary_equivalence(
+                &translator,
+                (&bytes, from),
+                (translation.as_deref(), to),
+                options,
+            )
+            .map_err(|error| error.to_string());
+        }
+        let text = source(file)?;
         let translation = files.get(1).map(|file| source(Some(file))).transpose()?;
         check_equivalence(
-            &Translator::new(),
+            &translator,
             (&text, from),
             (translation.as_deref(), to),
-            Options::default(),
+            options,
         )
         .map_err(|error| error.to_string())
-    });
+    })();
     match checked {
         Ok(result) => {
             let failure = (!result.equivalent)
@@ -369,6 +384,17 @@ fn candidates_report(
         .collect())
 }
 
+fn checked_output(result: Equivalence) -> Result<String, String> {
+    if result.equivalent {
+        Ok(result.translation)
+    } else {
+        Err(format!(
+            "Ontology read-back differs: {}",
+            equivalence_report(&result, true)
+        ))
+    }
+}
+
 fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String> {
     let mut file = None;
     let mut mode = None;
@@ -376,6 +402,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     let mut common_library = false;
     let mut fragment = false;
     let mut all_or_nothing = false;
+    let mut verify = false;
     let mut candidates = false;
     let mut rules = None;
     let mut comment_language = None;
@@ -402,6 +429,7 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             "--common-library" => common_library = true,
             "--fragment" => fragment = true,
             "--all-or-nothing" => all_or_nothing = true,
+            "--check-equivalence" => verify = true,
             "--candidates" => candidates = true,
             "--rules" => {
                 let value = arguments
@@ -450,6 +478,9 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             _ => return Err(format!("Unexpected argument {argument}")),
         }
     }
+    if verify && (fragment || candidates) {
+        return Err("--check-equivalence requires one complete program".into());
+    }
     let mut translator = Translator::new().with_rules(rules.unwrap_or_default());
     if trace {
         // Every pipeline stage as JSON, so a translation can be followed
@@ -487,6 +518,11 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
             .into());
         }
         let source = source_bytes(file)?;
+        if verify {
+            return check_binary_equivalence(&translator, (&source, from), (None, to), options)
+                .map_err(|error| error.to_string())
+                .and_then(checked_output);
+        }
         return if from == "wasm" {
             translator.translate_wasm(&source, to, options)
         } else {
@@ -507,6 +543,11 @@ fn translate(from: &str, to: &str, arguments: &[&str]) -> Result<String, String>
     } else {
         from.to_owned()
     };
+    if verify {
+        return check_equivalence(&translator, (&source, &language), (None, to), options)
+            .map_err(|error| error.to_string())
+            .and_then(checked_output);
+    }
     if candidates {
         return candidates_report(
             &translator,
@@ -577,6 +618,7 @@ fn run(arguments: &[String]) -> Result<String, String> {
     match arguments.as_slice() {
         [] | ["--help" | "-h"] => Ok(format!("{USAGE}\n")),
         ["--version" | "-v"] => Ok(format!("{}\n", env!("CARGO_PKG_VERSION"))),
+        ["languages", "--json"] => Ok(format!("{}\n", languages_json())),
         ["languages"] => Ok(languages()
             .into_iter()
             .map(|language| {

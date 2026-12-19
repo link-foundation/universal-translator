@@ -182,6 +182,8 @@ function raised(counting) {
 
 export function raiseForEach(program) {
   return rewrite(program, (current) =>
-    current.kind === 'CountingLoop' ? (raised(current) ?? current) : current
+    current.kind === 'CountingLoop' && !current.step
+      ? (raised(current) ?? current)
+      : current
   );
 }

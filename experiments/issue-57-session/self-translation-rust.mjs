@@ -1,0 +1,100 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createGrammarTranslator } from '../../js/src/translator.js';
+import { splitVersion } from '../../js/src/meta/language-id.js';
+import { translateTextModule } from './text-functions.mjs';
+import { questionKey, answerKey } from '../../js/src/meta/questions.js';
+import { ASPECTS } from '../../js/src/meta/question-aspects.js';
+import { blockCommentEnd } from '../../js/src/translation/comment-syntax.js';
+import { scanInputs } from './scan-inputs.mjs';
+import { parseModule } from '../issue-32/source-obligations.mjs';
+import { translateStaticModule } from '../issue-32/static-module.mjs';
+import { arithmeticExports, inputs } from './self-translation.mjs';
+
+const translator = createGrammarTranslator();
+const path = '../../js/src/meta/question-aspects.js';
+const source = readFileSync(new URL(path, import.meta.url), 'utf8');
+const moduleText = translateStaticModule(parseModule(source, path), translator);
+const functions = Array.from(arithmeticExports(translator));
+const textModule = translateTextModule(
+  readFileSync(
+    new URL('../../js/src/meta/language-id.js', import.meta.url),
+    'utf8'
+  ),
+  'javascript'
+);
+const keys = 'js/src/meta/questions.js';
+const keyModule = translateTextModule(
+  readFileSync(new URL(`../../${keys}`, import.meta.url), 'utf8'),
+  'javascript',
+  keys
+);
+const samples = ['', 'python', '@', '@2', 'python@', 'a@@b', '語🌿@Д@5'];
+const scanner = translateTextModule(
+  readFileSync(
+    new URL('../../js/src/translation/comment-syntax.js', import.meta.url),
+    'utf8'
+  ),
+  'javascript'
+);
+const scalarSlice = (text) =>
+  `&${JSON.stringify(text)}.chars().collect::<Vec<_>>()`;
+const program = [
+  `mod scan {
+${scanner.output}}`,
+  `mod language_id {
+${textModule.output}}
+use language_id::split_version;`,
+  `mod questions {
+${moduleText}}
+mod question_keys {
+${keyModule.output}}
+use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
+  ...functions.map(({ rust }) => rust),
+  'fn main() {',
+  ...scanInputs.map(([prefix, input, open, close, nested, strings]) => {
+    const text = prefix + input;
+    const index = [...prefix].length;
+    const { end, closed } = blockCommentEnd(
+      [...text],
+      index,
+      [[...open], [...close]],
+      nested,
+      strings
+    );
+    return `assert_eq!(scan::block_comment_end(${scalarSlice(text)}, ${index}, ${scalarSlice(open)}, ${scalarSlice(close)}, ${nested}, ${strings}), (${end}, ${closed}));`;
+  }),
+  ...samples.map((input) => {
+    const { id, version } = splitVersion(input);
+    const data = JSON.stringify;
+    const suffix = version === undefined ? 'None' : `Some(${data(version)})`;
+    return `assert_eq!(split_version(${data(input)}), (${data(id)}, ${suffix}));`;
+  }),
+  `assert_eq!(QUESTION_ASPECTS, ${JSON.stringify(ASPECTS)});`,
+  ...[...samples, ...ASPECTS].map(
+    (input) =>
+      `assert_eq!(question_key(${JSON.stringify(input)}), ${JSON.stringify(questionKey(input))});
+assert_eq!(answer_key(${JSON.stringify(input)}), ${JSON.stringify(answerKey(input))});`
+  ),
+  ...functions.flatMap(({ name, original }) =>
+    inputs.map(
+      ([a, b]) => `assert_eq!(${name}(${a}, ${b}), ${original(a, b)});`
+    )
+  ),
+  '}',
+].join('\n');
+const directory = mkdtempSync(join(tmpdir(), 'self-translation-'));
+try {
+  const executable = join(directory, 'verify');
+  execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
+    input: program,
+  });
+  execFileSync(executable);
+  console.log(
+    'Rust matches the JavaScript delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+  );
+} finally {
+  rmSync(directory, { recursive: true, force: true });
+}

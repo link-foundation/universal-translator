@@ -1,0 +1,65 @@
+Baseline execution
+SyntaxError: Expected "{" but found "for" (line 4)
+Updated native execution
+source printed 1 4 9 16 25 36 49 64 81 100
+JavaScript engine printed 1 4 9 16 25 36 49 64 81 100
+Task catalog
+Pinned 1792 Rosetta Code tasks
+Verified membership of 1792 Rosetta Code tasks
+Inventory (exit 1)
+1791 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.
+Inventory with independent source requirements (exit 1)
+1792 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.
+Rust focused test
+error: could not compile `meta-language` (lib)
+rustc received SIGKILL
+low 0
+high 0
+max 4987
+oom 1
+oom_kill 1
+oom_group_kill 0
+
+Target probes
+100 doors / JavaScript wasm source: Missing wasm source fixtures
+100 doors / JavaScript jvm-class source: Missing jvm-class source fixtures
+Empty program / JavaScript → gml: No configured native runtime for GML
+Verified Empty program for python with JavaScript
+100 doors / JavaScript ← independent python source: Expected ")" but found "," (line 3)
+Empty program / JavaScript → sql: No available native runner for sql
+SQL strict emission for File input/output
+sql does not support file-io: The target has no runtime bindings for reading and writing UTF-8 files: "readFile", "writeFile"
+SQL strict emission for FizzBuzz
+sql does not support non-query-program: SQL requires selection queries as top-level statements
+Rust type checking
+    Checking universal-translator v0.1.0
+    Finished `dev` profile [unoptimized] target(s) in 1m 53s
+
+100 doors binary fixtures
+native WebAssembly printed 1 4 9 16 25 36 49 64 81 100
+native JVM printed 1 4 9 16 25 36 49 64 81 100
+100 doors / JavaScript wasm source: Cannot read WebAssembly at byte 67: unsupported or out-of-order section 4
+100 doors / JavaScript jvm-class source: Cannot read JVM class at byte 337: unsupported opcode 0xbc
+1790 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers.
+
+Cold Meta Language grammar materialization with batches of four
+Verified 198 pinned grammar files at a79782093cae3b33606483ac9f3e1d05faf36de0 in 11.34 seconds
+Offline verification passed for all 198 files.
+
+December 5 WebAssembly reader regression
+The Bun regression failed on the previous reader with an unsupported section 4 error for a native-valid module containing a private table.
+47 focused Bun tests and 17 Rust machine-dialect tests passed after validation of private, unused 32-bit function tables was added. The module using table.size still fails with an unsupported-opcode diagnostic.
+The optimized meta-language dependency build hit the 2.92 GiB container limit. A single-job Rust run passed with only that dependency's optimization disabled and reused the prebuilt dependency.
+
+bun scripts/check-rosetta.mjs probe 564 python target/debug/universal-translator
+100 doors / JavaScript wasm source: Cannot read WebAssembly at byte 74: unsupported or out-of-order section 5
+100 doors / Rust wasm source: Cannot read WebAssembly at byte 74: unsupported or out-of-order section 5
+100 doors / JavaScript jvm-class source: Cannot read JVM class at byte 337: unsupported opcode 0xbc
+100 doors / Rust jvm-class source: Cannot read JVM class at byte 337: unsupported opcode 0xbc
+100 doors / JavaScript ← independent python source: Expected ")" but found "," (line 3)
+100 doors / Rust ← independent python source: Expected ")" but found "," (line 3)
+
+bun scripts/rosetta-catalog.mjs check
+Verified membership of 1792 Rosetta Code tasks
+bun scripts/check-rosetta.mjs inventory
+1792 of 1792 Rosetta Code tasks have incomplete contracts across 123 target language identifiers. Set ROSETTA_VERBOSE=1 for all gaps.

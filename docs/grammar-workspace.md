@@ -34,8 +34,10 @@ const result = grammars.parse('hello', { language: 'greeting', edition: '1' });
 ```
 
 The supported formats are `bnf`, `ebnf`, `abnf`, `gbnf`, `antlr`, `lark`, `pest`,
-`tree-sitter-json` and `native`. The format identifiers are exposed
-as `grammarEngine.grammarImportFormats` and `grammarExportFormats`. Do not run
+`tree-sitter-json`, `native` and `links`. The upstream interchange format identifiers are exposed
+as `grammarEngine.grammarImportFormats` and `grammarExportFormats`; the workspace
+also accepts `links` through `parseGrammarLinks` and `renderGrammarLinks`. Links
+retains grammar declarations, rule concepts and source names in both runtimes. Do not run
 an untrusted tree-sitter `grammar.js`; supply its generated JSON instead.
 The `/grammar` package entry works in browsers without importing the package's
 Node HTTP server. The same grammar exports are also available from the root.
@@ -117,3 +119,54 @@ before accepting an update. This adapter does not yet import every production
 of every requested programming language or supply every semantic reader. The
 shared nine-format fixture and both runtime suites verify the implemented API;
 the larger coverage requirements remain in the issue inventory.
+
+## Bulk external grammar conversion
+
+```sh
+node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/grammar-catalog
+```
+
+The reviewed catalog records exact upstream revisions and SHA-256 digests for
+generator JSON, node types, scanners and license notices. Downloads and
+conversions run serially, with a 16 MiB limit per artifact. Existing files are
+reused only after their digests match. The importer continues after a source
+fails, writes each source's provenance and diagnostics, and writes `report.json`.
+It removes any earlier executable output before attempting that source again.
+
+Tree-sitter generator data round-trips through the existing data Links adapter.
+The pinned upstream `importTreeSitterNative` then lowers patterns, precedence,
+aliases, fields, keywords and conflicts to executable Meta Language Links.
+Its complete unsupported/approximation report is retained. Scanner C remains
+archived source: it requires a reviewed native scanner port. An unsupported
+production produces a failing draft rule and an `incomplete` report, never a
+successful coverage claim. ANTLR uses the existing interchange importer; its
+rule notes, unresolved references and original source remain inspectable.
+
+The catalog also includes six separately pinned native alternatives for C, Go,
+Java, JavaScript, TypeScript and Rust. These reuse Meta Language's existing
+grammar and scanner ports at their recorded upstream revisions, preserving
+original licenses, notices and source/patch/scanner provenance. Their revisions
+can differ from the generator JSON entries. Select the intended source ID when
+loading alternatives for one language; importing an alternative does not verify
+language editions or behavioral equivalence with another revision.
+
+Run `node --max-old-space-size=256 examples/grammar/native-scanners.mjs` for nine
+bounded syntax checks, including semicolon insertion, template interpolation,
+mapped types, raw string delimiters and nested comments. The example verifies
+acceptance, rejection and exact source reconstruction. Both engine suites use
+the same fixtures. Syntax checks do not establish semantic translation support.
+
+Both workspaces can import `executable.lino` with `format: 'links'`, apply their
+ordinary transforms, merge, parse, and export it. The catalog command verifies
+that re-reading this output preserves the normalized grammar. It exits with
+status 1 for failed/incomplete conversions or unresolved catalog entries.
+Even a `converted` grammar has `semanticLowering: 'unverified'`: language
+editions, ontology readers, target emitters and native Rosetta task behavior
+still need independent verification. The bulk report does not satisfy or bypass
+the strict task conformance gate.
+
+`experiments/issue-57-session/build-grammar-catalog.mjs` records the curation
+procedure against the pinned parser registry. It fetches generated artifacts
+without executing upstream grammar JavaScript or installation hooks. Review
+its output before changing the catalog. See the [case study](case-studies/issue-57/bulk-grammar-conversion.md)
+for the measured source gaps and conversion results.

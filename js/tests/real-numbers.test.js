@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { sameMeaning } from '../src/meta/tree.js';
 
-import { createTranslator, formatMeta, translate } from '../src/index.js';
+import {
+  checkEquivalence,
+  createTranslator,
+  formatMeta,
+  translate,
+} from '../src/index.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { machineTargetIds } from '../src/formal/machine.js';
 
@@ -39,8 +44,8 @@ describe('real numbers', () => {
     expect(translate(halves, 'javascript', 'rust')).toBe(
       'fn main() {\n    let x: f64 = 7.0 / 2.0;\n    let y: f64 = 1.5 * 2.0;\n    println!("{}", x + y);\n}\n'
     );
-    expect(translate(halves, 'javascript', 'c')).toBe(
-      '#include <stdio.h>\n\nint main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf("%g\\n", x + y);\n}\n'
+    expect(translate(halves, 'javascript', 'c')).toContain(
+      'int main(void) {\n    double x = 7.0 / 2;\n    double y = 1.5 * 2;\n    printf("%s\\n", ut_real_text(x + y).text);\n}\n'
     );
     expect(translate(halves, 'javascript', 'java')).toContain(
       '        double x = 7.0 / 2;\n        double y = 1.5 * 2;\n'
@@ -93,7 +98,26 @@ describe('real numbers', () => {
   });
 });
 
-describe('integer division wrappers', () => {
+describe('integer division and remainder', () => {
+  it('respects the remainder spelling in compound assignments', () => {
+    const source = 'let n = 988; n = n % 200; n += 1; console.log(n);';
+    for (const [target, line] of [
+      ['vb', 'n = n Mod 200'],
+      ['nim', 'n = n mod 200'],
+      ['c', 'n %= 200'],
+    ]) {
+      const written = translate(source, 'javascript', target);
+      expect(written).toContain(line);
+      expect(written).toContain('n += 1');
+      expect(
+        sameMeaning(
+          translator.toMeta(source, 'javascript'),
+          translator.toMeta(written, target)
+        )
+      ).toBe(true);
+    }
+  });
+
   it('preserves grouped numerator and denominator operations in every wrapper grammar', () => {
     const source = readFileSync(
       new URL('../../examples/arithmetic/division.c', import.meta.url),
@@ -118,20 +142,407 @@ describe('integer division wrappers', () => {
   });
 });
 
+function readBack(source, target) {
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, target);
+  const result = translator.toMeta(written, target);
+  assert.ok(sameMeaning(meta, result), `${target}: ${formatMeta(result)}`);
+  return formatMeta(result);
+}
+
+describe('Octave real output', () => {
+  it('keeps printed Octave reals round-trippable and isolates the formatter', () => {
+    const source = `function utRealText(value) { return value * 2.0; }
+const total = 17.828125;
+console.log(\`total \${total}\`);
+console.log(utRealText(total));
+`;
+    const written = translate(source, 'javascript', 'matlab');
+    assert.match(written, /function output = ut_real_text2\(value\)/u);
+    assert.ok(
+      written.includes("fprintf('total %s\\n', ut_real_text2(total));")
+    );
+    readBack(source, 'matlab');
+    assert.doesNotMatch(
+      translate('console.log(4);', 'javascript', 'matlab'),
+      /ut_real_text/u
+    );
+  });
+});
+
+it('round-trips Perl references with real array arguments and element updates', () => {
+  const source = `function total(values) {
+let sum = 0.0;
+for (const value of values) sum += value;
+return sum;
+}
+const sample = new Array(1 + 1).fill(2.5);
+sample[0] += 1.0;
+console.log(sample.length);
+console.log(total(sample));
+console.log(total([1.5]));
+`;
+  const written = translate(source, 'javascript', 'perl');
+  assert.match(written, /for my \$value \(@\{\$values\}\)/u);
+  assert.match(written, /\$sample->\[0\] = \$sample->\[0\] \+ 1\.0;/u);
+  assert.match(written, /total\(\[1\.5\]\)/u);
+  assert.match(readBack(source, 'perl'), /for-each value/u);
+
+  const legacy = written.replace(
+    'print(total([1.5])',
+    'my @singleton = (1.5);\nprint(total(\\@singleton)'
+  );
+  assert.match(
+    translate(legacy, 'perl', 'javascript'),
+    /singleton = \[1\.5\]/u
+  );
+});
+
+it('reads C-family array declarators with a separate count', () => {
+  const source = readFileSync(
+    new URL(
+      '../../experiments/issue-57-session/c-array-parameter.c',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  for (const language of ['c', 'objc']) {
+    const original = translator.toMeta(source, language);
+    assert.match(
+      formatMeta(original),
+      /parameter values \(type array<real>\)/u
+    );
+    const written = translate(source, language, 'javascript');
+    assert.match(written, /function squares\(values, count\)/u);
+    assert.ok(sameMeaning(original, translator.toMeta(written, 'javascript')));
+    assert.throws(
+      () =>
+        translator.toMeta(
+          source.replace(
+            'index < count',
+            'index < sizeof values / sizeof values[0]'
+          ),
+          language
+        ),
+      /sizeof on a C array parameter measures a pointer/u
+    );
+  }
+});
+
+it('round-trips numeric array parameters with explicit counts in C and Objective-C', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-counts.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.match(written, /double squares\(double values\[\], int count\)/u);
+    assert.match(
+      written,
+      /squares\(\(double\[\]\)\{1\.5, -2\.25, 4\.0\}, 2\)/u
+    );
+    assert.match(written, /first\(\(int\[\]\)\{8, -9\}\)/u);
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+    assert.ok(
+      sameMeaning(
+        original,
+        translator.toMeta(written.replace('{8, -9}', '{8.75, -9.75}'), language)
+      )
+    );
+  }
+});
+
+it('carries numeric array lengths through C and Objective-C calls', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-lengths.js',
+      import.meta.url
+    ),
+    'utf8'
+  ).replace(
+    'return values[values.length - 1];',
+    'values[0] += 1.0; return values[values.length - 1];'
+  );
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.match(written, /typedef int ut_array_length;/u);
+    assert.match(written, /update\(values, ut_count[0-9]*\)/u);
+    assert.match(written, /sizeof samples \/ sizeof samples\[0\]/u);
+    assert.match(written, /forward\(\(double\[\]\)\{0\.0\}, 0\)/u);
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+    assert.match(written, /double empty\[ut_empty_array\];/u);
+    assert.match(written, /sizeof empty\[0\]\) - 1/u);
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace('sizeof empty[0]) - 1', 'sizeof empty[0])'),
+          language
+        ),
+      /must exclude its storage element/u
+    );
+    for (const invalid of [
+      written.replace('sizeof samples[0]', 'sizeof samples'),
+      written.replace(
+        'update((double[]){4.0}, 1)',
+        'update((double[]){4.0}, 2)'
+      ),
+    ]) {
+      assert.notEqual(invalid, written);
+      assert.throws(
+        () => translator.toMeta(invalid, language),
+        /does not pass the length of its array argument/u
+      );
+    }
+  }
+  const collision = source.replace(
+    'console.log(samples[0]);',
+    'function ut_array_length(value) { return value; } console.log(ut_array_length(samples[0]));'
+  );
+  assert.match(
+    translate(collision, 'javascript', 'c'),
+    /typedef int ut_array_length2;/u
+  );
+});
+
+it('preserves a named empty array when no function requires a companion count', () => {
+  const source = 'const empty = Array(0).fill(3.0); console.log(empty.length);';
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+  }
+});
+
+it('round-trips numeric array arguments in machine code', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-arguments.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of [
+    'arm64',
+    'cil',
+    'gas',
+    'jvm',
+    'llvm',
+    'nasm',
+    'wat',
+  ]) {
+    const written = translate(source, 'javascript', language);
+    const reread = translator.toMeta(written, language);
+    assert.ok(sameMeaning(original, reread), language);
+    const formatted = formatMeta(reread);
+    assert.match(formatted, /parameter values \(type array<real>\)/u);
+    assert.match(formatted, /parameter values \(type array\)/u);
+    if (language === 'jvm') {
+      assert.match(written, /\.var 0 is values \[J\n\s+\.var 1 is index J/u);
+    }
+  }
+});
+
+it('round-trips Fortran assumed-shape numeric array parameters', () => {
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/collections/numeric-array-assumed-shape.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const written = translate(source, 'javascript', 'fortran');
+  assert.match(written, /real\(8\), dimension\(:\) :: values/u);
+  assert.match(written, /integer\(8\), dimension\(:\) :: items/u);
+  assert.match(written, /real\(8\), allocatable, dimension\(:\) :: empty/u);
+
+  const independent = written
+    .replace('dimension(:) :: values', 'dimension(:), intent(in) :: values')
+    .replace(', dimension(:) :: items', ', intent(in) :: items(:)');
+  assert.notEqual(independent, written);
+  const reread = translator.toMeta(independent, 'fortran');
+  assert.ok(sameMeaning(translator.toMeta(source, 'javascript'), reread));
+  const formatted = formatMeta(reread);
+  assert.match(formatted, /parameter values \(type array<real>\)/u);
+  assert.match(formatted, /parameter items \(type array\)/u);
+});
+
+it('reads Octave numeric array parameters indexed with parentheses', () => {
+  const source = `function lookup(table, first, second) {
+  return table[first + second] - table[first];
+}
+const quarters = [0, 0, 1, 2, 4];
+console.log(lookup(quarters, 1, 3));
+`;
+  assert.match(readBack(source, 'matlab'), /parameter table \(type array\)/u);
+});
+
+describe('numeric array parameters', () => {
+  it('round-trips an Octave loop over scalar elements of a numeric vector', () => {
+    const source = `function total(values) {
+  let sum = 0.0;
+  for (const value of values) sum += value;
+  return sum;
+}
+const sample = [1.5, 2.25];
+console.log(total(sample));
+`;
+    const written = translate(source, 'javascript', 'matlab');
+    assert.match(written, /for value = builtin\('reshape', values, 1, \[\]\)/u);
+    assert.match(readBack(source, 'matlab'), /for-each value/u);
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace('values, 1, []', 'values, 2, []'),
+          'matlab'
+        ),
+      /MATLAB iteration expects a scalar range or a row vector/u
+    );
+  });
+
+  it('round-trips Visual Basic real array parameters and zero-length arrays', () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL('../../examples/rosetta/780.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const meta = readBack(source, 'vb');
+    assert.match(meta, /parameter .+ \(type array<real>\)/u);
+    const writer = translator.fromMeta(
+      translator.toMeta(source, 'javascript'),
+      'vb'
+    );
+    const alternate = writer.replace(
+      'values As Double()',
+      'values() As Double'
+    );
+    assert.notEqual(alternate, writer);
+    assert.ok(
+      sameMeaning(
+        translator.toMeta(writer, 'vb'),
+        translator.toMeta(alternate, 'vb')
+      )
+    );
+  });
+
+  it('round-trips Ada unconstrained array parameters and their lengths', () => {
+    const source = `function total(values) {
+  let result = 0.0;
+  for (const value of values) {
+    result = result + value;
+  }
+  return result;
+}
+const sample = [1.5, 2.5];
+console.log(total(sample));
+`;
+    assert.match(
+      translate(source, 'javascript', 'ada'),
+      /function Total \(Values : Real_Array\) return Long_Float/iu
+    );
+    assert.match(readBack(source, 'ada'), /for-each value/u);
+    const integers =
+      'function first(items) { return items[0]; }\nconst sample = [8, 9];\nconsole.log(first(sample));\n';
+    assert.match(
+      translate(integers, 'javascript', 'ada'),
+      /function First \(Items : Integer_Array\)/iu
+    );
+    assert.match(readBack(integers, 'ada'), /index/u);
+  });
+
+  it('round-trips zero-based Ada array literals passed to subprograms', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/collections/numeric-array-arguments.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const written = translate(source, 'javascript', 'ada');
+    assert.match(written, /Real_Array'\[0 => 1\.5, 1 => 2\.25, 2 => 4\.0\]/iu);
+    assert.match(written, /Real_Array'\[0 => 3\.5\]/iu);
+    assert.match(written, /Total \(\[0 \.\. -1 => <>\]\)/iu);
+    assert.match(written, /Integer_Array'\[0 => 9, 1 => 8\]/iu);
+    assert.match(readBack(source, 'ada'), /for-each value/u);
+    assert.throws(
+      () =>
+        translator.toMeta(written.replace('[0 => 3.5]', '[1 => 3.5]'), 'ada'),
+      /Ada array literal indices must start at zero and be consecutive/u
+    );
+  });
+
+  it('round-trips Pascal open array parameters and empty real vectors', () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL('../../examples/rosetta/780.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const meta = readBack(source, 'pascal');
+    assert.match(meta, /parameter .+ \(type array<real>\)/u);
+    assert.match(meta, /for-each value/u);
+
+    const written = translate(source, 'javascript', 'pascal');
+    assert.match(written, /\(const values: array of Double\)/iu);
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace(/\(const values:/iu, '(values:'),
+          'pascal'
+        ),
+      /Pascal open array parameters require const/u
+    );
+  });
+
+  it('round-trips Zig numeric slice parameters, named arrays and literals', () => {
+    const { source } = JSON.parse(
+      readFileSync(
+        new URL('../../examples/rosetta/780.json', import.meta.url),
+        'utf8'
+      )
+    );
+    const program = `${source}\nconsole.log(sumSquares([1.5, 2.5]));\n`;
+    const written = translate(program, 'javascript', 'zig');
+    assert.match(written, /fn sumSquares\(values: \[\]const f64\)/u);
+    assert.match(written, /sumSquares\(singleton\[0\.\.\]\)/u);
+    assert.match(written, /sumSquares\(&\.\{/u);
+    assert.match(readBack(program, 'zig'), /for-each value/u);
+    assert.throws(() =>
+      translator.toMeta(
+        written.replace('singleton[0..]', 'singleton[1..]'),
+        'zig'
+      )
+    );
+
+    const integers =
+      'function first(items) { return items[0]; }\nconsole.log(first([8, 9]));\n';
+    assert.match(translate(integers, 'javascript', 'zig'), /\[\]const i64/u);
+    assert.match(readBack(integers, 'zig'), /index/u);
+  });
+
+  it('rejects writes through a Zig read-only slice parameter', () => {
+    const source =
+      'function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n';
+    const meta = translator.toMeta(source, 'javascript');
+    assert.throws(
+      () => translator.fromMeta(meta, 'zig', { from: 'javascript' }),
+      /Zig numeric slice parameters require read-only use/u
+    );
+  });
+});
+
 describe('real arithmetic and arrays across grammars', () => {
   const example = (task) =>
     readFileSync(
       new URL(`../../examples/programs/${task}.js`, import.meta.url),
       'utf8'
     );
-
-  function readBack(source, target) {
-    const meta = translator.toMeta(source, 'javascript');
-    const written = translator.fromMeta(meta, target);
-    const result = translator.toMeta(written, target);
-    assert.ok(sameMeaning(meta, result), `${target}: ${formatMeta(result)}`);
-    return formatMeta(result);
-  }
 
   it('round-trips functions, comparisons and remainder in the machine and Rocq grammars', () => {
     const operations = readFileSync(
@@ -175,4 +586,140 @@ describe('real arithmetic and arrays across grammars', () => {
       }
     }
   });
+});
+
+describe('closed real vector reductions', () => {
+  const cases = `function norm(data) {
+  let total = 0.0;
+  for (const x of data) {
+    total += x * x;
+  }
+  return total;
+}
+const a = Array(0).fill(0.0);
+const b = [-2.5, 0.25, 4.0];
+console.log(norm(a));
+console.log(norm(b));
+console.log(norm(b));
+`;
+  for (const to of ['bash', 'sql']) {
+    it(`round trips ordered sums and sums of squares in ${to}`, () => {
+      for (const source of [cases, cases.replace('x * x', 'x')]) {
+        const result = checkEquivalence(translator, {
+          source,
+          from: 'javascript',
+          to,
+        });
+        assert.ok(result.equivalent, JSON.stringify(result.differences));
+        assert.match(
+          result.translation,
+          to === 'bash' ? /awk/u : /WITH RECURSIVE/u
+        );
+        const alternate =
+          to === 'bash'
+            ? result.translation.replace(
+                'i = 1; i <= NF; ++i',
+                'i = NF; i >= 1; --i'
+              )
+            : result.translation.replace(
+                /ut_total \+ (json_extract.*)/u,
+                '$1 + ut_total'
+              );
+        assert.notEqual(alternate, result.translation);
+        assert.ok(
+          checkEquivalence(translator, {
+            source,
+            from: 'javascript',
+            to,
+            translation: alternate,
+          }).equivalent
+        );
+        const invalid =
+          to === 'bash'
+            ? alternate.replace('i >= 1', 'i > 1')
+            : alternate.replace('+ ut_total', '- ut_total');
+        assert.throws(() => translator.toMeta(invalid, to));
+        const changed = result.translation.replace('-2.5', '-2.75');
+        assert.equal(
+          checkEquivalence(translator, {
+            source,
+            from: 'javascript',
+            to,
+            translation: changed,
+          }).equivalent,
+          false
+        );
+        for (const forged of [
+          result.translation.replace(
+            to === 'bash' ? 'i <= NF' : 'ORDER BY ut_key',
+            to === 'bash' ? 'i < NF' : 'ORDER BY ut_key DESC'
+          ),
+          result.translation.replace('-2.5', '-0.1'),
+          `${result.translation}echo forged\n`,
+        ]) {
+          assert.throws(() => translator.toMeta(forged, to));
+        }
+      }
+    });
+    it(`rejects effects and inexact or oversized vectors in ${to}`, () => {
+      for (const source of [
+        cases.replace('return total;', 'console.log(total); return total;'),
+        cases.replace('x * x', 'x * x + 1.0'),
+        cases.replace('-2.5', '0.1'),
+        cases.replace('Array(0)', 'Array(9999999)'),
+      ]) {
+        assert.throws(() => translator.translate(source, 'javascript', to));
+      }
+    });
+  }
+});
+
+it('prints round-tripping GML reals without the two-place debug conversion', () => {
+  const input = 'console.log(17.828125);\nconsole.log(23.3125);\n';
+  const written = translate(input, 'javascript', 'gml');
+  assert.match(written, /show_debug_message\(ut_real_text\(17\.828125\)\);/u);
+  readBack(input, 'gml');
+  readBack('const n = 17.828125;\nconsole.log(`result ${n}`);', 'gml');
+  assert.doesNotMatch(
+    translate('console.log(7);', 'javascript', 'gml'),
+    /function ut_real_text/u
+  );
+  // The decimal routine uses syntax shared by GML and JavaScript. Supply
+  // its four native functions and compare with binary64's shortest form.
+  const printer = new Function(
+    'floor',
+    'abs',
+    'array_create',
+    'string_format',
+    `${written.slice(
+      0,
+      written.indexOf('show_debug_message(')
+    )}\nreturn ut_real_text;`
+  )(
+    Math.floor,
+    Math.abs,
+    (size, n) => Array(size).fill(n),
+    (n) => (Object.is(n, -0) ? '-0' : n.toFixed(0))
+  );
+  for (const n of [
+    0,
+    -0,
+    1,
+    1.005,
+    -23.3125,
+    17.828125,
+    1 / 3,
+    1e-6,
+    1e-7,
+    1e20,
+    1e21,
+    Math.PI,
+    Number.MAX_SAFE_INTEGER,
+    Number.MIN_VALUE,
+    2 ** -1022,
+    Number.MAX_VALUE,
+    1 + Number.EPSILON,
+  ]) {
+    assert.equal(printer(n), Object.is(n, -0) ? '-0' : String(n));
+  }
 });

@@ -64,9 +64,9 @@ describe('programming language versions', () => {
   });
 
   it('declines host I/O that requires Python 3 when writing Python 2', () => {
-    expect(() =>
+    expect(
       translate(read('user-input-text'), 'javascript', 'python@2')
-    ).toThrow('python@2 does not support standard-input');
+    ).toContain('from common_library import read_line');
     expect(() =>
       translate(read('write-entire-file'), 'javascript', 'python@2')
     ).toThrow('python@2 does not support file-io');
@@ -84,7 +84,7 @@ describe('programming language versions', () => {
         continue;
       }
       const python2 = translator.fromMeta(meta, target);
-      const back = translator.toMeta(python2, 'python');
+      const back = translator.toMeta(python2, target);
       expect([task, sameMeaning(meta, back)]).toEqual([task, true]);
     }
   });
@@ -146,7 +146,7 @@ describe('older versions of Lua, PHP and C#', () => {
           continue; // Declined by the support declarations.
         }
         const written = translator.fromMeta(meta, target);
-        const back = translator.toMeta(written, splitVersion(target).id);
+        const back = translator.toMeta(written, target);
         expect([target, task, sameMeaning(meta, back)]).toEqual([
           target,
           task,

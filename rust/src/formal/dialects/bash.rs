@@ -2,17 +2,21 @@
 //! their value in REPLY; integers are computed inside (( )) and $(( )).
 //! A call inside a value runs first as a command of its own, so `f(g(x))`
 //! becomes `g "$x"` and then `f "$REPLY"`. A value is a word: a number,
-//! quoted text, "$name" or $((arithmetic)).
+//! literal text, "$name" or $((arithmetic)).
 
-use std::collections::HashMap;
+mod words;
+use words::{integer_vector, quoted, word};
+
+use std::collections::{HashMap, HashSet};
 
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::emitter::{Emitter, Result, field};
-use crate::formal::lexer::{Token, TokenType, tokenize};
+use crate::formal::lexer::{Token, TokenType};
 use crate::formal::numbers::number_text;
-use crate::formal::parser::{Parsed, Parser};
+use crate::formal::parser::{Parsed, Parser, counting_loop};
 use crate::meta::GrammarError;
-use crate::meta::{Node, add, block, name, number, text, walk};
+use crate::meta::runtime_operations::operation;
+use crate::meta::{Node, block, name, number, text, walk};
 
 pub(crate) struct Bash;
 
@@ -20,6 +24,8 @@ pub(crate) struct Bash;
 const QUOTED_ESCAPES: &str = "$\"\\`";
 /// The variable a function leaves its value in.
 const REPLY: &str = "REPLY";
+const BYTE_REPLY: &str = "REPLY_BYTES";
+
 /// The statements whose values may use REPLY, and the fields that hold them.
 const STATEMENT_KINDS: [&str; 8] = [
     "Print",
@@ -59,25 +65,6 @@ fn keeps(statement: &Node) -> bool {
 
 fn is_word_character(character: char) -> bool {
     character.is_ascii_alphanumeric() || character == '_'
-}
-
-/// Where the bracket that closes the one opened just before start is.
-fn closing(value: &str, start: usize) -> Parsed<usize> {
-    let mut depth = 1;
-    let mut index = start;
-    let bytes = value.as_bytes();
-    while index < bytes.len() && depth > 0 {
-        match bytes[index] {
-            b'(' => depth += 1,
-            b')' => depth -= 1,
-            _ => {}
-        }
-        index += 1;
-    }
-    if depth != 0 {
-        return Err(GrammarError::syntax("Unclosed \"(\" in Bash text", 0));
-    }
-    Ok(index)
 }
 
 // ---- joining calls back into values ----
@@ -145,7 +132,13 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
             joined.push(Node::new("Evaluate").with("expression", current));
         }
     };
-    for statement in statements {
+    for statement in statements.into_iter().flat_map(|item| {
+        if item.is("Statements") {
+            item.node_list("statements")
+        } else {
+            vec![item]
+        }
+    }) {
         if statement.is("Skip") {
             continue;
         }
@@ -185,7 +178,109 @@ fn join_replies(statements: Vec<Node>) -> Vec<Node> {
 
 // ---- reading words ----
 
-/// $((arithmetic)), $(command; echo $REPLY), ${name} and $'text'.
+#[derive(Clone, Default)]
+struct ReadScope {
+    scalar_parameters: HashSet<String>,
+    random_draw_bindings: HashSet<String>,
+    vector_positions: HashMap<String, HashSet<usize>>,
+}
+
+pub(crate) fn set_random_draw_bindings(p: &mut Parser, bindings: &[String]) {
+    p.state::<ReadScope>().random_draw_bindings = bindings
+        .iter()
+        .filter(|binding| crate::formal::runtime_operations::is_random_binding(binding))
+        .cloned()
+        .collect();
+}
+
+const LAZY_DRAW_ERROR: &str =
+    "Bash arithmetic expands a bounded draw before evaluating a short-circuit operand";
+
+fn has_lazy_draw(term: &Node, mut is_draw: impl FnMut(&Node) -> bool) -> bool {
+    if !term.is("Binary") || !matches!(term.str("operator"), Some("and" | "or")) {
+        return false;
+    }
+    let mut found = false;
+    if let Some(right) = term.node("right") {
+        walk(right, |operand| found = found || is_draw(operand));
+    }
+    found
+}
+
+/// The locale change and output are contained in the command substitution.
+fn read_scoped_length(p: &mut Parser) -> Option<Node> {
+    let locale = p.peek(2);
+    let measure = match (locale.kind, locale.value.as_str()) {
+        (TokenType::Text, "C") => "TextUtf8Length",
+        (TokenType::Text, "C.UTF-8") => "TextLength",
+        _ => return None,
+    };
+    let format = p.peek(6);
+    let expansion = p.peek(7);
+    if !p.is("LC_ALL")
+        || !p.is_at("=", 1)
+        || !p.is_at(";", 3)
+        || !p.is_at("builtin", 4)
+        || !p.is_at("printf", 5)
+        || format.kind != TokenType::Text
+        || format.value != "%s"
+        || expansion.quote != Some('"')
+        || !p.is_at(")", 8)
+    {
+        return None;
+    }
+    let identifier = expansion.value.strip_prefix("${#")?.strip_suffix('}')?;
+    let mut characters = identifier.chars();
+    if !characters
+        .next()
+        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
+        || !characters.all(is_word_character)
+    {
+        return None;
+    }
+    let identifier = identifier.to_owned();
+    if !p
+        .state::<ReadScope>()
+        .scalar_parameters
+        .contains(&identifier)
+    {
+        return None;
+    }
+    let expression = operation(measure)?.expression(vec![name(identifier)])?;
+    p.position += 9;
+    Some(expression)
+}
+
+fn validate_length_bindings(body: &Node, line: usize) -> Parsed<()> {
+    let mut updated = HashSet::new();
+    let mut measured = Vec::new();
+    walk(body, |term| match term.kind.as_str() {
+        "Declaration" | "Assignment" | "IndexAssignment" | "CountingLoop" => {
+            if let Some(binding) = term.str("name").or_else(|| term.str("variable")) {
+                updated.insert(binding.to_owned());
+            }
+        }
+        "TextLength" | "TextUtf8Length" => {
+            if let Some(binding) = term
+                .node_list("arguments")
+                .first()
+                .and_then(|arg| arg.str("name"))
+            {
+                measured.push(binding.to_owned());
+            }
+        }
+        _ => {}
+    });
+    if let Some(binding) = measured.iter().find(|binding| updated.contains(*binding)) {
+        return Err(GrammarError::syntax(
+            format!("Bash text length requires an unchanged scalar parameter \"{binding}\""),
+            line,
+        ));
+    }
+    Ok(())
+}
+
+/// $((arithmetic)), $(command; echo $REPLY), $name, ${name} and $'text'.
 fn substitution(p: &mut Parser) -> Parsed {
     p.expect("$")?;
     if p.is("(") && p.is_at("(", 1) {
@@ -196,10 +291,26 @@ fn substitution(p: &mut Parser) -> Parsed {
         return Ok(value);
     }
     if p.accept("(") {
+        if let Some(measure) = read_scoped_length(p) {
+            return Ok(measure);
+        }
         let call = command(p)?;
-        if p.accept(";") {
+        let output = if p.accept(";") {
             p.expect("echo")?;
-            word(p)?;
+            Some(word(p)?)
+        } else {
+            None
+        };
+        if call.str("callee").is_some_and(|binding| {
+            p.state::<ReadScope>()
+                .random_draw_bindings
+                .contains(binding)
+        }) && !output.is_some_and(|term| term.is_name(REPLY))
+        {
+            return Err(GrammarError::syntax(
+                "Bash bounded draws must return REPLY from command substitution",
+                p.current().line,
+            ));
         }
         p.expect(")")?;
         return Ok(call);
@@ -218,6 +329,9 @@ fn substitution(p: &mut Parser) -> Parsed {
         return Ok(found);
     }
     let token = p.next()?;
+    if token.kind == TokenType::Name {
+        return Ok(name(token.value));
+    }
     if token.kind == TokenType::Text && token.quote == Some('\'') {
         let mut decoded = String::new();
         let mut characters = token.value.chars();
@@ -235,114 +349,77 @@ fn substitution(p: &mut Parser) -> Parsed {
     ))
 }
 
-/// One argument; a minus sign before a number belongs to it.
-fn word(p: &mut Parser) -> Parsed {
-    // (a b c): an array of the words.
-    if p.accept("(") {
-        let mut elements = Vec::new();
-        while !p.accept(")") {
-            elements.push(word(p)?);
-        }
-        return Ok(Node::new("ArrayLiteral").with("elements", elements));
-    }
-    if p.is("-") && p.kind(1) == TokenType::Number {
-        p.position += 1;
-        let value: f64 = p.next()?.value.parse().unwrap_or(0.0);
-        return Ok(number(-value));
-    }
-    p.primary()
+fn positional_local(p: &Parser) -> bool {
+    let start = if p.is_at("(", 3) { 4 } else { 3 };
+    p.is("local") && p.is_at("$", start) && p.kind(start + 1) == TokenType::Number
 }
 
 /// A command and its arguments, up to the end of the command.
 fn command(p: &mut Parser) -> Parsed {
     let callee = p.expect_name()?;
     let mut values = Vec::new();
-    while !p.is(")")
-        && !p.is(";")
-        && !matches!(
-            p.kind(0),
-            TokenType::Newline | TokenType::End | TokenType::Comment
-        )
-    {
-        values.push(word(p)?);
+    while !p.is(")") && !at_command_end(p) {
+        let vector = p
+            .state::<ReadScope>()
+            .vector_positions
+            .get(&callee)
+            .is_some_and(|indices| indices.contains(&values.len()));
+        values.push(if vector { integer_vector(p)? } else { word(p)? });
     }
     Ok(Node::new("Call")
         .with("callee", callee)
         .with("arguments", values))
 }
 
-/// "Text with $name, ${name} and $((arithmetic))".
-fn quoted(p: &Parser, token: &Token) -> Parsed {
-    let value = token.value.as_str();
-    let mut parts = Vec::new();
-    let mut literal = String::new();
-    let flush = |literal: &mut String, parts: &mut Vec<Node>| {
-        if !literal.is_empty() {
-            parts.push(text(std::mem::take(literal)));
-        }
-    };
-    let mut index = 0;
-    while index < value.len() {
-        let rest = &value[index..];
-        let mut characters = rest.chars();
-        let first = characters.next().unwrap_or_default();
-        let second = characters.next();
-        if first == '\\' {
-            match second {
-                Some(escaped) if QUOTED_ESCAPES.contains(escaped) => literal.push(escaped),
-                _ => literal.push_str(&rest[..1 + second.map_or(0, char::len_utf8)]),
-            }
-            index += 1 + second.map_or(0, char::len_utf8);
-        } else if rest.starts_with("$(") {
-            let end = closing(value, index + 2)?;
-            flush(&mut literal, &mut parts);
-            let syntax = p.syntax.clone();
-            let mut inner = Parser::new(tokenize(&value[index..end], &syntax)?, syntax);
-            parts.push(substitution(&mut inner)?);
-            index = end;
-        } else if let Some((identifier, length)) = variable_reference(rest) {
-            flush(&mut literal, &mut parts);
-            parts.push(name(identifier));
-            index += length;
-        } else {
-            literal.push(first);
-            index += first.len_utf8();
-        }
-    }
-    flush(&mut literal, &mut parts);
-    if parts.len() <= 1 {
-        return Ok(parts.pop().unwrap_or_else(|| text("")));
-    }
-    Ok(Node::new("Interpolation").with("parts", parts))
-}
-
-/// $name or ${name} at the start of the text, with its length.
-fn variable_reference(rest: &str) -> Option<(&str, usize)> {
-    let after = rest.strip_prefix('$')?;
-    let (inside, braced) = match after.strip_prefix('{') {
-        Some(inside) => (inside, true),
-        None => (after, false),
-    };
-    if !inside
-        .chars()
-        .next()
-        .is_some_and(|first| first.is_ascii_alphabetic() || first == '_')
-    {
-        return None;
-    }
-    let length = inside
-        .find(|character: char| !is_word_character(character))
-        .unwrap_or(inside.len());
-    let identifier = &inside[..length];
-    if !braced {
-        return Some((identifier, 1 + length));
-    }
-    inside[length..]
-        .starts_with('}')
-        .then_some((identifier, 3 + length))
-}
-
 // ---- reading statements ----
+
+fn at_command_end(p: &Parser) -> bool {
+    p.is(";")
+        || matches!(
+            p.kind(0),
+            TokenType::Newline | TokenType::End | TokenType::Comment
+        )
+}
+
+fn adjacent(left: &Token, right: &Token) -> bool {
+    left.raw_span
+        .zip(right.raw_span)
+        .is_some_and(|((_, end), (start, _))| end == start)
+}
+
+// A shell function can override the bare builtin spelling.
+fn has_builtin_override(p: &Parser, action: &str) -> bool {
+    p.tokens.windows(4).any(|tokens| {
+        tokens[0].kind == TokenType::Name
+            && tokens[0].value == action
+            && tokens[1].value == "("
+            && tokens[2].value == ")"
+            && tokens[3].value == "{"
+    })
+}
+
+fn loop_transfer(p: &mut Parser) -> Parsed<Option<Node>> {
+    let offset = usize::from(p.is("builtin"));
+    let action = match p.value(offset) {
+        "break" => "break",
+        "continue" => "continue",
+        _ => return Ok(None),
+    };
+    if p.kind(offset) != TokenType::Name || (offset == 0 && has_builtin_override(p, action)) {
+        return Ok(None);
+    }
+    p.position += 1 + offset;
+    if p.kind(0) == TokenType::Number && p.value(0) == "1" {
+        p.next()?;
+    }
+    if !at_command_end(p) {
+        return Err(GrammarError::syntax(
+            "Bash loop transfers require the nearest loop",
+            p.current().line,
+        ));
+    }
+    Ok(Some(Node::new("LoopControl").with("action", action)))
+}
 
 /// `; return` on the line of the command that leaves the value.
 fn returns(p: &mut Parser) -> bool {
@@ -353,26 +430,89 @@ fn returns(p: &mut Parser) -> bool {
     false
 }
 
-/// echo word, and printf '%s' word, which ends no line.
-fn output(p: &mut Parser) -> Parsed {
-    let newline = p.next()?.value == "echo" || format_ends_line(p)?;
-    let ends = p.is(";") || matches!(p.kind(0), TokenType::Newline | TokenType::End);
+fn stderr_redirect(p: &Parser) -> bool {
+    p.is(">")
+        && p.is_at("&", 1)
+        && adjacent(p.peek(0), p.peek(1))
+        && p.kind(2) == TokenType::Number
+        && p.value(2) == "2"
+}
+
+fn literal_output_word(p: &Parser) -> bool {
+    let ansi = p.is("$") && adjacent(p.peek(0), p.peek(1));
+    let literal = p.peek(usize::from(ansi));
+    if literal.kind != TokenType::Text || literal.quote != Some('\'') {
+        return false;
+    }
+    if !ansi {
+        return true;
+    }
+    let mut chars = literal.value.chars();
+    while let Some(character) = chars.next() {
+        if character == '\\' && !matches!(chars.next(), Some('n' | 't' | 'r' | '\\' | '\'')) {
+            return false;
+        }
+    }
+    true
+}
+
+/// echo word, or printf with a single string conversion or line break.
+fn output(p: &mut Parser, qualified: bool) -> Parsed {
+    let printf = p.next()?.value == "printf";
+    let format = if printf {
+        output_format(p)?
+    } else {
+        echo_format(p).to_owned()
+    };
+    let ends = at_command_end(p) || (printf && stderr_redirect(p));
+    if format == "\\n" && !ends {
+        return Err(GrammarError::syntax(
+            "Unexpected argument to a newline-only printf",
+            p.current().line,
+        ));
+    }
+    let newline = format.is_empty() || format.ends_with("\\n");
+    let literal = ends || literal_output_word(p);
     let value = if ends { text("") } else { word(p)? };
-    Ok(Node::new("Print")
+    let kind = if printf && stderr_redirect(p) {
+        p.position += 3;
+        if !literal
+            || !value.is("Text")
+            || value.str("value").is_some_and(|text| text.contains('\0'))
+            || !at_command_end(p)
+            || has_builtin_override(p, if qualified { "builtin" } else { "printf" })
+        {
+            return Err(GrammarError::syntax(
+                "Bash standard error requires literal builtin printf",
+                p.current().line,
+            ));
+        }
+        "PrintError"
+    } else {
+        "Print"
+    };
+    Ok(Node::new(kind)
         .with("value", value)
         .with("newline", newline))
 }
 
-/// The format of printf: '%s' writes its argument, '%s\n' a line.
-fn format_ends_line(p: &mut Parser) -> Parsed<bool> {
+fn echo_format(p: &mut Parser) -> &'static str {
+    if p.is("-") && p.is_at("n", 1) && adjacent(p.peek(0), p.peek(1)) {
+        p.position += 2;
+        return "%s";
+    }
+    ""
+}
+
+fn output_format(p: &mut Parser) -> Parsed<String> {
     let format = p.next()?;
-    if format.kind != TokenType::Text || !["%s", "%s\\n"].contains(&format.value.as_str()) {
+    if format.kind != TokenType::Text || !["%s", "%s\\n", "\\n"].contains(&format.value.as_str()) {
         return Err(GrammarError::syntax(
             format!("Unsupported printf format \"{}\"", format.value),
             format.line,
         ));
     }
-    Ok(format.value.ends_with("\\n"))
+    Ok(format.value)
 }
 
 /// (( expression ))
@@ -383,6 +523,50 @@ fn arithmetic(p: &mut Parser) -> Parsed {
     p.expect(")")?;
     p.expect(")")?;
     Ok(value)
+}
+
+fn numeric_test_operand(p: &mut Parser) -> Parsed {
+    let negative = p.is("-") && adjacent(p.peek(0), p.peek(1));
+    let offset = usize::from(negative);
+    let literal = p.kind(offset) == TokenType::Number
+        && p.value(offset).bytes().all(|byte| byte.is_ascii_digit());
+    if literal || (p.is("$") && p.is_at("(", 1) && p.is_at("(", 2)) {
+        return word(p);
+    }
+    Err(GrammarError::syntax(
+        "Expected a Bash integer test operand",
+        p.current().line,
+    ))
+}
+
+fn read_condition(p: &mut Parser) -> Parsed {
+    if !p.accept("[") {
+        return arithmetic(p);
+    }
+    let left = numeric_test_operand(p)?;
+    let joined = adjacent(p.peek(0), p.peek(1));
+    p.expect("-")?;
+    let token = p.next()?;
+    let operator = match (joined, token.kind, token.value.as_str()) {
+        (true, TokenType::Name, "eq") => "equal",
+        (true, TokenType::Name, "ne") => "notEqual",
+        (true, TokenType::Name, "lt") => "less",
+        (true, TokenType::Name, "le") => "lessOrEqual",
+        (true, TokenType::Name, "gt") => "greater",
+        (true, TokenType::Name, "ge") => "greaterOrEqual",
+        _ => {
+            return Err(GrammarError::syntax(
+                format!("Unsupported Bash test operator \"-{}\"", token.value),
+                token.line,
+            ));
+        }
+    };
+    let right = numeric_test_operand(p)?;
+    p.expect("]")?;
+    Ok(Node::new("Binary")
+        .with("operator", operator)
+        .with("left", left)
+        .with("right", right))
 }
 
 /// The statements of a block up to the word that ends it.
@@ -400,9 +584,9 @@ fn do_block(p: &mut Parser) -> Parsed {
     Ok(body)
 }
 
-/// if (( c )); then ... elif (( c )); then ... else ... fi
+/// if condition; then ... elif condition; then ... else ... fi
 fn bash_if(p: &mut Parser) -> Parsed {
-    let condition = arithmetic(p)?;
+    let condition = read_condition(p)?;
     p.skip_lines();
     p.expect("then")?;
     let then = up_to(p, &["elif", "else", "fi"])?;
@@ -421,32 +605,23 @@ fn bash_if(p: &mut Parser) -> Parsed {
     Ok(statement.with_opt("otherwise", otherwise))
 }
 
-/// for (( i = a; i < b; i++ )); do ... done
+/// for (( i = a; condition; update )); do ... done
 fn bash_for(p: &mut Parser) -> Parsed {
     p.expect("(")?;
     p.expect("(")?;
     let variable = p.expect_name()?;
     p.expect("=")?;
-    let start = p.expression()?;
+    let initial = Node::new("Assignment")
+        .with("name", variable)
+        .with("operator", "=")
+        .with("value", p.expression()?);
     p.expect(";")?;
-    p.expect(&variable)?;
-    let inclusive = p.next()?.value == "<=";
-    let bound = p.expression()?;
+    let condition = p.expression()?;
     p.expect(";")?;
-    p.expect(&variable)?;
-    p.expect("++")?;
+    let update = p.for_update()?;
     p.expect(")")?;
     p.expect(")")?;
-    let end = if inclusive {
-        add(bound, number(1.0))
-    } else {
-        bound
-    };
-    Ok(Node::new("CountingLoop")
-        .with("variable", variable)
-        .with("start", start)
-        .with("end", end)
-        .with("body", do_block(p)?))
+    counting_loop(initial, condition, update, do_block(p)?)
 }
 
 impl ParserDialect for Bash {
@@ -462,11 +637,22 @@ impl ParserDialect for Bash {
             if (p.is("source") || p.is(".")) && !p.is_at("=", 1) {
                 let start = p.position;
                 p.skip_line();
-                let used: Vec<&str> = p.tokens[start..p.position]
+                let used: Vec<String> = p.tokens[start..p.position]
                     .iter()
-                    .map(|token| token.value.as_str())
+                    .map(|token| match token.quote {
+                        Some(q) => format!("{q}{}{q}", token.value),
+                        None => token.value.clone(),
+                    })
                     .collect();
-                items.push(Node::new("Import").with("text", used.join(" ")));
+                let line = used.join(" ");
+                if line == crate::formal::io::BASH_LIBRARY
+                    && !has_builtin_override(p, "write_file_bytes")
+                {
+                    p.state::<ReadScope>()
+                        .vector_positions
+                        .insert("write_file_bytes".into(), HashSet::from([1]));
+                }
+                items.push(Node::new("Import").with("text", line));
             } else if p.is_at("(", 1) && p.is_at(")", 2) {
                 items.push(p.function_definition()?);
             } else {
@@ -481,12 +667,28 @@ impl ParserDialect for Bash {
                 !item.is("Comment") || !item.str("text").unwrap_or_default().starts_with('!')
             })
             .collect();
-        Ok(Node::new("SourceProgram")
+        let source = Node::new("SourceProgram")
             .with("language", p.syntax.id)
-            .with("items", items))
+            .with("items", items);
+        let bindings = &p.state::<ReadScope>().random_draw_bindings;
+        if !bindings.is_empty() {
+            let mut found = false;
+            walk(&source, |term| {
+                found = found
+                    || has_lazy_draw(term, |operand| {
+                        operand
+                            .str("callee")
+                            .is_some_and(|callee| bindings.contains(callee))
+                    });
+            });
+            if found {
+                return Err(GrammarError::syntax(LAZY_DRAW_ERROR, p.current().line));
+            }
+        }
+        Ok(source)
     }
 
-    /// name() { local first=$1 second=$2; ... }
+    /// The leading local commands bind the function's positional arguments.
     fn function_definition(&self, p: &mut Parser) -> Parsed {
         let function = p.expect_name()?;
         p.expect("(")?;
@@ -494,15 +696,62 @@ impl ParserDialect for Bash {
         p.expect("{")?;
         p.skip_lines();
         let mut parameters = Vec::new();
-        if p.is("local") && p.is_at("$", 3) {
+        let mut statements = Vec::new();
+        p.gather_comments(&mut statements);
+        let mut scalar_parameters = HashSet::new();
+        let mut vectors = HashSet::new();
+        let mut names = HashSet::new();
+        while positional_local(p) {
             p.position += 1;
             while p.kind(0) == TokenType::Name && p.is_at("=", 1) {
                 let parameter = p.next()?.value;
-                parameters.push(Node::new("Parameter").with("name", parameter));
-                p.position += 3;
+                p.expect("=")?;
+                let vector = p.accept("(");
+                p.expect("$")?;
+                let argument = p.next()?;
+                let expected = parameters.len() + 1;
+                if expected > 9
+                    || argument.kind != TokenType::Number
+                    || argument.value != expected.to_string()
+                {
+                    return Err(GrammarError::syntax(
+                        format!("Expected Bash positional argument ${expected}"),
+                        argument.line,
+                    ));
+                }
+                if !names.insert(parameter.clone()) {
+                    return Err(GrammarError::syntax(
+                        format!("Duplicate Bash parameter \"{parameter}\""),
+                        argument.line,
+                    ));
+                }
+                let binding = Node::new("Parameter").with("name", parameter.clone());
+                if vector {
+                    p.expect(")")?;
+                    vectors.insert(parameters.len());
+                    parameters.push(binding.with("type", "array"));
+                } else {
+                    scalar_parameters.insert(parameter);
+                    parameters.push(binding);
+                }
             }
+            if !p.is(";") && !matches!(p.kind(0), TokenType::Newline | TokenType::Comment) {
+                return Err(GrammarError::syntax(
+                    "Expected end of Bash local declaration",
+                    p.current().line,
+                ));
+            }
+            p.skip_lines_keeping(&mut statements);
+            p.gather_comments(&mut statements);
         }
-        let body = up_to(p, &["}"])?;
+        p.state::<ReadScope>()
+            .vector_positions
+            .insert(function.clone(), vectors);
+        p.state::<ReadScope>().scalar_parameters = scalar_parameters;
+        statements.extend(p.statements_until(&|parser| parser.is("}"))?);
+        let body = block(join_replies(statements));
+        p.state::<ReadScope>().scalar_parameters.clear();
+        validate_length_bindings(&body, p.current().line)?;
         p.expect("}")?;
         Ok(Node::new("Function")
             .with("name", function)
@@ -517,7 +766,7 @@ impl ParserDialect for Bash {
             return bash_if(p);
         }
         if p.accept("while") {
-            let condition = arithmetic(p)?;
+            let condition = read_condition(p)?;
             return Ok(Node::new("While")
                 .with("condition", condition)
                 .with("body", do_block(p)?));
@@ -567,8 +816,15 @@ impl ParserDialect for Bash {
                     .with("value", value)
             });
         }
+        if p.is("builtin") && p.is_at("printf", 1) {
+            p.next()?;
+            return output(p, true);
+        }
         if p.is("echo") || p.is("printf") {
-            return output(p);
+            return output(p, false);
+        }
+        if let Some(transfer) = loop_transfer(p)? {
+            return Ok(transfer);
         }
         // f arguments; return
         let call = command(p)?;
@@ -605,6 +861,7 @@ impl ParserDialect for Bash {
 struct Script {
     in_function: bool,
     pending: Option<String>,
+    pending_array: bool,
     kept: usize,
     placeholders: usize,
     moved: HashMap<String, String>,
@@ -629,7 +886,26 @@ fn resolve(e: &mut Emitter, identifier: &str) -> String {
 fn command_line(e: &mut Emitter, call: &Node, nested: bool) -> Result<String> {
     let mut pieces = vec![call.str("callee").unwrap_or_default().to_owned()];
     for value in call.nodes("arguments") {
-        pieces.push(word_of(e, value, nested)?);
+        if value.is("Name") && value.str("type") == Some("array") {
+            let identifier = resolve(e, value.str("name").unwrap_or_default());
+            pieces.push(format!("\"${{{identifier}[*]}}\""));
+        } else if value.is("ArrayLiteral")
+            && value.nodes("elements").iter().all(|item| {
+                item.is("Number")
+                    && item
+                        .number("value")
+                        .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
+            })
+        {
+            let words = value
+                .nodes("elements")
+                .into_iter()
+                .map(number_text)
+                .collect::<Vec<_>>();
+            pieces.push(format!("'{}'", words.join(" ")));
+        } else {
+            pieces.push(word_of(e, value, nested)?);
+        }
     }
     Ok(pieces.join(" "))
 }
@@ -657,9 +933,14 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
         "Text" => e.quote(value.str("value").unwrap_or_default()),
         "Name" => {
             let identifier = resolve(e, value.str("name").unwrap_or_default());
-            quoted(format!("${identifier}"))
+            if nested && value.str("type") == Some("array") {
+                format!("(\"${{{identifier}[@]}}\")")
+            } else {
+                quoted(format!("${identifier}"))
+            }
         }
-        "Call" => quoted(e.expression(value)?),
+        "Call" | "RandomBelow" | "TextLength" | "TextUtf8Length" | "TextUtf16Length"
+        | "TextCompare" => quoted(e.expression(value)?),
         "Interpolation" => e.interpolation(&value.node_list("parts"))?,
         "ArrayLiteral" => {
             let mut words = Vec::new();
@@ -681,24 +962,58 @@ fn word_of(e: &mut Emitter, value: &Node, nested: bool) -> Result<String> {
     })
 }
 
+fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
+    let (_, binding) = e
+        .runtime_operations
+        .iter()
+        .find(|(kind, _)| *kind == "RandomBelow")
+        .ok_or_else(|| GrammarError::new("Missing Bash bounded random helper"))?;
+    Ok(Node::new("Call")
+        .with("callee", binding.clone())
+        .with("arguments", expression.node_list("arguments")))
+}
+
 /// Calls inside a value run first, innermost first; each leaves its value
 /// in REPLY, which the next call or the statement reads.
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
-        "Call" => {
+        "TextItem" => {
+            let (_, binding) = e
+                .runtime_operations
+                .iter()
+                .find(|(kind, _)| *kind == "TextItem")
+                .ok_or_else(|| GrammarError::new("Missing Bash scalar indexing helper"))?;
+            let call = Node::new("Call")
+                .with("callee", binding.clone())
+                .with("arguments", expression.node_list("arguments"));
+            return lift(e, &call);
+        }
+        "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" | "Call"
+        | "ReadLine" | "ReadFileBytes" | "WriteFileBytes" => {
             let values = expression
                 .nodes("arguments")
                 .into_iter()
                 .map(|part| lift(e, part))
                 .collect::<Result<Vec<_>>>()?;
             lifted.set("arguments", values);
+            if expression.kind.starts_with("Text") {
+                return Ok(lifted);
+            }
             run(e, &lifted)?;
             let state = e.state::<Script>();
             state.placeholders += 1;
             let placeholder = format!("{PLACEHOLDER}{}", state.placeholders);
             state.pending = Some(placeholder.clone());
-            return Ok(name(placeholder));
+            state.pending_array = expression.is("ReadFileBytes");
+            return Ok(if state.pending_array {
+                state
+                    .moved
+                    .insert(placeholder.clone(), BYTE_REPLY.to_owned());
+                name(placeholder).with("type", "array")
+            } else {
+                name(placeholder)
+            });
         }
         "Binary" => {
             for key in ["left", "right"] {
@@ -747,7 +1062,12 @@ fn keep(e: &mut Emitter) {
     if let Some(pending) = state.pending.take() {
         state.moved.insert(pending, kept.clone());
     }
-    e.line(&format!("{local}{kept}=${REPLY}"));
+    let value = if state.pending_array {
+        r#"("${REPLY_BYTES[@]}")"#
+    } else {
+        "$REPLY"
+    };
+    e.line(&format!("{local}{kept}={value}"));
 }
 
 /// A function leaves its value in REPLY; `f x; return` returns the value f
@@ -792,13 +1112,7 @@ impl EmitterDialect for Bash {
     /// Plain text in single quotes; text with a line end in $'...'.
     fn quote(&self, _: &Emitter, value: &str) -> String {
         if value.contains(['\n', '\t', '\r']) {
-            let escaped = value
-                .replace('\\', "\\\\")
-                .replace('\'', "\\'")
-                .replace('\n', "\\n")
-                .replace('\t', "\\t")
-                .replace('\r', "\\r");
-            return format!("$'{escaped}'");
+            return ansi_quoted(value);
         }
         if !value.contains(['\'', '\\']) {
             return format!("'{value}'");
@@ -809,11 +1123,31 @@ impl EmitterDialect for Bash {
     /// Arithmetic: names are bare. A call that cannot run before the
     /// statement (in a loop condition) runs in a subshell that prints REPLY.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if has_lazy_draw(expression, |term| term.is("RandomBelow")) {
+            return Err(GrammarError::new(LAZY_DRAW_ERROR));
+        }
         match expression.kind.as_str() {
+            "RandomBelow" => {
+                let call = random_call(e, expression)?;
+                self.expression_in(e, &call, parent)
+            }
             "Call" => Ok(format!(
                 "$({}; echo ${REPLY})",
                 command_line(e, expression, true)?
             )),
+            "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare" => {
+                let Some((_, binding)) = e
+                    .runtime_operations
+                    .iter()
+                    .find(|(kind, _)| expression.is(kind))
+                else {
+                    return e.base_expression_in(expression, parent);
+                };
+                let call = Node::new("Call")
+                    .with("callee", binding.clone())
+                    .with("arguments", expression.node_list("arguments"));
+                Ok(format!("$({})", command_line(e, &call, false)?))
+            }
             "Text" | "Interpolation" => Err(GrammarError::new("Bash arithmetic cannot hold text")),
             "Name" => Ok(resolve(e, expression.str("name").unwrap_or_default())),
             _ => e.base_expression_in(expression, parent),
@@ -857,7 +1191,18 @@ impl EmitterDialect for Bash {
             state.kept = 0;
         }
         match statement.kind.as_str() {
-            "Evaluate" if field(statement, "expression")?.is("Call") => {
+            "Evaluate" if field(statement, "expression")?.is("RandomBelow") => {
+                let call = random_call(e, field(statement, "expression")?)?;
+                let line = command_line(e, &call, false)?;
+                e.line(&line);
+                Ok(())
+            }
+            "Evaluate"
+                if matches!(
+                    field(statement, "expression")?.kind.as_str(),
+                    "Call" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+                ) =>
+            {
                 lift(e, field(statement, "expression")?)?;
                 e.state::<Script>().pending = None;
                 Ok(())
@@ -890,14 +1235,47 @@ impl EmitterDialect for Bash {
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
+        if e.uses.contains("input-lines") && !value.is("Text") {
+            let operation = if statement.flag("newline") == Some(true) {
+                "print_line"
+            } else {
+                "write_text"
+            };
+            return Ok(format!("{operation} {}", word_of(e, value, false)?));
+        }
         let empty = value.is("Text") && value.str("value") == Some("");
         if statement.flag("newline") == Some(true) {
+            if matches!(
+                value.kind.as_str(),
+                "TextLength" | "TextUtf8Length" | "TextUtf16Length" | "TextCompare"
+            ) {
+                return Ok(format!("printf '%s\\n' {}", word_of(e, value, false)?));
+            }
             if empty {
                 return Ok("echo".to_owned());
             }
             return Ok(format!("echo {}", word_of(e, value, false)?));
         }
         Ok(format!("printf '%s' {}", word_of(e, value, false)?))
+    }
+
+    fn print_error(&self, _: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let literal = value
+            .str("value")
+            .filter(|literal| value.is("Text") && !literal.contains('\0'));
+        let literal = literal.ok_or_else(|| {
+            GrammarError::new("Bash standard error requires NUL-free literal text")
+        })?;
+        let format = if statement.flag("newline") == Some(true) {
+            "%s\\n"
+        } else {
+            "%s"
+        };
+        Ok(format!(
+            "builtin printf '{format}' {} >&2",
+            ansi_quoted(literal)
+        ))
     }
 
     /// Variables of a function are local to it.
@@ -909,6 +1287,11 @@ impl EmitterDialect for Bash {
         };
         let value = statement.node("value").cloned().unwrap_or(number(0.0));
         let written = word_of(e, &value, true)?;
+        if !local.is_empty() && written.starts_with("$(") && !written.starts_with("$((") {
+            let name = statement.str("name").unwrap_or_default();
+            e.line(&format!("local {name}"));
+            return Ok(format!("{name}={written}"));
+        }
         Ok(format!(
             "{local}{}={written}",
             statement.str("name").unwrap_or_default()
@@ -981,11 +1364,13 @@ impl EmitterDialect for Bash {
                 .iter()
                 .enumerate()
                 .map(|(index, parameter)| {
-                    format!(
-                        "{}=${}",
-                        parameter.str("name").unwrap_or_default(),
-                        index + 1
-                    )
+                    let identifier = parameter.str("name").unwrap_or_default();
+                    let position = index + 1;
+                    if parameter.str("type") == Some("array") {
+                        format!("{identifier}=(${position})")
+                    } else {
+                        format!("{identifier}=${position}")
+                    }
                 })
                 .collect::<Vec<_>>();
             let line = format!("{}local {}", e.unit, locals.join(" "));
@@ -1001,6 +1386,16 @@ impl EmitterDialect for Bash {
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         Ok(format!("#!/usr/bin/env bash\n{}", e.base_program(program)?))
     }
+}
+
+fn ansi_quoted(value: &str) -> String {
+    let escaped = value
+        .replace('\\', "\\\\")
+        .replace('\'', "\\'")
+        .replace('\n', "\\n")
+        .replace('\t', "\\t")
+        .replace('\r', "\\r");
+    format!("$'{escaped}'")
 }
 
 /// Text inside double quotes, where $, ", \ and ` need a backslash.

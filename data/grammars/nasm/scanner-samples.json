@@ -1,0 +1,162 @@
+[
+  {
+    "feature": "stack",
+    "source": "section .note.GNU-stack noalloc noexec nowrite progbits\n",
+    "ok": true,
+    "spans": [
+      [
+        "assembl_directive_sections",
+        "section .note.GNU-stack noalloc noexec nowrite progbits"
+      ]
+    ]
+  },
+  {
+    "feature": "text",
+    "source": "section .text align=16\n",
+    "ok": true,
+    "spans": [["assembl_directive_sections", "section .text align=16"]]
+  },
+  {
+    "feature": "segment",
+    "source": "segment .ro-data\n",
+    "ok": true,
+    "spans": [["assembl_directive_sections", "segment .ro-data"]]
+  },
+  {
+    "feature": "definition",
+    "source": "%define symbol 8\ndd symbol\n",
+    "ok": true,
+    "spans": [["preproc_def", "%define symbol 8"]]
+  },
+  {
+    "feature": "context",
+    "source": "%push main\n%define %$slot qword [rbp - 8]\nmov %$slot, rax\n%pop\n",
+    "ok": true,
+    "spans": [
+      ["preproc_def", "%define %$slot qword [rbp - 8]"],
+      ["preproc_expression", " %$slot"],
+      ["register", "rax"]
+    ]
+  },
+  {
+    "feature": "function",
+    "source": "%push main\n%define %$twice(x) x+x\ndd %$twice(4)\n%pop\n",
+    "ok": true,
+    "spans": [
+      ["preproc_function_def", "%define %$twice(x) x+x"],
+      ["call_syntax_expression", " %$twice(4)"]
+    ]
+  },
+  {
+    "feature": "scaled",
+    "source": "mov [rax + rcx * 8], rdx\n",
+    "ok": true,
+    "spans": [
+      ["effective_address", " [rax + rcx * 8]"],
+      ["binary_expression", "rax + rcx * 8"],
+      ["register", "rax"],
+      ["binary_expression", " rcx * 8"],
+      ["register", "rcx"],
+      ["register", "rdx"]
+    ]
+  },
+  {
+    "feature": "subtraction",
+    "source": "a: dd 0\nb: dd b-a\n",
+    "ok": true,
+    "spans": [["binary_expression", " b-a"]]
+  },
+  {
+    "feature": "parentheses",
+    "source": "dd (2+3)*4\n",
+    "ok": true,
+    "spans": [
+      ["binary_expression", " (2+3)*4"],
+      ["binary_expression", "2+3"]
+    ]
+  },
+  {
+    "feature": "named",
+    "source": "default rel\nsection .data\nmessage: db \"hello\",0\n",
+    "ok": true,
+    "spans": [["assembl_directive_sections", "section .data"]]
+  },
+  {
+    "feature": "registers",
+    "source": "mov R10, r11\n",
+    "ok": true,
+    "spans": [
+      ["register", "R10"],
+      ["register", "r11"]
+    ]
+  },
+  {
+    "feature": "long",
+    "source": "mov r12d, eax\n",
+    "ok": true,
+    "spans": [
+      ["register", "r12d"],
+      ["register", "eax"]
+    ]
+  },
+  {
+    "feature": "xmm",
+    "source": "movq xmm10, rax\n",
+    "ok": true,
+    "spans": [
+      ["register", "xmm10"],
+      ["register", "rax"]
+    ]
+  },
+  {
+    "feature": "crlf",
+    "source": "mov rax, rbx\r\nadd rax, 1\r\n",
+    "ok": true,
+    "spans": [
+      ["register", "rax"],
+      ["register", "rbx"],
+      ["register", "rax"]
+    ]
+  },
+  {
+    "feature": "continued",
+    "source": "mov rax, \\\n  42\n",
+    "ok": true,
+    "spans": [["register", "rax"]]
+  },
+  {
+    "feature": "quoted",
+    "source": "db \"hello;world\",0 ; comment\n",
+    "ok": true
+  },
+  {
+    "feature": "empty",
+    "source": "\n",
+    "ok": true
+  },
+  {
+    "feature": "unterminated",
+    "source": "db \"hello\n",
+    "ok": false
+  },
+  {
+    "feature": "address",
+    "source": "mov rax, [rbx\n",
+    "ok": false
+  },
+  {
+    "feature": "partial",
+    "source": "%push main\n%define %$ 1\n%pop\n",
+    "ok": false
+  },
+  {
+    "feature": "operand",
+    "source": "mov rax, \n",
+    "ok": false
+  },
+  {
+    "feature": "extra",
+    "source": "dd 1+)\n",
+    "ok": false
+  }
+]

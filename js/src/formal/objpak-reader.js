@@ -255,11 +255,13 @@ function rustUpdate(parser) {
   );
 }
 
+const parsesUnitUpdates = new Set(['java', 'javascript', 'typescript']);
+
 export const withObjpakParser = (Base) =>
   class extends Base {
     unary() {
       if (
-        ['javascript', 'typescript'].includes(this.syntax.id) &&
+        parsesUnitUpdates.has(this.syntax.id) &&
         (this.is('++') || this.is('--'))
       ) {
         const delta = this.next().value === '++' ? 1 : -1;
@@ -270,7 +272,7 @@ export const withObjpakParser = (Base) =>
     postfix() {
       const operand = super.postfix();
       if (
-        ['javascript', 'typescript'].includes(this.syntax.id) &&
+        parsesUnitUpdates.has(this.syntax.id) &&
         (this.is('++') || this.is('--'))
       ) {
         return node('Update', {

@@ -118,6 +118,22 @@ pub fn write_file(path: &str, contents: &str) {
     fs::write(path, contents).expect("Write UTF-8 file");
 }
 
+pub fn read_file_bytes(path: &str) -> Vec<i64> {
+    fs::read(path)
+        .expect("Read file bytes")
+        .into_iter()
+        .map(i64::from)
+        .collect()
+}
+
+pub fn write_file_bytes(path: &str, contents: &[i64]) {
+    let bytes: Vec<u8> = contents
+        .iter()
+        .map(|&byte| u8::try_from(byte).expect("File byte values must be integers from 0 to 255"))
+        .collect();
+    fs::write(path, bytes).expect("Write file bytes");
+}
+
 pub fn process_arguments(include_program: bool) -> Vec<String> {
     std::env::args()
         .skip(usize::from(!include_program))

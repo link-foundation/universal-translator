@@ -1,9 +1,20 @@
 // Pascal (Free Pascal): a program heading, procedures and functions with
 // their own var sections, and a main block between begin and end.
 
-import { add, block, node, number } from '../../meta/tree.js';
+import { neutralName } from '../../meta/names.js';
+import {
+  add,
+  block,
+  node,
+  number,
+  rewrite,
+  text,
+  walk,
+} from '../../meta/tree.js';
+import { SyntaxError } from '../lexer.js';
+import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { buildsText } from '../text-building.js';
-import { declaredVariables, keywordParser } from './shared.js';
+import { declaredVariables, defaultValues, keywordParser } from './shared.js';
 
 // Pascal binds "and" like "*" and "or" like "+", above the comparisons, so
 // a comparison inside a logical operation keeps its parentheses.
@@ -40,7 +51,100 @@ const spellings = {
   remainder: 'mod',
 };
 
-// Statements: if, while, for, Exit, assignments and procedure calls.
+// Assigning to the function name stores the result while execution continues.
+function functionBody(body, routine, type, tokens) {
+  const isResult = (name) => name?.toLowerCase() === routine.toLowerCase();
+  let assignsResult = false;
+  walk(body, (current) => {
+    assignsResult ||= current.kind === 'Assignment' && isResult(current.name);
+  });
+  if (!assignsResult) {
+    return block(body);
+  }
+  const used = new Set(
+    tokens
+      .filter(({ type }) => type === 'name')
+      .map(({ value }) => neutralName(value).replaceAll('-', ''))
+  );
+  let name = 'pascal_result';
+  for (let suffix = 2; used.has(name.replaceAll('_', '')); suffix += 1) {
+    name = `pascal_result${suffix}`;
+  }
+  const value = node('Name', { name });
+  const statements = rewrite(body, (current) => {
+    if (
+      ['Assignment', 'Name'].includes(current.kind) &&
+      isResult(current.name)
+    ) {
+      return { ...current, name };
+    }
+    if (current.kind === 'Return' && !current.value) {
+      return { ...current, value };
+    }
+    return current;
+  });
+  const result = node('Declaration', {
+    name,
+    type,
+    value: defaultValues[type] ?? defaultValues.integer,
+    mutable: true,
+  });
+  const last = statements.findLast(
+    ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+  );
+  if (last?.kind !== 'Return') {
+    statements.push(node('Return', { value }));
+  }
+  return block([result, ...statements]);
+}
+
+function readDiagnosticOutput(parser) {
+  const action = parser.peek(2).value.toLowerCase();
+  if (
+    !['write', 'writeln'].includes(action) ||
+    !['system', '.', action, '(', 'system', '.', 'stderr', ','].every(
+      (token, offset) => parser.is(token, offset)
+    )
+  ) {
+    return undefined;
+  }
+  parser.position += 8;
+  let output = '';
+  do {
+    if (
+      ['system', '.', 'chr', '('].every((token, offset) =>
+        parser.is(token, offset)
+      )
+    ) {
+      parser.position += 4;
+      const code = parser.next();
+      if (code.type !== 'number' || !['0', '10', '13'].includes(code.value)) {
+        throw new SyntaxError(
+          'Unsupported Pascal standard error character',
+          code.line
+        );
+      }
+      parser.expect(')');
+      output += String.fromCharCode(Number(code.value));
+    } else {
+      const token = parser.next();
+      if (token.type !== 'text') {
+        throw new SyntaxError(
+          'Pascal standard error requires literal text',
+          token.line
+        );
+      }
+      output += token.value;
+    }
+  } while (parser.accept(','));
+  parser.expect(')');
+  return node('PrintError', {
+    value: text(output),
+    newline: action === 'writeln',
+  });
+}
+
+// Statements: if, while, for, loop transfers, Exit, assignments and calls.
 const statements = (Base) =>
   class PascalStatements extends Base {
     statement() {
@@ -76,7 +180,36 @@ const statements = (Base) =>
           value: this.expression(),
         });
       }
-      return node('Evaluate', { expression: this.called(this.expression()) });
+      const builtin = this.loopTransfer() ?? readDiagnosticOutput(this);
+      if (builtin) {
+        return builtin;
+      }
+      const expression = this.called(this.expression());
+      const spelling = this.pascalLoopOverrides.get(
+        expression.callee?.toLowerCase()
+      );
+      if (spelling) {
+        expression.callee = spelling;
+      }
+      return node('Evaluate', { expression });
+    }
+
+    loopTransfer() {
+      const qualified = this.is('system') && this.is('.', 1);
+      const offset = qualified ? 2 : 0;
+      const action = this.peek(offset).value.toLowerCase();
+      const after = offset + 1;
+      if (
+        !['break', 'continue'].includes(action) ||
+        (!qualified &&
+          (this.hasPascalImports || this.pascalLoopOverrides.has(action))) ||
+        (!['newline', 'comment', 'end'].includes(this.peek(after).type) &&
+          ![';', 'else', 'end'].some((token) => this.is(token, after)))
+      ) {
+        return undefined;
+      }
+      this.position += after;
+      return node('LoopControl', { action });
     }
 
     // for I := First to Last do: the meta loop stops before its end.
@@ -84,14 +217,29 @@ const statements = (Base) =>
       const variable = this.expectName();
       this.expect(':=');
       const start = this.expression();
-      this.expect('to');
+      const descending = this.accept('downto');
+      if (!descending) {
+        this.expect('to');
+      }
       const last = this.expression();
       this.expect('do');
+      const step = descending ? number(-1) : undefined;
+      let end;
+      if (step) {
+        const bound = literalRangeBound(start, last, step, 1);
+        if (bound === undefined) {
+          throw new SyntaxError(descendingRangeError, this.peek().line);
+        }
+        end = number(bound);
+      } else {
+        end = add(last, number(1));
+      }
       const body = this.branch();
       return node('CountingLoop', {
         variable,
         start,
-        end: add(last, number(1)),
+        end,
+        ...(step && { step }),
         body,
       });
     }
@@ -126,6 +274,36 @@ const statements = (Base) =>
 
 const parser = (Base) =>
   class PascalParser extends statements(keywordParser(Base)) {
+    readRoutineType() {
+      const spelling = this.expectName();
+      return spelling.toLowerCase() === 'double'
+        ? 'real'
+        : this.typeOf(spelling);
+    }
+
+    readParameterType(readOnly) {
+      const array = this.accept('array');
+      if (!array) {
+        return this.readRoutineType();
+      }
+      if (!readOnly) {
+        throw new SyntaxError(
+          'Pascal open array parameters require const',
+          array.line
+        );
+      }
+      this.expect('of');
+      const element = this.peek();
+      const type = this.readRoutineType();
+      if (type !== 'real' && type !== 'integer') {
+        throw new SyntaxError(
+          `Unsupported Pascal open array element type ${element.value}`,
+          element.line
+        );
+      }
+      return type === 'real' ? 'array<real>' : 'array';
+    }
+
     program() {
       const items = [];
       this.gatherComments(items);
@@ -138,7 +316,9 @@ const parser = (Base) =>
         if (this.is('uses')) {
           this.next();
           do {
-            items.push(node('Import', { text: `uses ${this.expectName()}` }));
+            const unit = this.expectName();
+            this.hasPascalImports ||= unit.toLowerCase() !== 'system';
+            items.push(node('Import', { text: `uses ${unit}` }));
           } while (this.accept(','));
         } else if (this.is('function') || this.is('procedure')) {
           const routine = this.routine();
@@ -177,15 +357,20 @@ const parser = (Base) =>
     routine() {
       const isFunction = this.next().value.toLowerCase() === 'function';
       const name = this.expectName();
+      const binding = name.toLowerCase();
+      if (binding === 'break' || binding === 'continue') {
+        this.pascalLoopOverrides.set(binding, name);
+      }
       const parameters = [];
       if (this.accept('(')) {
         while (!this.is(')')) {
+          const readOnly = this.accept('const');
           const names = [this.expectName()];
           while (this.accept(',')) {
             names.push(this.expectName());
           }
           this.expect(':');
-          const type = this.typeOf(this.expectName());
+          const type = this.readParameterType(readOnly);
           names.forEach((parameter) =>
             parameters.push({ name: parameter, type })
           );
@@ -196,7 +381,7 @@ const parser = (Base) =>
         this.expect(')');
       }
       const returnType = isFunction
-        ? (this.expect(':'), this.typeOf(this.expectName()))
+        ? (this.expect(':'), this.readRoutineType())
         : 'nothing';
       this.expect(';');
       this.skipLines();
@@ -216,21 +401,37 @@ const parser = (Base) =>
         name,
         parameters,
         returnType,
-        body: block(body),
+        body: isFunction
+          ? functionBody(body, name, returnType, this.tokens)
+          : block(body),
       });
     }
+
+    pascalLoopOverrides = new Map();
+    hasPascalImports = false;
   };
+
+function formatDiagnosticOutput(emitter, { value, newline }) {
+  if (value.kind !== 'Text') {
+    throw new Error('Pascal standard error requires literal text');
+  }
+  const parts = value.value.split(/([\0\n\r])/u);
+  const written = parts.map((part, index) =>
+    index % 2 ? `System.Chr(${part.charCodeAt(0)})` : emitter.quote(part)
+  );
+  return `System.${newline ? 'WriteLn' : 'Write'}(System.StdErr, ${written.join(', ')});`;
+}
+
+function formatParameter(emitter, { name, type }) {
+  const qualifier = ['array', 'array<real>'].includes(type) ? 'const ' : '';
+  return `${qualifier}${name}: ${emitter.type(type)}`;
+}
 
 const emitter = (Base) =>
   class PascalEmitter extends Base {
-    terminator() {
-      return ';';
-    }
-
     quote(value) {
-      const lines = value
-        .split('\n')
-        .map((line) => `'${line.replace(/'/g, "''")}'`);
+      const quoted = value.replace(/'/g, "''");
+      const lines = quoted.split('\n').map((line) => `'${line}'`);
       return lines.length === 1
         ? lines[0]
         : `System.Concat(${lines.join(', System.Chr(10), ')})`;
@@ -251,12 +452,19 @@ const emitter = (Base) =>
       return `${newline ? 'WriteLn' : 'Write'}(${written});`;
     }
 
+    printError(statement) {
+      return formatDiagnosticOutput(this, statement);
+    }
+
     program(program) {
       this.builtText = buildsText(program);
       return super.program(program);
     }
 
     type(type) {
+      if (type === 'text' && this.uses.has('utf8-strings')) {
+        return 'UTF8String';
+      }
       return this.builtText && type === 'text'
         ? 'AnsiString'
         : super.type(type);
@@ -360,7 +568,7 @@ const emitter = (Base) =>
 
     heading(item) {
       const parameters = item.parameters
-        .map(({ name, type }) => `${name}: ${this.type(type)}`)
+        .map((parameter) => formatParameter(this, parameter))
         .join('; ');
       const list = parameters ? `(${parameters})` : '';
       return item.returnType === 'nothing'

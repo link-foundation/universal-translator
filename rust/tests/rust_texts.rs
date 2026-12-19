@@ -12,6 +12,37 @@ fn example(file: &str) -> String {
     fs::read_to_string(&path).unwrap_or_else(|error| panic!("{}: {error}", path.display()))
 }
 
+#[test]
+fn owns_returned_text_without_a_unique_borrowed_input_lifetime() {
+    let source = r#"function label(value: number): string {
+  if (value < 0) {
+    return 'negative';
+  }
+  return 'nonnegative';
+}
+function choose(left: string, right: string, first: boolean): string {
+  if (first) {
+    return left;
+  }
+  return right;
+}
+console.log(choose(label(-1), label(0), false));"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "typescript").unwrap();
+    let written = rust(source, "typescript");
+    assert_contains(
+        &written,
+        &[
+            "fn label(value: i64) -> String {",
+            "fn choose(left: &str, right: &str, first: bool) -> String {",
+            "return String::from(left);",
+            "choose(&label(-1), &label(0), false)",
+        ],
+    );
+    let reread = translator.to_meta(&written, "rust").unwrap();
+    assert!(meaning_difference(&meta, &reread).is_none());
+}
+
 fn translate(source: &str, from: &str, to: &str) -> String {
     Translator::new()
         .translate(source, from, to, Mode::default())

@@ -22,6 +22,30 @@ const routine = {
 };
 const program = 'let ratio = 98.6;\nratio = ratio / 3;\nconsole.log(ratio);\n';
 
+describe('binary64 output in C and Objective-C', () => {
+  it('uses a separate text result for each real and reads the output back', () => {
+    const source =
+      'const first = 17.828125;\nconst second = 0.1 + 0.2;\nconsole.log(`${first} / ${second}`);\nconst pair = `${second} / ${first}`;\nconsole.log(pair);\n';
+    for (const target of ['c', 'objc']) {
+      const written = write(source, target);
+      expect(written).toContain(
+        'printf("%s / %s\\n", ut_real_text(first).text, ut_real_text(second).text);'
+      );
+      expect(written).toContain(
+        'ut_text("%s / %s", ut_real_text(second).text, ut_real_text(first).text)'
+      );
+      expect(read(written, target)).toBe(read(source, 'javascript'));
+      const invalid = written.replace(
+        'ut_real_text(first).text',
+        'ut_real_text(first)'
+      );
+      expect(() => read(invalid, target)).toThrow(
+        'Real printing routine is redefined or used outside a printed text'
+      );
+    }
+  });
+});
+
 describe('a printed real in Fortran, Pascal, Ada and Lean', () => {
   it('writes the committed translations of the sample programs', () => {
     const translations = expectedRealTranslations();
@@ -219,5 +243,80 @@ describe('the routine of a printed real, read back', () => {
         translator.unsupportedConcepts(temperature, 'javascript', target),
       ]).toEqual([target, []]);
     }
+  });
+});
+
+describe('C++ real output', () => {
+  it('round-trips reals in streams and leaves whole numbers alone', () => {
+    const source =
+      'const ratio = 17.828125;\nconst count = 3;\nconsole.log(`ratio ${ratio} of ${count}`);\n';
+    const written = write(source, 'cpp');
+    expect(written).toContain(
+      'std::cout << "ratio " << ut_real_text(ratio) << " of " << count << std::endl;'
+    );
+    expect(read(written, 'cpp')).toEqual(read(source, 'javascript'));
+    expect(translator.translate(written, 'cpp', 'cpp')).toEqual(written);
+    expect(write('console.log(3);\n', 'cpp')).not.toContain('ut_real_text');
+  });
+
+  it('reserves the generated routine for standard output', () => {
+    const written = write(program, 'cpp');
+    expect(written).toContain('std::cout << ut_real_text(ratio)');
+    expect(() =>
+      read(written.replace('std::cout <<', 'sink <<'), 'cpp')
+    ).toThrow(
+      'Real printing routine is redefined or used outside a printed text'
+    );
+  });
+});
+
+describe('D binary64 output', () => {
+  const source = [
+    'let total = 0.1;',
+    'total = total + 0.2;',
+    'console.log(total);',
+    'console.log((1.0e16 + 1.0) - 1.0e16);',
+    'console.log(0.1 + 0.2 === 0.3);',
+  ].join('\n');
+
+  it('round-trips real operands and prints reals as shortest decimals', () => {
+    const written = write(source, 'd');
+    expect(written).toContain('total = total + ut_binary64(0.2);');
+    expect(written).toContain('ut_real_text(total)');
+    expect(written).toContain('ut_binary64(ut_binary64(10000000000000000.0)');
+    expect(read(written, 'd')).toEqual(read(source, 'javascript'));
+  });
+
+  it('keeps a program function whose name resembles the runtime routine', () => {
+    const collision = `function utBinary64(value) { return value * 2.0; }
+${source}
+console.log(utBinary64(total));`;
+    const written = write(collision, 'd');
+    expect(written).toContain('static double ut_binary642(double value)');
+    expect(read(written, 'd')).toContain('function utBinary64(value)');
+    expect(read(written, 'd')).toContain('console.log(utBinary64(total));');
+  });
+});
+
+describe('R real output', () => {
+  const source =
+    'const ratio = 17.828125;\nconst count = 3;\nconsole.log(`ratio ${ratio} of ${count}`);\n';
+
+  it('round-trips reals in cat calls with text and integers', () => {
+    const written = write(source, 'r');
+    expect(written).toContain(
+      'cat("ratio ", ut_real_text(ratio), " of ", count, "\\n", sep = "")'
+    );
+    expect(read(written, 'r')).toEqual(read(source, 'javascript'));
+    expect(write('console.log(3);\n', 'r')).not.toContain('ut_real_text');
+  });
+
+  it('preserves a user function that shares the formatter name', () => {
+    const collision = `function utRealText(value) { return value * 2.0; }
+${source}
+console.log(utRealText(ratio));`;
+    const written = write(collision, 'r');
+    expect(written).toContain('ut_real_text2 <- function(value)');
+    expect(read(written, 'r')).toEqual(read(collision, 'javascript'));
   });
 });

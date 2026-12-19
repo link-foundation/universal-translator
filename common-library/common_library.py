@@ -3,7 +3,6 @@
 import socket
 import sys
 from collections import deque
-from concurrent.futures import Future
 from threading import Thread
 
 
@@ -84,6 +83,9 @@ def _line_text(line):
 
 
 def read_line():
+    if sys.version_info[0] == 2:
+        # Python 2 text literals and scalar operations use UTF-8 bytes.
+        return _line_text(sys.stdin.readline()).encode("utf-8")
     return _line_text(sys.stdin.buffer.readline())
 
 
@@ -102,11 +104,24 @@ def write_file(path, contents):
         file.write(contents.encode("utf-8"))
 
 
+def read_file_bytes(path):
+    with open(path, "rb") as file:
+        return list(bytearray(file.read()))
+
+
+def write_file_bytes(path, contents):
+    data = bytearray(contents)
+    with open(path, "wb") as file:
+        file.write(data)
+
+
 def process_arguments(include_program):
     return sys.argv[:] if include_program else sys.argv[1:]
 
 
 def thread_start(worker):
+    from concurrent.futures import Future
+
     result = Future()
 
     def run():

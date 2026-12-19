@@ -1,0 +1,4 @@
+grammar-substitutions:
+  start rocq source_file
+  extend rocq infix_operation prefix unary_minus
+  replace prefix operand_term rocq term

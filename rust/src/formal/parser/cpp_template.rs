@@ -29,6 +29,30 @@ pub(super) fn is_cpp_template_declaration(language: &str, words: &[String]) -> b
     language == "cpp" && words.iter().any(|word| word == "<")
 }
 
+fn cpp_string_characters(raw: &str) -> bool {
+    let mut chars = raw.chars().peekable();
+    while let Some(character) = chars.next() {
+        let valid = match character {
+            '\r' | '\n' => false,
+            '\\' => match chars.next() {
+                Some('n' | 'r' | 't' | '?' | '"' | '\'' | '\\') => true,
+                Some('0') if chars.clone().take(2).eq(['0', '0']) => {
+                    chars.next();
+                    chars.next();
+                    true
+                }
+                Some('0') => !matches!(chars.peek(), Some('0'..='7')),
+                _ => false,
+            },
+            _ => true,
+        };
+        if !valid {
+            return false;
+        }
+    }
+    true
+}
+
 impl Parser {
     pub(super) fn with_cpp_value_scope<'a, T>(
         &mut self,
@@ -215,23 +239,11 @@ impl Parser {
                 .with("callee", "std::string")
                 .with("arguments", self.element_list(")")?));
         }
-        let mut chars = literal.value.chars().peekable();
-        while let Some(character) = chars.next() {
-            let valid = match character {
-                '\r' | '\n' => false,
-                '\\' => match chars.next() {
-                    Some('n' | 'r' | 't' | '?' | '"' | '\'' | '\\') => true,
-                    Some('0') => !matches!(chars.peek(), Some('0'..='7')),
-                    _ => false,
-                },
-                _ => true,
-            };
-            if !valid {
-                return Err(GrammarError::syntax(
-                    "Unsupported C++ string initializer escape",
-                    literal.line,
-                ));
-            }
+        if !cpp_string_characters(&literal.value) {
+            return Err(GrammarError::syntax(
+                "Unsupported C++ string initializer escape",
+                literal.line,
+            ));
         }
         let mut value = self.expression()?;
         // This overload reads characters up to the first null byte.
@@ -241,6 +253,37 @@ impl Parser {
         self.skip_newlines();
         self.expect(")")?;
         Ok(value)
+    }
+
+    // The pointer-and-length overload preserves embedded nulls. Fold a
+    // constant construction only when it takes the entire input.
+    pub(super) fn cpp_string_pointer_argument(&self, callee: &Node) -> Option<Node> {
+        if self.syntax.id != "cpp" || callee.str("name") != Some("std::string") || !self.is("(") {
+            return None;
+        }
+        let literal = self.peek(1);
+        if literal.kind != TokenType::Text || literal.quote != Some('"') {
+            return None;
+        }
+        let raw_argument = || Node::new("CppStringLiteral").with("raw", literal.value.clone());
+        if !self.is_at(",", 2) {
+            return (self.is_at(")", 2)
+                && (literal.value.contains("\\0") || literal.value.contains("\\x0")))
+            .then(raw_argument);
+        }
+        let count = self.peek(3);
+        if cpp_string_characters(&literal.value)
+            && count.kind == TokenType::Number
+            && (count.value == "0" || !count.value.starts_with('0'))
+            && count.value.bytes().all(|byte| byte.is_ascii_digit())
+            && self.is_at(")", 4)
+            && let Ok(count) = count.value.parse::<usize>()
+            && let Ok(text) = self.text_literal(literal)
+            && text.str("value").is_some_and(|value| value.len() == count)
+        {
+            return Some(text);
+        }
+        Some(raw_argument())
     }
 
     fn cpp_index_template_argument(&mut self) -> Option<String> {

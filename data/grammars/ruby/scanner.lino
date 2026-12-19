@@ -1,0 +1,533 @@
+grammar-document:
+  grammar
+    start _line_break
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule RB_HORIZONTAL silent
+    repeat0
+      class plain
+        char %20
+        char %09
+  rule RB_EOL silent
+    seq
+      optional
+        literal %0D
+      literal %0A
+  rule _line_break silent
+    immediateToken
+      seq
+        predicate empty
+          all
+            equal
+              depth tags
+              integer 0
+            equal
+              depth pending
+              integer 0
+        ref RB_HORIZONTAL
+        optional
+          seq
+            literal %23
+            repeat0
+              class negated
+                char %0A
+                char %0D
+        ref RB_EOL
+        not
+          seq
+            ref RB_HORIZONTAL
+            choice ordered
+              literal %26.
+              seq
+                literal .
+                not
+                  literal .
+  rule _no_line_break silent
+    immediateToken
+      not
+        seq
+          ref RB_HORIZONTAL
+          ref RB_EOL
+  rule _binary_minus silent
+    token
+      seq
+        literal -
+        not
+          class plain
+            char %3E
+            char %3D
+  rule _unary_minus silent
+    ref _binary_minus
+  rule _unary_minus_num silent
+    token
+      seq
+        literal -
+        and
+          class plain
+            range 0 9
+  rule _binary_star silent
+    token
+      seq
+        literal %2A
+        not
+          class plain
+            char %2A
+            char %3D
+  rule _splat_star silent
+    ref _binary_star
+  rule _binary_star_star silent
+    token
+      seq
+        literal %2A%2A
+        not
+          literal %3D
+  rule _hash_splat_star_star silent
+    ref _binary_star_star
+  rule _block_ampersand silent
+    token
+      seq
+        literal %26
+        not
+          class plain
+            char %26
+            char .
+            char %3D
+            char %20
+            char %09
+  rule _singleton_class_left_angle_left_langle silent
+    token
+      literal %3C%3C
+  rule _element_reference_bracket silent
+    immediateToken
+      literal %5B
+  rule RB_WORD silent
+    seq
+      class plain
+        category L
+        char _
+      repeat0
+        class plain
+          category L
+          category Nd
+          char _
+  rule _identifier_suffix silent
+    token
+      seq
+        not
+          class plain
+            category Lu
+        ref RB_WORD
+        literal %21
+        not
+          literal %3D
+  rule _constant_suffix silent
+    token
+      seq
+        and
+          class plain
+            category Lu
+        ref RB_WORD
+        literal %21
+        not
+          literal %3D
+  rule hash_key_symbol token
+    token
+      seq
+        ref RB_WORD
+        and
+          seq
+            literal %3A
+            not
+              literal %3A
+  rule simple_symbol token
+    token
+      seq
+        literal %3A
+        choice ordered
+          seq
+            optional
+              choice ordered
+                literal %40%40
+                literal %40
+                literal %24
+            ref RB_WORD
+            optional
+              class plain
+                char %3F
+                char %21
+                char %3D
+          seq
+            literal %5B%5D
+            optional
+              literal %3D
+          repeat1
+            class plain
+              char %2B
+              char -
+              char %2A
+              char %2F
+              char %3D
+              char %3C
+              char %3E
+              char %25
+              char %7C
+              char %26
+              char %5E
+              char %7E
+              char %21
+  rule _short_interpolation silent
+    immediateToken
+      seq
+        literal %23
+        and
+          class plain
+            char %40
+            char %24
+  rule RB_OPEN silent
+    class negated
+      category L
+      category Nd
+      char %00
+      char %0A
+      char %0D
+      char %20
+      char %09
+    action
+      push delimiters matched
+      push closers matched
+      if
+        equal matched
+          text %28
+        then
+          pop closers
+          push closers
+            text %29
+      if
+        equal matched
+          text %5B
+        then
+          pop closers
+          push closers
+            text %5D
+      if
+        equal matched
+          text %7B
+        then
+          pop closers
+          push closers
+            text %7D
+      if
+        equal matched
+          text %3C
+        then
+          pop closers
+          push closers
+            text %3E
+  rule RB_RAW silent
+    class plain
+      char q
+      char s
+      char w
+      char i
+    action
+      set quoted
+        integer 1
+  rule RB_QUOTE silent
+    seq
+      and
+        class plain
+          char %22
+          char %27
+      ref RB_OPEN
+  rule _string_start silent
+    token
+      choice ordered
+        ref RB_QUOTE
+        seq
+          literal %25
+          optional
+            choice ordered
+              seq
+                and
+                  literal q
+                ref RB_RAW
+              literal Q
+          ref RB_OPEN
+    action
+      push kinds
+        integer 0
+      if
+        equal matched
+          text %27
+        then
+          set quoted
+            integer 1
+      push plain
+        variable quoted
+      set quoted
+        integer 0
+  rule _subshell_start silent
+    token
+      seq
+        choice ordered
+          and
+            literal %60
+          literal %25x
+        ref RB_OPEN
+    action
+      push kinds
+        integer 0
+      push plain
+        integer 0
+  rule _symbol_start silent
+    token
+      choice ordered
+        seq
+          literal %3A
+          ref RB_QUOTE
+        seq
+          literal %25
+          and
+            literal s
+          ref RB_RAW
+          ref RB_OPEN
+    action
+      push kinds
+        integer 0
+      if
+        equal matched
+          text %3A%27
+        then
+          set quoted
+            integer 1
+      push plain
+        variable quoted
+      set quoted
+        integer 0
+  rule _regex_start silent
+    token
+      seq
+        choice ordered
+          and
+            seq
+              literal %2F
+              not
+                class plain
+                  char %20
+                  char %09
+                  char %0D
+                  char %0A
+                  char %3D
+          literal %25r
+        ref RB_OPEN
+    action
+      push kinds
+        integer 1
+      push plain
+        integer 0
+  rule _string_array_start silent
+    token
+      seq
+        literal %25
+        choice ordered
+          seq
+            and
+              literal w
+            ref RB_RAW
+          literal W
+        ref RB_OPEN
+    action
+      push kinds
+        integer 2
+      push plain
+        variable quoted
+      set quoted
+        integer 0
+  rule _symbol_array_start silent
+    token
+      seq
+        literal %25
+        choice ordered
+          seq
+            and
+              literal i
+            ref RB_RAW
+          literal I
+        ref RB_OPEN
+    action
+      push kinds
+        integer 2
+      push plain
+        variable quoted
+      set quoted
+        integer 0
+  rule RB_CLOSE silent
+    predicate any
+      equal matched
+        top closers
+  rule RB_NEST silent
+    predicate any
+      all
+        not
+          equal
+            top delimiters
+            top closers
+        equal matched
+          top delimiters
+  rule RB_PART silent
+    choice ordered
+      seq
+        ref RB_NEST
+        repeat0
+          ref RB_PART
+        ref RB_CLOSE
+      seq (literal %5C) any
+      seq (not (ref RB_CLOSE)) (not (ref RB_NEST)) (not (predicate (seq (literal %23) (class plain (char %7B) (char %40) (char %24))) (equal (top plain) (integer 0)))) (not (predicate (class plain (char %20) (char %09) (char %0A) (char %0D)) (equal (top kinds) (integer 2)))) any
+  rule string_content token
+    immediateToken
+      repeat1
+        ref RB_PART
+  rule _string_end silent
+    immediateToken
+      seq
+        ref RB_CLOSE
+        optional
+          seq
+            predicate empty
+              equal
+                top kinds
+                integer 1
+            repeat1
+              class plain
+                char i
+                char m
+                char x
+                char o
+                char u
+                char e
+                char s
+                char n
+    action
+      pop kinds
+      pop plain
+      pop delimiters
+      pop closers
+  rule RB_DOC_ARGUMENT silent
+    seq
+      repeat1
+        class plain
+          char %20
+          char %09
+      literal %3C%3C
+      optional
+        class plain
+          char -
+          char %7E
+      class plain
+        category L
+        char _
+        char %27
+        char %22
+        char %60
+  rule RB_LABEL silent
+    ref RB_WORD
+    action
+      push pending matched
+  rule RB_INDENT silent
+    class plain
+      char -
+      char %7E
+    action
+      set indent
+        integer 1
+  rule RB_SINGLE silent
+    literal %27
+    action
+      set raw
+        integer 1
+  rule heredoc_beginning token
+    token
+      seq
+        literal %3C%3C
+        optional
+          ref RB_INDENT
+        choice ordered
+          ref RB_LABEL
+          seq
+            ref RB_SINGLE
+            ref RB_LABEL
+            literal %27
+          seq
+            literal %22
+            ref RB_LABEL
+            literal %22
+          seq
+            literal %60
+            ref RB_LABEL
+            literal %60
+    action
+      push indentation
+        variable indent
+      push quoting
+        variable raw
+      set indent
+        integer 0
+      set raw
+        integer 0
+  rule _heredoc_body_start silent
+    immediateToken
+      predicate
+        ref RB_EOL
+        some
+          greater
+            depth tags
+            integer 0
+          greater
+            depth pending
+            integer 0
+    action
+      while
+        greater
+          depth pending
+          integer 0
+        do
+          push tags
+            top pending
+          push indented
+            top indentation
+          push literalDoc
+            top quoting
+          pop pending
+          pop indentation
+          pop quoting
+  rule RB_MARKER silent
+    seq
+      predicate empty
+        equal column
+          integer 0
+      optional
+        seq
+          predicate empty
+            equal
+              top indented
+              integer 1
+          ref RB_HORIZONTAL
+      predicate
+        ref RB_WORD
+        equal matched
+          top tags
+      and
+        choice ordered
+          ref RB_EOL
+          not any
+  rule heredoc_content token
+    immediateToken
+      repeat1
+        seq (not (ref RB_MARKER)) (not (predicate (literal %23%7B) (equal (top literalDoc) (integer 0)))) any
+  rule heredoc_end token
+    immediateToken
+      ref RB_MARKER
+    action
+      pop tags
+      pop indented
+      pop literalDoc

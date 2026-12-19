@@ -1,0 +1,45 @@
+grammar-document:
+  grammar
+    start M_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule M_SPACE silent
+    repeat0 (class plain (char %20) (char %09))
+  rule M_REST silent
+    repeat0 (class negated (char %0A) (char %0D))
+  rule M_LINE silent
+    choice ordered (literal %0D%0A) (literal %0A) (literal %0D)
+  rule M_CONTINUATION token
+    predicate
+      ref M_CONTINUATION_TOKEN
+      equal (depth quotes) (integer 0)
+  rule M_CONTINUATION_TOKEN silent
+    token
+      seq (literal ...) (ref M_REST) (choice ordered (ref M_LINE) (not any))
+  rule M_OPEN silent
+    seq (literal %25%7B) (ref M_SPACE) (ref M_LINE)
+  rule M_CLOSE silent
+    seq
+      literal %25%7D
+      ref M_SPACE
+      and (choice ordered (ref M_LINE) (not any))
+  rule M_BLOCK silent
+    seq
+      ref M_OPEN
+      repeat0
+        seq
+          ref M_SPACE
+          choice ordered
+            seq (ref M_BLOCK) (ref M_LINE)
+            seq (not (ref M_CLOSE)) (not (ref M_OPEN)) (ref M_REST) (ref M_LINE)
+      ref M_SPACE
+      ref M_CLOSE
+  rule M_COMMENT token
+    predicate
+      ref M_COMMENT_TOKEN
+      equal (depth quotes) (integer 0)
+  rule M_COMMENT_TOKEN silent
+    token
+      choice ordered
+        ref M_BLOCK
+        seq (not (ref M_OPEN)) (literal %25) (ref M_REST)

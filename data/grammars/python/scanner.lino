@@ -1,0 +1,258 @@
+grammar-document:
+  grammar
+    start PYTHON_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  scanner layout
+    tokens _newline _indent _dedent _on_line _at_level
+    operations mark
+      set line
+        integer 0
+      set width
+        integer 0
+      set alternate
+        integer 0
+      set stop
+        integer 8
+      while
+        next
+          class plain
+            char %0A
+            char %0D
+            char %09
+            char %0C
+            char %20
+            char %23
+        do
+          if
+            next
+              literal %23
+            then
+              consume
+                seq
+                  literal %23
+                  repeat0
+                    class negated
+                      char %0D
+                      char %0A
+            else (if (next (literal %0A)) (then (set line (integer 1)))) (if (next (literal %20)) (then (set width (add (variable width) (integer 1))) (set alternate (add (variable alternate) (integer 1))) (if (equal (variable width) (variable stop)) (then (set stop (add (variable stop) (integer 8)))))) (else (if (next (literal %09)) (then (set width (variable stop)) (set alternate (add (variable alternate) (integer 1))) (set stop (add (variable stop) (integer 8)))) (else (set width (integer 0)) (set alternate (integer 0)) (set stop (integer 8)))))) advance
+      if atEnd
+        then
+          set width
+            integer 0
+          set alternate
+            integer 0
+          set stop
+            integer 8
+          set line
+            integer 1
+      if
+        valid _on_line
+        then (if (equal (variable line) (integer 0)) (then (emit _on_line))) fail
+      if
+        valid _at_level
+        then (if (all (equal (variable width) (top indents)) (equal (variable alternate) (top alt_indents))) (then (emit _at_level))) fail
+      if
+        equal
+          variable line
+          integer 0
+        then fail
+      if
+        greater
+          variable width
+          top indents
+        then (if (all (valid _indent) (greater (variable alternate) (top alt_indents))) (then (push indents (variable width)) (push alt_indents (variable alternate)) (emit _indent))) fail
+      if
+        valid _newline
+        then
+          emit _newline
+      if
+        less
+          variable width
+          top indents
+        then
+          pop indents
+          pop alt_indents
+          if
+            all
+              equal
+                variable width
+                top indents
+              not
+                equal
+                  variable alternate
+                  top alt_indents
+            then fail
+          if
+            greater
+              variable width
+              top indents
+            then fail
+          emit _dedent
+  scanner quotes
+    tokens string_start _string_content escape_interpolation string_end
+    operations
+      if
+        valid string_start
+        then (push raw (integer 0)) (push format (integer 0)) (push bytes (integer 0)) (if (next (class plain (char u) (char U))) (then advance) (else (if (next (class plain (char r) (char R))) (then (pop raw) (push raw (integer 1)) advance)) (if (next (class plain (char f) (char F) (char t) (char T))) (then (pop format) (push format (integer 1)) advance) (else (if (next (class plain (char b) (char B))) (then (pop bytes) (push bytes (integer 1)) advance)))) (if (all (equal (top raw) (integer 0)) (next (class plain (char r) (char R)))) (then (pop raw) (push raw (integer 1)) advance)))) (if (next (literal %22%22%22)) (then (consume (literal %22%22%22)) (push delimiter (integer 4)) (emit string_start))) (if (next (literal %27%27%27)) (then (consume (literal %27%27%27)) (push delimiter (integer 5)) (emit string_start))) (if (next (literal %22)) (then advance (push delimiter (integer 1)) (emit string_start))) (if (next (literal %27)) (then advance (push delimiter (integer 2)) (emit string_start))) (if (next (literal %60)) (then advance (push delimiter (integer 3)) (emit string_start))) fail
+      if
+        equal
+          depth delimiter
+          integer 0
+        then fail
+      if
+        valid string_end
+        then
+          if
+            equal
+              top delimiter
+              integer 1
+            then
+              consume
+                literal %22
+          if
+            equal
+              top delimiter
+              integer 2
+            then
+              consume
+                literal %27
+          if
+            equal
+              top delimiter
+              integer 3
+            then
+              consume
+                literal %60
+          if
+            equal
+              top delimiter
+              integer 4
+            then
+              consume
+                literal %22%22%22
+          if
+            equal
+              top delimiter
+              integer 5
+            then
+              consume
+                literal %27%27%27
+          pop raw
+          pop format
+          pop bytes
+          pop delimiter
+          emit string_end
+      if
+        valid escape_interpolation
+        then
+          if
+            equal
+              top format
+              integer 0
+            then fail
+          consume
+            choice unordered
+              literal %7B%7B
+              literal %7D%7D
+          emit escape_interpolation
+      set content
+        integer 0
+      while
+        not
+          some atEnd
+            all
+              equal
+                top delimiter
+                integer 1
+              next
+                literal %22
+            all
+              equal
+                top delimiter
+                integer 2
+              next
+                literal %27
+            all
+              equal
+                top delimiter
+                integer 3
+              next
+                literal %60
+            all
+              equal
+                top delimiter
+                integer 4
+              next
+                literal %22%22%22
+            all
+              equal
+                top delimiter
+                integer 5
+              next
+                literal %27%27%27
+            all
+              less
+                top delimiter
+                integer 4
+              next
+                class plain
+                  char %0D
+                  char %0A
+            all
+              equal
+                top format
+                integer 1
+              next
+                class plain
+                  char %7B
+                  char %7D
+            all
+              equal
+                top raw
+                integer 0
+              next
+                literal %5C
+              not
+                all
+                  equal
+                    top bytes
+                    integer 1
+                  next
+                    seq
+                      literal %5C
+                      class plain
+                        char u
+                        char U
+                        char N
+        do
+          if
+            next
+              literal %5C
+            then advance
+              if
+                next
+                  class plain
+                    char %5C
+                    char %22
+                    char %27
+                    char %60
+                    char %0A
+                    char %0D
+                then (if (next (literal %0D%0A)) (then advance)) advance
+            else advance
+          set content
+            integer 1
+      if
+        equal
+          variable content
+          integer 1
+        then
+          emit _string_content
+  rule PYTHON_COMMENT token
+    seq
+      literal %23
+      repeat0
+        class negated
+          char %0A
+          char %0D

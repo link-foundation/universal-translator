@@ -71,10 +71,20 @@ function hostSignature(name) {
   if (name === 'text_value') {
     return ['i64', ['ptr', 'i64']];
   }
+  if (name === 'print_error_text') {
+    return ['void', ['ptr', 'i64']];
+  }
   if (name === 'print_text_value') {
     return ['void', ['i64']];
   }
-  const result = ['process_arguments', 'read_file_lines'].includes(name)
+  if (name === 'write_file_bytes') {
+    return ['i64', ['i64', 'ptr']];
+  }
+  const result = [
+    'process_arguments',
+    'read_file_lines',
+    'read_file_bytes',
+  ].includes(name)
     ? 'ptr'
     : 'i64';
   return [result, Array(machineIoParameters(name)).fill('i64')];
@@ -289,12 +299,21 @@ class LlvmFunction {
         ),
       'return-nothing': () =>
         this.emit(this.item.name === 'main' ? 'ret i32 0' : 'ret void', true),
+      trap: () => {
+        this.emit('call void @llvm.trap()');
+        this.emit('unreachable', true);
+      },
       'print-real': () =>
         this.emit(`call void @ut_print_real(double ${this.pop()})`),
       'print-integer': () =>
         this.emit(`${printf}(ptr @integer_format, i64 ${this.pop()})`),
       'print-text': ([text]) =>
         this.emit(`${printf}(ptr @text_format, ptr @${this.texts(text)})`),
+      'print-error-text': ([text]) =>
+        this.hostCall('print_error_text', [
+          `@${this.texts(text)}`,
+          utf8(text).length,
+        ]),
       'text-value': ([text]) =>
         this.hostCall('text_value', [
           `@${this.texts(text)}`,
@@ -425,7 +444,7 @@ export function writeLlvm(program) {
     return texts.get(text);
   };
   const calls = new Map(program.functions.map((item) => [item.name, item]));
-  const host = nativeHostCalls(program);
+  const host = nativeHostCalls(program, 'llvm');
   const functions = allFunctions(program).map((item) =>
     new LlvmFunction(item, calls, textName, host.includes('start')).write()
   );
@@ -435,6 +454,9 @@ export function writeLlvm(program) {
   const integerArrays = allFunctions(program).some((item) =>
     item.code.some(([operation, real]) => operation === 'new-array' && !real)
   );
+  const traps = allFunctions(program).some((item) =>
+    item.code.some(([operation]) => operation === 'trap')
+  );
   const constant = (name, text) =>
     `@${name} = private unnamed_addr constant ${llvmText(text)}`;
   return renderMachine(
@@ -442,6 +464,7 @@ export function writeLlvm(program) {
       ...comments(';', program.comments),
       ...(program.comments.length ? [''] : []),
       'declare i32 @printf(ptr, ...)',
+      ...(traps ? ['declare void @llvm.trap()'] : []),
       ...host.map((name) => {
         const [result, types] = hostSignature(name);
         return `declare ${result} @${machineHostSymbol(name)}(${types.join(', ')})`;

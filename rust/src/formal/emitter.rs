@@ -9,8 +9,16 @@ use super::dialects::{EmitterDialect, emitter_dialect};
 use super::languages::{
     Blocks, EntryPoint, ForwardDeclarations, IntegerDivision, Syntax, language_syntax,
 };
-use super::numbers::{approximate_number, number_text, rust_type, symbol, with_real_operands};
+use super::numbers::{
+    GML_PRECEDENCE_STEP, approximate_number, gml_precedence, needs_binary64_operands, number_text,
+    rust_type, symbol, with_binary64_operands, with_real_operands,
+};
 use super::power::write_power;
+use super::stepped_range::{
+    JULIA_RANGE_ERROR, KOTLIN_RANGE_ERROR, LUA_RANGE_ERROR, R_RANGE_ERROR, RUBY_RANGE_ERROR,
+    RUST_RANGE_ERROR, SCALA_RANGE_ERROR, SWIFT_RANGE_ERROR, kotlin_range_bound,
+    literal_range_bound, lua_range_bound, r_stepped_sequence, rust_stride, scala_range_end,
+};
 use crate::meta::GrammarError;
 use crate::meta::{Node, add, block, later_calls, layout, number, text};
 
@@ -89,11 +97,67 @@ pub(crate) fn merge_texts(parts: &[Node]) -> Vec<Node> {
 }
 
 /// Whether a counting range is two numbers counting up.
+fn kotlin_stepped_header(
+    identifier: &str,
+    from: &str,
+    start: &Node,
+    end: &Node,
+    step: &Node,
+) -> Result<String> {
+    let stride = step
+        .number("value")
+        .ok_or_else(|| GrammarError::new(KOTLIN_RANGE_ERROR))?;
+    let descending = stride < 0.0;
+    // The minimum Int cannot be rewritten as a decremented inclusive limit.
+    let use_until = !descending && end.is_number(f64::from(i32::MIN));
+    let adjustment = if use_until {
+        0
+    } else if descending {
+        1
+    } else {
+        -1
+    };
+    let limit = kotlin_range_bound(start, end, step, adjustment)
+        .ok_or_else(|| GrammarError::new(KOTLIN_RANGE_ERROR))?;
+    let operator = if use_until {
+        " until "
+    } else if descending {
+        " downTo "
+    } else {
+        ".."
+    };
+    Ok(format!(
+        "for ({identifier} in {from}{operator}{limit} step {})",
+        stride.abs()
+    ))
+}
+
 fn is_literal_range(start: &Node, end: &Node) -> bool {
     match (approximate_number(start), approximate_number(end)) {
         (Some(first), Some(last)) => start.is("Number") && end.is("Number") && first < last,
         _ => false,
     }
+}
+
+fn rust_stepped_header(
+    identifier: &str,
+    from: &str,
+    start: &Node,
+    end: &Node,
+    step: &Node,
+) -> Result<String> {
+    let value = step.number("value").unwrap_or_default();
+    let reversed = value < 0.0;
+    let bound = literal_range_bound(start, end, step, if reversed { -1 } else { 0 })
+        .ok_or_else(|| GrammarError::new(RUST_RANGE_ERROR))?;
+    let magnitude =
+        rust_stride(&number(value.abs())).ok_or_else(|| GrammarError::new(RUST_RANGE_ERROR))?;
+    let range = if reversed {
+        format!("({bound}i64..={from}).rev()")
+    } else {
+        format!("({from}i64..{bound})")
+    };
+    Ok(format!("for {identifier} in {range}.step_by({magnitude})"))
 }
 
 pub(crate) type Result<T> = std::result::Result<T, GrammarError>;
@@ -103,9 +167,11 @@ pub(crate) struct Emitter {
     pub(crate) sql_value_name: String,
     /// The name of the routine that writes a real as a text.
     pub(crate) real_printer: String,
+    pub(crate) binary64_name: String,
     pub(crate) text_builder: String,
     pub(crate) built_text: bool,
-    pub(crate) text_operations: Vec<(&'static str, String)>,
+    pub(crate) runtime_operations: Vec<(&'static str, String)>,
+    range_iterator: Option<String>,
     pub(crate) python_names: HashSet<String>,
     pub(crate) syntax: Syntax,
     pub(crate) unit: &'static str,
@@ -171,9 +237,11 @@ impl Emitter {
             objpak_name: String::new(),
             sql_value_name: String::new(),
             real_printer: String::new(),
+            binary64_name: String::new(),
             text_builder: String::new(),
             built_text: false,
-            text_operations: Vec::new(),
+            runtime_operations: Vec::new(),
+            range_iterator: None,
             python_names: HashSet::new(),
             syntax,
             unit,
@@ -193,6 +261,10 @@ impl Emitter {
             self.state = Box::new(T::default());
         }
         self.state.downcast_mut().expect("state of this type")
+    }
+
+    pub(crate) fn current_state<T: 'static>(&self) -> Option<&T> {
+        self.state.downcast_ref()
     }
 
     /// The language whose tables the output is written with: a dialect such
@@ -266,6 +338,9 @@ impl Emitter {
         }
         if let Some(written) = self.array_type_name(meta) {
             return written;
+        }
+        if meta == "text" && self.id() == "pascal" && self.uses.contains("utf8-strings") {
+            return "UTF8String".into();
         }
         if meta == "text" && self.built_text {
             match self.id() {
@@ -349,14 +424,20 @@ impl Emitter {
         {
             return written;
         }
-        if crate::meta::text_operations::operation(&expression.kind).is_some() {
-            return super::text_operations::write(self, expression);
+        if crate::meta::runtime_operations::operation(&expression.kind).is_some() {
+            return super::runtime_operations::write(self, expression);
         }
         match expression.kind.as_str() {
             "Number" => {
                 let value = expression.number("value").unwrap_or(0.0);
                 // R needs a suffix to keep integers integral: 1L.
-                let suffix = if value.fract() == 0.0 {
+                let suffix = if self.id() == "scala"
+                    && expression.str("type") != Some("real")
+                    && value.fract() == 0.0
+                    && !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value)
+                {
+                    self.syntax.long_suffix.unwrap_or_default()
+                } else if value.fract() == 0.0 {
                     self.syntax.number_suffix.unwrap_or_default()
                 } else {
                     ""
@@ -379,8 +460,9 @@ impl Emitter {
             kind if crate::meta::io::OPERATIONS.contains_key(kind) => {
                 super::io::write(self, expression)
             }
-            "Text" => Ok(self.quote(expression.str("value").unwrap_or_default())),
+            "Text" => Ok(self.text_expression(expression.str("value").unwrap_or_default())),
             "Boolean" => {
+                self.type_name("boolean");
                 let value = expression.flag("value").unwrap_or(false);
                 Ok(match self.syntax.words {
                     Some((yes, no)) => if value { yes } else { no }.to_owned(),
@@ -520,7 +602,7 @@ impl Emitter {
                             let value = self.expression(field(argument, "value")?)?;
                             return Ok(format!("{name} = {value}"));
                         }
-                        self.expression(argument)
+                        self.dialect.call_argument(self, argument)
                     })
                     .collect::<Result<Vec<_>>>()?;
                 Ok(format!(
@@ -543,6 +625,8 @@ impl Emitter {
     }
 
     pub(crate) fn base_binary(&mut self, expression: &Node, parent: f64) -> Result<String> {
+        let binary64 = with_binary64_operands(expression, &self.syntax);
+        let expression = binary64.as_ref().unwrap_or(expression);
         if expression.str("operator") == Some("power") {
             return write_power(self, expression, parent);
         }
@@ -555,7 +639,14 @@ impl Emitter {
                 self.id()
             )));
         }
-        let level = precedence(operator);
+        let (level, right_step) = if let Some(level) = (self.syntax.id == "gml")
+            .then(|| gml_precedence(operator))
+            .flatten()
+        {
+            (level, GML_PRECEDENCE_STEP)
+        } else {
+            (precedence(operator), 1.0)
+        };
         let left_node = field(expression, "left")?;
         let right_node = field(expression, "right")?;
         // R's %% and %/% bind tighter than * and /, so their operands that are
@@ -598,7 +689,7 @@ impl Emitter {
         } else if tight {
             7.0
         } else {
-            inner.max(level + 1.0)
+            inner.max(level + right_step)
         };
         let left = self.expression_in(left_node, left_level)?;
         let right = self.expression_in(right_node, right_level)?;
@@ -792,6 +883,10 @@ impl Emitter {
                 let line = self.print(statement)?;
                 self.line(&line);
             }
+            "PrintError" => {
+                let line = self.dialect.print_error(self, statement)?;
+                self.line(&line);
+            }
             "Evaluate" => {
                 let line = format!("{}{end}", self.expression(field(statement, "expression")?)?);
                 self.line(&line);
@@ -828,6 +923,13 @@ impl Emitter {
                 self.line(&line);
             }
             "If" => self.if_statement(statement)?,
+            "LoopControl" => {
+                let action = statement.str("action").unwrap_or_default();
+                let word = super::loop_control::word(self.id(), action).ok_or_else(|| {
+                    GrammarError::new(format!("Cannot emit loop {action} in {}", self.id()))
+                })?;
+                self.line(&format!("{word}{end}"));
+            }
             "While" => self.while_statement(statement)?,
             "CountingLoop" => self.counting_loop(statement)?,
             "ForEach" => self.for_each_loop(statement)?,
@@ -895,17 +997,26 @@ impl Emitter {
             Some(value) => self.initial_value(value, kind)?,
             None => self.initial_value(&number(0.0), kind)?,
         };
+        if let Some(declaration) =
+            super::wide_accumulators::declaration(self.id(), statement, &initial)
+        {
+            return Ok(declaration);
+        }
         let mutable = statement.flag("mutable").unwrap_or(false);
         if self.id() == "csharp" && statement.node("value").is_some_and(|v| v.is("Query")) {
             return Ok(format!("var {name} = {initial};"));
         }
         Ok(match self.id() {
             "javascript" | "typescript" => {
-                let keyword = self.syntax.declaration_keyword.unwrap_or(if mutable {
-                    "let"
-                } else {
-                    "const"
-                });
+                let keyword = self.syntax.declaration_keyword.unwrap_or(
+                    if statement.flag("functionScoped") == Some(true) {
+                        "var"
+                    } else if mutable {
+                        "let"
+                    } else {
+                        "const"
+                    },
+                );
                 format!("{keyword} {name} = {initial};")
             }
             "python" | "ruby" => format!("{name} = {initial}"),
@@ -979,7 +1090,9 @@ impl Emitter {
         let compound = value.str("operator").and_then(compound_operator);
         let plain_division = self.plain_division(value);
         if let Some(compound) = compound
+            && (compound != "%=" || self.syntax.operator("remainder").unwrap_or("%") == "%")
             && plain_division
+            && !needs_binary64_operands(value, &self.syntax)
             && self.syntax.compound_assignment
             && value.is("Binary")
             && value
@@ -1074,10 +1187,24 @@ impl Emitter {
         let identifier = statement.str("variable").unwrap_or_default();
         let start = field(statement, "start")?;
         let end = field(statement, "end")?;
-        if self.id() == "r" && !is_literal_range(start, end) {
+        if self.id() == "r" && statement.node("step").is_none() && !is_literal_range(start, end) {
             return self.counting_while(statement);
         }
         let from = self.expression(start)?;
+        if let Some(step) = statement
+            .node("step")
+            .filter(|_| self.range_iterator.is_some())
+        {
+            let limit = self.expression(end)?;
+            let step = self.expression(step)?;
+            let iterator = self.range_iterator.as_deref().unwrap_or_default();
+            self.open_block(&format!(
+                "for (let {identifier} of {iterator}({from}, {limit}, {step}))"
+            ));
+            self.body(field(statement, "body")?)?;
+            self.close_block();
+            return Ok(());
+        }
         let last = self.expression_in(&add(end.clone(), number(-1.0)), 5.0)?;
         let to = self.expression_in(end, 5.0)?;
         let target = self.variable(identifier);
@@ -1093,35 +1220,100 @@ impl Emitter {
             "go" => format!("for {identifier} := {from}; {identifier} < {to}; {identifier}++"),
             "python" => {
                 let limit = self.expression(end)?;
-                if start.is_number(0.0) {
+                if let Some(step) = statement.node("step") {
+                    let step = self.expression(step)?;
+                    format!("for {identifier} in range({from}, {limit}, {step})")
+                } else if start.is_number(0.0) {
                     format!("for {identifier} in range({limit})")
                 } else {
                     format!("for {identifier} in range({from}, {limit})")
                 }
             }
-            "ruby" => format!("for {identifier} in {from}...{to}"),
-            "lua" => {
-                let last = self.expression(&add(end.clone(), number(-1.0)))?;
-                format!("for {identifier} = {from}, {last} do")
+            "ruby" => {
+                if let Some(step) = statement.node("step") {
+                    let last = literal_range_bound(start, end, step, -1)
+                        .ok_or_else(|| GrammarError::new(RUBY_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!("({from}).step({last}, {stride}) do |{identifier}|")
+                } else {
+                    format!("for {identifier} in {from}...{to}")
+                }
             }
-            "rust" => format!("for {identifier} in {from}..{to}"),
-            "kotlin" => format!("for ({identifier} in {from} until {to})"),
-            "swift" => format!("for {identifier} in {from}..<{to}"),
+            "lua" => {
+                if let Some(step) = statement.node("step") {
+                    let last = lua_range_bound(start, end, step, true)
+                        .ok_or_else(|| GrammarError::new(LUA_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!("for {identifier} = {from}, {last}, {stride} do")
+                } else {
+                    let last = self.expression(&add(end.clone(), number(-1.0)))?;
+                    format!("for {identifier} = {from}, {last} do")
+                }
+            }
+            "rust" => match statement.node("step") {
+                Some(step) => rust_stepped_header(identifier, &from, start, end, step)?,
+                None => format!("for {identifier} in {from}..{to}"),
+            },
+            "kotlin" => match statement.node("step") {
+                Some(step) => kotlin_stepped_header(identifier, &from, start, end, step)?,
+                None => format!("for ({identifier} in {from} until {to})"),
+            },
+            "swift" => {
+                if let Some(step) = statement.node("step") {
+                    if self.syntax.version == Some("1") {
+                        return Err(GrammarError::new(
+                            "Swift 1 stepped ranges require a separate lowering",
+                        ));
+                    }
+                    let limit = literal_range_bound(start, end, step, 0)
+                        .ok_or_else(|| GrammarError::new(SWIFT_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!(
+                        "for {identifier} in Swift.stride(from: {from}, to: {limit}, by: {stride})"
+                    )
+                } else {
+                    format!("for {identifier} in {from}..<{to}")
+                }
+            }
             "perl" => format!("for my {target} ({from} .. {last})"),
             "dart" => {
                 format!("for (var {identifier} = {from}; {identifier} < {to}; {identifier}++)")
             }
             // A Long start makes the range Long, so a Long end fits.
             "scala" => {
-                let first = if start.is("Number") {
-                    format!("{from}{}", self.syntax.long_suffix.unwrap_or_default())
+                if let Some(step) = statement.node("step") {
+                    let limit = scala_range_end(start, end, step, false)
+                        .ok_or_else(|| GrammarError::new(SCALA_RANGE_ERROR))?;
+                    let first = number_text(start);
+                    let stride = number_text(step);
+                    format!("for ({identifier} <- {first}L until {limit}L by {stride}L)")
                 } else {
-                    from
-                };
-                format!("for ({identifier} <- {first} until {to})")
+                    let first = if start.is("Number") && !from.ends_with('L') {
+                        format!("{from}{}", self.syntax.long_suffix.unwrap_or_default())
+                    } else {
+                        from
+                    };
+                    format!("for ({identifier} <- {first} until {to})")
+                }
             }
-            "julia" => format!("for {identifier} in {from}:{last}"),
-            "r" => format!("for ({identifier} in {from}:{last})"),
+            "julia" => {
+                if let Some(step) = statement.node("step") {
+                    let last = literal_range_bound(start, end, step, -1)
+                        .ok_or_else(|| GrammarError::new(JULIA_RANGE_ERROR))?;
+                    let stride = self.expression(step)?;
+                    format!("for {identifier} in {from}:{stride}:{last}")
+                } else {
+                    format!("for {identifier} in {from}:{last}")
+                }
+            }
+            "r" => {
+                let range = match statement.node("step") {
+                    Some(step) => r_stepped_sequence(start, end, step)
+                        .ok_or_else(|| GrammarError::new(R_RANGE_ERROR))?,
+                    None => format!("{from}:{last}"),
+                };
+                format!("for ({identifier} in {range})")
+            }
             "groovy" => format!("for ({identifier} in {from}..<{to})"),
             "nim" => format!("for {identifier} in {from} ..< {to}"),
             "d" => c_style("long"),
@@ -1240,12 +1432,13 @@ impl Emitter {
             .collect::<Vec<_>>()
             .join(", ");
         let return_type = item.str("returnType").unwrap_or_default().to_owned();
-        let returns = self.type_name(&return_type);
-        let after = |emitter: &mut Self, arrow: &str| {
+        let returns = super::wide_accumulators::type_name(self.id(), item)
+            .map_or_else(|| self.type_name(&return_type), str::to_owned);
+        let after = |arrow: &str| {
             if return_type == "nothing" {
                 String::new()
             } else {
-                format!("{arrow}{}", emitter.type_name(&return_type))
+                format!("{arrow}{returns}")
             }
         };
         match self.id() {
@@ -1262,18 +1455,22 @@ impl Emitter {
             ),
             "go" => {
                 let list = typed(self, &|id, kind| format!("{id} {kind}"));
-                format!("func {name}({list}){}", after(self, " "))
+                format!("func {name}({list}){}", after(" "))
             }
             "rust" => {
                 let list = typed(self, &|id, kind| format!("{id}: {kind}"));
-                format!("fn {name}({list}){}", after(self, " -> "))
+                format!("fn {name}({list}){}", after(" -> "))
             }
             "kotlin" => {
                 let list = typed(self, &|id, kind| format!("{id}: {kind}"));
-                format!("fun {name}({list}){}", after(self, ": "))
+                format!("fun {name}({list}){}", after(": "))
             }
             "swift" => {
+                let legacy = self.syntax.version == Some("1");
                 let list = typed(self, &|id, kind| {
+                    if legacy {
+                        return format!("{id}: {kind}");
+                    }
                     let escaping = if kind.starts_with('(') {
                         "@escaping "
                     } else {
@@ -1281,7 +1478,7 @@ impl Emitter {
                     };
                     format!("_ {id}: {escaping}{kind}")
                 });
-                format!("func {name}({list}){}", after(self, " -> "))
+                format!("func {name}({list}){}", after(" -> "))
             }
             "perl" => format!("sub {name}"),
             "scala" => format!(
@@ -1292,12 +1489,24 @@ impl Emitter {
             "r" => format!("{name} <- function({names})"),
             "nim" => {
                 let list = typed(self, &|id, kind| format!("{id}: {kind}"));
-                format!("proc {name}({list}){} =", after(self, ": "))
+                format!("proc {name}({list}){} =", after(": "))
             }
             "csharp" | "java" => format!(
                 "static {returns} {name}({})",
                 typed(self, &|id, kind| format!("{kind} {id}"))
             ),
+            "c" => {
+                let parameters = parameters
+                    .iter()
+                    .map(|(id, kind)| match kind.as_str() {
+                        "array<real>" => format!("double {id}[]"),
+                        "array" => format!("int {id}[]"),
+                        _ => format!("{} {id}", self.type_name(kind)),
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{returns} {name}({parameters})")
+            }
             _ => format!(
                 "{returns} {name}({})",
                 typed(self, &|id, kind| format!("{kind} {id}"))
@@ -1447,6 +1656,7 @@ impl Emitter {
     }
 
     pub(crate) fn base_program(&mut self, program: &Node) -> Result<String> {
+        self.range_iterator = super::stepped_range::emit_name(program, &self.syntax);
         if self.id() == "python" {
             self.python_names = super::names::declared_names(program);
         }
@@ -1465,7 +1675,7 @@ impl Emitter {
                 "class Main"
             });
             self.open_block(container);
-            for line in super::text_operations::definitions(self) {
+            for line in super::runtime_operations::definitions(self) {
                 self.line(&line);
             }
         }
@@ -1526,9 +1736,23 @@ impl Emitter {
         let mut all = std::mem::take(&mut self.lines);
         all.extend(self.prelude(program));
         if !inside_class {
-            all.extend(super::text_operations::definitions(self));
+            all.extend(super::runtime_operations::definitions(self));
+        }
+        if let Some(iterator) = &self.range_iterator {
+            let runtime = super::stepped_range::runtime(iterator, self.id());
+            all.extend(runtime.lines().map(str::to_owned));
+            all.push(String::new());
         }
         all.extend(body);
+        if self.id() == "python" && self.syntax.print_statement {
+            let encoding = super::versions::PYTHON_UTF8_DECLARATION;
+            let index = usize::from(all.first().is_some_and(|line| line.starts_with("#!")));
+            if all.get(index).map(String::as_str) != Some(encoding)
+                && all.iter().any(|line| !line.is_ascii())
+            {
+                all.insert(index, encoding.into());
+            }
+        }
         Ok(all.render(self.syntax.id))
     }
 }
@@ -1543,6 +1767,7 @@ pub fn spaced_after<N: std::borrow::Borrow<Node>>(functions: &[N], index: usize)
 pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let syntax = language_syntax(language)?;
     if syntax.id == "sql"
+        || matches!(syntax.id, "c" | "objc")
         || !program.nodes("definitions").is_empty()
         || !program.nodes("mainParameters").is_empty()
     {
@@ -1556,15 +1781,33 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
             },
         )?;
     }
+    if language == "sql"
+        && let Some(written) = super::sqlite_lookup::write(program)
+    {
+        return Ok(written);
+    }
+    if let Some(written) = super::real_reductions::write(program, language) {
+        return Ok(written);
+    }
+    let carried = super::c_array_lengths::carry(program, &syntax)?;
+    let (program, prelude) = carried
+        .as_ref()
+        .map_or((program, ""), |(tree, prelude)| (tree, prelude.as_str()));
+    let files = super::c_array_lengths::prepare_file_bytes(program, &syntax)?;
+    let program = files.as_ref().unwrap_or(program);
+    let widened = super::wide_accumulators::widen(program, syntax.id);
+    let program = widened.as_ref().unwrap_or(program);
     let mut emitter = Emitter::new(syntax);
     super::objpak_writer::prepare(&mut emitter, program);
     super::sql_values::prepare_emitter(&mut emitter, program);
     super::real_printing::prepare_emitter(&mut emitter, program);
     super::text_building::prepare_emitter(&mut emitter, program);
-    super::text_operations::prepare(&mut emitter, program);
+    super::runtime_operations::prepare(&mut emitter, program)?;
     if emitter.syntax.id == "csharp" {
         emitter.program(&super::query_writer::csharp_query_names(program.clone()))
     } else {
-        emitter.program(program)
+        emitter
+            .program(program)
+            .map(|written| prelude.to_owned() + &written)
     }
 }

@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
@@ -15,6 +17,7 @@ import {
   extractLycheeRequestOptions,
   parseAcceptRanges,
   parseLycheeFailures,
+  recoverRosettaLinks,
   recheckUnanswered,
 } from '../../scripts/recheck-broken-links.mjs';
 import { splitRecoveredUrls } from '../../scripts/check-web-archive.mjs';
@@ -38,6 +41,43 @@ function once(fn) {
 }
 
 describe('lychee report classification', () => {
+  it('only recovers a challenged permalink with verified MediaWiki content for its pinned page', async () => {
+    const url = 'https://rosettacode.org/wiki/Special:PermanentLink/420285';
+    const failures = parseLycheeFailures(
+      [
+        `- [403] <${url}> | Rejected status code: 403 Forbidden`,
+        `- [403] <${url}/extra>`,
+        `- [403] <${url}0>`,
+        `- [403] <${url.replace('rosettacode.org', 'example.com')}>`,
+        `- [404] <${url.replace('420285', '418313')}>`,
+      ].join('\n')
+    );
+    const content = 'pinned text';
+    const revision = {
+      revid: 420285,
+      sha1: createHash('sha1').update(content).digest('hex'),
+      slots: { main: { contentmodel: 'wikitext', content } },
+    };
+    const page = { ns: 0, pageid: 832, revisions: [revision] };
+    const recover = (entry) =>
+      recoverRosettaLinks(
+        failures,
+        once((query) => {
+          expect(query.revids).toBe('420285');
+          return { query: { pages: [entry] } };
+        })
+      );
+    expect([...(await recover(page))]).toEqual([url]);
+    for (const other of [
+      { ...page, pageid: 999 },
+      { ...page, revisions: [] },
+      { ...page, revisions: [{ ...revision, revid: 418313 }] },
+      { ...page, revisions: [{ ...revision, sha1: 'bad' }] },
+    ]) {
+      await assert.rejects(recover(other), /invalid content/u);
+    }
+  });
+
   it('marks a failure carrying a status code as final', () => {
     const failures = parseLycheeFailures(fixtureReport);
     const answered = failures.filter((failure) => failure.answered);

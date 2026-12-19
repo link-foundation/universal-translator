@@ -1,4 +1,4 @@
-import { naturalTextOperation } from '../meta/text-operations.js';
+import { naturalRuntimeOperation } from '../meta/runtime-operations.js';
 import { absoluteValue } from '../meta/library-members.js';
 // Controlled natural language text -> meta program.
 //
@@ -9,9 +9,10 @@ import { absoluteValue } from '../meta/library-members.js';
 // names), and literal words only match outside parentheses.
 
 import { add, block, name, node, number, walk } from '../meta/tree.js';
+import { validateLoopControl } from '../meta/loop-control.js';
 import { raiseForEach } from '../meta/for-each.js';
 import { naturalLanguage } from './catalog.js';
-import { tokenize } from './tokens.js';
+import { literalNamePrefix, tokenize } from './tokens.js';
 import { levelIndex, levels, operatorOfTemplate } from './levels.js';
 import { questionAspects, questionKey, answerKey } from '../meta/questions.js';
 import { notePattern, sentenceLines } from './lines.js';
@@ -23,7 +24,7 @@ import { matchDefinition } from './definitions.js';
 import { captureSort } from '../meta/natural-syntax.js';
 
 const readCall = (callee, args = []) =>
-  naturalTextOperation(callee, args) ??
+  naturalRuntimeOperation(callee, args) ??
   absoluteValue(callee, args) ??
   node('Call', { callee, arguments: args });
 
@@ -71,7 +72,9 @@ export class SentenceReader {
       .split(this.language.nameJoiner)
       .map((part) => {
         const folded = part.toLowerCase();
-        return this.language.reverseLexicon.get(folded) ?? folded;
+        return folded.startsWith(literalNamePrefix)
+          ? folded.slice(literalNamePrefix.length)
+          : (this.language.reverseLexicon.get(folded) ?? folded);
       })
       .join('-');
   }
@@ -103,17 +106,21 @@ export class SentenceReader {
       }
       // A slot spans at least one token; try the longest span first so
       // left-associative operators split at their rightmost occurrence.
-      const last = templateIndex === template.length - 1;
-      for (let stop = last ? end : end - 1; stop > position; stop -= 1) {
-        if (levels0[stop] !== levels0[start] && stop !== end) {
+      // Check the next literal before parsing or inflecting a candidate.
+      // Only a span reaching the end can satisfy the final slot.
+      const following = template[templateIndex + 1];
+      const grammaticalCase = slotCase(this.language, template, templateIndex);
+      const minimum = following ? position + 1 : Math.max(end, position + 1);
+      for (let stop = following ? end - 1 : end; stop >= minimum; stop -= 1) {
+        if (
+          following &&
+          (levels0[stop] !== levels0[start] ||
+            (following.type !== 'slot' &&
+              !sameLiteral(following, tokens[stop])))
+        ) {
           continue;
         }
-        const value = slot(
-          current.value,
-          position,
-          stop,
-          slotCase(this.language, template, templateIndex)
-        );
+        const value = slot(current.value, position, stop, grammaticalCase);
         if (value !== undefined) {
           captured[current.value] = value;
           if (step(templateIndex + 1, stop)) {
@@ -444,6 +451,8 @@ const statementKeys = [
   ...queryKeys.filter((key) => key.startsWith('question-')),
   ...questionAspects.map(questionKey),
   'documentation',
+  'print-error-line',
+  'print-error',
   'print-line',
   'print',
   'set-element',
@@ -453,13 +462,39 @@ const statementKeys = [
   'decrease',
   'return-value',
   'return',
+  'break-loop',
+  'continue-loop',
   'nothing',
   'evaluate',
 ];
-const blockKeys = ['else-if', 'else', 'if', 'while', 'for', 'for-each'];
+const blockKeys = [
+  'else-if',
+  'else',
+  'if',
+  'while',
+  'for-stepped',
+  'for',
+  'for-each',
+];
 const functionKeys = ['function', 'function-without-parameters'];
+const outputKinds = new Map([
+  ['print', 'Print'],
+  ['print-line', 'Print'],
+  ['print-error', 'PrintError'],
+  ['print-error-line', 'PrintError'],
+]);
 
-function questionStatement(key, slots) {
+function contextualStatement(key, slots) {
+  const outputKind = outputKinds.get(key);
+  if (outputKind) {
+    return node(outputKind, {
+      value: slots.value,
+      newline: key.endsWith('-line'),
+    });
+  }
+  if (key === 'break-loop' || key === 'continue-loop') {
+    return node('LoopControl', { action: key.slice(0, -5) });
+  }
   if (queryKeys.includes(key)) {
     return node('Evaluate', { expression: queryNode(key, slots) });
   }
@@ -475,22 +510,12 @@ function questionStatement(key, slots) {
 }
 
 function statementFromSentence({ key, slots }) {
-  const question = questionStatement(key, slots);
-  if (question) {
-    return question;
-  }
   switch (key) {
     case 'documentation':
       if (slots.value.kind !== 'Text') {
         throw new Error('Documentation must be a text value');
       }
       return node('Documentation', { value: slots.value });
-    case 'print-line':
-    case 'print':
-      return node('Print', {
-        value: slots.value,
-        newline: key === 'print-line',
-      });
     case 'declare':
       return node('Declaration', {
         name: slots.name,
@@ -527,7 +552,7 @@ function statementFromSentence({ key, slots }) {
     case 'evaluate':
       return node('Evaluate', { expression: slots.expression });
     default:
-      return undefined;
+      return contextualStatement(key, slots);
   }
 }
 
@@ -654,14 +679,20 @@ class ProgramReader {
         body,
       });
     }
-    if (key === 'for') {
+    if (key === 'for' || key === 'for-stepped') {
       return node('CountingLoop', {
         variable: slots.variable,
         start: slots.start,
-        end: add(slots.last, number(1)),
+        ...(key === 'for-stepped'
+          ? { end: slots.end, step: slots.step }
+          : { end: add(slots.last, number(1)) }),
         body,
       });
     }
+    return this.otherwise(line, statements, body, sentence);
+  }
+
+  otherwise(line, statements, body, { key, slots }) {
     // "Otherwise" continues the innermost open conditional before it.
     let open = statements.at(-1);
     if (open?.kind !== 'If') {
@@ -800,5 +831,7 @@ export function readNatural(source, id, language = naturalLanguage(id)) {
       });
     }
   }
-  return raiseForEach(new ProgramReader(language).read(source));
+  const program = new ProgramReader(language).read(source);
+  validateLoopControl(program);
+  return raiseForEach(program);
 }

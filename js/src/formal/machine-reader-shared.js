@@ -115,3 +115,133 @@ export const decodeBytes = (bytes) =>
   new globalThis.TextDecoder('utf-8', { ignoreBOM: true }).decode(
     Uint8Array.from(bytes)
   );
+
+export const wasmPageBytes = 65_536;
+export const maxWasmStaticTextBytes = 4 * 1024 * 1024;
+
+const wasmTextDecoder = new globalThis.TextDecoder('utf-8', {
+  ignoreBOM: true,
+});
+
+export function wasmMemoryText(data, offset, length) {
+  const end = offset + length;
+  const text = new Uint8Array(length);
+  // Memory is initially zero. Later segments take precedence in overlaps.
+  for (const { start, bytes } of data) {
+    const first = Math.max(start, offset);
+    const last = Math.min(start + bytes.length, end);
+    if (first < last) {
+      text.set(bytes.subarray(first - start, last - start), first - offset);
+    }
+  }
+  return wasmTextDecoder.decode(text);
+}
+
+// Test for each wrap without computing a signed sum outside the i32 range.
+export function i32AddProcedure(name) {
+  const code = [];
+  for (const [direction, limit, otherLimit, offset, sign, noWrap] of [
+    ['positive', 2147483647, -2147483648, -1, 'less', 'lessOrEqual'],
+    [
+      'negative',
+      -2147483648,
+      2147483647,
+      1,
+      'greaterOrEqual',
+      'greaterOrEqual',
+    ],
+  ]) {
+    const next = `after_${direction}`;
+    const gap = [
+      ['push', limit],
+      ['load', 1],
+      ['arithmetic', 'subtract'],
+    ];
+    code.push(
+      ['load', 1],
+      ['push', 0],
+      ['compare-jump', sign, next],
+      ['load', 0],
+      ...gap,
+      ['compare-jump', noWrap, next],
+      ['load', 0],
+      ...gap,
+      ['arithmetic', 'subtract'],
+      ['push', offset],
+      ['arithmetic', 'add'],
+      ['push', otherLimit],
+      ['arithmetic', 'add'],
+      ['return'],
+      ['jump', `${next}_done`],
+      ['label', next],
+      ['label', `${next}_done`]
+    );
+  }
+  code.push(['load', 0], ['load', 1], ['arithmetic', 'add'], ['return']);
+  return {
+    name,
+    parameterCount: 2,
+    slotNames: ['first', 'second'],
+    returns: true,
+    comments: [],
+    code,
+  };
+}
+
+export function i32SubtractProcedure(name, add) {
+  // Complementing a signed operand with -1 - value stays in range.
+  return {
+    name,
+    parameterCount: 2,
+    slotNames: ['first', 'second', 'sum'],
+    returns: true,
+    comments: [],
+    code: [
+      ['push', -1],
+      ['load', 0],
+      ['arithmetic', 'subtract'],
+      ['load', 1],
+      ['call', add, 2],
+      ['store', 2],
+      ['push', -1],
+      ['load', 2],
+      ['arithmetic', 'subtract'],
+      ['return'],
+    ],
+  };
+}
+
+export function signedRemainderProcedure(name) {
+  return {
+    name,
+    parameterCount: 2,
+    slotNames: ['dividend', 'divisor'],
+    returns: true,
+    comments: [],
+    code: [
+      ['load', 1],
+      ['push', 0],
+      ['compare-jump', 'notEqual', 'nonzero'],
+      ['trap'],
+      ['jump', 'checked'],
+      ['label', 'nonzero'],
+      ['label', 'checked'],
+      // Avoid signed overflow in C for the minimum integer modulo -1.
+      ['load', 1],
+      ['push', -1],
+      ['compare-jump', 'notEqual', 'ordinary'],
+      ['push', 0],
+      ['return'],
+      ['jump', 'finished'],
+      ['label', 'ordinary'],
+      ['label', 'finished'],
+      ['load', 0],
+      ['load', 1],
+      ['arithmetic', 'remainder'],
+      // ECMAScript produces negative zero for an exact negative dividend.
+      ['push', 0],
+      ['arithmetic', 'add'],
+      ['return'],
+    ],
+  };
+}

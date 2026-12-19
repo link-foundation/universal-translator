@@ -26,4 +26,6 @@ export function readLine(): string;
 export function readFile(path: string): string;
 export function readFileLines(path: string): string[];
 export function writeFile(path: string, contents: string): void;
+export function readFileBytes(path: string): number[];
+export function writeFileBytes(path: string, contents: number[]): void;
 export function processArguments(includeProgram: boolean): string[];

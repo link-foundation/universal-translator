@@ -6,6 +6,8 @@ import { describe, expect, it } from 'test-anywhere';
 import { createGrammarTranslator } from '../src/translator.js';
 import { grammarLanguageIds } from '../src/formal/languages.js';
 import { meaningDifference, walk } from '../src/meta/tree.js';
+import { naturalLanguageIds } from '../src/natural/catalog.js';
+import doors from '../../examples/rosetta/564.json' with { type: 'json' };
 
 const translator = createGrammarTranslator();
 
@@ -24,6 +26,26 @@ const kinds = (meta) => {
 };
 
 describe('for-each loop', () => {
+  it('reads nested unbraced loops from the 100 doors task', () => {
+    for (const language of ['javascript', 'typescript']) {
+      const python = translator.translate(doors.source, language, 'python');
+      expect(python).toContain(
+        'for pass_ in range(1, 101):\n    door = pass_ - 1\n    while door < 100:\n        doors[door] = 1 - doors[door]\n        door += pass_\n'
+      );
+    }
+  });
+
+  it('reads exactly one for-of body despite its semicolon', () => {
+    const python = translator.translate(
+      'const values = [1, 2];\nfor (const value of values) /* keep */ console.log(value);\nconsole.log(3);\n',
+      'javascript',
+      'python'
+    );
+    expect(python).toContain(
+      'for value in values: # keep\n    print(value)\nprint(3)\n'
+    );
+  });
+
   it('reads for...of as a ForEach over the array', () => {
     const meta = translator.toMeta(source, 'javascript');
     const loop = meta.main.statements.find(({ kind }) => kind === 'ForEach');
@@ -150,4 +172,237 @@ for (let number of numbers) {
       meaningDifference(meta, translator.toMeta(german, 'german'))
     ).toBeUndefined();
   });
+});
+
+describe('Python stepped range', () => {
+  it('uses the direction of the stride to convert Lua inclusive limits', () => {
+    const source =
+      'for index in range(-4, 8, 3):\n    print(index)\n' +
+      'for index in range(7, 0, -2):\n    print(index)\n';
+    const meta = translator.toMeta(source, 'python');
+    for (const language of ['lua', 'lua@5.1']) {
+      const written = translator.fromMeta(meta, language);
+      expect(written).toContain('for index = -4, 7, 3 do');
+      expect(written).toContain('for index = 7, 1, -2 do');
+      expect(
+        meaningDifference(meta, translator.toMeta(written, language))
+      ).toBeUndefined();
+    }
+  });
+
+  it('requires an exact nonzero integer stride and safe Lua loop arithmetic', () => {
+    for (const [python, lua] of [
+      ['1, 4, 0', '1, 3, 0'],
+      ['1, 4, stride', '1, 3, stride'],
+      ['1.5, 4, 2', '1.5, 3, 2'],
+      [
+        '9007199254740990, 9007199254740991, 2',
+        '9007199254740990, 9007199254740990, 2',
+      ],
+      [
+        '-9007199254740991, -9007199254740988, 3',
+        '-9007199254740991, -9007199254740989, 3',
+      ],
+    ]) {
+      for (const language of ['lua', 'lua@5.1']) {
+        expect(() =>
+          translator.translate(
+            `for index in range(${python}):\n    print(index)\n`,
+            'python',
+            language
+          )
+        ).toThrow('Lua stepped ranges require');
+        expect(() =>
+          translator.toMeta(
+            `for index = ${lua} do\n  print(index)\nend\n`,
+            language
+          )
+        ).toThrow('Lua stepped ranges require');
+      }
+    }
+  });
+
+  it('keeps the exclusive bounds and the step in controlled-language loops', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    for (const profile of naturalLanguageIds()) {
+      const written = translator.fromMeta(meta, profile);
+      expect(meaningDifference(meta, translator.toMeta(written, profile))).toBe(
+        undefined
+      );
+    }
+    const signed = translator.translate(
+      'for index in range(7, 0, -2):\n    print(index)\n',
+      'python',
+      'english'
+    );
+    expect(signed).toContain(
+      'For each index from 7 to 0 exclusive in steps of -2, repeat this:'
+    );
+    const japanese = translator.translate(
+      'for index in range(7, 0, -2):\n    print(index)\n',
+      'python',
+      'japanese'
+    );
+    expect(japanese).toContain('「range」 (7) (0) (-2)');
+  });
+
+  it('keeps the signed step in Python range loops and preserves it on read-back', () => {
+    const source =
+      'values = [0] * 6\nfor index in range(0, 6, 2,):\n    values[index] = 4\n' +
+      'for index in range(5, 0, -2):\n    print(values[index])\n';
+    const meta = translator.toMeta(source, 'python');
+    const loops = meta.main.statements.filter(
+      ({ kind }) => kind === 'CountingLoop'
+    );
+    expect(loops.map(({ step }) => step.value)).toEqual([2, -2]);
+    const written = translator.fromMeta(meta, 'python');
+    expect(written).toContain('range(0, 6, 2)');
+    expect(written).toContain('range(5, 0, -2)');
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'python'))
+    ).toBeUndefined();
+    expect(() => translator.fromMeta(meta, 'go')).toThrow(
+      'does not support stepped-range'
+    );
+  });
+
+  it('reads the variable stride in the independent Python 100 doors program', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    const nestedLoop = meta.main.statements[1].body.statements[0];
+    expect(nestedLoop.step).toEqual({
+      kind: 'Name',
+      name: 'stride',
+      type: 'integer',
+    });
+    expect(translator.fromMeta(meta, 'python')).toContain(
+      'range(stride, 101, stride)'
+    );
+  });
+
+  it('writes and reads a lazy signed range in modern JavaScript and TypeScript', () => {
+    const meta = translator.toMeta(doors.sources.python, 'python');
+    for (const language of ['javascript', 'typescript']) {
+      const written = translator.fromMeta(meta, language);
+      expect(written).toContain(
+        'for (let door of utIntegerRange(stride, 101, stride))'
+      );
+      expect(
+        meaningDifference(meta, translator.toMeta(written, language))
+      ).toBeUndefined();
+    }
+    expect(() => translator.fromMeta(meta, 'javascript@es5')).toThrow(
+      'does not support stepped-range'
+    );
+  });
+
+  it('only treats the verified helper as a signed range in its own loop header', () => {
+    const source =
+      'ut_integer_range = 9\nfor index in range(5, 0, -2):\n    print(index)\nprint(ut_integer_range)\n';
+    const javascript = translator.translate(source, 'python', 'javascript');
+    expect(javascript).toContain('function* utIntegerRange2(');
+    expect(javascript).toContain('of utIntegerRange2(5, 0, -2)');
+    expect(
+      kinds(
+        translator.toMeta(
+          'let utIntegerRange = [0];\nfor (let number of utIntegerRange) console.log(number);\n',
+          'javascript'
+        )
+      )
+    ).toContain('ForEach');
+    for (const replacement of [
+      'utIntegerRange2(5, 0, -2).values',
+      'utIntegerRange2(5, 0)',
+    ]) {
+      const edited = javascript.replace(
+        'utIntegerRange2(5, 0, -2)',
+        replacement
+      );
+      expect(() => translator.toMeta(edited, 'javascript')).toThrow();
+    }
+  });
+});
+
+it('keeps bounded arrays declared before the Ada procedure body', () => {
+  const ada = `procedure Main is
+    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;
+    samples : constant Integer_Array (0 .. 2) := [3, -1, 3];
+begin
+    for pos in Long_Long_Integer range 0 .. samples'Length - 1 loop
+        Put (samples (pos), 0); New_Line;
+    end loop;
+end Main;
+`;
+  const js = translator.translate(ada, 'ada', 'javascript');
+  expect(js).toContain('samples = [3, -1, 3]');
+  expect(js).toContain('samples[pos]');
+  expect(() =>
+    translator.translate(ada.replace('0 .. 2', '1 .. 3'), 'ada', 'javascript')
+  ).toThrow();
+});
+
+it('avoids shadowing the Fortran PARITY intrinsic in declarations and calls', () => {
+  const source =
+    'function parity(n) { return n % 2; }\nconsole.log(parity(4));\n';
+  const fortran = translator.translate(source, 'javascript', 'fortran');
+  expect(fortran).toContain('function parity_(');
+  expect(fortran).toContain('parity_(4');
+  expect(translator.translate(fortran, 'fortran', 'javascript')).toContain(
+    'parity(4)'
+  );
+});
+
+it('rejects constant rebinding before inferring mutability and keeps shadowed locals independent', () => {
+  for (const language of ['javascript', 'typescript']) {
+    expect(() =>
+      translator.toMeta('const x = 1;\nwhile (x < 2) { x++; }', language)
+    ).toThrow();
+    const source = `const x = [2];
+x[0] = 4;
+if (x[0] > 0) {
+  let x = 1;
+  x += 2;
+  console.log(x);
+}`;
+    expect(kinds(translator.toMeta(source, language))).toContain(
+      'IndexAssignment'
+    );
+  }
+});
+
+describe('repeated indexed calls with integer arrays', () => {
+  const program = `function product(first, table, second) {
+  return table[first + second];
+}
+const sample = [7, 11, 13];
+for (let idx = 0; idx < 2; idx += 1) {
+  console.log(product(idx, sample, 1));
+}
+`;
+  for (const [language, call] of [
+    ['rust', 'product(idx, sample.clone(), 1)'],
+    ['fortran', 'product_(idx, sample, 1_8)'],
+    ['bash', 'product "$idx" "${sample[*]}" 1'],
+  ]) {
+    it(`keeps the full table on every ${language} call`, () => {
+      const result = translator.translate(program, 'javascript', language);
+      expect(result).toContain(call);
+      const back = translator.translate(result, language, 'javascript');
+      expect(back).toContain('product(idx, sample, 1)');
+    });
+  }
+});
+
+it('unpacks Bash integer literals only for array parameters', () => {
+  const program =
+    'function last(data) {return data[1];}\nconsole.log(last([7, -11, 13]));\n';
+  const bash = translator.translate(program, 'javascript', 'bash');
+  expect(bash).toContain("last '7 -11 13'");
+  expect(translator.translate(bash, 'bash', 'javascript')).toContain(
+    'last([7, -11, 13])'
+  );
+  for (const bad of ['7 * 13', '7  13', '0x10', '7 08']) {
+    expect(() =>
+      translator.toMeta(bash.replace('7 -11 13', bad), 'bash')
+    ).toThrow(/packed Bash integer array/);
+  }
 });

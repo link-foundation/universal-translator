@@ -9,9 +9,66 @@ use crate::formal::lexer::{Token, TokenType};
 use crate::formal::numbers::is_real;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
-use crate::meta::{Node, add, block, later_calls, number, text, walk};
+use crate::formal::stepped_range::{DESCENDING_RANGE_ERROR, literal_range_bound};
+use crate::meta::{GrammarError, Node, add, block, later_calls, number, text, walk};
 
 pub(crate) struct Ada;
+
+#[derive(Default)]
+struct AdaImports {
+    gnat_io: bool,
+}
+
+fn accept_gnat_output(p: &mut Parser) -> Option<(&'static str, bool)> {
+    if !p.state::<AdaImports>().gnat_io {
+        return None;
+    }
+    let word = if p.is_at("put", 4) {
+        "put"
+    } else if p.is_at("put_line", 4) {
+        "put_line"
+    } else {
+        return None;
+    };
+    let (stream, kind) = if p.is_at("standard_output", 10) {
+        ("standard_output", "Print")
+    } else if p.is_at("standard_error", 10) {
+        ("standard_error", "PrintError")
+    } else {
+        return None;
+    };
+    let prefix = [
+        "gnat", ".", "io", ".", word, "(", "gnat", ".", "io", ".", stream, ",",
+    ];
+    if prefix
+        .iter()
+        .enumerate()
+        .all(|(index, token)| p.is_at(token, index))
+    {
+        p.position += prefix.len();
+        Some((kind, word == "put_line"))
+    } else {
+        None
+    }
+}
+
+fn literal_output_only(program: &Node) -> bool {
+    let Some(main) = program.node("main") else {
+        return false;
+    };
+    let statements = main.nodes("statements");
+    program.nodes("functions").is_empty()
+        && program.nodes("definitions").is_empty()
+        && program.texts("libraryImports").is_empty()
+        && statements
+            .iter()
+            .any(|item| item.is("Print") && item.flag("newline") == Some(false))
+        && statements.iter().all(|item| {
+            matches!(item.kind.as_str(), "Comment" | "Blank")
+                || (matches!(item.kind.as_str(), "Print" | "PrintError")
+                    && item.node("value").is_some_and(|value| value.is("Text")))
+        })
+}
 
 /// The output procedures of Ada.Text_IO and of an Integer_IO instance.
 fn is_output(word: &str) -> bool {
@@ -46,8 +103,26 @@ impl ParserDialect for Ada {
         let mut items = Vec::new();
         p.gather_comments(&mut items);
         while p.is("with") || p.is("use") {
-            p.skip_line();
-            p.skip_lines();
+            if p.accept("with") {
+                loop {
+                    let mut unit = p.expect_name()?;
+                    while p.accept(".") {
+                        unit.push('.');
+                        unit.push_str(&p.expect_name()?);
+                    }
+                    p.state::<AdaImports>().gnat_io |= unit.eq_ignore_ascii_case("gnat.io");
+                    items.push(
+                        Node::new("Import")
+                            .with("text", format!("with {}", unit.to_ascii_lowercase())),
+                    );
+                    if !p.accept(",") {
+                        break;
+                    }
+                }
+                p.expect(";")?;
+            } else {
+                skip_declaration(p)?;
+            }
             p.gather_comments(&mut items);
         }
         p.expect("procedure")?;
@@ -61,7 +136,7 @@ impl ParserDialect for Ada {
                     items.push(routine);
                 }
             } else if !p.is("begin") {
-                skip_declaration(p)?;
+                object_declaration(p, &mut items)?;
             }
         }
         items.extend(statements(p, &|p| p.is("end"))?);
@@ -88,6 +163,18 @@ impl ParserDialect for Ada {
         if p.accept("for") {
             return ada_for(p);
         }
+        if p.accept("exit") {
+            let transfer = Node::new("LoopControl").with("action", "break");
+            let result = if p.accept("when") {
+                Node::new("If")
+                    .with("condition", p.expression()?)
+                    .with("then", block(vec![transfer]))
+            } else {
+                transfer
+            };
+            p.expect(";")?;
+            return Ok(result);
+        }
         if p.accept("return") {
             let value = if p.is(";") {
                 None
@@ -95,6 +182,20 @@ impl ParserDialect for Ada {
                 Some(p.expression()?)
             };
             return Ok(Node::new("Return").with_opt("value", value));
+        }
+        if let Some((kind, newline)) = accept_gnat_output(p) {
+            let value = p.expression()?;
+            p.expect(")")?;
+            p.expect(";")?;
+            if kind == "PrintError" && !value.is("Text") {
+                return Err(GrammarError::syntax(
+                    "Ada standard error requires literal text",
+                    p.current().line,
+                ));
+            }
+            return Ok(Node::new(kind)
+                .with("value", value)
+                .with("newline", newline));
         }
         if is_output(&p.current().value) {
             return output(p);
@@ -117,9 +218,52 @@ impl ParserDialect for Ada {
         Ok(Node::new("Evaluate").with("expression", expression))
     }
 
-    /// Numbers'Length.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        // A bare empty aggregate of an unconstrained array would use the
+        // predecessor of the index type's minimum as its upper bound.
+        if p.is("[")
+            && p.kind(1) == TokenType::Number
+            && p.value(1) == "0"
+            && p.is_at("..", 2)
+            && p.is_at("-", 3)
+            && p.kind(4) == TokenType::Number
+            && p.value(4) == "1"
+            && ["=>", "<", ">", "]"]
+                .iter()
+                .enumerate()
+                .all(|(index, token)| p.is_at(token, index + 5))
+        {
+            p.position += 9;
+            return Ok(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+        }
         let value = p.base_primary()?;
+        if value.is("Name")
+            && value.str("name").is_some_and(|name| {
+                name.eq_ignore_ascii_case("integer_array")
+                    || name.eq_ignore_ascii_case("real_array")
+            })
+            && p.is("'")
+            && p.is_at("[", 1)
+        {
+            p.position += 2;
+            let mut elements = Vec::new();
+            loop {
+                let index = p.next()?;
+                if index.kind != TokenType::Number || index.value != elements.len().to_string() {
+                    return Err(GrammarError::syntax(
+                        "Ada array literal indices must start at zero and be consecutive",
+                        index.line,
+                    ));
+                }
+                p.expect("=>")?;
+                elements.push(p.expression()?);
+                if !p.accept(",") {
+                    break;
+                }
+            }
+            p.expect("]")?;
+            return Ok(Node::new("ArrayLiteral").with("elements", elements));
+        }
         if value.is("Name")
             && value.str("name").is_some_and(|name| {
                 name.eq_ignore_ascii_case("long_long_integer")
@@ -134,9 +278,19 @@ impl ParserDialect for Ada {
             p.expect(")")?;
             return Ok(Node::new("AdaTextImage").with("value", operand));
         }
-        if value.is("Name") && p.is("'") && p.is_at("length", 1) {
+        Ok(value)
+    }
+
+    /// Both names and function results can be array attribute prefixes.
+    fn postfix(&self, p: &mut Parser) -> Parsed {
+        let value = p.base_postfix()?;
+        if p.is("'") && p.is_at("length", 1) {
             p.position += 2;
-            return Ok(Node::new("Length").with("array", value));
+            return Ok(if value.is("Name") {
+                Node::new("Length").with("array", value)
+            } else {
+                Node::new("AdaArrayLength").with("value", value)
+            });
         }
         Ok(value)
     }
@@ -153,13 +307,12 @@ fn declare_block(p: &mut Parser) -> Parsed {
         p.expect(":")?;
         p.accept("constant");
         let array_type = p.expect_name()?;
-        p.expect("(")?;
-        p.expression()?;
-        p.expect("..")?;
-        let last = p.expression()?;
-        p.expect(")")?;
+        let length = p.is("(").then(|| array_constraint(p)).transpose()?;
         p.expect(":=")?;
-        let value = aggregate(p, offset(last, 1))?;
+        let value = match length {
+            Some(length) => aggregate(p, length)?,
+            None => p.expression()?,
+        };
         found.push(
             Node::new("Declaration")
                 .with("name", variable)
@@ -279,15 +432,27 @@ fn print(mut parts: Vec<Node>, newline: bool) -> Node {
 fn ada_for(p: &mut Parser) -> Parsed {
     let variable = p.expect_name()?;
     p.expect("in")?;
+    let reverse = p.accept("reverse");
     if p.is_at("range", 1) {
         p.position += 2;
     }
-    let start = p.expression()?;
+    let first = p.expression()?;
     p.expect("..")?;
     let last = p.expression()?;
+    if reverse {
+        let step = number(-1.0);
+        let end = literal_range_bound(&last, &first, &step, 1)
+            .ok_or_else(|| GrammarError::syntax(DESCENDING_RANGE_ERROR, p.current().line))?;
+        return Ok(Node::new("CountingLoop")
+            .with("variable", variable)
+            .with("start", last)
+            .with("end", number(end))
+            .with("step", step)
+            .with("body", loop_body(p)?));
+    }
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
-        .with("start", start)
+        .with("start", first)
         .with("end", add(last, number(1.0)))
         .with("body", loop_body(p)?))
 }
@@ -330,8 +495,76 @@ fn skip_declaration(p: &mut Parser) -> Parsed<()> {
     Ok(())
 }
 
+// Array indices in the meta language start at zero.
+fn array_constraint(p: &mut Parser) -> Parsed {
+    p.expect("(")?;
+    let first = p.next()?;
+    if first.kind != TokenType::Number || first.value != "0" {
+        return Err(GrammarError::syntax(
+            "Ada array indices must start at zero",
+            first.line,
+        ));
+    }
+    p.expect("..")?;
+    let last = p.expression()?;
+    p.expect(")")?;
+    Ok(offset(last, 1))
+}
+
+/// Read the initializers of objects whose types the portable ontology knows.
+fn object_declaration(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<()> {
+    let mut end = 0;
+    while p.kind(end) == TokenType::Name && p.is_at(",", end + 1) {
+        end += 2;
+    }
+    let mutable = !p.is_at("constant", end + 2);
+    let type_offset = end + if mutable { 2 } else { 3 };
+    let Some(kind) = ada_type(p, p.value(type_offset)) else {
+        return skip_declaration(p);
+    };
+    let bounded = matches!(kind, "array" | "array<real>") && p.is_at("(", type_offset + 1);
+    if p.kind(end) != TokenType::Name
+        || !p.is_at(":", end + 1)
+        || (!bounded && !p.is_at(":=", type_offset + 1))
+    {
+        return skip_declaration(p);
+    }
+    let names: Vec<_> = (0..=end)
+        .step_by(2)
+        .map(|offset| p.value(offset).to_owned())
+        .collect();
+    p.position += type_offset + 1;
+    let length = bounded.then(|| array_constraint(p)).transpose()?;
+    if !p.accept(":=") {
+        p.expect(";")?;
+        return Ok(());
+    }
+    let value = match length {
+        Some(n) => aggregate(p, n)?,
+        None => p.expression()?,
+    };
+    p.expect(";")?;
+    items.extend(names.into_iter().map(|name| {
+        Node::new("Declaration")
+            .with("name", name)
+            .with("type", kind)
+            .with("value", value.clone())
+            .with("mutable", mutable)
+    }));
+    Ok(())
+}
+
 /// function Name (A, B : T; C : T) return T is ... begin ... end Name;
 /// A heading that ends with a semicolon only announces the body.
+fn ada_type(p: &Parser, spelling: &str) -> Option<&'static str> {
+    match spelling.to_ascii_lowercase().as_str() {
+        "integer_array" => Some("array"),
+        "real_array" => Some("array<real>"),
+        "long_float" => Some("real"),
+        _ => p.type_of(spelling),
+    }
+}
+
 fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let is_function = p.next()?.value.eq_ignore_ascii_case("function");
     let name = p.expect_name()?;
@@ -345,7 +578,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
             p.expect(":")?;
             p.accept("in");
             let spelled = p.expect_name()?;
-            let kind = p.type_of(&spelled);
+            let kind = ada_type(p, &spelled);
             parameters.extend(names.into_iter().map(|parameter| (parameter, kind)));
             if !p.accept(";") {
                 break;
@@ -356,7 +589,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     let return_type = if is_function {
         p.expect("return")?;
         let spelled = p.expect_name()?;
-        p.type_of(&spelled)
+        ada_type(p, &spelled)
     } else {
         Some("nothing")
     };
@@ -364,10 +597,11 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
         return Ok(None);
     }
     p.expect("is")?;
-    p.skip_lines();
+    let mut declarations = Vec::new();
+    p.gather_comments(&mut declarations);
     while !p.accept("begin") {
-        skip_declaration(p)?;
-        p.skip_lines();
+        object_declaration(p, &mut declarations)?;
+        p.gather_comments(&mut declarations);
     }
     let mut body = statements(p, &|p| p.is("end"))?;
     p.expect("end")?;
@@ -375,6 +609,13 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
     // `Number := Initial_Number;` first declares the copy of a parameter.
     for statement in &mut body {
         let copied = statement.is("Assignment")
+            && !declarations.iter().any(|declaration| {
+                declaration.is("Declaration")
+                    && declaration
+                        .str("name")
+                        .zip(statement.str("name"))
+                        .is_some_and(|(declared, assigned)| declared.eq_ignore_ascii_case(assigned))
+            })
             && statement.node("value").is_some_and(|value| {
                 value.is("Name")
                     && parameters
@@ -391,6 +632,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
             .with_opt("value", value)
             .with("mutable", true);
     }
+    declarations.extend(body);
     let parameters: Vec<Node> = parameters
         .into_iter()
         .map(|(parameter, kind)| {
@@ -404,7 +646,7 @@ fn routine(p: &mut Parser) -> Parsed<Option<Node>> {
             .with("name", name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)
-            .with("body", block(body)),
+            .with("body", block(declarations)),
     ))
 }
 
@@ -456,6 +698,49 @@ impl EmitterDialect for Ada {
     /// Ada writes a space between a subprogram and its arguments, and calls
     /// a subprogram without parameters by its name alone.
     fn expression_in(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
+        if expression.is("ReadLine") {
+            let call = "Common_Library.Read_Line";
+            return Ok(if e.built_text {
+                as_text(call)
+            } else {
+                call.to_owned()
+            });
+        }
+        if matches!(expression.kind.as_str(), "ReadFileBytes" | "WriteFileBytes") {
+            let arguments = expression.nodes("arguments");
+            let file = arguments
+                .first()
+                .ok_or_else(|| GrammarError::new("Expected a file path"))?;
+            let path = e.expression(file)?;
+            let mut args = vec![if e.built_text { as_string(&path) } else { path }];
+            if let Some(contents) = arguments.get(1) {
+                args.push(e.expression(contents)?);
+            }
+            return Ok(format!(
+                "{} ({})",
+                expression.str("callee").unwrap_or_default(),
+                args.join(", ")
+            ));
+        }
+        if expression.is("ArrayLiteral") {
+            let kind = expression.str("type").unwrap_or("array");
+            if !matches!(kind, "array" | "array<integer>" | "array<real>") {
+                return Err(GrammarError::new(format!(
+                    "Ada cannot write an inline {kind} literal"
+                )));
+            }
+            let elements = expression.nodes("elements");
+            if elements.is_empty() {
+                return Ok("[0 .. -1 => <>]".into());
+            }
+            let real = kind == "array<real>";
+            let values = elements
+                .into_iter()
+                .enumerate()
+                .map(|(index, element)| Ok(format!("{index} => {}", e.array_value(element, real)?)))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(format!("{}'[{}]", routine_type(e, kind), values.join(", ")));
+        }
         if e.built_text && expression.is("Text") {
             let value = expression.str("value").unwrap_or_default();
             if value.contains('\n') {
@@ -495,6 +780,26 @@ impl EmitterDialect for Ada {
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         let value = field(statement, "value")?;
         let newline = statement.flag("newline") == Some(true);
+        // GNAT.IO writes the integer without Ada.Text_IO closing the line at exit.
+        if !newline
+            && value.is("Number")
+            && value.number("value").is_some_and(|x| {
+                x.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&x)
+            })
+        {
+            e.uses.insert("gnat_io");
+            return Ok(format!(
+                "GNAT.IO.Put (GNAT.IO.Standard_Output, {});",
+                e.expression(value)?
+            ));
+        }
+        if e.uses.contains("gnat_stdout") {
+            let call = if newline { "Put_Line" } else { "Put" };
+            let value = e.quote(value.str("value").unwrap_or_default());
+            return Ok(format!(
+                "GNAT.IO.{call} (GNAT.IO.Standard_Output, {value});"
+            ));
+        }
         let parts = if value.is("Interpolation") {
             value.node_list("parts")
         } else {
@@ -560,6 +865,26 @@ impl EmitterDialect for Ada {
         Ok(format!("{name} := {value};"))
     }
 
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let text = value
+            .str("value")
+            .filter(|text| value.is("Text") && !text.bytes().any(|byte| byte.is_ascii_control()));
+        let text = text.ok_or_else(|| {
+            GrammarError::new("Ada standard error requires a printable text literal")
+        })?;
+        e.uses.insert("gnat_io");
+        let call = if statement.flag("newline") == Some(true) {
+            "Put_Line"
+        } else {
+            "Put"
+        };
+        Ok(format!(
+            "GNAT.IO.{call} (GNAT.IO.Standard_Error, {});",
+            e.quote(text)
+        ))
+    }
+
     fn if_statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
         let condition = e.expression(field(statement, "condition")?)?;
         e.line(&format!("if {condition} then"));
@@ -619,6 +944,19 @@ impl EmitterDialect for Ada {
     /// The subprograms come first, announced by their specifications when
     /// an earlier one calls them, then the variables of the main procedure.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        walk(program, |current| {
+            if current.is("ReadFileBytes")
+                || current.is("WriteFileBytes")
+                || current.str("library") == Some("common")
+            {
+                e.uses.insert("ada-library-use");
+            }
+        });
+        // Ada.Text_IO may terminate an open line at program exit.
+        if literal_output_only(program) {
+            e.uses.insert("gnat_io");
+            e.uses.insert("gnat_stdout");
+        }
         e.depth = 1;
         let functions = program.node_list("functions");
         let mut announced: Vec<String> = later_calls(&functions)
@@ -726,6 +1064,14 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     e.uses.insert(if real { "real_array" } else { "array" });
     let name = statement.str("name").unwrap_or_default();
     let value = field(statement, "value")?;
+    if matches!(value.kind.as_str(), "ReadFileBytes" | "Name") {
+        let qualifier = if constant { "constant " } else { "" };
+        let kind = if real { "Real_Array" } else { "Integer_Array" };
+        return Ok(format!(
+            "{name} : {qualifier}{kind} := {};",
+            e.expression(value)?
+        ));
+    }
     let elements = value.node_list("elements");
     let length = if value.is("NewArray") {
         field(value, "length")?.clone()
@@ -767,13 +1113,27 @@ fn variables(e: &mut Emitter, body: &Node) -> usize {
     variables.len()
 }
 
+fn routine_type(e: &mut Emitter, kind: &str) -> String {
+    match kind {
+        "array<real>" => {
+            e.uses.insert("real_array");
+            "Real_Array".into()
+        }
+        "array" | "array<integer>" => {
+            e.uses.insert("array");
+            "Integer_Array".into()
+        }
+        _ => e.type_name(kind),
+    }
+}
+
 fn heading(e: &mut Emitter, item: &Node) -> String {
     let name = item.str("name").unwrap_or_default();
     let parameters = item
         .nodes("parameters")
         .iter()
         .map(|parameter| {
-            let kind = e.type_name(parameter.str("type").unwrap_or_default());
+            let kind = routine_type(e, parameter.str("type").unwrap_or_default());
             format!("{} : {kind}", parameter.str("name").unwrap_or_default())
         })
         .collect::<Vec<_>>()
@@ -786,7 +1146,7 @@ fn heading(e: &mut Emitter, item: &Node) -> String {
     match item.str("returnType").unwrap_or_default() {
         "nothing" => format!("procedure {name}{list}"),
         returns => {
-            let returns = e.type_name(returns);
+            let returns = routine_type(e, returns);
             format!("function {name}{list} return {returns}")
         }
     }
@@ -803,11 +1163,21 @@ fn prelude(e: &mut Emitter, program: &Node) {
     }
     units.extend(program.texts("libraryImports"));
     for unit in &units {
-        e.line(&format!("with {unit}; use {unit};"));
+        if unit == "Common_Library"
+            && !e.uses.contains("ada-library-use")
+            && !e.uses.contains("array")
+        {
+            e.line(&format!("with {unit};"));
+        } else {
+            e.line(&format!("with {unit}; use {unit};"));
+        }
     }
     // The routine that writes a real names what it uses in full.
     let routine = routine_lines(e);
     let mut needed = Vec::new();
+    if e.uses.contains("gnat_io") {
+        needed.push("GNAT.IO");
+    }
     if !routine.is_empty() {
         needed.push("Ada.Numerics.Big_Numbers.Big_Integers");
     }
@@ -819,6 +1189,12 @@ fn prelude(e: &mut Emitter, program: &Node) {
     }
     if e.uses.contains("text-latin-1") {
         needed.push("Ada.Characters.Latin_1");
+    }
+    if e.uses.contains("ada-utf8-encoding") {
+        needed.push("Ada.Strings.UTF_Encoding.Wide_Wide_Strings");
+    }
+    if e.uses.contains("ada-discrete-random") {
+        needed.push("Ada.Numerics.Discrete_Random");
     }
     for unit in &needed {
         if !units.iter().any(|used| used == unit) {
@@ -833,7 +1209,7 @@ fn prelude(e: &mut Emitter, program: &Node) {
         e.line("    package Long_IO is new Integer_IO (Long_Long_Integer); use Long_IO;");
         e.line("");
     }
-    if e.uses.contains("array") {
+    if e.uses.contains("array") && !units.iter().any(|unit| unit == "Common_Library") {
         e.line(
             "    type Integer_Array is array (Long_Long_Integer range <>) of Long_Long_Integer;",
         );
@@ -853,4 +1229,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
         }
         e.line("");
     }
+    e.depth += 1;
+    for line in crate::formal::runtime_operations::definitions(e) {
+        e.line(&line);
+    }
+    e.depth -= 1;
 }

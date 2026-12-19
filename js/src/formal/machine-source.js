@@ -73,6 +73,18 @@ export function linesOrigin(lines, start, length = 1) {
   );
 }
 
+export function expandLines(lines, expand) {
+  const record = records.get(lines);
+  const replacements = lines.map(expand);
+  return tracked(
+    replacements.flat(),
+    record.source,
+    replacements.flatMap((group, index) =>
+      group.map(() => record.positions[index])
+    )
+  );
+}
+
 // A stack spill is omitted from the lifted instruction stream, but its line
 // still belongs to the value saved immediately before, or restored after it.
 export function includeLine(lines, index, omitted) {

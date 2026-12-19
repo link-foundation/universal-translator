@@ -1,0 +1,415 @@
+grammar-document:
+  grammar
+    start variable_name
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule SH_SPACE silent
+    class plain
+      char %20
+      char %09
+      char %0A
+      char %0D
+  rule SH_DIGITS silent
+    repeat1
+      class plain
+        range 0 9
+  rule variable_name token
+    token
+      repeat1
+        class plain
+          range a z
+          range A Z
+          range 0 9
+          char _
+  rule file_descriptor token
+    token
+      seq
+        ref SH_DIGITS
+        and
+          class plain
+            char %3C
+            char %3E
+  rule _empty_value silent
+    immediateToken
+      and
+        choice ordered
+          ref SH_SPACE
+          literal %3B
+          literal %26
+          not any
+  rule _concat silent
+    immediateToken
+      and
+        class negated
+          char %20
+          char %09
+          char %0A
+          char %0D
+          char %3E
+          char %3C
+          char %29
+          char %28
+          char %3B
+          char %26
+          char %7C
+          char %7D
+          char %5D
+  rule _bare_dollar silent
+    token
+      seq
+        literal %24
+        not
+          class plain
+            category L
+            category Nd
+            char _
+            char %7B
+            char %28
+            char %27
+            char %22
+  rule test_operator token
+    token
+      seq
+        literal -
+        repeat1
+          class plain
+            range a z
+            range A Z
+        and
+          ref SH_SPACE
+  rule _external_expansion_sym_hash silent
+    immediateToken
+      literal %23
+  rule _external_expansion_sym_equal silent
+    immediateToken
+      literal %3D
+  rule _external_expansion_sym_bang silent
+    immediateToken
+      literal %21
+  rule _immediate_double_hash silent
+    immediateToken
+      seq
+        literal %23%23
+        not
+          literal %7D
+  rule _brace_start silent
+    token
+      seq
+        literal %7B
+        and
+          seq
+            ref SH_DIGITS
+            literal ..
+            ref SH_DIGITS
+            literal %7D
+  rule SH_ESCAPE silent
+    seq (literal %5C) any
+  rule _expansion_word silent
+    immediateToken
+      repeat1
+        choice ordered
+          ref SH_ESCAPE
+          class negated
+            char %7D
+            char %24
+            char %22
+            char %60
+            char %5C
+  rule SH_BRACKET silent
+    seq
+      literal %5B
+      repeat1
+        choice ordered
+          ref SH_ESCAPE
+          class negated
+            char %5D
+            char %5C
+      literal %5D
+  rule SH_GROUP silent
+    seq
+      literal %28
+      repeat0
+        choice ordered
+          ref SH_ESCAPE
+          ref SH_GROUP
+          ref SH_BRACKET
+          class negated
+            char %29
+            char %28
+            char %5C
+      literal %29
+  rule SH_PATTERN silent
+    choice ordered
+      ref SH_ESCAPE
+      ref SH_BRACKET
+      ref SH_GROUP
+  rule regex token
+    immediateToken
+      repeat1
+        choice ordered
+          ref SH_PATTERN
+          class negated
+            char %7D
+            char %5C
+            char %22
+            char %27
+            char %0A
+  rule _regex_no_slash silent
+    immediateToken
+      repeat1
+        choice ordered
+          ref SH_PATTERN
+          class negated
+            char %7D
+            char %5C
+            char %22
+            char %27
+            char %2F
+            char %24
+  rule _regex_no_space silent
+    token
+      repeat1
+        choice ordered
+          ref SH_PATTERN
+          class negated
+            char %20
+            char %09
+            char %0A
+            char %5C
+            char %22
+            char %27
+            char %29
+  rule extglob_pattern token
+    token
+      repeat1
+        choice ordered
+          ref SH_PATTERN
+          class negated
+            char %20
+            char %09
+            char %0A
+            char %5C
+            char %22
+            char %27
+            char %29
+            char %7C
+            char %3B
+            char %24
+            char %28
+  rule _arrow silent
+    token
+      seq
+        literal %3C%3C
+        not
+          literal %3C
+        optional
+          literal -
+    action
+      if
+        equal matched
+          text %3C%3C-
+        then
+          push tabs
+            integer 1
+        else
+          push tabs
+            integer 0
+  rule SH_LABEL silent
+    repeat1
+      class negated
+        char %20
+        char %09
+        char %0A
+        char %27
+        char %22
+        char %5C
+        char %3B
+        char %26
+        char %7C
+        char %3C
+        char %3E
+        char %28
+        char %29
+    action
+      push tags matched
+  rule SH_RAW silent
+    choice ordered
+      seq
+        literal %27
+        ref SH_LABEL
+        literal %27
+      seq
+        literal %22
+        ref SH_LABEL
+        literal %22
+      seq
+        literal %5C
+        ref SH_LABEL
+    action
+      set raw
+        integer 1
+  rule heredoc_start token
+    token
+      choice ordered
+        ref SH_RAW
+        ref SH_LABEL
+    action
+      push quoted
+        variable raw
+      set raw
+        integer 0
+  rule SH_END silent
+    seq
+      predicate empty
+        equal column
+          integer 0
+      optional
+        seq
+          predicate empty
+            equal
+              top tabs
+              integer 1
+          repeat1
+            literal %09
+      predicate
+        repeat1
+          class negated
+            char %0A
+        equal matched
+          top tags
+      and
+        choice ordered
+          literal %0A
+          not any
+  rule heredoc_end token
+    immediateToken
+      ref SH_END
+    action
+      pop tags
+      pop tabs
+      pop quoted
+  rule SH_EXPAND silent
+    choice ordered
+      literal %60
+      seq
+        literal %24
+        class plain
+          category L
+          category Nd
+          char _
+          char %28
+          char %7B
+          char %23
+          char %24
+          char %3F
+          char %40
+          char %21
+          char %2A
+          char -
+  rule SH_CONTENT silent
+    seq
+      not
+        ref SH_END
+      not
+        ref SH_EXPAND
+      choice ordered (ref SH_ESCAPE) any
+  rule simple_heredoc_body token
+    immediateToken
+      choice ordered
+        seq
+          predicate empty
+            equal
+              top quoted
+              integer 1
+          repeat0
+            seq (not (ref SH_END)) any
+        seq
+          repeat0
+            ref SH_CONTENT
+          and
+            ref SH_END
+  rule _heredoc_body_beginning silent
+    immediateToken
+      seq
+        predicate empty
+          equal
+            top quoted
+            integer 0
+        repeat0
+          ref SH_CONTENT
+        and
+          ref SH_EXPAND
+  rule heredoc_content token
+    immediateToken
+      repeat1
+        ref SH_CONTENT
+  rule _adjacent silent
+    immediateToken
+      not
+        ref SH_SPACE
+  rule _not_descriptor silent
+    immediateToken
+      not
+        seq
+          repeat0
+            class plain
+              char %20
+              char %09
+          ref SH_DIGITS
+          class plain
+            char %3C
+            char %3E
+  rule _same_line silent
+    immediateToken
+      not
+        seq
+          repeat0
+            class plain
+              char %20
+              char %09
+          class plain
+            char %0A
+            char %23
+  rule SH_PREFIX silent
+    choice ordered
+      seq
+        choice ordered
+          literal fi
+          literal then
+          literal else
+          literal elif
+          literal done
+          literal do
+          literal esac
+          literal if
+          literal while
+          literal until
+          literal for
+          literal case
+        and
+          choice ordered
+            ref SH_SPACE
+            literal %3B
+            not any
+      seq
+        class plain
+          range a z
+          range A Z
+          char _
+        repeat0
+          class plain
+            range a z
+            range A Z
+            range 0 9
+            char _
+        optional
+          seq
+            literal %5B
+            repeat1
+              class negated
+                char %5D
+                char %0A
+            literal %5D
+        optional
+          literal %2B
+        literal %3D

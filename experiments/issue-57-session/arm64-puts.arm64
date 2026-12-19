@@ -1,0 +1,23 @@
+    .section .rodata
+greeting: .asciz "caf\303\251 \360\237\214\215\000hidden"
+suffix:
+    .string "again"
+
+    .text
+    .global main
+    .type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, greeting
+    add x0, x0, :lo12:greeting
+    bl puts
+    adrp x0, suffix
+    add x0, x0, :lo12:suffix
+    bl puts
+    mov w0, #0
+    ldp x29, x30, [sp], #16
+    ret
+    .size main, .-main
+
+    .section .note.GNU-stack,"",%progbits

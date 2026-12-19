@@ -3,13 +3,20 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const derivedModules = new Map([
+  ['js/src/meta/language-id.js', 'rust/src/meta/language_id.rs'],
   ['js/src/meta/question-aspects.js', 'rust/src/meta/questions.rs'],
+  ['js/src/meta/questions.js', 'rust/src/meta/question_keys.rs'],
 ]);
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
   ['formal/annotations.js', ['formal/parser/annotations.rs']],
   ['formal/array-parser.js', ['formal/parser/arrays.rs']],
+  [
+    'formal/dialects/bash.js',
+    ['formal/dialects/bash.rs', 'formal/dialects/bash/words.rs'],
+  ],
+  ['formal/dialects/rocq-actions.js', ['formal/dialects/rocq.rs']],
   ['formal/evaluation-parser.js', ['formal/parser/evaluation.rs']],
   ['formal/exception-handlers.js', ['formal/exceptions.rs']],
   ['formal/exception-parser.js', ['formal/parser/exceptions.rs']],
@@ -19,10 +26,18 @@ const portPaths = new Map([
   ],
   ['formal/library-members.js', ['meta/library_members.rs']],
   ['formal/loop-parser.js', ['formal/parser/loops.rs']],
+  [
+    'formal/machine-reader-wasm-binary.js',
+    [
+      'formal/machine_reader_wasm_binary.rs',
+      'formal/machine_reader_wasm_numeric.rs',
+    ],
+  ],
   ['formal/machine-source.js', ['formal/machine_shared.rs']],
   ['formal/machine-targets.js', ['formal/machine_languages.rs']],
   ['formal/objpak-expressions.js', ['formal/objpak_objc.rs']],
   ['formal/parser.js', ['formal/parser/mod.rs']],
+  ['formal/constant-writes.js', ['formal/parser/concrete/constant_writes.rs']],
   ['formal/query-parser.js', ['formal/parser/queries.rs']],
   ['formal/question-parser.js', ['formal/parser/questions.rs']],
   ['formal/record-model.js', ['formal/records.rs']],
@@ -36,6 +51,9 @@ const portPaths = new Map([
   ['formal/writer-support.js', ['formal/mod.rs', 'translator.rs']],
   ['grammar/concrete.js', ['grammar_workspace.rs']],
   ['grammar/index.js', ['grammar_workspace.rs']],
+  ['grammar/links.js', ['grammar_workspace/links.rs']],
+  ['grammar/substitutions.js', ['grammar_workspace/substitutions.rs']],
+  ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',
     ['grammar_workspace.rs', 'grammar_workspace/lexer_scopes.rs'],

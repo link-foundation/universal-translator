@@ -1,16 +1,19 @@
 //! Fortran (free form, Fortran 2018): a main program whose variables are
 //! declared before its statements, and procedures after `contains`.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::shared::{comment_node, declared_variables};
 use super::{EmitterDialect, ParserDialect};
+use crate::formal::arrays::offset;
 use crate::formal::emitter::{Emitter, Result, field, spaced_after};
 use crate::formal::lexer::TokenType;
 use crate::formal::numbers::number_text;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
-use crate::meta::{GrammarError, Node, add, block, number, text};
+use crate::meta::loop_control::update_before_continue;
+use crate::meta::runtime_operations::operation;
+use crate::meta::{GrammarError, Node, Value, add, block, name, number, subtract, text, walk};
 
 pub(crate) struct Fortran;
 
@@ -33,6 +36,24 @@ const FORMAT: &str = "'(*(g0))'";
 struct Result_ {
     name: Option<String>,
     formats: HashMap<String, String>,
+    text_scope: TextScope,
+    host_null_aliases: HashSet<String>,
+    output_null_alias: Option<String>,
+    host_error_aliases: HashSet<String>,
+    output_error_alias: Option<String>,
+}
+
+#[derive(Default)]
+struct TextScope {
+    integer: HashSet<String>,
+    numeric_arrays: HashSet<String>,
+    byte_text: HashSet<String>,
+    default_integers: HashSet<String>,
+    intrinsics: HashSet<String>,
+    null_aliases: HashSet<String>,
+    error_aliases: HashSet<String>,
+    ordinary_do: HashSet<String>,
+    stepped_do: HashSet<String>,
 }
 
 // ---- reading ----
@@ -60,7 +81,14 @@ impl ParserDialect for Fortran {
         p.expect("program")?;
         p.skip_line();
         specification(p, &mut items)?;
-        items.extend(statements_until(p, &|p| p.is("contains") || p.is("end"))?);
+        let state = p.state::<Result_>();
+        state.host_null_aliases = state.text_scope.null_aliases.clone();
+        state.host_error_aliases = state.text_scope.error_aliases.clone();
+        items.extend(statements_until(
+            p,
+            &|p| p.is("contains") || p.is("end"),
+            true,
+        )?);
         if p.accept("contains") {
             p.gather_comments(&mut items);
             while !p.is("end") {
@@ -80,48 +108,44 @@ impl ParserDialect for Fortran {
     /// assignments.
     fn statement(&self, p: &mut Parser) -> Parsed {
         if p.accept("if") {
-            return fortran_if(p);
+            return fortran_if(p, false);
         }
         if p.accept("do") {
             return fortran_do(p);
         }
-        if p.accept("print") {
-            p.position += 1;
-            return output(p, "print", false);
-        }
-        if p.accept("write") {
-            return fortran_write(p);
-        }
-        if p.accept("call") {
-            let expression = Parser::called(p.expression()?);
-            return Ok(Node::new("Evaluate").with("expression", expression));
-        }
-        if p.accept("return") {
-            return Ok(Node::new("Return"));
-        }
-        if let Some(close) = p.is_element_assignment() {
-            return p.element_assignment(close);
-        }
-        let name = p.expect_name()?;
-        p.expect("=")?;
-        let value = p.expression()?;
-        // A function returns by setting its result variable and leaving.
-        let result = p.state::<Result_>().name.clone();
-        if result.is_some_and(|result| result.eq_ignore_ascii_case(&name)) {
-            p.skip_lines();
-            p.accept("return");
-            return Ok(Node::new("Return").with("value", value));
-        }
-        Ok(Node::new("Assignment")
-            .with("name", name)
-            .with("operator", "=")
-            .with("value", value))
+        action_statement(p, false)
     }
 
     /// mod(a, b) is the remainder, and logical constants are dotted words.
     fn primary(&self, p: &mut Parser) -> Parsed {
+        if let Some(measure) = read_text_intrinsic(p) {
+            return Ok(measure);
+        }
         let token = p.current().clone();
         let lower = token.value.to_ascii_lowercase();
+        if token.kind == TokenType::Name
+            && p.is_at("(", 1)
+            && p.state::<Result_>()
+                .text_scope
+                .numeric_arrays
+                .contains(&lower)
+        {
+            p.position += 2;
+            let index = offset(p.expression()?, -1);
+            p.expect(")")?;
+            return Ok(Node::new("Index")
+                .with("array", name(token.value))
+                .with("index", index));
+        }
+        if token.kind == TokenType::Name
+            && p.state::<Result_>()
+                .text_scope
+                .null_aliases
+                .contains(&lower)
+        {
+            p.position += 1;
+            return Ok(text("\0"));
+        }
         if token.kind == TokenType::Symbol && (lower == ".true." || lower == ".false.") {
             p.position += 1;
             return Ok(Node::new("Boolean").with("value", lower == ".true."));
@@ -148,11 +172,120 @@ impl ParserDialect for Fortran {
     }
 }
 
+fn read_text_intrinsic(p: &mut Parser) -> Option<Node> {
+    let intrinsic = p.current().value.to_ascii_lowercase();
+    let text = p.peek(2).value.clone();
+    let scope = &p.state::<Result_>().text_scope;
+    if !scope.intrinsics.contains(&intrinsic)
+        || !scope.byte_text.contains(&text.to_ascii_lowercase())
+        || p.kind(0) != TokenType::Name
+        || !p.is_at("(", 1)
+        || p.kind(2) != TokenType::Name
+    {
+        return None;
+    }
+    if intrinsic == "len" && p.is_at(")", 3) {
+        p.position += 4;
+        return operation("TextUtf8Length")?.expression(vec![name(text)]);
+    }
+    if intrinsic == "iachar" {
+        return read_text_octet(p, text);
+    }
+    None
+}
+
+fn read_text_octet(p: &mut Parser, text: String) -> Option<Node> {
+    let position = p.peek(4).value.clone();
+    let integer = p
+        .state::<Result_>()
+        .text_scope
+        .integer
+        .contains(&position.to_ascii_lowercase());
+    if !integer
+        || !p.is_at("(", 3)
+        || p.kind(4) != TokenType::Name
+        || !p.is_at(":", 5)
+        || !p.peek(6).value.eq_ignore_ascii_case(&position)
+        || !p.is_at(")", 7)
+        || !p.is_at(")", 8)
+    {
+        return None;
+    }
+    p.position += 9;
+    operation("TextUtf8Byte")?.expression(vec![name(text), subtract(name(position), number(1.0))])
+}
+
+fn action_statement(p: &mut Parser, conditional: bool) -> Parsed {
+    if !p.is_at("=", 1) && !p.is_at("(", 1) {
+        let terminates = |p: &Parser, offset| {
+            p.is_at(";", offset)
+                || matches!(
+                    p.kind(offset),
+                    TokenType::Newline | TokenType::Comment | TokenType::End
+                )
+        };
+        let action = if p.is("cycle") { "continue" } else { "break" };
+        if p.accept("cycle") || p.accept("exit") {
+            if !terminates(p, 0) {
+                return Err(GrammarError::syntax(
+                    "Named Fortran loop transfers are unsupported",
+                    p.current().line,
+                ));
+            }
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
+        if p.is("continue") && terminates(p, 1) {
+            p.position += 1;
+            return Ok(Node::new("Blank").with("lines", 1.0));
+        }
+    }
+    if p.accept("print") {
+        p.position += 1;
+        return output(p, "print", false);
+    }
+    if p.accept("write") {
+        return fortran_write(p);
+    }
+    if p.accept("call") {
+        let expression = Parser::called(p.expression()?);
+        return Ok(Node::new("Evaluate").with("expression", expression));
+    }
+    if p.accept("return") {
+        return Ok(Node::new("Return"));
+    }
+    if let Some(close) = p.is_element_assignment() {
+        return p.element_assignment(close);
+    }
+    let name = p.expect_name()?;
+    p.expect("=")?;
+    let value = p.expression()?;
+    // A function returns by setting its result variable and leaving.
+    let result = p.state::<Result_>().name.clone();
+    if result.is_some_and(|result| result.eq_ignore_ascii_case(&name)) {
+        if conditional {
+            return Err(GrammarError::syntax(
+                "Conditional assignment to a Fortran function result is unsupported",
+                p.current().line,
+            ));
+        }
+        p.skip_lines();
+        p.accept("return");
+        return Ok(Node::new("Return").with("value", value));
+    }
+    Ok(Node::new("Assignment")
+        .with("name", name)
+        .with("operator", "=")
+        .with("value", value))
+}
+
 /// write (unit, format, advance='no') items: a write ends its line unless
 /// it says advance='no'. A format given by the label of a format statement
 /// prints its text.
 fn fortran_write(p: &mut Parser) -> Parsed {
     p.expect("(")?;
+    if let Some(diagnostic) = read_diagnostic_write(p)? {
+        return Ok(diagnostic);
+    }
     let mut position = 0;
     let mut label = None;
     let mut advance = true;
@@ -194,6 +327,71 @@ fn fortran_write(p: &mut Parser) -> Parsed {
     ))
 }
 
+fn read_diagnostic_write(p: &mut Parser) -> Parsed<Option<Node>> {
+    let unit_offset = if p.is("unit") && p.is_at("=", 1) {
+        2
+    } else {
+        0
+    };
+    let unit = p.peek(unit_offset).clone();
+    if unit.kind != TokenType::Name
+        || !p
+            .state::<Result_>()
+            .text_scope
+            .error_aliases
+            .contains(&unit.value.to_ascii_lowercase())
+    {
+        return Ok(None);
+    }
+    p.position += unit_offset + 1;
+    p.expect(",")?;
+    if p.accept("fmt") {
+        p.expect("=")?;
+    }
+    let format = p.next()?;
+    if format.kind != TokenType::Text || !format.value.eq_ignore_ascii_case("(A)") {
+        return Err(GrammarError::syntax(
+            "Fortran standard error requires the (A) text format",
+            format.line,
+        ));
+    }
+    let newline = if p.accept(",") {
+        p.expect("advance")?;
+        p.expect("=")?;
+        let advance = p.next()?;
+        match (advance.kind, advance.value.to_ascii_lowercase().as_str()) {
+            (TokenType::Text, "yes") => true,
+            (TokenType::Text, "no") => false,
+            _ => {
+                return Err(GrammarError::syntax(
+                    "Fortran standard error requires explicit advance mode",
+                    advance.line,
+                ));
+            }
+        }
+    } else {
+        true
+    };
+    p.expect(")")?;
+    let literal = p.next()?;
+    if literal.kind != TokenType::Text
+        || !matches!(
+            p.kind(0),
+            TokenType::Newline | TokenType::Comment | TokenType::End
+        )
+    {
+        return Err(GrammarError::syntax(
+            "Fortran standard error requires one literal text item",
+            literal.line,
+        ));
+    }
+    Ok(Some(
+        Node::new("PrintError")
+            .with("value", text(literal.value))
+            .with("newline", newline),
+    ))
+}
+
 /// One item of a control list, up to the next "," or ")" outside
 /// parentheses.
 fn skip_control_item(p: &mut Parser) -> Parsed<()> {
@@ -212,7 +410,11 @@ fn skip_control_item(p: &mut Parser) -> Parsed<()> {
 /// A statement label (`100 format (...)`, `10 continue`) is read and
 /// dropped; format statements were read with the program. A stop that is
 /// the last statement of the main program ends it as its end does.
-fn statements_until(p: &mut Parser, done: &dyn Fn(&Parser) -> bool) -> Parsed<Vec<Node>> {
+fn statements_until(
+    p: &mut Parser,
+    done: &dyn Fn(&Parser) -> bool,
+    main: bool,
+) -> Parsed<Vec<Node>> {
     let mut statements = Vec::new();
     p.skip_lines();
     while !done(p) && p.kind(0) != TokenType::End {
@@ -225,7 +427,18 @@ fn statements_until(p: &mut Parser, done: &dyn Fn(&Parser) -> bool) -> Parsed<Ve
         } else if p.is("format") || (p.is("stop") && is_last_statement(p)) {
             p.skip_line();
         } else {
-            statements.push(p.statement()?);
+            let statement = p.statement()?;
+            if statement.is("Statements") {
+                if !main {
+                    return Err(GrammarError::syntax(
+                        "Explicit Fortran DO step requires a top-level main-program loop",
+                        p.current().line,
+                    ));
+                }
+                statements.extend(statement.node_list("statements"));
+            } else {
+                statements.push(statement);
+            }
         }
         p.skip_lines_keeping(&mut statements);
     }
@@ -314,8 +527,7 @@ fn output(p: &mut Parser, callee: &str, after_control_list: bool) -> Parsed {
     ))
 }
 
-/// do while (condition) or do i = first, last: the meta loop stops before
-/// its end.
+/// A literal stepped DO keeps its loop variable after the loop.
 fn fortran_do(p: &mut Parser) -> Parsed {
     if p.accept("while") {
         let condition = p.expression()?;
@@ -328,6 +540,18 @@ fn fortran_do(p: &mut Parser) -> Parsed {
     let start = p.expression()?;
     p.expect(",")?;
     let last = p.expression()?;
+    let binding = variable.to_ascii_lowercase();
+    if p.accept(",") {
+        return stepped_do(p, variable, binding, start, last);
+    }
+    let scope = &mut p.state::<Result_>().text_scope;
+    if scope.stepped_do.contains(&binding) {
+        return Err(GrammarError::syntax(
+            "Fortran DO variable is shared by ordinary and explicit-step loops",
+            p.current().line,
+        ));
+    }
+    scope.ordinary_do.insert(binding);
     let body = until(p, "do")?;
     Ok(Node::new("CountingLoop")
         .with("variable", variable)
@@ -336,20 +560,125 @@ fn fortran_do(p: &mut Parser) -> Parsed {
         .with("body", body))
 }
 
+fn default_integer_literal(control: &Node) -> Option<i32> {
+    let value = control.number("value")?;
+    (control.is("Number")
+        && control.str("type") != Some("real")
+        && value.fract() == 0.0
+        && (-f64::from(i32::MAX)..=f64::from(i32::MAX)).contains(&value))
+    .then_some(value as i32)
+}
+
+/// Fortran establishes the iteration count in the kind of the DO variable.
+fn exact_do_step(start: &Node, last: &Node, step: &Node) -> Option<i32> {
+    let start = default_integer_literal(start)?;
+    let last = default_integer_literal(last)?;
+    let step = default_integer_literal(step)?;
+    let count = last
+        .checked_sub(start)?
+        .checked_add(step)?
+        .checked_div(step)?
+        .max(0);
+    let cursor = i64::from(start) + i64::from(count) * i64::from(step);
+    i32::try_from(cursor).ok().map(|_| step)
+}
+
+fn stepped_do(
+    p: &mut Parser,
+    variable: String,
+    binding: String,
+    start: Node,
+    last: Node,
+) -> Parsed {
+    let step = p.expression()?;
+    let line = p.current().line;
+    let scope = &p.state::<Result_>().text_scope;
+    if scope.ordinary_do.contains(&binding) {
+        return Err(GrammarError::syntax(
+            "Fortran DO variable is shared by ordinary and explicit-step loops",
+            line,
+        ));
+    }
+    let first = !scope.stepped_do.contains(&binding);
+    let Some(stride) =
+        exact_do_step(&start, &last, &step).filter(|_| scope.default_integers.contains(&binding))
+    else {
+        return Err(GrammarError::syntax(
+            "Explicit Fortran DO step requires exact, nonzero default-integer literal controls",
+            line,
+        ));
+    };
+    if first
+        && p.tokens.iter().any(|token| {
+            token.kind == TokenType::Name
+                && token.value != variable
+                && token.value.eq_ignore_ascii_case(&variable)
+        })
+    {
+        return Err(GrammarError::syntax(
+            "Explicit Fortran DO variable requires consistent spelling",
+            line,
+        ));
+    }
+    p.state::<Result_>().text_scope.stepped_do.insert(binding);
+    let mut body = until(p, "do")?;
+    let assign = |value| {
+        Node::new("Assignment")
+            .with("name", variable.clone())
+            .with("operator", "=")
+            .with("value", value)
+    };
+    let advance = assign(add(name(&variable), step));
+    update_before_continue(&mut body, &advance);
+    if let Some(Value::List(statements)) = body.fields.get_mut("statements") {
+        statements.push(Value::Node(advance));
+    }
+    let operator = if stride > 0 {
+        "lessOrEqual"
+    } else {
+        "greaterOrEqual"
+    };
+    Ok(Node::new("Statements").with(
+        "statements",
+        vec![
+            assign(start),
+            Node::new("While")
+                .with(
+                    "condition",
+                    Node::new("Binary")
+                        .with("operator", operator)
+                        .with("left", name(&variable))
+                        .with("right", last),
+                )
+                .with("body", body),
+        ],
+    ))
+}
+
 /// The statements of a block up to `end do` or `end if`.
 fn until(p: &mut Parser, word: &str) -> Parsed {
-    let statements = statements_until(p, &|p| p.is("end"))?;
+    let statements = statements_until(p, &|p| p.is("end"), false)?;
     p.expect("end")?;
     p.expect(word)?;
     Ok(block(statements))
 }
 
-/// if (...) then ... else if (...) then ... else ... end if: the chain
-/// shares a single `end if`.
-fn fortran_if(p: &mut Parser) -> Parsed {
+/// A logical IF guards one action. A block IF chain shares one END IF.
+fn fortran_if(p: &mut Parser, requires_then: bool) -> Parsed {
+    p.expect("(")?;
     let condition = p.expression()?;
+    p.expect(")")?;
+    if !requires_then && (!p.is("then") || p.is_at("=", 1) || p.is_at("(", 1)) {
+        return Ok(Node::new("If")
+            .with("condition", condition)
+            .with("then", block(vec![action_statement(p, true)?])));
+    }
     p.expect("then")?;
-    let then = block(statements_until(p, &|p| p.is("else") || p.is("end"))?);
+    let then = block(statements_until(
+        p,
+        &|p| p.is("else") || p.is("end"),
+        false,
+    )?);
     let found = Node::new("If")
         .with("condition", condition)
         .with("then", then);
@@ -359,7 +688,7 @@ fn fortran_if(p: &mut Parser) -> Parsed {
         return Ok(found);
     }
     if p.accept("if") {
-        return Ok(found.with("otherwise", fortran_if(p)?));
+        return Ok(found.with("otherwise", fortran_if(p, true)?));
     }
     Ok(found.with("otherwise", until(p, "if")?))
 }
@@ -368,29 +697,144 @@ fn fortran_if(p: &mut Parser) -> Parsed {
 /// again; the types of dummy arguments are returned.
 fn specification(p: &mut Parser, items: &mut Vec<Node>) -> Parsed<HashMap<String, &'static str>> {
     let mut types = HashMap::new();
+    let mut scope = TextScope {
+        null_aliases: p.state::<Result_>().host_null_aliases.clone(),
+        error_aliases: p.state::<Result_>().host_error_aliases.clone(),
+        ..TextScope::default()
+    };
     loop {
         p.skip_lines();
         if p.accept("use") {
-            let module = p.expect_name()?;
-            items.push(Node::new("Import").with("text", format!("use {module}")));
+            if !read_null_import(p, &mut scope) && !read_error_import(p, &mut scope) {
+                let module = p.expect_name()?;
+                items.push(Node::new("Import").with("text", format!("use {module}")));
+            }
         } else if p.is("implicit") {
             p.skip_line();
         } else if line_has(p, "::") {
-            let kind = type_word(&p.next()?.value);
-            while !p.accept("::") {
-                p.position += 1;
-            }
-            loop {
-                let name = p.expect_name()?.to_ascii_lowercase();
-                if let Some(kind) = kind {
-                    types.insert(name, kind);
-                }
-                if !p.accept(",") {
-                    break;
-                }
-            }
+            declaration(p, &mut types, &mut scope)?;
         } else {
+            p.state::<Result_>().text_scope = scope;
             return Ok(types);
+        }
+    }
+}
+
+fn read_null_import(p: &mut Parser, scope: &mut TextScope) -> bool {
+    let prefix = [",", "intrinsic", "::", "iso_c_binding", ",", "only", ":"];
+    let suffix = prefix.len() + 1;
+    if !prefix
+        .iter()
+        .enumerate()
+        .all(|(index, token)| p.is_at(token, index))
+        || p.kind(prefix.len()) != TokenType::Name
+        || !p.is_at("=>", suffix)
+        || !p.is_at("c_null_char", suffix + 1)
+        || !matches!(p.kind(suffix + 2), TokenType::Newline | TokenType::Comment)
+    {
+        return false;
+    }
+    scope
+        .null_aliases
+        .insert(p.peek(prefix.len()).value.to_ascii_lowercase());
+    p.position += suffix + 2;
+    true
+}
+
+fn read_error_import(p: &mut Parser, scope: &mut TextScope) -> bool {
+    let module_offset = if p.is(",") {
+        if !p.is_at("intrinsic", 1) || !p.is_at("::", 2) {
+            return false;
+        }
+        3
+    } else {
+        usize::from(p.is("::"))
+    };
+    let prefix = ["iso_fortran_env", ",", "only", ":"];
+    if !prefix
+        .iter()
+        .enumerate()
+        .all(|(offset, token)| p.is_at(token, module_offset + offset))
+    {
+        return false;
+    }
+    let alias_offset = module_offset + prefix.len();
+    let unit_offset = alias_offset
+        + if p.is_at("=>", alias_offset + 1) {
+            2
+        } else {
+            0
+        };
+    if p.kind(alias_offset) != TokenType::Name
+        || !p.is_at("error_unit", unit_offset)
+        || !matches!(
+            p.kind(unit_offset + 1),
+            TokenType::Newline | TokenType::Comment
+        )
+    {
+        return false;
+    }
+    scope
+        .error_aliases
+        .insert(p.value(alias_offset).to_ascii_lowercase());
+    p.position += unit_offset + 1;
+    true
+}
+
+fn declaration(
+    p: &mut Parser,
+    types: &mut HashMap<String, &'static str>,
+    scope: &mut TextScope,
+) -> Parsed<()> {
+    let head = p.next_value()?.to_ascii_lowercase();
+    let kind = type_word(&head);
+    let mut modifiers = String::new();
+    while !p.accept("::") {
+        modifiers.push_str(&p.next_value()?.to_ascii_lowercase());
+    }
+    let byte_character = head == "character"
+        && matches!(
+            modifiers.strip_suffix(",intent(in)").unwrap_or(&modifiers),
+            "(*)" | "(len=*)"
+        );
+    let array_type = match kind {
+        Some("integer") => Some("array"),
+        Some("real") => Some("array<real>"),
+        _ => None,
+    };
+    loop {
+        let binding = p.expect_name()?.to_ascii_lowercase();
+        let shape_suffix = array_type.is_some() && p.is("(") && p.is_at(":", 1) && p.is_at(")", 2);
+        if shape_suffix {
+            p.position += 3;
+        }
+        let kind = if shape_suffix || modifiers.contains(",dimension(:)") {
+            array_type.or(kind)
+        } else {
+            kind
+        };
+        scope.null_aliases.remove(&binding);
+        scope.error_aliases.remove(&binding);
+        if let Some(kind) = kind {
+            types.insert(binding.clone(), kind);
+            if kind.starts_with("array") {
+                scope.numeric_arrays.insert(binding.clone());
+            }
+        }
+        if kind == Some("integer") {
+            scope.integer.insert(binding.clone());
+            if modifiers.is_empty() {
+                scope.default_integers.insert(binding.clone());
+            }
+        }
+        if head == "intrinsic" {
+            scope.intrinsics.insert(binding.clone());
+        }
+        if byte_character {
+            scope.byte_text.insert(binding);
+        }
+        if !p.accept(",") {
+            return Ok(());
         }
     }
 }
@@ -434,7 +878,13 @@ fn procedure(p: &mut Parser) -> Parsed {
     }
     p.state::<Result_>().name = Some(result.clone());
     let types = specification(p, &mut Vec::new())?;
-    let body = statements_until(p, &|p| p.is("end"))?;
+    let scope = &mut p.state::<Result_>().text_scope;
+    for local in names.iter().chain(std::iter::once(&result)) {
+        let binding = local.to_ascii_lowercase();
+        scope.null_aliases.remove(&binding);
+        scope.error_aliases.remove(&binding);
+    }
+    let body = statements_until(p, &|p| p.is("end"), false)?;
     p.expect("end")?;
     p.expect(&kind)?;
     p.skip_line();
@@ -482,16 +932,30 @@ impl EmitterDialect for Fortran {
         ""
     }
 
-    /// A line end inside text is new_line('a'): `'a' // new_line('a')`.
-    fn quote(&self, _: &Emitter, value: &str) -> String {
+    /// A line end and a null character must be assembled outside a literal.
+    fn quote(&self, e: &Emitter, value: &str) -> String {
+        let null = e
+            .current_state::<Result_>()
+            .and_then(|state| state.output_null_alias.as_deref())
+            .unwrap_or("achar(0)");
         let mut pieces = Vec::new();
-        for (index, line) in value.split('\n').enumerate() {
-            if index > 0 {
-                pieces.push("new_line('a')".to_owned());
+        let mut start = 0;
+        for (end, special) in value.match_indices(['\n', '\0']) {
+            if end > start {
+                pieces.push(format!("'{}'", value[start..end].replace('\'', "''")));
             }
-            if !line.is_empty() || value.is_empty() {
-                pieces.push(format!("'{}'", line.replace('\'', "''")));
-            }
+            pieces.push(
+                if special == "\n" {
+                    "new_line('a')"
+                } else {
+                    null
+                }
+                .to_owned(),
+            );
+            start = end + special.len();
+        }
+        if start < value.len() || value.is_empty() {
+            pieces.push(format!("'{}'", value[start..].replace('\'', "''")));
         }
         pieces.join(" // ")
     }
@@ -599,6 +1063,31 @@ impl EmitterDialect for Fortran {
         })
     }
 
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        let value = field(statement, "value")?;
+        let text = value
+            .str("value")
+            .filter(|text| value.is("Text") && !text.contains(['\0', '\n', '\r']))
+            .ok_or_else(|| {
+                GrammarError::new(
+                    "Fortran standard error requires a single-line text literal without NUL",
+                )
+            })?;
+        let alias = e
+            .current_state::<Result_>()
+            .and_then(|state| state.output_error_alias.as_deref())
+            .ok_or_else(|| GrammarError::new("Missing Fortran standard error import"))?;
+        let advance = if statement.flag("newline") == Some(true) {
+            ""
+        } else {
+            ", advance='no'"
+        };
+        Ok(format!(
+            "write ({alias}, '(A)'{advance}) {}",
+            self.quote(e, text)
+        ))
+    }
+
     fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
         if statement.is("Evaluate") {
             let call = e.expression(field(statement, "expression")?)?;
@@ -696,13 +1185,13 @@ impl EmitterDialect for Fortran {
         e.depth += 1;
         for parameter in &parameters {
             let parameter_name = parameter.str("name").unwrap_or_default();
-            let line = if parameter.str("type") == Some("text") {
-                format!("character(len=*), intent(in) :: {parameter_name}")
-            } else {
-                let kind = declared_type(parameter.str("type").unwrap_or_default());
-                format!("{kind}, value :: {parameter_name}")
+            let parameter_kind = match parameter.str("type").unwrap_or_default() {
+                "text" => "character(len=*), intent(in)".into(),
+                "array" => "integer(8), dimension(:)".into(),
+                "array<real>" => "real(8), dimension(:)".into(),
+                kind => format!("{}, value", declared_type(kind)),
             };
-            e.line(&line);
+            e.line(&format!("{parameter_kind} :: {parameter_name}"));
         }
         if returns == "text" {
             e.line(&format!("{} :: {result_name}", declared_type("text")));
@@ -724,6 +1213,20 @@ impl EmitterDialect for Fortran {
         }
         e.line("program main");
         e.depth += 1;
+        if let Some(alias) = output_alias(program, "ut_text_nul", |item| {
+            item.is("Text") && item.str("value").is_some_and(|text| text.contains('\0'))
+        }) {
+            e.line(&format!(
+                "use, intrinsic :: iso_c_binding, only: {alias} => c_null_char"
+            ));
+            e.state::<Result_>().output_null_alias = Some(alias);
+        }
+        if let Some(alias) = output_alias(program, "ut_error_unit", |item| item.is("PrintError")) {
+            e.line(&format!(
+                "use, intrinsic :: iso_fortran_env, only: {alias} => error_unit"
+            ));
+            e.state::<Result_>().output_error_alias = Some(alias);
+        }
         for text in program.texts("libraryImports") {
             e.line(&text);
         }
@@ -733,9 +1236,16 @@ impl EmitterDialect for Fortran {
         e.comments(program, "mainComments");
         e.body(field(program, "main")?)?;
         let functions = program.nodes("functions");
+        let mut unicode_routines = super::super::runtime_operations::definitions(e);
+        if !unicode_routines.is_empty() {
+            unicode_routines.pop();
+        }
         // The routine that writes a real is the last internal procedure: a
         // function may be the first to print one.
-        if !functions.is_empty() || e.uses.contains("text-building") || !routine_lines(e).is_empty()
+        if !functions.is_empty()
+            || e.uses.contains("text-building")
+            || !routine_lines(e).is_empty()
+            || !unicode_routines.is_empty()
         {
             e.depth -= 1;
             e.line("");
@@ -753,6 +1263,16 @@ impl EmitterDialect for Fortran {
                     e.line(&line);
                 }
             }
+            if !unicode_routines.is_empty() {
+                e.line("");
+                for line in &unicode_routines {
+                    if line.starts_with('#') {
+                        e.lines.push(line.clone());
+                    } else {
+                        e.line(line);
+                    }
+                }
+            }
             let routine = routine_lines(e);
             if !routine.is_empty() {
                 e.line("");
@@ -765,6 +1285,29 @@ impl EmitterDialect for Fortran {
         e.line("end program main");
         Ok(e.lines.render(e.syntax.id))
     }
+}
+
+fn output_alias(program: &Node, base: &str, is_needed: impl Fn(&Node) -> bool) -> Option<String> {
+    let mut names = HashSet::new();
+    let mut needed = false;
+    walk(program, |item| {
+        needed |= is_needed(item);
+        for field in ["name", "callee", "variable"] {
+            if let Some(binding) = item.str(field) {
+                names.insert(binding.to_ascii_lowercase());
+            }
+        }
+    });
+    if !needed {
+        return None;
+    }
+    let mut alias = base.to_owned();
+    let mut index = 2;
+    while names.contains(&alias) {
+        alias = format!("{base}{index}");
+        index += 1;
+    }
+    Some(alias)
 }
 
 /// Literal arguments are written with the kind of the integer(8) arguments

@@ -17,8 +17,9 @@ pub fn source_type(spelling: &str) -> Option<String> {
         return Some(meta.into());
     }
     let meta = match words.as_str() {
-        "int" | "long" | "short" | "i8" | "i16" | "i32" | "i64" | "isize" | "u8" | "u16"
-        | "u32" | "u64" | "usize" | "Int" | "Long" | "number" | "integer" => "integer",
+        "ut_file_bytes" => "array",
+        "int" | "long" | "long long" | "short" | "i8" | "i16" | "i32" | "i64" | "isize" | "u8"
+        | "u16" | "u32" | "u64" | "usize" | "Int" | "Long" | "number" | "integer" => "integer",
         "string" | "String" | "&'static str" => "text",
         _ if is_spaced_variant(&words) => "text",
         _ if text_array_pattern().is_match(&words) => "array<text>",

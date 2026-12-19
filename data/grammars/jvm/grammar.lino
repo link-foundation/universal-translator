@@ -1,0 +1,2828 @@
+grammar-document:
+  grammar
+    start jasmin_source
+    matching generalized
+  extra
+    ref JVM_SPACE
+  rule jasmin_source normal
+    seq
+      optional
+        ref SEP
+      ref jas_file
+    source-names
+      jvm jasmin_source
+  rule JVM_SPACE token
+    repeat1
+      class plain
+        char %20
+        char %0D
+        char %09
+    source-names
+      jvm JVM_SPACE
+  rule JVM_BOUNDARY silent
+    not
+      class negated
+        char %20
+        char %3A
+        char %3D
+        char %0A
+        char %0D
+        char %09
+    source-names
+      jvm JVM_BOUNDARY
+  rule SEP token
+    choice ordered
+      repeat1
+        seq
+          choice ordered
+            literal %0A
+            seq
+              literal %3B
+              repeat0
+                class negated
+                  char %0A
+          repeat0
+            class plain
+              char %20
+              char %0D
+              char %09
+      ref JVM_FINAL_SEPARATOR
+    source-names
+      jvm SEP
+  rule EQ token
+    literal %3D
+    source-names
+      jvm EQ
+  rule COLON token
+    literal %3A
+    source-names
+      jvm COLON
+  rule error silent
+    not empty
+    source-names
+      jvm error
+  rule JVM_HEX silent
+    class plain
+      range 0 9
+      range A F
+      range a f
+    source-names
+      jvm JVM_HEX
+  rule JVM_UNICODE silent
+    seq
+      literal %5Cu
+      ref JVM_HEX
+      ref JVM_HEX
+      ref JVM_HEX
+      ref JVM_HEX
+    source-names
+      jvm JVM_UNICODE
+  rule JVM_NAME_CHAR silent
+    choice ordered
+      ref JVM_UNICODE
+      class negated
+        char %20
+        char %3A
+        char %3D
+        char %5C
+        char %0A
+        char %0D
+        char %09
+    source-names
+      jvm JVM_NAME_CHAR
+  rule Word token
+    seq
+      choice ordered
+        seq
+          literal %27
+          repeat1
+            seq
+              not
+                literal %27
+              ref JVM_NAME_CHAR
+          literal %27
+        seq
+          not
+            class plain
+              char %27
+              char %2B
+              char -
+              char .
+              range 0 9
+              char %3B
+              char %22
+          not
+            seq
+              literal %24
+              class plain
+                char %2B
+                char -
+          not
+            seq
+              literal %24
+              ref JVM_BOUND_NAME
+          not
+            seq
+              literal %24
+              ref JVM_BOUNDARY
+          not
+            ref JVM_RESERVED
+          not
+            ref Insn
+          repeat1
+            ref JVM_NAME_CHAR
+      ref JVM_BOUNDARY
+    source-names
+      jvm Word
+  rule Str token
+    seq
+      literal %22
+      repeat0
+        choice ordered
+          class negated
+            char %22
+            char %5C
+          ref JVM_UNICODE
+          seq
+            literal %5C
+            class plain
+              char %27
+              range 0 7
+              char %22
+              char %5C
+              char b
+              char f
+              char n
+              char r
+              char t
+      literal %22
+    source-names
+      jvm Str
+  rule JVM_SIGN silent
+    class plain
+      char %2B
+      char -
+    source-names
+      jvm JVM_SIGN
+  rule JVM_DIGITS silent
+    repeat1
+      range 0 9
+    source-names
+      jvm JVM_DIGITS
+  rule JVM_FLOAT silent
+    seq
+      optional
+        literal -
+      choice ordered
+        seq
+          ref JVM_DIGITS
+          literal .
+          optional
+            ref JVM_DIGITS
+        seq
+          literal .
+          ref JVM_DIGITS
+      optional
+        seq
+          class plain
+            char E
+            char e
+          optional
+            ref JVM_SIGN
+          ref JVM_DIGITS
+      optional
+        class plain
+          char D
+          char F
+          char d
+          char f
+      ref JVM_BOUNDARY
+    source-names
+      jvm JVM_FLOAT
+  rule Relative token
+    seq
+      literal %24
+      ref JVM_SIGN
+      choice ordered
+        seq
+          literal 0x
+          ref JVM_HEX32
+        ref JVM_DEC32
+    source-names
+      jvm Relative
+  rule Int token
+    choice ordered
+      seq
+        literal %2B
+        ref JVM_DEC32
+      seq
+        literal 0x
+        ref JVM_HEX32
+      ref JVM_DEC32
+    source-names
+      jvm Int
+  rule Num token
+    seq
+      not
+        ref Int
+      choice ordered
+        ref JVM_FLOAT
+        seq
+          literal 0x
+          ref JVM_HEX64
+        ref JVM_DEC64
+    source-names
+      jvm Num
+  rule JVM_LIMIT normal
+    seq
+      choice unordered
+        ref LOCALS
+        ref STACK
+      capture labeled v
+        alias Int
+          token
+            choice ordered
+              seq
+                literal 0x
+                ref JVM_LIMIT_VALUE_HEX
+              seq
+                literal %2B
+                optional
+                  literal %2B
+                ref JVM_LIMIT_DEC
+              seq
+                optional
+                  literal %2B
+                ref JVM_NEGATIVE_ZERO
+              ref JVM_LIMIT_DEC
+    source-names
+      jvm JVM_LIMIT
+  rule JVM_NEGATIVE_ZERO silent
+    seq
+      literal -
+      repeat1
+        literal 0
+      ref JVM_BOUNDARY
+    source-names
+      jvm JVM_NEGATIVE_ZERO
+  rule JVM_LIMIT_VALUE_HEX silent
+    choice ordered
+      ref JVM_NEGATIVE_ZERO
+      seq
+        optional
+          literal %2B
+        ref JVM_LIMIT_HEX
+    source-names
+      jvm JVM_LIMIT_VALUE_HEX
+  rule JVM_SET normal
+    seq
+      choice ordered
+        seq
+          and
+            ref Word
+          literal %27
+          capture labeled name
+            ref JVM_QUOTED_KEY
+          literal %27
+        capture labeled name
+          ref Word
+      capture labeled v
+        ref any_item
+    action
+      push definitions
+        fieldText name
+    source-names
+      jvm JVM_SET
+  rule JVM_QUOTED_KEY token
+    repeat1
+      seq
+        not
+          literal %27
+        ref JVM_NAME_CHAR
+    source-names
+      jvm JVM_QUOTED_KEY
+  rule JVM_BOUND_NAME token
+    seq
+      repeat1
+        class negated
+          char %20
+          char %3A
+          char %3D
+          char %5C
+          char %0A
+          char %0D
+          char %09
+      ref JVM_BOUNDARY
+    action
+      while
+        all
+          greater
+            depth definitions
+            integer 0
+          not
+            equal matched
+              top definitions
+        do
+          pop definitions
+      if
+        equal
+          depth definitions
+          integer 0
+        then fail
+    source-names
+      jvm JVM_BOUND_NAME
+  rule jas_file normal
+    seq
+      ref jasmin_header
+      ref inners
+      ref fields
+      ref methods
+    source-names
+      java-cup jas_file
+      jvm jas_file
+  rule jasmin_header normal
+    seq
+      ref bytecode_spec
+      ref source_spec
+      ref class_spec
+      ref super_spec
+      ref implements
+      ref signature_spec
+      ref enclosing_spec
+      ref deprecated_spec
+      ref annotations
+      ref generic_attributes
+      ref debug_extension
+    source-names
+      java-cup jasmin_header
+      jvm jasmin_header
+  rule signature_spec normal
+    choice unordered (seq (ref DSIGNATURE) (ref signature_expr) (ref SEP)) empty
+    source-names
+      java-cup signature_spec
+      jvm signature_spec
+  rule signature_expr normal
+    capture labeled sig
+      ref Str
+    source-names
+      java-cup signature_expr
+      jvm signature_expr
+  rule deprecated_spec normal
+    choice unordered (seq (ref DDEPRECATED) (ref deprecated_expr) (ref SEP)) empty
+    source-names
+      java-cup deprecated_spec
+      jvm deprecated_spec
+  rule deprecated_expr normal empty
+    source-names
+      java-cup deprecated_expr
+      jvm deprecated_expr
+  rule bytecode_spec normal
+    choice unordered (seq (ref DBYTECODE) (capture labeled n (ref Num)) (ref SEP)) empty
+    source-names
+      java-cup bytecode_spec
+      jvm bytecode_spec
+  rule source_spec normal
+    choice unordered (seq (ref DSOURCE) (capture labeled s (ref Str)) (ref SEP)) (seq (ref DSOURCE) (capture labeled w (ref Word)) (ref SEP)) empty
+    source-names
+      java-cup source_spec
+      jvm source_spec
+  rule class_spec normal
+    choice unordered
+      seq
+        ref DCLASS
+        capture labeled a
+          ref access
+        capture labeled name
+          ref classname
+        ref SEP
+      seq
+        ref DINTERFACE
+        capture labeled a
+          ref access
+        capture labeled name
+          ref classname
+        ref SEP
+    source-names
+      java-cup class_spec
+      jvm class_spec
+  rule classname normal
+    capture labeled w
+      ref Word
+    source-names
+      java-cup classname
+      jvm classname
+  rule access normal
+    ref access_list
+    source-names
+      java-cup access
+      jvm access
+  rule access_list normal
+    choice unordered (ref access_items) empty
+    source-names
+      java-cup access_list
+      jvm access_list
+  rule access_items normal
+    choice unordered
+      seq
+        ref access_items
+        ref access_item
+      ref access_item
+    source-names
+      java-cup access_items
+      jvm access_items
+  rule access_item normal
+    choice unordered
+      ref PUBLIC
+      ref PRIVATE
+      ref PROTECTED
+      ref STATIC
+      ref FINAL
+      ref SYNCHRONIZED
+      ref VOLATILE
+      ref TRANSIENT
+      ref NATIVE
+      ref INTERFACE
+      ref ABSTRACT
+      ref ANNOTATION
+      ref ENUM
+      ref BRIDGE
+      ref VARARGS
+      ref STRICT
+      ref SYNTHETIC
+    source-names
+      java-cup access_item
+      jvm access_item
+  rule super_spec normal
+    seq
+      ref DSUPER
+      capture labeled name
+        ref classname
+      ref SEP
+    source-names
+      java-cup super_spec
+      jvm super_spec
+  rule implements normal
+    choice unordered (ref implements_list) empty
+    source-names
+      java-cup implements
+      jvm implements
+  rule implements_list normal
+    choice unordered
+      seq
+        ref implements_list
+        ref implements_spec
+      ref implements_spec
+    source-names
+      java-cup implements_list
+      jvm implements_list
+  rule implements_spec normal
+    seq
+      ref DIMPLEMENTS
+      capture labeled name
+        ref classname
+      ref SEP
+    source-names
+      java-cup implements_spec
+      jvm implements_spec
+  rule annotations normal
+    choice unordered (ref ann_cls_list) empty
+    source-names
+      java-cup annotations
+      jvm annotations
+  rule ann_cls_list normal
+    choice unordered
+      seq
+        ref ann_cls_list
+        ref ann_cls_spec
+      ref ann_cls_spec
+    source-names
+      java-cup ann_cls_list
+      jvm ann_cls_list
+  rule ann_cls_spec normal
+    seq
+      ref ann_cls_expr
+      ref ann_arglist
+      ref endannotationsep
+    source-names
+      java-cup ann_cls_spec
+      jvm ann_cls_spec
+  rule endannotationsep normal
+    seq
+      ref endannotation
+      ref SEP
+    source-names
+      java-cup endannotationsep
+      jvm endannotationsep
+  rule endannotation normal
+    seq
+      ref DEND
+      ref ANNOTATION
+    source-names
+      java-cup endannotation
+      jvm endannotation
+  rule ann_cls_expr normal
+    seq
+      ref DANNOTATION
+      ref ann_clf_expr
+    source-names
+      java-cup ann_cls_expr
+      jvm ann_cls_expr
+  rule ann_clf_expr normal
+    choice unordered
+      seq
+        ref VISIBLE
+        capture labeled name
+          ref classname
+        ref SEP
+      seq
+        ref INVISIBLE
+        capture labeled name
+          ref classname
+        ref SEP
+    source-names
+      java-cup ann_clf_expr
+      jvm ann_clf_expr
+  rule ann_met_expr normal
+    choice unordered
+      seq
+        ref VISIBLE
+        capture labeled name
+          ref classname
+        ref SEP
+      seq
+        ref INVISIBLE
+        capture labeled name
+          ref classname
+        ref SEP
+      seq
+        ref VISIBLEPARAM
+        capture labeled n
+          ref Int
+        capture labeled name
+          ref classname
+        ref SEP
+      seq
+        ref INVISIBLEPARAM
+        capture labeled n
+          ref Int
+        capture labeled name
+          ref classname
+        ref SEP
+    source-names
+      java-cup ann_met_expr
+      jvm ann_met_expr
+  rule ann_arglist normal
+    choice unordered (ref ann_arg_list) empty
+    source-names
+      java-cup ann_arglist
+      jvm ann_arglist
+  rule ann_arg_list normal
+    choice unordered
+      seq
+        ref ann_arg_list
+        ref ann_arg_spec
+      ref ann_arg_spec
+    source-names
+      java-cup ann_arg_list
+      jvm ann_arg_list
+  rule ann_arg_spec normal
+    seq
+      ref ann_arg_expr
+      ref EQ
+      ref ann_value_list
+    source-names
+      java-cup ann_arg_spec
+      jvm ann_arg_spec
+  rule ann_arg_expr normal
+    choice unordered
+      seq
+        capture labeled n
+          ref Word
+        capture labeled dsc
+          ref Word
+      seq
+        capture labeled n
+          ref Word
+        capture labeled dsc
+          ref Word
+        capture labeled sub
+          ref Word
+    source-names
+      java-cup ann_arg_expr
+      jvm ann_arg_expr
+  rule ann_def_spec normal
+    seq
+      ref DEFAULT
+      ref SEP
+    source-names
+      java-cup ann_def_spec
+      jvm ann_def_spec
+  rule ann_value_list normal
+    choice unordered
+      seq
+        ref ann_value_items
+        ref SEP
+      ref ann_ann_list
+    source-names
+      java-cup ann_value_list
+      jvm ann_value_list
+  rule ann_value_items normal
+    choice unordered
+      seq
+        ref ann_value_items
+        ref ann_value
+      ref ann_value
+    source-names
+      java-cup ann_value_items
+      jvm ann_value_items
+  rule ann_value normal
+    capture labeled v
+      ref any_item
+    source-names
+      java-cup ann_value
+      jvm ann_value
+  rule ann_ann_list normal
+    choice unordered
+      seq
+        ref ann_ann_list
+        ref ann_ann_value
+      ref ann_ann_value
+    source-names
+      java-cup ann_ann_list
+      jvm ann_ann_list
+  rule ann_ann_value normal
+    seq
+      ref DANNOTATION
+      ref ann_nest
+      ref ann_arglist
+      ref endannotationsep
+    source-names
+      java-cup ann_ann_value
+      jvm ann_ann_value
+  rule ann_nest normal
+    ref SEP
+    source-names
+      java-cup ann_nest
+      jvm ann_nest
+      jvm defstack
+      jvm lookup_args
+  rule ann_def_val normal
+    seq
+      ref ann_def_expr
+      ref EQ
+      ref ann_value_list
+    source-names
+      java-cup ann_def_val
+      jvm ann_def_val
+  rule ann_def_expr normal
+    choice unordered
+      capture labeled dsc
+        ref Word
+      seq
+        capture labeled dsc
+          ref Word
+        capture labeled sub
+          ref Word
+    source-names
+      java-cup ann_def_expr
+      jvm ann_def_expr
+  rule debug_extension normal
+    choice unordered (ref debug_list) empty
+    source-names
+      java-cup debug_extension
+      jvm debug_extension
+  rule debug_list normal
+    choice unordered
+      seq
+        ref debug_list
+        ref debug_spec
+      ref debug_spec
+    source-names
+      java-cup debug_list
+      jvm debug_list
+  rule debug_spec normal
+    seq
+      ref DDEBUG
+      capture labeled s
+        ref Str
+      ref SEP
+    source-names
+      java-cup debug_spec
+      jvm debug_spec
+  rule enclosing_spec normal
+    choice unordered (seq (ref DENCLOSING) (ref METHOD) (capture labeled w (ref Word)) (ref SEP)) empty
+    source-names
+      java-cup enclosing_spec
+      jvm enclosing_spec
+  rule generic_attributes normal
+    choice unordered (ref generic_list) empty
+    source-names
+      java-cup generic_attributes
+      jvm generic_attributes
+  rule generic_list normal
+    choice unordered
+      seq
+        ref generic_list
+        ref generic_spec
+      ref generic_spec
+    source-names
+      java-cup generic_list
+      jvm generic_list
+  rule generic_spec normal
+    seq
+      ref DATTRIBUTE
+      ref generic_expr
+      ref SEP
+    source-names
+      java-cup generic_spec
+      jvm generic_spec
+  rule generic_expr normal
+    seq
+      capture labeled name
+        ref Word
+      capture labeled file
+        ref Str
+    source-names
+      java-cup generic_expr
+      jvm generic_expr
+  rule fields normal
+    choice unordered (ref field_list) empty
+    source-names
+      java-cup fields
+      jvm fields
+  rule field_list normal
+    choice unordered
+      seq
+        ref field_list
+        ref field_spec
+      ref field_spec
+    source-names
+      java-cup field_list
+      jvm field_list
+  rule field_spec normal
+    choice unordered
+      seq
+        ref DFIELD
+        capture labeled a
+          ref access
+        capture labeled name
+          ref Word
+        capture labeled desc
+          ref Word
+        ref SIGNATURE
+        capture labeled sig
+          ref Str
+        capture labeled v
+          ref optional_default
+        ref SEP
+      seq
+        ref DFIELD
+        capture labeled a
+          ref access
+        capture labeled name
+          ref Word
+        capture labeled desc
+          ref Word
+        capture labeled v
+          ref optional_default
+        ref SEP
+      seq
+        ref DFIELD
+        ref field_start
+        ref field_exts
+        ref endfield
+    source-names
+      java-cup field_spec
+      jvm field_spec
+  rule optional_default normal
+    choice unordered (seq (ref EQ) (capture labeled v (ref item))) empty
+    source-names
+      java-cup optional_default
+      jvm optional_default
+  rule field_start normal
+    seq
+      capture labeled a
+        ref access
+      capture labeled name
+        ref Word
+      capture labeled desc
+        ref Word
+      capture labeled v
+        ref optional_default
+      ref SEP
+    source-names
+      java-cup field_start
+      jvm field_start
+  rule endfield normal
+    seq
+      ref DEND
+      ref FIELD
+      ref SEP
+    source-names
+      java-cup endfield
+      jvm endfield
+  rule field_exts normal
+    choice unordered (ref field_ext_list) empty
+    source-names
+      java-cup field_exts
+      jvm field_exts
+  rule field_ext_list normal
+    choice unordered
+      seq
+        ref field_ext_list
+        ref field_ext_expr
+      ref field_ext_expr
+    source-names
+      java-cup field_ext_list
+      jvm field_ext_list
+  rule field_ext_expr normal
+    choice unordered
+      seq
+        ref DSIGNATURE
+        ref signature_expr
+        ref SEP
+      seq
+        ref DATTRIBUTE
+        ref generic_expr
+        ref SEP
+      seq
+        ref DDEPRECATED
+        ref deprecated_expr
+        ref SEP
+      seq
+        ref DANNOTATION
+        ref ann_clf_expr
+        ref ann_arglist
+        ref endannotationsep
+    source-names
+      java-cup field_ext_expr
+      jvm field_ext_expr
+  rule item normal
+    choice unordered
+      capture labeled i
+        ref Int
+      capture labeled n
+        ref Num
+      capture labeled s
+        ref Str
+    source-names
+      java-cup item
+      jvm item
+  rule any_item normal
+    choice unordered
+      capture labeled w
+        ref Word
+      capture labeled v
+        ref item
+    source-names
+      java-cup any_item
+      jvm any_item
+  rule inners normal
+    choice unordered (ref inner_list) empty
+    source-names
+      java-cup inners
+      jvm inners
+  rule inner_list normal
+    choice unordered
+      seq
+        ref inner_list
+        ref inner_spec
+      ref inner_spec
+    source-names
+      java-cup inner_list
+      jvm inner_list
+  rule inner_spec normal
+    choice unordered
+      seq
+        ref DINNER
+        ref CLASS
+        capture labeled a
+          ref access
+        capture labeled n
+          ref inner_name
+        capture labeled i
+          ref inner_inner
+        capture labeled o
+          ref inner_outer
+        ref SEP
+      seq
+        ref DINNER
+        ref INTERFACE
+        capture labeled a
+          ref access
+        capture labeled n
+          ref inner_name
+        capture labeled i
+          ref inner_inner
+        capture labeled o
+          ref inner_outer
+        ref SEP
+    source-names
+      java-cup inner_spec
+      jvm inner_spec
+  rule inner_name normal
+    choice unordered (capture labeled w (ref Word)) empty
+    source-names
+      java-cup inner_name
+      jvm inner_name
+  rule inner_inner normal
+    choice unordered (seq (ref INNER) (capture labeled w (ref classname))) empty
+    source-names
+      java-cup inner_inner
+      jvm inner_inner
+  rule inner_outer normal
+    choice unordered (seq (ref OUTER) (capture labeled w (ref classname))) empty
+    source-names
+      java-cup inner_outer
+      jvm inner_outer
+  rule methods normal
+    choice unordered (ref method_list) empty
+    source-names
+      java-cup methods
+      jvm methods
+  rule method_list normal
+    choice unordered
+      seq
+        ref method_list
+        ref method_spec
+      ref method_spec
+    source-names
+      java-cup method_list
+      jvm method_list
+  rule method_spec normal
+    choice unordered
+      seq
+        ref defmethod
+        ref statements
+        ref endmethod
+      seq
+        ref defmethod
+        ref endmethod
+    source-names
+      java-cup method_spec
+      jvm method_spec
+  rule defmethod normal
+    seq
+      ref DMETHOD
+      capture labeled i
+        ref access
+      capture labeled name
+        ref Word
+      ref SEP
+    source-names
+      java-cup defmethod
+      jvm defmethod
+  rule endmethod normal
+    seq
+      ref DEND
+      ref METHOD
+      ref SEP
+    source-names
+      java-cup endmethod
+      jvm endmethod
+  rule statements normal
+    choice unordered
+      seq
+        ref statements
+        ref statement
+      ref statement
+    source-names
+      java-cup statements
+      jvm statements
+  rule statement normal
+    seq
+      ref stmnt
+      ref SEP
+    source-names
+      java-cup statement
+      jvm statement
+  rule stmnt normal
+    choice unordered (ref instruction) (ref directive) (ref error) (ref label) empty
+    source-names
+      java-cup stmnt
+      jvm stmnt
+  rule label normal
+    choice unordered
+      seq
+        capture labeled label
+          ref Word
+        ref COLON
+      seq
+        capture labeled label
+          ref Int
+        ref COLON
+        ref instruction
+    source-names
+      java-cup label
+      jvm label
+  rule directive normal
+    choice unordered
+      seq
+        ref DVAR
+        ref var_expr
+      seq
+        ref DLIMIT
+        ref limit_expr
+      seq
+        ref DLINE
+        ref line_expr
+      seq
+        ref DTHROWS
+        ref throws_expr
+      seq
+        ref DCATCH
+        ref catch_expr
+      seq
+        ref DSET
+        ref set_expr
+      seq
+        ref DSIGNATURE
+        ref signature_expr
+      seq
+        ref DATTRIBUTE
+        ref generic_expr
+      seq
+        ref DDEPRECATED
+        ref deprecated_expr
+      seq
+        ref DANNOTATION
+        ref ann_met_expr
+        ref ann_arglist
+        ref endannotation
+      seq
+        ref DANNOTATION
+        ref ann_def_spec
+        ref ann_def_val
+        ref endannotation
+      seq
+        ref DSTACK
+        ref stackmap
+    source-names
+      java-cup directive
+      jvm directive
+  rule stackmap normal
+    choice unordered
+      seq
+        ref ann_nest
+        ref stack_map_frame_desc
+        ref endstack
+      seq
+        ref USE
+        ref defstack_same
+        ref stack_map_frame_desc
+        ref endstack
+    source-names
+      java-cup stackmap
+      jvm stackmap
+  rule defstack_same normal
+    seq
+      ref defstack_same_expr
+      ref LOCALS
+      ref SEP
+    source-names
+      java-cup defstack_same
+      jvm defstack_same
+  rule defstack_same_expr normal
+    choice unordered (capture labeled n (ref Int)) empty
+    source-names
+      java-cup defstack_same_expr
+      jvm defstack_same_expr
+  rule stack_map_frame_desc normal
+    seq
+      ref stack_offset_def
+      ref stack_items
+    source-names
+      java-cup stack_map_frame_desc
+      jvm stack_map_frame_desc
+  rule stack_offset_def normal
+    choice unordered (seq (ref OFFSET) (capture labeled n (ref Int)) (ref SEP)) (seq (ref OFFSET) (capture labeled w (ref Word)) (ref SEP)) empty
+    source-names
+      java-cup stack_offset_def
+      jvm stack_offset_def
+  rule stack_items normal
+    choice unordered (seq (ref stack_items) (ref stack_item)) empty
+    source-names
+      java-cup stack_items
+      jvm stack_items
+  rule stack_item normal
+    seq
+      ref stack_item_expr
+      ref SEP
+    source-names
+      java-cup stack_item
+      jvm stack_item
+  rule stack_item_expr normal
+    choice unordered
+      seq
+        ref LOCALS
+        capture labeled w
+          ref Word
+      seq
+        ref LOCALS
+        capture labeled w
+          ref Word
+        capture labeled val
+          ref Word
+      seq
+        ref LOCALS
+        capture labeled w
+          ref Word
+        capture labeled n
+          ref Int
+      seq
+        ref STACK
+        capture labeled w
+          ref Word
+      seq
+        ref STACK
+        capture labeled w
+          ref Word
+        capture labeled val
+          ref Word
+      seq
+        ref STACK
+        capture labeled w
+          ref Word
+        capture labeled n
+          ref Int
+    source-names
+      java-cup stack_item_expr
+      jvm stack_item_expr
+  rule endstack normal
+    seq
+      ref DEND
+      ref STACK
+    source-names
+      java-cup endstack
+      jvm endstack
+  rule var_expr normal
+    choice unordered
+      seq
+        capture labeled reg
+          ref Int
+        ref IS
+        capture labeled name
+          ref Word
+        capture labeled desc
+          ref Word
+        capture labeled sign
+          ref optional_signature
+        ref FROM
+        capture labeled slab
+          ref Word
+        ref TO
+        capture labeled elab
+          ref Word
+      seq
+        capture labeled reg
+          ref Int
+        ref IS
+        capture labeled name
+          ref Word
+        capture labeled desc
+          ref Word
+        capture labeled sign
+          ref optional_signature
+      seq
+        capture labeled reg
+          ref Int
+        ref IS
+        capture labeled name
+          ref Word
+        capture labeled desc
+          ref Word
+        capture labeled sign
+          ref optional_signature
+        ref FROM
+        capture labeled soff
+          ref Int
+        ref TO
+        capture labeled eoff
+          ref Int
+    source-names
+      java-cup var_expr
+      jvm var_expr
+  rule optional_signature normal
+    choice unordered (seq (ref SIGNATURE) (capture labeled s (ref Str))) empty
+    source-names
+      java-cup optional_signature
+      jvm optional_signature
+  rule limit_expr normal
+    ref JVM_LIMIT
+    source-names
+      java-cup limit_expr
+      jvm limit_expr
+  rule line_expr normal
+    capture labeled v
+      ref Int
+    source-names
+      java-cup line_expr
+      jvm line_expr
+  rule throws_expr normal
+    capture labeled s
+      ref classname
+    source-names
+      java-cup throws_expr
+      jvm throws_expr
+  rule catch_expr normal
+    choice unordered
+      seq
+        capture labeled aclass
+          ref classname
+        ref FROM
+        capture labeled fromlab
+          ref Word
+        ref TO
+        capture labeled tolab
+          ref Word
+        ref USING
+        capture labeled branchlab
+          ref Word
+      seq
+        capture labeled aclass
+          ref classname
+        ref FROM
+        capture labeled fromoff
+          ref Int
+        ref TO
+        capture labeled tooff
+          ref Int
+        ref USING
+        capture labeled branchoff
+          ref Int
+    source-names
+      java-cup catch_expr
+      jvm catch_expr
+  rule set_expr normal
+    ref JVM_SET
+    source-names
+      java-cup set_expr
+      jvm set_expr
+  rule instruction normal
+    choice unordered
+      ref simple_instruction
+      ref complex_instruction
+    source-names
+      java-cup instruction
+      jvm instruction
+  rule simple_instruction normal
+    choice unordered
+      capture labeled i
+        ref Insn
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n1
+          ref Int
+        capture labeled n2
+          ref Int
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n
+          ref Int
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n
+          ref Num
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n
+          ref Word
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n
+          ref Word
+        capture labeled n2
+          ref Int
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n1
+          ref Word
+        capture labeled n2
+          ref Word
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n
+          ref Str
+      seq
+        capture labeled i
+          ref Insn
+        capture labeled n
+          ref Relative
+    source-names
+      java-cup simple_instruction
+      jvm simple_instruction
+  rule complex_instruction normal
+    choice unordered
+      seq
+        ref LOOKUPSWITCH
+        ref lookup
+      seq
+        ref TABLESWITCH
+        ref table
+    source-names
+      java-cup complex_instruction
+      jvm complex_instruction
+  rule lookup normal
+    seq
+      ref ann_nest
+      ref lookup_list
+      ref lookup_default
+    source-names
+      java-cup lookup
+      jvm lookup
+  rule lookup_list normal
+    choice unordered
+      seq
+        ref lookup_list
+        ref lookup_entry
+      ref lookup_entry
+    source-names
+      java-cup lookup_list
+      jvm lookup_list
+  rule lookup_entry normal
+    choice unordered
+      seq
+        capture labeled i
+          ref Int
+        ref COLON
+        capture labeled w
+          ref Word
+        ref SEP
+      seq
+        capture labeled i
+          ref Int
+        ref COLON
+        capture labeled off
+          ref Int
+        ref SEP
+    source-names
+      java-cup lookup_entry
+      jvm lookup_entry
+  rule lookup_default normal
+    choice unordered
+      seq
+        ref DEFAULT
+        ref COLON
+        capture labeled w
+          ref Word
+      seq
+        ref DEFAULT
+        ref COLON
+        capture labeled off
+          ref Int
+    source-names
+      java-cup lookup_default
+      jvm lookup_default
+      jvm table_default
+  rule table normal
+    seq
+      ref table_args
+      ref table_list
+      ref lookup_default
+    source-names
+      java-cup table
+      jvm table
+  rule table_args normal
+    choice unordered
+      seq
+        capture labeled low
+          ref Int
+        ref SEP
+      seq
+        capture labeled low
+          ref Int
+        capture labeled high
+          ref Int
+        ref SEP
+    source-names
+      java-cup table_args
+      jvm table_args
+  rule table_list normal
+    choice unordered
+      seq
+        ref table_list
+        ref table_entry
+      ref table_entry
+    source-names
+      java-cup table_list
+      jvm table_list
+  rule table_entry normal
+    choice unordered
+      seq
+        capture labeled w
+          ref Word
+        ref SEP
+      seq
+        capture labeled off
+          ref Int
+        ref SEP
+    source-names
+      java-cup table_entry
+      jvm table_entry
+  rule JVM_LIMIT_DEC silent
+    seq
+      and
+        range 0 9
+      repeat0
+        literal 0
+      choice ordered
+        seq
+          not
+            seq
+              range 0 9
+              range 0 9
+              range 0 9
+              range 0 9
+              range 0 9
+          repeat0
+            range 0 9
+          ref JVM_BOUNDARY
+        seq
+          not
+            choice ordered
+              range 7 9
+              seq
+                literal 6
+                range 6 9
+              seq
+                literal 65
+                range 6 9
+              seq
+                literal 655
+                range 4 9
+              seq
+                literal 6553
+                range 6 9
+          range 0 9
+          range 0 9
+          range 0 9
+          range 0 9
+          range 0 9
+          ref JVM_BOUNDARY
+    source-names
+      jvm JVM_LIMIT_DEC
+  rule JVM_LIMIT_HEX silent
+    seq
+      and
+        ref JVM_HEX
+      repeat0
+        literal 0
+      choice ordered
+        seq
+          not
+            seq
+              ref JVM_HEX
+              ref JVM_HEX
+              ref JVM_HEX
+              ref JVM_HEX
+          repeat0
+            ref JVM_HEX
+          ref JVM_BOUNDARY
+        seq
+          ref JVM_HEX
+          ref JVM_HEX
+          ref JVM_HEX
+          ref JVM_HEX
+          ref JVM_BOUNDARY
+    source-names
+      jvm JVM_LIMIT_HEX
+  rule DANNOTATION token
+    seq
+      literal .annotation
+      ref JVM_BOUNDARY
+    source-names
+      jvm DANNOTATION
+  rule DATTRIBUTE token
+    seq
+      literal .attribute
+      ref JVM_BOUNDARY
+    source-names
+      jvm DATTRIBUTE
+  rule DBYTECODE token
+    seq
+      literal .bytecode
+      ref JVM_BOUNDARY
+    source-names
+      jvm DBYTECODE
+  rule DCATCH token
+    seq
+      literal .catch
+      ref JVM_BOUNDARY
+    source-names
+      jvm DCATCH
+  rule DCLASS token
+    seq
+      literal .class
+      ref JVM_BOUNDARY
+    source-names
+      jvm DCLASS
+  rule DDEPRECATED token
+    seq
+      literal .deprecated
+      ref JVM_BOUNDARY
+    source-names
+      jvm DDEPRECATED
+  rule DEND token
+    seq
+      literal .end
+      ref JVM_BOUNDARY
+    source-names
+      jvm DEND
+  rule DFIELD token
+    seq
+      literal .field
+      ref JVM_BOUNDARY
+    source-names
+      jvm DFIELD
+  rule DIMPLEMENTS token
+    seq
+      literal .implements
+      ref JVM_BOUNDARY
+    source-names
+      jvm DIMPLEMENTS
+  rule DINNER token
+    seq
+      literal .inner
+      ref JVM_BOUNDARY
+    source-names
+      jvm DINNER
+  rule DINTERFACE token
+    seq
+      literal .interface
+      ref JVM_BOUNDARY
+    source-names
+      jvm DINTERFACE
+  rule DLIMIT token
+    seq
+      literal .limit
+      ref JVM_BOUNDARY
+    source-names
+      jvm DLIMIT
+  rule DLINE token
+    seq
+      literal .line
+      ref JVM_BOUNDARY
+    source-names
+      jvm DLINE
+  rule DMETHOD token
+    seq
+      literal .method
+      ref JVM_BOUNDARY
+    source-names
+      jvm DMETHOD
+  rule DSET token
+    seq
+      literal .set
+      ref JVM_BOUNDARY
+    source-names
+      jvm DSET
+  rule DSOURCE token
+    seq
+      literal .source
+      ref JVM_BOUNDARY
+    source-names
+      jvm DSOURCE
+  rule DSUPER token
+    seq
+      literal .super
+      ref JVM_BOUNDARY
+    source-names
+      jvm DSUPER
+  rule DTHROWS token
+    seq
+      literal .throws
+      ref JVM_BOUNDARY
+    source-names
+      jvm DTHROWS
+  rule DVAR token
+    seq
+      literal .var
+      ref JVM_BOUNDARY
+    source-names
+      jvm DVAR
+  rule DDEBUG token
+    seq
+      literal .debug
+      ref JVM_BOUNDARY
+    source-names
+      jvm DDEBUG
+  rule DENCLOSING token
+    seq
+      literal .enclosing
+      ref JVM_BOUNDARY
+    source-names
+      jvm DENCLOSING
+  rule DSIGNATURE token
+    seq
+      literal .signature
+      ref JVM_BOUNDARY
+    source-names
+      jvm DSIGNATURE
+  rule DSTACK token
+    seq
+      literal .stack
+      ref JVM_BOUNDARY
+    source-names
+      jvm DSTACK
+  rule FIELD token
+    seq
+      literal field
+      ref JVM_BOUNDARY
+    source-names
+      jvm FIELD
+  rule FROM token
+    seq
+      literal from
+      ref JVM_BOUNDARY
+    source-names
+      jvm FROM
+  rule METHOD token
+    seq
+      literal method
+      ref JVM_BOUNDARY
+    source-names
+      jvm METHOD
+  rule TO token
+    seq
+      literal to
+      ref JVM_BOUNDARY
+    source-names
+      jvm TO
+  rule IS token
+    seq
+      literal is
+      ref JVM_BOUNDARY
+    source-names
+      jvm IS
+  rule USING token
+    seq
+      literal using
+      ref JVM_BOUNDARY
+    source-names
+      jvm USING
+  rule SIGNATURE token
+    seq
+      literal signature
+      ref JVM_BOUNDARY
+    source-names
+      jvm SIGNATURE
+  rule STACK token
+    seq
+      literal stack
+      ref JVM_BOUNDARY
+    source-names
+      jvm STACK
+  rule OFFSET token
+    seq
+      literal offset
+      ref JVM_BOUNDARY
+    source-names
+      jvm OFFSET
+  rule LOCALS token
+    seq
+      literal locals
+      ref JVM_BOUNDARY
+    source-names
+      jvm LOCALS
+  rule USE token
+    seq
+      literal use
+      ref JVM_BOUNDARY
+    source-names
+      jvm USE
+  rule INNER token
+    seq
+      literal inner
+      ref JVM_BOUNDARY
+    source-names
+      jvm INNER
+  rule OUTER token
+    seq
+      literal outer
+      ref JVM_BOUNDARY
+    source-names
+      jvm OUTER
+  rule CLASS token
+    seq
+      literal class
+      ref JVM_BOUNDARY
+    source-names
+      jvm CLASS
+  rule VISIBLE token
+    seq
+      literal visible
+      ref JVM_BOUNDARY
+    source-names
+      jvm VISIBLE
+  rule INVISIBLE token
+    seq
+      literal invisible
+      ref JVM_BOUNDARY
+    source-names
+      jvm INVISIBLE
+  rule VISIBLEPARAM token
+    seq
+      literal visibleparam
+      ref JVM_BOUNDARY
+    source-names
+      jvm VISIBLEPARAM
+  rule INVISIBLEPARAM token
+    seq
+      literal invisibleparam
+      ref JVM_BOUNDARY
+    source-names
+      jvm INVISIBLEPARAM
+  rule TABLESWITCH token
+    seq
+      literal tableswitch
+      ref JVM_BOUNDARY
+    source-names
+      jvm TABLESWITCH
+  rule LOOKUPSWITCH token
+    seq
+      literal lookupswitch
+      ref JVM_BOUNDARY
+    source-names
+      jvm LOOKUPSWITCH
+  rule DEFAULT token
+    seq
+      literal default
+      ref JVM_BOUNDARY
+    source-names
+      jvm DEFAULT
+  rule PUBLIC token
+    seq
+      literal public
+      ref JVM_BOUNDARY
+    source-names
+      jvm PUBLIC
+  rule PRIVATE token
+    seq
+      literal private
+      ref JVM_BOUNDARY
+    source-names
+      jvm PRIVATE
+  rule PROTECTED token
+    seq
+      literal protected
+      ref JVM_BOUNDARY
+    source-names
+      jvm PROTECTED
+  rule STATIC token
+    seq
+      literal static
+      ref JVM_BOUNDARY
+    source-names
+      jvm STATIC
+  rule FINAL token
+    seq
+      literal final
+      ref JVM_BOUNDARY
+    source-names
+      jvm FINAL
+  rule SYNCHRONIZED token
+    seq
+      literal synchronized
+      ref JVM_BOUNDARY
+    source-names
+      jvm SYNCHRONIZED
+  rule VOLATILE token
+    seq
+      literal volatile
+      ref JVM_BOUNDARY
+    source-names
+      jvm VOLATILE
+  rule TRANSIENT token
+    seq
+      literal transient
+      ref JVM_BOUNDARY
+    source-names
+      jvm TRANSIENT
+  rule NATIVE token
+    seq
+      literal native
+      ref JVM_BOUNDARY
+    source-names
+      jvm NATIVE
+  rule INTERFACE token
+    seq
+      literal interface
+      ref JVM_BOUNDARY
+    source-names
+      jvm INTERFACE
+  rule ABSTRACT token
+    seq
+      literal abstract
+      ref JVM_BOUNDARY
+    source-names
+      jvm ABSTRACT
+  rule ANNOTATION token
+    seq
+      literal annotation
+      ref JVM_BOUNDARY
+    source-names
+      jvm ANNOTATION
+  rule ENUM token
+    seq
+      literal enum
+      ref JVM_BOUNDARY
+    source-names
+      jvm ENUM
+  rule BRIDGE token
+    seq
+      literal bridge
+      ref JVM_BOUNDARY
+    source-names
+      jvm BRIDGE
+  rule VARARGS token
+    seq
+      literal varargs
+      ref JVM_BOUNDARY
+    source-names
+      jvm VARARGS
+  rule STRICT token
+    seq
+      literal fpstrict
+      ref JVM_BOUNDARY
+    source-names
+      jvm STRICT
+  rule SYNTHETIC token
+    seq
+      literal synthetic
+      ref JVM_BOUNDARY
+    source-names
+      jvm SYNTHETIC
+  rule JVM_RESERVED silent
+    seq
+      choice ordered
+        literal invisibleparam
+        literal visibleparam
+        literal lookupswitch
+        literal synchronized
+        literal .annotation
+        literal .deprecated
+        literal .implements
+        literal tableswitch
+        literal .attribute
+        literal .interface
+        literal .enclosing
+        literal .signature
+        literal annotation
+        literal .bytecode
+        literal signature
+        literal invisible
+        literal protected
+        literal transient
+        literal interface
+        literal synthetic
+        literal volatile
+        literal abstract
+        literal fpstrict
+        literal .method
+        literal .source
+        literal .throws
+        literal visible
+        literal default
+        literal private
+        literal varargs
+        literal .catch
+        literal .class
+        literal .field
+        literal .inner
+        literal .limit
+        literal .super
+        literal .debug
+        literal .stack
+        literal method
+        literal offset
+        literal locals
+        literal public
+        literal static
+        literal native
+        literal bridge
+        literal .line
+        literal field
+        literal using
+        literal stack
+        literal inner
+        literal outer
+        literal class
+        literal final
+        literal .end
+        literal .set
+        literal .var
+        literal from
+        literal enum
+        literal use
+        literal to
+        literal is
+      ref JVM_BOUNDARY
+    source-names
+      jvm JVM_RESERVED
+  rule Insn token
+    seq
+      choice ordered
+        literal invokenonvirtual
+        literal invokeinterface
+        literal multianewarray
+        literal invokedynamic
+        literal invokespecial
+        literal invokevirtual
+        literal invokestatic
+        literal monitorenter
+        literal aconst_null
+        literal arraylength
+        literal monitorexit
+        literal breakpoint
+        literal instanceof
+        literal anewarray
+        literal checkcast
+        literal getstatic
+        literal iconst_m1
+        literal if_acmpeq
+        literal if_acmpne
+        literal if_icmpeq
+        literal if_icmpge
+        literal if_icmpgt
+        literal if_icmple
+        literal if_icmplt
+        literal if_icmpne
+        literal ifnonnull
+        literal int2short
+        literal putstatic
+        literal astore_w
+        literal astore_0
+        literal astore_1
+        literal astore_2
+        literal astore_3
+        literal dconst_0
+        literal dconst_1
+        literal dstore_w
+        literal dstore_0
+        literal dstore_1
+        literal dstore_2
+        literal dstore_3
+        literal fconst_0
+        literal fconst_1
+        literal fconst_2
+        literal fstore_w
+        literal fstore_0
+        literal fstore_1
+        literal fstore_2
+        literal fstore_3
+        literal getfield
+        literal iconst_0
+        literal iconst_1
+        literal iconst_2
+        literal iconst_3
+        literal iconst_4
+        literal iconst_5
+        literal int2byte
+        literal int2char
+        literal istore_w
+        literal istore_0
+        literal istore_1
+        literal istore_2
+        literal istore_3
+        literal lconst_0
+        literal lconst_1
+        literal lstore_w
+        literal lstore_0
+        literal lstore_1
+        literal lstore_2
+        literal lstore_3
+        literal newarray
+        literal putfield
+        literal aastore
+        literal aload_w
+        literal aload_0
+        literal aload_1
+        literal aload_2
+        literal aload_3
+        literal areturn
+        literal bastore
+        literal castore
+        literal dastore
+        literal dload_w
+        literal dload_0
+        literal dload_1
+        literal dload_2
+        literal dload_3
+        literal dreturn
+        literal dup2_x1
+        literal dup2_x2
+        literal fastore
+        literal fload_w
+        literal fload_0
+        literal fload_1
+        literal fload_2
+        literal fload_3
+        literal freturn
+        literal iastore
+        literal iload_w
+        literal iload_0
+        literal iload_1
+        literal iload_2
+        literal iload_3
+        literal ireturn
+        literal lastore
+        literal lload_w
+        literal lload_0
+        literal lload_1
+        literal lload_2
+        literal lload_3
+        literal lreturn
+        literal sastore
+        literal aaload
+        literal astore
+        literal athrow
+        literal baload
+        literal bipush
+        literal caload
+        literal daload
+        literal dstore
+        literal dup_x1
+        literal dup_x2
+        literal faload
+        literal fstore
+        literal goto_w
+        literal iaload
+        literal ifnull
+        literal iinc_w
+        literal istore
+        literal laload
+        literal ldc2_w
+        literal lstore
+        literal return
+        literal saload
+        literal sipush
+        literal aload
+        literal dcmpg
+        literal dcmpl
+        literal dload
+        literal fcmpg
+        literal fcmpl
+        literal fload
+        literal iload
+        literal iushr
+        literal jsr_w
+        literal ldc_w
+        literal lload
+        literal lushr
+        literal ret_w
+        literal dadd
+        literal ddiv
+        literal dmul
+        literal dneg
+        literal drem
+        literal dsub
+        literal dup2
+        literal fadd
+        literal fdiv
+        literal fmul
+        literal fneg
+        literal frem
+        literal fsub
+        literal goto
+        literal iadd
+        literal iand
+        literal idiv
+        literal ifeq
+        literal ifge
+        literal ifgt
+        literal ifle
+        literal iflt
+        literal ifne
+        literal iinc
+        literal imul
+        literal ineg
+        literal irem
+        literal ishl
+        literal ishr
+        literal isub
+        literal ixor
+        literal ladd
+        literal land
+        literal lcmp
+        literal ldiv
+        literal lmul
+        literal lneg
+        literal lrem
+        literal lshl
+        literal lshr
+        literal lsub
+        literal lxor
+        literal pop2
+        literal swap
+        literal d2f
+        literal d2i
+        literal d2l
+        literal dup
+        literal f2d
+        literal f2i
+        literal f2l
+        literal i2d
+        literal i2f
+        literal i2l
+        literal i2b
+        literal i2c
+        literal i2s
+        literal ior
+        literal jsr
+        literal l2d
+        literal l2f
+        literal l2i
+        literal ldc
+        literal lor
+        literal new
+        literal nop
+        literal pop
+        literal ret
+      ref JVM_BOUNDARY
+    source-names
+      jvm Insn
+  rule JVM_DEC32 silent
+    choice ordered
+      seq
+        literal -
+        and
+          range 0 9
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+            repeat0
+              range 0 9
+            ref JVM_BOUNDARY
+          seq
+            not
+              choice ordered
+                range 3 9
+                seq
+                  literal 2
+                  range 2 9
+                seq
+                  literal 21
+                  range 5 9
+                seq
+                  literal 214
+                  range 8 9
+                seq
+                  literal 2147
+                  range 5 9
+                seq
+                  literal 21474
+                  literal 9
+                seq
+                  literal 214748
+                  range 4 9
+                seq
+                  literal 2147483
+                  range 7 9
+                seq
+                  literal 21474836
+                  range 5 9
+                seq
+                  literal 214748364
+                  literal 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            ref JVM_BOUNDARY
+      seq
+        and
+          range 0 9
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+            repeat0
+              range 0 9
+            ref JVM_BOUNDARY
+          seq
+            not
+              choice ordered
+                range 3 9
+                seq
+                  literal 2
+                  range 2 9
+                seq
+                  literal 21
+                  range 5 9
+                seq
+                  literal 214
+                  range 8 9
+                seq
+                  literal 2147
+                  range 5 9
+                seq
+                  literal 21474
+                  literal 9
+                seq
+                  literal 214748
+                  range 4 9
+                seq
+                  literal 2147483
+                  range 7 9
+                seq
+                  literal 21474836
+                  range 5 9
+                seq
+                  literal 214748364
+                  range 8 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            ref JVM_BOUNDARY
+    source-names
+      jvm JVM_DEC32
+  rule JVM_HEX32 silent
+    choice ordered
+      seq
+        literal -
+        and
+          ref JVM_HEX
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+            repeat0
+              ref JVM_HEX
+            ref JVM_BOUNDARY
+          seq
+            not
+              choice ordered
+                class plain
+                  char 9
+                  range A F
+                  range a f
+                seq
+                  literal 8
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 80
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 800
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 8000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 80000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 800000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 8000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_BOUNDARY
+      seq
+        optional
+          literal %2B
+        and
+          ref JVM_HEX
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+            repeat0
+              ref JVM_HEX
+            ref JVM_BOUNDARY
+          seq
+            not
+              class plain
+                range 8 9
+                range A F
+                range a f
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_BOUNDARY
+    source-names
+      jvm JVM_HEX32
+  rule JVM_DEC64 silent
+    choice ordered
+      seq
+        literal -
+        and
+          range 0 9
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+            repeat0
+              range 0 9
+            ref JVM_BOUNDARY
+          seq
+            not
+              choice ordered
+                seq
+                  literal 9
+                  range 3 9
+                seq
+                  literal 92
+                  range 3 9
+                seq
+                  literal 922
+                  range 4 9
+                seq
+                  literal 9223
+                  range 4 9
+                seq
+                  literal 92233
+                  range 8 9
+                seq
+                  literal 922337
+                  range 3 9
+                seq
+                  literal 9223372
+                  range 1 9
+                seq
+                  literal 92233720
+                  range 4 9
+                seq
+                  literal 922337203
+                  range 7 9
+                seq
+                  literal 9223372036
+                  literal 9
+                seq
+                  literal 92233720368
+                  range 6 9
+                seq
+                  literal 922337203685
+                  range 5 9
+                seq
+                  literal 9223372036854
+                  range 8 9
+                seq
+                  literal 92233720368547
+                  range 8 9
+                seq
+                  literal 922337203685477
+                  range 6 9
+                seq
+                  literal 9223372036854775
+                  literal 9
+                seq
+                  literal 92233720368547758
+                  range 1 9
+                seq
+                  literal 922337203685477580
+                  literal 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            ref JVM_BOUNDARY
+      seq
+        and
+          range 0 9
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+                range 0 9
+            repeat0
+              range 0 9
+            ref JVM_BOUNDARY
+          seq
+            not
+              choice ordered
+                seq
+                  literal 9
+                  range 3 9
+                seq
+                  literal 92
+                  range 3 9
+                seq
+                  literal 922
+                  range 4 9
+                seq
+                  literal 9223
+                  range 4 9
+                seq
+                  literal 92233
+                  range 8 9
+                seq
+                  literal 922337
+                  range 3 9
+                seq
+                  literal 9223372
+                  range 1 9
+                seq
+                  literal 92233720
+                  range 4 9
+                seq
+                  literal 922337203
+                  range 7 9
+                seq
+                  literal 9223372036
+                  literal 9
+                seq
+                  literal 92233720368
+                  range 6 9
+                seq
+                  literal 922337203685
+                  range 5 9
+                seq
+                  literal 9223372036854
+                  range 8 9
+                seq
+                  literal 92233720368547
+                  range 8 9
+                seq
+                  literal 922337203685477
+                  range 6 9
+                seq
+                  literal 9223372036854775
+                  literal 9
+                seq
+                  literal 92233720368547758
+                  range 1 9
+                seq
+                  literal 922337203685477580
+                  range 8 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            range 0 9
+            ref JVM_BOUNDARY
+    source-names
+      jvm JVM_DEC64
+  rule JVM_HEX64 silent
+    choice ordered
+      seq
+        literal -
+        and
+          ref JVM_HEX
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+            repeat0
+              ref JVM_HEX
+            ref JVM_BOUNDARY
+          seq
+            not
+              choice ordered
+                class plain
+                  char 9
+                  range A F
+                  range a f
+                seq
+                  literal 8
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 80
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 800
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 8000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 80000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 800000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 8000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 80000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 800000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 8000000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 80000000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 800000000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 8000000000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 80000000000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+                seq
+                  literal 800000000000000
+                  class plain
+                    range 1 9
+                    range A F
+                    range a f
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_BOUNDARY
+      seq
+        optional
+          literal %2B
+        and
+          ref JVM_HEX
+        repeat0
+          literal 0
+        choice ordered
+          seq
+            not
+              seq
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+                ref JVM_HEX
+            repeat0
+              ref JVM_HEX
+            ref JVM_BOUNDARY
+          seq
+            not
+              class plain
+                range 8 9
+                range A F
+                range a f
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_HEX
+            ref JVM_BOUNDARY
+    source-names
+      jvm JVM_HEX64
+  rule JVM_FINAL_SEPARATOR silent
+    not any
+    source-names
+      jvm-end JVM_FINAL_SEPARATOR

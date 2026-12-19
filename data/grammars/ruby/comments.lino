@@ -1,0 +1,56 @@
+grammar-document:
+  grammar
+    start RB_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule RB_COMMENT token
+    token
+      choice ordered
+        seq
+          not
+            predicate
+              literal %23%7B
+              some
+                greater
+                  depth tags
+                  integer 0
+                greater
+                  depth delimiters
+                  integer 0
+          literal %23
+          repeat0
+            class negated
+              char %0A
+              char %0D
+        seq
+          predicate empty
+            equal column
+              integer 0
+          literal %3Dbegin
+          and
+            class plain
+              char %20
+              char %09
+              char %0A
+              char %0D
+          repeat0
+            seq (not (ref RB_END)) any
+          ref RB_END
+          repeat0
+            class negated
+              char %0A
+              char %0D
+  rule RB_END silent
+    seq
+      predicate empty
+        equal column
+          integer 0
+      literal %3Dend
+      and
+        choice ordered
+          class plain
+            char %20
+            char %09
+            char %0A
+            char %0D
+          not any

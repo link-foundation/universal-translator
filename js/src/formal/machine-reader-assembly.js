@@ -19,7 +19,12 @@ import {
   sourceLines,
 } from './machine-reader-shared.js';
 
-import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
+import {
+  nativeCStrings,
+  nativeErrorTextRules,
+  nativeIoEntry,
+  nativeIoRules,
+} from './machine-native-io.js';
 
 import {
   armRealCondition,
@@ -64,15 +69,19 @@ const armArithmetic = [
 const gasArguments = ['rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9'];
 const armPush = exact('str x0, [sp, #-16]!');
 const armPop = (register) => exact(`ldr ${register}, [sp], #16`);
+const armSaveFrame = 'stp x29, x30, [sp, #-16]!';
+const armRestoreFrame = 'ldp x29, x30, [sp], #16';
+const armSetFrame = 'mov x29, sp';
+const armZeroStatus = /^mov [wx]0, #0$/;
 const armEpilogue = [
   exact('mov sp, x29'),
   /^add sp, sp, #\d+$/,
-  exact('ldp x29, x30, [sp], #16'),
+  exact(armRestoreFrame),
   exact('ret'),
 ];
 
 // The bytes of a ".asciz" string, with its escapes undone.
-function asciiz(literal) {
+function asciizBytes(literal) {
   const bytes = [];
   const characters = [...literal];
   for (let index = 0; index < characters.length; index += 1) {
@@ -93,7 +102,7 @@ function asciiz(literal) {
       );
     }
   }
-  return decodeBytes(bytes);
+  return bytes;
 }
 
 function assemblyTexts(lines) {
@@ -101,15 +110,23 @@ function assemblyTexts(lines) {
   for (const line of lines) {
     const match = line.match(/^(text_\d+): \.asciz "(.*)"$/);
     if (match) {
-      texts.set(match[1], asciiz(match[2]));
+      texts.set(match[1], decodeBytes(asciizBytes(match[2])));
     }
   }
   return texts;
 }
 
+function printAssemblyText(target, texts, [line, symbol]) {
+  const value = texts.get(symbol);
+  if (value === undefined) {
+    throw readError(target, line, 'print_text requires a defined UTF-8 string');
+  }
+  return [['print-text', value]];
+}
+
 // The functions of a file: ".type name, @function" (or %function), the label
 // and the lines up to ".size name".
-function assemblyFunctions(lines, prefix) {
+function assemblyFunctions(lines, prefix, target) {
   const items = [];
   let pending = [];
   for (let index = 0; index < lines.length; index += 1) {
@@ -122,9 +139,15 @@ function assemblyFunctions(lines, prefix) {
         linesOrigin(lines, index)
       );
     } else if (header) {
+      if (lines[index + 1] !== `${header[1]}:`) {
+        throw readError(target, line, 'no label for the function');
+      }
       const end = lines.findIndex(
         (item, at) => at > index && item.startsWith(`.size ${header[1]},`)
       );
+      if (end < 0) {
+        throw readError(target, line, 'no .size for the function');
+      }
       items.push({
         name: header[1],
         comments: pending,
@@ -252,7 +275,33 @@ function gasRealRules(label) {
   ];
 }
 
-function gasRules(name, texts, slot) {
+function readOnlyData(lines, comment) {
+  const texts = new Map();
+  const label = /^([$.A-Za-z_][$.\w]*):$/;
+  const declaration =
+    /^(?:([$.A-Za-z_][$.\w]*): )?\.(?:asciz|string) "((?:[^"\\]|\\(?:[0-3][0-7]{2}|[nt"\\]))*)"$/;
+  let reading = false;
+  let pending;
+  for (const line of lines) {
+    if (line === '.section .rodata') {
+      reading = true;
+      pending = undefined;
+    } else if (reading && line && !line.startsWith(comment)) {
+      const found = line.match(declaration);
+      const symbol = found?.[1] ?? pending;
+      if (!found || !symbol) {
+        pending = line.match(label)?.[1];
+        reading = pending !== undefined;
+        continue;
+      }
+      pending = undefined;
+      texts.set(symbol, [...asciizBytes(found[2]), 0]);
+    }
+  }
+  return texts;
+}
+
+function gasRules(name, { texts, putsTexts, errorRules }, slot) {
   const label = `\\.L${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\w+)`;
   const callRule = (count) => [
     [
@@ -274,6 +323,7 @@ function gasRules(name, texts, slot) {
   ];
   const memory = /^pushq ([\w.]+)\(%rbp\)$/;
   return [
+    ...errorRules,
     ...nativeIoRules('gas', texts),
     ...gasRealRules(label),
     [[/^# ?(.*)$/], ([, text]) => [['comment', text]]],
@@ -338,8 +388,21 @@ function gasRules(name, texts, slot) {
     [[new RegExp(`^${label}:$`)], ([, target]) => [['label', target]]],
     [[new RegExp(`^jmp ${label}$`)], ([, target]) => [['jump', target]]],
     [
-      [/^leaq (text_\d+)\(%rip\), %rdi$/, exact('call print_text')],
-      ([, text]) => [['print-text', texts.get(text)]],
+      [/^leaq ([$.A-Za-z_][$.\w]*)\(%rip\), %rdi$/, exact('call print_text')],
+      (reference) => printAssemblyText('gas', texts, reference),
+    ],
+    [
+      [/^leaq ([\w.$]+)\(%rip\), %rdi$/, exact('call puts@PLT')],
+      ([line, symbol]) => {
+        if (!putsTexts.has(symbol)) {
+          throw readError(
+            'gas',
+            line,
+            'puts requires a read-only UTF-8 string'
+          );
+        }
+        return [['print-text', putsTexts.get(symbol)], ['print-newline']];
+      },
     ],
     [[exact('call print_newline')], () => [['print-newline']]],
     [
@@ -352,7 +415,7 @@ function gasRules(name, texts, slot) {
   ];
 }
 
-function readGasFunction({ name, comments, body }, texts) {
+function readGasFunction({ name, comments, body }, constants) {
   const { slots, index: first } = readSlots(name, body, 'gas');
   const slot = slotLookup(slots);
   let index = first;
@@ -367,8 +430,9 @@ function readGasFunction({ name, comments, body }, texts) {
   }
   let parameterCount = 0;
   while (
+    parameterCount < gasArguments.length &&
     body[index]?.match(/^movq %(\w+), [\w.]+\(%rbp\)$/)?.[1] ===
-    gasArguments[parameterCount]
+      gasArguments[parameterCount]
   ) {
     parameterCount += 1;
     index += 1;
@@ -379,7 +443,7 @@ function readGasFunction({ name, comments, body }, texts) {
   const { lines: instructions, types } = readMachineTypes(body.slice(index));
   const raw = readInstructions(
     instructions,
-    gasRules(name, texts, slot),
+    gasRules(name, constants, slot),
     'gas'
   );
   return finishFunction({
@@ -397,10 +461,18 @@ function readGasFunction({ name, comments, body }, texts) {
 export function readGas(source) {
   const lines = sourceLines(nativeRealSource(source, 'gas'));
   const { comments, rest } = leadingComments(lines, '#', /^\.globl main$/);
-  const texts = assemblyTexts(rest);
+  const data = readOnlyData(lines, '#');
+  const putsTexts = nativeCStrings(data);
+  const constants = {
+    texts: new Map([...putsTexts, ...assemblyTexts(rest)]),
+    putsTexts,
+    errorRules: nativeErrorTextRules('gas', data, lines),
+  };
   return program(
     comments,
-    assemblyFunctions(rest, '#').map((item) => readGasFunction(item, texts))
+    assemblyFunctions(rest, '#', 'gas').map((item) =>
+      readGasFunction(item, constants)
+    )
   );
 }
 
@@ -408,7 +480,27 @@ export function readGas(source) {
 // AArch64 in GNU as
 // ---------------------------------------------------------------------------
 
-function armRules(name, texts, slot) {
+function armPrintTextRule(texts) {
+  return [
+    [
+      /^adrp x0, ([$.A-Za-z_][$.\w]*)$/,
+      /^add x0, x0, :lo12:([$.A-Za-z_][$.\w]*)$/,
+      exact('bl print_text'),
+    ],
+    (page, [line, offset]) => {
+      if (page[1] !== offset) {
+        throw readError(
+          'arm64',
+          line,
+          'expected the same text symbol in both relocations'
+        );
+      }
+      return printAssemblyText('arm64', texts, page);
+    },
+  ];
+}
+
+function armRules(name, { texts, errorRules }, slot) {
   const label = `\\.L${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_(\\w+)`;
   const callRule = (count) => [
     [
@@ -434,6 +526,7 @@ function armRules(name, texts, slot) {
     exact('fmov d1, x1'),
   ];
   return [
+    ...errorRules,
     ...nativeIoRules('arm64', texts),
     [
       [/^ldr x0, =(0x[0-9a-f]+)$/i, armPush],
@@ -542,28 +635,77 @@ function armRules(name, texts, slot) {
     ],
     [[new RegExp(`^${label}:$`)], ([, target]) => [['label', target]]],
     [[new RegExp(`^b ${label}$`)], ([, target]) => [['jump', target]]],
-    [
-      [
-        /^adrp x0, (text_\d+)$/,
-        /^add x0, x0, :lo12:text_\d+$/,
-        exact('bl print_text'),
-      ],
-      ([, text]) => [['print-text', texts.get(text)]],
-    ],
+    armPrintTextRule(texts),
     [[exact('bl print_newline')], () => [['print-newline']]],
     ...[8, 7, 6, 5, 4, 3, 2, 1, 0].map(callRule),
     [[armPush], () => [['result']]],
   ];
 }
 
-function readArm64Function({ name, comments, body }, texts) {
+function readArm64Main(body, framed, { putsTexts, errorRules }) {
+  const returnPatterns = [armZeroStatus, exact('ret')];
+  if (framed) {
+    returnPatterns.splice(1, 0, exact(armRestoreFrame));
+  }
+  const instructions = body.slice(framed ? 2 : 0);
+  const code = readInstructions(
+    instructions,
+    [
+      ...(framed ? errorRules : []),
+      [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
+      [returnPatterns, () => [['return-nothing']]],
+      [
+        [
+          /^adrp x0, ([.A-Za-z_$][.\w$]*)$/,
+          /^add x0, x0, :lo12:([.A-Za-z_$][.\w$]*)$/,
+          exact('bl puts'),
+        ],
+        ([line, page], [, offset]) => {
+          if (!framed || page !== offset || !putsTexts.has(page)) {
+            throw readError(
+              'arm64',
+              line,
+              'puts requires a saved frame and matching read-only UTF-8 address'
+            );
+          }
+          return [['print-text', putsTexts.get(page)], ['print-newline']];
+        },
+      ],
+    ],
+    'arm64'
+  );
+  if (code.at(-1)?.[0] !== 'return-nothing') {
+    throw readError('arm64', body.at(-1), 'expected a zero-status return');
+  }
+  if (code.slice(0, -1).some(([operation]) => operation === 'return-nothing')) {
+    throw readError(
+      'arm64',
+      body.at(-1),
+      'multiple returns in a straight-line main'
+    );
+  }
+  return code;
+}
+
+function readArm64Function({ name, comments, body }, constants) {
   const { slots, index: first } = readSlots(name, body, 'arm64');
+  const framed = body[0] === armSaveFrame && body[1] === armSetFrame;
+  if (name === 'main' && (framed || armZeroStatus.test(body[0] ?? ''))) {
+    return finishFunction({
+      name,
+      comments,
+      slots,
+      parameterCount: 0,
+      raw: readArm64Main(body, framed, constants),
+      target: 'arm64',
+    });
+  }
   const slot = slotLookup(slots);
   let index = first;
   for (const pattern of [
-    exact('stp x29, x30, [sp, #-16]!'),
+    exact(armSaveFrame),
     /^sub sp, sp, #\d+$/,
-    exact('mov x29, sp'),
+    exact(armSetFrame),
   ]) {
     if (!pattern.test(body[index] ?? '')) {
       throw readError('arm64', body[index] ?? '', `expected ${pattern}`);
@@ -584,7 +726,7 @@ function readArm64Function({ name, comments, body }, texts) {
   const { lines: instructions, types } = readMachineTypes(body.slice(index));
   const raw = readInstructions(
     instructions,
-    armRules(name, texts, slot),
+    armRules(name, constants, slot),
     'arm64'
   );
   return finishFunction({
@@ -602,9 +744,23 @@ function readArm64Function({ name, comments, body }, texts) {
 export function readArm64(source) {
   const lines = sourceLines(nativeRealSource(source, 'arm64'));
   const { comments, rest } = leadingComments(lines, '//', /^\.global main$/);
-  const texts = assemblyTexts(rest);
+  const data = readOnlyData(lines, '//');
+  const readOnlyTexts = nativeCStrings(data);
+  const texts = new Map([...readOnlyTexts, ...assemblyTexts(rest)]);
+  const shadowsPuts = lines.some((line) =>
+    /^(?:puts\s*[:=]|\.(?:set|equ|equiv|eqv|weakref|comm|lcomm)\s+puts\s*,)/.test(
+      line
+    )
+  );
+  const constants = {
+    texts,
+    putsTexts: shadowsPuts ? new Map() : readOnlyTexts,
+    errorRules: nativeErrorTextRules('arm64', data, lines),
+  };
   return program(
     comments,
-    assemblyFunctions(rest, '//').map((item) => readArm64Function(item, texts))
+    assemblyFunctions(rest, '//', 'arm64').map((item) =>
+      readArm64Function(item, constants)
+    )
   );
 }

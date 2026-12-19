@@ -15,7 +15,7 @@ function is_perfect(number) {
     return number > 1 && sum == number;
 }
 
-for (var number = 1; number < 10001; number++) {
+for (var number = 1; number < 10001; number += 1) {
     if (is_perfect(number)) {
         show_debug_message(number);
     }

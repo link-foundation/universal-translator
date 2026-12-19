@@ -16,6 +16,14 @@
     (local $result i64)
     (local $index i64)
     (local $.pc i32)
+    i64.const -9223372036854775808
+    drop
+    i32.const 2
+    drop
+    i32.const 0
+    drop
+    i32.const 1
+    drop
     loop $dispatch
     block $L2
     block $L1

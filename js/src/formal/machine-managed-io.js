@@ -1,5 +1,10 @@
-import { machineIoOperations, machineIoParameters } from './machine-io.js';
+import { machineIoOperationsFor, machineIoParameters } from './machine-io.js';
 import { exact } from './machine-reader-shared.js';
+
+export const cilErrorStream =
+  'call class [System.Runtime]System.IO.TextWriter [System.Console]System.Console::get_Error()';
+export const cilWriteError = (method) =>
+  `callvirt instance void [System.Runtime]System.IO.TextWriter::${method}(string)`;
 
 export function managedHostCall(target, name) {
   const cil = target === 'cil';
@@ -14,7 +19,16 @@ export function managedHostCall(target, name) {
       : 'invokestatic MachineHostIO/text_value(Ljava/lang/String;)J';
   }
   const print = name === 'print_text_value';
-  const array = name === 'process_arguments' || name === 'read_file_lines';
+  if (name === 'write_file_bytes') {
+    return cil
+      ? 'call int64 [MachineHostIO]MachineHostIO::write_file_bytes(int64, int64[])'
+      : 'invokestatic MachineHostIO/write_file_bytes(J[J)J';
+  }
+  const array = [
+    'process_arguments',
+    'read_file_lines',
+    'read_file_bytes',
+  ].includes(name);
   const arity = print ? 1 : machineIoParameters(name);
   if (cil) {
     const result = print ? 'void' : array ? 'int64[]' : 'int64';
@@ -41,7 +55,7 @@ export function managedHostRules(target, decodeText) {
       [exact(managedHostCall(target, 'print_text_value'))],
       () => [['print-text-value']],
     ],
-    ...[...machineIoOperations].map((name) => [
+    ...machineIoOperationsFor(target).map((name) => [
       [exact(managedHostCall(target, name))],
       () => [['host-io', name]],
     ]),

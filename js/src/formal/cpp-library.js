@@ -6,6 +6,8 @@ const cppStringReferences = new Set([
   'source:std :: string &',
   'source:const std :: string &',
 ]);
+const cppStringCharacters = /^(?:[^\\\r\n]|\\(?:[nrt?"'\\]|000|0(?![0-7])))*$/u;
+const utf8 = new globalThis.TextEncoder();
 
 function cppStringValue(value) {
   return (
@@ -208,7 +210,7 @@ export function readCppStringInitializer(parser) {
       arguments: parser.elementList(')'),
     });
   }
-  if (!/^(?:[^\\\r\n]|\\(?:[nrt?"'\\]|0(?![0-7])))*$/u.test(literal.value)) {
+  if (!cppStringCharacters.test(literal.value)) {
     throw new SyntaxError(
       'Unsupported C++ string initializer escape',
       literal.line
@@ -220,6 +222,41 @@ export function readCppStringInitializer(parser) {
   parser.skipLineEnds();
   parser.expect(')');
   return value;
+}
+
+// Only fold the pointer-and-length overload when the count constructs the
+// entire literal, including any embedded nulls.
+export function cppStringPointerArgument(parser, callee) {
+  if (
+    parser.syntax.id !== 'cpp' ||
+    callee.name !== 'std::string' ||
+    !parser.is('(')
+  ) {
+    return undefined;
+  }
+  const literal = parser.peek(1);
+  if (literal.type !== 'text' || literal.quote !== '"') {
+    return undefined;
+  }
+  const rawArgument = () => node('CppStringLiteral', { raw: literal.value });
+  if (!parser.is(',', 2)) {
+    return parser.is(')', 2) && /\\(?:0|x0)/u.test(literal.value)
+      ? rawArgument()
+      : undefined;
+  }
+  const count = parser.peek(3);
+  if (
+    cppStringCharacters.test(literal.value) &&
+    count.type === 'number' &&
+    /^(?:0|[1-9][0-9]*)$/u.test(count.value) &&
+    parser.is(')', 4)
+  ) {
+    const value = parser.textLiteral(literal);
+    if (utf8.encode(value.value).length === Number(count.value)) {
+      return value;
+    }
+  }
+  return rawArgument();
 }
 
 export function defaultCppString(syntax, words) {
@@ -367,6 +404,15 @@ export function cppUsingStatement(text) {
 
 export const withCppLibrary = (Base) =>
   class extends Base {
+    quote(value) {
+      const literal = super.quote(value);
+      if (!value.includes('\0')) {
+        return literal;
+      }
+      this.uses.add('string');
+      return `std::string(${literal}, ${utf8.encode(value).length})`;
+    }
+
     specialExpression(expression, parent) {
       switch (expression.kind) {
         case 'CppCharacter':

@@ -1,5 +1,5 @@
 //! Shared integer rounding algorithms lower only operations a target lacks.
-use super::{GrammarError, Node, Settings, Value, binary, number, rewrite, same_meaning, walk};
+use super::{GrammarError, Node, Settings, binary, json_node, number, rewrite, same_meaning, walk};
 use serde_json::Value as Json;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -43,6 +43,17 @@ pub(crate) fn floor_modulo(id: &str) -> bool {
     profile("floorModulo", id)
 }
 
+const C_ZERO_OPERATORS: &[&str] = &["divide", "remainder"];
+const MACHINE_ZERO_OPERATORS: &[&str] = &["divide", "remainder", "multiply"];
+
+fn has_signed_zero(id: &str) -> bool {
+    matches!(id, "javascript" | "typescript")
+}
+
+fn normalizes_source_integer_zero(from: &str, to: &str) -> bool {
+    matches!(from, "c" | "cpp" | "objc") && has_signed_zero(to)
+}
+
 fn may_produce_negative_zero(item: &Node) -> bool {
     let operand = |key| {
         item.node(key)
@@ -71,19 +82,34 @@ fn normalize_integer_zero(item: Node) -> Node {
     }
 }
 
-pub(crate) fn normalize_machine_integer_zero(program: Node) -> Node {
+fn normalize_integer_zeros(program: Node, operators: &[&str]) -> Node {
     rewrite(program, |item| {
         if item.is("Binary")
-            && matches!(
-                item.str("operator"),
-                Some("divide" | "remainder" | "multiply")
-            )
+            && item
+                .str("operator")
+                .is_some_and(|operator| operators.contains(&operator))
         {
             normalize_integer_zero(item)
         } else {
             item
         }
     })
+}
+
+pub(crate) fn normalize_machine_integer_zero(program: Node, id: &str) -> Node {
+    if has_signed_zero(id) {
+        normalize_integer_zeros(program, MACHINE_ZERO_OPERATORS)
+    } else {
+        program
+    }
+}
+
+pub(crate) fn normalize_source_integer_zero(program: Node, from: &str, to: &str) -> Node {
+    if normalizes_source_integer_zero(from, to) {
+        normalize_integer_zeros(program, C_ZERO_OPERATORS)
+    } else {
+        program
+    }
 }
 
 fn native(operator: &str, id: &str) -> bool {
@@ -94,29 +120,6 @@ fn native(operator: &str, id: &str) -> bool {
         "modulo" => floor_modulo(id),
         _ => true,
     }
-}
-
-fn json_node(json: &Json) -> Node {
-    let mut node = Node::new(json["kind"].as_str().unwrap_or("Parameter"));
-    fn value(json: &Json) -> Value {
-        match json {
-            Json::Bool(b) => Value::Bool(*b),
-            Json::Number(n) => Value::Number(n.as_f64().expect("number")),
-            Json::String(s) => Value::Text(s.clone()),
-            Json::Array(items) => Value::List(items.iter().map(value).collect()),
-            Json::Object(_) => Value::Node(json_node(json)),
-            Json::Null => unreachable!("templates have no nulls"),
-        }
-    }
-    for (key, json) in json
-        .as_object()
-        .expect("node")
-        .iter()
-        .filter(|(k, _)| k.as_str() != "kind")
-    {
-        node.set(key, value(json));
-    }
-    node
 }
 
 struct Lower<'a> {
@@ -153,10 +156,7 @@ impl Lower<'_> {
     fn lower(&mut self, program: Node) -> Node {
         rewrite(program, |current| {
             let operator = current.str("operator").unwrap_or_default();
-            if self.normalize_zero
-                && current.is("Binary")
-                && matches!(operator, "divide" | "remainder")
-            {
+            if self.normalize_zero && current.is("Binary") && C_ZERO_OPERATORS.contains(&operator) {
                 return normalize_integer_zero(current);
             }
             if !current.is("Binary") || native(operator, self.language) {
@@ -204,8 +204,7 @@ pub(crate) fn lower(program: Node, settings: &Settings) -> Result<Node, GrammarE
     let mut lower = Lower {
         target: &settings.target,
         language: &settings.to,
-        normalize_zero: matches!(settings.from.as_str(), "c" | "cpp" | "objc")
-            && matches!(settings.to.as_str(), "javascript" | "typescript"),
+        normalize_zero: normalizes_source_integer_zero(&settings.from, &settings.to),
         used,
         names: HashMap::new(),
         functions: vec![],

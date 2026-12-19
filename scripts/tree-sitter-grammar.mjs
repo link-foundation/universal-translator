@@ -1,5 +1,6 @@
+import { scannerSource } from './grammar-cache.mjs';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -34,7 +35,7 @@ function runTreeSitter(directory, args) {
   }
 }
 
-function build(language, destination) {
+async function build(language, destination) {
   const data = fileURLToPath(new URL('../data/grammars/', import.meta.url));
   const sources = JSON.parse(read(join(data, 'sources.json')));
   if (!Object.hasOwn(sources, language)) {
@@ -50,7 +51,7 @@ function build(language, destination) {
     grammars: [{ name: language, scope: `source.${language}`, path: '.' }],
     metadata: { version: sources[language].version },
   });
-  copyFileSync(join(directory, 'scanner.c'), join(src, 'scanner.c'));
+  writeFileSync(join(src, 'scanner.c'), await scannerSource(language));
   runTreeSitter(output, ['generate', 'src/grammar.json']);
   runTreeSitter(output, ['build', '--wasm', '--output', `${language}.wasm`]);
 }
@@ -82,7 +83,7 @@ function main([command, ...args]) {
       formatTreeSitterCoverage(treeSitterCoverage(grammar, mapping))
     );
   } else if (command === 'build' && args.length === 2) {
-    build(...args);
+    return build(...args);
   } else {
     throw new Error(`Usage: node scripts/tree-sitter-grammar.mjs <command> ...
   import <grammar.json> <node-types.json> <output-directory>
@@ -93,7 +94,7 @@ function main([command, ...args]) {
 }
 
 try {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

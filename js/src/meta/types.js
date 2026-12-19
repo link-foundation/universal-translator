@@ -1,5 +1,6 @@
-import { textOperation, textOperations } from './text-operations.js';
-import { resolveLibraryExpression } from './library-members.js';
+import { runtimeOperation, runtimeOperations } from './runtime-operations.js';
+import { librarySource, resolveLibraryExpression } from './library-members.js';
+import { splitVersion } from './language-id.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,
@@ -9,7 +10,7 @@ import { resolveLibraryExpression } from './library-members.js';
 
 import { functionSignature, inferCallables } from './callables.js';
 import { ioOperations, systemRustTypes } from './io.js';
-import { numberType, rewrite, walk } from './tree.js';
+import { name, node, numberType, offset, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
@@ -49,6 +50,16 @@ const fixedTypes = new Map([
   ['ObjectSelf', 'class-instance'],
 ]);
 
+function pythonTextProduct(operator, left, right, language) {
+  return (
+    language &&
+    splitVersion(language).id === 'python' &&
+    operator === 'multiply' &&
+    ((left === 'text' && ['integer', 'boolean'].includes(right)) ||
+      (right === 'text' && ['integer', 'boolean'].includes(left)))
+  );
+}
+
 function binaryType(expression, scope, signatures) {
   if (comparisons.has(expression.operator)) {
     return 'boolean';
@@ -56,6 +67,16 @@ function binaryType(expression, scope, signatures) {
   const left = expressionType(expression.left, scope, signatures);
   const right = expressionType(expression.right, scope, signatures);
   if (expression.operator === 'add' && (left === 'text' || right === 'text')) {
+    return 'text';
+  }
+  if (
+    pythonTextProduct(
+      expression.operator,
+      left,
+      right,
+      signatures.memberLanguage
+    )
+  ) {
     return 'text';
   }
   return expression.operator === 'realDivide' ||
@@ -116,8 +137,8 @@ const dependentTypes = {
 };
 
 function expressionType(expression, scope, signatures) {
-  if (textOperations[expression.kind]) {
-    return textOperations[expression.kind].result;
+  if (runtimeOperations[expression.kind]) {
+    return runtimeOperations[expression.kind].result;
   }
   if (fixedTypes.has(expression.kind)) {
     return fixedTypes.get(expression.kind);
@@ -162,8 +183,29 @@ function queryScope(expression, scope, signatures) {
   );
 }
 
+function resolveArrayParameter(expression, scope, signatures) {
+  // MATLAB parameters have no declared type. Once the caller supplies a
+  // vector, parentheses on that local binding denote one-based indexing.
+  if (
+    signatures.memberLanguage === 'matlab' &&
+    expression.kind === 'Call' &&
+    expression.arguments.length === 1 &&
+    scope.get(expression.callee)?.startsWith('array')
+  ) {
+    return inheritOrigin(
+      node('Index', {
+        array: name(expression.callee),
+        index: offset(expression.arguments[0], -1),
+      }),
+      expression
+    );
+  }
+  return expression;
+}
+
 // A division with a real operand is a true division (C's `7.0 / 2`).
 function annotate(expression, scope, signatures) {
+  expression = resolveArrayParameter(expression, scope, signatures);
   let local =
     expression.kind === 'Query'
       ? queryScope(expression, scope, signatures)
@@ -205,7 +247,8 @@ function annotate(expression, scope, signatures) {
       current,
       signatures.memberLanguage,
       (value) => value.type ?? expressionType(value, scope, signatures),
-      (word) => scope.has(word) || signatures.has(word)
+      (word) => scope.has(word) || signatures.has(word),
+      signatures.librarySource
     ),
     current
   );
@@ -329,6 +372,10 @@ const statementTypers = {
     ...statement,
     value: context.typed(statement.value),
   }),
+  PrintError: (statement, context) => ({
+    ...statement,
+    value: context.typed(statement.value),
+  }),
   Evaluate(statement, context) {
     const expression = context.typed(statement.expression);
     learnCollectionElement(expression, context.scope);
@@ -396,7 +443,7 @@ const statementTypers = {
     const value = context.typed(statement.array);
     const array =
       value.type === 'text' && !context.signatures.nativeByteText
-        ? textOperation('TextCharacters', [value])
+        ? runtimeOperation('TextCharacters', [value])
         : value;
     const type =
       /^(?:array|sequence|set)<(.+)>$/u.exec(array.type)?.[1] ?? 'integer';
@@ -421,6 +468,7 @@ const statementTypers = {
       ...statement,
       start: context.typed(statement.start),
       end: context.typed(statement.end),
+      ...(statement.step && { step: context.typed(statement.step) }),
       body: typeBlock(
         statement.body,
         inner,
@@ -454,9 +502,13 @@ function known(type) {
   return type || undefined;
 }
 
-// Later call sites refine a provisional integer to a real or system handle.
+// Later call sites refine a provisional integer to a real, array or system handle.
 const mergeArgumentType = (previous, next) =>
-  previous === 'integer' && (next === 'real' || systemRustTypes.has(next))
+  previous === 'integer' &&
+  (next === 'real' ||
+    next === 'array' ||
+    next === 'array<real>' ||
+    systemRustTypes.has(next))
     ? next
     : (previous ?? next);
 
@@ -515,6 +567,7 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
   );
   signatures.nativeByteText = nativeByteText;
   signatures.memberLanguage = memberLanguage;
+  signatures.librarySource = librarySource(program, memberLanguage);
   // The variables of each function that are given a real.
   const promoted = new Map();
   const reals = (owner, body) => {

@@ -41,6 +41,8 @@ env:
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
+  GIT_HTTP_LOW_SPEED_LIMIT: '100'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
 
 jobs:
   detect-changes:
@@ -97,6 +99,11 @@ jobs:
           cache: npm
           cache-dependency-path: examples/universal-app/package-lock.json
 
+      - &restore-grammar
+        uses: actions/cache/restore@v6
+        with:
+          path: vendor/meta-language-grammar/src
+          key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -193,6 +200,7 @@ jobs:
           cache: npm
           cache-dependency-path: examples/universal-app/package-lock.json
 
+      - *restore-grammar
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -259,6 +267,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
 
+      - *restore-grammar
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -303,6 +312,7 @@ jobs:
         with:
           persist-credentials: false
 
+      - *restore-grammar
       - name: Install app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -379,6 +389,7 @@ jobs:
       - name: Check preview container tools
         run: bash scripts/check-preview-tools.sh
 
+      - *restore-grammar
       - name: Install example app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -467,6 +478,7 @@ jobs:
       - name: Check preview container tools
         run: bash scripts/check-preview-tools.sh
 
+      - *restore-grammar
       - name: Install example app dependencies
         run: |
           npm ci --omit=dev --ignore-scripts --no-audit --no-fund
@@ -590,8 +602,18 @@ jobs:
       - preview-regen
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: gate-checkout
+        continue-on-error: true
+        with: &gate-inputs
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/example-app.yml
+            /scripts/check-pipeline-status.sh
+            /scripts/read-job-cancel-in-progress.sh
+      - uses: actions/checkout@v7
+        if: steps.gate-checkout.outcome == 'failure'
+        with: *gate-inputs
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

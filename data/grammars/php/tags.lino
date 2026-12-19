@@ -1,0 +1,9 @@
+grammar-document:
+  grammar
+    start PHP_TEXT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule PHP_TEXT normal
+    token
+      repeat1
+        seq (not (literal %3C%3F)) any

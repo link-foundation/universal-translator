@@ -2,6 +2,7 @@ import { ioOperations, systemRustTypes } from '../meta/io.js';
 import { functionSignature } from '../meta/callables.js';
 import { commonLibraryMember } from '../meta/ontology.js';
 import { node, rewrite, walk } from '../meta/tree.js';
+import { writeRuntimeOperation } from './runtime-operations.js';
 import { machineTargetIds } from './machine-targets.js';
 import { splitVersion } from './versions.js';
 
@@ -20,9 +21,104 @@ const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
 
+export const csharpFileBytesPrefix =
+  'global::UniversalTranslator.CommonLibrary.FileBytes.';
+
 export function supportsIo(target) {
   const { id, version } = splitVersion(target);
-  return targets.has(id) && version !== 'es5' && version !== '2';
+  return (
+    (id === 'lua' || targets.has(id)) && version !== 'es5' && version !== '2'
+  );
+}
+
+export const csharpInputPrefix =
+  'global::UniversalTranslator.CommonLibrary.StandardInput.';
+
+const packageIo = new Set(['go', 'kotlin', 'swift']);
+const prefixedIo = new Set([...packageIo, 'php']);
+const qualifiedIo = new Set(['vb', 'scala', 'groovy']);
+
+export function hasLinkedIo(id) {
+  return packageIo.has(id) || qualifiedIo.has(id);
+}
+
+function supportsLinkedIo(target) {
+  const { id } = splitVersion(target);
+  return hasLinkedIo(id) || id === 'perl';
+}
+
+export function linkedIoName(kind, id) {
+  if (
+    packageIo.has(id) &&
+    ['ReadLine', 'ReadFileBytes', 'WriteFileBytes'].includes(kind)
+  ) {
+    return `ut${kind}`;
+  }
+}
+
+export function supportsStandardInput(target) {
+  return (
+    supportsIo(target) ||
+    target === 'javascript@es5' ||
+    target === 'python@2' ||
+    supportsLinkedIo(target) ||
+    [
+      'php',
+      'bash',
+      'matlab',
+      'gml',
+      'zig',
+      'c',
+      'objc',
+      'cpp',
+      'csharp',
+      'java',
+      'nim',
+      'd',
+      'dart',
+      'julia',
+      'fortran',
+      'pascal',
+      'ada',
+      'r',
+    ].includes(splitVersion(target).id)
+  );
+}
+
+export function supportsFileBytes(target) {
+  const { id } = splitVersion(target);
+  return (
+    supportsLinkedIo(target) ||
+    [
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'lua',
+      'ruby',
+      'java',
+      'php',
+      'bash',
+      'matlab',
+      'gml',
+      'zig',
+      'c',
+      'objc',
+      'cpp',
+      'csharp',
+      'nim',
+      'd',
+      'dart',
+      'julia',
+      'fortran',
+      'pascal',
+      'ada',
+      'r',
+      'lean',
+      'rocq',
+      ...machineTargetIds,
+    ].includes(id)
+  );
 }
 
 export function supportsProcessArguments(target) {
@@ -42,11 +138,83 @@ const bindings = {
   javascript:
     /^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*\/common-library\.(?:mjs|ts)['"]/u,
   python: /^from\s+common_library\s+import\s+(.+)/u,
-  rust: /^use\s+common_library::\{([^}]*)\}/u,
+  rust: /^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)/u,
+};
+
+export const bashLibrary = 'source "$(dirname "$0")/common_library.sh"';
+export const matlabLibrary =
+  "source(fullfile(fileparts(mfilename('fullpath')),'common_library.m'));";
+
+const libraryBindings = {
+  zig: {
+    names: [
+      'common_library.readLine',
+      'common_library.readFileBytes',
+      'common_library.writeFileBytes',
+    ],
+    pattern:
+      /^const common_library = @ import [(] common_library[.]zig [)] ;$/u,
+  },
+  ada: {
+    names: ['Read_File_Bytes', 'Write_File_Bytes'],
+    pattern: /^with common_library$/iu,
+  },
+  c: {
+    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    pattern: /^#\s*include\s+"common_library\.h"$/u,
+  },
+  objc: {
+    names: ['readLine', 'readFileBytes', 'writeFileBytes'],
+    pattern: /^#\s*import\s+"CommonLibrary\.h"$/u,
+  },
+  fortran: {
+    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    pattern: /^use common_library$/iu,
+  },
+  pascal: {
+    names: ['ReadLine', 'ReadFileBytes', 'WriteFileBytes'],
+    pattern: /^uses CommonLibrary$/iu,
+  },
+  perl: {
+    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    pattern: /^require\s+["'](?:\.\/)?common_library\.pl["'];?$/u,
+  },
+  php: {
+    names: ['readFileBytes', 'writeFileBytes', 'utReadLine'],
+    pattern:
+      /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
+  },
+  cpp: {
+    names: ['read_file_bytes', 'write_file_bytes', 'read_line'],
+    pattern: /^#\s*include\s+"common_library\.hpp"$/u,
+  },
+  nim: {
+    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
+    pattern: /^import common_library$/u,
+  },
+  d: {
+    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
+    pattern: /^import common_library$/u,
+  },
+  dart: {
+    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
+    pattern: /^import "common_library\.dart"$/u,
+  },
 };
 
 function importsOperation(program, language, callee) {
+  if (language === 'bash' || language === 'matlab') {
+    return (
+      program.imports.includes(
+        language === 'bash' ? bashLibrary : matlabLibrary
+      ) && ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(callee)
+    );
+  }
+  const binding = libraryBindings[language];
   return program.imports.some((line) => {
+    if (binding) {
+      return binding.names.includes(callee) && binding.pattern.test(line);
+    }
     if (language === 'lean') {
       return (
         line === 'import CommonLibrary' && callee.startsWith('CommonLibrary.')
@@ -63,20 +231,105 @@ function importsOperation(program, language, callee) {
     }
     const match =
       bindings[language === 'typescript' ? 'javascript' : language]?.exec(line);
-    return match?.[1].split(',').some((item) => item.trim() === callee);
+    const members = match?.[1] ?? match?.[2];
+    return members?.split(',').some((item) => item.trim() === callee);
   });
 }
 
-export function recognizeIo(current, program, language, operation) {
+function importedOperation(program, id, callee, callLoadedLibrary) {
+  if (callLoadedLibrary) {
+    return loadedOperation(id, callee);
+  }
+  if (packageIo.has(id)) {
+    return /^ut(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u.test(callee);
+  }
+  if (qualifiedIo.has(id)) {
+    return (
+      !program.imports.some((line) => /\bCommonLibrary\b/u.test(line)) &&
+      (id === 'vb'
+        ? /^CommonLibrary\.(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u
+        : /^CommonLibrary\.(?:readLine|readFileBytes|writeFileBytes)$/u
+      ).test(callee)
+    );
+  }
+  if (id === 'csharp') {
+    return (
+      callee === `${csharpInputPrefix}ReadLine` ||
+      callee === `${csharpFileBytesPrefix}ReadFileBytes` ||
+      callee === `${csharpFileBytesPrefix}WriteFileBytes`
+    );
+  }
+  return importsOperation(program, id, callee);
+}
+
+function loadedOperation(id, callee) {
+  if (id === 'javascript') {
+    return /^utCommon\.(?:readLine|readFileBytes|writeFileBytes)$/u.test(
+      callee
+    );
+  }
+  if (id === 'lua') {
+    return /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
+      callee
+    );
+  }
+  if (id === 'julia' || id === 'r') {
+    return ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(
+      callee
+    );
+  }
+  return false;
+}
+
+function recognizeBuffer(current, program, id) {
+  if (
+    !['c', 'objc'].includes(id) ||
+    !program.imports.some((line) => libraryBindings[id].pattern.test(line))
+  ) {
+    return undefined;
+  }
+  const { callee, arguments: values } = current;
+  if (callee === 'ut_file_length' && values.length === 1) {
+    return node('Length', { array: values[0] });
+  }
+  if (callee === 'ut_empty_bytes' && !values.length) {
+    return node('ArrayLiteral', { elements: [] });
+  }
+  if (
+    callee === 'ut_write_array' &&
+    values.length === 2 &&
+    ['Name', 'ArrayLiteral'].includes(values[1].kind)
+  ) {
+    return node('WriteFileBytes', { arguments: values, sourceMember: callee });
+  }
+  return undefined;
+}
+
+export function recognizeIo(
+  current,
+  program,
+  language,
+  operation,
+  callLoadedLibrary
+) {
+  const { id } = splitVersion(language ?? '');
   const values = current.arguments;
+  const buffer = recognizeBuffer(current, program, id);
+  if (buffer) {
+    return buffer;
+  }
+  // The prefix also avoids PHP's case-insensitive readline built-in.
+  if (prefixedIo.has(id)) {
+    operation = operation.replace(/^ut-/u, '');
+  }
   const spec = operationsByName.get(operation);
   const argumentsCall =
-    (libraryArguments(language) || language === 'rocq') &&
+    (libraryArguments(id) || id === 'rocq') &&
     operation === 'process-arguments';
   if (
     (!spec && !argumentsCall) ||
     !commonLibraryMember(operation) ||
-    !importsOperation(program, language, current.callee)
+    !importedOperation(program, id, current.callee, callLoadedLibrary)
   ) {
     return undefined;
   }
@@ -100,6 +353,13 @@ export function writeIo(emitter, expression) {
   ) {
     throw new Error(`Invalid or unsupported ${spec.name} expression`);
   }
+  if (emitter.syntax.id === 'gml') {
+    return writeRuntimeOperation(emitter, expression);
+  }
+  if (expression.localArray && expression.kind === 'WriteFileBytes') {
+    const [path, array] = expression.arguments;
+    return `ut_write_array(${emitter.expression(path)}, (${emitter.callArgument(array)}))`;
+  }
   const values = expression.arguments.map((value, index) => {
     if (expression.kind === 'ThreadStart') {
       const signature = functionSignature(value.type);
@@ -113,6 +373,13 @@ export function writeIo(emitter, expression) {
         );
       }
       return value.name;
+    }
+    if (
+      emitter.id === 'zig' &&
+      index === 1 &&
+      expression.kind === 'WriteFileBytes'
+    ) {
+      return emitter.callArgument(value);
     }
     const written = emitter.expression(value, 9);
     return emitter.id === 'rust' &&

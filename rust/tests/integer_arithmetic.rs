@@ -1,7 +1,7 @@
 //! Shared rounding contracts and full helper-algorithm recognition.
 use universal_translator::meta::{Node, same_meaning, walk};
 use universal_translator::natural::natural_language_ids;
-use universal_translator::{Mode, Options, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 const FLOOR: &str = "print(-7 // 3)\nprint(-7 % 3)\n";
 const TRUNC: &str =
     "int main(void) { printf(\"%d\\n\", -7 / 3); printf(\"%d\\n\", -7 % 3); return 0; }";
@@ -85,6 +85,7 @@ fn distinguishes_source_rounding_and_remainder_signs() {
         ("python", FLOOR),
         ("python@2", "print(-7 / 3)\nprint(-7 % 3)\n"),
         ("ruby", "puts(-7 / 3)\nputs(-7 % 3)\n"),
+        ("ruby", "a = -7\nputs(a.div(3))\nputs(-7 % 3)\n"),
         ("lua", FLOOR),
         ("r", "print(-7 %/% 3)\nprint(-7 %% 3)\n"),
     ] {
@@ -121,6 +122,21 @@ fn c_family_normalizes_integer_zero_and_preserves_real_negative_zero() {
                 operators(&t.to_meta(&written, to).unwrap()),
                 ["divide", "add", "remainder", "add", "realDivide"],
                 "{written}"
+            );
+            let verified =
+                check_equivalence(&t, (source, from), (None, to), Options::default()).unwrap();
+            assert!(verified.equivalent, "{:?}", verified.differences);
+            let without_correction = written.replace(" % 3 + 0", " % 3");
+            assert_ne!(without_correction, written);
+            assert!(
+                !check_equivalence(
+                    &t,
+                    (source, from),
+                    (Some(&without_correction), to),
+                    Options::default()
+                )
+                .unwrap()
+                .equivalent
             );
         }
     }

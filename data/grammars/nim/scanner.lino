@@ -1,0 +1,115 @@
+grammar-document:
+  grammar
+    start N_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  scanner layout
+    tokens _on_line _at_level _layout_start _layout_end _layout_terminator
+    operations mark
+      set line (integer 0)
+      set width (integer 0)
+      while
+        next (class plain (char %0A) (char %0D) (char %20) (char %23))
+        do
+          if
+            next (literal %23)
+            then
+              consume (seq (literal %23) (repeat0 (class negated (char %0A) (char %0D))))
+            else
+              if
+                next (literal %20)
+                then (set width (add (variable width) (integer 1)))
+                else (set line (integer 1)) (set width (integer 0))
+              advance
+      if atEnd
+        then (set line (integer 1)) (set width (integer 0))
+      if
+        valid _on_line
+        then (if (equal (variable line) (integer 0)) (then (emit _on_line))) fail
+      if
+        valid _at_level
+        then
+          if
+            equal (variable line) (integer 0)
+            then (emit _at_level)
+          if
+            equal (variable width) (top indents)
+            then (emit _at_level)
+          fail
+      if
+        equal (variable line) (integer 0)
+        then fail
+      if
+        greater (variable width) (top indents)
+        then
+          if
+            valid _layout_start
+            then (push indents (variable width)) (emit _layout_start)
+          fail
+      if
+        valid _layout_terminator
+        then (emit _layout_terminator)
+      if
+        less (variable width) (top indents)
+        then
+          pop indents
+          if
+            greater (variable width) (top indents)
+            then fail
+          emit _layout_end
+  scanner quotes
+    tokens _long_string_quote
+    operations
+      if
+        next (literal %22%22%22%22)
+        then advance (emit _long_string_quote)
+      if
+        next (literal %22%22%22)
+        then fail
+      consume (literal %22)
+      emit _long_string_quote
+  scanner comments
+    tokens comment_content _block_comment_content _block_documentation_comment_content
+    operations
+      if
+        valid comment_content
+        then
+          consume (repeat0 (class negated (char %0A) (char %0D)))
+          emit comment_content
+      set depth (integer 0)
+      mark
+      while
+        not atEnd
+        do
+          if
+            next (literal %23%5B)
+            then (set depth (add (variable depth) (integer 1))) (consume (literal %23%5B))
+            else
+              if
+                next (literal %5D%23)
+                then
+                  if
+                    equal (variable depth) (integer 0)
+                    then
+                      if
+                        valid _block_comment_content
+                        then (emit _block_comment_content)
+                      if
+                        next (literal %5D%23%23)
+                        then (emit _block_documentation_comment_content)
+                    else (set depth (subtract (variable depth) (integer 1)))
+                  consume (literal %5D%23)
+                else advance
+          mark
+  rule N_LINE silent
+    repeat0 (class negated (char %0A) (char %0D))
+  rule N_COMMENT token
+    seq
+      literal %23
+      not (class plain (char %23) (char %5B))
+      ref N_LINE
+  rule N_DOCUMENTATION token
+    seq
+      literal %23%23
+      not (literal %5B)
+      ref N_LINE

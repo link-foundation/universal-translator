@@ -294,3 +294,31 @@ fn writes_a_real_literal_ada_reads_as_a_real() {
     assert!(ada.contains("Real_Text (1.0e+21)"), "{ada}");
     assert!(ada.contains("Real_Text (-40.0)"), "{ada}");
 }
+
+#[test]
+fn round_trips_reals_in_cpp_streams() {
+    let source =
+        "const ratio = 17.828125;\nconst count = 3;\nconsole.log(`ratio ${ratio} of ${count}`);\n";
+    let cpp = write(source, "cpp");
+    assert!(cpp.contains(
+        "std::cout << \"ratio \" << ut_real_text(ratio) << \" of \" << count << std::endl;"
+    ));
+    assert_eq!(read(&cpp, "cpp"), read(source, "javascript"));
+    assert_eq!(translate(&cpp, "cpp", "cpp"), cpp);
+    assert!(!write("console.log(3);\n", "cpp").contains("ut_real_text"));
+}
+
+#[test]
+fn rejects_the_cpp_real_formatter_outside_output() {
+    let cpp = write(PROGRAM, "cpp");
+    assert!(cpp.contains("std::cout << ut_real_text(ratio)"));
+    let modified = cpp.replace("std::cout <<", "sink <<");
+    let error = Translator::new()
+        .translate(&modified, "cpp", "javascript", Mode::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Real printing routine is redefined or used outside a printed text")
+    );
+}

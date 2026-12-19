@@ -6,7 +6,8 @@ use std::fs;
 use std::path::Path;
 use universal_translator::meta::notation::format_meta;
 use universal_translator::{
-    Difference, Mode, Options, Translator, check_equivalence, effect_of, translate,
+    Difference, Mode, Options, Translator, check_binary_equivalence, check_equivalence, effect_of,
+    translate,
 };
 
 const SUM: &str = "let total = 0;
@@ -24,6 +25,111 @@ fn check(translation: Option<&str>, to: &str) -> universal_translator::Equivalen
         Options::default(),
     )
     .expect("both texts read")
+}
+
+#[test]
+fn reads_back_webassembly_array_arguments_with_their_element_types() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/sum-of-squares/sum-of-squares.js");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "wat"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("(param $values i64)"));
+    assert!(result.translation.contains("f64.load"));
+    let incompatible = "function first(items) { return items[0]; } const ints = [1, 2]; console.log(first(ints)); const reals = [1.5, 2.5]; console.log(first(reals));";
+    let error = translator
+        .translate_with(incompatible, "javascript", "wat", Options::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("argument 1 of \"first\" as array")
+    );
+}
+
+#[test]
+fn preserves_evaluation_of_the_fill_expression_for_an_empty_array() {
+    let translator = Translator::new();
+    let source = "function fill() { console.log(7); return 1; } const xs = Array(0).fill(fill()); console.log(xs.length);";
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "wat"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let dropped_effect = source.replace("Array(0).fill(fill())", "[]");
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (Some(&dropped_effect), "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(!result.equivalent);
+}
+
+#[test]
+fn reads_back_the_generated_carrier_of_a_thrown_text_literal() {
+    let translator = Translator::new();
+    let source = ("int main() { throw \"failure\"; }", "cpp");
+    for to in ["javascript", "python"] {
+        let result =
+            check_equivalence(&translator, source, (None, to), Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let different_tag = result.translation.replace("\"text\"", "\"integer\"");
+        let different = check_equivalence(
+            &translator,
+            source,
+            (Some(&different_tag), to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(!different.equivalent);
+    }
+}
+
+#[test]
+fn compares_binary_inputs_with_their_own_decoded_programs() {
+    let translator = Translator::new();
+    let fixtures: [(&[u8], &str); 2] = [
+        (
+            include_bytes!("../../examples/programs/binary/wasm-stack.wasm"),
+            "wasm",
+        ),
+        (
+            include_bytes!("../../examples/programs/binary/StackArithmetic.class"),
+            "jvm-class",
+        ),
+    ];
+    for (source, from) in fixtures {
+        let translated = check_binary_equivalence(
+            &translator,
+            (source, from),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .expect("read both programs");
+        assert!(
+            translated.equivalent,
+            "{from}: {:?}",
+            translated.differences
+        );
+        let changed = check_binary_equivalence(
+            &translator,
+            (source, from),
+            (Some("console.log(0);"), "javascript"),
+            Options::default(),
+        )
+        .expect("read both programs");
+        assert!(!changed.equivalent, "{from}");
+    }
 }
 
 #[test]
@@ -215,4 +321,238 @@ fn keeps_the_example_programs_through_a_round_trip_in_rust() {
             file.display()
         );
     }
+}
+
+#[test]
+fn keeps_implicit_bindings_visible_outside_their_initializing_branches() {
+    let source = "def pick(index):
+    if index == 1:
+        first = 21
+    if index == 2:
+        first = 17
+    return first
+print(pick(1))
+print(pick(2))
+";
+    let translator = Translator::new();
+    for to in ["javascript", "typescript"] {
+        let report = check_equivalence(
+            &translator,
+            (source, "python"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert_eq!(report.translation.matches("var first =").count(), 2);
+    }
+    let lexical = "if (true) { const local = 1; } console.log(local);";
+    assert!(
+        translate(lexical, "javascript", "typescript", Mode::default())
+            .unwrap()
+            .contains("const local =")
+    );
+}
+
+#[test]
+fn declares_reused_implicit_locals_in_sibling_loops_without_shadowing_the_accumulator() {
+    let python = "total = 0
+while total < 2:
+    scratch = total + 1
+    total = scratch
+while total < 5:
+    scratch = total + 1
+    total = scratch
+print(total)
+";
+    let result = translate(python, "python", "javascript", Mode::default()).unwrap();
+    assert_eq!(
+        result.matches("const scratch =").count() + result.matches("let scratch =").count(),
+        2
+    );
+    assert_eq!(result.matches("let total =").count(), 1);
+}
+
+#[test]
+fn compares_short_circuit_chains_in_evaluation_order_across_machine_branches() {
+    let translator = Translator::new();
+    for (op, other) in [("||", "&&"), ("&&", "||")] {
+        let source =
+            format!("let x = 1; if (x === 1 {op} x === 2 {op} x === 3) {{ console.log(x); }}");
+        let compare = |text: Option<&str>, to: &str| {
+            check_equivalence(
+                &translator,
+                (&source, "javascript"),
+                (text, to),
+                Options::default(),
+            )
+            .unwrap()
+            .equivalent
+        };
+        assert!(compare(None, "wat"));
+        assert!(compare(
+            Some(&source.replace("x === 2", "(x === 2").replace("3)", "3))")),
+            "javascript"
+        ));
+        assert!(!compare(
+            Some(&source.replace(&format!("1 {op} x === 2"), &format!("2 {op} x === 1"))),
+            "javascript"
+        ));
+        assert!(!compare(Some(&source.replacen(op, other, 1)), "javascript"));
+    }
+}
+
+#[test]
+fn cli_outputs_only_a_complete_checked_translation() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let checked = |source: &str, flags: &[&str]| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_universal-translator"))
+            .args([
+                "translate",
+                "javascript",
+                "python",
+                "-",
+                "--mode",
+                "literal",
+                "--check-equivalence",
+            ])
+            .args(flags)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(source.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    };
+    let output = checked(SUM, &[]);
+    assert!(output.status.success(), "{:?}", output.stderr);
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        translate(SUM, "javascript", "python", Mode::Literal).unwrap()
+    );
+    for result in [
+        checked("", &["--fragment"]),
+        checked("", &["--candidates"]),
+        checked(&format!("{SUM}const broken = ;"), &[]),
+    ] {
+        assert!(!result.status.success());
+        assert!(result.stdout.is_empty());
+    }
+}
+
+#[test]
+fn materializes_pairs_of_draws_and_checks_the_complete_sqlite_recurrence() {
+    let translator = Translator::new();
+    let source = include_str!("../../examples/rosetta/quarter-square/product.js");
+    let other = source
+        .replace("511", "21")
+        .replace("256", "11")
+        .replace("trial < 10", "trial < 3")
+        .replace("quarters", "values")
+        .replace("fill(0)", "fill(7)")
+        .replace("+ index - 1", "+ index - 4");
+    let check = |input: &str, written: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (input, "javascript"),
+            (written, "sql"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    for program in [source, &other] {
+        let result = check(program, None);
+        assert!(result.equivalent, "{:?}", result.differences);
+        let sql = result.translation;
+        assert!(sql.contains(" AS MATERIALIZED"));
+        assert_eq!(sql.matches("ut_random_below").count(), 2);
+        let changed = sql.replace("ut_index + 2 - ", "ut_index + 2 - 9");
+        assert!(!check(program, Some(&changed)).equivalent);
+        for broken in [
+            sql.replace(" AS MATERIALIZED", " AS"),
+            sql.replace("a.ut_serial + 1", "a.ut_serial + 2"),
+            sql.replace("abs(", "round("),
+            sql.replace("ORDER BY a.ut_serial", "ORDER BY b.ut_draw"),
+            sql.replace("ut_random_below(", "ut_random_below(1 + "),
+        ] {
+            assert!(translator.to_meta(&broken, "sql").is_err());
+        }
+    }
+    let alternate = include_str!("../../examples/rosetta/quarter-square/product.sql");
+    assert!(check(source, Some(alternate)).equivalent);
+    for broken in [
+        source.replace("511", "510"),
+        source.replace("index < 511", "index < 510"),
+        source.replace("trial < 10", "trial < 0"),
+        source.replace("trial < 10", "trial < 999999"),
+        source.replace("index - 2", "index - 3"),
+        source.replace("gap < 0", "gap > 0"),
+        source.replace("return table", "console.log(gap); return table"),
+        source.replace(
+            "const direct = left * right",
+            "const direct = right * right",
+        ),
+        source.replacen("256", "255", 1),
+    ] {
+        assert!(
+            translator
+                .translate(&broken, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn integer_predicates_compare_as_booleans_only_for_zero_tests() {
+    let translator = Translator::new();
+    let predicate = "function flag(n) { if (n < 3) { return 0; } return 1; }\n";
+    let source = format!("{predicate}if (flag(1) === 0) {{ console.log(7); }}\n");
+    let compare = |source: &str, to: &str, output: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (output, to),
+            Options::default(),
+        )
+        .unwrap()
+        .equivalent
+    };
+    for to in [
+        "perl", "bash", "wat", "arm64", "jvm", "cil", "llvm", "gas", "nasm",
+    ] {
+        assert!(compare(&source, to, None), "{to}");
+        let opposite = translate(
+            &source.replace("===", "!=="),
+            "javascript",
+            to,
+            Mode::default(),
+        )
+        .unwrap();
+        assert!(!compare(&source, to, Some(&opposite)), "{to}");
+    }
+    let changed = translate(
+        &source.replace("return 0", "return 1"),
+        "javascript",
+        "perl",
+        Mode::default(),
+    )
+    .unwrap();
+    assert!(!compare(&source, "perl", Some(&changed)));
+    let number = format!("{predicate}console.log(flag(1));\n");
+    assert!(compare(&number, "wat", None));
+    let changed = translate(
+        &number.replace("flag(1)", "flag(1) + 1"),
+        "javascript",
+        "perl",
+        Mode::default(),
+    )
+    .unwrap();
+    assert!(!compare(&number, "perl", Some(&changed)));
 }

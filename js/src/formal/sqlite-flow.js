@@ -1,0 +1,142 @@
+import {
+  flowGuard,
+  flowOutput,
+  flowLimit,
+  liftIntegerFlow,
+} from '../meta/sqlite-flow.js';
+import { integerExpression } from '../meta/sql-recurrence.js';
+import { asciiLowercase } from '../meta/names.js';
+
+const column = (key) => `v_${key.replaceAll('-', '_')}`;
+const projection =
+  'SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick';
+const fields = ['ut_tick', 'ut_pc', 'ut_row'];
+
+export function writeIntegerFlow({ names, steps }, render, quote) {
+  const part = (item) =>
+    item.kind === 'Text' ? quote(item.value) : render(item, column);
+  const output = (item) =>
+    item.kind === 'Interpolation'
+      ? `printf('${'%s'.repeat(item.parts.length)}', ${item.parts.map(part).join(', ')})`
+      : part(item);
+  const columns = names.map(column);
+  const lines = [
+    `WITH RECURSIVE ut_run(${[...fields, ...columns].join(', ')}) AS (`,
+    `  VALUES (0, 0, NULL${', 0'.repeat(names.length)})`,
+  ];
+  for (const [index, row] of steps.entries()) {
+    const next = row.guard
+      ? `CASE WHEN ${render(row.guard, column)} THEN ${index + 1} ELSE ${row.next} END`
+      : row.next;
+    const result = row.value && !row.key ? output(row.value) : 'NULL';
+    const updates = names.map((key) =>
+      key === row.key ? render(row.value, column) : column(key)
+    );
+    lines.push(
+      '  UNION ALL',
+      `  SELECT ut_tick + 1, ${next}, ${result}, ${updates.join(', ')}`,
+      `  FROM ut_run WHERE ut_pc = ${index}`
+    );
+  }
+  return [...lines, ')', `${projection};`].join('\n');
+}
+
+function consume(parser, words) {
+  for (const word of words.split(' ')) {
+    while (parser.peek().type === 'newline') {
+      parser.next();
+    }
+    if (
+      /^\d+$/u.test(word) &&
+      parser.peek().type === 'number' &&
+      parser.peek().value === word
+    ) {
+      parser.next();
+    } else {
+      parser.expect(word.toLowerCase());
+    }
+  }
+}
+
+function destination(parser, fail) {
+  const token = parser.next();
+  if (
+    token.type !== 'number' ||
+    !/^(?:0|[1-9]\d*)$/u.test(token.value) ||
+    Number(token.value) > flowLimit
+  ) {
+    fail('expected a bounded integer successor');
+  }
+  return Number(token.value);
+}
+
+function transition(parser, index, scope, fail) {
+  consume(parser, 'ALL SELECT ut_tick + 1 ,');
+  let guard;
+  if (parser.accept('case')) {
+    consume(parser, 'WHEN');
+    guard = flowGuard(parser.expression(), scope, fail);
+    consume(parser, `THEN ${index + 1} ELSE`);
+  }
+  const next = destination(parser, fail);
+  consume(parser, guard ? 'END ,' : ',');
+  const step = { next };
+  if (guard) {
+    step.guard = guard;
+  }
+  if (!parser.accept('null')) {
+    step.value = flowOutput(parser.expression(), scope, fail);
+  }
+  for (const [id, key] of scope) {
+    parser.expect(',');
+    const term = parser.expression();
+    if (
+      term.kind === 'Name' &&
+      !term.parts &&
+      asciiLowercase(term.name) === id
+    ) {
+      continue;
+    }
+    if (step.value) {
+      fail('multiple updates in one transition');
+    }
+    step.key = key;
+    step.value = integerExpression(term, scope, fail);
+  }
+  if (guard && step.value) {
+    fail('unexpected write at a guard');
+  }
+  consume(parser, `FROM ut_run WHERE ut_pc = ${index}`);
+  return step;
+}
+
+export function readIntegerFlow(parser, columns, fail) {
+  const names = columns
+    .slice(fields.length)
+    .map((id) => id.slice(2).replaceAll('_', '-'));
+  if (
+    !names.length ||
+    names.length > 16 ||
+    [...fields, ...names.map(column)].some((id, i) => columns[i] !== id)
+  ) {
+    fail('invalid integer flow columns');
+  }
+  const scope = new Map(names.map((key) => [column(key), key]));
+  consume(parser, `VALUES ( 0 , 0 , NULL${' , 0'.repeat(names.length)} )`);
+  const steps = [];
+  for (;;) {
+    while (parser.peek().type === 'newline') {
+      parser.next();
+    }
+    if (!parser.accept('union')) {
+      break;
+    }
+    if (steps.length === flowLimit) {
+      fail('too many integer transitions');
+    }
+    steps.push(transition(parser, steps.length, scope, fail));
+  }
+  consume(parser, `) ${projection}`);
+  parser.endStatement();
+  return liftIntegerFlow({ names, steps }, fail);
+}

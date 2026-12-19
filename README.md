@@ -332,13 +332,19 @@ and compares them line by line. Comments, blank lines, imports, declared
 types and mutability are left out, because they do not change what a
 program does. Without a translation it checks what the translator writes.
 When the programs differ it prints the first differing lines of the meta
-programs and exits with status 1:
+programs and exits with status 1.
+
+Use `translate --check-equivalence` to translate a complete program and
+check it in one invocation. This option writes only the checked translation
+to standard output. It fails on incomplete input or a difference in the
+recovered meta program, and cannot be combined with fragments or candidates.
 
 ```bash
 universal-translator check-equivalence javascript python sum.js sum.py
 # equivalent: true
 # metaLines: 7
 universal-translator check-equivalence javascript rust sum.js   # checks the translation
+universal-translator translate javascript rust sum.js --mode literal --check-equivalence
 universal-translator check-equivalence javascript python sum.js changed.py
 # equivalent: false
 # metaLines: 7

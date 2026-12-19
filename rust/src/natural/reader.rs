@@ -17,14 +17,14 @@ use super::agreement::{normalize, slot_case};
 use super::catalog::{Language, natural_language};
 use super::levels::{Associativity, LEVELS, level_index, operator_of_template};
 use super::lines::{note_pattern, sentence_lines};
-use super::tokens::{Kind, Token};
+use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::for_each::raise_for_each;
-use crate::meta::questions::ASPECTS;
+use crate::meta::question_keys::{QUESTION_ASPECTS, answer_key};
 use crate::meta::{MAX_SAFE_INTEGER, Node, Value, add, binary, block, name, number};
 
 const ARRAY_KEYS: [&str; 4] = ["array", "new-array", "element", "length"];
 
-const STATEMENT_KEYS: [&str; 18] = [
+const STATEMENT_KEYS: [&str; 22] = [
     "question-query",
     "question-deferred-query",
     "question-type",
@@ -32,6 +32,8 @@ const STATEMENT_KEYS: [&str; 18] = [
     "question-source",
     "question-details",
     "documentation",
+    "print-error-line",
+    "print-error",
     "print-line",
     "print",
     "set-element",
@@ -41,10 +43,20 @@ const STATEMENT_KEYS: [&str; 18] = [
     "decrease",
     "return-value",
     "return",
+    "break-loop",
+    "continue-loop",
     "nothing",
     "evaluate",
 ];
-const BLOCK_KEYS: [&str; 6] = ["else-if", "else", "if", "while", "for", "for-each"];
+const BLOCK_KEYS: [&str; 7] = [
+    "else-if",
+    "else",
+    "if",
+    "while",
+    "for-stepped",
+    "for",
+    "for-each",
+];
 const FUNCTION_KEYS: [&str; 2] = ["function", "function-without-parameters"];
 
 static NAME_START: LazyLock<Regex> =
@@ -134,6 +146,9 @@ impl<'a> SentenceReader<'a> {
                 .split(self.language.name_joiner.as_str())
                 .map(|part| {
                     let folded = part.to_lowercase();
+                    if let Some(literal) = folded.strip_prefix(LITERAL_NAME_PREFIX) {
+                        return literal.to_owned();
+                    }
                     self.language
                         .reverse_lexicon
                         .get(&folded)
@@ -236,18 +251,25 @@ impl<'a> SentenceReader<'a> {
         }
         // A slot spans at least one token; try the longest span first so
         // left-associative operators split at their rightmost occurrence.
-        let last = template_index == template.len() - 1;
-        let mut stop = if last { end } else { end.saturating_sub(1) };
-        while stop > position {
-            if (stop == end || levels[stop] == levels[start])
-                && let Some(value) = slot(template, &current.value, position, stop)
+        // Check the next literal before parsing or inflecting a candidate.
+        // Only a span reaching the end can satisfy the final slot.
+        let following = template.get(template_index + 1);
+        let spans = if following.is_some() {
+            position + 1..=end.saturating_sub(1)
+        } else {
+            end.max(position + 1)..=end
+        };
+        for stop in spans.rev() {
+            if following.is_none_or(|literal| {
+                levels[stop] == levels[start]
+                    && (literal.kind == Kind::Slot || same_literal(literal, &tokens[stop]))
+            }) && let Some(value) = slot(template, &current.value, position, stop)
             {
                 captured.insert(current.value.clone(), value);
                 if next(captured, slot, stop) {
                     return true;
                 }
             }
-            stop -= 1;
         }
         false
     }
@@ -366,8 +388,8 @@ impl<'a> SentenceReader<'a> {
             }
         }
         // A contextual reflection phrase takes priority over a bare callee spelling.
-        for aspect in ASPECTS {
-            for template in self.language.variants(&format!("answer-{aspect}")) {
+        for aspect in QUESTION_ASPECTS {
+            for template in self.language.variants(&answer_key(aspect)) {
                 let mut reader = |_template: &[Token], _slot: &str, from: usize, to: usize| {
                     self.expression(tokens, from, to, 0).map(Slot::Expression)
                 };
@@ -402,7 +424,7 @@ impl<'a> SentenceReader<'a> {
                         Some(Slot::Arguments(arguments)) => arguments,
                         _ => Vec::new(),
                     };
-                    if let Some(expression) = crate::meta::text_operations::OPERATIONS
+                    if let Some(expression) = crate::meta::runtime_operations::OPERATIONS
                         .iter()
                         .find(|operation| operation.natural == callee)
                         .and_then(|operation| operation.expression(arguments.clone()))
@@ -737,7 +759,7 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
     }
     if let Some(aspect) = key
         .strip_prefix("question-")
-        .filter(|aspect| ASPECTS.contains(aspect))
+        .filter(|aspect| QUESTION_ASPECTS.contains(aspect))
     {
         return Some(
             Node::new("Evaluate").with(
@@ -750,9 +772,15 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
     }
     let mut value = |name: &str| expression_slot(&mut slots, name);
     Some(match key {
-        "print-line" | "print" => Node::new("Print")
+        "print-line" | "print" | "print-error-line" | "print-error" => {
+            Node::new(if key.starts_with("print-error") {
+                "PrintError"
+            } else {
+                "Print"
+            })
             .with_opt("value", value("value"))
-            .with("newline", key == "print-line"),
+            .with("newline", key.ends_with("-line"))
+        }
         "declare" => Node::new("Declaration")
             .with("name", name_slot(&mut slots, "name"))
             .with_opt("value", expression_slot(&mut slots, "value"))
@@ -779,6 +807,9 @@ fn statement_from_sentence(key: &str, mut slots: Captured) -> Option<Node> {
             .with_opt("value", expression_slot(&mut slots, "value")),
         "return-value" => Node::new("Return").with_opt("value", value("value")),
         "return" => Node::new("Return"),
+        "break-loop" | "continue-loop" => {
+            Node::new("LoopControl").with("action", key.strip_suffix("-loop")?)
+        }
         "evaluate" => Node::new("Evaluate").with_opt("expression", value("expression")),
         "documentation" => {
             let documentation = value("value");
@@ -983,13 +1014,19 @@ impl ProgramReader<'_> {
                         .with("body", body),
                 ));
             }
-            "for" => {
-                let last = expression_slot(&mut slots, "last").unwrap_or_else(|| number(0.0));
+            "for" | "for-stepped" => {
+                let end = if key == "for-stepped" {
+                    expression_slot(&mut slots, "end")
+                } else {
+                    let last = expression_slot(&mut slots, "last").unwrap_or_else(|| number(0.0));
+                    Some(add(last, number(1.0)))
+                };
                 return Ok(Some(
                     Node::new("CountingLoop")
                         .with("variable", name_slot(&mut slots, "variable"))
                         .with_opt("start", expression_slot(&mut slots, "start"))
-                        .with("end", add(last, number(1.0)))
+                        .with_opt("end", end)
+                        .with_opt("step", expression_slot(&mut slots, "step"))
                         .with("body", body),
                 ));
             }
@@ -1186,7 +1223,49 @@ pub fn read_natural_with(source: &str, language: &Language) -> Result<Node, Stri
         if orphan {
             Err("Documentation must begin a function definition".into())
         } else {
+            crate::meta::loop_control::validate(&program, false)
+                .map_err(|error| error.to_string())?;
             Ok(raise_for_each(program))
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_reads_spans_that_can_still_match_the_template() {
+        let template = [
+            Token::new(Kind::Slot, "left"),
+            Token::word("plus"),
+            Token::new(Kind::Slot, "right"),
+        ];
+        let tokens = [
+            Token::word("a"),
+            Token::word("plus"),
+            Token::new(Kind::Open, "("),
+            Token::word("b"),
+            Token::word("plus"),
+            Token::word("c"),
+            Token::new(Kind::Close, ")"),
+            Token::word("plus"),
+            Token::word("d"),
+            Token::word("e"),
+        ];
+        let mut spans = Vec::new();
+        let result = SentenceReader::match_flat(
+            &template,
+            &tokens,
+            0,
+            tokens.len(),
+            &mut |_, slot, from, to| {
+                spans.push((from, to));
+                // Reject the longest split and backtrack to the first operator.
+                (slot != "right" || from != 8).then(|| Slot::Name(from.to_string()))
+            },
+        );
+        assert!(result.is_some());
+        assert_eq!(spans, [(0, 7), (8, 10), (0, 1), (2, 10)]);
+    }
 }

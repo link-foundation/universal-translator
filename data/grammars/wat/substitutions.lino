@@ -1,0 +1,4 @@
+grammar-substitutions:
+  start wat module
+  replace wat COMMENT wat-comments WAT_COMMENT
+  replace wat String_ wat-strings WAT_STRING

@@ -1,7 +1,7 @@
 //! Declaration annotations stay separate from parameter types.
 use super::{Parsed, Parser, source_type};
 use crate::formal::lexer::{TokenType, tokenize};
-use crate::meta::Node;
+use crate::meta::{GrammarError, Node, walk};
 
 pub(super) fn type_depth(value: &str) -> i64 {
     match value {
@@ -13,6 +13,41 @@ pub(super) fn type_depth(value: &str) -> i64 {
 }
 
 impl Parser {
+    pub(super) fn reject_c_array_parameter_size(
+        &self,
+        parameters: &[Node],
+        body: &Node,
+    ) -> Parsed<()> {
+        if self.syntax.family.unwrap_or(self.syntax.id) != "c" {
+            return Ok(());
+        }
+        let mut measures_pointer = false;
+        if parameters.iter().any(|parameter| {
+            parameter
+                .str("type")
+                .is_some_and(|kind| kind.starts_with("array"))
+        }) {
+            walk(body, |current| {
+                if current.is("SizeOf")
+                    && let Some(operand) = current.node("operand").filter(|item| item.is("Name"))
+                {
+                    measures_pointer |= parameters.iter().any(|parameter| {
+                        parameter.str("name") == operand.str("name")
+                            && parameter
+                                .str("type")
+                                .is_some_and(|kind| kind.starts_with("array"))
+                    });
+                }
+            });
+        }
+        if measures_pointer {
+            return Err(GrammarError::new(
+                "sizeof on a C array parameter measures a pointer",
+            ));
+        }
+        Ok(())
+    }
+
     pub(crate) fn annotations(&mut self) -> Parsed<Vec<Node>> {
         let mut annotations = Vec::new();
         while ["java", "kotlin", "python"].contains(&self.syntax.id) && self.accept("@") {
@@ -33,6 +68,25 @@ impl Parser {
                 self.position += 1;
             } else {
                 words.push(self.next_value()?);
+            }
+        }
+        if self.syntax.family.unwrap_or(self.syntax.id) == "c"
+            && let [element @ .., name, open, close] = words.as_slice()
+            && open == "["
+            && close == "]"
+        {
+            let element = element.join(" ");
+            let kind = match element.as_str() {
+                "int" | "const int" | "int const" | "const int const" => Some("array"),
+                "double" | "const double" | "double const" | "const double const" => {
+                    Some("array<real>")
+                }
+                _ => None,
+            };
+            if let Some(kind) = kind {
+                return Ok(Node::new("Parameter")
+                    .with("name", name.clone())
+                    .with("type", kind));
             }
         }
         // In a C-family parameter list, `char *args[]` adjusts to `char **args`.

@@ -10,7 +10,10 @@ import {
   translate,
 } from '../src/index.js';
 import { runCli } from '../../bin/universal-translator.js';
-import { extensions } from '../../examples/programs/verify-native.mjs';
+import {
+  extensions,
+  observeProgram,
+} from '../../examples/programs/verify-native.mjs';
 
 const translator = createTranslator();
 // The meta program of each source, shared by the targets it is checked
@@ -37,6 +40,85 @@ const check = (translation, to = 'python') =>
   });
 
 describe('Equivalence of a translation', () => {
+  it('reads back WebAssembly array arguments with their element types', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/rosetta/sum-of-squares/sum-of-squares.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'wat',
+    });
+    expect(result.differences).toEqual([]);
+    expect(result.translation).toContain('(param $values i64)');
+    expect(result.translation).toContain('f64.load');
+    expect(() =>
+      translator.translate(
+        'function first(items) { return items[0]; } const ints = [1, 2]; console.log(first(ints)); const reals = [1.5, 2.5]; console.log(first(reals));',
+        'javascript',
+        'wat'
+      )
+    ).toThrow('argument 1 of "first" as array');
+  });
+
+  it('preserves evaluation of the fill expression for an empty array', () => {
+    const request = {
+      source:
+        'function fill() { console.log(7); return 1; } const xs = Array(0).fill(fill()); console.log(xs.length);',
+      from: 'javascript',
+      to: 'wat',
+    };
+    expect(checkEquivalence(translator, request).equivalent).toBe(true);
+    expect(
+      checkEquivalence(translator, {
+        ...request,
+        to: 'javascript',
+        translation: request.source.replace('Array(0).fill(fill())', '[]'),
+      }).equivalent
+    ).toBe(false);
+  });
+
+  it('reads back the generated carrier of a thrown text literal', () => {
+    for (const to of ['javascript', 'python']) {
+      const request = {
+        source: 'int main() { throw "failure"; }',
+        from: 'cpp',
+        to,
+      };
+      const result = checkEquivalence(translator, request);
+      expect(result.equivalent).toBe(true);
+      expect(
+        checkEquivalence(translator, {
+          ...request,
+          translation: result.translation.replace('"text"', '"integer"'),
+        }).equivalent
+      ).toBe(false);
+    }
+  });
+
+  for (const [file, from] of [
+    ['wasm-stack.wasm', 'wasm'],
+    ['StackArithmetic.class', 'jvm-class'],
+  ]) {
+    it(`compares ${from} with its own decoded program`, () => {
+      const source = readFileSync(
+        new URL(`../../examples/programs/binary/${file}`, import.meta.url)
+      );
+      const request = { source, from, to: 'javascript' };
+      expect(checkEquivalence(translator, request).equivalent).toBe(true);
+      expect(
+        checkEquivalence(translator, {
+          ...request,
+          translation: 'console.log(0);',
+        }).equivalent
+      ).toBe(false);
+    });
+  }
+
   it('holds for what the translator writes', () => {
     const result = check();
     expect(result.equivalent).toBe(true);
@@ -229,4 +311,143 @@ describe('check-equivalence command', () => {
       'The python translation does not do what the javascript source does',
     ]);
   });
+});
+
+it('retains a function-local value initialized by different branches', () => {
+  const source = `def pick(index):
+    if index == 1:
+        first = 21
+    if index == 2:
+        first = 17
+    return first
+print(pick(1))
+print(pick(2))
+`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'python',
+    to: 'javascript',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(observeProgram(result.translation, 'javascript', {}).stdout).toBe(
+    '21\n17\n'
+  );
+  expect(translate(source, 'python', 'typescript')).toContain('var first =');
+  const lexical = 'if (true) { const local = 1; } console.log(local);';
+  expect(translate(lexical, 'javascript', 'typescript')).toContain(
+    'const local ='
+  );
+});
+
+it('declares reused implicit locals in sibling loops without shadowing the accumulator', () => {
+  const python = `total = 0
+while total < 2:
+    scratch = total + 1
+    total = scratch
+while total < 5:
+    scratch = total + 1
+    total = scratch
+print(total)
+`;
+  const result = translate(python, 'python', 'javascript');
+  expect(result.match(/(?:let|const) scratch =/gu).length).toBe(2);
+  expect(result.match(/let total =/gu).length).toBe(1);
+});
+
+it('compares short-circuit chains in evaluation order across machine branches', () => {
+  for (const op of ['||', '&&']) {
+    const source = `let x = 1; if (x === 1 ${op} x === 2 ${op} x === 3) { console.log(x); }`;
+    const compare = (translation, to = 'javascript') =>
+      checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+        translation,
+      }).equivalent;
+    expect(compare(undefined, 'wat')).toBe(true);
+    expect(
+      compare(source.replace('x === 2', '(x === 2').replace('3)', '3))'))
+    ).toBe(true);
+    expect(compare(source.replace(`1 ${op} x === 2`, `2 ${op} x === 1`))).toBe(
+      false
+    );
+    expect(compare(source.replace(op, op === '||' ? '&&' : '||'))).toBe(false);
+  }
+});
+
+it('writes only a complete checked translation in the requested mode', () => {
+  function checked(source, ...flags) {
+    let output = '';
+    const status = runCli(
+      [
+        'translate',
+        'javascript',
+        'python',
+        '-',
+        '--mode',
+        'literal',
+        '--check-equivalence',
+        ...flags,
+      ],
+      {
+        read: () => source,
+        write: (text) => {
+          output += text;
+        },
+        stderr: () => {},
+      }
+    );
+    return { status, output };
+  }
+  expect(checked(SUM)).toEqual({
+    status: 0,
+    output: translate(SUM, 'javascript', 'python', { mode: 'literal' }),
+  });
+  for (const flag of ['--fragment', '--candidates']) {
+    expect(checked(SUM, flag)).toEqual({ status: 1, output: '' });
+  }
+  expect(checked(`${SUM}const broken = ;`)).toEqual({ status: 1, output: '' });
+});
+
+it('compares integer predicates read back as booleans only for explicit zero tests', () => {
+  const predicate = 'function flag(n) { if (n < 3) { return 0; } return 1; }\n';
+  const branch = 'if (flag(1) === 0) { console.log(7); }\n';
+  const compare = (source, to, translation) =>
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+      translation,
+    });
+  for (const to of [
+    'perl',
+    'bash',
+    'wat',
+    'arm64',
+    'jvm',
+    'cil',
+    'llvm',
+    'gas',
+    'nasm',
+  ]) {
+    const source = predicate + branch;
+    expect(compare(source, to).equivalent).toBe(true);
+    const opposite = translate(source.replace('===', '!=='), 'javascript', to);
+    expect(compare(source, to, opposite).equivalent).toBe(false);
+  }
+  const changed = translate(
+    predicate.replace('return 0', 'return 1') + branch,
+    'javascript',
+    'perl'
+  );
+  expect(compare(predicate + branch, 'perl', changed).equivalent).toBe(false);
+  const number = `${predicate}console.log(flag(1));\n`;
+  expect(compare(number, 'wat').equivalent).toBe(true);
+  expect(
+    compare(
+      number,
+      'perl',
+      translate(number.replace('flag(1)', 'flag(1) + 1'), 'javascript', 'perl')
+    ).equivalent
+  ).toBe(false);
 });

@@ -1,0 +1,245 @@
+grammar-document:
+  grammar
+    start _integer_literal
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule F_SPACE silent
+    repeat0
+      class plain (char %20) (char %09)
+  rule F_LINE silent
+    seq
+      ref F_SPACE
+      optional
+        seq
+          literal %21
+          repeat0
+            class negated (char %0D) (char %0A)
+      optional (literal %0D)
+      literal %0A
+  rule F_BREAK silent
+    seq
+      literal %26
+      repeat1 (ref F_LINE)
+      ref F_SPACE
+  rule F_SPLICE silent
+    seq
+      ref F_BREAK
+      literal %26
+  rule _continuation silent
+    token
+      seq
+        ref F_BREAK
+        optional (literal %26)
+  rule _blank_lines silent
+    token
+      repeat1 (ref F_LINE)
+  rule _external_end_of_statement silent
+    choice ordered
+      predicate empty
+        equal (variable virtual_eos) (integer 1)
+      ref _blank_lines
+      token (not any)
+    action
+      set virtual_eos (integer 0)
+  rule _preproc_unary_operator silent
+    token
+      class plain (char %21) (char %7E) (char %2B) (char -)
+  rule F_DIGIT silent
+    class plain (range 0 9)
+  rule F_DIGITS silent
+    seq
+      ref F_DIGIT
+      repeat0
+        seq
+          optional (ref F_SPLICE)
+          ref F_DIGIT
+  rule _integer_literal silent
+    token (ref F_DIGITS)
+  rule F_LETTER silent
+    class plain (range a z) (range A Z)
+  rule F_POINT silent
+    seq
+      literal .
+      not
+        seq
+          repeat1 (ref F_LETTER)
+          literal .
+  rule F_EXPONENT silent
+    seq
+      optional (ref F_SPLICE)
+      class plain (char d) (char D) (char e) (char E) (char q) (char Q)
+      optional (ref F_SPLICE)
+      optional
+        seq
+          class plain (char %2B) (char -)
+          optional (ref F_SPLICE)
+      ref F_DIGITS
+  rule _float_literal silent
+    token
+      choice ordered
+        seq
+          choice ordered
+            seq
+              ref F_DIGITS
+              optional (ref F_SPLICE)
+              ref F_POINT
+              optional
+                seq
+                  optional (ref F_SPLICE)
+                  ref F_DIGITS
+            seq
+              ref F_POINT
+              optional (ref F_SPLICE)
+              ref F_DIGITS
+          optional (ref F_EXPONENT)
+        seq (ref F_DIGITS) (ref F_EXPONENT)
+  rule F_QUOTES silent
+    class plain (char %27) (char %22)
+  rule F_QUOTE silent
+    predicate
+      ref F_QUOTES
+      equal matched (top quotes)
+  rule F_OPEN silent
+    ref F_QUOTES
+    action
+      push quotes matched
+  rule F_CLOSE silent
+    ref F_QUOTE
+    action
+      pop quotes
+  rule _string_literal_kind silent
+    token
+      seq
+        ref F_LETTER
+        repeat0
+          choice ordered
+            ref F_LETTER
+            ref F_DIGIT
+            seq (literal _) (not (ref F_QUOTES))
+        and
+          seq (literal _) (ref F_QUOTES)
+  rule string_literal_start token
+    token (ref F_OPEN)
+  rule string_literal_end token
+    immediateToken (ref F_CLOSE)
+  rule string_literal_quote token
+    immediateToken
+      seq
+        ref F_QUOTE
+        optional (ref F_SPLICE)
+        and (ref F_QUOTE)
+    action
+      set quote_pending (integer 1)
+  rule string_content token
+    immediateToken
+      choice ordered
+        predicate
+          ref F_QUOTE
+          equal (variable quote_pending) (integer 1)
+        repeat1
+          choice ordered
+            ref F_SPLICE
+            seq
+              not (ref F_QUOTE)
+              class negated (char %0D) (char %0A)
+    action
+      set quote_pending (integer 0)
+  rule F_b silent
+    class plain (char B) (char b)
+  rule F_b_BODY silent
+    seq
+      ref F_OPEN
+      repeat1
+        seq
+          optional (ref F_SPLICE)
+          class plain (range 0 1)
+      ref F_CLOSE
+  rule F_o silent
+    class plain (char O) (char o)
+  rule F_o_BODY silent
+    seq
+      ref F_OPEN
+      repeat1
+        seq
+          optional (ref F_SPLICE)
+          class plain (range 0 7)
+      ref F_CLOSE
+  rule F_z silent
+    class plain (char Z) (char z)
+  rule F_z_BODY silent
+    seq
+      ref F_OPEN
+      repeat1
+        seq
+          optional (ref F_SPLICE)
+          class plain (range 0 9) (range a f) (range A F)
+      ref F_CLOSE
+  rule _boz_literal silent
+    token
+      choice ordered
+        seq (ref F_b) (ref F_b_BODY)
+        seq (ref F_b_BODY) (ref F_b)
+        seq (ref F_o) (ref F_o_BODY)
+        seq (ref F_o_BODY) (ref F_o)
+        seq (ref F_z) (ref F_z_BODY)
+        seq (ref F_z_BODY) (ref F_z)
+  rule F_LENGTH silent
+    repeat1 (ref F_DIGIT)
+    action
+      set remaining (number matched)
+  rule F_HCHAR silent
+    predicate
+      class negated (char %0D) (char %0A)
+      greater (variable remaining) (integer 0)
+    action
+      set remaining (subtract (variable remaining) (integer 1))
+  rule hollerith_constant token
+    token
+      seq
+        ref F_LENGTH
+        class plain (char H) (char h)
+        repeat1
+          seq
+            optional (ref F_SPLICE)
+            ref F_HCHAR
+        predicate empty
+          equal (variable remaining) (integer 0)
+  rule F_LABEL silent
+    predicate
+      seq
+        ref F_DIGIT
+        optional (ref F_DIGIT)
+        optional (ref F_DIGIT)
+        optional (ref F_DIGIT)
+        optional (ref F_DIGIT)
+        not (ref F_DIGIT)
+      greater (number matched) (integer 0)
+  rule F_OPEN_LABEL silent
+    ref F_LABEL
+    action
+      if
+        equal (number matched) (top labels)
+        then (push shared (integer 1))
+        else (push shared (integer 0))
+      push labels (number matched)
+  rule _do_label silent
+    token (ref F_OPEN_LABEL)
+  rule F_MATCHING_LABEL silent
+    predicate
+      ref F_LABEL
+      equal (number matched) (top labels)
+  rule do_label_virtual token
+    predicate
+      and (token (ref F_MATCHING_LABEL))
+      equal (top shared) (integer 1)
+    action
+      pop shared
+      pop labels
+      set virtual_eos (integer 1)
+  rule _do_label_continue silent
+    predicate
+      token (ref F_MATCHING_LABEL)
+      equal (top shared) (integer 0)
+    action
+      pop shared
+      pop labels

@@ -9,18 +9,100 @@ use crate::meta::callables::function_signature;
 use crate::meta::io::OPERATIONS;
 use crate::meta::{GrammarError, Node, Settings, rewrite, walk};
 
+pub(crate) const CSHARP_FILE_BYTES_PREFIX: &str =
+    "global::UniversalTranslator.CommonLibrary.FileBytes.";
+pub(crate) const MATLAB_LIBRARY: &str =
+    "source(fullfile(fileparts(mfilename('fullpath')),'common_library.m'));";
+
 pub(crate) fn supports(target: &str) -> bool {
     let (id, version) = split_version(target);
     (super::machine_io::supports(id)
         || matches!(
             id,
-            "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq"
+            "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq" | "lua"
         ))
         && !matches!(version, Some("es5" | "2"))
 }
 
+pub(crate) const CSHARP_INPUT_PREFIX: &str =
+    "global::UniversalTranslator.CommonLibrary.StandardInput.";
+
+pub(crate) fn has_linked_io(id: &str) -> bool {
+    matches!(id, "go" | "kotlin" | "swift" | "vb" | "scala" | "groovy")
+}
+
+fn supports_linked_io(target: &str) -> bool {
+    let (id, _) = split_version(target);
+    has_linked_io(id) || id == "perl"
+}
+
+pub(crate) fn supports_standard_input(target: &str) -> bool {
+    supports(target)
+        || matches!(target, "python@2" | "javascript@es5")
+        || supports_linked_io(target)
+        || matches!(
+            split_version(target).0,
+            "php"
+                | "bash"
+                | "matlab"
+                | "gml"
+                | "zig"
+                | "c"
+                | "objc"
+                | "cpp"
+                | "java"
+                | "csharp"
+                | "d"
+                | "dart"
+                | "nim"
+                | "julia"
+                | "fortran"
+                | "pascal"
+                | "ada"
+                | "r"
+        )
+}
+
+pub(crate) fn supports_file_bytes(target: &str) -> bool {
+    if supports_linked_io(target) {
+        return true;
+    }
+    let (id, _) = split_version(target);
+    super::machine_io::supports(id)
+        || matches!(
+            id,
+            "javascript"
+                | "typescript"
+                | "python"
+                | "rust"
+                | "lua"
+                | "ruby"
+                | "java"
+                | "php"
+                | "bash"
+                | "matlab"
+                | "gml"
+                | "zig"
+                | "c"
+                | "objc"
+                | "cpp"
+                | "csharp"
+                | "nim"
+                | "d"
+                | "dart"
+                | "julia"
+                | "fortran"
+                | "pascal"
+                | "ada"
+                | "r"
+                | "lean"
+                | "rocq"
+        )
+}
+
 pub(crate) fn supports_arguments(target: &str) -> bool {
-    supports(split_version(target).0) || split_version(target).0 == "objc"
+    let (id, _) = split_version(target);
+    id == "objc" || (id != "lua" && supports(id))
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {
@@ -33,6 +115,23 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
         || (!include_program && matches!(id, "python" | "rust"))
 }
 
+fn imports_file_buffer(imports: &[String], language: &str) -> bool {
+    static C: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^#\s*include\s+"common_library\.h"$"#).expect("C library import")
+    });
+    static OBJC: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^#\s*import\s+"CommonLibrary\.h"$"#).expect("Objective-C library import")
+    });
+    let pattern = match language {
+        "c" => &C,
+        "objc" => &OBJC,
+        _ => return false,
+    };
+    imports.iter().any(|line| pattern.is_match(line))
+}
+
+pub(crate) const BASH_LIBRARY: &str = r#"source "$(dirname "$0")/common_library.sh""#;
+
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     static ECMASCRIPT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*/common-library\.(?:mjs|ts)['"]"#)
@@ -42,12 +141,93 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         Regex::new(r"^from\s+common_library\s+import\s+(.+)").expect("Python library import")
     });
     static RUST: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(r"^use\s+common_library::\{([^}]*)\}").expect("Rust library import")
+        Regex::new(r"^use\s+common_library::(?:\{([^}]*)\}|([a-z][\w]*)\s*;?$)")
+            .expect("Rust library import")
+    });
+    static PHP: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^require_once\s+(?:__DIR__\s*\.\s*['"]/common_library\.php['"]|['"]common_library\.php['"]);?$"#)
+            .expect("PHP library import")
+    });
+    static CPP: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"^#\s*include\s+"common_library\.hpp"$"#).expect("C++ library import")
     });
     let bindings = match language {
+        "zig" => {
+            return matches!(
+                callee,
+                "common_library.readLine"
+                    | "common_library.readFileBytes"
+                    | "common_library.writeFileBytes"
+            ) && imports
+                .iter()
+                .any(|line| line == "const common_library = @ import ( common_library.zig ) ;");
+        }
+        "bash" | "matlab" => {
+            let library = if language == "bash" {
+                BASH_LIBRARY
+            } else {
+                MATLAB_LIBRARY
+            };
+            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+                && imports.iter().any(|line| line == library);
+        }
+        "c" => {
+            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+                && imports_file_buffer(imports, language);
+        }
+        "objc" => {
+            return matches!(callee, "readLine" | "readFileBytes" | "writeFileBytes")
+                && imports_file_buffer(imports, language);
+        }
+        "perl" => {
+            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+                && imports.iter().any(|line| {
+                    static PERL: LazyLock<Regex> = LazyLock::new(|| {
+                        Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
+                            .expect("Perl library import")
+                    });
+                    PERL.is_match(line)
+                });
+        }
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
         "rust" => &*RUST,
+        "php" => {
+            return matches!(callee, "readFileBytes" | "writeFileBytes" | "utReadLine")
+                && imports.iter().any(|line| PHP.is_match(line));
+        }
+        "ada" => {
+            return matches!(callee, "Read_File_Bytes" | "Write_File_Bytes")
+                && imports
+                    .iter()
+                    .any(|line| line.eq_ignore_ascii_case("with common_library"));
+        }
+        "fortran" => {
+            return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")
+                && imports
+                    .iter()
+                    .any(|line| line.eq_ignore_ascii_case("use common_library"));
+        }
+        "pascal" => {
+            return matches!(callee, "ReadLine" | "ReadFileBytes" | "WriteFileBytes")
+                && imports
+                    .iter()
+                    .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));
+        }
+        "cpp" => {
+            return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")
+                && imports.iter().any(|line| CPP.is_match(line));
+        }
+        "nim" | "d" => {
+            return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
+                && imports.iter().any(|line| line == "import common_library");
+        }
+        "dart" => {
+            return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
+                && imports
+                    .iter()
+                    .any(|line| line == r#"import "common_library.dart""#);
+        }
         "lean" => {
             return callee.starts_with("CommonLibrary.")
                 && imports.iter().any(|line| line == "import CommonLibrary");
@@ -66,9 +246,18 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         _ => return false,
     };
     imports.iter().any(|line| {
-        bindings
-            .captures(line)
-            .is_some_and(|captures| captures[1].split(',').any(|item| item.trim() == callee))
+        let Some(captures) = bindings.captures(line) else {
+            return false;
+        };
+        captures
+            .get(1)
+            .or_else(|| captures.get(2))
+            .is_some_and(|members| {
+                members
+                    .as_str()
+                    .split(',')
+                    .any(|item| item.trim() == callee)
+            })
     })
 }
 
@@ -77,14 +266,84 @@ pub(crate) fn recognize(
     imports: &[String],
     language: &str,
     operation: &str,
+    call_loaded_library: bool,
 ) -> Option<Node> {
-    let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
+    let (language, _) = split_version(language);
     let callee = current.str("callee")?;
+    if callee.starts_with("ut_") && imports_file_buffer(imports, language) {
+        let args = current.node_list("arguments");
+        match (callee, args.as_slice()) {
+            ("ut_file_length", [array]) => {
+                return Some(Node::new("Length").with("array", array.clone()));
+            }
+            ("ut_empty_bytes", []) => {
+                return Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
+            }
+            ("ut_write_array", [_, array]) if array.is("Name") || array.is("ArrayLiteral") => {
+                return Some(
+                    Node::new("WriteFileBytes")
+                        .with("arguments", args)
+                        .with("sourceMember", callee),
+                );
+            }
+            _ => {}
+        }
+    }
+    let operation = if matches!(language, "go" | "kotlin" | "swift") {
+        operation.strip_prefix("ut-").unwrap_or(operation)
+    } else if language == "php" && callee == "utReadLine" {
+        "read-line"
+    } else {
+        operation
+    };
+    let spec = OPERATIONS.iter().find(|(_, spec)| spec.name == operation);
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
+    let imported = match (language, call_loaded_library) {
+        ("javascript", true) => matches!(
+            callee.strip_prefix("utCommon."),
+            Some("readLine" | "readFileBytes" | "writeFileBytes")
+        ),
+        ("go" | "kotlin" | "swift", _) => matches!(
+            callee,
+            "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"
+        ),
+        ("vb" | "scala" | "groovy", _) => {
+            static BINDING: LazyLock<Regex> =
+                LazyLock::new(|| Regex::new(r"\bCommonLibrary\b").expect("linked library binding"));
+            !imports.iter().any(|line| BINDING.is_match(line))
+                && match (language, callee.strip_prefix("CommonLibrary.")) {
+                    ("vb", Some(name)) => {
+                        matches!(name, "ReadLine" | "ReadFileBytes" | "WriteFileBytes")
+                    }
+                    (_, Some(name)) => {
+                        matches!(name, "readLine" | "readFileBytes" | "writeFileBytes")
+                    }
+                    _ => false,
+                }
+        }
+        ("csharp", _) if callee.strip_prefix(CSHARP_INPUT_PREFIX) == Some("ReadLine") => true,
+        ("csharp", _) => matches!(
+            callee.strip_prefix(CSHARP_FILE_BYTES_PREFIX),
+            Some("ReadFileBytes" | "WriteFileBytes")
+        ),
+        ("lua", true) => matches!(
+            callee,
+            "common_library.read_line"
+                | "common_library.read_file"
+                | "common_library.read_file_lines"
+                | "common_library.write_file"
+                | "common_library.read_file_bytes"
+                | "common_library.write_file_bytes"
+        ),
+        ("julia" | "r", true) => {
+            matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
+        }
+        _ => imports_operation(imports, language, callee),
+    };
     if (spec.is_none() && !arguments_call)
         || !crate::meta::ontology::common_library_member(operation)
-        || !imports_operation(imports, language, callee)
+        || !imported
     {
         return None;
     }
@@ -121,6 +380,16 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
             spec.name
         )));
     };
+    if e.syntax.id == "gml" {
+        return super::runtime_operations::write(e, expression);
+    }
+    if expression.flag("localArray") == Some(true) && expression.is("WriteFileBytes") {
+        return Ok(format!(
+            "ut_write_array({}, ({}))",
+            e.expression(arguments[0])?,
+            e.array_call_argument(arguments[1])?
+        ));
+    }
     let values = arguments
         .into_iter()
         .enumerate()
@@ -136,6 +405,9 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
                 return Err(GrammarError::new(
                     "thread-start requires a named zero-argument integer function",
                 ));
+            }
+            if e.id() == "zig" && index == 1 && expression.is("WriteFileBytes") {
+                return e.dialect.call_argument(e, value);
             }
             let written = e.expression_in(value, 9.0)?;
             Ok(

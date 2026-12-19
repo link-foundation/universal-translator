@@ -1,0 +1,558 @@
+[
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "comment",
+    "source": "# comment\n",
+    "ok": true,
+    "spans": [["comment", "# comment"]]
+  },
+  {
+    "feature": "hello",
+    "source": "print \"Hello, World!\n\";\n",
+    "ok": true,
+    "spans": [["interpolated_string_literal", " \"Hello, World!\n\""]]
+  },
+  {
+    "feature": "strict",
+    "source": "use strict;\nuse warnings;\nmy $n = 2;\nprint $n;",
+    "ok": true,
+    "spans": [
+      ["varname", "n"],
+      ["varname", "n"]
+    ]
+  },
+  {
+    "feature": "tabs",
+    "source": "my\t$x = 2;\r\nprint $x;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["varname", "x"]
+    ]
+  },
+  {
+    "feature": "implicit",
+    "source": "print 1",
+    "ok": true
+  },
+  {
+    "feature": "block",
+    "source": "if (1) { print 2 }",
+    "ok": true
+  },
+  {
+    "feature": "keyword",
+    "source": "my $if = 2; print $if if $if;",
+    "ok": true,
+    "spans": [
+      ["varname", "if"],
+      ["varname", "if"],
+      ["varname", "if"]
+    ]
+  },
+  {
+    "feature": "single",
+    "source": "print 'a # b';",
+    "ok": true,
+    "spans": [["string_literal", " 'a # b'"]]
+  },
+  {
+    "feature": "escaped",
+    "source": "print \"a\\\"b\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_literal", " \"a\\\"b\""],
+      ["escaped_delimiter", "\\\""]
+    ]
+  },
+  {
+    "feature": "interpolate",
+    "source": "print \"n=$n @list\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_literal", " \"n=$n @list\""],
+      ["varname", "n"],
+      ["varname", "list"]
+    ]
+  },
+  {
+    "feature": "braced",
+    "source": "print \"${name}!\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_literal", " \"${name}!\""],
+      ["varname", "name"]
+    ]
+  },
+  {
+    "feature": "hash interpolation",
+    "source": "print \"$h{key}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_literal", " \"$h{key}\""],
+      ["varname", "h"]
+    ]
+  },
+  {
+    "feature": "array interpolation",
+    "source": "print \"$a[0]\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_literal", " \"$a[0]\""],
+      ["varname", "a"]
+    ]
+  },
+  {
+    "feature": "backtick",
+    "source": "my $x = `echo hi`;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["command_string", " `echo hi`"]
+    ]
+  },
+  {
+    "feature": "paired",
+    "source": "my $s = q{a {b} c};",
+    "ok": true,
+    "spans": [
+      ["varname", "s"],
+      ["string_literal", " q{a {b} c}"]
+    ]
+  },
+  {
+    "feature": "paired slash",
+    "source": "my $s = q/a\\/b/;",
+    "ok": true,
+    "spans": [
+      ["varname", "s"],
+      ["string_literal", " q/a\\/b/"],
+      ["escaped_delimiter", "\\/"]
+    ]
+  },
+  {
+    "feature": "nested",
+    "source": "print qq[a [b] $x];",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_literal", " qq[a [b] $x]"],
+      ["varname", "x"]
+    ]
+  },
+  {
+    "feature": "angle",
+    "source": "print q<outer <inner>>;",
+    "ok": true,
+    "spans": [["string_literal", " q<outer <inner>>"]]
+  },
+  {
+    "feature": "double",
+    "source": "print qq!abc!;",
+    "ok": true,
+    "spans": [["interpolated_string_literal", " qq!abc!"]]
+  },
+  {
+    "feature": "words",
+    "source": "my @words = qw(one two);",
+    "ok": true,
+    "spans": [
+      ["varname", "words"],
+      ["quoted_word_list", " qw(one two)"]
+    ]
+  },
+  {
+    "feature": "command",
+    "source": "my $r = qx(echo ok);",
+    "ok": true,
+    "spans": [
+      ["varname", "r"],
+      ["command_string", " qx(echo ok)"]
+    ]
+  },
+  {
+    "feature": "regex",
+    "source": "my $r = qr/a+/i;",
+    "ok": true,
+    "spans": [
+      ["varname", "r"],
+      ["quoted_regexp", " qr/a+/i"]
+    ]
+  },
+  {
+    "feature": "match",
+    "source": "$x =~ /foo$/i;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["match_regexp", " /foo$/i"]
+    ]
+  },
+  {
+    "feature": "character class",
+    "source": "$x =~ m{[a-z]+};",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["match_regexp", " m{[a-z]+}"]
+    ]
+  },
+  {
+    "feature": "interpolated match",
+    "source": "$x =~ /$prefix[0-9]+/;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["match_regexp", " /$prefix[0-9]+/"],
+      ["varname", "prefix"]
+    ]
+  },
+  {
+    "feature": "substitute",
+    "source": "$x =~ s/foo/bar/g;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["substitution_regexp", " s/foo/bar/g"]
+    ]
+  },
+  {
+    "feature": "mixed delimiters",
+    "source": "$x =~ s{foo}[bar]gi;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["substitution_regexp", " s{foo}[bar]gi"]
+    ]
+  },
+  {
+    "feature": "transliterate",
+    "source": "$x =~ tr/a-z/A-Z/;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["transliteration_expression", " tr/a-z/A-Z/"]
+    ]
+  },
+  {
+    "feature": "repeat",
+    "source": "print 'a' x 3;",
+    "ok": true,
+    "spans": [["string_literal", " 'a'"]]
+  },
+  {
+    "feature": "division",
+    "source": "my $q = $a / $b;",
+    "ok": true,
+    "spans": [
+      ["varname", "q"],
+      ["varname", "a"],
+      ["varname", "b"]
+    ]
+  },
+  {
+    "feature": "divide literal",
+    "source": "my $q = 10 / 2;",
+    "ok": true,
+    "spans": [["varname", "q"]]
+  },
+  {
+    "feature": "test",
+    "source": "print 1 if -f $file;",
+    "ok": true,
+    "spans": [["varname", "file"]]
+  },
+  {
+    "feature": "key",
+    "source": "my %h = (if => 1, while => 2);",
+    "ok": true,
+    "spans": [
+      ["varname", "h"],
+      ["autoquoted_bareword", "if"],
+      ["autoquoted_bareword", " while"]
+    ]
+  },
+  {
+    "feature": "hash",
+    "source": "print $h{if};",
+    "ok": true,
+    "spans": [
+      ["varname", "h"],
+      ["autoquoted_bareword", "if"]
+    ]
+  },
+  {
+    "feature": "reader",
+    "source": "my $line = <STDIN>;",
+    "ok": true,
+    "spans": [
+      ["varname", "line"],
+      ["readline_expression", " <STDIN>"]
+    ]
+  },
+  {
+    "feature": "diamond",
+    "source": "while (<>) { print }",
+    "ok": true,
+    "spans": [["readline_expression", "<>"]]
+  },
+  {
+    "feature": "glob",
+    "source": "my @files = <*.pl>;",
+    "ok": true,
+    "spans": [
+      ["varname", "files"],
+      ["fileglob_expression", " <*.pl>"]
+    ]
+  },
+  {
+    "feature": "pod",
+    "source": "=pod\nText\n=cut\nprint 1;\n",
+    "ok": true,
+    "spans": [["pod", "=pod\nText\n=cut"]]
+  },
+  {
+    "feature": "end",
+    "source": "print 1;\n__END__\nignored }\n",
+    "ok": true,
+    "spans": [["data_section", "\nignored }\n"]]
+  },
+  {
+    "feature": "data",
+    "source": "__DATA__\nraw\n",
+    "ok": true,
+    "spans": [["data_section", "\nraw\n"]]
+  },
+  {
+    "feature": "prototype",
+    "source": "sub add ($$) { $_[0] + $_[1] }",
+    "ok": true,
+    "spans": [
+      ["prototype", "($$)"],
+      ["varname", "_"],
+      ["varname", "_"]
+    ]
+  },
+  {
+    "feature": "attribute",
+    "source": "sub f :lvalue { $x }",
+    "ok": true,
+    "spans": [["varname", "x"]]
+  },
+  {
+    "feature": "format",
+    "source": "format STDOUT =\nhello\n.\n",
+    "ok": true,
+    "spans": [["format_content", "\nhello\n.\n"]]
+  },
+  {
+    "feature": "heredoc",
+    "source": "print <<EOF;\nhello $x\nEOF\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_token", " <<EOF"],
+      ["heredoc_content", "\nhello $x\nEOF"],
+      ["varname", "x"],
+      ["heredoc_end", "EOF"]
+    ]
+  },
+  {
+    "feature": "literal heredoc",
+    "source": "print <<'TAG';\n$raw\nTAG\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_token", " <<'TAG'"],
+      ["heredoc_content", "\n$raw\nTAG"],
+      ["heredoc_end", "TAG"]
+    ]
+  },
+  {
+    "feature": "indented",
+    "source": "print <<~TAG;\n  text\n  TAG\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_token", " <<~TAG"],
+      ["heredoc_content", "\n  text\n  TAG"],
+      ["heredoc_end", "  TAG"]
+    ]
+  },
+  {
+    "feature": "queued",
+    "source": "print <<A, <<B;\none\nA\ntwo\nB\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_token", " <<A"],
+      ["heredoc_token", " <<B"],
+      ["heredoc_content", "\none\nA"],
+      ["heredoc_end", "A"],
+      ["heredoc_content", "\ntwo\nB"],
+      ["heredoc_end", "B"]
+    ]
+  },
+  {
+    "feature": "list",
+    "source": "my @a = (1, 2, 3); print $a[0];",
+    "ok": true,
+    "spans": [
+      ["varname", "a"],
+      ["varname", "a"]
+    ]
+  },
+  {
+    "feature": "loop",
+    "source": "while ($i < 10) { $i = $i + 1; }",
+    "ok": true,
+    "spans": [
+      ["varname", "i"],
+      ["varname", "i"],
+      ["varname", "i"]
+    ]
+  },
+  {
+    "feature": "regex end",
+    "source": "print 1 if /x$/;",
+    "ok": true,
+    "spans": [["match_regexp", " /x$/"]]
+  },
+  {
+    "feature": "unterminated",
+    "source": "print \"abc;",
+    "ok": false
+  },
+  {
+    "feature": "open single",
+    "source": "my $x = 'hello;",
+    "ok": false
+  },
+  {
+    "feature": "open q",
+    "source": "print q{missing;",
+    "ok": false
+  },
+  {
+    "feature": "open regex",
+    "source": "$x =~ /abc;",
+    "ok": false
+  },
+  {
+    "feature": "open sub",
+    "source": "$x =~ s{a}{b;",
+    "ok": false
+  },
+  {
+    "feature": "open block",
+    "source": "if (1) { print 1;",
+    "ok": false
+  },
+  {
+    "feature": "open paren",
+    "source": "print (1 + 2;",
+    "ok": false
+  },
+  {
+    "feature": "open bracket",
+    "source": "my @a = [1,2;",
+    "ok": false
+  },
+  {
+    "feature": "missing rhs",
+    "source": "my $x = ;",
+    "ok": false
+  },
+  {
+    "feature": "open heredoc",
+    "source": "print <<TAG;\nhello\n",
+    "ok": false
+  },
+  {
+    "feature": "wrong tag",
+    "source": "print <<END;\ntext\nBAD\n",
+    "ok": false
+  },
+  {
+    "feature": "missing delimiter",
+    "source": "my $a = q{",
+    "ok": false
+  },
+  {
+    "feature": "open angle",
+    "source": "print q<hello;",
+    "ok": false
+  },
+  {
+    "feature": "left shift",
+    "source": "my $n = 2 << 3;",
+    "ok": true,
+    "spans": [["varname", "n"]]
+  },
+  {
+    "feature": "prototype attribute",
+    "source": "sub f :prototype($$) { 1 }",
+    "ok": true,
+    "spans": [["attribute_value", "$$"]]
+  },
+  {
+    "feature": "prototype void",
+    "source": "sub get () { 1 }",
+    "ok": true,
+    "spans": [["prototype", "()"]]
+  },
+  {
+    "feature": "sigil in regex",
+    "source": "$x =~ m/^$word$/;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["match_regexp", " m/^$word$/"],
+      ["varname", "word"]
+    ]
+  },
+  {
+    "feature": "paired replacements",
+    "source": "$x =~ s{one}{two}g;",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["substitution_regexp", " s{one}{two}g"]
+    ]
+  },
+  {
+    "feature": "escape quote",
+    "source": "print q!one\\!two!;",
+    "ok": true,
+    "spans": [
+      ["string_literal", " q!one\\!two!"],
+      ["escaped_delimiter", "\\!"]
+    ]
+  },
+  {
+    "feature": "hash at opening",
+    "source": "print q#hi#;",
+    "ok": true,
+    "spans": [["string_literal", " q#hi#"]]
+  },
+  {
+    "feature": "command doc",
+    "source": "my $x = <<`RUN`;\necho hi\nRUN\n",
+    "ok": true,
+    "spans": [
+      ["varname", "x"],
+      ["command_heredoc_token", " <<`RUN`"],
+      ["heredoc_content", "\necho hi\nRUN"],
+      ["heredoc_end", "RUN"]
+    ]
+  },
+  {
+    "feature": "open nested",
+    "source": "print q{a {b};",
+    "ok": false
+  },
+  {
+    "feature": "bad queued",
+    "source": "print <<A, <<B;\none\nA\ntwo\nC\n",
+    "ok": false
+  }
+]

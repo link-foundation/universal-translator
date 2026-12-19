@@ -1,0 +1,152 @@
+# Each line is a sequence of literals and named CST captures. Repeated
+# captures must agree. Each rule defines the same operation on both sides.
+text-functions:
+  split-once:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  const at = " $argument ".indexOf('" $character "');"
+      "  return at < 0"
+      "    ? { " $first ": " $argument ", " $second ": undefined }"
+      "    : { " $first ": " $argument ".slice(0, at), " $second ": " $argument ".slice(at + 1) };"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> (&str, Option<&str>) {"
+      "    match " $argument ".split_once('" $character "') {"
+      "        Some((" $first ", " $second ")) => (" $first ", Some(" $second ")),"
+      "        None => (" $argument ", None),"
+      "    }"
+      "}"
+  starts-with:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".startsWith('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".starts_with('" $character "')"
+      "}"
+  ends-with:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".endsWith('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".ends_with('" $character "')"
+      "}"
+  contains:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".includes('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".contains('" $character "')"
+      "}"
+  is-empty:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".length === 0;"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".is_empty()"
+      "}"
+  prefix-text:
+    javascript:
+      "export const " $name " = (" $argument ") => `" $prefix "${" $argument "}`;"
+    rust:
+      "pub(crate) fn " $name "(" $argument ": &str) -> String {"
+      '    format!("' $prefix '{' $argument '}")'
+      "}"
+  aspect-reexport:
+    javascript:
+      "export { ASPECTS as " $alias " } from './question-aspects.js';"
+    rust:
+      "pub(crate) use super::questions::ASPECTS as " $alias ";"
+  delimited-scan:
+    javascript:
+      "export function " $name "("
+      "  " $chars ","
+      "  " $index ","
+      "  [" $open ", " $close "],"
+      "  " $nested " = false,"
+      "  " $strings " = false"
+      ") {"
+      "  const matches = (at, mark) => {"
+      "    for (let offset = 0; offset < mark.length; offset += 1) {"
+      "      if (" $chars "[at + offset] !== mark[offset]) {"
+      "        return false;"
+      "      }"
+      "    }"
+      "    return true;"
+      "  };"
+      "  let end = " $index " + " $open ".length;"
+      "  let " $depth " = 1;"
+      "  let " $quoted " = false;"
+      "  while (end < " $chars ".length && " $depth ") {"
+      "    if " $steps
+      "    } else {"
+      "      end += 1;"
+      "    }"
+      "  }"
+      "  return { end, closed: " $depth " === 0 };"
+      "}"
+    rust:
+      "pub(crate) fn " $name "("
+      "    " $chars ": &[char],"
+      "    " $index ": usize,"
+      "    " $open ": &[char],"
+      "    " $close ": &[char],"
+      "    " $nested ": bool,"
+      "    " $strings ": bool,"
+      ") -> (usize, bool) {"
+      "    let matches = |at: usize, mark: &[char]| " $chars ".get(at..at + mark.len()) == Some(mark);"
+      "    let mut end = " $index " + " $open ".len();"
+      "    let mut " $depth " = 1;"
+      "    let mut " $quoted " = false;"
+      "    while end < " $chars ".len() && " $depth " > 0 {"
+      "        if " $steps
+      "        } else {"
+      "            end += 1;"
+      "        }"
+      "    }"
+      "    (end, " $depth " == 0)"
+      "}"
+# First matching transition wins. The scan always consumes at least
+# one element, including in the fallback and inside quoted text.
+scan-steps:
+  toggle-quote:
+    javascript:
+      "(" $strings " && " $chars "[end] === '" $character "') {"
+      "      " $quoted " = !" $quoted ";"
+      "      end += 1;"
+    rust:
+      $strings " && " $chars "[end] == '" $character "' {"
+      "            " $quoted " = !" $quoted ";"
+      "            end += 1;"
+  skip-quoted:
+    javascript:
+      "(" $quoted ") {"
+      "      end += 1;"
+    rust:
+      $quoted " {"
+      "            end += 1;"
+  enter-delimiter:
+    javascript:
+      "(" $nested " && matches(end, " $open ")) {"
+      "      " $depth " += 1;"
+      "      end += " $open ".length;"
+    rust:
+      $nested " && matches(end, " $open ") {"
+      "            " $depth " += 1;"
+      "            end += " $open ".len();"
+  leave-delimiter:
+    javascript:
+      "(matches(end, " $close ")) {"
+      "      " $depth " -= 1;"
+      "      end += " $close ".length;"
+    rust:
+      "matches(end, " $close ") {"
+      "            " $depth " -= 1;"
+      "            end += " $close ".len();"

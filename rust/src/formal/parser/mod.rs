@@ -4,14 +4,14 @@
 //! interpret. The parser never decides what a program means.
 
 use std::any::Any;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::dialects::shared::comment_node;
 use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
 use super::interpolation::{Piece, split_interpolation};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
-use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes, tokenize};
-use super::numbers::{BINARY_LEVELS, arithmetic_operator};
+use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, tokenize, zig_text};
+use super::numbers::{BINARY_LEVELS, GML_ARITHMETIC, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
 use crate::meta::{Node, Value, binary, block, decimal_integer_value, name, number, text};
@@ -59,12 +59,21 @@ mod types;
 
 pub use types::source_type;
 
+pub(super) use loops::counting_loop;
 use loops::step_operator;
 
 pub(crate) type Parsed<T = Node> = Result<T, GrammarError>;
 
 /// Parse a whole source text into a `SourceProgram` tree.
 pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
+    if syntax.id == "sql"
+        && let Some(tree) = super::sqlite_lookup::read(source)
+    {
+        return Ok(tree);
+    }
+    if let Some(tree) = super::real_reductions::read(source, syntax.id)? {
+        return Ok(tree);
+    }
     concrete::parse_program(source, syntax)
 }
 
@@ -85,6 +94,7 @@ pub(crate) struct Parser {
     /// How many classes enclose the current item.
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
+    loop_source_names: Option<HashSet<String>>,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
 }
@@ -134,6 +144,14 @@ impl Parser {
                 vec![("stream", vec!["<<"]), ("rightShift", vec![">>"])],
             );
         }
+        if syntax.id == "gml" {
+            levels.splice(
+                ADDITIVE..,
+                GML_ARITHMETIC
+                    .iter()
+                    .map(|(operator, surfaces)| vec![(*operator, surfaces.to_vec())]),
+            );
+        }
         let dialect = parser_dialect(syntax.id);
         Parser {
             tokens: dialect.tokens(tokens),
@@ -144,6 +162,7 @@ impl Parser {
             state: Box::new(()),
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
+            loop_source_names: None,
             productions: Vec::new(),
             source: None,
         }
@@ -218,7 +237,7 @@ impl Parser {
     /// Whether the token at `offset` is the symbol or word `value`.
     pub(crate) fn is_at(&self, value: &str, offset: usize) -> bool {
         let token = self.peek(offset);
-        if self.syntax.id == "sql" && token.quote.is_some() {
+        if token.sigiled() || (self.syntax.id == "sql" && token.quote.is_some()) {
             return false;
         }
         if token.kind == TokenType::Name && self.syntax.case_insensitive {
@@ -495,7 +514,9 @@ impl Parser {
         offset > 0
             && self.is_at("(", offset)
             && self.kind(offset - 1) == TokenType::Name
-            && self.is_at("{", self.after_parentheses(offset))
+            && self
+                .java_throws_end(self.after_parentheses(offset))
+                .is_some_and(|body| self.is_at("{", body))
     }
 
     /// The number of tokens that announce a function defined later, or 0:
@@ -618,6 +639,7 @@ impl Parser {
         {
             self.accept(symbol);
         }
+        self.position += self.java_throws_end(0).unwrap_or_default();
         let mut body = self.with_cpp_value_scope(
             std::iter::once(function_name.as_str()).chain(
                 parameters
@@ -627,6 +649,7 @@ impl Parser {
             Self::block,
         )?;
         self.close_keyword_block()?;
+        self.reject_c_array_parameter_size(&parameters, &body)?;
         // Perl: sub name { my ($first, $second) = @_; ... }
         let mut statements = body.node_list("statements");
         if statements
@@ -802,6 +825,11 @@ impl Parser {
     }
 
     pub(crate) fn base_statement(&mut self) -> Parsed {
+        if self.syntax.id == "perl"
+            && let Some(output) = super::standard_error::read_perl_standard_error(self)
+        {
+            return output;
+        }
         if self.kind(0) == TokenType::InlineText {
             let token = self.next()?;
             return Ok(Node::new("Print")
@@ -811,14 +839,35 @@ impl Parser {
         if self.is_exception_start() {
             return self.exception_statement();
         }
-        let word = if self.kind(0) == TokenType::Name {
+        let word = if self.kind(0) == TokenType::Name && !self.current().sigiled() {
             self.value(0).to_owned()
         } else {
             String::new()
         };
+        if self.syntax.id == "lua"
+            && word == "do"
+            && self.value(1) == "break"
+            && self.value(2) == "end"
+        {
+            self.position += 3;
+            self.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", "break"));
+        }
+        if let Some(action) = super::loop_control::action(self.syntax.id, &word) {
+            self.position += 1;
+            self.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
         match word.as_str() {
             "if" => return self.if_statement(),
             "while" => return self.while_statement(),
+            "do" if matches!(
+                self.syntax.id,
+                "c" | "cpp" | "csharp" | "java" | "javascript" | "typescript"
+            ) =>
+            {
+                return self.do_while_statement();
+            }
             "for" => return self.for_statement(),
             "foreach"
                 if self
@@ -832,8 +881,10 @@ impl Parser {
             "echo" => return self.echo_statement(),
             _ => {}
         }
-        if self.syntax.id == "ruby" && self.is_range_each() {
-            return self.range_each();
+        if self.syntax.id == "ruby"
+            && let Some(method) = self.ruby_loop_method()
+        {
+            return self.ruby_loop(method);
         }
         if !word.is_empty() && self.syntax.declarations.contains(&word.as_str()) {
             return self.declaration();
@@ -891,7 +942,8 @@ impl Parser {
                 || self.cpp_string_initializer(offset))
             && (TYPE_WORDS.contains(&self.value(0))
                 || self.kind(1) == TokenType::Name
-                || self.is_at("<", 1))
+                || self.is_at("<", 1)
+                || (self.syntax.id == "java" && self.is_at("[", 1) && self.is_at("]", 2)))
     }
 
     fn plain_typed_declaration(&mut self) -> Parsed {
@@ -1005,7 +1057,16 @@ impl Parser {
         {
             return self.assignment();
         }
-        if self.is_command_call() {
+        if self.syntax.id == "nim"
+            && self.is("stdout")
+            && self.is_at(".", 1)
+            && self.is_at("write", 2)
+            && self.is_command_call(2)
+        {
+            self.position += 2;
+            return self.command_call(Some("stdout.write"));
+        }
+        if self.is_command_call(0) {
             return self.command_call(None);
         }
         let expression = self.expression()?;
@@ -1082,33 +1143,35 @@ impl Parser {
     }
 
     /// Ruby allows calls without parentheses, such as `puts "Hello"`.
-    pub(crate) fn is_command_call(&self) -> bool {
-        if self.kind(0) != TokenType::Name {
+    fn is_command_call(&self, offset: usize) -> bool {
+        let head = self.peek(offset);
+        if head.kind != TokenType::Name {
             return false;
         }
         match self.syntax.command_calls {
             CommandCalls::No => return false,
-            CommandCalls::Only(names) if !names.contains(&self.current().value.as_str()) => {
+            CommandCalls::Only(names) if !names.contains(&head.value.as_str()) => {
                 return false;
             }
             // A bare `print` prints an empty line.
             CommandCalls::Only(_)
-                if matches!(self.kind(1), TokenType::Newline | TokenType::End) =>
+                if matches!(self.kind(offset + 1), TokenType::Newline | TokenType::End) =>
             {
                 return true;
             }
             _ => {}
         }
-        let following = self.peek(1);
+        let following = self.peek(offset + 1);
         (matches!(
             following.kind,
             TokenType::Text | TokenType::Number | TokenType::Name
         ) || (following.value == "-"
-            && (self.syntax.print_line == self.value(0)
+            && (self.syntax.print_line == head.value
                 || self.syntax.print_calls.is_some_and(|print| {
-                    print.line.contains(&self.value(0)) || print.text.contains(&self.value(0))
+                    print.line.contains(&head.value.as_str())
+                        || print.text.contains(&head.value.as_str())
                 }))))
-            && following.line == self.current().line
+            && following.line == head.line
             && !["do", "then", "if"].contains(&following.value.as_str())
     }
 
@@ -1304,12 +1367,12 @@ impl Parser {
 
     pub(crate) fn postfix(&mut self) -> Parsed {
         self.concrete_rule("postfix", |parser| {
-            let value = parser.concrete_postfix().map(queries::query_call)?;
+            let value = parser.dialect.postfix(parser).map(queries::query_call)?;
             parser.objc_postfix(value)
         })
     }
 
-    fn concrete_postfix(&mut self) -> Parsed {
+    pub(crate) fn base_postfix(&mut self) -> Parsed {
         let mut expression = self.primary()?;
         loop {
             let mut offset = 0;
@@ -1334,6 +1397,10 @@ impl Parser {
                 continue;
             }
             let type_arguments = self.cpp_template_arguments(&expression);
+            let pointer_argument = type_arguments
+                .is_none()
+                .then(|| self.cpp_string_pointer_argument(&expression))
+                .flatten();
             if self.accept("(") {
                 let mut values = Vec::new();
                 while !self.is(")") {
@@ -1361,6 +1428,13 @@ impl Parser {
                     }
                 }
                 self.expect(")")?;
+                if let Some(argument) = pointer_argument {
+                    if argument.is("Text") {
+                        expression = argument;
+                        continue;
+                    }
+                    values[0] = argument;
+                }
                 if !expression.is("Name") && !expression.is("Method") {
                     expression = Node::new("Invoke")
                         .with("target", expression)
@@ -1425,6 +1499,7 @@ impl Parser {
             }
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
+            TokenType::Name if token.sigiled() => return Ok(name(token.value)),
             TokenType::Name => {
                 return Ok(match token.value.as_str() {
                     "true" => Node::new("Boolean").with("value", true),
@@ -1448,6 +1523,14 @@ impl Parser {
     }
 
     pub(crate) fn text_literal(&self, token: &Token) -> Parsed {
+        if self.syntax.id == "zig" {
+            return zig_text(&token.value).map(text).ok_or_else(|| {
+                GrammarError::syntax(
+                    "Zig string literal is outside the UTF-8 text subset",
+                    token.line,
+                )
+            });
+        }
         let single = token.quote == Some('\'');
         if single && self.syntax.id == "cpp" {
             return Ok(Node::new("CppCharacter").with("raw", token.value.clone()));
@@ -1462,7 +1545,7 @@ impl Parser {
             if token.decoded {
                 raw.to_owned()
             } else {
-                decode_escapes(raw)
+                decode_escapes_for(raw, self.syntax.id)
             }
         };
         if style == InterpolationStyle::Plain {

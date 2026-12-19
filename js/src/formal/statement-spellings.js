@@ -1,4 +1,5 @@
 import { callableType } from './callable-writer.js';
+import { isReal } from './numbers.js';
 
 export function mergeTexts(parts) {
   return parts.reduce((result, part) => {
@@ -10,6 +11,35 @@ export function mergeTexts(parts) {
     }
     return [...result, part];
   }, []);
+}
+
+// "format string", value, value — for printf-like and format!-like calls.
+export function formatArguments(emitter, parts, style) {
+  const c = emitter.id === 'c';
+  const placeholders = {
+    integer: '%d',
+    real: '%g',
+    text: '%s',
+    boolean: emitter.id === 'go' ? '%t' : '%d',
+  };
+  const format = parts
+    .map((part) => {
+      if (part.kind === 'Text') {
+        return emitter.escape(part.value, { format: style });
+      }
+      if (style === 'braces') {
+        return '{}';
+      }
+      if (c && part.wideAccumulator) {
+        return '%lld';
+      }
+      return c && isReal(part) ? '%s' : (placeholders[part.type] ?? '%d');
+    })
+    .join('');
+  const values = parts
+    .filter((part) => part.kind !== 'Text')
+    .map((part) => (c ? emitter.printed(part) : emitter.expression(part)));
+  return [`"${format}"`, ...values].join(', ');
 }
 
 // How each language writes a value to standard output. C, Go and Rust use
@@ -37,26 +67,40 @@ export const printers = {
       ? `${newline ? 'puts' : 'print'}(${value})`
       : `${newline ? 'puts' : 'print'} ${value}`;
   },
-  lua: (emitter, { newline, single }) =>
-    newline ? `print(${single()})` : `io.write(${single()})`,
+  lua: (emitter, { newline, single }) => {
+    if (!newline) {
+      return `io.write(${single()})`;
+    }
+    // Lua 5.1's print truncates strings at a NUL byte.
+    return emitter.syntax.printLineWithIo
+      ? `io.write(tostring(${single()}), "\\n")`
+      : `print(${single()})`;
+  },
   php: (emitter, { lineParts }) =>
     `echo ${emitter.interpolationOrText(lineParts)};`,
-  c: (emitter, { lineParts }) => {
+  c: (emitter, { value, newline, lineParts, single }) => {
+    if (emitter.uses.has('input-lines') && value.type === 'text') {
+      const names =
+        emitter.syntax.id === 'objc'
+          ? ['printLine', 'writeText']
+          : ['print_line', 'write_text'];
+      return `${names[newline ? 0 : 1]}(${single()});`;
+    }
     emitter.uses.add('stdio');
-    return `printf(${emitter.formatArguments(lineParts, 'percent')});`;
+    return `printf(${formatArguments(emitter, lineParts, 'percent')});`;
   },
   cpp: (emitter, { parts, newline }) => {
     emitter.uses.add('iostream');
-    return `std::cout << ${parts.map((part) => emitter.expression(part, 6)).join(' << ')}${newline ? ' << std::endl' : ''};`;
+    return `std::cout << ${parts.map((part) => emitter.printed(part, 6)).join(' << ')}${newline ? ' << std::endl' : ''};`;
   },
   go: (emitter, { parts, lineParts, newline, single }) => {
     emitter.uses.add('fmt');
     return parts.length === 1
       ? `fmt.${newline ? 'Println' : 'Print'}(${single()})`
-      : `fmt.Printf(${emitter.formatArguments(lineParts, 'percent')})`;
+      : `fmt.Printf(${formatArguments(emitter, lineParts, 'percent')})`;
   },
   rust: (emitter, { parts, newline }) =>
-    `${newline ? 'println!' : 'print!'}(${emitter.formatArguments(parts, 'braces')});`,
+    `${newline ? 'println!' : 'print!'}(${formatArguments(emitter, parts, 'braces')});`,
   csharp: (emitter, { newline, single }) =>
     `System.Console.${newline ? 'WriteLine' : 'Write'}(${single()});`,
   java: (emitter, { newline, single }) =>
@@ -84,15 +128,23 @@ export const printers = {
   },
   julia: (emitter, { newline, single }) =>
     `${newline ? 'println' : 'print'}(${single()})`,
-  r: (emitter, { lineParts }) =>
-    `cat(${mergeTexts(lineParts)
-      .map((part) => emitter.expression(part))
-      .join(', ')}, sep = "")`,
+  r: (emitter, { lineParts, value, newline, single }) => {
+    if (
+      emitter.uses.has('input-lines') &&
+      value.type === 'text' &&
+      value.kind !== 'Text'
+    ) {
+      return `${newline ? 'print_line' : 'write_text'}(${single()})`;
+    }
+    return `cat(${mergeTexts(lineParts)
+      .map((part) => emitter.printed(part))
+      .join(', ')}, sep = "")`;
+  },
 };
 printers.nim = (emitter, { parts, newline }) =>
   `${newline ? 'echo ' : 'stdout.write('}${parts.map((part) => emitter.expression(part)).join(', ')}${newline ? '' : ')'}`;
 printers.d = (emitter, { parts, newline }) =>
-  `${newline ? 'writeln' : 'write'}(${parts.map((part) => emitter.expression(part)).join(', ')});`;
+  `${newline ? 'writeln' : 'write'}(${parts.map((part) => emitter.printed(part)).join(', ')});`;
 printers.typescript = printers.javascript;
 printers.scala = printers.kotlin;
 printers.groovy = printers.kotlin;
@@ -100,8 +152,10 @@ printers.groovy = printers.kotlin;
 // How each language declares a local variable.
 const rustTypes = { integer: ': i64', real: ': f64' };
 export const declarers = {
-  javascript: (emitter, { name, mutable, initial }) =>
-    `${emitter.syntax.declarationKeyword ?? (mutable ? 'let' : 'const')} ${name} = ${initial};`,
+  javascript: (emitter, { name, mutable, initial, functionScoped }) => {
+    const keyword = functionScoped ? 'var' : emitter.syntax.declarationKeyword;
+    return `${keyword ?? (mutable ? 'let' : 'const')} ${name} = ${initial};`;
+  },
   python: (emitter, { name, initial }) => `${name} = ${initial}`,
   php: (emitter, { name, initial }) => `$${name} = ${initial};`,
   lua: (emitter, { name, initial }) => `local ${name} = ${initial}`,
@@ -147,8 +201,14 @@ export const signatures = {
     `fn ${name}(${typed((id, type) => `${id}: ${type}`)})${after(' -> ')}`,
   kotlin: ({ name, typed, after }) =>
     `fun ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')}`,
-  swift: ({ name, typed, after }) =>
-    `func ${name}(${typed((id, type) => `_ ${id}: ${type.startsWith('(') ? '@escaping ' : ''}${type}`)})${after(' -> ')}`,
+  swift: ({ name, typed, after, version }) => {
+    const parameters = typed((id, type) =>
+      version === '1'
+        ? `${id}: ${type}`
+        : `_ ${id}: ${type.startsWith('(') ? '@escaping ' : ''}${type}`
+    );
+    return `func ${name}(${parameters})${after(' -> ')}`;
+  },
   csharp: ({ name, typed, returns }) =>
     `static ${returns} ${name}(${typed((id, type) => `${type} ${id}`)})`,
   perl: ({ name }) => `sub ${name}`,
@@ -158,6 +218,16 @@ export const signatures = {
   r: ({ name, names }) => `${name} <- function(${names})`,
   nim: ({ name, typed, after }) =>
     `proc ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')} =`,
+  c: ({ name, typed, returns }) =>
+    `${returns} ${name}(${typed((id, native, type) => {
+      if (type === 'array<real>') {
+        return `double ${id}[]`;
+      }
+      if (type === 'array') {
+        return `int ${id}[]`;
+      }
+      return `${native} ${id}`;
+    })})`,
   typedPrefix: ({ name, typed, returns }) =>
     `${returns} ${name}(${typed((id, type) => `${type} ${id}`)})`,
 };

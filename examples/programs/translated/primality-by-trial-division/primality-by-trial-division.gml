@@ -14,7 +14,7 @@ function is_prime(number) {
     return true;
 }
 
-for (var number = 1; number < 51; number++) {
+for (var number = 1; number < 51; number += 1) {
     if (is_prime(number)) {
         show_debug_message(number);
     }

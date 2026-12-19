@@ -1,0 +1,88 @@
+[
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"café\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"a\\\"b\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\q\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"abc\nxyz\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\00\\ff\\n\\r\\t\\'\\\\\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{10ffff}\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{1_f_600}\"))",
+    "ok": true,
+    "wabt139": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{d800}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{110000}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{0}\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{0000}\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{0000D7FF}\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{0d800}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{D_F_F_F}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{E000}\"))",
+    "ok": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{10_ffff}\"))",
+    "ok": true,
+    "wabt139": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{11_0000}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{12__34}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{_1}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{1_}\"))",
+    "ok": false
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"\\u{}\"))",
+    "ok": false
+  }
+]

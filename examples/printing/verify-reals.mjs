@@ -28,7 +28,10 @@ import { available, extensions, runners } from '../programs/verify-native.mjs';
 
 const folder = join(dirname(fileURLToPath(import.meta.url)), 'reals');
 const operations = join(dirname(folder), 'real-machine-operators.js');
+const binary64Edges = join(dirname(folder), 'real-binary64-edges.js');
+const cFormatArguments = join(dirname(folder), 'real-c-format-arguments.js');
 export const realPrintingTargets = ['fortran', 'pascal', 'ada', 'lean'];
+const binary64Targets = ['c', 'cpp', 'objc', 'd', 'r', 'matlab'];
 
 // Every program of reals/ in every target: the path of the committed
 // translation and the text the translator writes for it.
@@ -81,9 +84,27 @@ function main(options) {
     );
     const source = readFileSync(operations, 'utf8');
     const translator = createGrammarTranslator();
+    const cFormatSource = readFileSync(cFormatArguments, 'utf8');
     const cases = [
       ...translations,
       ...expectedRealTranslations(additionalTargets),
+      ...expectedRealTranslations(binary64Targets),
+      ...binary64Targets.map((target) => ({
+        task: basename(binary64Edges, '.js'),
+        target,
+        program: binary64Edges,
+        text: translator.translate(
+          readFileSync(binary64Edges, 'utf8'),
+          'javascript',
+          target
+        ),
+      })),
+      ...['c', 'objc'].map((target) => ({
+        task: basename(cFormatArguments, '.js'),
+        target,
+        program: cFormatArguments,
+        text: translator.translate(cFormatSource, 'javascript', target),
+      })),
       ...additionalTargets.map((target) => ({
         task: basename(operations, '.js'),
         target,

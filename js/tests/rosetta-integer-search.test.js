@@ -1,0 +1,524 @@
+import { sortingExamples } from '../../examples/rosetta/integer-search/sorts.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { matrices } from '../../examples/rosetta/integer-search/matrices.mjs';
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'test-anywhere';
+import {
+  tasks,
+  integerGroups,
+} from '../../examples/rosetta/integer-search/tasks.mjs';
+import { independentSources } from '../../experiments/issue-57-session/integer-fixtures.mjs';
+import {
+  javascriptEngine,
+  selectIntegerTasks,
+  verificationReport,
+  verifySource,
+} from '../../scripts/check-rosetta.mjs';
+
+const engine = javascriptEngine();
+it('schedules every integer contract exactly once in native CI', () => {
+  const read = (file) =>
+    readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+  const workflow = read('.github/workflows/cross-language.yml');
+  const probes = read('scripts/check-cross-language.sh')
+    .match(
+      /all\|rosetta\|([a-z|-]+)\)\s+bun scripts\/check-rosetta.mjs probe-integers /u
+    )?.[1]
+    .split('|');
+  expect(probes).toEqual(Object.keys(integerGroups));
+  const pages = [];
+  for (const group of Object.keys(integerGroups)) {
+    expect(workflow).toContain(`- group: ${group}\n`);
+    const members = selectIntegerTasks(tasks, integerGroups, group);
+    pages.push(...members.map(({ pageid }) => pageid));
+  }
+  expect(new Set(pages).size).toBe(tasks.length);
+  expect(selectIntegerTasks(tasks, integerGroups, 'all')).toEqual(tasks);
+  expect(selectIntegerTasks(tasks, integerGroups, 'rosetta')).toEqual(tasks);
+  for (const group of [
+    'unknown',
+    'constructor',
+    'empty',
+    'missing',
+    'duplicate',
+  ]) {
+    const bad = {
+      empty: [],
+      missing: [{ pageid: -1 }],
+      duplicate: [tasks[0], tasks[0]],
+    };
+    expect(() => selectIntegerTasks(tasks, bad, group)).toThrow(/integer/u);
+  }
+  const report = verificationReport(
+    [tasks[0]],
+    () => {},
+    () => {},
+    () => {},
+    ['python', 'sql']
+  );
+  expect(report.summary).toContain('2 textual profiles and 2 binary formats');
+});
+
+describe('pinned integer searches', () => {
+  for (const {
+    pageid,
+    revision,
+    sqlTemporaries,
+    js,
+    python,
+    expected,
+  } of tasks) {
+    it(`reproduces the independent sources and rows of page ${pageid}`, () => {
+      const fixture = JSON.parse(
+        readFileSync(
+          new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+          'utf8'
+        )
+      );
+      expect(fixture.revision).toBe(revision);
+      expect(fixture.source).toBe(`${js}\n`);
+      expect(fixture.sources).toEqual(
+        independentSources(python, sqlTemporaries)
+      );
+      expect(fixture.runs).toEqual([{ stdout: [...expected, ''].join('\n') }]);
+      for (const target of [
+        'javascript',
+        'python',
+        'jvm',
+        'llvm',
+        'rocq',
+        'sql',
+      ]) {
+        verifySource(fixture, target, engine);
+      }
+    });
+  }
+  it('displays complete matrix rows and checks both magic squares', () => {
+    const display = fileURLToPath(
+      new URL('../../examples/rosetta/display-matrix.mjs', import.meta.url)
+    );
+    for (const { pageid, expected, size } of matrices) {
+      const { status, stdout } = spawnSync(
+        process.execPath,
+        [display, String(pageid)],
+        {
+          encoding: 'utf8',
+          input: `${expected.join('\n')}\n`,
+        }
+      );
+      expect(status).toBe(0);
+      const rows = stdout
+        .trim()
+        .split(/\r?\n/u)
+        .map((row) => row.trim().split(/ +/u).map(Number));
+      expect(rows.length).toBe(size);
+      expect(rows.every((row) => row.length === size)).toBe(true);
+      expect(rows.flat()).toEqual(expected);
+      if (pageid === 10032 || pageid === 11027) {
+        expect([...expected].sort((a, b) => a - b)).toEqual(
+          Array.from({ length: size * size }, (_, i) => i + 1)
+        );
+        const lines = [
+          ...rows,
+          ...rows.map((_, x) => rows.map((row) => row[x])),
+          rows.map((row, y) => row[y]),
+          rows.map((row, y) => row[size - 1 - y]),
+        ];
+        for (const line of lines) {
+          expect(line.reduce((a, b) => a + b, 0)).toBe(
+            (size * (size * size + 1)) / 2
+          );
+        }
+      }
+    }
+  });
+  it('folds only immediate single uses into independent SQLite rows', () => {
+    const source = 'n = 9\nt = n + 4\nu = t % 5\na = n + u\nprint(a)';
+    const temps = ['t', 'u'];
+    const compact = independentSources(source, temps);
+    expect(compact.sql).toContain('(v_n + ((v_n + 4) % 5))');
+    expect(compact.sql).not.toContain('v_t');
+    expect(compact.sql).not.toContain('v_u');
+    expect(independentSources(source).sql).toContain('v_t');
+    expect(compact.python).toBe(independentSources(source).python);
+    for (const invalid of [
+      't = 1',
+      't = 1\na = t + t',
+      't = 1\na = t\nb = t',
+      't = 1\na = 4\nb = t',
+      't = 1\nif t == 1:\n    a = t',
+      't = 1\nt = 2\na = t',
+    ]) {
+      expect(() => independentSources(invalid, temps)).toThrow(/temporary/u);
+    }
+  });
+  it('avoids reserved fixture names without capturing an existing local', () => {
+    const fixtures = independentSources(
+      'base = 1\nutbase = 2\nstep = base + utbase\ntest = step\nblock = test\nunit = block\ndigits = unit\nprint(digits)'
+    );
+    expect(fixtures.csharp).toContain('int ututbase = 0;');
+    expect(fixtures.csharp).toContain('step = ututbase + utbase;');
+    expect(fixtures['csharp@5']).toBe(fixtures.csharp);
+    expect(fixtures.vb).toContain('Dim utstep As Long = 0');
+    expect(fixtures.zig).toContain('var uttest: i64 = 0;');
+    expect(fixtures.nim).toContain('var utblock: int = 0');
+    expect(fixtures.pascal).toContain('utunit: Int64;');
+    expect(fixtures.ada).toContain('utdigits : Long_Long_Integer');
+    expect(fixtures.rocq).toContain('let utdigits := utunit in');
+    expect(fixtures.python).toContain('step = base + utbase');
+  });
+  it('loads wide ARM64 literals from the literal pool', () => {
+    const { arm64 } = independentSources(
+      'n = 65535\nm = 1000000\nprint(n)\nprint(m)'
+    );
+    expect(arm64).toContain('mov x0, #65535');
+    expect(arm64).toContain('ldr x0, =1000000');
+  });
+  it('refuses expressions and control flow outside the fixture language', () => {
+    for (const source of [
+      'print(missing)',
+      'x = 1 + 2 + 3',
+      'x = run()',
+      'if 1 + 1:',
+      'while 1 < 3:\n  x = 1',
+    ]) {
+      expect(() => independentSources(source)).toThrow();
+    }
+  });
+});
+
+it('sorts independent arrays with repeated, zero and boundary digits', () => {
+  const cases = [
+    [0],
+    [7, 0],
+    [7, 7, 7, 7, 7, 7, 7],
+    [1, 2, 3, 5],
+    [7, 6, 5, 4, 3, 2, 1],
+    [0, 3, 3, 0, 7, 0, 1],
+  ].flatMap(sortingExamples);
+  const expected = `${cases.flatMap(({ expected: rows }) => rows).join('\n')}\n`;
+  const javascript = cases.map(({ js }) => `{\n${js}\n}`).join('\n');
+  const python = cases
+    .map(
+      ({ python }, index) =>
+        `def sort${index}():\n    ${python.replaceAll('\n', '\n    ')}\nsort${index}()`
+    )
+    .join('\n');
+  for (const [command, input] of [
+    [process.execPath, javascript],
+    ['python3', python],
+  ]) {
+    const run = spawnSync(command, ['-'], { input, encoding: 'utf8' });
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
+    expect(run.stdout).toBe(expected);
+  }
+  expect(() => sortingExamples([8])).toThrow();
+  expect(() => sortingExamples(Array(8).fill(0))).toThrow();
+});
+
+it('counts distinct coin indices and reports a valid selection for each wallet', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13343);
+  // Size, (index, coin) pairs, permutation count, subset count.
+  expect(expected).toEqual([
+    ...[3, 0, 1, 1, 2, 2, 3, 10, 3],
+    ...[3, 0, 1, 2, 2, 3, 3, 38, 9],
+    ...[8, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 5, 8, 15, 3782932, 464],
+  ]);
+});
+
+function displayRows(pageid, input) {
+  const script =
+    {
+      1058: 'display-rows',
+      2957: 'display-rows',
+      6475: 'display-rows',
+      13654: 'display-calendar',
+      6046: 'display-calendar',
+      12720: 'display-calendar',
+      21609: 'display-calendar',
+      8788: 'display-rows',
+      10001: 'display-rows',
+      12963: 'display-rows',
+      13882: 'display-rows',
+      8020: 'display-calendar',
+      9457: 'display-calendar',
+      14030: 'display-calendar',
+      22193: 'display-calendar',
+      9224: 'display-middle-digits',
+      13560: 'display-squares',
+    }[pageid] ?? 'display-matrix';
+  const display = fileURLToPath(
+    new URL(`../../examples/rosetta/${script}.mjs`, import.meta.url)
+  );
+  return spawnSync(process.execPath, [display, String(pageid)], {
+    encoding: 'utf8',
+    input,
+  });
+}
+
+it('displays the transpose, both Kronecker products and multifactorials in row order', () => {
+  for (const [pageid, shapes] of [
+    [900, [[3, 2]]],
+    [9083, [[5, 10]]],
+    [
+      11611,
+      [
+        [4, 4],
+        [9, 12],
+      ],
+    ],
+  ]) {
+    const { expected } = tasks.find((task) => task.pageid === pageid);
+    const { status, stdout } = displayRows(pageid, expected.join('\n'));
+    expect(status).toBe(0);
+    const grids = stdout
+      .trim()
+      .split(/\r?\n\r?\n/u)
+      .map((grid) =>
+        grid.split(/\r?\n/u).map((row) => row.trim().split(/ +/u).map(Number))
+      );
+    expect(grids.length).toBe(shapes.length);
+    for (const [index, [height, width]] of shapes.entries()) {
+      expect(grids[index].length).toBe(height);
+      expect(grids[index].every((row) => row.length === width)).toBe(true);
+    }
+    expect(grids.flat(2)).toEqual(expected);
+  }
+  expect(displayRows(11611, '0\n').status).not.toBe(0);
+});
+
+it('preserves all three decimal places and distinguishes errors on page 9224', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 9224);
+  const { stdout, status } = displayRows(9224, expected.join('\n'));
+  expect(status).toBe(0);
+  expect(stdout.trim().split(/\r?\n/u)).toEqual([
+    '123',
+    '234',
+    '345',
+    '654',
+    '000',
+    '000',
+    '123',
+    '100',
+    '100',
+    '234',
+    ...Array(7).fill('error'),
+  ]);
+  expect(displayRows(9224, '1000').status).not.toBe(0);
+});
+
+it('prints the decimal square for every requested prefix of ones', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13560);
+  const { stdout, status } = displayRows(13560, expected.join('\n'));
+  expect(status).toBe(0);
+  let value = 3;
+  const squares = [];
+  for (let power = 10; power <= 100000000; power *= 10) {
+    squares.push(String(value * value));
+    value += power;
+  }
+  expect(stdout.trim().split(/\r?\n/u)).toEqual(squares);
+  expect(displayRows(13560, '1\n2\n3').status).not.toBe(0);
+  expect(displayRows(13560, '1\n100000000').status).not.toBe(0);
+});
+
+it('checks full Gregorian cycles, weekend counts and missing fifth weekdays', () => {
+  const values = (page) => tasks.find(({ pageid }) => pageid === page).expected;
+  const lines = (page) => {
+    const { stdout, status } = displayRows(page, values(page).join('\n'));
+    expect(status).toBe(0);
+    return stdout.trim().split(/\r?\n/u);
+  };
+  const date = (year, month, day) =>
+    new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+  const dates = lines(12720);
+  expect(dates[0]).toBe(date(2021, 12, 2));
+  expect(dates.at(-1)).toBe(date(2140, 4, 12));
+  for (const value of dates) {
+    const digits = value.replaceAll('-', '');
+    expect([...digits].reverse().join('')).toBe(digits);
+  }
+  expect(lines(21609)).toEqual([
+    '01/01/0000',
+    '28/02/0000',
+    '29/02/0000',
+    '01/03/0000',
+    '31/12/0000',
+    '01/01/0001',
+    '31/12/0099',
+    '01/01/0100',
+    '28/02/0100',
+    '01/03/0100',
+    '31/12/0399',
+  ]);
+  expect(values(12692).length).toBe(71);
+  expect(values(1581)).toContain(2112);
+  expect(lines(6046).slice(-2)).toEqual([
+    '201 months',
+    '29 years without a qualifying month',
+  ]);
+  expect(lines(8020)[1]).toBe(date(2012, 2, 24));
+  expect(lines(9457)[2]).toBe(date(2013, 3, 31));
+  expect(lines(14030)).toEqual(['Saturday', 'Saturday']);
+  expect(lines(13654)).toEqual([
+    'Monday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ]);
+  expect(displayRows(13654, '0\n1\n2\n3\n4\n5\n7').status).not.toBe(0);
+  expect(displayRows(14030, '20211225\n20220101').status).not.toBe(0);
+  expect(lines(22193).slice(-3)).toEqual([
+    date(2029, 10, 8),
+    date(2029, 11, 22),
+    'no such weekday',
+  ]);
+  expect(
+    displayRows(9457, Array(12).fill('20130229').join('\n')).status
+  ).not.toBe(0);
+});
+
+it('prints aligned Floyd triangles and integer roots including the largest odd power', () => {
+  const values = (page) => tasks.find(({ pageid }) => pageid === page).expected;
+  const triangles = displayRows(8788, values(8788).join('\n'));
+  expect(triangles.status).toBe(0);
+  const [small, large] = triangles.stdout.trimEnd().split('\n\n');
+  expect(small).toBe(' 1\n 2  3\n 4  5  6\n 7  8  9 10\n11 12 13 14 15');
+  const lines = large.split('\n');
+  expect(lines.length).toBe(14);
+  expect(lines.at(-1)).toBe('92 93 94 95 96 97 98 99 100 101 102 103 104 105');
+  for (const [index, line] of lines.entries()) {
+    const ends = [...line.matchAll(/\d+/gu)].map(
+      (match) => match.index + match[0].length
+    );
+    expect(ends).toEqual(
+      [...lines.at(-1).matchAll(/\d+/gu)]
+        .slice(0, index + 1)
+        .map((match) => match.index + match[0].length)
+    );
+  }
+  const output = displayRows(12963, values(12963).join('\n'));
+  expect(output.status).toBe(0);
+  const [smallRoots, ...powers] = output.stdout.trim().split('\n');
+  expect(smallRoots.split(' ').length).toBe(66);
+  expect(powers).toEqual(['2', '18', '129', '907', '6,352', '44,467']);
+  for (const page of [8788, 12963]) {
+    expect(displayRows(page, '1\n').status).not.toBe(0);
+  }
+});
+
+it('checks the full Josephus elimination order and zero-based survivor', () => {
+  const order = tasks.find(({ pageid }) => pageid === 9045).expected;
+  expect(order.slice(0, 5)).toEqual([1, 3, 0, 4, 2]);
+  expect(order.at(-1)).toBe(30);
+  expect(new Set(order.slice(5)).size).toBe(41);
+});
+
+it('prints the order-four gasket, upper multiplication table and prime factors', () => {
+  const rows = (id) => {
+    const { expected } = tasks.find(({ pageid }) => pageid === id);
+    const { status, stdout } = displayRows(id, expected.join('\n'));
+    expect(status).toBe(0);
+    expect(displayRows(id, expected.slice(1).join('\n')).status).not.toBe(0);
+    return stdout.trimEnd().split('\n');
+  };
+  const gasket = rows(1058);
+  expect(gasket.length).toBe(16);
+  expect(gasket[0]).toBe(`${' '.repeat(15)}*`);
+  expect(gasket[8]).toBe(`${' '.repeat(7)}*${' '.repeat(15)}*`);
+  expect(gasket[15]).toBe(`${'* '.repeat(15)}*`);
+  expect(gasket.join('').match(/\*/gu).length).toBe(81);
+  expect(displayRows(1058, Array(496).fill('65').join('\n')).status).not.toBe(
+    0
+  );
+  const table = rows(2957);
+  expect(table.length).toBe(12);
+  for (const [i, line] of table.entries()) {
+    expect(line.length).toBe(47);
+    expect(line.slice(0, i * 4)).toBe('    '.repeat(i));
+    expect(line.trim().split(/ +/u).map(Number)).toEqual(
+      Array.from({ length: 12 - i }, (_, j) => (i + 1) * (i + j + 1))
+    );
+  }
+  const factors = rows(6475);
+  expect(factors.length).toBe(101);
+  expect(factors[0]).toBe('1 = 1');
+  expect(factors[5]).toBe('6 = 2 × 3');
+  expect(factors[99]).toBe('100 = 2 × 2 × 5 × 5');
+  expect(factors.at(-1)).toBe('2144 = 2 × 2 × 2 × 2 × 2 × 67');
+  expect(displayRows(6475, Array(347).fill('1').join('\n')).status).not.toBe(0);
+});
+
+it('includes the three vertices and edge points on the half-unit grid', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13240);
+  const inside = (x, y) => expected[(2 * y + 1) * 11 + 2 * x + 3];
+  for (const [x, y] of [
+    [-1, 0],
+    [3, 1],
+    [1, 4],
+    [1, 0.5],
+    [2, 2.5],
+    [0, 2],
+    [1, 2],
+  ]) {
+    expect(inside(x, y)).toBe(1);
+  }
+  for (const [x, y] of [
+    [1, 0],
+    [2, 3],
+    [-0.5, 2],
+    [3.5, 4.5],
+  ]) {
+    expect(inside(x, y)).toBe(0);
+  }
+});
+
+it('lists all 30 population counts and partitions 0 through 59', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 10001);
+  const output = displayRows(10001, expected.join('\n'));
+  expect(output.status).toBe(0);
+  const rows = output.stdout.trim().split('\n');
+  expect(rows.length).toBe(3);
+  const [counts, evil, odious] = rows.map((row) =>
+    row.split(': ')[1].split(' ').map(Number)
+  );
+  expect(counts).toEqual([
+    1, 2, 2, 4, 3, 6, 6, 5, 6, 8, 9, 13, 10, 11, 14, 15, 11, 14, 14, 17, 17, 20,
+    19, 22, 16, 18, 24, 30, 25, 25,
+  ]);
+  expect(evil.length).toBe(30);
+  expect(odious.length).toBe(30);
+  for (let i = 0; i < 30; i++) {
+    expect(evil[i] ^ 1).toBe(odious[i]);
+    expect(Math.trunc(evil[i] / 2)).toBe(i);
+  }
+  expect(displayRows(10001, expected.slice(1).join('\n')).status).not.toBe(0);
+});
+
+it('prints the full 148-digit repetend and stops exactly at the first repeat', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13882);
+  const output = displayRows(13882, expected.join('\n'));
+  expect(output.status).toBe(0);
+  const digits = String((10n ** 148n - 1n) / 149n).padStart(148, '0');
+  expect(output.stdout.trim().split('\n')).toEqual([
+    `1/149 = 0.${digits} (period 148)`,
+    '1/6 = 0.16 (period 1)',
+    '7/2 = 3.5 (period 0)',
+    '8/4 = 2 (period 0)',
+    '22/7 = 3.142857 (period 6)',
+  ]);
+  for (const [index, value] of [
+    [1, 11],
+    [149, 0],
+    [150, 149],
+  ]) {
+    const bad = expected.slice();
+    bad[index] = value;
+    expect(displayRows(13882, bad.join('\n')).status).not.toBe(0);
+  }
+});

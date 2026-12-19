@@ -1,0 +1,37 @@
+program (comments hi)
+  functions
+    function ut-repeat-text (blank-after true) (return-type text)
+      parameters
+        parameter repeat-value (type text)
+        parameter repeat-count (type integer)
+      body
+        declaration repeat-result (mutable true) (type text)
+          value
+            text '' (type text)
+        counting-loop repeat-index
+          start
+            number 0 (type integer)
+          end
+            name repeat-count (type integer)
+          body
+            assignment repeat-result (operator =)
+              value
+                interpolation (type text)
+                  parts
+                    name repeat-result (type text)
+                    name repeat-value (type text)
+        return
+          value
+            name repeat-result (type text)
+  main
+    declaration x (mutable false) (type text)
+      value
+        text 'a b' (type text)
+    evaluate
+      expression
+        call print-line (library standard)
+          arguments
+            call ut-repeat-text (type text)
+              arguments
+                name x (type text)
+                number 3 (type integer)

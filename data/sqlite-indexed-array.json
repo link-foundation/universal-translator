@@ -1,0 +1,23 @@
+[
+  "ut_fill(ut_position, @array) AS (",
+  "  SELECT 0, '[]'",
+  "  UNION ALL",
+  "  SELECT ut_position + 1, json_insert(@array, '$[#]', (@fill))",
+  "  FROM ut_fill WHERE ut_position < (@length)",
+  "), ut_walk(@pass, @cursor, @array, ut_active) AS (",
+  "  SELECT (@firstpass), (@initial), @array, 0 FROM ut_fill WHERE ut_position = (@length)",
+  "  UNION ALL",
+  "  SELECT",
+  "    CASE WHEN ut_active = 1 AND NOT (@guard) THEN @pass + 1 ELSE @pass END,",
+  "    CASE WHEN ut_active = 0 THEN (@reset) WHEN (@guard) THEN (@advance) ELSE @cursor END,",
+  "    CASE WHEN ut_active = 1 AND (@guard)",
+  "      THEN json_set(@array, printf('$[%d]', @cursor), (@update)) ELSE @array END,",
+  "    CASE WHEN ut_active = 0 OR (@guard) THEN 1 ELSE 0 END",
+  "  FROM ut_walk WHERE @pass < (@lastpass)",
+  "), ut_scan(@index, @array) AS (",
+  "  SELECT (@firstindex), @array FROM ut_walk WHERE @pass >= (@lastpass) AND (@firstindex) < (@lastindex)",
+  "  UNION ALL",
+  "  SELECT @index + 1, @array FROM ut_scan WHERE @index + 1 < (@lastindex)",
+  ")",
+  "SELECT (@output) FROM ut_scan WHERE (@select) ORDER BY @index ASC;"
+]

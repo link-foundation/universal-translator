@@ -1,0 +1,93 @@
+grammar-document:
+  grammar
+    start WAT_STRING
+    matching longest
+  rule WAT_STRING silent
+    seq
+      literal %22
+      repeat0
+        choice unordered
+          class negated
+            range %00 %1F
+            char %7F
+            char %22
+            char %5C
+          seq
+            literal %5C
+            choice unordered
+              class plain
+                char n
+                char r
+                char t
+                char %22
+                char %27
+                char %5C
+              seq
+                ref WAT_HEX
+                ref WAT_HEX
+              seq
+                literal u%7B
+                ref WAT_SCALAR
+                literal %7D
+      literal %22
+  rule WAT_HEX silent
+    class plain
+      range 0 9
+      range a f
+      range A F
+  rule WAT_NEXT silent
+    seq
+      optional
+        literal _
+      ref WAT_HEX
+  rule WAT_PAIR silent
+    seq
+      ref WAT_NEXT
+      ref WAT_NEXT
+  rule WAT_SCALAR silent
+    seq
+      repeat0
+        seq
+          literal 0
+          optional
+            literal _
+      choice unordered
+        ref WAT_HEX
+        seq
+          ref WAT_HEX
+          ref WAT_NEXT
+        seq
+          ref WAT_HEX
+          ref WAT_PAIR
+        seq
+          choice unordered
+            seq
+              class plain
+                range 0 9
+                range A C
+                range a c
+                range E F
+                range e f
+              ref WAT_NEXT
+            seq
+              class plain
+                char D
+                char d
+              optional
+                literal _
+              class plain
+                range 0 7
+          ref WAT_PAIR
+        seq
+          choice unordered
+            class plain
+              range 1 9
+              range A F
+              range a f
+            seq
+              literal 1
+              optional
+                literal _
+              literal 0
+          ref WAT_PAIR
+          ref WAT_PAIR

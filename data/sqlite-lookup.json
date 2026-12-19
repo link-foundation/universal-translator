@@ -1,0 +1,329 @@
+{
+  "program": {
+    "kind": "Program",
+    "comments": [],
+    "imports": [],
+    "functions": [
+      {
+        "kind": "Function",
+        "name": "$product",
+        "parameters": [
+          { "name": "$table", "type": "array" },
+          { "name": "$first", "type": "integer" },
+          { "name": "$second", "type": "integer" }
+        ],
+        "returnType": "integer",
+        "body": {
+          "kind": "Block",
+          "statements": [
+            {
+              "kind": "Declaration",
+              "name": "$gap",
+              "type": "integer",
+              "value": {
+                "kind": "Binary",
+                "operator": "subtract",
+                "left": { "kind": "Name", "name": "$first", "type": "integer" },
+                "right": {
+                  "kind": "Name",
+                  "name": "$second",
+                  "type": "integer"
+                },
+                "type": "integer"
+              },
+              "mutable": true
+            },
+            {
+              "kind": "If",
+              "condition": {
+                "kind": "Binary",
+                "operator": "less",
+                "left": { "kind": "Name", "name": "$gap", "type": "integer" },
+                "right": { "kind": "Number", "value": 0, "type": "integer" },
+                "type": "boolean"
+              },
+              "then": {
+                "kind": "Block",
+                "statements": [
+                  {
+                    "kind": "Assignment",
+                    "name": "$gap",
+                    "operator": "=",
+                    "value": {
+                      "kind": "Binary",
+                      "operator": "subtract",
+                      "left": {
+                        "kind": "Name",
+                        "name": "$second",
+                        "type": "integer"
+                      },
+                      "right": {
+                        "kind": "Name",
+                        "name": "$first",
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "kind": "Return",
+              "value": {
+                "kind": "Binary",
+                "operator": "subtract",
+                "left": {
+                  "kind": "Index",
+                  "array": {
+                    "kind": "Name",
+                    "name": "$table",
+                    "type": "array"
+                  },
+                  "index": {
+                    "kind": "Binary",
+                    "operator": "add",
+                    "left": {
+                      "kind": "Name",
+                      "name": "$first",
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "$second",
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                "right": {
+                  "kind": "Index",
+                  "array": {
+                    "kind": "Name",
+                    "name": "$table",
+                    "type": "array"
+                  },
+                  "index": {
+                    "kind": "Name",
+                    "name": "$gap",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                "type": "integer"
+              }
+            }
+          ]
+        },
+        "comments": [],
+        "blankAfter": true
+      }
+    ],
+    "main": {
+      "kind": "Block",
+      "statements": [
+        {
+          "kind": "Declaration",
+          "name": "$quarters",
+          "type": "array",
+          "value": {
+            "kind": "NewArray",
+            "length": { "kind": "Number", "value": "@size", "type": "integer" },
+            "fill": { "kind": "Number", "value": "@seed", "type": "integer" },
+            "type": "array"
+          },
+          "mutable": false,
+          "elementsAssigned": true
+        },
+        {
+          "kind": "CountingLoop",
+          "variable": "$index",
+          "start": { "kind": "Number", "value": 2, "type": "integer" },
+          "end": { "kind": "Number", "value": "@size", "type": "integer" },
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "IndexAssignment",
+                "name": "$quarters",
+                "index": {
+                  "kind": "Name",
+                  "name": "$index",
+                  "type": "integer"
+                },
+                "value": {
+                  "kind": "Binary",
+                  "operator": "subtract",
+                  "left": {
+                    "kind": "Binary",
+                    "operator": "add",
+                    "left": {
+                      "kind": "Index",
+                      "array": {
+                        "kind": "Name",
+                        "name": "$quarters",
+                        "type": "array"
+                      },
+                      "index": {
+                        "kind": "Binary",
+                        "operator": "subtract",
+                        "left": {
+                          "kind": "Name",
+                          "name": "$index",
+                          "type": "integer"
+                        },
+                        "right": {
+                          "kind": "Number",
+                          "value": 2,
+                          "type": "integer"
+                        },
+                        "type": "integer"
+                      },
+                      "type": "integer"
+                    },
+                    "right": {
+                      "kind": "Name",
+                      "name": "$index",
+                      "type": "integer"
+                    },
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Number",
+                    "value": "@offset",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "kind": "CountingLoop",
+          "variable": "$trial",
+          "start": { "kind": "Number", "value": 0, "type": "integer" },
+          "end": { "kind": "Number", "value": "@trials", "type": "integer" },
+          "body": {
+            "kind": "Block",
+            "statements": [
+              {
+                "kind": "Declaration",
+                "name": "$left",
+                "type": "integer",
+                "value": {
+                  "kind": "RandomBelow",
+                  "arguments": [
+                    { "kind": "Number", "value": "@bound", "type": "integer" }
+                  ],
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Declaration",
+                "name": "$right",
+                "type": "integer",
+                "value": {
+                  "kind": "RandomBelow",
+                  "arguments": [
+                    { "kind": "Number", "value": "@bound", "type": "integer" }
+                  ],
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Declaration",
+                "name": "$lookup",
+                "type": "integer",
+                "value": {
+                  "kind": "Call",
+                  "callee": "$product",
+                  "arguments": [
+                    { "kind": "Name", "name": "$quarters", "type": "array" },
+                    { "kind": "Name", "name": "$left", "type": "integer" },
+                    { "kind": "Name", "name": "$right", "type": "integer" }
+                  ],
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Declaration",
+                "name": "$direct",
+                "type": "integer",
+                "value": {
+                  "kind": "Binary",
+                  "operator": "multiply",
+                  "left": {
+                    "kind": "Name",
+                    "name": "$left",
+                    "type": "integer"
+                  },
+                  "right": {
+                    "kind": "Name",
+                    "name": "$right",
+                    "type": "integer"
+                  },
+                  "type": "integer"
+                },
+                "mutable": false
+              },
+              {
+                "kind": "Print",
+                "value": {
+                  "kind": "Interpolation",
+                  "parts": [
+                    { "kind": "Name", "name": "$left", "type": "integer" },
+                    { "kind": "Text", "value": " ", "type": "text" },
+                    { "kind": "Name", "name": "$right", "type": "integer" },
+                    { "kind": "Text", "value": " ", "type": "text" },
+                    { "kind": "Name", "name": "$lookup", "type": "integer" },
+                    { "kind": "Text", "value": " ", "type": "text" },
+                    { "kind": "Name", "name": "$direct", "type": "integer" }
+                  ],
+                  "type": "text"
+                },
+                "newline": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "stride": [
+    "WITH RECURSIVE ut_table(ut_index, ut_value) AS (",
+    "  VALUES (0, @seed), (1, @seed)",
+    "  UNION ALL",
+    "  SELECT ut_index + 2, ut_value + ut_index + 2 - @offset",
+    "  FROM ut_table WHERE ut_index + 2 < @size",
+    "),"
+  ],
+  "increments": [
+    "WITH RECURSIVE ut_table(ut_index, ut_value, ut_step, ut_odd) AS (",
+    "  VALUES (0, @seed, 0, 0)",
+    "  UNION ALL",
+    "  SELECT ut_index + 1, ut_value + ut_step + ut_odd,",
+    "    ut_step + ut_odd, 1 - ut_odd",
+    "  FROM ut_table WHERE ut_index + 1 < @size",
+    "),"
+  ],
+  "samples": [
+    "ut_samples(ut_serial, ut_draw) AS MATERIALIZED (",
+    "  VALUES (0, ut_random_below(@bound))",
+    "  UNION ALL",
+    "  SELECT ut_serial + 1, ut_random_below(@bound)",
+    "  FROM ut_samples WHERE ut_serial + 1 < @trials + @trials",
+    ")",
+    "SELECT printf('%d %d %d %d', a.ut_draw, b.ut_draw,",
+    "  s.ut_value - d.ut_value, a.ut_draw * b.ut_draw)",
+    "FROM ut_samples a",
+    "JOIN ut_samples b ON b.ut_serial = a.ut_serial + 1",
+    "JOIN ut_table s ON s.ut_index = a.ut_draw + b.ut_draw",
+    "JOIN ut_table d ON d.ut_index = abs(a.ut_draw - b.ut_draw)",
+    "WHERE a.ut_serial % 2 = 0 ORDER BY a.ut_serial;"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "baseline": "1b8763bbd46b37de2b5de19971990dcf1c6e7b8c",
+  "before": {
+    "workspace": {
+      "error": "Unsupported grammar format links"
+    },
+    "caseFold": {
+      "error": "meta-language import parse error: links: a class character must be one code point"
+    },
+    "precedence": {
+      "error": "meta-language import parse error: links: precedences orders at least two entries"
+    }
+  },
+  "after": {
+    "workspace": true,
+    "caseFold": {
+      "report": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "valid": true
+    },
+    "precedence": true
+  }
+}

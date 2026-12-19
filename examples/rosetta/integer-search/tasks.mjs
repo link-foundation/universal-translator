@@ -1,0 +1,314 @@
+// Each case pairs a JavaScript reference with a separately written Python
+// solution. The expected rows come from explicit results or a third method.
+import { rectangles } from './rectangles.mjs';
+import { containsPoint, gasket, timesTable } from './triangles.mjs';
+import { products } from './products.mjs';
+import { division, population } from './expansions.mjs';
+import { rows } from './rows.mjs';
+import { calendar } from './calendar.mjs';
+import { validation } from './validation.mjs';
+import {
+  sequence,
+  prime,
+  trialDivision,
+  composite,
+  indent,
+} from './primes.mjs';
+import { searches } from './sequences.mjs';
+import { digitSearches } from './digit-searches.mjs';
+import { divisibility } from './divisibility.mjs';
+import { decimal } from './decimal.mjs';
+import { modular } from './modular.mjs';
+import { matrices } from './matrices.mjs';
+import { magicConstants } from './magic.mjs';
+import { collections } from './collections.mjs';
+import { lists } from './lists.mjs';
+import { arrayScans } from './array-scans.mjs';
+import { increasing } from './increasing.mjs';
+import { wallet } from './wallet.mjs';
+import { positions } from './positions.mjs';
+import { puzzles } from './puzzles.mjs';
+import { fourSquares } from './four-squares.mjs';
+import { hexDigits } from './hex-digits.mjs';
+import { selections } from './combinations.mjs';
+import { sorts } from './sorts.mjs';
+import { recurrences } from './recurrences.mjs';
+import { arithmetic } from './arithmetic.mjs';
+import { constrained } from './constrained.mjs';
+import { primePairs } from './prime-pairs.mjs';
+import { primePatterns } from './prime-patterns.mjs';
+import { divisorCounts } from './divisor-counts.mjs';
+import { representations } from './representations.mjs';
+import { digitPrimes, primeSeries, squareTwins } from './prime-digits.mjs';
+
+const squares = sequence(31).map((n) => n * n);
+const basic = [
+  {
+    pageid: 14003,
+    revision: 412795,
+    expected: [501],
+    js: `let n = 1;
+while (n * n - (n - 1) * (n - 1) <= 1000) {
+  n++;
+}
+console.log(n);`,
+    python: `index = 1
+gap = 1
+while gap <= 1000:
+    index = index + 1
+    gap = gap + 2
+print(index)`,
+  },
+  {
+    pageid: 14023,
+    revision: 420298,
+    expected: squares.filter((n) => n > 99 && n % 2 === 1),
+    js: `for (let root = 10; root * root < 1000; root++) {
+  if (root % 2 !== 0) {
+    console.log(root * root);
+  }
+}`,
+    python: `root = 11
+square = 121
+while square < 1000:
+    print(square)
+    root = root + 2
+    square = root * root`,
+  },
+  {
+    pageid: 13942,
+    revision: 420669,
+    expected: [16 * 9 * 5 * 7 * 11 * 13 * 17 * 19],
+    js: `function gcd(a, b) {
+  while (b !== 0) {
+    const next = a % b;
+    a = b;
+    b = next;
+  }
+  return a;
+}
+let multiple = 1;
+for (let n = 2; n <= 20; n++) {
+  multiple = Math.trunc(multiple / gcd(multiple, n)) * n;
+}
+console.log(multiple);`,
+    python: `stride = 1
+factor = 2
+while factor <= 20:
+    trial = stride
+    residue = trial % factor
+    while residue != 0:
+        trial = trial + stride
+        residue = trial % factor
+    stride = trial
+    factor = factor + 1
+print(stride)`,
+  },
+  {
+    pageid: 12044,
+    revision: 417791,
+    expected: sequence(33)
+      .filter((n) => ![1, 8, 27].includes(n))
+      .map((n) => n * n),
+    js: `let count = 0;
+let root = 1;
+let cube = 1;
+while (count < 30) {
+  const square = root * root;
+  while (cube * cube * cube < square) {
+    cube++;
+  }
+  if (cube * cube * cube !== square) {
+    console.log(square);
+    count++;
+  }
+  root++;
+}`,
+    // A positive square is also a cube exactly when its root is a cube.
+    python: `root = 1
+seed = 1
+skip = 1
+left = 30
+while left > 0:
+    if root != skip:
+        square = root * root
+        print(square)
+        left = left - 1
+    if root == skip:
+        seed = seed + 1
+        skip = seed * seed
+        skip = skip * seed
+    root = root + 1`,
+  },
+  {
+    pageid: 13317,
+    revision: 420673,
+    expected: sequence(100).map((n) =>
+      sequence(n).reduce((sum, d) => sum + (n % d === 0 ? d : 0), 0)
+    ),
+    js: `for (let value = 1; value <= 100; value++) {
+  let total = 0;
+  for (let factor = 1; factor * factor <= value; factor++) {
+    if (value % factor === 0) {
+      total += factor;
+      const other = Math.trunc(value / factor);
+      if (other !== factor) {
+        total += other;
+      }
+    }
+  }
+  console.log(total);
+}`,
+    python: `candidate = 1
+while candidate <= 100:
+    divisor = candidate
+    total = 0
+    while divisor > 0:
+        residue = candidate % divisor
+        if residue == 0:
+            total = total + divisor
+        divisor = divisor - 1
+    print(total)
+    candidate = candidate + 1`,
+  },
+  {
+    pageid: 14085,
+    revision: 420967,
+    expected: sequence(10000, 0).filter((n) =>
+      String(n * n).endsWith(String(n))
+    ),
+    js: `let modulus = 10;
+for (let n = 0; n < 10000; n++) {
+  if (n === modulus) {
+    modulus *= 10;
+  }
+  if ((n * n) % modulus === n) {
+    console.log(n);
+  }
+}`,
+    python: `place = 10
+candidate = 0
+while place <= 10000:
+    while candidate < place:
+        previous = candidate - 1
+        gap = candidate * previous
+        residue = gap % place
+        if residue == 0:
+            print(candidate)
+        candidate = candidate + 1
+    place = place * 10`,
+  },
+  {
+    pageid: 14067,
+    revision: 420702,
+    expected: squares.filter((n) => prime(n + 1)),
+    js: `${trialDivision}for (let n = 1; n * n < 1000; n++) {
+  const square = n * n;
+  if (isPrime(square + 1) === 1) {
+    console.log(square);
+  }
+}`,
+    python: `root = 1
+value = 1
+while value < 1000:
+    candidate = value + 1
+${indent(composite)}
+    if marked == 0:
+        print(value)
+    root = root + 1
+    value = root * root`,
+  },
+  {
+    pageid: 13490,
+    revision: 420701,
+    expected: sequence(199)
+      .map((n) => n ** 3 + 2)
+      .filter(prime),
+    js: `${trialDivision}for (let n = 1; n < 200; n++) {
+  const candidate = n * n * n + 2;
+  if (isPrime(candidate) === 1) {
+    console.log(candidate);
+  }
+}`,
+    python: `seed = 1
+while seed < 200:
+    cube = seed * seed
+    cube = cube * seed
+    candidate = cube + 2
+${indent(composite)}
+    if marked == 0:
+        print(candidate)
+    seed = seed + 2`,
+  },
+  {
+    pageid: 14119,
+    revision: 420662,
+    expected: [2, 3, 5, 13, 89, 233, 1597, 28657, 514229],
+    js: `${trialDivision}let a = 0;
+let b = 1;
+let found = 0;
+while (found < 9) {
+  if (isPrime(b) === 1) {
+    console.log(b);
+    found++;
+  }
+  const next = a + b;
+  a = b;
+  b = next;
+}`,
+    python: `previous = 1
+candidate = 2
+left = 9
+while left > 0:
+${indent(composite)}
+    if marked == 0:
+        print(candidate)
+        left = left - 1
+    nextterm = candidate + previous
+    previous = candidate
+    candidate = nextterm`,
+  },
+];
+
+// The generator, per-page tests and the two-engine native probes all use
+// this registry. Split the two larger mixed families over existing jobs.
+const recursive = new Set([560, 1204, 5347, 6938, 10211, 10480]);
+const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
+export const integerGroups = {
+  'rosetta-integer-search': basic,
+  'rosetta-prime-sequences': searches.filter(
+    ({ pageid }) => !theory.has(pageid)
+  ),
+  'rosetta-number-theory': searches.filter(({ pageid }) => theory.has(pageid)),
+  'rosetta-digit-searches': digitSearches,
+  'rosetta-divisibility': divisibility,
+  'rosetta-prime-pairs': primePairs,
+  'rosetta-recursive-sorts': sorts.filter(({ pageid }) =>
+    recursive.has(pageid)
+  ),
+  'rosetta-sorting': sorts.filter(({ pageid }) => !recursive.has(pageid)),
+  'rosetta-collections': [...collections, ...lists, ...arrayScans, increasing],
+  'rosetta-matrices': [
+    ...matrices,
+    magicConstants,
+    ...rectangles,
+    timesTable,
+    gasket,
+    containsPoint,
+  ],
+  'rosetta-modular': [...modular, ...puzzles],
+  'rosetta-decimal': [...decimal, ...positions, division],
+  'rosetta-prime-patterns': primePatterns,
+  'rosetta-numeric-puzzles': [...arithmetic, ...calendar],
+  'rosetta-recurrences': [...recurrences, ...products, ...rows],
+  'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
+  'rosetta-representations': [
+    ...representations,
+    hexDigits,
+    ...validation,
+    population,
+  ],
+  'rosetta-prime-digits': [...digitPrimes, ...primeSeries, squareTwins],
+  'rosetta-divisor-counts': divisorCounts,
+};
+export const tasks = Object.values(integerGroups).flat();

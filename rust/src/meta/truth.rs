@@ -55,14 +55,14 @@ fn zero_test(expression: &Node) -> Option<&Node> {
 }
 
 /// Functions called somewhere other than as a condition.
-fn used_otherwise(program: &Node) -> HashSet<String> {
+fn used_otherwise(program: &Node, zero_only: bool) -> HashSet<String> {
     let mut as_condition: HashMap<String, usize> = HashMap::new();
     let mut all: HashMap<String, usize> = HashMap::new();
     let mut condition = |expression: Option<&Node>| {
         let Some(expression) = expression else {
             return;
         };
-        let call = if expression.is("Call") {
+        let call = if !zero_only && expression.is("Call") {
             Some(expression)
         } else {
             zero_test(expression)
@@ -111,8 +111,39 @@ fn returns_bits_or_truth(body: &Node, truth_functions: &HashSet<String>, called:
 }
 
 pub fn raise_truth_functions(program: Node) -> Node {
+    raise_functions(program, false)
+}
+
+/// Numeric predicate results must be used exclusively in zero tests.
+/// Check the final return as well, so no path can fall through.
+pub(crate) fn raise_integer_predicates(program: Node) -> Node {
+    raise_functions(program, true)
+}
+
+fn integer_predicate(item: &Node) -> bool {
+    let Some(body) = item.node("body") else {
+        return false;
+    };
+    if item.str("returnType") != Some("integer")
+        || !body
+            .nodes("statements")
+            .last()
+            .is_some_and(|stmt| stmt.is("Return"))
+    {
+        return false;
+    }
+    let mut bits = true;
+    walk(body, |node| {
+        if node.is("Return") {
+            bits &= is_number(node.node("value"), &[0.0, 1.0]);
+        }
+    });
+    bits
+}
+
+fn raise_functions(program: Node, zero_only: bool) -> Node {
     let functions = program.node_list("functions");
-    let otherwise = used_otherwise(&program);
+    let otherwise = used_otherwise(&program, zero_only);
     let mut called = HashSet::new();
     walk(&program, |current| {
         if current.is("Call") {
@@ -124,6 +155,7 @@ pub fn raise_truth_functions(program: Node) -> Node {
         .filter(|item| {
             let name = item.str("name").unwrap_or_default();
             !otherwise.contains(name)
+                && (!zero_only || (called.contains(name) && integer_predicate(item)))
                 && matches!(item.str("returnType"), None | Some("integer" | "boolean"))
         })
         .collect();

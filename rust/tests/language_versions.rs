@@ -65,7 +65,7 @@ fn writes_ecmascript_5_with_var_plus_and_a_fill_loop() {
     assert!(es5.contains("var half = ~~(n / 2);"), "{es5}");
     assert!(es5.contains("var items = new Array(3);"), "{es5}");
     assert!(
-        es5.contains("for (var index = 0; index < 3; index++) {"),
+        es5.contains("for (var arrayFillIndex = 0; arrayFillIndex < 3; arrayFillIndex++) {"),
         "{es5}"
     );
 }
@@ -113,6 +113,62 @@ fn refuses_a_version_a_language_does_not_have() {
     ] {
         let error = translate(SOURCE, "javascript", target, Mode::default()).unwrap_err();
         assert!(error.to_string().contains(message), "{error}");
+    }
+}
+
+#[test]
+fn reads_complete_es5_array_fills_back_as_filled_arrays() {
+    let source = "const first = new Array(3).fill(7);\n\
+                  const second = new Array(4).fill(2);\n\
+                  console.log(first[1] + second[3]);\n";
+    let es5 = written(source, "javascript@es5");
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&es5), "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+}
+
+#[test]
+fn uses_a_private_es5_fill_counter_when_another_function_uses_index() {
+    let source = "function cursor() { const index = 3; return index; }\n\
+                  function external() { return arrayFillIndex(); }\n\
+                  const values = new Array(2).fill(-2.5);\n\
+                  console.log(cursor() + values[0]);";
+    let es5 = written(source, "javascript@es5");
+    assert!(es5.contains("for (var arrayFillIndex2 = 0;"), "{es5}");
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&es5), "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+}
+
+#[test]
+fn keeps_sparse_es5_arrays_and_preserves_visible_fill_cursors() {
+    let sparse = "var values = new Array(3);\n";
+    let fill = "for (var index = 0; index < 3; index++) values[index] = 7;\n";
+    for source in [
+        format!("{sparse}console.log(values[0]);\n"),
+        format!(
+            "{sparse}{}console.log(values[2]);\n",
+            fill.replace("< 3", "< 2")
+        ),
+        format!("{sparse}{fill}console.log(index);\n"),
+        format!("var Array = constructor;\n{sparse}{fill}"),
+        format!(
+            "{sparse}{}console.log(values[0]);\n",
+            fill.replace("= 7", "= valueAt()")
+        ),
+    ] {
+        let output = read(&source, "javascript@es5");
+        assert!(output.contains("new Array(3);"), "{output}");
     }
 }
 
@@ -282,4 +338,88 @@ fn joins_text_with_plus_and_string_value_of_in_scala_2_9() {
     let default = written(source, "scala");
     assert!(default.contains("println(s\"n is ${n}\")"), "{default}");
     assert_eq!(read(&scala, "scala@2.9"), source);
+}
+
+#[test]
+fn reads_scala_array_parameter_access_in_the_parameter_scope() {
+    let source = r#"object Main {
+    def coordinates(value: Double): Double = { return value * value }
+    def first(coordinates: Array[Double]): Double = { return coordinates(0) }
+    def main(args: Array[String]): Unit = {
+        val vector: Array[Double] = Array(2.5, 3.0)
+        println(first(vector))
+        println(coordinates(2.5))
+    }
+}
+"#;
+    for edition in ["scala", "scala@2.9"] {
+        let javascript = read(source, edition);
+        assert!(
+            javascript.contains("return coordinates[0];"),
+            "{javascript}"
+        );
+        assert!(
+            javascript.contains("console.log(coordinates(2.5));"),
+            "{javascript}"
+        );
+    }
+}
+
+#[test]
+fn uses_swift_1_parameter_labels_and_array_initializers() {
+    let source = "function pick(items, index) { return items[index]; }\nconst values = new Array(8).fill(0);\nconsole.log(pick(values, 2));\n";
+    let old = written(source, "swift@1");
+    assert!(old.contains("func pick(items: [Int], index: Int)"));
+    assert!(old.contains("[Int](count: 8, repeatedValue: 0)"));
+    assert!(read(&old, "swift@1").contains("return items[index];"));
+    let modern = written(source, "swift");
+    assert!(modern.contains("func pick(_ items: [Int], _ index: Int)"));
+    assert!(modern.contains("[Int](repeating: 0, count: 8)"));
+}
+
+#[test]
+fn uses_swift_1_count_for_unicode_views() {
+    let source = r#"function lengths(value) {
+    console.log(Array.from(value).length);
+    console.log(new TextEncoder().encode(value).length);
+}
+lengths("møøse");"#;
+    let legacy = written(source, "swift@1");
+    assert!(legacy.contains("return count(text.unicodeScalars)"));
+    assert!(legacy.contains("return count(text.utf8)"));
+    assert!(written(source, "swift").contains("text.utf8.count"));
+    let independent = "func sizes(term: String) {\n    println(count(term.unicodeScalars))\n    println(count(term.utf8))\n}\nsizes(\"møøse\")\n";
+    let js = read(independent, "swift@1");
+    assert!(js.contains("ut_scalar_length(term)"));
+    assert!(js.contains("ut_utf8_length(term)"));
+}
+
+#[test]
+fn uses_darwin_streams_for_swift_1_diagnostics() {
+    let source = "console.error(\"err\");\nprocess.stderr.write(\"café\");\n";
+    let swift = written(source, "swift@1");
+    assert!(swift.starts_with("import Darwin\n"));
+    assert!(swift.contains("Darwin.fputs(\"err\\n\", Darwin.stderr)"));
+    assert_eq!(read(&swift, "swift@1"), source);
+    assert!(
+        translate(
+            "console.error(\"a\\0b\");",
+            "javascript",
+            "swift@1",
+            Mode::default()
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn uses_darwin_random_draws_in_swift_1() {
+    let source = "console.log(Math.floor(Math.random() * 20));\n";
+    let legacy = written(source, "swift@1");
+    assert!(legacy.contains("import Darwin"));
+    assert!(legacy.contains("func ut_random_below(limit: Int)"));
+    assert!(legacy.contains("Darwin.arc4random_uniform(UInt32(limit))"));
+    assert!(read(&legacy, "swift@1").contains("console.log(ut_random_below(20));"));
+    let modified = legacy.replace("UInt32(limit)", "UInt32(3)");
+    assert!(translate(&modified, "swift@1", "javascript", Mode::default()).is_err());
 }

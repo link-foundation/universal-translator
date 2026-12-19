@@ -1,0 +1,258 @@
+[
+  {
+    "feature": "decimal",
+    "source": "int a = 1_234_567;",
+    "ok": true,
+    "spans": [["int_literal", "1_234_567"]]
+  },
+  {
+    "feature": "binary",
+    "source": "int a = 0b1010_1101;",
+    "ok": true,
+    "spans": [["int_literal", "0b1010_1101"]]
+  },
+  {
+    "feature": "hex",
+    "source": "ulong n = 0xDEAD_BEEF_UL;",
+    "ok": true,
+    "spans": [["int_literal", "0xDEAD_BEEF_UL"]]
+  },
+  {
+    "feature": "long",
+    "source": "auto n = 9000000000L;",
+    "ok": true,
+    "spans": [["int_literal", "9000000000L"]]
+  },
+  {
+    "feature": "float",
+    "source": "real r = 1.25e+10L;",
+    "ok": true,
+    "spans": [["float_literal", "1.25e+10L"]]
+  },
+  {
+    "feature": "no integer part",
+    "source": "auto x = .75;",
+    "ok": true,
+    "spans": [["float_literal", ".75"]]
+  },
+  {
+    "feature": "no fractional part",
+    "source": "auto x = 1.;",
+    "ok": true,
+    "spans": [["float_literal", "1."]]
+  },
+  {
+    "feature": "imaginary",
+    "source": "auto x = 2.5fi;",
+    "ok": true,
+    "spans": [["float_literal", "2.5fi"]]
+  },
+  {
+    "feature": "hexadecimal float",
+    "source": "auto f = 0x1.fp-2;",
+    "ok": true,
+    "spans": [["float_literal", "0x1.fp-2"]]
+  },
+  {
+    "feature": "range",
+    "source": "auto xs = a[1..3];",
+    "ok": true,
+    "spans": [
+      ["int_literal", "1"],
+      ["int_literal", "3"]
+    ]
+  },
+  {
+    "feature": "unary",
+    "source": "auto x = -17;",
+    "ok": true,
+    "spans": [["int_literal", "17"]]
+  },
+  {
+    "feature": "number boundary",
+    "source": "int a = 3cats;",
+    "ok": false
+  },
+  {
+    "feature": "no exponent",
+    "source": "auto f = 1.2e+;",
+    "ok": false
+  },
+  {
+    "feature": "suffix conflict",
+    "source": "auto f = 12uu;",
+    "ok": false
+  },
+  {
+    "feature": "missing hex",
+    "source": "int n = 0x;",
+    "ok": false
+  },
+  {
+    "feature": "negative membership",
+    "source": "bool b = v !in entries;",
+    "ok": true,
+    "spans": [["not_in", "!in"]]
+  },
+  {
+    "feature": "negative identity",
+    "source": "bool b = a ! is b;",
+    "ok": true,
+    "spans": [["not_is", "! is"]]
+  },
+  {
+    "feature": "operator boundary",
+    "source": "bool b = a !isfoo;",
+    "ok": true,
+    "spans": [["template_instance", "a !isfoo"]]
+  },
+  {
+    "feature": "raw",
+    "source": "auto s = r\"no expansion\";",
+    "ok": true,
+    "spans": [["string_literal", "r\"no expansion\""]]
+  },
+  {
+    "feature": "bracket",
+    "source": "auto s = q\"[outer [inner] outer]\"w;",
+    "ok": true,
+    "spans": [["string_literal", "q\"[outer [inner] outer]\"w"]]
+  },
+  {
+    "feature": "round string",
+    "source": "auto s = q\"(é (λ) λ)\";",
+    "ok": true,
+    "spans": [["string_literal", "q\"(é (λ) λ)\""]]
+  },
+  {
+    "feature": "brace string",
+    "source": "auto s = q\"{α{β}γ}\";",
+    "ok": true,
+    "spans": [["string_literal", "q\"{α{β}γ}\""]]
+  },
+  {
+    "feature": "angle string",
+    "source": "auto s = q\"<a<b>c>\";",
+    "ok": true,
+    "spans": [["string_literal", "q\"<a<b>c>\""]]
+  },
+  {
+    "feature": "delimited",
+    "source": "auto s = q\"/a λ b/\"d;",
+    "ok": true,
+    "spans": [["string_literal", "q\"/a λ b/\"d"]]
+  },
+  {
+    "feature": "heredoc",
+    "source": "auto s = q\"END\nline one\nEND quotes\nEND\";",
+    "ok": true,
+    "spans": [["string_literal", "q\"END\nline one\nEND quotes\nEND\""]]
+  },
+  {
+    "feature": "heredoc CRLF",
+    "source": "auto s = q\"DATA\r\nquote \" inside\r\nDATA\";",
+    "ok": true,
+    "spans": [["string_literal", "q\"DATA\r\nquote \" inside\r\nDATA\""]]
+  },
+  {
+    "feature": "missing tag",
+    "source": "auto s = q\"TAG\nline\nEND\";",
+    "ok": false
+  },
+  {
+    "feature": "wrong delimiter",
+    "source": "auto s = q\"/hello!\";",
+    "ok": false
+  },
+  {
+    "feature": "bad nesting",
+    "source": "auto s = q\"[a[b]\";",
+    "ok": false
+  },
+  {
+    "feature": "directive",
+    "source": "#line 100 \"test.d\"\nint x;",
+    "ok": true,
+    "spans": [["directive", "#line 100 \"test.d\""]]
+  },
+  {
+    "feature": "misplaced directive",
+    "source": "int x; #line 100\nint y;",
+    "ok": false
+  },
+  {
+    "feature": "comment",
+    "source": "/+ one /+ two +/ done +/ int x;",
+    "ok": true,
+    "spans": [["comment", "/+ one /+ two +/ done +/"]]
+  },
+  {
+    "feature": "deep nesting",
+    "source": "/+ /+ /+ /+ /+ /+ /+ /+ /+ /+ /+ /+ abc +/ +/ +/ +/ +/ +/ +/ +/ +/ +/ +/ +/ int x;",
+    "ok": true,
+    "spans": [
+      [
+        "comment",
+        "/+ /+ /+ /+ /+ /+ /+ /+ /+ /+ /+ /+ abc +/ +/ +/ +/ +/ +/ +/ +/ +/ +/ +/ +/"
+      ]
+    ]
+  },
+  {
+    "feature": "bad comment",
+    "source": "/+ outer /+ inner +/ int x;",
+    "ok": false
+  },
+  {
+    "feature": "EOF marker",
+    "source": "int x; __EOF__ ignored !!!",
+    "ok": true
+  },
+  {
+    "feature": "control EOF",
+    "source": "int x; \u001a ignored !!!",
+    "ok": true
+  },
+  {
+    "feature": "bad binary",
+    "source": "int n = 0b102;",
+    "ok": false
+  },
+  {
+    "feature": "operator prefix",
+    "source": "bool b = a !inbag bag;",
+    "ok": false
+  },
+  {
+    "feature": "empty pair",
+    "source": "auto s = q\"()\";",
+    "ok": true,
+    "spans": [["string_literal", "q\"()\""]]
+  },
+  {
+    "feature": "two delimiters",
+    "source": "auto s = q\"/x/\" ~ q\"!y!\";",
+    "ok": true,
+    "spans": [
+      ["string_literal", "q\"/x/\""],
+      ["string_literal", "q\"!y!\""]
+    ]
+  },
+  {
+    "feature": "double star",
+    "source": "/* first **/ int x;",
+    "ok": true,
+    "spans": [["comment", "/* first **/"]]
+  },
+  {
+    "feature": "line ending",
+    "source": "// first\\\nint x;",
+    "ok": true,
+    "spans": [["comment", "// first\\"]]
+  },
+  {
+    "feature": "trailing slash",
+    "source": "int x; // last\\",
+    "ok": true,
+    "spans": [["comment", "// last\\"]]
+  }
+]

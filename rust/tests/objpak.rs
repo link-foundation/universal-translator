@@ -315,7 +315,7 @@ fn updates_keep_prefix_postfix_values_and_a_previous_binding() {
         updates,
         [(1.0, false), (-1.0, true), (-1.0, false), (1.0, true)]
     );
-    for target in ["javascript", "python", "rust", "objc"] {
+    for target in ["javascript", "python", "rust", "objc", "java"] {
         let written = t.from_meta(&meta, target, None, Mode::default()).unwrap();
         assert!(
             same_meaning(&meta, &t.to_meta(&written, target).unwrap()),

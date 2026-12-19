@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
+import { readFileSync } from 'node:fs';
 
 import {
   createTranslator,
@@ -10,23 +11,10 @@ import {
 import { parseLinks } from '../src/meta/links.js';
 
 // The same text as the Rust test "shows_the_meta_program_as_links_notation".
-const expected = [
-  'program (comments hi)',
-  '  main',
-  '    declaration x (mutable false) (type text)',
-  '      value',
-  "        text 'a b' (type text)",
-  '    evaluate',
-  '      expression',
-  '        call print-line (library standard)',
-  '          arguments',
-  '            binary multiply (type integer)',
-  '              left',
-  '                name x (type text)',
-  '              right',
-  '                number 3 (type integer)',
-  '',
-].join('\n');
+const expected = readFileSync(
+  new URL('../../data/text-repetition-meta.lino', import.meta.url),
+  'utf8'
+);
 
 describe('meta view', () => {
   const translator = createTranslator();

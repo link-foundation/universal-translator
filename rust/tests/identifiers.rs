@@ -168,3 +168,33 @@ fn is_an_option_of_the_command_line() {
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
     assert!(!text.contains("total"), "{text}");
 }
+
+#[test]
+fn variable_sigils_distinguish_php_and_perl_names_from_keywords() {
+    use universal_translator::{Mode, translate};
+    for (language, source, variable) in [
+        (
+            "perl",
+            "my $last = 1;\nwhile ($last < 3) { $last = $last + 1; last; }\nprint $last, \"\\n\";\n",
+            "last",
+        ),
+        (
+            "php",
+            "<?php\n$echo = 1;\nwhile ($echo < 3) { $echo = $echo + 1; break; }\necho $echo, \"\\n\";\n",
+            "echo",
+        ),
+    ] {
+        let result = translate(source, language, "javascript", Mode::default()).unwrap();
+        assert!(result.contains(&format!("{variable} += 1;")), "{result}");
+        assert!(result.contains("break;"));
+        assert!(result.contains(&format!("console.log({variable});")));
+    }
+    let result = translate(
+        "<?php\n$true = 12;\necho $true, \"\\n\";\n",
+        "php",
+        "javascript",
+        Mode::default(),
+    )
+    .unwrap();
+    assert!(result.contains("console.log(true_);"), "{result}");
+}

@@ -1,0 +1,23 @@
+grammar-document:
+  grammar
+    start SC_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule SC_COMMENT token
+    immediateToken
+      seq
+        not
+          seq
+            literal %3E
+            repeat1
+              class plain
+                char %20
+                char %09
+            literal using
+            class plain
+              char %20
+              char %09
+        repeat0
+          class negated
+            char %0A
+            char %0D

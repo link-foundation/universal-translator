@@ -95,8 +95,12 @@ export function machineTypeComment(item, prefix, managed = false) {
   const hidden = managed
     ? ['text', 'array<text>']
     : ['real', 'array<real>', 'text', 'array<text>'];
-  const types = [item.returnType, ...item.slotTypes].map((type) =>
-    hidden.includes(type) ? type : '_'
+  // A pointer parameter has no local allocation to reveal its array type.
+  const types = [item.returnType, ...item.slotTypes].map((type, index) =>
+    hidden.includes(type) ||
+    (!managed && index > 0 && index <= item.parameterCount && type === 'array')
+      ? type
+      : '_'
   );
   return types.some((type) => type !== '_')
     ? [`${prefix} @types ${types.join(' ')}`]
@@ -105,7 +109,7 @@ export function machineTypeComment(item, prefix, managed = false) {
 
 export function readMachineTypes(lines) {
   const index = lines.findIndex((line) =>
-    /^(?:;;?|#|\/\/) @types(?: (?:real|text|array<(?:real|text)>|_))+$/.test(
+    /^(?:;;?|#|\/\/) @types(?: (?:real|text|array(?:<(?:real|text)>)?|_))+$/.test(
       line
     )
   );

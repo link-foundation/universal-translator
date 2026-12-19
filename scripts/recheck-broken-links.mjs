@@ -10,8 +10,8 @@
  * address range — is reported as broken without a single retry. This script
  * asks those URLs again, outside lychee.
  *
- * Definitive HTTP errors, including 404, remain final. Transient responses
- * require a successful re-request or GitHub contents API response to recover.
+ * A Rosetta Code revision that returned 403 needs a matching page, revision
+ * and content digest from MediaWiki. Other definitive errors stay final.
  *
  * Environment variables:
  *   - LYCHEE_OUTPUT: Path to the lychee markdown report
@@ -40,6 +40,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { fetchPinnedRevisions, readCatalog } from './rosetta-catalog.mjs';
 
 // Environment-derived settings are read inside main(), not here: the Deno
 // test leg imports this module under `--allow-read` only, and any
@@ -84,7 +85,7 @@ export function parseLycheeFailures(content) {
       ? Number(marker)
       : Number(detail.match(/rejected status code:?\s*(\d{3})/i)?.[1]);
     const retryable = !answered || isTransientStatus(status);
-    failures.push({ marker, url, detail, answered, retryable });
+    failures.push({ marker, url, detail, answered, retryable, status });
   }
 
   return failures;
@@ -309,6 +310,31 @@ export function allFailuresRecovered(counts) {
   );
 }
 
+// Do not accept a generic 403, an archive snapshot or the latest page at a
+// matching title. Only the exact pinned revision can identify the link.
+const revisionUrl =
+  /^https:\/\/rosettacode\.org\/wiki\/Special:PermanentLink\/([1-9]\d*)$/u;
+
+export async function recoverRosettaLinks(failures, get) {
+  const requested = new Map();
+  for (const { status, url } of failures) {
+    const revision = status === 403 && revisionUrl.exec(url)?.[1];
+    if (revision) {
+      requested.set(revision, url);
+    }
+  }
+  const recovered = new Set();
+  if (requested.size) {
+    const tasks = (await readCatalog()).filter(({ revision }) =>
+      requested.has(String(revision))
+    );
+    for await (const { revision } of fetchPinnedRevisions(tasks, get)) {
+      recovered.add(requested.get(String(revision)));
+    }
+  }
+  return recovered;
+}
+
 async function main() {
   const lycheeOutput = process.env.LYCHEE_OUTPUT || 'lychee/out.md';
   const recoveredOutput =
@@ -317,9 +343,15 @@ async function main() {
   const options = extractLycheeRequestOptions(workflowText);
   const content = readFileSync(lycheeOutput, 'utf8');
   const failures = parseLycheeFailures(content);
+  const revisions = await recoverRosettaLinks(failures).catch((error) => {
+    console.warn(`MediaWiki revision check failed: ${error.message}`);
+    return new Set();
+  });
 
   const finalFailures = failures.filter(
-    (failure) => !failure.retryable || !/^https?:\/\//i.test(failure.url)
+    (failure) =>
+      !(failure.status === 403 && revisions.has(failure.url)) &&
+      (!failure.retryable || !/^https?:\/\//i.test(failure.url))
   );
   const unanswered = [
     ...new Set(
@@ -335,7 +367,7 @@ async function main() {
     `Re-check: ${failures.length} lychee failure(s), ${finalFailures.length} final, ${unanswered.length} unique transient or unanswered URLs`
   );
 
-  if (unanswered.length === 0) {
+  if (unanswered.length === 0 && !revisions.size) {
     console.log('Re-check: nothing to re-ask.');
     return;
   }
@@ -358,20 +390,26 @@ async function main() {
     );
   }
 
-  if (result.recovered.length > 0) {
-    writeFileSync(recoveredOutput, `${result.recovered.join('\n')}\n`);
+  for (const url of revisions) {
+    console.log(
+      `::notice::MediaWiki verified the exact revision and content digest for ${url}`
+    );
+  }
+  const recovered = new Set([...result.recovered, ...revisions]);
+  if (recovered.size > 0) {
+    writeFileSync(recoveredOutput, `${[...recovered].join('\n')}\n`);
   }
 
   console.log(
-    `Re-check finished: ${result.recovered.length} recovered, ${result.stillBroken.length} still without an answer`
+    `Re-check finished: ${recovered.size} recovered, ${result.stillBroken.length} still without an answer`
   );
 
   if (
     allFailuresRecovered({
       finalFailureCount: finalFailures.length,
       stillBrokenCount: result.stillBroken.length,
-      unansweredCount: unanswered.length,
-      recoveredCount: result.recovered.length,
+      unansweredCount: unanswered.length + revisions.size,
+      recoveredCount: result.recovered.length + revisions.size,
     })
   ) {
     appendFileSync(

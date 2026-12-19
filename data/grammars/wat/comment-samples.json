@@ -1,0 +1,38 @@
+[
+  {
+    "source": "(module) ;; trailing comment",
+    "ok": true,
+    "antlr": false,
+    "priorLinks": false
+  },
+  {
+    "source": "(module (; outer (; nested ;) rest ;))",
+    "ok": true,
+    "antlr": false,
+    "priorLinks": true
+  },
+  {
+    "source": "(module (;((;c;)X;))",
+    "ok": true,
+    "antlr": false,
+    "priorLinks": true
+  },
+  {
+    "source": "(module) (; outer (; nested ;)",
+    "ok": false,
+    "antlr": true,
+    "priorLinks": true
+  },
+  {
+    "source": "(module) (;a;) (module) (;b;)",
+    "ok": false,
+    "antlr": false,
+    "priorLinks": true
+  },
+  {
+    "source": "(module (memory 1) (data (i32.const 0) \"(; ;; ;)\"))",
+    "ok": true,
+    "antlr": true,
+    "priorLinks": true
+  }
+]

@@ -1,0 +1,103 @@
+// Lay out the numeric streams as rows, ASCII cells or products.
+import { readFileSync } from 'node:fs';
+
+const page = Number(process.argv[2]);
+const cells = readFileSync(0, 'utf8').trim().split(/\r?\n/u);
+if (
+  cells.length !==
+    {
+      1058: 496,
+      2957: 78,
+      6475: 347,
+      8788: 120,
+      10001: 90,
+      12963: 72,
+      13882: 172,
+    }[page] ||
+  !cells.every((cell) => /^\d+$/u.test(cell))
+) {
+  throw new Error('Expected a complete stream of nonnegative integers');
+}
+
+if (page === 1058) {
+  if (cells.some((cell) => cell !== '32' && cell !== '42')) {
+    throw new Error('Expected only spaces and stars');
+  }
+  while (cells.length) {
+    console.log(
+      String.fromCharCode(...cells.splice(0, 31).map(Number)).trimEnd()
+    );
+  }
+} else if (page === 2957) {
+  for (let row = 1; row <= 12; row++) {
+    const values = cells.splice(0, 13 - row).map((cell) => cell.padStart(3));
+    console.log('    '.repeat(row - 1) + values.join(' '));
+  }
+} else if (page === 6475) {
+  for (let row = 1; row <= 101; row++) {
+    const end = cells.indexOf('0');
+    if (end < 1) {
+      throw new Error('Missing factors or row separator');
+    }
+    const factors = cells.splice(0, end);
+    cells.shift();
+    console.log(`${row === 101 ? 2144 : row} = ${factors.join(' × ')}`);
+  }
+  if (cells.length) {
+    throw new Error('Extra factors after the last row');
+  }
+} else if (page === 8788) {
+  for (const height of [5, 14]) {
+    const start = (height * (height - 1)) / 2;
+    const widths = cells
+      .slice(start, start + height)
+      .map((value) => value.length);
+    for (let n = 1; n <= height; n++) {
+      console.log(
+        cells
+          .splice(0, n)
+          .map((cell, i) => cell.padStart(widths[i]))
+          .join(' ')
+      );
+    }
+    if (cells.length) {
+      console.log();
+    }
+  }
+} else if (page === 10001) {
+  for (const label of [
+    'Population counts of powers of 3',
+    'Evil numbers',
+    'Odious numbers',
+  ]) {
+    console.log(`${label}: ${cells.splice(0, 30).join(' ')}`);
+  }
+} else if (page === 13882) {
+  for (const fraction of ['1/149', '1/6', '7/2', '8/4', '22/7']) {
+    const whole = cells.shift();
+    const end = cells.indexOf('10');
+    if (
+      whole === undefined ||
+      end < 0 ||
+      !cells.slice(0, end).every((digit) => digit.length === 1)
+    ) {
+      throw new Error('Expected decimal digits followed by a separator');
+    }
+    const digits = cells.splice(0, end).join('');
+    cells.shift();
+    const period = Number(cells.shift());
+    if (!Number.isInteger(period) || period > digits.length) {
+      throw new Error('Invalid period length');
+    }
+    const decimal = digits ? `.${digits}` : '';
+    console.log(`${fraction} = ${whole}${decimal} (period ${period})`);
+  }
+  if (cells.length) {
+    throw new Error('Extra digits after the last division');
+  }
+} else {
+  console.log(cells.splice(0, 66).join(' '));
+  for (const root of cells) {
+    console.log(root.replace(/\B(?=(?:\d{3})+$)/gu, ','));
+  }
+}

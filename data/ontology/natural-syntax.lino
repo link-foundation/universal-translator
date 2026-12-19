@@ -28,8 +28,16 @@ natural-syntax:
       means: ReadFileLines
       required: no
       captures: (path: expression)
+    read-file-bytes:
+      means: ReadFileBytes
+      required: no
+      captures: (path: expression)
     write-file:
       means: WriteFile
+      required: no
+      captures: (path: expression) (contents: expression)
+    write-file-bytes:
+      means: WriteFileBytes
       required: no
       captures: (path: expression) (contents: expression)
     thread-start:
@@ -192,6 +200,14 @@ natural-syntax:
       means: Print
       required: yes
       captures: (value: expression)
+    print-error-line:
+      means: PrintError
+      required: no
+      captures: (value: expression)
+    print-error:
+      means: PrintError
+      required: no
+      captures: (value: expression)
     print:
       means: Print
       required: yes
@@ -203,6 +219,14 @@ natural-syntax:
     return:
       means: Return
       required: yes
+      captures:
+    break-loop:
+      means: LoopControl
+      required: no
+      captures:
+    continue-loop:
+      means: LoopControl
+      required: no
       captures:
     nothing:
       means: Block
@@ -232,6 +256,10 @@ natural-syntax:
       means: CountingLoop
       required: yes
       captures: (variable: word) (start: expression) (last: expression)
+    for-stepped:
+      means: CountingLoop
+      required: no
+      captures: (variable: word) (start: expression) (end: expression) (step: expression)
     for-each:
       means: ForEach
       required: no

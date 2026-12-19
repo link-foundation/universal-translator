@@ -1,8 +1,46 @@
-// SQL selects relations. Imperative programs are deliberately rejected.
+// SQL selects relations and SQLite scripts can render portable scalar output.
+import { asciiLowercase } from '../../meta/names.js';
+import {
+  isSqlOutput,
+  isSqlText,
+  sqlPrintedInteger,
+  sqlPrintedLength,
+  sqlPrintedLiteral,
+  sqliteWritesUnescaped,
+} from '../../meta/sql-values.js';
+import {
+  planSqliteCountedOutput,
+  planSqlitePeriodicOutput,
+  planSqliteProjection,
+  planSqliteRecurrences,
+} from '../../meta/sql-recurrence.js';
+import { planRepetitions } from '../../meta/text-repetition.js';
+import { planIntegerList } from '../../meta/sqlite-list.js';
+import { planStream } from '../../meta/sqlite-stream.js';
+import { readStream, writeStream } from '../sqlite-stream.js';
+import { planFileOperations } from '../../meta/sqlite-files.js';
+import { readSqliteFiles, writeSqliteFiles } from '../sqlite-files.js';
+import { planIntegerFlow } from '../../meta/sqlite-flow.js';
+import { writeIntegerFlow } from '../sqlite-flow.js';
+import { planIndexedArray } from '../../meta/sqlite-indexed-array.js';
+import { planDrawLoop } from '../../meta/sqlite-draw-loop.js';
 import { name, node, rewrite, text } from '../../meta/tree.js';
+import { runtimeOperation } from '../../meta/runtime-operations.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
-import { asciiLowercase, SyntaxError } from '../lexer.js';
+import { SyntaxError } from '../lexer.js';
 import { query } from '../query-parser.js';
+import { writeIndexedArray } from '../sqlite-indexed-array.js';
+import { writeDrawLoop } from '../sqlite-draw-loop.js';
+import {
+  readSqliteRecurrence,
+  writeIntegerValue,
+  writeIntegerList,
+  writeRepetitions,
+  writeSqliteCountedOutput,
+  writeSqlitePeriodicOutput,
+  writeSqliteProjection,
+  writeSqliteRecurrence,
+} from '../sqlite-recurrence.js';
 
 // In SQLite, NOT binds below comparisons, BETWEEN and IN and above AND. A
 // prefix can also occur on a binary operand, so it has its own binding power.
@@ -162,6 +200,9 @@ const identifierParts = (reference) => reference.parts ?? [reference.name];
 
 function bindColumns(expression, variable, qualifiers, line) {
   return rewrite(expression, (current) => {
+    if (current.kind === 'SqlCast') {
+      throw new SyntaxError('Unsupported SQL cast in a relational query', line);
+    }
     if (current.kind !== 'Name') {
       return current;
     }
@@ -182,6 +223,109 @@ function bindColumns(expression, variable, qualifiers, line) {
     }
     return node('Index', { array: name(variable), index: text(parts.at(-1)) });
   });
+}
+
+function callArguments(value, name, arity) {
+  return value?.kind === 'Call' &&
+    asciiLowercase(value.callee) === name &&
+    value.arguments.length === arity
+    ? value.arguments
+    : [];
+}
+
+function castOperand(value, type) {
+  return value?.kind === 'SqlCast' && value.target === type
+    ? value.operand
+    : undefined;
+}
+
+function literalText(value) {
+  if (isSqlText(value) && !value.value.includes('\0')) {
+    return value;
+  }
+  const [hex] = callArguments(castOperand(value, 'text'), 'unhex', 1);
+  if (
+    hex?.kind !== 'Text' ||
+    hex.value.length % 2 !== 0 ||
+    /[^0-9a-f]/iu.test(hex.value)
+  ) {
+    return undefined;
+  }
+  const bytes = Uint8Array.from(hex.value.match(/../gu) ?? [], (byte) =>
+    Number.parseInt(byte, 16)
+  );
+  try {
+    return text(
+      new globalThis.TextDecoder('utf-8', {
+        fatal: true,
+        ignoreBOM: true,
+      }).decode(bytes)
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+function scalarLength(operand) {
+  const direct = literalText(operand);
+  if (direct && !direct.value.includes('\0')) {
+    return direct;
+  }
+  const [unhex] = callArguments(castOperand(operand, 'text'), 'unhex', 1);
+  const [hex, zeros, nonzero] = callArguments(unhex, 'replace', 3);
+  if (
+    zeros?.kind === 'Text' &&
+    zeros.value === '00' &&
+    nonzero?.kind === 'Text' &&
+    nonzero.value === '11'
+  ) {
+    return literalText(callArguments(hex, 'hex', 1)[0]);
+  }
+  return undefined;
+}
+
+function lengthProjection(value) {
+  const [operand] = callArguments(value, 'length', 1);
+  const bytes = literalText(castOperand(operand, 'blob'));
+  if (bytes) {
+    return runtimeOperation('TextUtf8Length', [bytes]);
+  }
+  const scalars = scalarLength(operand);
+  if (scalars) {
+    return runtimeOperation('TextLength', [scalars]);
+  }
+  if (
+    value.kind === 'SqlBinary' &&
+    value.operator === 'divide' &&
+    value.right.kind === 'Number' &&
+    value.right.value === 2
+  ) {
+    const [hex] = callArguments(value.left, 'length', 1);
+    const text = literalText(callArguments(hex, 'hex', 1)[0]);
+    if (text) {
+      return runtimeOperation('TextUtf8Length', [text]);
+    }
+  }
+  return undefined;
+}
+
+function writeTextLength(emitter, length) {
+  const value = length.arguments[0].value;
+  const hasNul = value.includes('\0');
+  const literal = hasNul
+    ? `CAST(unhex('${Array.from(
+        new globalThis.TextEncoder().encode(value),
+        (byte) => byte.toString(16).padStart(2, '0')
+      ).join('')}') AS TEXT)`
+    : emitter.quote(value);
+  if (length.kind === 'TextUtf8Length') {
+    return `length(CAST(${literal} AS BLOB))`;
+  }
+  // Changing every pair of zero nibbles removes NUL bytes without changing
+  // the continuation-byte class of any byte.
+  return hasNul
+    ? `length(CAST(unhex(replace(hex(${literal}), '00', '11')) AS TEXT))`
+    : `length(${literal})`;
 }
 
 function writeProjection(emitter, projection, variable) {
@@ -254,8 +398,158 @@ function sqlValueText(emitter, expression, binary) {
   return undefined;
 }
 
+function scriptProjection(projection) {
+  if (projection.kind === 'Text') {
+    return projection;
+  }
+  return (
+    lengthProjection(projection) ??
+    rewrite(projection, (part) => {
+      if (part.kind === 'Number' && part.type !== 'real' && part.value === 0) {
+        return { ...part, value: 0 };
+      }
+      if (part.kind === 'SqlBinary' || part.kind === 'SqlUnary') {
+        return { ...part, kind: part.kind.slice(3) };
+      }
+      return part;
+    })
+  );
+}
+
+function reserveStateBindings(parser, count) {
+  const offset = parser.recurrenceBindings;
+  parser.recurrenceBindings += count;
+  return offset;
+}
+
+const fragmentSeparator = '.separator "|" ""';
+const lineSeparator = '.separator "|" "\\n"';
+const stderrOutput = '.output stderr';
+const stdoutOutput = '.output stdout';
+
+// SQLite list mode may display controls in caret notation. The shell's
+// .print command decodes octal bytes and always writes a final line feed.
+function terminalLine(value) {
+  const bytes = new globalThis.TextEncoder().encode(value);
+  return `.print "${Array.from(bytes, (b) => `\\${b.toString(8).padStart(3, '0')}`).join('')}"`;
+}
+
+function readTerminalLine(command, stderr, line) {
+  if (/^\.print "(?:\\[0-3][0-7]{2})+"$/u.test(command)) {
+    const bytes = Uint8Array.from(command.match(/[0-7]{3}/gu), (s) =>
+      Number.parseInt(s, 8)
+    );
+    const value = new globalThis.TextDecoder('utf-8', {
+      ignoreBOM: true,
+    }).decode(bytes);
+    const output = node(stderr ? 'PrintError' : 'Print', {
+      value: text(value),
+      newline: true,
+    });
+    if (terminalLine(value) === command && isSqlOutput(output)) {
+      return output;
+    }
+  }
+  throw new SyntaxError('Unsupported SQLite output directive', line);
+}
+
+function validateScriptDirectives(parser, items) {
+  if (!parser.directivesUsed) {
+    return;
+  }
+  if (
+    items.some(
+      ({ kind }) => !['Comment', 'Blank', 'Print', 'PrintError'].includes(kind)
+    )
+  ) {
+    throw new SyntaxError(
+      'SQLite output directives require standalone scalar queries',
+      1
+    );
+  }
+  if (parser.unterminatedScalar) {
+    throw new SyntaxError(
+      'SQLite output directives require semicolon-terminated queries',
+      1
+    );
+  }
+}
+
+function validateScriptProgram(parser, program) {
+  if (parser.fileItems) {
+    if (
+      parser.directivesUsed ||
+      program.items.filter(({ kind }) => !['Comment', 'Blank'].includes(kind))
+        .length !== parser.fileItems
+    ) {
+      throw new SyntaxError(
+        'SQLite file operations must be a standalone script',
+        1
+      );
+    }
+    return program;
+  }
+  validateScriptDirectives(parser, program.items);
+  if (
+    parser.flowItems &&
+    (parser.directivesUsed ||
+      program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
+        .length !== parser.flowItems)
+  ) {
+    throw new SyntaxError(
+      'An integer flow must be the only query in its script',
+      1
+    );
+  }
+  if (
+    parser.drawLoop &&
+    program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
+      .length !== 1
+  ) {
+    throw new SyntaxError(
+      'A bounded draw loop must be the only query in its script',
+      1
+    );
+  }
+  if (
+    parser.indexedArray &&
+    program.items.filter(({ kind }) => kind !== 'Comment' && kind !== 'Blank')
+      .length !== 4
+  ) {
+    throw new SyntaxError(
+      'An indexed SQLite recurrence must be the only query in its script',
+      1
+    );
+  }
+  if (program.items.filter((item) => item.kind === 'Function').length > 1) {
+    throw new SyntaxError(
+      'SQL accepts one closed recursive query per script',
+      1
+    );
+  }
+  if (
+    program.items.some((item) => item.kind === 'Print') &&
+    program.items.some((item) => item.kind === 'Evaluate')
+  ) {
+    throw new SyntaxError('SQL mixes script output and relational queries', 1);
+  }
+  return program;
+}
+
 const parser = (Base) =>
   class SqlParser extends Base {
+    recurrenceBindings = 0;
+    indexedArray = false;
+    drawLoop = false;
+    fragmentRows = false;
+    directivesUsed = false;
+    redirectToStderr = false;
+    unterminatedScalar = false;
+
+    program() {
+      return validateScriptProgram(this, super.program());
+    }
+
     expression() {
       return sqlExpression(this);
     }
@@ -263,6 +557,14 @@ const parser = (Base) =>
     primary() {
       if (this.accept('null')) {
         return node('Null');
+      }
+      if (this.is('(', 1) && this.accept('cast')) {
+        this.expect('(');
+        const operand = this.expression();
+        this.expect('as');
+        const target = asciiLowercase(this.expectName());
+        this.expect(')');
+        return node('SqlCast', { operand, target });
       }
       if (
         this.peek().type === 'name' &&
@@ -284,14 +586,66 @@ const parser = (Base) =>
       if (this.peek().type === 'comment') {
         return super.item();
       }
-      const expression = this.selection();
+      if (this.peek().type === 'directive') {
+        return this.outputDirective();
+      }
+      if (this.is('create')) {
+        return readSqliteFiles(this, fragmentSeparator, lineSeparator);
+      }
+      if (this.is('with') && this.is('ut_stream', 2)) {
+        return readStream(this);
+      }
+      if (this.is('with')) {
+        return readSqliteRecurrence(
+          this,
+          (count) => reserveStateBindings(this, count),
+          () => {
+            this.indexedArray = true;
+          },
+          () => {
+            this.drawLoop = true;
+          }
+        );
+      }
+      const { line } = this.expect('select');
+      const projection = this.accept('*') ? undefined : this.projectionList();
+      if (projection && !this.is('from')) {
+        const output = node(this.redirectToStderr ? 'PrintError' : 'Print', {
+          value: scriptProjection(projection),
+          newline: !this.fragmentRows,
+        });
+        if (
+          !isSqlOutput(output) ||
+          !sqliteWritesUnescaped(sqlPrintedLiteral(output) ?? '')
+        ) {
+          throw new SyntaxError('Unsupported standalone SQL projection', line);
+        }
+        this.unterminatedScalar ||= !this.is(';');
+        this.endStatement();
+        return output;
+      }
+      const expression = this.selection(projection, line);
       this.endStatement();
       return node('Evaluate', { expression });
     }
 
-    selection() {
-      const { line } = this.expect('select');
-      const projection = this.accept('*') ? undefined : this.projectionList();
+    outputDirective() {
+      const { value, line } = this.next();
+      this.directivesUsed = true;
+      if (value.startsWith('.print ')) {
+        return readTerminalLine(value, this.redirectToStderr, line);
+      }
+      if (value === fragmentSeparator || value === lineSeparator) {
+        this.fragmentRows = value === fragmentSeparator;
+      } else if (value === stderrOutput || value === stdoutOutput) {
+        this.redirectToStderr = value === stderrOutput;
+      } else {
+        throw new SyntaxError('Unsupported SQLite output directive', line);
+      }
+      return node('Statements', { statements: [] });
+    }
+
+    selection(projection, line) {
       this.expect('from');
       const relation = super.postfix();
       if (relation.kind !== 'Name') {
@@ -335,6 +689,44 @@ const parser = (Base) =>
 
 const emitter = (Base) =>
   class SqlEmitter extends Base {
+    print(statement) {
+      return this.outputQuery(statement, this.printQuery(statement));
+    }
+
+    printError(statement) {
+      const query = `${stderrOutput}\n${this.printQuery(statement)}\n${stdoutOutput}`;
+      return this.outputQuery(statement, query);
+    }
+
+    outputQuery(statement, query) {
+      return statement.newline === false
+        ? `${fragmentSeparator}\n${query}\n${lineSeparator}`
+        : query;
+    }
+
+    printQuery(statement) {
+      const length = sqlPrintedLength(statement);
+      if (length) {
+        return `SELECT ${writeTextLength(this, length)};`;
+      }
+      const integer = sqlPrintedInteger(statement);
+      if (integer) {
+        const expression = rewrite(integer, (part) =>
+          part.kind === 'Binary' || part.kind === 'Unary'
+            ? { ...part, kind: `Sql${part.kind}` }
+            : part
+        );
+        return `SELECT ${this.expression(expression)};`;
+      }
+      const literal = sqlPrintedLiteral(statement);
+      if (literal === undefined) {
+        throw new Error('Unsupported SQLite script output');
+      }
+      return sqliteWritesUnescaped(literal)
+        ? `SELECT ${this.quote(literal)};`
+        : terminalLine(literal);
+    }
+
     unary(expression, parent) {
       return expression.operator === 'not'
         ? `(NOT (${this.expression(expression.operand)}))`
@@ -373,8 +765,81 @@ const emitter = (Base) =>
 
     program(program) {
       this.comments(program);
-      for (const item of program.main.statements) {
-        this.statement(item);
+      const stream = planStream(program);
+      if (stream) {
+        this.lines.push(writeStream(stream));
+        return `${this.lines.join('\n')}\n`;
+      }
+      const files = planFileOperations(program);
+      if (files) {
+        this.lines.push(
+          writeSqliteFiles(files, fragmentSeparator, lineSeparator)
+        );
+        return `${this.lines.join('\n')}\n`;
+      }
+      const drawLoop = planDrawLoop(program);
+      if (drawLoop) {
+        this.lines.push(writeDrawLoop(drawLoop, identifier));
+        return `${this.lines.join('\n')}\n`;
+      }
+      const indexedArray = planIndexedArray(program);
+      if (indexedArray) {
+        this.lines.push(writeIndexedArray(indexedArray, identifier));
+        return `${this.lines.join('\n')}\n`;
+      }
+      const repetitions = planRepetitions(program);
+      if (repetitions) {
+        this.lines.push(
+          writeRepetitions(repetitions, (value) => this.quote(value))
+        );
+        return `${this.lines.join('\n')}\n`;
+      }
+      const list = planIntegerList(program);
+      if (list) {
+        this.lines.push(writeIntegerList(list, (value) => this.quote(value)));
+        return `${this.lines.join('\n')}\n`;
+      }
+      const projection = planSqliteProjection(program);
+      if (projection) {
+        this.lines.push(
+          writeSqliteProjection(projection, (value) => this.quote(value))
+        );
+        return `${this.lines.join('\n')}\n`;
+      }
+      const periodicOutput = planSqlitePeriodicOutput(program);
+      if (periodicOutput) {
+        this.lines.push(
+          writeSqlitePeriodicOutput(periodicOutput, (value) =>
+            this.quote(value)
+          )
+        );
+        return `${this.lines.join('\n')}\n`;
+      }
+      const recurrences = planSqliteRecurrences(program);
+      if (recurrences) {
+        for (const recurrence of recurrences) {
+          this.lines.push(writeSqliteRecurrence(recurrence));
+        }
+      } else {
+        const countedOutput = planSqliteCountedOutput(program);
+        if (countedOutput) {
+          this.lines.push(
+            writeSqliteCountedOutput(countedOutput, identifier, (value) =>
+              this.quote(value)
+            )
+          );
+        } else {
+          const flow = planIntegerFlow(program);
+          if (flow) {
+            this.lines.push(
+              writeIntegerFlow(flow, writeIntegerValue, this.quote.bind(this))
+            );
+            return `${this.lines.join('\n')}\n`;
+          }
+          for (const item of program.main.statements) {
+            this.statement(item);
+          }
+        }
       }
       return this.lines.join('\n') + (this.lines.length ? '\n' : '');
     }

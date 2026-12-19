@@ -5,7 +5,13 @@ import { renderLines } from '../../translation/emission-map.js';
 import { add, block, node, number } from '../../meta/tree.js';
 import { defaultValues, keywordParser } from './shared.js';
 import { offset } from '../arrays.js';
+import { SyntaxError } from '../lexer.js';
 import { realValue } from '../numbers.js';
+import { literalRangeBound } from '../stepped-range.js';
+import {
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+} from '../runtime-operations.js';
 
 // Words before a procedure that do not change what it means.
 const modifiers = ['private', 'public', 'shared', 'friend'];
@@ -15,6 +21,79 @@ const multiplicative = ['multiply', 'divide', 'realDivide', 'remainder'];
 // The console procedures Imports System.Console lets a program call bare.
 const consoleCallees = { writeline: 'WriteLine', write: 'Write' };
 const consoleNames = Object.keys(consoleCallees);
+
+function readType(parser, arrayAfterName = false) {
+  const spelling = parser.expectName();
+  const real = spelling.toLowerCase() === 'double';
+  const suffix = parser.accept('(');
+  if (suffix) {
+    parser.expect(')');
+  }
+  if (arrayAfterName || suffix) {
+    return real ? 'array<real>' : 'array';
+  }
+  return real ? 'real' : parser.typeOf(spelling);
+}
+
+function inLoop(parser, kind, read) {
+  const previous = parser.loopKind;
+  parser.loopKind = kind;
+  try {
+    return read();
+  } finally {
+    parser.loopKind = previous;
+  }
+}
+
+function loopTransfer(parser) {
+  const action = parser.is('continue') ? 'continue' : 'break';
+  const { line } = parser.next();
+  if (!parser.loopKind || !parser.accept(parser.loopKind)) {
+    throw new SyntaxError(
+      'Visual Basic loop transfer requires the innermost For or While',
+      line
+    );
+  }
+  parser.endStatement();
+  return node('LoopControl', { action });
+}
+
+// For I As Long = First To Last ... Next: the meta loop stops before
+// its end.
+function parseVbFor(parser) {
+  const variable = parser.expectName();
+  const type = parser.accept('as') ? parser.expectName() : undefined;
+  parser.expect('=');
+  const start = parser.expression();
+  parser.expect('to');
+  const last = parser.expression();
+  const step = parser.accept('step') ? parser.expression() : undefined;
+  let end = add(last, number(1));
+  if (step) {
+    const bound = literalRangeBound(start, last, step, 1);
+    if (type?.toLowerCase() !== 'long' || bound === undefined) {
+      throw new SyntaxError(
+        'Visual Basic For Step requires an As Long counter, a safe literal range, and a nonzero literal integer stride',
+        parser.peek().line
+      );
+    }
+    end = number(bound);
+  }
+  const body = inLoop(parser, 'for', () =>
+    block(parser.statementsUntil(() => parser.is('next')))
+  );
+  parser.expect('next');
+  if (parser.peek().type === 'name') {
+    parser.next();
+  }
+  return node('CountingLoop', {
+    variable,
+    start,
+    end,
+    ...(step && { step }),
+    body,
+  });
+}
 
 // Statements: Dim, If, While, For, Return, assignments and calls.
 const statements = (Base) =>
@@ -28,10 +107,14 @@ const statements = (Base) =>
       }
       if (this.accept('while')) {
         const condition = this.expression();
-        return node('While', { condition, body: this.until('while') });
+        const body = inLoop(this, 'while', () => this.until('while'));
+        return node('While', { condition, body });
       }
       if (this.accept('for')) {
-        return this.vbFor();
+        return parseVbFor(this);
+      }
+      if (this.is('continue') || this.is('exit')) {
+        return loopTransfer(this);
       }
       if (this.accept('return')) {
         const value =
@@ -99,50 +182,32 @@ const statements = (Base) =>
         const last = this.expression();
         this.expect(')');
         this.expect('as');
-        this.expectName();
+        const type = readType(this, true);
         const length = offset(last, 1);
         return node('Declaration', {
           name,
-          type: 'array',
-          value: node('NewArray', { length, fill: number(0) }),
+          type,
+          value: node('NewArray', {
+            length,
+            fill:
+              type === 'array<real>'
+                ? node('Number', { value: 0, type: 'real' })
+                : number(0),
+          }),
           mutable: true,
         });
       }
-      let type;
-      if (this.accept('as')) {
-        type = this.typeOf(this.expectName());
-        if (this.accept('(')) {
-          this.expect(')');
-          type = 'array';
-        }
-      }
+      const type = this.accept('as') ? readType(this) : undefined;
       const value = this.accept('=')
         ? this.expression()
-        : defaultValues[type ?? 'integer'];
-      return node('Declaration', { name, value, mutable: true });
-    }
-
-    // For I As Long = First To Last ... Next: the meta loop stops before
-    // its end.
-    vbFor() {
-      const variable = this.expectName();
-      if (this.accept('as')) {
-        this.expectName();
-      }
-      this.expect('=');
-      const start = this.expression();
-      this.expect('to');
-      const last = this.expression();
-      const body = block(this.statementsUntil(() => this.is('next')));
-      this.expect('next');
-      if (this.peek().type === 'name') {
-        this.next();
-      }
-      return node('CountingLoop', {
-        variable,
-        start,
-        end: add(last, number(1)),
-        body,
+        : type === 'real'
+          ? number(0)
+          : defaultValues[type ?? 'integer'];
+      return node('Declaration', {
+        name,
+        value,
+        ...(['real', 'array<real>'].includes(type) && { type }),
+        mutable: true,
       });
     }
 
@@ -218,17 +283,19 @@ const parser = (Base) =>
       while (!this.accept(')')) {
         this.accept('byval');
         const parameter = this.expectName();
+        const arrayAfterName = this.accept('(');
+        if (arrayAfterName) {
+          this.expect(')');
+        }
         this.expect('as');
         parameters.push({
           name: parameter,
-          type: this.typeOf(this.expectName()),
+          type: readType(this, arrayAfterName),
         });
         this.accept(',');
       }
       const returnType =
-        kind === 'function' && this.accept('as')
-          ? this.typeOf(this.expectName())
-          : 'nothing';
+        kind === 'function' && this.accept('as') ? readType(this) : 'nothing';
       return node('Function', {
         name,
         parameters,
@@ -266,10 +333,26 @@ const statementEmitter = (Base) =>
       return `Dim ${name} As ${this.type(type ?? 'integer')} = ${initial}`;
     }
 
-    indented(body) {
+    indented(body, loopKind = this.loopKind) {
+      const previous = this.loopKind;
+      this.loopKind = loopKind;
       this.depth += 1;
-      this.body(body);
-      this.depth -= 1;
+      try {
+        this.body(body);
+      } finally {
+        this.depth -= 1;
+        this.loopKind = previous;
+      }
+    }
+
+    compoundStatement(statement, end) {
+      if (statement.kind === 'LoopControl' && this.loopKind) {
+        const verb = { continue: 'Continue', break: 'Exit' }[statement.action];
+        if (typeof verb === 'string') {
+          return this.line(`${verb} ${this.loopKind}`);
+        }
+      }
+      return super.compoundStatement(statement, end);
     }
 
     ifStatement(statement) {
@@ -290,7 +373,7 @@ const statementEmitter = (Base) =>
 
     whileStatement({ condition, body }) {
       this.line(`While ${this.expression(condition)}`);
-      this.indented(body);
+      this.indented(body, 'While');
       this.line('End While');
     }
 
@@ -300,7 +383,7 @@ const statementEmitter = (Base) =>
       this.line(
         `For ${variable} As ${type} = ${this.expression(start)} To ${last}`
       );
-      this.indented(body);
+      this.indented(body, 'For');
       this.line('Next');
     }
   };
@@ -368,12 +451,14 @@ const emitter = (Base) =>
     }
 
     program(program) {
+      prepareRuntimeOperations(this, program);
       this.comments(program, 'comments');
       if (program.comments.length) {
         this.line();
       }
       this.line('Module Program');
       this.depth = 1;
+      runtimeOperationDefinitions(this).forEach((line) => this.line(line));
       program.functions.forEach((item, index) => {
         this.functionDefinition(item);
         if (this.spacedAfter(program.functions, index)) {

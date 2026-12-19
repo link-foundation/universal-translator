@@ -58,6 +58,18 @@ impl BuiltTexts {
     }
 }
 
+fn needs_owned_return(function: &Node) -> bool {
+    // Rust can elide an output lifetime when one input carries a borrow.
+    function.str("returnType") == Some("text")
+        && function
+            .nodes("parameters")
+            .iter()
+            .filter_map(|parameter| parameter.str("type"))
+            .filter(|kind| *kind == "text" || kind.starts_with("source:&"))
+            .count()
+            != 1
+}
+
 /// A variable is built when a value it receives is built, or when it is
 /// returned where a built text is.
 pub(crate) fn built_texts(program: &Node) -> BuiltTexts {
@@ -85,6 +97,12 @@ pub(crate) fn built_texts(program: &Node) -> BuiltTexts {
             .collect(),
     ));
     let mut texts = BuiltTexts::default();
+    texts.returning.extend(
+        functions
+            .iter()
+            .filter(|item| needs_owned_return(item))
+            .filter_map(|item| item.str("name").map(str::to_owned)),
+    );
     let mut changed = true;
     while changed {
         changed = false;

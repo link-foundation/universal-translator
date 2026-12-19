@@ -1,0 +1,6 @@
+SELECT 9007199254740991;
+SELECT -7 % 4;
+SELECT (3 + 2) * (8 - 1);
+SELECT -(9 - 3);
+SELECT 5 - (2 - 1);
+SELECT -0;

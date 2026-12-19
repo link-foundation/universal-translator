@@ -58,6 +58,27 @@ element type when creating a collection, as in `mapCreate<number>()`.
 See the [collection examples](../examples/programs/collections/README.md)
 for executable translations and expected output.
 
+## File bytes
+
+JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,
+R, Nim, D, Go, Kotlin, Swift (including Swift 1.2), Visual Basic, Groovy, Scala, Perl,
+Lean, Rocq and the ARM64, x86-64, LLVM, JVM, CIL and WebAssembly hosts
+implement `read-file-bytes(path)` and
+`write-file-bytes(path, contents)`. A read returns the complete file as an
+array of integers from 0 to 255. A write validates that same range, then
+creates or replaces the file. The operations preserve zero bytes and byte
+sequences that cannot be decoded as UTF-8. [Copy example](../examples/programs/library/copy-file-bytes.js)
+
+The ES5 profile uses `var utCommon = require('./common-library.cjs');` before
+the first operation and calls `utCommon.readLine()`, `utCommon.readFileBytes`
+and `utCommon.writeFileBytes`. Keep the module beside the script. Lean uses
+`Array Int` with the binary file API. Rocq uses `list Z` and checks the
+unsigned byte bounds before converting to the OCaml host's integer type.
+
+Generated R byte-file programs load `common_library.R` from the working
+directory by default. To run one from another working directory, set
+`UT_R_COMMON_LIBRARY` to the path of the library file.
+
 ## Threads and TCP sockets
 
 Python 3 and Rust implement the following operations. Both languages spell
@@ -98,3 +119,26 @@ ocamlfind ocamlopt -thread -package rocq-runtime.kernel -linkpkg \
   rocq_host_io.ml extracted.mli extracted.ml run.ml -o program
 ./program 'first argument' 'second argument'
 ```
+
+### Line input
+
+`readLine()` reads one UTF-8 line from standard input. It removes the
+terminating LF or CRLF and preserves embedded NUL and bare CR. It returns
+the remaining text for an unterminated final line and the empty string
+on subsequent calls. The translator checks support for this operation
+separately from text and binary file operations.
+
+The PHP binding is `utReadLine()` to avoid the built-in interactive
+`readline`. Java uses `CommonLibrary.readLine()` and C# uses
+`global::UniversalTranslator.CommonLibrary.StandardInput.ReadLine()`.
+Use `read_line()` in C++ and Julia and `readLine()` in Dart, D and Nim.
+
+Go, Kotlin and Swift (including Swift 1.2) link the matching common library source and
+use `utReadLine`, `utReadFileBytes` and `utWriteFileBytes`. Compile Swift 1.2 programs with
+`CommonLibrarySwift1.swift` and the matching Darwin compiler. The current
+profile links `CommonLibrary.swift`. Scala and Groovy call the lower camel case operations on `CommonLibrary`, including Scala
+2.9 with Java 7. Visual Basic uses the same module with Pascal case names.
+Perl uses `read_line`, `read_file_bytes` and `write_file_bytes`. Pass
+`-I /path/to/common-library` to Perl so that `require "common_library.pl"`
+uses the installed library even when the data directory contains a file
+of that name.

@@ -353,3 +353,22 @@ fn rejects_sentences_outside_the_grammar() {
     let error = read_natural("Otherwise, do this:\n  Do nothing.\n", "english").unwrap_err();
     assert!(error.contains("Otherwise without a condition"), "{error}");
 }
+
+#[test]
+fn distinguishes_a_neutral_name_from_another_names_localized_spelling() {
+    let translator = Translator::new();
+    let program = "const digits = 7; const digit = 3; const lastDigit = digit; console.log(digits - lastDigit);";
+    for language in ["indonesian", "minimal-indonesian"] {
+        let words = translator
+            .translate(program, "javascript", language, Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(
+                &translator.to_meta(program, "javascript").unwrap(),
+                &translator.to_meta(&words, language).unwrap()
+            ),
+            None,
+            "{words}"
+        );
+    }
+}

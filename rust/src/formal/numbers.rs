@@ -30,6 +30,30 @@ pub(crate) const BINARY_LEVELS: [&[(&str, &[&str])]; 6] = [
     ],
 ];
 
+// OpenGML assigns each of these arithmetic operators its own precedence.
+pub(crate) const GML_ARITHMETIC: [(&str, &[&str]); 6] = [
+    ("add", &["+"]),
+    ("subtract", &["-"]),
+    ("remainder", &["%", "mod"]),
+    ("divide", &["div"]),
+    ("multiply", &["*"]),
+    ("realDivide", &["/"]),
+];
+
+pub(crate) const GML_PRECEDENCE_STEP: f64 = 0.25;
+
+pub(crate) fn gml_precedence(operator: &str) -> Option<f64> {
+    let operator = match operator {
+        "modulo" => "remainder",
+        "floorDivide" => "divide",
+        other => other,
+    };
+    GML_ARITHMETIC
+        .iter()
+        .position(|(name, _)| *name == operator)
+        .map(|index| 5.0 + index as f64 * GML_PRECEDENCE_STEP)
+}
+
 pub(crate) fn symbol(operator: &str) -> &str {
     match operator {
         "stream" => "<<",
@@ -284,6 +308,49 @@ pub fn with_real_operands(expression: &Node, syntax: &Syntax) -> Option<Node> {
     Some(converted)
 }
 
+// D can evaluate constant operands and intermediate expressions at a higher
+// precision than double. Pass these operands through a double ABI boundary.
+fn binary64_operand(operand: &Node) -> bool {
+    matches!(
+        operand.kind.as_str(),
+        "Number" | "Unary" | "Binary" | "ToReal"
+    ) && is_real(operand)
+}
+
+pub(crate) fn needs_binary64_operands(expression: &Node, syntax: &Syntax) -> bool {
+    syntax.id == "d"
+        && expression.is("Binary")
+        && expression
+            .str("operator")
+            .is_some_and(|operator| arithmetic_or_comparison(operator) || operator == "power")
+        && ["left", "right"]
+            .iter()
+            .any(|side| expression.node(side).is_some_and(binary64_operand))
+}
+
+pub(crate) fn with_binary64_operands(expression: &Node, syntax: &Syntax) -> Option<Node> {
+    if syntax.id != "d" || !expression.is("Binary") {
+        return None;
+    }
+    let converted = with_real_operands(expression, syntax);
+    let value = converted.as_ref().unwrap_or(expression);
+    if !needs_binary64_operands(value, syntax) {
+        return converted;
+    }
+    let mut wrapped = value.clone();
+    for side in ["left", "right"] {
+        if let Some(operand) = value.node(side).filter(|operand| binary64_operand(operand)) {
+            wrapped.set(
+                side,
+                Node::new("Binary64Operand")
+                    .with("operand", operand.clone())
+                    .with("type", "real"),
+            );
+        }
+    }
+    Some(wrapped)
+}
+
 /// The first value of a real variable: an integer literal is written as a
 /// real literal, and another integer expression is converted where the
 /// language would otherwise give the variable an integer type.
@@ -328,6 +395,10 @@ impl Emitter {
         expression: &Node,
         parent: f64,
     ) -> Option<Result<String>> {
+        if expression.is("Binary64Operand") {
+            let operand = expression.node("operand")?;
+            return Some(super::real_printing::materialize_binary64(self, operand));
+        }
         if expression.is("ToReal") {
             let operand = expression.node("operand")?;
             return Some(self.converted_to_real(operand, parent));

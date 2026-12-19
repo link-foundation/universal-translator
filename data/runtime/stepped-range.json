@@ -1,0 +1,3 @@
+{
+  "source": "// Evaluate integer ranges lazily with exclusive bounds.\nfunction* $RANGE$(start$TYPE$, end$TYPE$, step$TYPE$) {\n  function integer(value$TYPE$) {\n    if (typeof value === 'boolean') return +value;\n    if (typeof value !== 'number' || value % 1 !== 0 || value < -9007199254740991 || value > 9007199254740991) {\n      throw new TypeError('range arguments must be safe integers');\n    }\n    return value;\n  }\n  const first = integer(start);\n  const limit = integer(end);\n  const stride = integer(step);\n  if (stride === 0) throw new RangeError('range() arg 3 must not be zero');\n  for (let cursor = first; stride > 0 ? cursor < limit : cursor > limit; cursor += stride) {\n    yield cursor;\n  }\n}\n"
+}

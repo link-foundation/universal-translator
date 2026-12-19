@@ -1,0 +1,548 @@
+# Integer searches
+
+Page 13667 enumerates the 69 values below 100,000 whose decimal and
+hexadecimal digits form the same set. Both searches include zero.
+
+Page 11548 prints each four-square solution as the seven digits abcdefg,
+ordered by b, c, d and f. Eight rows use digits 1–7 and four use 3–9.
+The last line counts all 2,860 solutions allowing repeated digits 0–9.
+
+Pages 774 and 6224 list combinations in lexicographic order, one index
+per line, then their count. The doughnut indices denote iced, jam and
+plain in order from zero. The ten-type case prints only the count, 220.
+Page 321 uses selection and insertion sorts because the portable integer
+subset lacks a sorting primitive. Page 11446 prints the length of each
+result and its zero-based indices, including two distinct equal values
+and two empty results where a single element cannot be reused.
+
+Page 13343 treats identical coins at different indices as distinct. Each
+wallet prints the size of one valid selection, its zero-based index and
+value pairs, then the ordered and unordered counts. The first matching
+subset in ascending mask order breaks ties. A binary counter and a split
+search agree with a dynamic program that inserts each new coin into every
+position. Only the 100-value coin exceeds the largest goal on its own.
+
+Page 9691 prints the length followed by each element of a longest strictly
+increasing subsequence for both specified lists. Ties use the earliest
+index sequence. A depth-first traversal and a descending subset search
+with prefix pruning agree with a suffix-length dynamic program.
+The longest stack has six entries and fits in a signed 32-bit integer.
+
+Page 10466 counts deficient, perfect and abundant integers through 20,000.
+The divisor sieve checks sums computed from prime powers of odd parts.
+
+Page 10462 prints each number from 1 to 10, its proper divisor count
+and those divisors. The last two rows identify the first maximum through
+20,000 and its proper divisor count. An exhaustive sieve checks the search
+and supplies the first hundred values of the tau function for page 13315.
+Page 10798 builds 64 Thue–Morse terms by parity and by descending through
+complemented halves. Page 12024 traverses decimal prefixes up to 13 and 105.
+Page 11653 checks the Damm state in both directions for nine inputs,
+including all adjacent swaps of 5724.
+
+The array scans encode short integer arrays as digits in different bases.
+Page 148 keeps the first copy of each repeated value. Page 748 reads the
+same array in opposite directions and checks both reductions. Page 612
+compares inclusive and half-open binary searches on eleven keys, including
+both endpoints and misses. A hit prints 1 followed by its zero-based index,
+and a miss prints 0. Page 515 compares a running maximum with exhaustive
+interval sums and prints the winning length and elements. An all-negative
+input must yield length zero.
+
+The eighteen sorting examples use one to seven values from 0 through 7.
+Each list fits in a signed 32-bit integer. JavaScript addresses octal digits
+from the low end and Python addresses decimal digits from the high end.
+The length is independent of the stored value so zeros survive at either end.
+Quicksort, circle sort and stooge sort keep pending intervals on explicit
+stacks. Cycle sort counts ranks, and strand sort merges nondecreasing runs.
+Permutation sort uses a four-value example to bound the factorial search
+across runtimes. JavaScript uses Heap’s algorithm and Python walks through
+lexicographic predecessors.
+The tests compare both implementations against a numeric sort for six more
+inputs, including all-equal values, duplicates, zeros and reverse order.
+
+For 13974 the output starts with constants for orders 3 through 22 and
+order 1003, the order explicitly named in the task. The next 20 rows give
+the smallest order exceeding each threshold from 10¹ through 10²⁰.
+For positive order n and threshold T, n(n²+1) > 2T exactly when
+n² ≥ floor(2T/n). Both programs reuse the last failing order for the next
+search. The JavaScript program bisects up to 6,000,000 and streams the
+digits through two divisions by n. The Python program tries descending
+powers of two and compares the quotient and the square in base 1,000,000.
+This keeps intermediates within signed 32-bit range. The expected rows use
+arbitrary precision to check both neighbors of each threshold.
+
+For 13996, both programs count primes until they reach index 10,001.
+The reference visits integers congruent to 1 or 5 modulo 6. The second
+program starts after the eleven primes through 31 and rotates the eight
+gaps between residues coprime to 30. It screens small divisors before
+entering the trial division loop. In the independent SQL fixture, a
+temporary can be substituted only if the next assignment consumes it
+exactly once. The measurement below counts actual SQLite rows and
+control transfers for this finite query.
+
+```sh
+node experiments/issue-57-session/measure-integer-rows.mjs 13996
+```
+
+Page 13431 compares repeated scans with a set of bits for the positive
+integers. A bias preserves zero and negative input values. Pages 13446
+and 13447 count how many distinct lists contain each value, once by
+scanning the integer range and once by selecting successive minima.
+Page 13485 compares a three-element block rotation with three single
+rotations. Page 13948 reads three rows or five columns and collects the
+minima in two blocks before displaying them. Each input fits in signed
+32-bit locals, including packed duplicates and the sign bias.
+
+The coprime triplets on page 13603 stop when no unused integer below
+50 is coprime to both predecessors. The two programs use different bit
+sets and compare a Euclidean GCD with separate divisor tests. Page
+13729 visits the given matrix by rows and by columns. The inputs for
+14056 and 14125 are packed into groups of three or four integers. The
+reference counts occurrences of successive squares or primes. The
+independent search extracts each successive minimum before testing it,
+preserving both copies of 36 on page 14056.
+
+Page 14097 takes the middle six digits of a twelve-digit square, padded
+on the left with zeroes. Splitting the seed into two three-digit parts
+keeps all arithmetic within 32 signed bits on every target. A string
+slice of the full square checks the five values from seed 675248.
+
+The matrix programs emit one integer per cell in row order. The display
+helper accepts that stream from any target, checks the shape and aligns
+the rows without supplying any cell values. Pages 1305 and 1311 generate
+the 5-by-5 zig-zag and spiral examples. Pages 10032 and 11027 produce
+magic squares of orders five and eight. The tests check the full set of
+entries and every row, column and long diagonal. Page 13765 measures
+the distance from the closest side in a 10-by-10 grid. The two diagonals,
+border and mosaic on pages 14166, 14170 and 14172 use 9-by-9 text grids
+so the central cell is shared by the diagonals.
+
+```sh
+jq -r '.source' examples/rosetta/1311.json | node | node examples/rosetta/display-matrix.mjs 1311
+jq -r '.sources.python' examples/rosetta/10032.json | python3 | node examples/rosetta/display-matrix.mjs 10032
+```
+
+Page 13787 minimizes the number of coins for 988. Greedy change and a
+bounded enumeration both give 11. A shortest-path calculation checks the
+answer for the specified denominations. Page 13952 computes each column
+maximum and prints the least prime at or above it, including 43 itself.
+
+For page 13854, digit sums rule out 8 and 9 as the largest digit with
+or without zero. Searching down from the largest remaining permutations
+gives 7652413 and 76540231. The second answer covers the optional variant.
+One program counts digits in decimal. The other sums powers of two and
+requires as many set bits as digits, so duplicate digits cannot carry.
+A descending permutation search with sieved divisors checks both.
+
+For page 14140, a composite n divides the repunit of length n − 1
+exactly when 10 raised to n − 1 is 1 modulo 9n. The reference uses
+squaring and the independent program concatenates blocks of ones modulo n.
+Compare the first ten hits with exact BigInt repunits up to n = 4141.
+The largest squared residue is below 2³¹.
+
+Pages 13722, 13734 and 13748 include both the requested lists and the
+counts below one million. The searches enumerate decimal patterns before
+trial division. A separate sieve tests every integer below one million and
+filters decimal strings to check ordering, uniqueness and the final counts.
+
+Page 14026 asks for every gap among sums of distinct positive squares.
+Suppose the first n squares generate all values in [a, b], where n ≥ 3
+and the interval contains at least (n + 1)² integers. Using the next
+square gives a second interval shifted by (n + 1)². These intervals
+overlap or touch. Their union has length at least 2(n + 1)² ≥ (n + 2)².
+By induction it eventually covers every integer from a onward.
+
+Both searches start with three squares. When a sum k is missing, they
+include another square and retry k unless the next square exceeds k.
+In that case all larger squares are also too large and k is a genuine
+gap. Previous successes remain valid when a square is added. A long
+enough run proves termination without an assumed last gap. JavaScript
+updates a subset sum by flipping bits. Python tests higher squares
+against the eight sums of 1, 4 and 9. An independent set union finds
+the same 31 gaps, ending at 128.
+
+For 13806, a permutation of decimal digits preserves the residue modulo
+nine. Comparing n and 2n restricts the search to multiples of nine.
+The width of 6n gives the upper bound for each digit count. Digit
+removal and base-seven frequency counts agree on 142857. For 13965,
+seven digits cannot work because 7 × 9⁵ < 10⁶, and the bound on powers
+grows more slowly thereafter. Both searches enumerate six-digit
+multisets with leading zeros and exclude one. The six matches sum to 443839. For 18177, the searches subtract or add a number made of ones
+and exclude zero digits. They find 1, 36, 3136, 24336 and 118336.
+
+Run the following checks from the repository root.
+
+```sh
+node experiments/issue-57-session/build-integer-search.mjs --check
+bun test js/tests/rosetta-integer-search.test.js
+bash scripts/check-cross-language.sh rosetta-integer-search
+bash scripts/check-cross-language.sh rosetta-prime-sequences
+bash scripts/check-cross-language.sh rosetta-number-theory
+bash scripts/check-cross-language.sh rosetta-digit-searches
+bash scripts/check-cross-language.sh rosetta-divisibility
+bash scripts/check-cross-language.sh rosetta-prime-pairs
+bash scripts/check-cross-language.sh rosetta-recursive-sorts
+bash scripts/check-cross-language.sh rosetta-sorting
+bash scripts/check-cross-language.sh rosetta-collections
+bash scripts/check-cross-language.sh rosetta-matrices
+bash scripts/check-cross-language.sh rosetta-modular
+bash scripts/check-cross-language.sh rosetta-decimal
+bash scripts/check-cross-language.sh rosetta-prime-patterns
+bash scripts/check-cross-language.sh rosetta-numeric-puzzles
+bash scripts/check-cross-language.sh rosetta-recurrences
+bash scripts/check-cross-language.sh rosetta-constrained
+bash scripts/check-cross-language.sh rosetta-representations
+bash scripts/check-cross-language.sh rosetta-prime-digits
+bash scripts/check-cross-language.sh rosetta-divisor-counts
+```
+
+Page 1341 tests perfection on 1 through 40, 496 and 8128 using paired
+factors and proper divisors. Page 2407 defines named halving, doubling,
+evenness and product functions. The independent multiplication exchanges
+the operands and compares a doubled half with the starting value.
+
+Page 11638 prints 25 Leonardo numbers with initial values 1, 1 and
+increment 1, then 25 with 0, 1 and increment 0. Page 11641 prints all
+14 assignments of police, sanitation and fire numbers as successive triples.
+Page 12659 checks the four ISBN-13 examples in order, splitting them into
+four and nine digits or six and seven digits for 32-bit arithmetic.
+
+Page 13424 prints the 87 strange numbers strictly between 100 and 500,
+then counts ten-digit ones beginning with 1. Reflecting each digit `d`
+to `9 - d` preserves adjacency, so five counters suffice. One program
+counts possible suffixes and the other counts prefixes. An independent
+ten-counter recurrence checks the result without reflecting digits.
+
+Page 13963 finds the largest prime factor of 600851475143 by long
+division in two blocks. The two programs use different radices and
+trial divisors. Page 13972 prints x and y after solving the simultaneous
+equations by eliminating y or x respectively.
+
+Page 1357 prints the first 22 non-squares, then the number of verified
+indices below a million. Rounding the square root gives `k` for exactly
+`k² - k + 1 ≤ n ≤ k² + k`. Adding `k` maps this interval onto the gap
+between consecutive squares. Both programs check the endpoints of every
+interval, clipping the last at 999,999. One works forward from indices,
+the other backward from the gaps.
+
+Page 2034 finds the first eight happy numbers by recognizing the cycle
+through 4 or reducing to a single digit. Pages 6685 and 9502 each print
+15 Catalan numbers. The former compares the recurrence to direct binomial
+coefficients. The latter subtracts adjacent entries in even rows of
+Pascal's triangle. Its independent program uses addition for each new
+row, storing only columns 1 through 14. A convolution checks both outputs.
+
+Page 6828 prints least common multiples in row-major order for all ordered
+pairs of multiples of three from −18 through 18. The two programs use
+Euclid's algorithm and a search over multiples. An exhaustive search from
+one checks each nonzero pair.
+
+Page 8848 prints persistence and digital root in the example order. The
+12-digit example uses two six-digit blocks, retaining every digit while
+keeping intermediate values in the signed 32-bit range. Page 10091 prints
+persistence and multiplicative digital root for the four examples, then
+the first five integers for each root, preceded by that root. The
+independent search for root 1 steps through repunits. The reference and
+expected-value calculation both search all intervening numbers.
+
+Pages 14197 and 14210 visit the 511 nonempty subsets of digits 1 to 9
+in binary mask order. Strict order forces any zero to an endpoint, which
+either gives a leading zero or a multiple of ten. Both searches use
+trial division. A separate oracle extends strings and checks prime factors.
+
+Page 13559 prints the 14 tested numbers, each followed by 1 for prime or
+0 for composite. A one-digit substring must be 2, 3, 5 or 7. A longer
+prime can end only in 3 or 7 among those four digits. Equal adjacent
+digits create multiples of eleven. This leaves six pairs to test. Only
+23, 37, 53 and 73 are prime. Their four overlapping triples are 237, 373,
+537 and 737. Only 373 survives and its suffix 73 cannot be its prefix 37. That rules out any four-digit or longer solution. The zero flags
+identify the five rejected candidates 27, 57, 237, 537 and 737.
+
+Page 14189 prints six triples in order of increasing sum. Each consists
+of the prime count, composite count and equal sum. The two programs
+advance different streams. A sieve and a map of prefix sums give the
+expected intersections. The binary regression EqualSums.class is the
+decoded Java fixture with an inner loop ending directly at the outer header.
+
+Page 18188 checks each half-area below 500 by bounding the two shortest
+edges. The independent program factors the half-area plus the shortest
+edge squared. Exhaustive cuboid enumeration checks the 16 missing areas.
+Page 18579 prints the first 50 forbidden numbers and the inclusive counts
+through 500, 5,000, 50,000 and 500,000. It uses the three-square theorem
+and verifies the initial list against sums of three actual squares.
+
+Pages 12167, 12307, 12315 and 13316 compare prime exponents with counts
+of complementary divisor pairs. A sieve supplies an independent check.
+An odd divisor count requires a square, so the two minimum searches
+can skip non-squares on alternate terms. Only 12307 requires increasing
+terms. Page 12308 counts prime factors with multiplicity through 120.
+
+Pages 12380, 13057 and 13280 enumerate the same digits by two methods.
+The JavaScript program decodes indices in bijective base four. The
+independent program carries across runs of sevens in decimal. The oracle
+extends prefixes, sieves primes and sums digit strings. A sum of 13
+allows at most six digits. Page 13594 prints consecutive triples of
+length, last prime and sum. Page 18503 prints four members per pair of
+twins, and 20695 prints both members of each qualifying pair. Their
+even square sum `4k²` requires a center of `2k²`. A value of k coprime
+to three makes the upper member a multiple of three. The independent
+program only has to test trial factors of the form `6m ± 1`.
+
+Page 11427 uses `0^0 = 1`. Page 13499 checks the first square in each
+decimal prefix interval, including one-digit squares. The cutoff on
+13689 is decimal 500. The three-base palindromes on 13695 include zero,
+and the independent program mirrors hexadecimal digits before checking
+the other two bases.
+
+The Bash commands require the tested Rust executable and native toolchains.
+Pass one or more page IDs after `--check` to rebuild only those contracts.
+For page 12044 the requested sequence starts at the first positive square
+that is not a cube. Page 14085 includes zero, whose square ends in zero.
+For 13490 the Python solution skips positive even roots because their cube
+plus two is an even number greater than two. The reference checks every
+positive root below 200. The expected rows use a sieve. The fixture for the
+JVM branch regression is the decoded class from that task.
+
+For the prime sequences the oracle uses a sieve and the programs use trial
+division. Cousin primes appear as pairs on consecutive lines. Page 13839
+prints the one-based position, prime and cumulative sum in that order.
+For page 13720, an integer with a prime number of divisors greater than two
+must be a prime power whose exponent plus one is prime. The expected rows
+use that identity for the requested range below 1,000. Page 13833 checks
+the product of the unique triple with perimeter 1,000 using Euclid’s formula.
+
+The divisibility cases use string operations, a sieve and divisor sets to
+derive expected rows. Page 13504 prints the optional total after the primes.
+Page 13596 reports coprimality as 1 or 0 in the five pairs' original order.
+The Python solution tries every possible common divisor while JavaScript
+uses Euclid's algorithm. For 13567 the two programs use direct remainders
+and a sum of quotients respectively. The oracle sums the digits of the
+binary and ternary strings.
+
+The prime pair cases include palindromes among the reversible primes on
+page 13502 and zero in the digit sum search on 13591. On 13586 only the
+first prime must be less than 500. The next prime after 499 is 503. On
+13780 both primes must be below 100. Each result occupies three lines
+with the two primes followed by their sum minus one. For 13751 each ordered
+pair and its concatenation also occupy three lines. This preserves different
+ways to split the same prime. Page 13587 prints the three members of each
+triple while 13622 prints the number that generates it.
+
+The reference searches stop checking a triple as soon as one member is
+composite. The Python searches skip candidates with a middle term divisible
+by three. Both versions must stay within the SQLite transition limit. Run
+`ROSETTA_VERBOSE=1 bun experiments/issue-57-session/trace-sqlite-flow.mjs 13587 13622 13751`
+to inspect both the JavaScript control flow and the independent SQLite input.
+
+## Digit divisibility and prime sums
+
+Page 11740 searches for the largest decimal Lynch-Bell number. A number
+with seven or more distinct nonzero digits contains an even digit, so it
+cannot contain 5. The remaining eight digits sum to 40, ruling out all
+eight together since 9 must divide the number. The largest possible
+seven-digit permutation is at most 9,876,543. Both searches find a
+solution beginning with 98. Such a solution must be divisible by 72.
+Omitting one more digit from the eight requires a digit sum divisible
+by nine, so the omitted digit must be 4. That leaves 7 as a required
+divisor too, justifying the second search's stride of 504. The oracle
+checks every integer from the upper bound through 9,867,312.
+
+Page 13512 lists the 17 primes below 5,000 with digit sum 25. One search
+starts at 799, the least possible number with that digit sum. The other
+tests only numbers congruent to 7 modulo 9. Page 18563 prints the first
+30 prime prefix sums of consecutive primes beginning at 2. A sieve checks
+both lists independently. The hexadecimal and large-range stretch goals
+are outside these three fixtures.
+
+## Puzzle searches
+
+- On page 1122 the bottom row is X, 11, Y, 4, Z. The third row starts
+  with X + 22 + Y = 40. Substitute Y = X + Z into the apex to obtain
+  60 + 7Y = 151. Both programs print X, Y and Z in that order.
+- Page 10602 tests every night and the morning division for five sailors,
+  then six. For n sailors the first pile must leave one after division by
+  n. To satisfy the second night its quotient must be congruent to n − 1
+  modulo n. This gives a stride of n². The reverse search starts at the
+  morning pile, a multiple of both n and n − 1. Each reverse step increases
+  strictly with the pile, so the first solution minimizes the initial pile.
+- On page 11125 start at two. Odd roots have odd squares. Square each
+  even root in turn and keep its last six digits by taking the remainder
+  after division by a million. Stop at 269696. The second program checks
+  only roots ending in 14, 36, 64 or 86, the four endings whose squares
+  end in 96. Both find 25264 before Babbage's proposed 99736.
+- Page 12120 scans 0 through 100 for the largest total that cannot be
+  packed in boxes of 6, 9 and 20. The reverse search tests a different
+  pair of box sizes and stops at the first unpackable total.
+- Page 13964 finds the largest palindrome product of two three-digit
+  numbers. One search reverses products. The other mirrors three-digit
+  prefixes. A six-digit palindrome is divisible by 11, so one factor
+  must be a multiple of 11. The search succeeds before reaching any
+  shorter product. Larger factor widths are optional extensions.
+
+## Native verification groups
+
+The [group registry](tasks.mjs) drives generation, per-page tests and the
+native checks for both engines. Add a task to one family in that registry.
+The workflow test checks that each page runs once and every family has a
+CI job. Run a group with a built Rust translator and the CI toolchains.
+
+```sh
+bun scripts/check-rosetta.mjs probe-integers rosetta-matrices target/debug/universal-translator
+```
+
+Each group checks the original and emitted programs in twelve textual
+profiles plus JVM and WebAssembly inputs. The summary states the group
+and the actual number of profiles checked. The complete catalog and
+all-profile checks remain separate requirements for release.
+
+Page 900 prints a transposed rectangle. Page 11611 prints both Kronecker
+products as consecutive cells. The display helper separates the products
+with a blank line. Page 9224 uses one integer per result, with −1 for an
+invalid input. Its display helper renders all three places, so both 10001
+and −10001 yield `000`.
+
+```sh
+jq -r '.source' examples/rosetta/900.json | node | node examples/rosetta/display-matrix.mjs 900
+jq -r '.sources.python' examples/rosetta/11611.json | python3 | node examples/rosetta/display-matrix.mjs 11611
+jq -r '.source' examples/rosetta/9224.json | node | node examples/rosetta/display-middle-digits.mjs
+```
+
+Page 4575 prints all binomial coefficients for rows zero through twelve,
+including 5 choose 3. The exact product recurrence, a quotient of factorials
+and Pascal's addition rule agree. The factorials fit signed 32-bit integers.
+Page 9083 emits the five degrees of multifactorials in degree order, ten
+terms per row. The reference multiplies downwards, the independent program
+starts at the least positive factor and the oracle filters by residue.
+
+Page 13560 computes each square from zero to seven leading ones before a
+final three. The first solution splits the operand at 10,000. The second
+multiplies one digit at a time. Two words in base 100,000,000 hold each
+result so every intermediate stays within signed 32-bit range. The display
+helper joins the two computed words into one decimal number.
+
+```sh
+jq -r '.source' examples/rosetta/9083.json | node | node examples/rosetta/display-matrix.mjs 9083
+jq -r '.sources.python' examples/rosetta/13560.json | python3 | node examples/rosetta/display-squares.mjs
+```
+
+## Gregorian calendar
+
+The calendar examples use Sunday = 0 through Saturday = 6. Page 1581 lists
+Christmas Sundays between 2008 and 2121, inclusive. Page 14030 checks
+Christmas 2021 and New Year's Day 2022 separately. Page 12692 prints the
+71 ISO years with 53 weeks in a 400-year cycle. One program tests for a
+Thursday on January 1 or December 31. The second counts weeks between
+the Mondays of consecutive January 4 weeks. The oracle locates each
+year's 53rd Thursday in the UTC Gregorian calendar.
+
+The fixed year at the top of each last-weekday example is the input.
+Pages 8020 and 9457 return the last Fridays in 2012 and the last Sundays
+in 2013. Page 22193 returns Canadian and American Thanksgiving in order
+for each year from 2020 through 2029, followed by zero for the missing
+fifth Sunday in February 2030. The portable encoding is YYYYMMDD.
+Page 6046 prints all 201 qualifying YYYYMM months, their total and the
+number of years without a qualifying month. The portable solutions use
+March-based day counts and weekday recurrences. The oracle uses UTC to
+avoid daylight saving transitions.
+
+```sh
+jq -r '.source' examples/rosetta/8020.json | node | node examples/rosetta/display-calendar.mjs 8020
+jq -r '.sources.python' examples/rosetta/22193.json | python3 | node examples/rosetta/display-calendar.mjs 22193
+```
+
+Page 12720 reports the next fifteen YYYYMMDD palindromes after 2020-02-02.
+For the years considered, days end in 2. They can only be 2, 12 or 22,
+so even the shortest February is long enough. Page 21609 uses day zero
+for January 1 of year 0000, a leap year in the proleptic Gregorian
+calendar. Compare subtracting month lengths with counting from March
+in 400-year cycles. The eleven inputs include both ends of the cycle,
+leap day and the century exception in year 0100. The calendar display
+prints these results in DD/MM/YYYY order.
+
+Page 9045 gives the full zero-based removal order, with the survivor
+last, for both (5, 2) and (41, 3). The reference answers each turn by
+undoing the rotations in reverse. The second program walks the shrinking
+circle using two bit sets. A queue simulation checks both sequences.
+For page 8788 the programs increment a counter and compute triangular
+offsets. The display helper assigns each column the width of its final
+number for both the five-row and fourteen-row triangles.
+
+Page 12963 uses the requested integer square-root recurrence, starting at
+the largest usable power of four. The second program tests one bit at a
+time using integer division to avoid overflowing a trial square. Check
+0 through 65 and the odd powers of seven through 7¹¹. The task allows
+shorter ranges for bounded integers. The next requested power, 7¹³,
+exceeds the signed 32-bit range of the portable targets.
+
+```sh
+jq -r '.source' examples/rosetta/21609.json | node | node examples/rosetta/display-calendar.mjs 21609
+jq -r '.sources.python' examples/rosetta/8788.json | python3 | node examples/rosetta/display-rows.mjs 8788
+jq -r '.source' examples/rosetta/12963.json | node | node examples/rosetta/display-rows.mjs 12963
+```
+
+Page 13654 computes weekdays for the seven specified dates using Conway's
+Doomsday rule. The reference calculates the year anchor with the three
+moduli from the task. The independent program uses century anchors and
+groups of twelve years. Both agree with UTC calendar queries.
+
+## Triangles and factors
+
+Page 1058 emits a 16-by-31 grid of ASCII codes for the order-four
+Sierpiński triangle. A binary addition without carries corresponds to
+an odd binomial coefficient. The two programs check these properties
+separately. A third, recursive construction checks all 496 pixels.
+Page 2957 prints only the upper triangle of a 12-by-12 multiplication
+table. Each row begins at its square. One program multiplies row and
+column, the other increments each product by the row number.
+
+Page 13240 tests the triangle with vertices (−1, 0), (3, 1) and (1, 4)
+at 121 grid points, including edges, vertices and exterior points.
+Use a common fixed-point scale of two to represent half units exactly.
+Subtracting the first vertex from the other points preserves orientation.
+For each directed edge, the cross product gives the signed double area
+with the point. In a nondegenerate triangle a point belongs to all three
+inward half-planes exactly when the three signs agree, allowing zero.
+The independent program compares the sum of absolute double areas to
+the whole triangle. Three explicit linear inequalities supply the oracle.
+
+Page 6475 counts from 1 to 100 and also factors the requested example
+2,144. The stream uses zero between factorizations and after the last.
+One program removes each divisor up to the square root of the remaining
+number, the other searches anew after each division. The oracle counts
+powers of primes from the sieve.
+
+```sh
+jq -r '.source' examples/rosetta/13654.json | node | node examples/rosetta/display-calendar.mjs 13654
+for page in 1058 2957 6475; do
+  jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-rows.mjs "$page"
+done
+```
+
+Page 10001 counts set bits for powers of three from 3⁰ through 3²⁹.
+The JavaScript reference splits a number into two 23-bit words. Its
+two lists use the opposite parity of the population counts for `2n`
+and `2n + 1`. The independent program splits at bit 24, counts pairs
+of bits and scans the even and odd populations separately. The oracle
+counts ones in the base-two representation of a BigInt.
+
+Page 13882 emits a whole part, the digits after the decimal point,
+the separator 10 and the period length. The reference starts counting
+the period when the remainder is divisible by every factor of two
+and five in the denominator. The independent program detects the cycle
+with two moving remainders. Both stream the digits without a precision
+cutoff. The oracle keeps a map of previously seen remainders and
+their first positions. The demonstration uses small positive integers
+so the intermediate products fit even in 32-bit profiles. Very large
+numerators and denominators would need arbitrary-precision integers.
+The five examples cover the 148-digit cycle of 1/149, a nonrepeating
+prefix, a finite fraction, an integer and an improper fraction.
+
+Pipe each translated program's numeric output to the same renderer.
+For example, the following commands use the independent Python sources.
+
+```sh
+for page in 10001 13882; do
+  jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-rows.mjs "$page"
+done
+```

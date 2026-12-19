@@ -8,14 +8,18 @@
 
 mod ada;
 mod bash;
+pub(super) use bash::set_random_draw_bindings;
 mod fortran;
 mod gml;
+mod go;
 pub(super) mod lean;
 mod matlab;
 mod objc;
 mod pascal;
 pub(super) mod rocq;
+mod ruby;
 pub(crate) mod rust;
+mod scala;
 pub(crate) mod shared;
 mod sql;
 mod vb;
@@ -52,6 +56,10 @@ pub(crate) trait EmitterDialect: Sync {
         e.base_expression_in(expression, parent)
     }
 
+    fn call_argument(&self, e: &mut Emitter, argument: &Node) -> Result<String> {
+        e.array_call_argument(argument)
+    }
+
     fn binary(&self, e: &mut Emitter, expression: &Node, parent: f64) -> Result<String> {
         e.base_binary(expression, parent)
     }
@@ -62,6 +70,10 @@ pub(crate) trait EmitterDialect: Sync {
 
     fn print(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
         e.base_print(statement)
+    }
+
+    fn print_error(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        super::standard_error::write(e, statement)
     }
 
     fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -167,6 +179,10 @@ pub(crate) trait ParserDialect: Sync {
     fn primary(&self, p: &mut Parser) -> Parsed {
         p.base_primary()
     }
+
+    fn postfix(&self, p: &mut Parser) -> Parsed {
+        p.base_postfix()
+    }
 }
 
 /// The shared grammar, unchanged.
@@ -187,7 +203,9 @@ pub(crate) fn emitter_dialect(language: &str) -> &'static dyn EmitterDialect {
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
+        "ruby" => &ruby::Ruby,
         "rust" => &rust::Rust,
+        "scala" => &scala::Scala,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,
         "zig" => &zig::Zig,
@@ -202,12 +220,15 @@ pub(crate) fn parser_dialect(language: &str) -> &'static dyn ParserDialect {
         "bash" => &bash::Bash,
         "fortran" => &fortran::Fortran,
         "gml" => &gml::GameMaker,
+        "go" => &go::Go,
         "lean" => &lean::Lean,
         "matlab" => &matlab::Matlab,
         "objc" => &objc::ObjectiveC,
         "pascal" => &pascal::Pascal,
         "rocq" => &rocq::Rocq,
+        "ruby" => &ruby::Ruby,
         "rust" => &rust::Rust,
+        "scala" => &scala::Scala,
         "sql" => &sql::Sql,
         "vb" => &vb::VisualBasic,
         "zig" => &zig::Zig,

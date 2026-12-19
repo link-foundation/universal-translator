@@ -1,0 +1,148 @@
+[
+  {
+    "feature": "ordinary unicode",
+    "source": "fn f(){let s = \" café /* */ \";}",
+    "ok": true,
+    "string_content": [" café /* */ "]
+  },
+  {
+    "feature": "ordinary escapes",
+    "source": "fn f(){let s = b\"\\x41\\n\\\"\";}",
+    "ok": true
+  },
+  {
+    "feature": "unclosed ordinary",
+    "source": "fn f(){let s = \"x;}",
+    "ok": false
+  },
+  {
+    "feature": "empty raw",
+    "source": "fn f(){let s = r\"\";}",
+    "ok": true
+  },
+  {
+    "feature": "raw byte string",
+    "source": "fn f(){let s = br##\"foo\"# /* */\"##;}",
+    "ok": true,
+    "string_content": ["foo\"# /* */"]
+  },
+  {
+    "feature": "raw C string",
+    "source": "fn f(){let s = cr#\"\\\\\"#;}",
+    "ok": true
+  },
+  {
+    "feature": "wrong delimiter",
+    "source": "fn f(){let s = r##\"foo\"#;}",
+    "ok": false
+  },
+  {
+    "feature": "delimiter reset",
+    "source": "fn f(){let s = r##\"one\"##;let t=r\"two\";}",
+    "ok": true,
+    "string_content": ["one", "two"]
+  },
+  {
+    "feature": "maximum width",
+    "source": "fn f(){let s=r@\"abc\"@;}",
+    "hashes": 255,
+    "ok": true
+  },
+  {
+    "feature": "delimiter overflow",
+    "source": "fn f(){let s=r@\"abc\"@;}",
+    "hashes": 256,
+    "ok": false
+  },
+  {
+    "feature": "nested comment",
+    "source": "/* outer /* nested */ done */ fn f(){}",
+    "ok": true
+  },
+  {
+    "feature": "nested missing end",
+    "source": "/* outer /* nested */ fn f(){}",
+    "ok": false
+  },
+  {
+    "feature": "doc blocks",
+    "source": "/*! inner */ /** outer */ fn f(){}",
+    "ok": true,
+    "doc_comment": [" inner ", " outer "]
+  },
+  {
+    "feature": "empty block and doc",
+    "source": "/*!*/ /**/ /***/ fn f(){}",
+    "ok": true
+  },
+  {
+    "feature": "doc lines",
+    "source": "//! inner\n/// outer\nfn f(){} // tail",
+    "ok": true,
+    "doc_comment": [" inner\n", " outer\n"]
+  },
+  {
+    "feature": "fraction",
+    "source": "fn f(){let x=1_2.3_4e-2f32;}",
+    "ok": true
+  },
+  {
+    "feature": "exponent",
+    "source": "fn f(){let x=1E+4;}",
+    "ok": true
+  },
+  {
+    "feature": "trailing dot",
+    "source": "fn f(){let x=12.;}",
+    "ok": true
+  },
+  {
+    "feature": "range",
+    "source": "fn f(){let x=1..3;}",
+    "ok": true
+  },
+  {
+    "feature": "method",
+    "source": "fn f(){let x=1i32.max(2);}",
+    "ok": true
+  },
+  {
+    "feature": "malformed exponent",
+    "source": "fn f(){let x=1.2e+;}",
+    "ok": false
+  },
+  {
+    "feature": "compact comments",
+    "source": "/*a*//*b*/fn f(){}",
+    "ok": true
+  },
+  {
+    "feature": "adjacent doc",
+    "source": "/**! hello*/fn f(){}",
+    "ok": true,
+    "doc_comment": ["! hello"]
+  },
+  {
+    "feature": "raw whitespace",
+    "source": "fn f(){let s=r#\"   x \"#;}",
+    "ok": true,
+    "string_content": ["   x "]
+  },
+  {
+    "feature": "extra hash in macro",
+    "source": "macro_rules! x { () => {r#\"foo\"##} }",
+    "ok": true,
+    "string_content": ["foo"]
+  },
+  {
+    "feature": "false early close",
+    "source": "fn f(){let s=r#\"a\"##\"b\"#;}",
+    "ok": false
+  },
+  {
+    "feature": "hash overflow changes token boundary",
+    "source": "fn f(){let s=r@\"abc\";}",
+    "hashes": 256,
+    "ok": false
+  }
+]

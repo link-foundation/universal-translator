@@ -1,10 +1,15 @@
 import { librarySpellings } from '../meta/ontology.js';
 import {
   lowerTextEquality,
-  recognizeTextHelpers,
+  recognizeRuntimeHelpers,
   recognizeTextReceivers,
-} from './text-operations.js';
+} from './runtime-operations.js';
 import { lexicalArrows } from '../meta/callables.js';
+import { recognizeRandomIntegers } from './random-integers.js';
+import {
+  recognizeStandardError,
+  redirectsNativePrint,
+} from './standard-error.js';
 // Rule layers. Each rule is a small, named function from tree to tree, so
 // callers can reorder, remove, replace or decorate any of them.
 //
@@ -17,6 +22,7 @@ import {
   spellCommonLibrary,
 } from './common-library.js';
 import { lowerSocketParameters } from './io.js';
+import { functionScope } from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
@@ -32,7 +38,15 @@ import {
   recognizeBuiltTextCalls,
   recognizeNativeText,
 } from './text-building.js';
-import { recognizeRealPrinting } from './real-printing.js';
+import { recognizeSteppedRanges } from './stepped-range.js';
+import {
+  recognizeBinary64,
+  recognizeRealPrinting as unwrapRealPrinting,
+} from './real-printing.js';
+import { lowerTextRepetition } from './text-repetition.js';
+import { raiseBufferedGmlLines } from './gml-output.js';
+import { lowerJavaStringBuilders } from './java-string-builders.js';
+import { lowerJavaNio } from './java-nio.js';
 import { recognizeRecordInstances } from './record-instances.js';
 import { recognizeObjects } from './objects.js';
 import { recognizeArrayGrowth } from './array-growth.js';
@@ -363,15 +377,22 @@ const knownPrint = (callee) =>
 
 // Which kind of output procedure a call names: 'line' when it ends the line,
 // 'text' when the text carries its own line ends.
-function printKind(callee, { printCalls: own, print: renamed }) {
+function printKind(
+  callee,
+  { printCalls: own, print: renamed, caseInsensitive }
+) {
   // A version of one's own may give the line output another name.
   if (renamed?.line === callee && !knownPrint(callee)) {
     return 'line';
   }
   if (own) {
-    return own.line.includes(callee)
+    const matches = (name) =>
+      caseInsensitive
+        ? name.toLowerCase() === callee.toLowerCase()
+        : name === callee;
+    return own.line.some(matches)
       ? 'line'
-      : own.text.includes(callee)
+      : own.text.some(matches)
         ? 'text'
         : undefined;
   }
@@ -476,7 +497,9 @@ export function recognizePrint(program, { from } = {}) {
     }
     const expression = current.expression;
     if (expression.kind === 'Call') {
-      return printFromCall(expression, syntax) ?? current;
+      return redirectsNativePrint(expression, syntax)
+        ? current
+        : (printFromCall(expression, syntax) ?? current);
     }
     if (expression.kind === 'Binary' && expression.operator === 'stream') {
       const [stream, ...values] = streamParts(expression);
@@ -491,6 +514,16 @@ export function recognizePrint(program, { from } = {}) {
     }
     return current;
   });
+}
+
+function recognizeRealPrinting(program, settings) {
+  // Recognize native output before unwrapping its real arguments.
+  const parsed =
+    program.realPrintingBindings?.length &&
+    ['c', 'cpp', 'objc'].includes(languageSyntax(settings.from).id)
+      ? recognizePrint(program, settings)
+      : program;
+  return unwrapRealPrinting(recognizeBinary64(parsed), settings);
 }
 
 // `str(total)` printed or joined to a text converts only what printing and
@@ -570,10 +603,23 @@ export function declareOnFirstAssignment(program) {
   const declareIn = (body, known) => {
     const scope = new Set(known);
     const read = new Set();
-    const visitBlock = (current) => ({
-      ...current,
-      statements: mapOrigins(current.statements, visitStatement),
-    });
+    const visitBlock = (current) => {
+      // Only implicit declarations introduced here need a new declaration
+      // if another block initializes the same name. Outer writes persist.
+      const introduced = [];
+      const statements = mapOrigins(current.statements, (statement) => {
+        const next = visitStatement(statement);
+        if (statement.kind === 'Assignment' && next.kind === 'Declaration') {
+          introduced.push(next.name);
+        }
+        return next;
+      });
+      for (const name of introduced) {
+        scope.delete(name);
+        read.delete(name);
+      }
+      return { ...current, statements };
+    };
     const visitStatement = (statement) => {
       if (statement.kind === 'If') {
         addReadNames(statement.condition, read);
@@ -592,7 +638,7 @@ export function declareOnFirstAssignment(program) {
         return { ...statement, body: visitBlock(statement.body) };
       }
       if (statement.kind === 'CountingLoop') {
-        addReadNames([statement.start, statement.end], read);
+        addReadNames([statement.start, statement.end, statement.step], read);
         scope.add(statement.variable);
         return { ...statement, body: visitBlock(statement.body) };
       }
@@ -891,20 +937,16 @@ function integerDivision(
 export function integerDivisionCalls(program, { from } = {}) {
   const { id } = splitVersion(from ?? '');
   const spellings = [
-    ...['wrapper', 'call', 'method'].flatMap((form) =>
-      librarySpellings('library-integer-division', form, id).map(
-        (spelling) => ({
-          [form]: spelling,
-        })
-      )
-    ),
-    ...librarySpellings('library-floor-division', 'wrapper', id).map(
-      (wrapper) => ({
-        wrapper,
-        operator: 'floorDivide',
-      })
-    ),
-  ];
+    ['library-integer-division', 'divide'],
+    ['library-floor-division', 'floorDivide'],
+  ].flatMap(([library, operator]) =>
+    ['wrapper', 'call', 'method'].flatMap((form) =>
+      librarySpellings(library, form, id).map((spelling) => ({
+        [form]: spelling,
+        operator,
+      }))
+    )
+  );
   return rewrite(program, (current) => {
     if (current.kind !== 'Call') {
       return current;
@@ -947,7 +989,26 @@ export function raiseCountingLoops(program) {
 // Perl writes true and false as 1 and 0.
 export function raiseTruthValues(program, context = {}) {
   const words = context.from && languageSyntax(context.from).words;
-  return words?.true === '1' ? raiseTruthFunctions(program) : program;
+  if (words?.true !== '1') {
+    return program;
+  }
+  return rewrite(raiseTruthFunctions(program), (current) => {
+    const { condition } = current;
+    if (
+      ['If', 'While'].includes(current.kind) &&
+      condition?.kind === 'Number' &&
+      [0, 1].includes(condition.value)
+    ) {
+      return {
+        ...current,
+        condition: inheritOrigin(
+          node('Boolean', { value: condition.value === 1 }),
+          condition
+        ),
+      };
+    }
+    return current;
+  });
 }
 
 // The statement an indentation language writes into an empty block
@@ -976,8 +1037,12 @@ export const understandingRules = [
   recognizeNativeText,
   recognizeRealPrinting,
   finishNativeText,
-  recognizeTextHelpers,
+  recognizeRuntimeHelpers,
+  recognizeSteppedRanges,
+  recognizeRandomIntegers,
   recognizeObjpak,
+  lowerJavaStringBuilders,
+  lowerJavaNio,
   findEntryPoint,
   recognizeQuestions,
   concatenationOperator,
@@ -985,6 +1050,7 @@ export const understandingRules = [
   integerDivisionCalls,
   recognizeCommonLibrary,
   recognizeArrays,
+  recognizeStandardError,
   recognizePrint,
   dropTextConversions,
   dropEmptyStatements,
@@ -1035,9 +1101,11 @@ export function concatenationToInterpolation(program, { from } = {}) {
 
 export const meaningRules = [
   recognizeTextReceivers,
+  lowerTextRepetition,
   raiseForEach,
   raiseIntegerArithmetic,
   concatenationToInterpolation,
+  raiseBufferedGmlLines,
   normalizeObjectiveCConditions,
 ];
 
@@ -1182,17 +1250,24 @@ export function copyReassignedParameters(program, { to }) {
 }
 
 // Spell every declared name in the target's naming convention.
-export function spellNames(program, { to }) {
+export function spellNames(program, { from, to, target }) {
   const syntax = languageSyntax(to);
-  return renameDeclared(program, (identifier, role) =>
-    avoidReserved(
-      asciiName(
-        spellName(identifier, namingConvention(syntax, role)),
-        to,
-        syntax
-      ),
-      to
-    )
+  return renameDeclared(
+    functionScope(program, from, to),
+    (identifier, role) => {
+      const spelling = avoidReserved(
+        asciiName(
+          spellName(identifier, namingConvention(syntax, role)),
+          to,
+          syntax
+        ),
+        to
+      );
+      return target === 'javascript@es5' &&
+        ['require', 'utCommon'].includes(spelling)
+        ? `${spelling}_`
+        : spelling;
+    }
   );
 }
 

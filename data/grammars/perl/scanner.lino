@@ -1,0 +1,704 @@
+grammar-document:
+  grammar
+    start PL_WORD
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule PL_HORIZONTAL silent
+    repeat0
+      class plain
+        char %20
+        char %09
+  rule PL_EOL silent
+    seq
+      optional
+        literal %0D
+      literal %0A
+  rule PL_WORD silent
+    seq
+      class plain
+        category L
+        char _
+      repeat0
+        class plain
+          category L
+          category Nd
+          char _
+  rule PL_OPEN silent
+    class negated
+      category L
+      category Nd
+      char %00
+      char %0A
+      char %0D
+      char %20
+      char %09
+    action
+      push delimiters matched
+      push closers matched
+      if
+        equal matched
+          text %28
+        then
+          pop closers
+          push closers
+            text %29
+      if
+        equal matched
+          text %5B
+        then
+          pop closers
+          push closers
+            text %5D
+      if
+        equal matched
+          text %7B
+        then
+          pop closers
+          push closers
+            text %7D
+      if
+        equal matched
+          text %3C
+        then
+          pop closers
+          push closers
+            text %3E
+  rule PL_CLOSE silent
+    predicate any
+      equal matched
+        top closers
+  rule PL_NEST silent
+    predicate any
+      all
+        not
+          equal
+            top delimiters
+            top closers
+        equal matched
+          top delimiters
+  rule PL_LABEL silent
+    ref PL_WORD
+    action
+      push pending matched
+  rule PL_INDENT silent
+    class plain
+      char %7E
+    action
+      set indent
+        integer 1
+  rule PL_SINGLE silent
+    literal %27
+    action
+      set raw
+        integer 1
+  rule _PERLY_HEREDOC silent
+    token
+      literal %3C%3C
+  rule _heredoc_delimiter silent
+    immediateToken
+      seq
+        optional
+          ref PL_INDENT
+        choice ordered
+          ref PL_LABEL
+          seq
+            ref PL_HORIZONTAL
+            ref PL_SINGLE
+            ref PL_LABEL
+            literal %27
+          seq
+            ref PL_HORIZONTAL
+            literal %22
+            ref PL_LABEL
+            literal %22
+          seq
+            literal %5C
+            ref PL_LABEL
+    action
+      push indentation
+        variable indent
+      push quoting
+        variable raw
+      set indent
+        integer 0
+      set raw
+        integer 0
+  rule _command_heredoc_delimiter silent
+    immediateToken
+      seq
+        optional
+          ref PL_INDENT
+        ref PL_HORIZONTAL
+        literal %60
+        ref PL_LABEL
+        literal %60
+    action
+      push indentation
+        variable indent
+      push quoting
+        variable raw
+      set indent
+        integer 0
+      set raw
+        integer 0
+  rule _heredoc_start silent
+    immediateToken
+      predicate
+        ref PL_EOL
+        some
+          greater
+            depth tags
+            integer 0
+          greater
+            depth pending
+            integer 0
+    action
+      while
+        greater
+          depth pending
+          integer 0
+        do
+          push tags
+            top pending
+          push indented
+            top indentation
+          push literalDoc
+            top quoting
+          pop pending
+          pop indentation
+          pop quoting
+  rule PL_MARKER silent
+    seq
+      predicate empty
+        equal column
+          integer 0
+      optional
+        seq
+          predicate empty
+            equal
+              top indented
+              integer 1
+          ref PL_HORIZONTAL
+      predicate
+        ref PL_WORD
+        equal matched
+          top tags
+      and
+        choice ordered
+          ref PL_EOL
+          not any
+  rule _heredoc_middle silent
+    immediateToken
+      repeat1
+        seq (not (ref PL_MARKER)) (not (predicate (class plain (char %24) (char %40) (char %5C)) (equal (top literalDoc) (integer 0)))) any
+  rule heredoc_end token
+    immediateToken
+      ref PL_MARKER
+    action
+      pop tags
+      pop indented
+      pop literalDoc
+  rule _single_quote silent
+    token
+      seq
+        and
+          literal %27
+        ref PL_OPEN
+  rule _double_quote silent
+    token
+      seq
+        and
+          literal %22
+        ref PL_OPEN
+  rule _backtick_quote silent
+    token
+      seq
+        and
+          literal %60
+        ref PL_OPEN
+  rule _search_slash_quote silent
+    token
+      seq
+        and
+          literal %2F
+        ref PL_OPEN
+  rule _KW_CLASS silent
+    token
+      seq
+        literal class
+        not
+          class plain
+            category L
+            category Nd
+            char _
+  rule _KW_ROLE silent
+    token
+      seq
+        literal role
+        not
+          class plain
+            category L
+            category Nd
+            char _
+  rule _KW_METHOD silent
+    token
+      seq
+        literal method
+        not
+          class plain
+            category L
+            category Nd
+            char _
+  rule _KW_ASYNC silent
+    token
+      seq
+        literal async
+        not
+          class plain
+            category L
+            category Nd
+            char _
+  rule _KW_TRY silent
+    token
+      seq
+        literal try
+        not
+          class plain
+            category L
+            category Nd
+            char _
+  rule quoted_regexp_modifiers token
+    immediateToken
+      repeat1
+        class plain
+          char m
+          char s
+          char i
+          char x
+          char p
+          char o
+          char d
+          char u
+          char a
+          char l
+          char n
+  rule match_regexp_modifiers token
+    immediateToken
+      repeat1
+        class plain
+          char m
+          char s
+          char i
+          char x
+          char p
+          char o
+          char g
+          char c
+          char d
+          char u
+          char a
+          char l
+          char n
+  rule substitution_regexp_modifiers token
+    immediateToken
+      repeat1
+        class plain
+          char m
+          char s
+          char i
+          char x
+          char p
+          char o
+          char g
+          char c
+          char e
+          char d
+          char u
+          char a
+          char l
+          char r
+  rule transliteration_modifiers token
+    immediateToken
+      repeat1
+        class plain
+          char c
+          char d
+          char s
+          char r
+  rule _quotelike_begin_quote silent
+    choice ordered
+      immediateToken
+        seq
+          and
+            literal %23
+          ref PL_OPEN
+      token
+        seq
+          not
+            literal %3D%3E
+          ref PL_OPEN
+  rule _quotelike_middle_close_quote silent
+    immediateToken
+      ref PL_CLOSE
+    action
+      if
+        not
+          equal
+            top delimiters
+            top closers
+        then
+          pop delimiters
+          pop closers
+          set paired
+            integer 1
+  rule _quotelike_middle_skip silent
+    immediateToken
+      predicate empty
+        equal
+          variable paired
+          integer 0
+  rule _quotelike_end_zw silent
+    immediateToken
+      and
+        ref PL_CLOSE
+  rule _quotelike_end_quote silent
+    immediateToken
+      ref PL_CLOSE
+    action
+      pop delimiters
+      pop closers
+      set paired
+        integer 0
+  rule PL_PART silent
+    choice ordered
+      seq
+        ref PL_NEST
+        repeat0
+          choice ordered
+            seq (literal %5C) any
+            ref PL_PART
+        ref PL_CLOSE
+      seq (not (ref PL_CLOSE)) (not (ref PL_NEST)) (not (literal %5C)) any
+  rule _q_string_content silent
+    immediateToken
+      repeat1
+        ref PL_PART
+  rule _qq_string_content silent
+    immediateToken
+      repeat1
+        seq
+          not
+            class plain
+              char %24
+              char %40
+          ref PL_PART
+  rule escaped_delimiter token
+    immediateToken
+      seq
+        literal %5C
+        choice ordered
+          ref PL_NEST
+          ref PL_CLOSE
+  rule escape_sequence token
+    immediateToken
+      seq (literal %5C) (not (ref PL_CLOSE)) (not (ref PL_NEST)) any
+  rule _dollar_in_regexp silent
+    immediateToken
+      seq
+        not
+          ref PL_CLOSE
+        literal %24
+        and
+          choice ordered
+            ref PL_CLOSE
+            class plain
+              char %28
+              char %29
+              char %7C
+  rule _regexp_open_bracket silent
+    immediateToken
+      seq
+        not
+          ref PL_CLOSE
+        literal %5B
+  rule _regexp_open_brace silent
+    immediateToken
+      seq
+        not
+          ref PL_CLOSE
+        literal %7B
+  rule _interp_open_bracket silent
+    immediateToken
+      literal %5B
+  rule _interp_open_brace silent
+    immediateToken
+      literal %7B
+  rule _no_search_slash_plz silent
+    immediateToken
+      and
+        seq
+          ref PL_HORIZONTAL
+          literal %2F
+  rule _open_readline_bracket silent
+    token
+      seq
+        literal %3C
+        and
+          seq
+            optional
+              seq
+                optional
+                  literal %24
+                ref PL_WORD
+            literal %3E
+  rule _open_fileglob_bracket silent
+    token
+      seq
+        not
+          ref _open_readline_bracket
+        and
+          seq
+            literal %3C
+            repeat1
+              class negated
+                char %3C
+                char %3E
+                char %3B
+                char %0A
+            literal %3E
+        ref PL_OPEN
+  rule _PERLY_SEMICOLON silent
+    token
+      and
+        choice ordered
+          class plain
+            char %7D
+            char %04
+            char %1A
+          literal __END__
+          literal __DATA__
+          not any
+  rule _RECOVER_END silent
+    token
+      and
+        choice ordered
+          literal %3B
+          ref _PERLY_SEMICOLON
+  rule _ctrl_z_hack silent
+    token
+      literal %1A
+  rule _gobbled_content silent
+    immediateToken
+      repeat0 any
+  rule PL_LINE silent
+    repeat0
+      class negated
+        char %0A
+        char %0D
+  rule pod token
+    immediateToken
+      seq
+        predicate empty
+          equal column
+            integer 0
+        literal %3D
+        class plain
+          category L
+        ref PL_LINE
+        repeat0
+          seq
+            ref PL_EOL
+            not
+              literal %3Dcut
+            ref PL_LINE
+        optional
+          seq
+            ref PL_EOL
+            literal %3Dcut
+            ref PL_LINE
+  rule PL_FORMAT_BEGIN silent
+    token
+      literal %3D
+    action
+      set formatting
+        integer 1
+  rule format_content token
+    immediateToken
+      seq
+        predicate empty
+          equal
+            variable formatting
+            integer 1
+        ref PL_LINE
+        ref PL_EOL
+        repeat0
+          seq
+            not
+              seq
+                literal .
+                ref PL_HORIZONTAL
+                choice ordered
+                  ref PL_EOL
+                  not any
+            ref PL_LINE
+            ref PL_EOL
+        literal .
+        ref PL_HORIZONTAL
+        choice ordered
+          ref PL_EOL
+          not any
+    action
+      set formatting
+        integer 0
+  rule _attribute_value_begin silent
+    immediateToken
+      and
+        literal %28
+    action
+      set attribute
+        integer 1
+  rule PL_ATTR silent
+    repeat0
+      choice ordered
+        seq (literal %5C) any
+        seq
+          literal %28
+          ref PL_ATTR
+          literal %29
+        class negated
+          char %5C
+          char %28
+          char %29
+  rule attribute_value token
+    immediateToken
+      seq
+        predicate empty
+          equal
+            variable attribute
+            integer 1
+        ref PL_ATTR
+    action
+      set attribute
+        integer 0
+  rule prototype token
+    token
+      seq
+        literal %28
+        repeat0
+          class negated
+            category L
+            category Nd
+            char _
+            char %28
+            char %29
+        literal %29
+  rule _signature_start silent
+    token
+      literal %28
+  rule _fat_comma_autoquoted silent
+    token
+      seq
+        ref PL_WORD
+        and
+          seq
+            ref PL_HORIZONTAL
+            literal %3D%3E
+  rule _fat_comma_autoquoted_ahead silent
+    token
+      and
+        ref _fat_comma_autoquoted
+  rule _filetest silent
+    token
+      seq
+        literal -
+        class plain
+          category L
+        not
+          class plain
+            category L
+            category Nd
+            char _
+  rule _brace_autoquoted_token silent
+    token
+      seq
+        optional
+          literal -
+        ref PL_WORD
+        and
+          seq
+            ref PL_HORIZONTAL
+            literal %7D
+  rule _brace_end_zw silent
+    token
+      and
+        literal %7D
+  rule _dollar_ident_zw silent
+    immediateToken
+      not
+        choice ordered
+          class plain
+            category L
+            category Nd
+            char _
+            char %24
+            char %7B
+          literal %3A%3A
+  rule _no_interp_extra_zw silent
+    immediateToken
+      and
+        class plain
+          char %20
+          char %09
+          char %0A
+          char %0D
+          char %23
+  rule _no_interp_backslash_zw silent
+    immediateToken
+      and
+        literal %5C
+  rule _NONASSOC silent
+    immediateToken empty
+  rule _x_op silent
+    token
+      seq
+        literal x
+        not
+          class plain
+            category L
+            char _
+            char %3D
+  rule PL_QUOTELIKE silent
+    seq
+      choice ordered
+        literal qq
+        literal qw
+        literal qx
+        literal qr
+        literal q
+      and
+        class plain
+          char %3C
+          char %5B
+          char %7B
+          char %28
+          char %2F
+          char %21
+  rule PL_DOC_ARGUMENT silent
+    seq
+      repeat1
+        class plain
+          char %20
+          char %09
+      literal %3C%3C
+      optional
+        literal %7E
+      class plain
+        category L
+        char _
+        char %27
+        char %22
+        char %60
+  rule _no_attribute_value silent
+    immediateToken
+      not
+        literal %28

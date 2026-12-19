@@ -60,7 +60,9 @@ describe('versions of popular languages', () => {
     );
     expect(es5).toContain('var half = ~~(n / 2);');
     expect(es5).toContain('var items = new Array(3);');
-    expect(es5).toContain('for (var index = 0; index < 3; index++) {');
+    expect(es5).toContain(
+      'for (var arrayFillIndex = 0; arrayFillIndex < 3; arrayFillIndex++) {'
+    );
     expect(es5).not.toContain('.fill(');
     expect(es5).not.toContain('`');
   });
@@ -71,6 +73,38 @@ describe('versions of popular languages', () => {
     expect(es6).toContain('`n is ${n}, half ${half}`');
     expect(es6).toContain('Math.trunc(n / 2)');
     expect(to('javascript@es6')).toBe(es6);
+  });
+
+  it('reads complete ES5 array fills back as filled arrays', () => {
+    const source =
+      'const first = new Array(3).fill(7);\n' +
+      'const second = new Array(4).fill(2);\n' +
+      'console.log(first[1] + second[3]);\n';
+    const es5 = translate(source, 'javascript', 'javascript@es5');
+    const { equivalent, differences } = checkEquivalence(translator, {
+      source,
+      translation: es5,
+      from: 'javascript',
+      to: 'javascript@es5',
+    });
+    expect(differences).toEqual([]);
+    expect(equivalent).toBe(true);
+  });
+
+  it('keeps sparse arrays and preserves visible fill cursors', () => {
+    const sparse = 'var values = new Array(3);\n';
+    const fill = 'for (var index = 0; index < 3; index++) values[index] = 7;\n';
+    for (const source of [
+      `${sparse}console.log(values[0]);\n`,
+      `${sparse + fill.replace('< 3', '< 2')}console.log(values[2]);\n`,
+      `${sparse + fill}console.log(index);\n`,
+      `var Array = constructor;\n${sparse}${fill}`,
+      `${sparse + fill.replace('= 7', '= valueAt()')}console.log(values[0]);\n`,
+    ]) {
+      expect(translate(source, 'javascript@es5', 'javascript')).toContain(
+        'new Array(3);'
+      );
+    }
   });
 
   it('writes PHP 5 with (int) and array(...), PHP 7 with intdiv and []', () => {
@@ -153,6 +187,44 @@ describe('versions of popular languages', () => {
     const check = { source, from: 'javascript', to: 'javascript@es5' };
     expect(checkEquivalence(createTranslator(), check).equivalent).toBe(true);
   });
+});
+
+describe('ECMAScript 5 array fill counters', () => {
+  it('uses a private ES5 fill counter when another function uses index', () => {
+    const source = [
+      'function cursor() { const index = 3; return index; }',
+      'function external() { return arrayFillIndex(); }',
+      'const values = new Array(2).fill(-2.5);',
+      'console.log(cursor() + values[0]);',
+    ].join('\n');
+    const es5 = translate(source, 'javascript', 'javascript@es5');
+    expect(es5).toContain('for (var arrayFillIndex2 = 0;');
+    const { differences } = checkEquivalence(translator, {
+      source,
+      translation: es5,
+      from: 'javascript',
+      to: 'javascript@es5',
+    });
+    expect(differences).toEqual([]);
+  });
+});
+
+it('reads Scala array parameter access in the parameter scope', () => {
+  const source = `object Main {
+    def coordinates(value: Double): Double = { return value * value }
+    def first(coordinates: Array[Double]): Double = { return coordinates(0) }
+    def main(args: Array[String]): Unit = {
+        val vector: Array[Double] = Array(2.5, 3.0)
+        println(first(vector))
+        println(coordinates(2.5))
+    }
+}
+`;
+  for (const edition of ['scala', 'scala@2.9']) {
+    const javascript = translate(source, edition, 'javascript');
+    expect(javascript).toContain('return coordinates[0];');
+    expect(javascript).toContain('console.log(coordinates(2.5));');
+  }
 });
 
 describe('versions of Java, Swift and Python 3', () => {
@@ -250,4 +322,58 @@ describe('versions of Java, Swift and Python 3', () => {
       )
     ).toBe(source);
   });
+});
+
+it('uses Swift 1 parameter labels and array initializers', () => {
+  const source =
+    'function pick(items, index) { return items[index]; }\nconst values = new Array(8).fill(0);\nconsole.log(pick(values, 2));\n';
+  const old = translate(source, 'javascript', 'swift@1');
+  expect(old).toContain('func pick(items: [Int], index: Int)');
+  expect(old).toContain('[Int](count: 8, repeatedValue: 0)');
+  expect(translate(old, 'swift@1', 'javascript')).toContain(
+    'return items[index];'
+  );
+  const modern = translate(source, 'javascript', 'swift');
+  expect(modern).toContain('func pick(_ items: [Int], _ index: Int)');
+  expect(modern).toContain('[Int](repeating: 0, count: 8)');
+});
+
+it('uses the Swift 1 count function for Unicode views', () => {
+  const source = `function lengths(value) {
+    console.log(Array.from(value).length);
+    console.log(new TextEncoder().encode(value).length);
+  }
+  lengths("møøse");`;
+  const legacy = translate(source, 'javascript', 'swift@1');
+  expect(legacy).toContain('return count(text.unicodeScalars)');
+  expect(legacy).toContain('return count(text.utf8)');
+  expect(translate(source, 'javascript', 'swift')).toContain('text.utf8.count');
+  const independent =
+    'func sizes(term: String) {\n    println(count(term.unicodeScalars))\n    println(count(term.utf8))\n}\nsizes("møøse")\n';
+  const js = translate(independent, 'swift@1', 'javascript');
+  expect(js).toContain('ut_scalar_length(term)');
+  expect(js).toContain('ut_utf8_length(term)');
+});
+
+it('uses the Swift 1 Darwin RNG and rejects altered draw helpers', () => {
+  const source = 'console.log(Math.floor(Math.random() * 20));\n';
+  const legacy = translate(source, 'javascript', 'swift@1');
+  expect(legacy).toContain('import Darwin');
+  expect(legacy).toContain('func ut_random_below(limit: Int)');
+  expect(legacy).toContain('Darwin.arc4random_uniform(UInt32(limit))');
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'swift@1',
+      translation: legacy,
+    }).equivalent
+  ).toBe(true);
+  expect(() =>
+    translate(
+      legacy.replace('UInt32(limit)', 'UInt32(3)'),
+      'swift@1',
+      'javascript'
+    )
+  ).toThrow();
 });

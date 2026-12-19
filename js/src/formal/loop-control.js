@@ -1,0 +1,96 @@
+import {
+  currentLoopContinue,
+  currentLoopControl,
+  loopControlError,
+} from '../meta/loop-control.js';
+
+const conventional = new Set([
+  'c',
+  'cpp',
+  'csharp',
+  'd',
+  'dart',
+  'gml',
+  'go',
+  'groovy',
+  'java',
+  'javascript',
+  'julia',
+  'kotlin',
+  'lean',
+  'matlab',
+  'nim',
+  'objc',
+  'php',
+  'python',
+  'rust',
+  'swift',
+  'typescript',
+  'zig',
+]);
+
+const specialized = new Map([
+  ['ada', { break: 'exit' }],
+  ['bash', { break: 'builtin break', continue: 'builtin continue' }],
+  ['fortran', { break: 'exit', continue: 'cycle' }],
+  // Lua 5.1 requires break to be the last statement of its block.
+  ['lua', { break: 'do break end' }],
+  ['pascal', { break: 'System.Break', continue: 'System.Continue' }],
+  ['perl', { break: 'last', continue: 'next' }],
+  ['r', { break: 'break', continue: 'next' }],
+  ['ruby', { break: 'break', continue: 'next' }],
+]);
+
+export function loopControlWord(id, action) {
+  if (action !== 'break' && action !== 'continue') {
+    return undefined;
+  }
+  return conventional.has(id) ? action : specialized.get(id)?.[action];
+}
+
+export function loopControlAction(id, word) {
+  if (id === 'lua' && word === 'break') {
+    return 'break';
+  }
+  return ['break', 'continue'].find(
+    (action) => loopControlWord(id, action) === word
+  );
+}
+
+export function readLoopControl(parser, word) {
+  if (
+    parser.syntax.id === 'lua' &&
+    word === 'do' &&
+    parser.peek(1).value === 'break' &&
+    parser.peek(2).value === 'end'
+  ) {
+    parser.next();
+    parser.next();
+    parser.next();
+    parser.endStatement();
+    return 'break';
+  }
+  const action = loopControlAction(parser.syntax.id, word);
+  if (action) {
+    parser.next();
+    parser.endStatement();
+  }
+  return action;
+}
+
+export function rejectContinueBeforeUpdate(value) {
+  const statement = currentLoopContinue(value);
+  if (statement) {
+    throw loopControlError(
+      statement,
+      'continue in a non-counting for loop requires a loop update'
+    );
+  }
+}
+
+export function rejectSwitchBreak(value) {
+  const statement = currentLoopControl(value, 'break');
+  if (statement) {
+    throw loopControlError(statement, 'Unsupported break from a Go switch');
+  }
+}

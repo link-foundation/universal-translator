@@ -30,6 +30,14 @@ int main() {
 }
 `;
 
+it('reads fixed-width Unicode escapes in JavaScript and TypeScript text', () => {
+  const source = String.raw`const message = "caf\u00E9\u00005\uD83C\uDF0D\\u00E9";`;
+  for (const language of ['javascript', 'typescript']) {
+    const [declaration] = translator.toMeta(source, language).main.statements;
+    expect(declaration.value.value).toBe('café\u00005🌍\\u00E9');
+  }
+});
+
 describe('C-family entry point', () => {
   it('retains argument bindings and text element types in C and C++', () => {
     const input = readFileSync(

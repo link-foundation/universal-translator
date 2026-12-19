@@ -29,6 +29,20 @@ function chunkDependencies() {
   return graph;
 }
 
+it('separates the dialect readers and writers from the shared lexer', () => {
+  for (const entry of ['parser.js', 'emitter.js', 'dialects/lean.js']) {
+    const file = resolve('js/src/formal', entry);
+    assert.equal(chunkFor(file), 'translator-dialects');
+    assert.equal(chunkFor(file.replaceAll('/', '\\')), 'translator-dialects');
+  }
+  for (const entry of ['lexer.js', 'dialects/objc.js']) {
+    assert.equal(
+      chunkFor(resolve('js/src/formal', entry)),
+      'translator-formal'
+    );
+  }
+});
+
 it('keeps translator production chunks free of dependency cycles', () => {
   const graph = chunkDependencies();
   function visit(group, parents) {

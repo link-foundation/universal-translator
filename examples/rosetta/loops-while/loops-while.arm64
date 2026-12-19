@@ -1,0 +1,60 @@
+    .global main
+    .section .rodata
+number_format: .asciz "%lld"
+line_break: .asciz "\n"
+
+    .text
+.type main, %function
+main:
+    .set main.remaining, 0
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #16
+    mov x29, sp
+    mov x0, #1024
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.remaining]
+.Lmain_test:
+    ldr x0, [x29, #main.remaining]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.lt .Lmain_done
+    ldr x0, [x29, #main.remaining]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    ldr x0, [x29, #main.remaining]
+    str x0, [sp, #-16]!
+    mov x0, #2
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    sdiv x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #main.remaining]
+    b .Lmain_test
+.Lmain_done:
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #16
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    mov x1, x0
+    adrp x0, number_format
+    add x0, x0, :lo12:number_format
+    b printf
+print_newline:
+    adrp x0, line_break
+    add x0, x0, :lo12:line_break
+    b printf
+
+    .section .note.GNU-stack,"",%progbits

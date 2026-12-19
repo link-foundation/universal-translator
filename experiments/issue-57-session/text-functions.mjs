@@ -1,0 +1,383 @@
+// Compile both sides of each public text operation from the same Links
+// rules. The only value crossing between grammars is a neutral module.
+import { readFileSync } from 'node:fs';
+import { Link, formatNested } from 'links-notation';
+import { Grammar, createGrammarParser } from '../../js/src/grammar/engine.js';
+import { GrammarBuilder as G } from '../../vendor/meta-language-grammar/src/grammar.js';
+import { reaches } from '../../js/src/meta/ontology.js';
+import { grammarConcrete } from '../../js/src/grammar/concrete.js';
+import { createGrammarTranslator } from '../../js/src/translator.js';
+import { neutralName, spellName } from '../../js/src/formal/names.js';
+import { portableRecordName } from '../../js/src/formal/record-model.js';
+import {
+  linkFields,
+  parseLinks,
+  reference,
+  references,
+} from '../../js/src/meta/links.js';
+
+import { derivedModules } from '../issue-32/module-paths.mjs';
+import { parseModule } from '../issue-32/source-obligations.mjs';
+import { translateStaticModule } from '../issue-32/static-module.mjs';
+import { linkModules, readSource } from './module-bindings.mjs';
+
+const literal = (key) => key === 'character' || key === 'prefix';
+const document = readFileSync(
+  new URL('./text-functions.lino', import.meta.url),
+  'utf8'
+);
+const sections = linkFields(parseLinks(document));
+const concepts = linkFields(sections.get('text-functions'));
+const steps = linkFields(sections.get('scan-steps'));
+const conventions = { javascript: 'camel', rust: 'snake' };
+const commentPrefix = (language, concept) =>
+  language === 'javascript'
+    ? '// '
+    : concept === 'delimited-scan'
+      ? '//! '
+      : '/// ';
+const separator = (language) =>
+  language === 'javascript' ? '\n    } else if ' : '\n        } else if ';
+const slot = (token) => /^[$][a-z]+$/u.test(token);
+const newline = G.literal('\n');
+const name = G.seq(
+  G.charRange('a', 'z'),
+  G.repeat0(
+    G.choice(
+      G.charRange('a', 'z'),
+      G.charRange('A', 'Z'),
+      G.charRange('0', '9'),
+      G.literal('_')
+    )
+  )
+);
+
+function compile(language) {
+  const layouts = new Map();
+  const rules = new Map();
+  rules.set('documentation', {
+    expression: G.repeat1(G.seq(G.not(newline), G.any())),
+  });
+  // JavaScript adds one UTF-16 code unit to the split position. Only
+  // a single BMP scalar has that width on every well-formed input.
+  rules.set('character', { expression: G.any() });
+  rules.set('alias', {
+    expression:
+      language === 'javascript'
+        ? name
+        : G.seq(
+            G.charRange('A', 'Z'),
+            G.repeat0(
+              G.choice(
+                G.charRange('A', 'Z'),
+                G.charRange('0', '9'),
+                G.literal('_')
+              )
+            )
+          ),
+  });
+  rules.set('prefix', {
+    expression: G.repeat1(G.choice(G.charRange('a', 'z'), G.literal('-'))),
+  });
+  const step = G.choice(...Array.from(steps.keys(), (key) => G.ref(key)));
+  const transitions = G.seq(
+    step,
+    G.repeat0(G.seq(G.literal(separator(language)), step))
+  );
+  for (const [concept, variants] of [...steps, ...concepts]) {
+    if (
+      steps.has(concept)
+        ? !reaches(concept, 'scan-step')
+        : !reaches(concept, 'text-function-export') &&
+          !reaches(concept, 'module-reexport') &&
+          !(
+            concept === 'delimited-scan' &&
+            reaches(concept, 'source-capability')
+          )
+    ) {
+      throw new Error(`Unrecognized text operation: ${concept}`);
+    }
+    const lines = linkFields(variants).get(language);
+    const layout = lines.flatMap(({ id, values }) => [
+      ...(id === null ? references(values) : [id]),
+      '\n',
+    ]);
+    if (steps.has(concept)) {
+      layout.pop();
+    }
+    layouts.set(concept, layout);
+    const parts = layout.map((token) => {
+      if (!slot(token)) {
+        return G.literal(token);
+      }
+      const field = token.slice(1);
+      if (field === 'steps') {
+        return transitions;
+      }
+      if (!rules.has(field)) {
+        rules.set(field, { expression: name });
+      }
+      return G.ref(field);
+    });
+    const comment = G.seq(
+      G.literal(commentPrefix(language, concept)),
+      G.ref('documentation'),
+      newline
+    );
+    rules.set(concept, {
+      concept,
+      expression: steps.has(concept)
+        ? G.seq(...parts)
+        : G.seq(G.repeat0(comment), ...parts),
+    });
+  }
+  const item = G.choice(...Array.from(concepts.keys(), (key) => G.ref(key)));
+  rules.set('module', {
+    expression: G.seq(item, G.repeat0(G.seq(newline, item))),
+  });
+  return { parser: createGrammarParser(new Grammar('module', rules)), layouts };
+}
+
+const languages = new Map(
+  Object.keys(conventions).map((id) => [id, compile(id)])
+);
+const asBytes = new globalThis.TextEncoder();
+const decode = new globalThis.TextDecoder('utf-8', {
+  fatal: true,
+  ignoreBOM: true,
+});
+
+function binding(text, language) {
+  const value = neutralName(text);
+  if (
+    spellName(value, conventions[language]) !== text ||
+    ['at', 'undefined'].includes(value) ||
+    !Object.values(conventions).every((style) => {
+      const word = spellName(value, style);
+      return portableRecordName(word) && neutralName(word) === value;
+    })
+  ) {
+    throw new Error('Ambiguous or reserved text binding');
+  }
+  return value;
+}
+
+function readFunction(item, bytes, language, exported) {
+  const fields = new Map();
+  const docs = [];
+  const order = [];
+  const children = item.children.flatMap((child) => {
+    if (child.type === 'node' && steps.has(child.kind)) {
+      order.push(child.kind);
+      return child.children;
+    }
+    return [child];
+  });
+  for (const child of children) {
+    if (child.type !== 'node') {
+      continue;
+    }
+    const key = child.kind;
+    const value = decode.decode(bytes.subarray(child.start, child.end));
+    if (key === 'documentation') {
+      docs.push(new Link(value));
+      continue;
+    }
+    if (key === 'character' && !/^[^'\\\p{Cc}\u2028\u2029]$/u.test(value)) {
+      throw new Error('Unsafe literal in text function');
+    }
+    if (key === 'character' && value.length !== 1) {
+      throw new Error('Expected a one-unit delimiter');
+    }
+    const canonical = canonicalField(key, value, language);
+    if (fields.has(key) && fields.get(key) !== canonical) {
+      throw new Error('Inconsistent text binding');
+    }
+    fields.set(key, canonical);
+  }
+  registerExport(item.kind, fields, exported);
+  if (item.kind === 'delimited-scan') {
+    validateScanner(fields, order);
+  }
+  return new Link(item.kind, [
+    new Link('documentation', docs),
+    ...(order.length
+      ? [
+          new Link(
+            'steps',
+            order.map((key) => new Link(key))
+          ),
+        ]
+      : []),
+    ...Array.from(fields, ([key, value]) => new Link(key, [new Link(value)])),
+  ]);
+}
+
+function canonicalField(key, text, language) {
+  if (literal(key)) {
+    return text;
+  }
+  const alias = key === 'alias' && language === 'rust';
+  return binding(alias ? text.toLowerCase() : text, language);
+}
+
+function renderField(key, value, language) {
+  if (literal(key)) {
+    return value;
+  }
+  const word = spellName(value, conventions[language]);
+  return key === 'alias' && language === 'rust' ? word.toUpperCase() : word;
+}
+
+function emit(meta, language) {
+  const functions = linkFields(parseLinks(meta)).get('module');
+  return functions
+    .map(({ id, values }) => {
+      const fields = linkFields(values);
+      const docs = references(fields.get('documentation')).map(
+        (line) => `${commentPrefix(language, id) + line}\n`
+      );
+      const render = (rule) =>
+        languages
+          .get(language)
+          .layouts.get(rule)
+          .map((token) => {
+            if (!slot(token)) {
+              return token;
+            }
+            const field = token.slice(1);
+            if (field === 'steps') {
+              return references(fields.get('steps'))
+                .map(render)
+                .join(separator(language));
+            }
+            const value = reference(fields.get(field));
+            return renderField(field, value, language);
+          })
+          .join('');
+      return docs.join('') + render(id);
+    })
+    .join('\n');
+}
+
+function read(source, language) {
+  const outcome = languages.get(language).parser.parseTree(source);
+  if (!outcome.ok) {
+    return undefined;
+  }
+  const syntax = grammarConcrete(source, language, outcome, 'text-functions');
+  const bytes = asBytes.encode(source);
+  const exported = new Set();
+  const functions = syntax.tree.children
+    .filter(({ type }) => type === 'node')
+    .map((item) => readFunction(item, bytes, language, exported));
+  // Inner Rust documentation is legal only before the first item.
+  if (functions.slice(1).some(({ id }) => id === 'delimited-scan')) {
+    return undefined;
+  }
+  const meta = formatNested([new Link('module', functions)]);
+  if (emit(meta, language) !== source) {
+    throw new Error('Text module does not reconstruct exactly');
+  }
+  return meta;
+}
+
+// An alias alone cannot prove that the linked array has the same value.
+// Resolve the binding, then regenerate its dependency independently.
+function matchesAspects(items, meta, language, path, load) {
+  const owner = 'js/src/meta/questions.js';
+  const dependency = 'js/src/meta/question-aspects.js';
+  const rust = derivedModules.get(dependency);
+  if (
+    path !== (language === 'javascript' ? owner : derivedModules.get(owner)) ||
+    rust !== 'rust/src/meta/questions.rs'
+  ) {
+    return false;
+  }
+  const input = emit(meta, 'javascript');
+  const source = load(dependency);
+  const graph = linkModules([owner], (file) =>
+    file === owner ? input : source
+  );
+  const { exports } = graph.get(owner);
+  for (const { values } of items) {
+    const alias = reference(linkFields(values).get('alias'));
+    const origin = exports.get(spellName(alias, 'camel'));
+    if (
+      origin?.path !== dependency ||
+      origin.name !== 'ASPECTS' ||
+      origin.external
+    ) {
+      return false;
+    }
+  }
+  return (
+    translateStaticModule(
+      parseModule(source, dependency),
+      createGrammarTranslator()
+    ) === load(rust)
+  );
+}
+
+export function translateTextModule(source, language, path, load = readSource) {
+  if (
+    !languages.has(language) ||
+    !source.isWellFormed() ||
+    /[\r\u2028\u2029]/u.test(source) ||
+    !/^(?:\/\/|pub fn |pub\(crate\) |export function |export const |export \{ )/u.test(
+      source
+    )
+  ) {
+    return undefined;
+  }
+  const meta = read(source, language);
+  if (!meta) {
+    return undefined;
+  }
+  const items = linkFields(parseLinks(meta)).get('module');
+  const aliases = items.filter(({ id }) => id === 'aspect-reexport');
+  if (aliases.length && !matchesAspects(aliases, meta, language, path, load)) {
+    return undefined;
+  }
+  const other = language === 'rust' ? 'javascript' : 'rust';
+  const output = emit(meta, other);
+  const returned = read(output, other);
+  if (returned !== meta || emit(returned, language) !== source) {
+    throw new Error('Text function changed during round trip');
+  }
+  return {
+    meta,
+    output,
+    profile:
+      items[0].id === 'delimited-scan'
+        ? 'delimited-scan'
+        : 'text-function-export',
+  };
+}
+
+function registerExport(kind, fields, exported) {
+  const id =
+    kind === 'aspect-reexport' ? fields.get('alias') : fields.get('name');
+  if (
+    exported.has(id) ||
+    (fields.has('first') && fields.get('first') === fields.get('second'))
+  ) {
+    throw new Error('Duplicate text binding');
+  }
+  exported.add(id);
+}
+
+function validateScanner(fields, order) {
+  const names = ['mark', 'matches', 'offset', 'end'];
+  for (const [key, value] of fields) {
+    if (!literal(key)) {
+      names.push(value);
+    }
+  }
+  if (new Set(names).size !== names.length) {
+    throw new Error('Colliding scanner binding');
+  }
+  if (order.length !== steps.size || new Set(order).size !== steps.size) {
+    throw new Error('Expected each scanner transition exactly once');
+  }
+}

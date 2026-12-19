@@ -1,7 +1,7 @@
 // Declaration and parameter annotations are explicit expression nodes.
-import { node } from '../meta/tree.js';
+import { node, walk } from '../meta/tree.js';
 import { sourceType } from './type-metadata.js';
-import { tokenize } from './lexer.js';
+import { SyntaxError, tokenize } from './lexer.js';
 import {
   cppFirstArgumentIsExpression,
   cppQualifiedParameter,
@@ -78,6 +78,16 @@ export function prototypeLength(parser) {
 // Remove and return the parameter name from its declaration words. In a
 // C-family parameter list, `char *args[]` adjusts to `char **args`.
 function takeParameterName(syntax, words) {
+  if (
+    (syntax.family ?? syntax.id) === 'c' &&
+    words.at(-2) === '[' &&
+    words.at(-1) === ']'
+  ) {
+    const type = words.slice(0, -3).join(' ');
+    if (/^(?:const )?(?:int|double)(?: const)?$/u.test(type)) {
+      return words.splice(-3, 1)[0];
+    }
+  }
   const charPointerArray =
     ['c', 'cpp'].includes(syntax.id) &&
     words.length === 5 &&
@@ -90,6 +100,33 @@ function takeParameterName(syntax, words) {
   }
   const [name] = words.splice(2, 3, '*');
   return name;
+}
+
+// Array declarators in C parameter lists describe pointers. In particular,
+// sizeof on a parameter measures a pointer in the source ABI.
+export function rejectCArrayParameterSize(parser, parameters, body) {
+  if ((parser.syntax.family ?? parser.syntax.id) !== 'c') {
+    return;
+  }
+  const arrays = new Set(
+    parameters
+      .filter(({ type }) => type?.startsWith('array'))
+      .map(({ name }) => name)
+  );
+  if (arrays.size) {
+    walk(body, (current) => {
+      if (
+        current.kind === 'SizeOf' &&
+        current.operand.kind === 'Name' &&
+        arrays.has(current.operand.name)
+      ) {
+        throw new SyntaxError(
+          'sizeof on a C array parameter measures a pointer',
+          parser.peek().line
+        );
+      }
+    });
+  }
 }
 
 export const withAnnotations = (Base) =>

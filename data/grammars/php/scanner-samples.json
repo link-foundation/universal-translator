@@ -1,0 +1,858 @@
+[
+  {
+    "feature": "quoted comment prefixes",
+    "source": "<?php echo \"## |\", ' // hi', \"/* hi */\", \" # $name\", `#`; // end",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "## |"],
+      ["string_content", " // hi"],
+      ["string_content", "/* hi */"],
+      ["string_content", " # "],
+      ["variable_name", "$name"],
+      ["string_content", "#"]
+    ]
+  },
+  {
+    "feature": "PHP program",
+    "source": "<?php echo 1;",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true,
+    "spans": []
+  },
+  {
+    "feature": "tag alone",
+    "source": "<?php",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "markup",
+    "source": "<p>hi</p>",
+    "ok": true,
+    "spans": [["text", "<p>hi</p>"]]
+  },
+  {
+    "feature": "opening short echo",
+    "source": "hello <?= 1 ?>!",
+    "ok": true,
+    "spans": [
+      ["text", "hello "],
+      ["php_tag", "<?="],
+      ["php_end_tag", "?>"],
+      ["text", "!"]
+    ]
+  },
+  {
+    "feature": "mixed document",
+    "source": "<p><?php echo 1 ?> </p><?php echo 2;",
+    "ok": true,
+    "spans": [
+      ["text", "<p>"],
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"],
+      ["text", " </p>"],
+      ["php_tag", "<?php"]
+    ]
+  },
+  {
+    "feature": "automatic semicolon",
+    "source": "<?php echo 42 ?>",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"]
+    ]
+  },
+  {
+    "feature": "missing semicolon",
+    "source": "<?php echo 42",
+    "ok": false
+  },
+  {
+    "feature": "bad expression",
+    "source": "<?php echo ;",
+    "ok": false
+  },
+  {
+    "feature": "single-line comment",
+    "source": "<?php echo 2 // end ?>ok",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"],
+      ["text", "ok"]
+    ]
+  },
+  {
+    "feature": "literal",
+    "source": "<?php echo \"abc\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "abc"]
+    ]
+  },
+  {
+    "feature": "text with spaces",
+    "source": "<?php echo \" a  b \";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", " a  b "]
+    ]
+  },
+  {
+    "feature": "interpolation",
+    "source": "<?php echo \"Olá $nome!\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "Olá "],
+      ["variable_name", "$nome"],
+      ["string_content", "!"]
+    ]
+  },
+  {
+    "feature": "member",
+    "source": "<?php echo \"$item->title!\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["member_access_expression", "$item->title"],
+      ["variable_name", "$item"],
+      ["string_content", "!"]
+    ]
+  },
+  {
+    "feature": "subscript",
+    "source": "<?php echo \"$item[1]\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["subscript_expression", "$item[1]"],
+      ["variable_name", "$item"]
+    ]
+  },
+  {
+    "feature": "braced",
+    "source": "<?php echo \"hi {$item->title}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "hi "],
+      ["member_access_expression", "$item->title"],
+      ["variable_name", "$item"]
+    ]
+  },
+  {
+    "feature": "dollars",
+    "source": "<?php echo \"$9 and $\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "$9 and $"]
+    ]
+  },
+  {
+    "feature": "escapes",
+    "source": "<?php echo \"\\n\\x41\\101\\$x\\u{3c0}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["escape_sequence", "\\n"],
+      ["escape_sequence", "\\x41"],
+      ["escape_sequence", "\\101"],
+      ["escape_sequence", "\\$"],
+      ["string_content", "x"],
+      ["escape_sequence", "\\u{3c0}"]
+    ]
+  },
+  {
+    "feature": "string without closer",
+    "source": "<?php echo \"abc;",
+    "ok": false
+  },
+  {
+    "feature": "incomplete interpolation",
+    "source": "<?php echo \"{$x\";",
+    "ok": false
+  },
+  {
+    "feature": "quoted literal",
+    "source": "<?php echo '$x';",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "$x"]
+    ]
+  },
+  {
+    "feature": "execution string",
+    "source": "<?php echo `noop $name`;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "noop "],
+      ["variable_name", "$name"]
+    ]
+  },
+  {
+    "feature": "execution quoted tick",
+    "source": "<?php echo `x\\`y`;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "x"],
+      ["escape_sequence", "\\`"],
+      ["string_content", "y"]
+    ]
+  },
+  {
+    "feature": "execution missing closer",
+    "source": "<?php echo `x;",
+    "ok": false
+  },
+  {
+    "feature": "comment prefixes after interpolation",
+    "source": "<?php echo <<<TAG\n#$x//tail\nTAG;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "TAG"],
+      ["string_content", "#"],
+      ["variable_name", "$x"],
+      ["string_content", "//tail"],
+      ["heredoc_end", "TAG"]
+    ]
+  },
+  {
+    "feature": "heredoc",
+    "source": "<?php echo <<<TAG\nHello $name!\nTAG;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "TAG"],
+      ["string_content", "Hello "],
+      ["variable_name", "$name"],
+      ["string_content", "!"],
+      ["heredoc_end", "TAG"]
+    ]
+  },
+  {
+    "feature": "heredoc literal",
+    "source": "<?php echo <<<TAG\nHello\nTAG;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "TAG"],
+      ["string_content", "Hello"],
+      ["heredoc_end", "TAG"]
+    ]
+  },
+  {
+    "feature": "double-quoted label",
+    "source": "<?php echo <<<\"ABC\"\n$x / \"ok\"\nABC;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "ABC"],
+      ["variable_name", "$x"],
+      ["string_content", " / \"ok\""],
+      ["heredoc_end", "ABC"]
+    ]
+  },
+  {
+    "feature": "nowdoc",
+    "source": "<?php echo <<<'TAG'\n$name!\nTAG;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "TAG"],
+      ["nowdoc_string", "$name!"],
+      ["heredoc_end", "TAG"]
+    ]
+  },
+  {
+    "feature": "nowdoc lines",
+    "source": "<?php echo <<<'STR'\na\nb\nc\nSTR;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "STR"],
+      ["nowdoc_string", "a"],
+      ["nowdoc_string", "b"],
+      ["nowdoc_string", "c"],
+      ["heredoc_end", "STR"]
+    ]
+  },
+  {
+    "feature": "empty heredoc",
+    "source": "<?php echo <<<END\nEND;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "END"],
+      ["heredoc_end", "END"]
+    ]
+  },
+  {
+    "feature": "empty nowdoc",
+    "source": "<?php echo <<<'END'\nEND;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "END"],
+      ["heredoc_end", "END"]
+    ]
+  },
+  {
+    "feature": "non-ASCII delimiter",
+    "source": "<?php echo <<<ПРИВЕТ\nOk\nПРИВЕТ;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "ПРИВЕТ"],
+      ["string_content", "Ok"],
+      ["heredoc_end", "ПРИВЕТ"]
+    ]
+  },
+  {
+    "feature": "heredoc prefix",
+    "source": "<?php echo <<<END\nENDING\nEND;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "END"],
+      ["string_content", "ENDING"],
+      ["heredoc_end", "END"]
+    ]
+  },
+  {
+    "feature": "heredoc suffix",
+    "source": "<?php echo <<<END\nnot END\nEND;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "END"],
+      ["string_content", "not END"],
+      ["heredoc_end", "END"]
+    ]
+  },
+  {
+    "feature": "heredoc indentation",
+    "source": "<?php echo <<<END\n  ok\n  END;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "END"],
+      ["string_content", "  ok"],
+      ["heredoc_end", "  END"]
+    ]
+  },
+  {
+    "feature": "heredoc CRLF",
+    "source": "<?php echo <<<ID\r\nok\r\nID;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "ID"],
+      ["string_content", "ok"],
+      ["heredoc_end", "ID"]
+    ]
+  },
+  {
+    "feature": "two heredocs",
+    "source": "<?php echo <<<A\none\nA, <<<B\ntwo\nB;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "A"],
+      ["string_content", "one"],
+      ["heredoc_end", "A"],
+      ["heredoc_start", "B"],
+      ["string_content", "two"],
+      ["heredoc_end", "B"]
+    ]
+  },
+  {
+    "feature": "mismatched label",
+    "source": "<?php echo <<<ID\nok\nOTHER;",
+    "ok": false
+  },
+  {
+    "feature": "wrong case",
+    "source": "<?php echo <<<ID\nok\nid;",
+    "ok": false
+  },
+  {
+    "feature": "same line",
+    "source": "<?php echo <<<E E;",
+    "ok": false
+  },
+  {
+    "feature": "unpaired quotes",
+    "source": "<?php echo <<<\"ABC\ntext\nABC;",
+    "ok": false
+  },
+  {
+    "feature": "numeric label",
+    "source": "<?php echo <<<123\nok\n123;",
+    "ok": false
+  },
+  {
+    "feature": "nowdoc mismatch",
+    "source": "<?php echo <<<'ID'\nok\nEND;",
+    "ok": false
+  },
+  {
+    "feature": "class identifier",
+    "source": "<?php class Example {}",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "keyword prefix",
+    "source": "<?php class className {}",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "bad class keyword",
+    "source": "<?php class WhILe {}",
+    "ok": false
+  },
+  {
+    "feature": "reserved class",
+    "source": "<?php class int {}",
+    "ok": false
+  },
+  {
+    "feature": "keyword method",
+    "source": "<?php class A { function while() {} }",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "keyword variable",
+    "source": "<?php $class = 2; echo $class;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["variable_name", " $class"],
+      ["variable_name", " $class"]
+    ]
+  },
+  {
+    "feature": "reserved function",
+    "source": "<?php function echo() {}",
+    "ok": false
+  },
+  {
+    "feature": "keyword-like function",
+    "source": "<?php function echo2() {}",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "markup alone",
+    "source": "<div title=\"a?\">ά</div>",
+    "ok": true,
+    "spans": [["text", "<div title=\"a?\">ά</div>"]]
+  },
+  {
+    "feature": "closing after empty block",
+    "source": "<?php if (true) { ?>ok<?php } ?>",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"],
+      ["text", "ok"],
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"]
+    ]
+  },
+  {
+    "feature": "unterminated PHP",
+    "source": "before <?php echo 42",
+    "ok": false
+  },
+  {
+    "feature": "angle brackets",
+    "source": "before < ? <?php echo 1 < 3; ?> after",
+    "ok": true,
+    "spans": [
+      ["text", "before < ? "],
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"],
+      ["text", " after"]
+    ]
+  },
+  {
+    "feature": "missing value",
+    "source": "before <?php $x = ; ?> after",
+    "ok": false
+  },
+  {
+    "feature": "explicit semicolon",
+    "source": "<?php echo 3; ?>ok",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"],
+      ["text", "ok"]
+    ]
+  },
+  {
+    "feature": "comment tag",
+    "source": "<?php /* ?> */ echo 123;",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "old-style hash comment",
+    "source": "<?php # text ?>after",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"],
+      ["text", "after"]
+    ]
+  },
+  {
+    "feature": "escaped dollar",
+    "source": "<?php echo \"\\$abc $xyz\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["escape_sequence", "\\$"],
+      ["string_content", "abc "],
+      ["variable_name", "$xyz"]
+    ]
+  },
+  {
+    "feature": "literal braces",
+    "source": "<?php echo \"{a} {b} {0}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "{a} {b} {0}"]
+    ]
+  },
+  {
+    "feature": "literal opening",
+    "source": "<?php echo \"a{ok}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "a{ok}"]
+    ]
+  },
+  {
+    "feature": "dynamic name",
+    "source": "<?php echo \"${var}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["dynamic_variable_name", "${var}"]
+    ]
+  },
+  {
+    "feature": "member with keyword",
+    "source": "<?php echo \"$x->class\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["member_access_expression", "$x->class"],
+      ["variable_name", "$x"]
+    ]
+  },
+  {
+    "feature": "missing subscript",
+    "source": "<?php echo \"$x[\";",
+    "ok": false
+  },
+  {
+    "feature": "indexed integer",
+    "source": "<?php echo \"$x[42]!\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["subscript_expression", "$x[42]"],
+      ["variable_name", "$x"],
+      ["string_content", "!"]
+    ]
+  },
+  {
+    "feature": "quoted variable name",
+    "source": "<?php echo \"$if\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["variable_name", "$if"]
+    ]
+  },
+  {
+    "feature": "bad whitespace",
+    "source": "<?php echo \"$x [1]\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["variable_name", "$x"],
+      ["string_content", " [1]"]
+    ]
+  },
+  {
+    "feature": "dollar spaces",
+    "source": "<?php echo \"$ x\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "$ x"]
+    ]
+  },
+  {
+    "feature": "two variables",
+    "source": "<?php echo \"$a$b\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["variable_name", "$a"],
+      ["variable_name", "$b"]
+    ]
+  },
+  {
+    "feature": "unknown escapes",
+    "source": "<?php echo \"\\xG\\z\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["string_content", "\\xG\\z"]
+    ]
+  },
+  {
+    "feature": "heredoc with variable",
+    "source": "<?php echo <<<A\n{$x[1]}\nA;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "A"],
+      ["subscript_expression", "$x[1]"],
+      ["variable_name", "$x"],
+      ["heredoc_end", "A"]
+    ]
+  },
+  {
+    "feature": "heredoc end after name",
+    "source": "<?php echo <<<END\n$name END\nEND;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "END"],
+      ["variable_name", "$name"],
+      ["string_content", " END"],
+      ["heredoc_end", "END"]
+    ]
+  },
+  {
+    "feature": "heredoc syntax",
+    "source": "<?php echo <<<ID bad\nok\nID;",
+    "ok": false
+  },
+  {
+    "feature": "blank line",
+    "source": "<?php echo <<<ID\n\nok\nID;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "ID"],
+      ["string_content", "ok"],
+      ["heredoc_end", "ID"]
+    ]
+  },
+  {
+    "feature": "nowdoc blank",
+    "source": "<?php echo <<<'HERE'\n\nHERE;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "HERE"],
+      ["heredoc_end", "HERE"]
+    ]
+  },
+  {
+    "feature": "nowdoc literal slash",
+    "source": "<?php echo <<<'HERE'\n\\n $a \\\\ ok!\nHERE;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "HERE"],
+      ["nowdoc_string", "\\n $a \\\\ ok!"],
+      ["heredoc_end", "HERE"]
+    ]
+  },
+  {
+    "feature": "label starting underscore",
+    "source": "<?php echo <<<_ID2\nok\n_ID2;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "_ID2"],
+      ["string_content", "ok"],
+      ["heredoc_end", "_ID2"]
+    ]
+  },
+  {
+    "feature": "heredoc string syntax",
+    "source": "<?php echo <<<A\nok\nA . \"!\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "A"],
+      ["string_content", "ok"],
+      ["heredoc_end", "A"],
+      ["string_content", "!"]
+    ]
+  },
+  {
+    "feature": "extraneous quote",
+    "source": "<?php echo <<<ID\"\na\nID;",
+    "ok": false
+  },
+  {
+    "feature": "tag without echo",
+    "source": "<?php echo 4; ?>x<?php $abc = 3;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["php_end_tag", "?>"],
+      ["text", "x"],
+      ["php_tag", "<?php"],
+      ["variable_name", " $abc"]
+    ]
+  },
+  {
+    "feature": "differently cased global",
+    "source": "<?php function WHILE() {}",
+    "ok": false
+  },
+  {
+    "feature": "typed parameter",
+    "source": "<?php function f(int $class) { return $class; }",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["variable_name", " $class"],
+      ["variable_name", " $class"]
+    ]
+  },
+  {
+    "feature": "unicode name",
+    "source": "<?php $日本語 = 1;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["variable_name", " $日本語"]
+    ]
+  },
+  {
+    "feature": "keyword subscript",
+    "source": "<?php echo \"$x[while]\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["subscript_expression", "$x[while]"],
+      ["variable_name", "$x"]
+    ]
+  },
+  {
+    "feature": "dynamic identifier",
+    "source": "<?php echo \"${while}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["dynamic_variable_name", "${while}"]
+    ]
+  },
+  {
+    "feature": "dynamic dollar",
+    "source": "<?php echo \"${$item}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["dynamic_variable_name", "${$item}"],
+      ["variable_name", "$item"]
+    ]
+  },
+  {
+    "feature": "dynamic expression",
+    "source": "<?php echo \"${a + 3}\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["dynamic_variable_name", "${a + 3}"]
+    ]
+  },
+  {
+    "feature": "outside dynamic invalid",
+    "source": "<?php echo ${while};",
+    "ok": false
+  },
+  {
+    "feature": "bad dynamic",
+    "source": "<?php echo \"${}\";",
+    "ok": false
+  },
+  {
+    "feature": "member index as text",
+    "source": "<?php echo \"$item->title[abc]\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["member_access_expression", "$item->title"],
+      ["variable_name", "$item"],
+      ["string_content", "[abc]"]
+    ]
+  },
+  {
+    "feature": "space after member",
+    "source": "<?php echo \"$item-> title\";",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["variable_name", "$item"],
+      ["string_content", "-> title"]
+    ]
+  },
+  {
+    "feature": "keyword plus integer",
+    "source": "<?php function echo123() { return 1; }",
+    "ok": true,
+    "spans": [["php_tag", "<?php"]]
+  },
+  {
+    "feature": "quoted nowdoc error",
+    "source": "<?php echo <<<'TAG\nbad\nTAG;",
+    "ok": false
+  },
+  {
+    "feature": "nest heredocs",
+    "source": "<?php echo <<<A\n{$items[<<<B\nkey\nB]}\nA;",
+    "ok": true,
+    "spans": [
+      ["php_tag", "<?php"],
+      ["heredoc_start", "A"],
+      ["subscript_expression", "$items[<<<B\nkey\nB]"],
+      ["variable_name", "$items"],
+      ["heredoc_start", "B"],
+      ["string_content", "key"],
+      ["heredoc_end", "B"],
+      ["heredoc_end", "A"]
+    ]
+  }
+]

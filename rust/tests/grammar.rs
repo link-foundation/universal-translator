@@ -14,6 +14,20 @@ use universal_translator::translator::{
 use universal_translator::{Mode, Options};
 
 #[test]
+fn reads_fixed_width_unicode_escapes_in_javascript_and_typescript_text() {
+    let translator = Translator::new();
+    let source = r#"const message = "caf\u00E9\u00005\uD83C\uDF0D\\u00E9";"#;
+    for language in ["javascript", "typescript"] {
+        let program = translator.to_meta(source, language).unwrap();
+        let statements = program.node("main").unwrap().nodes("statements");
+        assert_eq!(
+            statements[0].node("value").unwrap().str("value"),
+            Some("café\u{0}5🌍\\u00E9")
+        );
+    }
+}
+
+#[test]
 fn c_entry_point_retains_argument_bindings_and_types() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/library/c-command-line.c");
@@ -1579,21 +1593,7 @@ fn shows_the_meta_program_as_links_notation() {
         .expect("python");
     assert_eq!(
         universal_translator::meta::notation::format_meta(&meta),
-        "program (comments hi)
-  main
-    declaration x (mutable false) (type text)
-      value
-        text 'a b' (type text)
-    evaluate
-      expression
-        call print-line (library standard)
-          arguments
-            binary multiply (type integer)
-              left
-                name x (type text)
-              right
-                number 3 (type integer)
-"
+        include_str!("../../data/text-repetition-meta.lino")
     );
 }
 

@@ -1,0 +1,352 @@
+// One recursive row per integer statement. A row changes at most one
+// column, so later statements see prior writes even inside nested loops.
+import {
+  closedMain,
+  condition,
+  evaluateCondition,
+  evaluateInteger,
+  integerExpression,
+} from './sql-recurrence.js';
+import { sqliteWritesUnescaped } from './sql-values.js';
+import { block, name, node, number, text, walk } from './tree.js';
+
+export const flowLimit = 96;
+const fail = () => {
+  throw new RangeError('Unsupported integer control flow');
+};
+const binary = (operator, left, right) =>
+  node('Binary', { operator, left, right });
+const loop = (item) => ['While', 'CountingLoop'].includes(item.kind);
+const requireFlow = (ok) => {
+  if (!ok) {
+    fail();
+  }
+};
+
+// A flow guard may combine total comparisons. Validate both operands
+// even when the source language can skip one of them. SQLite can evaluate
+// either side of AND or OR, so both sides must be safe and effect-free.
+export function flowGuard(expr, scope, invalid, sql = true) {
+  if (
+    expr?.kind === (sql ? 'SqlBinary' : 'Binary') &&
+    ['and', 'or'].includes(expr.operator)
+  ) {
+    return binary(
+      expr.operator,
+      flowGuard(expr.left, scope, invalid, sql),
+      flowGuard(expr.right, scope, invalid, sql)
+    );
+  }
+  return condition(expr, scope, invalid, sql);
+}
+
+export function evaluateGuard(test, evaluate) {
+  if (['and', 'or'].includes(test.operator)) {
+    const left = evaluateGuard(test.left, evaluate);
+    const right = evaluateGuard(test.right, evaluate);
+    return test.operator === 'and' ? left && right : left || right;
+  }
+  return evaluateCondition(test, evaluate);
+}
+
+// The format contains only %s conversions. Keep all user text in the
+// arguments, including literal percent signs and quotes.
+export function flowOutput(expr, scope, invalid, sql = true) {
+  function part(item) {
+    if (item.kind !== 'Text') {
+      return integerExpression(item, scope, invalid, sql);
+    }
+    if (!sqliteWritesUnescaped(item.value)) {
+      return invalid('unsafe text in SQLite output');
+    }
+    return text(item.value);
+  }
+  let parts;
+  if (!sql && expr.kind === 'Interpolation') {
+    parts = expr.parts;
+  } else if (
+    sql &&
+    expr.kind === 'Call' &&
+    expr.callee.toLowerCase() === 'printf'
+  ) {
+    const [format, ...args] = expr.arguments;
+    if (format?.kind !== 'Text' || format.value !== '%s'.repeat(args.length)) {
+      return invalid('invalid SQLite output format');
+    }
+    parts = args;
+  } else {
+    return part(expr);
+  }
+  if (!parts.length || parts.length > 32) {
+    return invalid('invalid SQLite output arity');
+  }
+  return node('Interpolation', { parts: parts.map(part), type: 'text' });
+}
+
+function bounded(steps) {
+  const values = new Map();
+  const evaluate = (expr) => evaluateInteger(expr, values, fail);
+  let pc = 0;
+  // Count guards, jumps (including counter increments) and output separately
+  // from straight-line assignments. Every arithmetic operation is still
+  // evaluated and a second cap bounds the total number of recursive rows.
+  let transitions = 600_000;
+  let rows = 2_400_000;
+  // A rejected range can reach this more general planner. Retain the
+  // projection limits for queries that can emit text.
+  const mixed = steps.some(({ value }) =>
+    ['Text', 'Interpolation'].includes(value?.kind)
+  );
+  let lines = 20_000;
+  let remaining = 8_000_000;
+  while (pc < steps.length) {
+    const row = steps[pc];
+    if (--rows < 0) {
+      throw new RangeError(
+        `SQLite flow exceeds 2400000 rows at statement ${pc}`
+      );
+    }
+    if ((!row.key || row.next !== pc + 1) && --transitions < 0) {
+      throw new RangeError(
+        `SQLite flow exceeds 600000 transitions at statement ${pc}`
+      );
+    }
+    if (row.guard) {
+      pc = evaluateGuard(row.guard, evaluate) ? pc + 1 : row.next;
+    } else {
+      if (row.key) {
+        values.set(row.key, evaluate(row.value));
+      } else if (row.value) {
+        requireFlow(!mixed || --lines >= 0);
+        remaining--;
+        for (const part of row.value.parts ?? [row.value]) {
+          const value = part.kind === 'Text' ? part.value : evaluate(part);
+          requireFlow(!Object.is(value, -0));
+          remaining -= String(value).length;
+        }
+        requireFlow(!mixed || remaining >= 0);
+      }
+      pc = row.next;
+    }
+  }
+}
+
+// A counting loop evaluates its end once, while a recursive query
+// repeats the test. Include writes in nested loops and conditional arms.
+function requireStableEnd(steps, start) {
+  const writes = new Set(steps.slice(start + 1).map((row) => row.key));
+  walk(steps[start].guard.right, (part) => {
+    if (part.kind === 'Name') {
+      requireFlow(!writes.has(part.name));
+    }
+  });
+}
+
+function compile(statements) {
+  const names = new Set();
+  const steps = [];
+  const counters = new Set();
+  function declare(scope, key) {
+    // A previous sibling can leave a value in this column. The initializer
+    // dominates all reads in the new scope. Reject overlapping lifetimes.
+    requireFlow(!scope.has(key));
+    if (names.has(key)) {
+      scope.set(key, key);
+      return;
+    }
+    requireFlow(
+      /^[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/u.test(key) &&
+        ![...names].some(
+          (id) => id.replaceAll('-', '_') === key.replaceAll('-', '_')
+        ) &&
+        names.size < 16
+    );
+    names.add(key);
+    scope.set(key, key);
+  }
+  function add(row) {
+    requireFlow(steps.length < flowLimit);
+    steps.push({ next: steps.length + 1, ...row });
+  }
+  function control(item, scope, depth) {
+    const counted = item.kind === 'CountingLoop';
+    let test;
+    const key = item.variable;
+    if (counted) {
+      requireFlow(!item.step);
+      // Resolve the bound before introducing the counter itself.
+      const end = integerExpression(item.end, scope, fail, false);
+      const value = integerExpression(item.start, scope, fail, false);
+      scope = new Map(scope);
+      declare(scope, key);
+      counters.add(key);
+      add({ key, value });
+      test = binary('less', name(key), end);
+    } else {
+      requireFlow(!item.otherwise || item.kind === 'If');
+      test = flowGuard(item.condition, scope, fail, false);
+    }
+    const start = steps.length;
+    add({ guard: test });
+    visit((item.body ?? item.then).statements, new Map(scope), depth + 1);
+    requireFlow(steps.length > start + 1);
+    if (item.otherwise) {
+      // Only the true arm executes the forward jump over the false arm.
+      const jump = steps.length;
+      add({});
+      steps[start].next = steps.length;
+      const arm = item.otherwise;
+      visit(
+        arm.kind === 'If' ? [arm] : arm.statements,
+        new Map(scope),
+        depth + 1
+      );
+      requireFlow(steps.length > jump + 1);
+      steps[jump].next = steps.length;
+      return;
+    }
+    if (counted) {
+      counters.delete(key);
+      requireStableEnd(steps, start);
+      add({ key, value: binary('add', name(key), number(1)), next: start });
+    } else if (loop(item)) {
+      add({ next: start });
+    }
+    steps[start].next = steps.length;
+  }
+  function visit(items, scope, depth) {
+    requireFlow(depth <= 16);
+    for (const item of items) {
+      if (loop(item) || item.kind === 'If') {
+        control(item, scope, depth);
+      } else if (item.kind === 'Print' && item.newline !== false) {
+        add({ value: flowOutput(item.value, scope, fail, false) });
+      } else if (['Declaration', 'Assignment'].includes(item.kind)) {
+        const key = item.name;
+        const value = integerExpression(item.value, scope, fail, false);
+        requireFlow(value.kind !== 'Name' || value.name !== key);
+        if (item.kind === 'Declaration') {
+          requireFlow(item.type === 'integer');
+          declare(scope, key);
+        } else {
+          requireFlow(
+            item.operator === '=' && scope.has(key) && !counters.has(key)
+          );
+        }
+        add({ key, value });
+      } else if (!['Comment', 'Blank'].includes(item.kind)) {
+        fail();
+      }
+    }
+  }
+  visit(statements, new Map(), 0);
+  requireFlow(names.size && steps.some((row) => row.value && !row.key));
+  bounded(steps);
+  return { names: [...names], steps };
+}
+
+export function planIntegerFlow(program, { onRejection } = {}) {
+  const statements = closedMain(program);
+  if (!statements || program.functions?.length) {
+    return undefined;
+  }
+  try {
+    return compile(statements);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    onRejection?.(error);
+    return undefined;
+  }
+}
+
+function recoverControl(rows, start, end, lifted, read) {
+  const { guard, next } = rows[start];
+  requireFlow(next > start + 1 && next <= end);
+  const last = rows[next - 1];
+  if (!last.value && !last.guard && last.next > next) {
+    requireFlow(last.next <= end && next > start + 2);
+    return node('If', {
+      condition: guard,
+      then: read(start + 1, next - 1),
+      otherwise: read(next, last.next),
+    });
+  }
+  if (last.next !== start) {
+    return node('If', { condition: guard, then: read(start + 1, next) });
+  }
+  const body = read(start + 1, next - 1);
+  if (!last.key) {
+    return node('While', { condition: guard, body });
+  }
+  const initial = lifted.pop();
+  requireFlow(initial?.kind === 'Declaration' && initial.name === last.key);
+  return node('CountingLoop', {
+    variable: last.key,
+    start: initial.value,
+    end: guard.right,
+    body,
+  });
+}
+
+// Infer block boundaries from the SQL successors. Recompilation checks
+// dominance, the complete control graph and the precise counter increment.
+export function readFlowBlock(plan, types = new Map(), returns = false) {
+  const { steps } = plan;
+  function read(start, end, depth = 0, declared = new Set()) {
+    requireFlow(depth <= 16);
+    const items = [];
+    for (let i = start; i < end; ) {
+      const { key, value, guard, next } = steps[i];
+      if (guard) {
+        const control = recoverControl(steps, i, end, items, (a, b) =>
+          read(a, b, depth + 1, new Set(declared))
+        );
+        if (control.kind === 'CountingLoop') {
+          declared.delete(control.variable);
+        }
+        items.push(control);
+        i = control.otherwise ? steps[next - 1].next : next;
+        continue;
+      }
+      requireFlow(value && next === (returns && !key ? steps.length : i + 1));
+      if (!key) {
+        items.push(
+          returns
+            ? node('Return', { value })
+            : node('Print', { value, newline: true })
+        );
+      } else if (declared.has(key)) {
+        items.push(node('Assignment', { name: key, operator: '=', value }));
+      } else {
+        declared.add(key);
+        items.push(
+          node('Declaration', {
+            name: key,
+            type: types.get(key) ?? 'integer',
+            mutable: true,
+            value,
+          })
+        );
+      }
+      i++;
+    }
+    return block(items);
+  }
+  return read(0, steps.length);
+}
+
+export function liftIntegerFlow(plan, invalid) {
+  try {
+    const { statements } = readFlowBlock(plan);
+    const checked = compile(statements);
+    requireFlow(JSON.stringify(checked) === JSON.stringify(plan));
+    return node('Statements', { statements });
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    return invalid('invalid or unbounded integer control flow');
+  }
+}

@@ -1,0 +1,644 @@
+[
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "line comment",
+    "source": "% no code\n",
+    "ok": true
+  },
+  {
+    "feature": "assignment",
+    "source": "x = 2;\n",
+    "ok": true
+  },
+  {
+    "feature": "no eol",
+    "source": "n=4",
+    "ok": true
+  },
+  {
+    "feature": "space",
+    "source": "x = 'hello world';\n",
+    "ok": true,
+    "spans": [["string_content", "hello world"]]
+  },
+  {
+    "feature": "quotes",
+    "source": "z = \"abc 'word'\";",
+    "ok": true,
+    "spans": [["string_content", "abc 'word'"]]
+  },
+  {
+    "feature": "double",
+    "source": "x = 'don''t';\n",
+    "ok": true,
+    "spans": [["string_content", "don''t"]]
+  },
+  {
+    "feature": "trans",
+    "source": "y=a';\n",
+    "ok": true,
+    "spans": [["postfix_operator", "a'"]]
+  },
+  {
+    "feature": "dot",
+    "source": "y=a.';\n",
+    "ok": true,
+    "spans": [["postfix_operator", "a.'"]]
+  },
+  {
+    "feature": "square",
+    "source": "a=[1 2; 3 4];",
+    "ok": true,
+    "spans": [
+      ["row", "1 2"],
+      ["row", "3 4"]
+    ]
+  },
+  {
+    "feature": "multi",
+    "source": "[x,y]=size(A);",
+    "ok": true,
+    "spans": [["multioutput_variable", "[x,y]"]]
+  },
+  {
+    "feature": "command",
+    "source": "disp 'hello world'\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "disp"],
+      ["command_argument", "'hello world'"]
+    ]
+  },
+  {
+    "feature": "binary",
+    "source": "x + y\n",
+    "ok": true
+  },
+  {
+    "feature": "plain",
+    "source": "pwd\n",
+    "ok": true,
+    "spans": [["command_name", "pwd"]]
+  },
+  {
+    "feature": "commented",
+    "source": "x=1; % what\n",
+    "ok": true
+  },
+  {
+    "feature": "continuation",
+    "source": "x = 1 ... % comment\n + 2;",
+    "ok": true
+  },
+  {
+    "feature": "function",
+    "source": "function y = twice(x)\ny = x*2;\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "loop",
+    "source": "for k=1:10\n disp(k)\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "format",
+    "source": "fprintf('%d\\n',1);\n",
+    "ok": true,
+    "spans": [
+      ["formatting_sequence", "%d"],
+      ["escape_sequence", "\\n"]
+    ]
+  },
+  {
+    "feature": "block",
+    "source": "%{\nabc !\n%}\na=3;\n",
+    "ok": true
+  },
+  {
+    "feature": "invalid",
+    "source": "x = ;",
+    "ok": false
+  },
+  {
+    "feature": "bad quote",
+    "source": "s='x;\n",
+    "ok": false
+  },
+  {
+    "feature": "bad bracket",
+    "source": "x = [1 2;",
+    "ok": false
+  },
+  {
+    "feature": "keyword",
+    "source": "while=3;\n",
+    "ok": false
+  },
+  {
+    "feature": "simple call",
+    "source": "x=f();",
+    "ok": true
+  },
+  {
+    "feature": "call id",
+    "source": "x=f(a);",
+    "ok": true
+  },
+  {
+    "feature": "call num",
+    "source": "x=f(1);",
+    "ok": true
+  },
+  {
+    "feature": "call n",
+    "source": "f(1)",
+    "ok": true
+  },
+  {
+    "feature": "pair",
+    "source": "x=[a,b];",
+    "ok": true,
+    "spans": [["row", "a,b"]]
+  },
+  {
+    "feature": "pair2",
+    "source": "x=[a b];",
+    "ok": true,
+    "spans": [["row", "a b"]]
+  },
+  {
+    "feature": "multi one",
+    "source": "[a]=x;",
+    "ok": true,
+    "spans": [["multioutput_variable", "[a]"]]
+  },
+  {
+    "feature": "multi pair",
+    "source": "[x,y]=x;",
+    "ok": true,
+    "spans": [["multioutput_variable", "[x,y]"]]
+  },
+  {
+    "feature": "call spaced",
+    "source": "a = b(c);",
+    "ok": true
+  },
+  {
+    "feature": "abc",
+    "source": "abc=1;",
+    "ok": true
+  },
+  {
+    "feature": "only format",
+    "source": "x='%d\\n';",
+    "ok": true,
+    "spans": [
+      ["formatting_sequence", "%d"],
+      ["escape_sequence", "\\n"]
+    ]
+  },
+  {
+    "feature": "only escape",
+    "source": "x='foo\\n';",
+    "ok": true,
+    "spans": [
+      ["string_content", "foo"],
+      ["escape_sequence", "\\n"]
+    ]
+  },
+  {
+    "feature": "neg",
+    "source": "x=-a;",
+    "ok": true,
+    "spans": [["unary_operator", "-a"]]
+  },
+  {
+    "feature": "plain function",
+    "source": "function f()\nx=1;\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "loop body",
+    "source": "for k=1:10\n x=1;\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "password",
+    "source": "password123=4;\n",
+    "ok": true
+  },
+  {
+    "feature": "keyword prefix",
+    "source": "ifready=1;\n",
+    "ok": true
+  },
+  {
+    "feature": "keyword as field",
+    "source": "x=obj.endfield;",
+    "ok": true
+  },
+  {
+    "feature": "singlequote",
+    "source": "str='''';\n",
+    "ok": true,
+    "spans": [["string_content", "''"]]
+  },
+  {
+    "feature": "doublequote",
+    "source": "s = \"word \"\"value\"\".\";\n",
+    "ok": true,
+    "spans": [["string_content", "word \"\"value\"\"."]]
+  },
+  {
+    "feature": "doubled at end",
+    "source": "s='x''';",
+    "ok": true,
+    "spans": [["string_content", "x''"]]
+  },
+  {
+    "feature": "ellipsis",
+    "source": "x='x...y';\n",
+    "ok": true,
+    "spans": [["string_content", "x...y"]]
+  },
+  {
+    "feature": "percent",
+    "source": "y='100%';",
+    "ok": true,
+    "spans": [["string_content", "100%"]]
+  },
+  {
+    "feature": "literal width",
+    "source": "fprintf('x=%+8.2f %%\\n',x);\n",
+    "ok": true,
+    "spans": [
+      ["string_content", "x="],
+      ["formatting_sequence", "%+8.2f"],
+      ["string_content", " "],
+      ["formatting_sequence", "%%"],
+      ["escape_sequence", "\\n"]
+    ]
+  },
+  {
+    "feature": "escapes",
+    "source": "a='\\123\\xAF\\\\';",
+    "ok": true,
+    "spans": [
+      ["escape_sequence", "\\123"],
+      ["escape_sequence", "\\xAF"],
+      ["escape_sequence", "\\\\"]
+    ]
+  },
+  {
+    "feature": "spaces in string",
+    "source": "a = '  ';",
+    "ok": true,
+    "spans": [["string_content", "  "]]
+  },
+  {
+    "feature": "leading percent",
+    "source": "a = ' % comment';\n",
+    "ok": true,
+    "spans": [
+      ["string_content", " "],
+      ["formatting_sequence", "% c"],
+      ["string_content", "omment"]
+    ]
+  },
+  {
+    "feature": "mismatched",
+    "source": "x='a\";\n",
+    "ok": false
+  },
+  {
+    "feature": "newline",
+    "source": "a='x\ny';",
+    "ok": false
+  },
+  {
+    "feature": "unclosed double",
+    "source": "a=\"hey;",
+    "ok": false
+  },
+  {
+    "feature": "nested comment",
+    "source": "%{\n %{\n!\n %}\n%}\nq = 2;\n",
+    "ok": true
+  },
+  {
+    "feature": "inline marker",
+    "source": "%{ words\nx=2;\n",
+    "ok": true
+  },
+  {
+    "feature": "trailing comment",
+    "source": "% stuff\n% next\nx=1;\n% finish",
+    "ok": true
+  },
+  {
+    "feature": "unclosed comment",
+    "source": "%{\nanything\n",
+    "ok": false
+  },
+  {
+    "feature": "continuation2",
+    "source": "m = [1 ...\n 2];\n",
+    "ok": true,
+    "spans": [["row", "1 ...\n 2"]]
+  },
+  {
+    "feature": "matrix gap",
+    "source": "m=[1 -2 +3];",
+    "ok": true,
+    "spans": [
+      ["row", "1 -2 +3"],
+      ["unary_operator", "-2"],
+      ["unary_operator", "+3"]
+    ]
+  },
+  {
+    "feature": "matrix addition",
+    "source": "m=[1 - 2 + 3];",
+    "ok": true,
+    "spans": [["row", "1 - 2 + 3"]]
+  },
+  {
+    "feature": "matrix nested",
+    "source": "a=[[1 2] [3 4]];",
+    "ok": true,
+    "spans": [
+      ["row", "[1 2] [3 4]"],
+      ["row", "1 2"],
+      ["row", "3 4"]
+    ]
+  },
+  {
+    "feature": "cell",
+    "source": "a={1,'text';2,true};",
+    "ok": true,
+    "spans": [
+      ["row", "1,'text'"],
+      ["string_content", "text"],
+      ["row", "2,true"]
+    ]
+  },
+  {
+    "feature": "two strings",
+    "source": "a=['foo' 'bar'];",
+    "ok": true,
+    "spans": [
+      ["row", "'foo' 'bar'"],
+      ["string_content", "foo"],
+      ["string_content", "bar"]
+    ]
+  },
+  {
+    "feature": "complex",
+    "source": "v=[1i 2j 3.0e2];\n",
+    "ok": true,
+    "spans": [["row", "1i 2j 3.0e2"]]
+  },
+  {
+    "feature": "matrix trailing comma",
+    "source": "a = [1,2,];",
+    "ok": true,
+    "spans": [["row", "1,2,"]]
+  },
+  {
+    "feature": "matrix transpose",
+    "source": "v=[1 2]';",
+    "ok": true,
+    "spans": [
+      ["postfix_operator", "[1 2]'"],
+      ["row", "1 2"]
+    ]
+  },
+  {
+    "feature": "array gap",
+    "source": "m=[1,,2];",
+    "ok": false
+  },
+  {
+    "feature": "brace",
+    "source": "a={1,2;",
+    "ok": false
+  },
+  {
+    "feature": "transpose chain",
+    "source": "a=b.'';",
+    "ok": true,
+    "spans": [
+      ["postfix_operator", "b.''"],
+      ["postfix_operator", "b.'"]
+    ]
+  },
+  {
+    "feature": "dangling transpose",
+    "source": "a= ';\n",
+    "ok": false
+  },
+  {
+    "feature": "cmd args",
+    "source": "load price.mat X Y\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "load"],
+      ["command_argument", "price.mat"],
+      ["command_argument", "X"],
+      ["command_argument", "Y"]
+    ]
+  },
+  {
+    "feature": "cmd option",
+    "source": "axis -equal\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "axis"],
+      ["command_argument", "-equal"]
+    ]
+  },
+  {
+    "feature": "directory",
+    "source": "cd 'a b'\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "cd"],
+      ["command_argument", "'a b'"]
+    ]
+  },
+  {
+    "feature": "dotted",
+    "source": "pkg.tool test\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "pkg.tool"],
+      ["command_argument", "test"]
+    ]
+  },
+  {
+    "feature": "shell",
+    "source": "!echo hello\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "!"],
+      ["command_argument", "echo"],
+      ["command_argument", "hello"]
+    ]
+  },
+  {
+    "feature": "cmd continuation",
+    "source": "load ... data\n file.mat\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "load"],
+      ["command_argument", "file.mat"]
+    ]
+  },
+  {
+    "feature": "short option",
+    "source": "hold on;",
+    "ok": true,
+    "spans": [
+      ["command_name", "hold"],
+      ["command_argument", "on"]
+    ]
+  },
+  {
+    "feature": "comment after command",
+    "source": "grid off % done\n",
+    "ok": true,
+    "spans": [
+      ["command_name", "grid"],
+      ["command_argument", "off"]
+    ]
+  },
+  {
+    "feature": "class",
+    "source": "classdef X\nproperties\nx\nend\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "if else",
+    "source": "if x==0\ny=1;\nelse\ny=2;\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "catch",
+    "source": "try\n z = f();\ncatch err\n disp(err)\nend\n",
+    "ok": true,
+    "spans": [["catch_clause", "catch err\n disp(err)\n"]]
+  },
+  {
+    "feature": "range",
+    "source": "x=A(1:2:end);",
+    "ok": true
+  },
+  {
+    "feature": "call ops",
+    "source": "v = sum(a .* b);",
+    "ok": true
+  },
+  {
+    "feature": "anonymous",
+    "source": "f = @(x) x.^2;",
+    "ok": true
+  },
+  {
+    "feature": "flat",
+    "source": "x=5, y=4, z=x+y;\n",
+    "ok": true
+  },
+  {
+    "feature": "for without end",
+    "source": "for k=1:10\n x=4;\n",
+    "ok": false
+  },
+  {
+    "feature": "lone end",
+    "source": "end\n",
+    "ok": false
+  },
+  {
+    "feature": "invalid keywords",
+    "source": "break=1;",
+    "ok": false
+  },
+  {
+    "feature": "if bad",
+    "source": "if x\n y=1;\n",
+    "ok": false
+  },
+  {
+    "feature": "missing rhs",
+    "source": "a=\n",
+    "ok": false
+  },
+  {
+    "feature": "unbalanced",
+    "source": "a=(1+2;\n",
+    "ok": false
+  },
+  {
+    "feature": "CRLF",
+    "source": "x=1;\r\ny=2;\r\n",
+    "ok": true
+  },
+  {
+    "feature": "unicode",
+    "source": "disp('Ω🌍');\n",
+    "ok": true,
+    "spans": [["string_content", "Ω🌍"]]
+  },
+  {
+    "feature": "unicode fail",
+    "source": "disp('🌍);\n",
+    "ok": false
+  },
+  {
+    "feature": "try empty",
+    "source": "try\nx=1;\ncatch\nend\n",
+    "ok": true,
+    "spans": [["catch_clause", "catch\n"]]
+  },
+  {
+    "feature": "spread",
+    "source": "A(:,end) = 0;\n",
+    "ok": true
+  },
+  {
+    "feature": "multi function",
+    "source": "function [a,b]=split(x)\na=x;\nb=x;\nend\n",
+    "ok": true,
+    "spans": [["multioutput_variable", "[a,b]"]]
+  },
+  {
+    "feature": "empty string",
+    "source": "str='';",
+    "ok": true
+  },
+  {
+    "feature": "continued addition",
+    "source": "y=1+...\n2;",
+    "ok": true
+  },
+  {
+    "feature": "operator",
+    "source": "total = 1 ...\n + 2;",
+    "ok": true
+  },
+  {
+    "feature": "string vector",
+    "source": "m=[\" \" \"a\" \"b\"];",
+    "ok": true,
+    "spans": [
+      ["row", "\" \" \"a\" \"b\""],
+      ["string_content", " "],
+      ["string_content", "a"],
+      ["string_content", "b"]
+    ]
+  }
+]

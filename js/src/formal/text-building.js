@@ -1,6 +1,7 @@
 import { node, rewrite, text, walk } from '../meta/tree.js';
 import { splitVersion } from './versions.js';
 import { libraryEnd, topLevel } from './objpak-reader.js';
+import { isReal } from './numbers.js';
 import routines from '../../../data/runtime/text-building.json' with { type: 'json' };
 
 const runtimeId = (id) => (id === 'objc' ? 'c' : id);
@@ -296,19 +297,21 @@ export function prepareCText(emitter, program) {
 
 export function cTextInterpolation(emitter, parts) {
   emitter.uses.add('text-building');
-  const placeholders = { integer: '%d', real: '%g', text: '%s', boolean: '%s' };
+  const placeholders = { integer: '%d', text: '%s', boolean: '%s' };
   const helper = emitter.textBuilder;
   const format = parts
     .map((part) =>
       part.kind === 'Text'
         ? emitter.escape(part.value, { format: 'percent' })
-        : (placeholders[part.type] ?? '%d')
+        : isReal(part)
+          ? '%s'
+          : (placeholders[part.type] ?? '%d')
     )
     .join('');
   const values = parts
     .filter((part) => part.kind !== 'Text')
     .map((part) => {
-      const value = emitter.expression(part);
+      const value = emitter.printed(part);
       return part.type === 'boolean' ? `${helper}_bool(${value})` : value;
     });
   return `${helper}(${[`"${format}"`, ...values].join(', ')})`;
@@ -319,7 +322,7 @@ export function cTextPrelude(emitter, lines) {
     return;
   }
   const headers = ['stdarg.h', 'stdint.h', 'stdio.h', 'stdlib.h'];
-  if (emitter.textOperations?.has('TextSlice')) {
+  if (emitter.runtimeOperations?.has('TextSlice')) {
     headers.push('limits.h');
   }
   for (const header of headers) {

@@ -4,52 +4,15 @@
 //! languages without a filled array constructor write instead.
 
 use crate::meta::ontology::library_spellings;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use super::languages::{ArrayFill, Syntax, language_syntax};
+use super::languages::{ArrayFill, Convention, Syntax, language_syntax};
+use super::names::spell_name;
 use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
 use crate::meta::{Node, block, essence, name, number, rewrite, walk};
 
-/// `index + delta` with the constants folded, so that adding 1 for a
-/// language that counts from 1 and subtracting it again gives back the
-/// original index: `a[i] <-> a[i + 1]`, `a[i + 1] <-> a[i + 2]`,
-/// `a[i - 1] <-> a[i]`.
-pub fn offset(expression: Node, delta: i64) -> Node {
-    if delta == 0 {
-        return expression;
-    }
-    if expression.is("Number")
-        && let Some(value) = expression.number("value")
-    {
-        return number(value + delta as f64);
-    }
-    if expression.is("Binary") {
-        let operator = expression.str("operator").unwrap_or_default();
-        let right = expression.node("right").and_then(|right| {
-            if right.is("Number") {
-                right.number("value")
-            } else {
-                None
-            }
-        });
-        if let Some(value) = right
-            && (operator == "add" || operator == "subtract")
-            && value > 0.0
-        {
-            let current = if operator == "add" { value } else { -value };
-            let left = expression
-                .node("left")
-                .cloned()
-                .unwrap_or_else(|| number(0.0));
-            return offset(left, current as i64 + delta);
-        }
-    }
-    Node::new("Binary")
-        .with("operator", if delta > 0 { "add" } else { "subtract" })
-        .with("left", expression)
-        .with("right", number(delta.unsigned_abs() as f64))
-}
+pub use crate::meta::tree::offset;
 
 /// The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
 /// MATLAB.
@@ -484,6 +447,17 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
 // Fill loops
 // ---------------------------------------------------------------------------
 
+fn fill_store(loop_: &Node) -> Option<&Node> {
+    let statements = loop_.node("body")?.nodes("statements");
+    let [store] = statements.as_slice() else {
+        return None;
+    };
+    (loop_.is("CountingLoop")
+        && loop_.node("step").is_none()
+        && loop_.node("start")?.is_number(0.0))
+    .then_some(*store)
+}
+
 /// The loop `for i in 0..n: a[i] = v` right after `a = NewArray(n, 0)` (or
 /// after `a = []` where an array grows as it is filled) is the array
 /// `NewArray(n, v)` written at a lower level.
@@ -493,20 +467,10 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     let empty = created.is("ArrayLiteral") && created.nodes("elements").is_empty();
     let zero =
         created.is("NewArray") && created.node("fill").is_some_and(|fill| fill.is_number(0.0));
-    let statements = loop_.node("body").map(|body| body.nodes("statements"));
-    if !declaration.is("Declaration")
-        || !(empty || zero)
-        || !loop_.is("CountingLoop")
-        || !loop_
-            .node("start")
-            .is_some_and(|start| start.is_number(0.0))
-        || statements
-            .as_ref()
-            .is_none_or(|statements| statements.len() != 1)
-    {
+    if !declaration.is("Declaration") || !(empty || zero) {
         return None;
     }
-    let store = statements?[0];
+    let store = fill_store(loop_)?;
     let array = declaration.str("name")?;
     let variable = loop_.str("variable")?;
     let end = loop_.node("end")?;
@@ -541,14 +505,122 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     )
 }
 
-pub fn raise_array_fills(program: Node) -> Node {
+/// A sparse ES5 array becomes filled after a complete numeric fill loop.
+fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
+    let declaration = declaration?;
+    let created = declaration.node("value")?;
+    if !declaration.is("Declaration") || !call(created, "new Array", Some(1)) {
+        return None;
+    }
+    let store = fill_store(loop_)?;
+    if !store.is("IndexAssignment")
+        || store.str("name")? != declaration.str("name")?
+        || !store.node("index")?.is_name(loop_.str("variable")?)
+    {
+        return None;
+    }
+    let length = argument(created, 0);
+    let size = length.number("value")?;
+    let value = store.node("value")?;
+    if !length.is("Number")
+        || size.fract() != 0.0
+        || !(0.0..=f64::from(u32::MAX)).contains(&size)
+        || !loop_.node("end")?.is_number(size)
+        || !value.is("Number")
+    {
+        return None;
+    }
+    Some(
+        declaration
+            .clone()
+            .with("value", new_array(length, value.clone())),
+    )
+}
+
+fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
+    walk(program, |node| {
+        for value in ["name", "variable", "callee"]
+            .into_iter()
+            .filter_map(|field| node.str(field))
+        {
+            value.split('.').for_each(&mut visit);
+        }
+    });
+}
+
+fn fresh_es5_fill_counter(program: &Node) -> String {
+    let mut used = HashSet::new();
+    for_each_name_part(program, |part| {
+        used.insert(spell_name(part, Convention::Camel));
+    });
+    // Use a separate name from the counters introduced by for-each lowering.
+    let base = "array-fill-index";
+    let mut candidate = base.to_owned();
+    let mut suffix = 2;
+    while used.contains(&spell_name(&candidate, Convention::Camel)) {
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+    }
+    candidate
+}
+
+fn private_fill_counters(program: &Node) -> HashSet<String> {
+    let mut remaining = HashMap::new();
+    walk(program, |node| {
+        if node.is("Block") {
+            for pair in node.nodes("statements").windows(2) {
+                if let [declaration, loop_] = pair
+                    && let Some(variable) = loop_.str("variable")
+                    && sparse_fill(Some(declaration), loop_).is_some()
+                {
+                    // The loop declares the counter and references it as the slot.
+                    *remaining.entry(variable.to_owned()).or_insert(0) += 2;
+                }
+            }
+        }
+    });
+    if remaining.is_empty() {
+        return HashSet::new();
+    }
+    let mut observable_globals = false;
+    for_each_name_part(program, |part| {
+        if matches!(
+            part,
+            "Array" | "eval" | "Function" | "this" | "window" | "global" | "globalThis" | "self"
+        ) {
+            observable_globals = true;
+        }
+        if let Some(count) = remaining.get_mut(part) {
+            *count -= 1;
+        }
+    });
+    if observable_globals {
+        return HashSet::new();
+    }
+    remaining
+        .into_iter()
+        .filter_map(|(name, count)| (count == 0).then_some(name))
+        .collect()
+}
+
+pub fn raise_array_fills(program: Node, settings: &Settings) -> Node {
+    let counters = if settings.from.split('@').next() == Some("javascript") {
+        private_fill_counters(&program)
+    } else {
+        HashSet::new()
+    };
     rewrite(program, |mut current| {
         if !current.is("Block") {
             return current;
         }
         let mut statements: Vec<Node> = Vec::new();
         for statement in current.node_list("statements") {
-            match filled_array(statements.last(), &statement) {
+            let previous = statements.last();
+            let sparse = statement
+                .str("variable")
+                .filter(|variable| counters.contains(*variable));
+            let filled = sparse.and_then(|_| sparse_fill(previous, &statement));
+            match filled.or_else(|| filled_array(previous, &statement)) {
                 Some(filled) => *statements.last_mut().expect("a declaration") = filled,
                 None => statements.push(statement),
             }
@@ -572,13 +644,18 @@ fn call_free(expression: &Node) -> bool {
 /// Bash and others, as `array_fill` in languages.rs says) create the array
 /// and fill it with a counting loop.
 pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
+    if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
+        return program;
+    }
     let Some(style) = language_syntax(&settings.target)
         .ok()
         .and_then(|syntax| syntax.array_fill)
     else {
         return program;
     };
-    let expand = |body: Node, parameters: &[&Node]| {
+    let es5 = settings.target == "javascript@es5";
+    let mut es5_counter = None;
+    let mut expand = |body: Node, parameters: &[&Node]| {
         let mut variable: Option<String> = None;
         let original = body.clone();
         rewrite(body, |mut current| {
@@ -600,7 +677,15 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     continue;
                 };
                 let variable = variable
-                    .get_or_insert_with(|| fresh_name(&used_names(&original, parameters)))
+                    .get_or_insert_with(|| {
+                        if es5 {
+                            es5_counter
+                                .get_or_insert_with(|| fresh_es5_fill_counter(&program))
+                                .clone()
+                        } else {
+                            fresh_name(&used_names(&original, parameters))
+                        }
+                    })
                     .clone();
                 let empty = style == ArrayFill::Empty;
                 let length = created
@@ -659,10 +744,10 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
             item.with("body", expanded)
         })
         .collect();
-    program.set("functions", functions);
     if let Some(main) = program.node("main").cloned() {
         let expanded = expand(main, &[]);
         program.set("main", expanded);
     }
+    program.set("functions", functions);
     program
 }

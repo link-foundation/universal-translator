@@ -1,0 +1,115 @@
+/* Line and Unicode scalar operations for SQLite scripts. Pass the script
+ * via .read so the process input stream remains available to ut_read_line. */
+#include <sqlite3ext.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+SQLITE_EXTENSION_INIT1
+
+static void read_line(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)argc;
+    (void)args;
+    sqlite3_uint64 capacity = 256, used = 0;
+    const sqlite3_uint64 limit = (sqlite3_uint64)sqlite3_limit(
+        sqlite3_context_db_handle(ctx), SQLITE_LIMIT_LENGTH, -1);
+    char *bytes = sqlite3_malloc64(capacity);
+    if (!bytes) {
+        sqlite3_result_error_nomem(ctx);
+        return;
+    }
+    int ch;
+    while ((ch = getchar()) != EOF && ch != '\n') {
+        if (used == limit) {
+            sqlite3_free(bytes);
+            sqlite3_result_error_toobig(ctx);
+            return;
+        }
+        if (used == capacity) {
+            capacity *= 2;
+            char *grown = sqlite3_realloc64(bytes, capacity);
+            if (!grown) {
+                sqlite3_free(bytes);
+                sqlite3_result_error_nomem(ctx);
+                return;
+            }
+            bytes = grown;
+        }
+        bytes[used++] = (char)ch;
+    }
+    if (ferror(stdin)) {
+        sqlite3_free(bytes);
+        sqlite3_result_error(ctx, "cannot read stdin", -1);
+        return;
+    }
+    if (ch == '\n' && used && bytes[used - 1] == '\r') --used;
+    sqlite3_result_text64(ctx, bytes, used, sqlite3_free, SQLITE_UTF8);
+}
+
+static void emit(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)argc;
+    const unsigned char *s = sqlite3_value_text(args[0]);
+    size_t size = (size_t)sqlite3_value_bytes(args[0]);
+    if (!s || fwrite(s, 1, size, stdout) != size || putchar('\n') == EOF || fflush(stdout)) {
+        sqlite3_result_error(ctx, "cannot write stdout", -1);
+        return;
+    }
+    sqlite3_result_null(ctx);
+}
+
+/* SQLite length() and substr() stop at embedded zero. Use explicit UTF-8
+ * lengths throughout. Scalar order is byte order for well-formed UTF-8. */
+static void compare(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    (void)argc;
+    const unsigned char *a = sqlite3_value_text(args[0]);
+    const unsigned char *b = sqlite3_value_text(args[1]);
+    if (!a || !b) {
+        sqlite3_result_error(ctx, "invalid text comparison", -1);
+        return;
+    }
+    int m = sqlite3_value_bytes(args[0]), n = sqlite3_value_bytes(args[1]);
+    int order = memcmp(a, b, (size_t)(m < n ? m : n));
+    if (!order) order = m - n;
+    sqlite3_result_int(ctx, (order > 0) - (order < 0));
+}
+
+static void scalar(sqlite3_context *ctx, int argc, sqlite3_value **args) {
+    const unsigned char *s = sqlite3_value_text(args[0]);
+    if (!s) {
+        sqlite3_result_error(ctx, "invalid text", -1);
+        return;
+    }
+    const int size = sqlite3_value_bytes(args[0]);
+    const int utf16 = sqlite3_user_data(ctx) != NULL;
+    const sqlite3_int64 at = argc == 2 ? sqlite3_value_int64(args[1]) : -1;
+    sqlite3_int64 count = 0;
+    for (int i = 0; i < size;) {
+        int start = i++;
+        while (i < size && (s[i] & 0xc0) == 0x80) ++i;
+        if (count == at) {
+            sqlite3_result_text(ctx, (const char *)s + start, i - start, SQLITE_TRANSIENT);
+            return;
+        }
+        count += utf16 && i - start == 4 ? 2 : 1;
+    }
+    if (argc == 2) sqlite3_result_text(ctx, "", 0, SQLITE_STATIC);
+    else sqlite3_result_int64(ctx, count);
+}
+
+#ifdef _WIN32
+__declspec(dllexport)
+#endif
+int sqlite3_ut_io_init(sqlite3 *db, char **error, const sqlite3_api_routines *api) {
+    SQLITE_EXTENSION_INIT2(api)
+    (void)error;
+    static int utf16;
+    const int io = SQLITE_UTF8 | SQLITE_DIRECTONLY;
+    const int pure = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS;
+    int rc = sqlite3_create_function(db, "ut_read_line", 0, io, NULL, read_line, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_emit", 1, io, NULL, emit, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_compare", 2, pure, NULL, compare, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_at", 2, pure, NULL, scalar, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_scalar_length", 1, pure, NULL, scalar, NULL, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_create_function(db, "ut_utf16_length", 1, pure, &utf16, scalar, NULL, NULL);
+    return rc;
+}

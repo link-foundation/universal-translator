@@ -1,3 +1,5 @@
+import { readLookup } from './sqlite-lookup.js';
+import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
 // languages.js. It produces the meta tree described in meta.js, keeping the
 // surface concepts (calls, imports, classes) that later rule layers
@@ -5,9 +7,17 @@
 
 import { SyntaxError } from './lexer.js';
 import { block, name, node, number, text } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
 import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
-import { assignmentSymbols, stepOperators, withLoops } from './loop-parser.js';
+import {
+  assignmentSymbols,
+  doWhileStatement,
+  rubyLoopMethod,
+  stepOperators,
+  withLoops,
+} from './loop-parser.js';
+import { readLoopControl } from './loop-control.js';
 import { withFunctionForms } from './function-forms.js';
 import {
   arithmeticOperator,
@@ -19,11 +29,12 @@ import { powerSymbol } from './power.js';
 import { withEvaluationParser } from './evaluation-parser.js';
 import {
   prototypeLength,
+  rejectCArrayParameterSize,
   typeDepth,
   typeHeadLength,
   withAnnotations,
 } from './annotations.js';
-import { withExceptionParser } from './exception-parser.js';
+import { javaThrowsEnd, withExceptionParser } from './exception-parser.js';
 import { questionSuffix, propertyAssignment } from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
@@ -33,6 +44,7 @@ import { sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
   cppListInitializer,
+  cppStringPointerArgument,
   cppStringInitializer,
   cppTemplateArguments,
   declarationTypeFields,
@@ -72,6 +84,14 @@ const typeWords = new Set([
 ]);
 // The languages whose arrow functions are read as named functions.
 const arrowLanguages = new Set(['javascript', 'typescript']);
+const doWhileLanguages = new Set([
+  'c',
+  'cpp',
+  'csharp',
+  'java',
+  'javascript',
+  'typescript',
+]);
 const modifiers = new Set([
   'public',
   'private',
@@ -86,7 +106,11 @@ const modifiers = new Set([
 ]);
 
 export function parseProgram(source, syntax) {
-  return parseSource(source, syntax, parserFor(syntax));
+  return (
+    readReduction(source, syntax.id) ??
+    readLookup(source, syntax.id) ??
+    parseSource(source, syntax, parserFor(syntax))
+  );
 }
 
 // Dialects extend the shared parser and retain its expression and token helpers.
@@ -114,6 +138,18 @@ const controlWords = new Set([
   'catch',
   'throw',
 ]);
+
+// A sigil distinguishes Perl and PHP variables from reserved words.
+function sigiled(token) {
+  return (
+    token.type === 'name' &&
+    !token.quote &&
+    token.rawSpan?.[0] < token.span?.[0]
+  );
+}
+
+const keyword = (token) =>
+  token.type === 'name' && !sigiled(token) ? token.value : '';
 
 class BaseParser {
   constructor(tokens, syntax) {
@@ -166,7 +202,7 @@ class BaseParser {
   }
   is(value, offset = 0) {
     const token = this.peek(offset);
-    if (this.syntax.id === 'sql' && token.quote) {
+    if (sigiled(token) || (this.syntax.id === 'sql' && token.quote)) {
       return false;
     }
     if (token.type === 'name' && this.syntax.caseInsensitive) {
@@ -553,9 +589,10 @@ class BaseParser {
     return defined ? 2 : 0;
   }
 
-  // Whether the parentheses opening at offset are followed by a { block.
+  // Whether the parameter list and any Java throws clause lead to a body.
   isBlockAfterParentheses(offset) {
-    return this.is('{', this.afterParentheses(offset));
+    const body = javaThrowsEnd(this, this.afterParentheses(offset));
+    return body !== undefined && this.is('{', body);
   }
 
   // The offset of the first token after the parentheses opening at offset,
@@ -630,6 +667,7 @@ class BaseParser {
     if (this.syntax.bodyAfter && this.syntax.blocks !== 'indentation') {
       this.accept(this.syntax.bodyAfter);
     }
+    this.position += javaThrowsEnd(this, 0) ?? 0;
     const body =
       this.syntax.id === 'cpp'
         ? withCppValueScope(
@@ -642,6 +680,7 @@ class BaseParser {
           )
         : this.block();
     this.closeKeywordBlock();
+    rejectCArrayParameterSize(this, parameters, body);
     // Perl: sub name { my ($first, $second) = @_; ... }
     if (body.statements[0]?.kind === 'Parameters') {
       parameters = body.statements
@@ -775,10 +814,18 @@ class BaseParser {
       this.next();
       return node('Print', { value: text(token.value), newline: false });
     }
-    const word = token.type === 'name' ? token.value : undefined;
+    const word = keyword(token);
+    const action = readLoopControl(this, word);
+    if (action) {
+      return node('LoopControl', { action });
+    }
     const keywords = {
       if: () => this.ifStatement(),
       while: () => this.whileStatement(),
+      do: () =>
+        doWhileLanguages.has(this.syntax.id)
+          ? doWhileStatement(this)
+          : this.simpleStatement(),
       for: () => this.forStatement(),
       return: () => this.returnStatement(),
       echo: () => this.echoStatement(),
@@ -789,8 +836,9 @@ class BaseParser {
     if (word === 'foreach' && this.syntax.forEach?.startsWith('foreach')) {
       return this.foreachStatement();
     }
-    if (this.syntax.id === 'ruby' && this.isRangeEach()) {
-      return this.rangeEach();
+    const rubyLoop = this.syntax.id === 'ruby' && rubyLoopMethod(this);
+    if (rubyLoop) {
+      return this.rubyLoop(rubyLoop);
     }
     if (word && this.syntax.declarations.includes(word)) {
       return this.declaration();
@@ -847,7 +895,8 @@ class BaseParser {
         cppStringInitializer(this, offset)) &&
       (typeWords.has(this.peek().value) ||
         this.peek(1).type === 'name' ||
-        this.is('<', 1))
+        this.is('<', 1) ||
+        (this.syntax.id === 'java' && this.is('[', 1) && this.is(']', 2)))
     );
   }
 
@@ -941,8 +990,9 @@ class BaseParser {
     ) {
       return this.assignment();
     }
-    if (this.isCommandCall()) {
-      return this.commandCall();
+    const command = this.readCommandCall();
+    if (command) {
+      return command;
     }
     const expression = questionSuffix(this, this.expression());
     if (this.accept('=')) {
@@ -986,8 +1036,9 @@ class BaseParser {
   }
 
   // Calls written without parentheses: puts value, print value
-  commandCall() {
-    const callee = this.next().value;
+  commandCall(qualified) {
+    const written = this.next().value;
+    const callee = qualified ?? written;
     const ends = ['newline', 'end'].includes(this.peek().type);
     const values = ends ? [] : [this.expression()];
     while (!ends && this.accept(',')) {
@@ -999,17 +1050,32 @@ class BaseParser {
     });
   }
 
+  readCommandCall() {
+    if (
+      this.syntax.id === 'nim' &&
+      this.is('stdout') &&
+      this.is('.', 1) &&
+      this.is('write', 2) &&
+      this.isCommandCall(2)
+    ) {
+      this.position += 2;
+      return this.commandCall('stdout.write');
+    }
+    return this.isCommandCall() ? this.commandCall() : undefined;
+  }
+
   // Ruby allows calls without parentheses, such as `puts "Hello"`.
-  isCommandCall() {
+  isCommandCall(offset = 0) {
     const { commandCalls } = this.syntax;
+    const head = this.peek(offset);
     if (
       !commandCalls ||
-      this.peek().type !== 'name' ||
-      (Array.isArray(commandCalls) && !commandCalls.includes(this.peek().value))
+      head.type !== 'name' ||
+      (Array.isArray(commandCalls) && !commandCalls.includes(head.value))
     ) {
       return false;
     }
-    const following = this.peek(1);
+    const following = this.peek(offset + 1);
     // A bare `print` prints an empty line.
     if (
       Array.isArray(commandCalls) &&
@@ -1021,9 +1087,9 @@ class BaseParser {
       (['text', 'number', 'name'].includes(following.type) ||
         (following.value === '-' &&
           [this.syntax.print?.line, this.syntax.print?.write].includes(
-            this.peek().value
+            head.value
           ))) &&
-      following.line === this.peek().line &&
+      following.line === head.line &&
       !['do', 'then', 'if'].includes(following.value)
     );
   }
@@ -1205,11 +1271,7 @@ class BaseParser {
       }
       const typeArguments = cppTemplateArguments(this, expression);
       if (this.is('(')) {
-        expression = callExpression(
-          expression,
-          this.callArguments(),
-          typeArguments
-        );
+        expression = postfixCall(this, expression, typeArguments);
         continue;
       }
       if (this.isTextCall(expression)) {
@@ -1270,6 +1332,9 @@ class BaseParser {
       case 'text':
         return this.textLiteral(token);
       case 'name':
+        if (sigiled(token)) {
+          return name(token.value);
+        }
         for (const value of [true, false]) {
           const spellings = [String(value), this.syntax.words?.[value]];
           if (spellings.includes(token.value)) {
@@ -1300,7 +1365,17 @@ class BaseParser {
 
 // Constructing the node outside the parser leaves the entire postfix
 // expression, including its callee, as the observed concrete production.
-function callExpression(expression, values, typeArguments) {
+function postfixCall(parser, expression, typeArguments) {
+  const pointerArgument = typeArguments
+    ? undefined
+    : cppStringPointerArgument(parser, expression);
+  const values = parser.callArguments();
+  if (pointerArgument?.kind === 'Text') {
+    return pointerArgument;
+  }
+  if (pointerArgument) {
+    values[0] = inheritOrigin(pointerArgument, values[0]);
+  }
   const member = expression.kind === 'Method';
   if (!member && expression.kind !== 'Name') {
     return node('Invoke', { target: expression, arguments: values });

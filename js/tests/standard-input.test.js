@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'test-anywhere';
+import { createTranslator } from '../src/index.js';
+import { meaningDifference } from '../src/meta/tree.js';
+import { termsOf } from '../src/meta/ontology.js';
+
+const translator = createTranslator();
+const source = `import { readLine } from './common-library.mjs';
+
+const first = readLine();
+const second = readLine();
+console.log(first);
+console.log(second);
+`;
+const expected = translator.toMeta(source, 'javascript');
+const targets = [
+  'bash',
+  'matlab',
+  'gml',
+  'zig',
+  'php',
+  'php@5',
+  'python@2',
+  'javascript@es5',
+  'c',
+  'objc',
+  'cpp',
+  'java',
+  'java@1.4',
+  'csharp',
+  'csharp@5',
+  'dart',
+  'd',
+  'nim',
+  'julia',
+  'go',
+  'kotlin',
+  'swift',
+  'swift@1',
+  'scala',
+  'scala@2.9',
+  'groovy',
+  'vb',
+  'perl',
+  'fortran',
+  'pascal',
+  'ada',
+  'r',
+];
+
+describe('common-library standard input', () => {
+  for (const target of targets) {
+    it(`recovers each ordered read in ${target}`, () => {
+      const output = translator.translate(source, 'javascript', target);
+      const back = translator.toMeta(output, target);
+      expect(termsOf(back).has('standard-input')).toBe(true);
+      expect(meaningDifference(expected, back)).toBe(undefined);
+      const textFile = source
+        .replaceAll('readLine()', 'readFile("input")')
+        .replace('readLine', 'readFile');
+      expect(() =>
+        translator.translate(textFile, 'javascript', target)
+      ).toThrow('file');
+    });
+  }
+  it('preserves local variables that would overwrite the ES5 loader or receiver', () => {
+    const names = source
+      .replaceAll('first', 'require')
+      .replaceAll('second', 'utCommon');
+    const output = translator.translate(names, 'javascript', 'javascript@es5');
+    expect(output).toContain('var require_ = utCommon.readLine();');
+    expect(output).toContain('var utCommon_ = utCommon.readLine();');
+    expect(
+      meaningDifference(
+        translator.toMeta(names, 'javascript'),
+        translator.toMeta(output, 'javascript@es5')
+      )
+    ).toBe(undefined);
+  });
+  it('distinguishes local and unbound names from library calls', () => {
+    for (const [target, program] of [
+      ['javascript@es5', 'console.log(utCommon.readLine());'],
+      [
+        'javascript@es5',
+        "var utCommon = require('./other-common-library.cjs'); console.log(utCommon.readLine());",
+      ],
+      [
+        'javascript@es5',
+        "console.log(utCommon.readLine()); var utCommon = require('./common-library.cjs');",
+      ],
+      [
+        'javascript@es5',
+        "var utCommon = require('./common-library.cjs'); function f(utCommon) { return utCommon.readLine(); }",
+      ],
+      [
+        'javascript@es5',
+        "var utCommon = require('./common-library.cjs'); utCommon = other; console.log(utCommon.readLine());",
+      ],
+      ['r', 'cat(read_line())'],
+      ['r', 'source("other.R")\ncat(read_line())'],
+      [
+        'r',
+        'source("common_library.R")\nread_line <- function() { return("other") }\ncat(read_line())',
+      ],
+      ['php', '<?php\necho utReadLine(), "\\n";'],
+      ['cpp', 'int main() { std::cout << read_line() << "\\n"; return 0; }'],
+      [
+        'java',
+        'import example.CommonLibrary;\nclass Main { public static void main(String[] args) { System.out.println(CommonLibrary.readLine()); } }',
+      ],
+      [
+        'csharp',
+        'class Program { static void Main() { System.Console.WriteLine(CommonLibrary.ReadLine()); } }',
+      ],
+    ]) {
+      expect(
+        termsOf(translator.toMeta(program, target)).has('standard-input')
+      ).toBe(false);
+    }
+  });
+});
+
+describe('integer results accumulated from text', () => {
+  const fold = `function fold(line) {
+  let value = 0;
+  for (let i = 0; i < line.length; i += 1) {
+    value = value * 10 + 3;
+  }
+  return value;
+}
+const answer = fold('abcdefghij');
+`;
+  it('keeps 3333333333 wide from the update through the print', () => {
+    const program = `${fold}console.log(answer);\n`;
+    const meta = translator.toMeta(program, 'javascript');
+    for (const [target, binding] of [
+      ['c', 'long long answer'],
+      ['objc', 'long long answer'],
+      ['cpp', 'long long answer'],
+      ['java', 'long answer'],
+      ['java@1.4', 'long answer'],
+      ['csharp', 'long answer'],
+      ['csharp@5', 'long answer'],
+      ['kotlin', 'val answer: Long'],
+      ['r', 'value <- 0\n'],
+    ]) {
+      const out = translator.translate(program, 'javascript', target);
+      expect(out.includes(binding)).toBe(true);
+      expect(meaningDifference(meta, translator.toMeta(out, target))).toBe(
+        undefined
+      );
+    }
+  });
+
+  it('leaves index uses compatible with native arrays', () => {
+    const program = `${fold.replace(
+      'abcdefghij',
+      'a'
+    )}const items = [1, 2, 3, 4];\nconsole.log(items[answer]);\n`;
+    const out = translator.translate(program, 'javascript', 'java');
+    expect(out.includes('int answer = fold(')).toBe(true);
+    expect(out.includes('int fold(')).toBe(true);
+  });
+});

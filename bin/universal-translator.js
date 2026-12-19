@@ -55,7 +55,7 @@ function usage() {
     'Commands:',
     '  add       Add two numbers',
     '  multiply  Multiply two numbers',
-    '  translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>]  Translate through the meta language',
+    '  translate <from> <to> [file|-] [--mode <mode>] [--trace] [--common-library] [--fragment] [--check-equivalence] [--layout source|target] [--braces same-line|next-line] [--indent <n|tab>]  Translate through the meta language',
     '            --common-library prints through common-library/ calls',
     '            --fragment translates statements or definitions on their own',
     '            --comment-language <natural> translates the comments too (only them when <from> is <to>)',
@@ -95,7 +95,7 @@ function usage() {
     '  decode-source [file|-]  Restore source from a Links Notation document',
     '  encode-cst <language> [file|-]  Parse source into a Meta Language CST',
     '  decode-cst [file|-]  Restore source from a Meta Language CST',
-    '  languages  List language identifiers (programming, then controlled natural)',
+    '  languages [--json]  List language identifiers (programming, then controlled natural)',
     '  check-words <natural> [file|-]  Check text against the rules of a controlled language',
     '  sync [--root <repository>] [--manifest <file>] [--json]  Report module drift against a parity inventory',
     '  serve [--port <port>] [--host <host>]  Serve GET /languages and POST /translate as JSON',
@@ -191,6 +191,7 @@ const flagOptions = {
   '--common-library': 'commonLibrary',
   '--fragment': 'fragment',
   '--all-or-nothing': 'allOrNothing',
+  '--check-equivalence': 'checkEquivalence',
   '--candidates': 'candidates',
 };
 
@@ -226,12 +227,15 @@ function translationArguments(args) {
   return { file, options };
 }
 
-function languageList(translator) {
+function languageList(translator, json) {
+  const languages = translator.languages();
+  const naturalLanguages = translator.naturalLanguages();
+  if (json) {
+    return `${JSON.stringify({ languages, naturalLanguages })}\n`;
+  }
   const lines = [
-    ...translator.languages().map(({ id, label }) => `${id}\t${label}`),
-    ...translator
-      .naturalLanguages()
-      .map(({ id, label }) => `${id}\t${label} (natural)`),
+    ...languages.map(({ id, label }) => `${id}\t${label}`),
+    ...naturalLanguages.map(({ id, label }) => `${id}\t${label} (natural)`),
   ];
   return lines.map((line) => `${line}\n`).join('');
 }
@@ -261,6 +265,17 @@ const binaryTranslation = new Map([
   ],
 ]);
 
+function validateWholeProgram(options, binary) {
+  if (options.fragment || options.candidates) {
+    if (options.checkEquivalence) {
+      throw new Error('--check-equivalence requires one complete program');
+    }
+    if (binary) {
+      throw new Error(binary[1]);
+    }
+  }
+}
+
 // --fragment translates statements, definitions or a
 // whole program into the same kind of fragment. By default every part that
 // can be translated is, and the others are marked and listed on standard
@@ -283,12 +298,28 @@ function translateCommand(
     indent: options.indent,
   };
   const binary = binaryTranslation.get(from);
-  if (binary) {
-    const [method, usage] = binary;
-    if (options.fragment || options.candidates) {
-      throw new Error(usage);
+  validateWholeProgram(options, binary);
+  function writeChecked(source, language) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: language,
+      to,
+      options: settings,
+    });
+    if (!result.equivalent) {
+      throw new Error(
+        `Ontology read-back differs: ${JSON.stringify(result.differences)}`
+      );
     }
-    write(translator[method](readBytes(file), to, settings));
+    write(result.translation);
+  }
+  if (binary) {
+    const [method] = binary;
+    if (options.checkEquivalence) {
+      writeChecked(readBytes(file), from);
+    } else {
+      write(translator[method](readBytes(file), to, settings));
+    }
     return;
   }
   const source = read(file);
@@ -299,6 +330,10 @@ function translateCommand(
   }
   if (from === 'auto') {
     stderr(`Detected language: ${language}`);
+  }
+  if (options.checkEquivalence) {
+    writeChecked(source, language);
+    return;
   }
   if (options.candidates) {
     write(
@@ -376,7 +411,7 @@ function coverageReport({ parts, ...summary }, { json }) {
 // What `check-equivalence` prints; it fails when the two differ.
 function equivalenceReport(translator, [from, to, file, translation], options) {
   const result = checkEquivalence(translator, {
-    source: options.read(file),
+    source: binaryTranslation.has(from) ? readBytes(file) : options.read(file),
     from,
     to,
     ...(translation === undefined
@@ -428,8 +463,9 @@ const translatorFor = ({ trace, rules = {} }, stderr) =>
 // reports take --json; every other command reads it as a file name.
 function reportFlags(command, allArgs) {
   const json =
-    ['meta', 'coverage', 'detect', 'check-equivalence'].includes(command) &&
-    allArgs.includes('--json');
+    ['meta', 'coverage', 'detect', 'check-equivalence', 'languages'].includes(
+      command
+    ) && allArgs.includes('--json');
   const shallow = command === 'meta' && allArgs.includes('--shallow');
   const args = allArgs.filter(
     (arg) => !(json && arg === '--json') && !(shallow && arg === '--shallow')
@@ -455,7 +491,7 @@ function runTranslation(command, allArgs, io) {
   const translator = translatorFor(options, stderr);
   const textCommand = textCommands[command];
   if (command === 'languages' && args.length === 0) {
-    write(languageList(translator));
+    write(languageList(translator, json));
   } else if (textCommand && from && args.length <= 2) {
     write(textCommand(translator, read(to), from, { json, shallow }));
   } else if (command === 'detect' && args.length <= 1) {

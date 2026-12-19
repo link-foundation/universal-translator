@@ -1,0 +1,169 @@
+// An integer assembled from text can exceed a target's 32-bit int even when
+// the only literals are the radix and a digit. Widen the accumulator, its
+// function result and the bindings receiving it together. Keep scalar indices
+// at the width required by the runtime. These are writer hints only.
+import { comparisons } from './numbers.js';
+import { walk, rewrite } from '../meta/tree.js';
+
+const widths = {
+  c: 'long long',
+  objc: 'long long',
+  cpp: 'long long',
+  java: 'long',
+  csharp: 'long',
+  kotlin: 'Long',
+  r: 'numeric',
+};
+const named = (value, name) => value?.kind === 'Name' && value.name === name;
+
+function multiplied(value, name) {
+  const product = value?.operator === 'multiply' ? value : value?.left;
+  return (
+    product?.operator === 'multiply' &&
+    (named(product.left, name) || named(product.right, name))
+  );
+}
+
+function accumulator(item) {
+  if (
+    item.returnType !== 'integer' ||
+    !item.parameters?.some((p) => p.type === 'text')
+  ) {
+    return;
+  }
+  const last = item.body?.statements?.at(-1);
+  if (last?.kind !== 'Return' || last.value?.kind !== 'Name') {
+    return;
+  }
+  const { name } = last.value;
+  let seeds = 0,
+    updates = 0,
+    reads = 0,
+    valid = true;
+  walk(item.body, (n) => {
+    if (named(n, name)) {
+      reads++;
+    }
+    if (n.kind === 'Return' && !named(n.value, name)) {
+      valid = false;
+    }
+    if (n.name !== name) {
+      return;
+    }
+    if (
+      n.kind === 'Declaration' &&
+      n.type === 'integer' &&
+      n.value?.kind === 'Number'
+    ) {
+      seeds++;
+    } else if (n.kind === 'Assignment' && multiplied(n.value, name)) {
+      updates++;
+    } else if (n.kind !== 'Name') {
+      valid = false;
+    }
+  });
+  return valid && seeds === 1 && updates && reads === updates + 1
+    ? name
+    : undefined;
+}
+
+// A wide value must not escape to a narrow parameter or index. Accept only
+// direct local bindings used as comparison operands or printed on their own.
+function callers(program, callee) {
+  const names = new Set();
+  for (const n of program.main?.statements ?? []) {
+    if (n.kind === 'Declaration' && n.value?.callee === callee && !n.mutable) {
+      names.add(n.name);
+    }
+  }
+  if (!names.size) {
+    return;
+  }
+  let calls = 0,
+    uses = 0,
+    permitted = 0,
+    declarations = 0;
+  walk(program, (n) => {
+    if (n.callee === callee) {
+      calls++;
+    }
+  });
+  const result = (v) => v?.kind === 'Name' && names.has(v.name);
+  walk(program.main, (n) => {
+    if (n.kind === 'Declaration' && names.has(n.name)) {
+      declarations++;
+    }
+    if (result(n)) {
+      uses++;
+    }
+    if (n.kind === 'Print' && result(n.value)) {
+      permitted++;
+    }
+    if (n.kind === 'Binary' && comparisons.has(n.operator)) {
+      if (result(n.left)) {
+        permitted++;
+      }
+      if (result(n.right)) {
+        permitted++;
+      }
+    }
+  });
+  if (calls === names.size && declarations === calls && uses === permitted) {
+    return names;
+  }
+}
+
+function mark(body, names) {
+  return rewrite(body, (n) =>
+    ['Declaration', 'Name'].includes(n.kind) && names.has(n.name)
+      ? { ...n, wideAccumulator: true }
+      : n
+  );
+}
+
+export function widen(program, id) {
+  const wideType = widths[id];
+  if (!wideType) {
+    return program;
+  }
+  const results = new Set();
+  const functions = program.functions.map((item) => {
+    const local = accumulator(item);
+    const bindings = local && callers(program, item.name);
+    if (!bindings) {
+      return item;
+    }
+    for (const name of bindings) {
+      results.add(name);
+    }
+    return {
+      ...item,
+      wideAccumulator: true,
+      body: mark(item.body, new Set([local])),
+    };
+  });
+  if (!results.size) {
+    return program;
+  }
+  return { ...program, functions, main: mark(program.main, results) };
+}
+
+export function typeName(id, statement) {
+  return statement.wideAccumulator ? widths[id] : undefined;
+}
+
+export function declaration(id, statement, initial) {
+  const type = typeName(id, statement);
+  if (!type) {
+    return;
+  }
+  const { name, mutable } = statement;
+  if (id === 'r') {
+    // A numeric seed keeps subsequent products out of R's 32-bit integer arithmetic.
+    return `${name} <- ${initial.replace(/L$/u, '')}`;
+  }
+  if (id === 'kotlin') {
+    return `${mutable ? 'var' : 'val'} ${name}: Long = ${initial}`;
+  }
+  return `${type} ${name} = ${initial};`;
+}

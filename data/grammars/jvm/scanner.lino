@@ -1,0 +1,159 @@
+grammar-document:
+  grammar
+    start jasmin_source
+    matching generalized
+  extra
+    ref JVM_SPACE
+  rule jasmin_source normal
+    seq
+      optional
+        ref SEP
+      ref jas_file
+  rule JVM_SPACE token
+    repeat1
+      class plain (char %20) (char %09) (char %0D)
+  rule JVM_BOUNDARY silent
+    not
+      class negated (char %20) (char %09) (char %0D) (char %0A) (char %3A) (char %3D)
+  rule SEP token
+    repeat1
+      seq
+        choice ordered
+          literal %0A
+          seq
+            literal %3B
+            repeat0
+              class negated (char %0A)
+        repeat0
+          class plain (char %20) (char %09) (char %0D)
+  rule EQ token
+    literal %3D
+  rule COLON token
+    literal %3A
+  rule error silent
+    not empty
+  rule JVM_HEX silent
+    class plain (range 0 9) (range a f) (range A F)
+  rule JVM_UNICODE silent
+    seq
+      literal %5Cu
+      ref JVM_HEX
+      ref JVM_HEX
+      ref JVM_HEX
+      ref JVM_HEX
+  rule JVM_NAME_CHAR silent
+    choice ordered
+      ref JVM_UNICODE
+      class negated (char %5C) (char %20) (char %09) (char %0D) (char %0A) (char %3A) (char %3D)
+  rule Word token
+    seq
+      choice ordered
+        seq
+          literal %27
+          repeat1
+            seq
+              not (literal %27)
+              ref JVM_NAME_CHAR
+          literal %27
+        seq
+          not (class plain (char %27) (char %22) (char %3B) (char %2B) (char -) (char .) (range 0 9))
+          not (seq (literal %24) (class plain (char %2B) (char -)))
+          not (seq (literal %24) (ref JVM_BOUND_NAME))
+          not (seq (literal %24) (ref JVM_BOUNDARY))
+          not (ref JVM_RESERVED)
+          not (ref Insn)
+          repeat1
+            ref JVM_NAME_CHAR
+      ref JVM_BOUNDARY
+  rule Str token
+    seq
+      literal %22
+      repeat0
+        choice ordered
+          class negated (char %22) (char %5C)
+          ref JVM_UNICODE
+          seq
+            literal %5C
+            class plain (char n) (char r) (char t) (char f) (char b) (char %22) (char %27) (char %5C) (range 0 7)
+      literal %22
+  rule JVM_SIGN silent
+    class plain (char %2B) (char -)
+  rule JVM_DIGITS silent
+    repeat1
+      class plain (range 0 9)
+  rule JVM_FLOAT silent
+    seq
+      optional (literal -)
+      choice ordered
+        seq (ref JVM_DIGITS) (literal .) (optional (ref JVM_DIGITS))
+        seq (literal .) (ref JVM_DIGITS)
+      optional
+        seq (class plain (char e) (char E)) (optional (ref JVM_SIGN)) (ref JVM_DIGITS)
+      optional
+        class plain (char f) (char F) (char d) (char D)
+      ref JVM_BOUNDARY
+  rule Relative token
+    seq
+      literal %24
+      ref JVM_SIGN
+      choice ordered
+        seq (literal 0x) (ref JVM_HEX32)
+        ref JVM_DEC32
+  rule Int token
+    choice ordered
+      seq (literal %2B) (ref JVM_DEC32)
+      seq (literal 0x) (ref JVM_HEX32)
+      ref JVM_DEC32
+  rule Num token
+    seq
+      not (ref Int)
+      choice ordered
+        ref JVM_FLOAT
+        seq (literal 0x) (ref JVM_HEX64)
+        ref JVM_DEC64
+  rule JVM_LIMIT normal
+    seq
+      choice unordered (ref LOCALS) (ref STACK)
+      capture labeled v
+        alias Int
+          token
+            choice ordered
+              seq (literal 0x) (ref JVM_LIMIT_VALUE_HEX)
+              seq (literal %2B) (optional (literal %2B)) (ref JVM_LIMIT_DEC)
+              seq (optional (literal %2B)) (ref JVM_NEGATIVE_ZERO)
+              ref JVM_LIMIT_DEC
+  rule JVM_NEGATIVE_ZERO silent
+    seq (literal -) (repeat1 (literal 0)) (ref JVM_BOUNDARY)
+  rule JVM_LIMIT_VALUE_HEX silent
+    choice ordered
+      ref JVM_NEGATIVE_ZERO
+      seq (optional (literal %2B)) (ref JVM_LIMIT_HEX)
+  rule JVM_SET normal
+    seq
+      choice ordered
+        seq
+          and (ref Word)
+          literal %27
+          capture labeled name (ref JVM_QUOTED_KEY)
+          literal %27
+        capture labeled name (ref Word)
+      capture labeled v (ref any_item)
+    action
+      push definitions (fieldText name)
+  rule JVM_QUOTED_KEY token
+    repeat1
+      seq
+        not (literal %27)
+        ref JVM_NAME_CHAR
+  rule JVM_BOUND_NAME token
+    seq
+      repeat1
+        class negated (char %5C) (char %20) (char %09) (char %0D) (char %0A) (char %3A) (char %3D)
+      ref JVM_BOUNDARY
+    action
+      while
+        all
+          greater (depth definitions) (integer 0)
+          not (equal matched (top definitions))
+        do (pop definitions)
+      if (equal (depth definitions) (integer 0)) (then fail)

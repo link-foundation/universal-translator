@@ -12,7 +12,17 @@ import { partsToValue } from './rules.js';
 import { collectionOperations } from '../meta/collections.js';
 import { ioOperations } from '../meta/io.js';
 import { commonLibraryMember } from '../meta/ontology.js';
-import { libraryArguments, recognizeIo } from './io.js';
+import {
+  csharpFileBytesPrefix,
+  bashLibrary,
+  matlabLibrary,
+  csharpInputPrefix,
+  hasLinkedIo,
+  linkedIoName,
+  libraryArguments,
+  recognizeIo,
+} from './io.js';
+import { splitVersion } from './versions.js';
 import {
   combineOrigins,
   sourceOrigin,
@@ -26,6 +36,13 @@ export const commonLibraryOperations = [
   'write-integer',
   'end-line',
 ];
+
+export const rCommonLibraryPath = 'UT_R_COMMON_LIBRARY';
+
+const es5Access = {
+  imports: () => ["var utCommon = require('./common-library.cjs');"],
+  prefix: 'utCommon.',
+};
 
 // How each language reaches the library: the lines that make it available
 // and the prefix of each call.
@@ -48,7 +65,7 @@ export const commonLibraryAccess = {
     imports: () => ['local common_library = require("common_library")'],
     prefix: 'common_library.',
   },
-  php: { imports: () => ["require_once 'common_library.php';"] },
+  php: { imports: () => ["require_once __DIR__ . '/common_library.php';"] },
   c: { imports: () => ['#include "common_library.h"'] },
   cpp: { imports: () => ['#include "common_library.hpp"'] },
   csharp: { prefix: 'CommonLibrary.' },
@@ -62,11 +79,26 @@ export const commonLibraryAccess = {
   },
   kotlin: {},
   swift: {},
-  perl: { imports: () => ['require "./common_library.pl";'] },
+  perl: {
+    imports: (names) =>
+      names.some((name) =>
+        ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(name)
+      )
+        ? ['require "common_library.pl";']
+        : ['require "./common_library.pl";'],
+  },
   dart: { imports: () => ["import 'common_library.dart';"] },
   scala: { prefix: 'CommonLibrary.' },
   julia: { imports: () => ['include("common_library.jl")'] },
-  r: { imports: () => ['source("common_library.R")'] },
+  r: {
+    imports: (names) => [
+      names.some((name) =>
+        ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(name)
+      )
+        ? `source(Sys.getenv("${rCommonLibraryPath}", "common_library.R"))`
+        : 'source("common_library.R")',
+    ],
+  },
   groovy: { prefix: 'CommonLibrary.' },
   objc: { imports: () => ['#import "CommonLibrary.h"'] },
   nim: { imports: () => ['import common_library'] },
@@ -75,8 +107,8 @@ export const commonLibraryAccess = {
   fortran: { imports: () => ['use common_library'] },
   ada: { imports: () => ['Common_Library'] },
   vb: { prefix: 'CommonLibrary.' },
-  bash: { imports: () => ['source "$(dirname "$0")/common_library.sh"'] },
-  matlab: { imports: () => ["source('common_library.m');"] },
+  bash: { imports: () => [bashLibrary] },
+  matlab: { imports: () => [matlabLibrary] },
   zig: {
     imports: () => ['const common_library = @import("common_library.zig");'],
     prefix: 'common_library.',
@@ -179,20 +211,123 @@ function mergeLibraryPrints(statements) {
   return merged;
 }
 
+function loadsLibrary(call, callee, ...paths) {
+  return (
+    call?.kind === 'Call' &&
+    call.callee === callee &&
+    call.arguments.length === paths.length &&
+    paths.every(
+      (path, index) =>
+        call.arguments[index].kind === 'Text' &&
+        call.arguments[index].value === path
+    )
+  );
+}
+
+function loadsRLibrary({ kind, expression }) {
+  return (
+    kind === 'Evaluate' &&
+    (loadsLibrary(expression, 'source', 'common_library.R') ||
+      (expression?.kind === 'Call' &&
+        expression.callee === 'source' &&
+        expression.arguments.length === 1 &&
+        loadsLibrary(
+          expression.arguments[0],
+          'Sys.getenv',
+          rCommonLibraryPath,
+          'common_library.R'
+        )))
+  );
+}
+
+// A hoisted declaration does not initialize its value. Only a leading,
+// unshadowed require binds the receiver for every call in the program.
+function loadsCommonJs(program) {
+  const first = program.main.statements.find(
+    ({ kind }) => kind !== 'Comment' && kind !== 'Blank'
+  );
+  if (
+    first?.kind !== 'Declaration' ||
+    first.name !== 'utCommon' ||
+    !loadsLibrary(first.value, 'require', './common-library.cjs')
+  ) {
+    return false;
+  }
+  const bound = (name) => name === 'utCommon' || name === 'require';
+  let occurrences = 0;
+  walk(program, (item) => {
+    if (
+      bound(item.name) ||
+      bound(item.variable) ||
+      item.parameters?.some(({ name }) => bound(name))
+    ) {
+      occurrences++;
+    }
+  });
+  return occurrences === 1;
+}
+
+function loadsIoLibrary(program, id, ownFunctions) {
+  const statements = program.main.statements;
+  if (id === 'javascript') {
+    return loadsCommonJs(program);
+  }
+  if (id === 'lua') {
+    return statements.some(
+      ({ kind, name, value }) =>
+        kind === 'Declaration' &&
+        name === 'common_library' &&
+        loadsLibrary(value, 'require', 'common_library')
+    );
+  }
+  if (id === 'julia' && !ownFunctions.has('include')) {
+    return statements.some(
+      ({ kind, expression }) =>
+        kind === 'Evaluate' &&
+        loadsLibrary(expression, 'include', 'common_library.jl')
+    );
+  }
+  return false;
+}
+
 // Read library calls as neutral collection operations and print statements.
 export function recognizeCommonLibrary(program, { from } = {}) {
   const ownFunctions = new Set(program.functions.map((item) => item.name));
+  const { id } = splitVersion(from ?? '');
+  const loadsR = (statement) =>
+    id === 'r' &&
+    !ownFunctions.has('source') &&
+    !ownFunctions.has('Sys.getenv') &&
+    loadsRLibrary(statement);
+  const callLoadedLibrary =
+    loadsIoLibrary(program, id, ownFunctions) ||
+    (id === 'r' && program.main.statements.some(loadsR));
   const imported =
+    callLoadedLibrary ||
     program.imports.some(isLibraryImport) ||
-    program.main.statements.some(isLibraryLoad);
+    (id !== 'javascript' && program.main.statements.some(isLibraryLoad));
   const mayRead = (call) =>
     call?.kind === 'Call' && !ownFunctions.has(call.callee);
   const recognized = rewrite(program, (current) => {
+    if (
+      id === 'ada' &&
+      current.kind === 'Name' &&
+      current.name.toLowerCase() === 'common_library.read_line' &&
+      program.imports.includes('with common_library')
+    ) {
+      return node('ReadLine', { arguments: [], sourceMember: current.name });
+    }
     const collection = imported && recognizeCollection(current, mayRead);
     const io =
-      imported &&
+      (imported || id === 'csharp' || hasLinkedIo(id)) &&
       mayRead(current) &&
-      recognizeIo(current, program, from, operationOf(current));
+      recognizeIo(
+        current,
+        program,
+        from,
+        operationOf(current),
+        callLoadedLibrary
+      );
     return io || collection || recognizeOutput(current, mayRead);
   });
   const leanArguments =
@@ -208,7 +343,10 @@ export function recognizeCommonLibrary(program, { from } = {}) {
       ...merged.main,
       statements: merged.main.statements.filter(
         (statement, index) =>
-          !isLibraryLoad(statement) &&
+          !(id === 'javascript'
+            ? callLoadedLibrary && statement.name === 'utCommon'
+            : isLibraryLoad(statement)) &&
+          !loadsR(statement) &&
           !(
             leanArguments &&
             index === 0 &&
@@ -291,8 +429,9 @@ function libraryOperation(current, to, useCommon) {
 
 // Context rule: spell each library call for the target language and list
 // the lines that make the library available.
-export function spellCommonLibrary(program, { to }) {
-  const access = commonLibraryAccess[to];
+export function spellCommonLibrary(program, { to, target }) {
+  const access =
+    target === 'javascript@es5' ? es5Access : commonLibraryAccess[to];
   if (!access) {
     return program;
   }
@@ -327,11 +466,29 @@ export function spellCommonLibrary(program, { to }) {
     }
     const spelling = spellName(operation, convention);
     used.add(spelling);
-    return { ...current, callee: `${access.prefix ?? ''}${spelling}` };
+    return {
+      ...current,
+      callee: libraryCallee(current.kind, to, access, spelling),
+    };
   });
   return used.size
     ? { ...spelled, libraryImports: access.imports?.([...used]) ?? [] }
     : useCommon
       ? { ...program, libraryImports: access.imports?.([]) ?? [] }
       : program;
+}
+
+function libraryCallee(kind, target, access, spelling) {
+  if (kind === 'ReadLine' && target === 'php') {
+    return 'utReadLine';
+  }
+  if (target === 'csharp') {
+    if (kind === 'ReadLine') {
+      return csharpInputPrefix + spelling;
+    }
+    if (kind === 'ReadFileBytes' || kind === 'WriteFileBytes') {
+      return csharpFileBytesPrefix + spelling;
+    }
+  }
+  return linkedIoName(kind, target) ?? (access.prefix ?? '') + spelling;
 }

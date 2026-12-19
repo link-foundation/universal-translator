@@ -1,0 +1,126 @@
+// Compare texts in Unicode scalar order
+
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "\360\237\230\200"
+text_1: .asciz "\356\200\200"
+text_2: .asciz "cat"
+text_3: .asciz "catalog"
+text_4: .asciz "caf\303\251"
+text_5: .asciz "\303\251"
+text_6: .asciz "e\314\201"
+
+    .text
+.type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =4
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    adrp x0, text_1
+    add x0, x0, :lo12:text_1
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_compare
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    adrp x0, text_2
+    add x0, x0, :lo12:text_2
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    adrp x0, text_3
+    add x0, x0, :lo12:text_3
+    ldr x1, =7
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_compare
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    adrp x0, text_4
+    add x0, x0, :lo12:text_4
+    ldr x1, =5
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    adrp x0, text_4
+    add x0, x0, :lo12:text_4
+    ldr x1, =5
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_compare
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    adrp x0, text_5
+    add x0, x0, :lo12:text_5
+    ldr x1, =2
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    adrp x0, text_6
+    add x0, x0, :lo12:text_6
+    ldr x1, =3
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_compare
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

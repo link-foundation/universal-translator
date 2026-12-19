@@ -1,0 +1,27 @@
+grammar-document:
+  grammar
+    start JULIA_LINE_COMMENT
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule JULIA_LINE_COMMENT silent
+    token
+      seq
+        literal %23
+        not
+          literal %3D
+        repeat0
+          class negated
+            char %0A
+            char %0D
+  rule JULIA_STRING silent
+    token
+      seq
+        literal %22
+        not
+          literal %22%22
+  rule JULIA_COMMAND silent
+    token
+      seq
+        literal %60
+        not
+          literal %60%60

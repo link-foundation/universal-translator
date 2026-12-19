@@ -12,9 +12,9 @@ use super::catalog::{Language, natural_language};
 use super::levels::{
     Associativity, LEVELS, binary_template, level_index, level_of_template, unary_template,
 };
-use super::tokens::{Kind, Token};
+use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use crate::meta::for_each::lower_for_each;
-use crate::meta::questions::ASPECTS;
+use crate::meta::question_keys::{QUESTION_ASPECTS, answer_key, question_key};
 use crate::meta::{Node, layout, number, subtract};
 
 const INDENT_UNIT: &str = "  ";
@@ -23,12 +23,21 @@ type Slots<'a> = HashMap<&'a str, Vec<Token>>;
 
 /// Neutral name ("move-disks") -> the language's spelling of it.
 pub fn write_name(neutral: &str, language: &Language) -> String {
-    let words: Vec<&str> = neutral
+    let words: Vec<String> = neutral
         .split('-')
-        .map(|word| language.lexicon.get(word).map_or(word, String::as_str))
+        .map(|word| {
+            let localized = language.lexicon.get(word).map_or(word, String::as_str);
+            let folded = localized.to_lowercase();
+            let resolved = language.reverse_lexicon.get(&folded).unwrap_or(&folded);
+            if *resolved != word.to_lowercase() || folded.starts_with(LITERAL_NAME_PREFIX) {
+                format!("{LITERAL_NAME_PREFIX}{word}")
+            } else {
+                localized.to_owned()
+            }
+        })
         .collect();
     let spelled = words.join(&language.name_joiner);
-    if language.reserved.contains(&spelled.to_lowercase()) {
+    if spelled.ends_with('_') || language.reserved.contains(&spelled.to_lowercase()) {
         format!("{spelled}_")
     } else {
         spelled
@@ -202,24 +211,21 @@ fn matches_reflection_frame(tokens: &[Token], language: &Language) -> bool {
                 literal.value == token.value
             }
     };
-    ASPECTS.iter().any(|aspect| {
-        language
-            .variants(&format!("answer-{aspect}"))
-            .iter()
-            .any(|phrase| {
-                let subject = phrase
+    QUESTION_ASPECTS.iter().any(|aspect| {
+        language.variants(&answer_key(aspect)).iter().any(|phrase| {
+            let subject = phrase
+                .iter()
+                .position(|token| token.kind == Kind::Slot && token.value == "subject");
+            let Some(subject) = subject.filter(|_| tokens.len() >= phrase.len()) else {
+                return false;
+            };
+            let suffix = &phrase[subject + 1..];
+            phrase[..subject].iter().zip(tokens).all(matches)
+                && suffix
                     .iter()
-                    .position(|token| token.kind == Kind::Slot && token.value == "subject");
-                let Some(subject) = subject.filter(|_| tokens.len() >= phrase.len()) else {
-                    return false;
-                };
-                let suffix = &phrase[subject + 1..];
-                phrase[..subject].iter().zip(tokens).all(matches)
-                    && suffix
-                        .iter()
-                        .zip(&tokens[tokens.len() - suffix.len()..])
-                        .all(matches)
-            })
+                    .zip(&tokens[tokens.len() - suffix.len()..])
+                    .all(matches)
+        })
     })
 }
 
@@ -285,7 +291,7 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
         ),
         "Question" => fill(
             language,
-            &format!("answer-{}", expression.str("aspect").unwrap_or_default()),
+            &answer_key(expression.str("aspect").unwrap_or_default()),
             &Slots::from([(
                 "subject",
                 write_expression(
@@ -302,10 +308,12 @@ fn primary(expression: &Node, language: &Language) -> Result<Vec<Token>, String>
                 .with("arguments", expression.node_list("arguments")),
             language,
         ),
-        kind if let Some(operation) = crate::meta::text_operations::operation(kind) => write_call(
-            &expression.clone().with("callee", operation.natural),
-            language,
-        ),
+        kind if let Some(operation) = crate::meta::runtime_operations::operation(kind) => {
+            write_call(
+                &expression.clone().with("callee", operation.natural),
+                language,
+            )
+        }
         // An empty array is a new array of no zeros: no template lists nothing.
         "ArrayLiteral" => {
             let elements = expression.nodes("elements");
@@ -555,11 +563,15 @@ impl Writer<'_> {
                 ]);
                 self.sentence(depth, "set-element", &slots, false)
             }
-            "Print" => {
-                let key = if statement.flag("newline").unwrap_or(false) {
-                    "print-line"
-                } else {
-                    "print"
+            "Print" | "PrintError" => {
+                let key = match (
+                    statement.is("PrintError"),
+                    statement.flag("newline").unwrap_or(false),
+                ) {
+                    (true, true) => "print-error-line",
+                    (true, false) => "print-error",
+                    (false, true) => "print-line",
+                    (false, false) => "print",
                 };
                 let value = self.expression(statement.node("value"))?;
                 self.sentence(depth, key, &Slots::from([("value", value)]), false)
@@ -594,7 +606,7 @@ impl Writer<'_> {
                     let subject = self.expression(expression.node("subject"))?;
                     return self.sentence(
                         depth,
-                        &format!("question-{}", expression.str("aspect").unwrap_or_default()),
+                        &question_key(expression.str("aspect").unwrap_or_default()),
                         &Slots::from([("subject", subject)]),
                         false,
                     );
@@ -607,6 +619,12 @@ impl Writer<'_> {
                     false,
                 )
             }
+            "LoopControl" => self.sentence(
+                depth,
+                &format!("{}-loop", statement.str("action").unwrap_or_default()),
+                &Slots::new(),
+                false,
+            ),
             "If" => self.conditional(statement, depth, "if"),
             "While" => {
                 let condition = self.expression(statement.node("condition"))?;
@@ -619,15 +637,21 @@ impl Writer<'_> {
                 self.block(statement.node("body"), depth + 1)
             }
             "CountingLoop" => {
-                // Natural languages count up to the last value, not past it.
-                let end = child(statement, "end")?.clone();
-                let last = subtract(end, number(1.0));
-                let slots = Slots::from([
+                let end = child(statement, "end")?;
+                let mut slots = Slots::from([
                     ("variable", self.name(statement.str("variable"))),
                     ("start", self.expression(statement.node("start"))?),
-                    ("last", self.expression(Some(&last))?),
                 ]);
-                self.sentence(depth, "for", &slots, true)?;
+                let key = if let Some(step) = statement.node("step") {
+                    slots.insert("end", self.expression(Some(end))?);
+                    slots.insert("step", self.expression(Some(step))?);
+                    "for-stepped"
+                } else {
+                    let last = subtract(end.clone(), number(1.0));
+                    slots.insert("last", self.expression(Some(&last))?);
+                    "for"
+                };
+                self.sentence(depth, key, &slots, true)?;
                 self.block(statement.node("body"), depth + 1)
             }
             "ForEach" => {

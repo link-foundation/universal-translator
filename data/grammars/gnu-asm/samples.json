@@ -1,0 +1,104 @@
+[
+  {
+    "target": "gas",
+    "feature": "symbol metadata",
+    "source": ".type main, @function\nmain:\n.set main.key, -8\nmovq main.key(%rbp), %rax\n.size main, .-main\n",
+    "ok": true
+  },
+  {
+    "target": "gas",
+    "feature": "negative immediate",
+    "source": "addq $-8, %rax # offset\n",
+    "ok": true
+  },
+  {
+    "target": "gas",
+    "feature": "indexed address",
+    "source": "leaq table(%rip), %rax\nmovq 16(%rax,%rdx,8), %rcx\n",
+    "ok": true
+  },
+  {
+    "target": "gas",
+    "feature": "no base",
+    "source": "leaq 8(,%rdi,8), %rdi\n",
+    "ok": true
+  },
+  {
+    "target": "gas",
+    "feature": "relocation",
+    "source": "call printf@PLT\n",
+    "ok": true
+  },
+  {
+    "target": "gas",
+    "feature": "section flags",
+    "source": ".section .note.GNU-stack,\"\",@progbits\n",
+    "ok": true
+  },
+  {
+    "target": "gas",
+    "feature": "missing close",
+    "source": "leaq table(%rip, %rax\n",
+    "ok": false
+  },
+  {
+    "target": "gas",
+    "feature": "missing type",
+    "source": ".type main, @\n",
+    "ok": false
+  },
+  {
+    "target": "arm64",
+    "feature": "symbol metadata",
+    "source": ".type main, %function\nmain:\n.set main.key, 8\nldr x0, [x29, #main.key]\n.size main, .-main\n",
+    "ok": true
+  },
+  {
+    "target": "arm64",
+    "feature": "offset",
+    "source": "stp x29, x30, [sp, #-16]!\nldp x29, x30, [sp], #16\n",
+    "ok": true
+  },
+  {
+    "target": "arm64",
+    "feature": "indexed address",
+    "source": "ldr x0, [x1, x2, lsl #3]\n",
+    "ok": true
+  },
+  {
+    "target": "arm64",
+    "feature": "relocation",
+    "source": "adrp x0, greeting\nadd x0, x0, :lo12:greeting\n",
+    "ok": true
+  },
+  {
+    "target": "arm64",
+    "feature": "section flags",
+    "source": ".section .note.GNU-stack,\"\",%progbits\n",
+    "ok": true
+  },
+  {
+    "target": "arm64",
+    "feature": "conditional jump",
+    "source": "b.eq .Ldone\n.Ldone:\nret\n",
+    "ok": true
+  },
+  {
+    "target": "arm64",
+    "feature": "negative literal pool value",
+    "source": "ldr x0, =-81\n",
+    "ok": true
+  },
+  {
+    "target": "arm64",
+    "feature": "missing close",
+    "source": "ldr x0, [sp, #16\n",
+    "ok": false
+  },
+  {
+    "target": "arm64",
+    "feature": "missing symbol",
+    "source": "add x0, x0, :lo12:\n",
+    "ok": false
+  }
+]

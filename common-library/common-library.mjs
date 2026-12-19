@@ -135,6 +135,19 @@ export function writeFile(path, contents) {
   writeFileSync(path, contents, 'utf8');
 }
 
+export function readFileBytes(path) {
+  return Array.from(readFileSync(path));
+}
+
+export function writeFileBytes(path, contents) {
+  for (const byte of contents) {
+    if (!Number.isInteger(byte) || byte < 0 || byte > 255) {
+      throw new RangeError('File byte values must be integers from 0 to 255');
+    }
+  }
+  writeFileSync(path, Buffer.from(contents));
+}
+
 export function processArguments(includeProgram) {
   return process.argv.slice(includeProgram ? 1 : 2);
 }

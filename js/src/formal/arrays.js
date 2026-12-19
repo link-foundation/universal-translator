@@ -1,9 +1,11 @@
+import { planReduction } from '../meta/real-reductions.js';
 // Arrays of integers in the meta language (see meta.js): the rules that read
 // each language's array spellings into ArrayLiteral, NewArray, Index and
 // Length, and the rules that move between NewArray and the fill loop that
 // languages without a filled array constructor write instead.
 
 import { languageSyntax } from './languages.js';
+import { spellName } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
@@ -14,37 +16,12 @@ import {
   name,
   node,
   number,
+  offset,
   rewrite,
   walk,
 } from '../meta/tree.js';
 
-// `index + delta` with the constants folded, so that adding 1 for a
-// language that counts from 1 and subtracting it again gives back the
-// original index: a[i] <-> a[i + 1], a[i + 1] <-> a[i + 2], a[i - 1] <-> a[i].
-export function offset(expression, delta) {
-  if (delta === 0) {
-    return expression;
-  }
-  if (expression.kind === 'Number' && typeof expression.value === 'number') {
-    return number(expression.value + delta);
-  }
-  const { operator, left, right } = expression;
-  if (
-    expression.kind === 'Binary' &&
-    (operator === 'add' || operator === 'subtract') &&
-    right.kind === 'Number' &&
-    typeof right.value === 'number' &&
-    right.value > 0
-  ) {
-    const current = operator === 'add' ? right.value : -right.value;
-    return offset(left, current + delta);
-  }
-  return node('Binary', {
-    operator: delta > 0 ? 'add' : 'subtract',
-    left: expression,
-    right: number(Math.abs(delta)),
-  });
-}
+export { offset };
 
 // The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
 // MATLAB.
@@ -481,6 +458,7 @@ export function recognizeArrays(program, { from } = {}) {
 function isFillLoop(loop) {
   return (
     loop?.kind === 'CountingLoop' &&
+    !loop.step &&
     isNumber(loop.start, 0) &&
     loop.body.statements.length === 1
   );
@@ -527,14 +505,117 @@ function filledArray(declaration, loop) {
   };
 }
 
-export function raiseArrayFills(program) {
+// ES5's constructor leaves holes. Only a complete literal fill may turn
+// those holes into values, and the function-scoped counter must stay private.
+function sparseFill(declaration, loop) {
+  const created = declaration?.value;
+  if (
+    declaration?.kind !== 'Declaration' ||
+    !created ||
+    !call(created, 'new Array', 1) ||
+    !isFillLoop(loop)
+  ) {
+    return undefined;
+  }
+  const [length] = created.arguments;
+  const [store] = loop.body.statements;
+  if (
+    length.kind !== 'Number' ||
+    !Number.isInteger(length.value) ||
+    length.value < 0 ||
+    length.value > 0xffff_ffff ||
+    !isNumber(loop.end, length.value) ||
+    store.value?.kind !== 'Number' ||
+    !storesEachSlot(store, declaration.name, loop.variable)
+  ) {
+    return undefined;
+  }
+  return {
+    ...declaration,
+    value: node('NewArray', { length, fill: store.value }),
+  };
+}
+
+function forEachNamePart(program, visit) {
+  walk(program, (current) => {
+    for (const field of ['name', 'variable', 'callee']) {
+      const value = current[field];
+      if (typeof value === 'string') {
+        value.split('.').forEach(visit);
+      }
+    }
+  });
+}
+
+function freshEs5FillCounter(program) {
+  const used = new Set();
+  forEachNamePart(program, (part) => used.add(spellName(part, 'camel')));
+  // Use a separate name from the counters introduced by for-each lowering.
+  const base = 'array-fill-index';
+  let candidate = base;
+  for (let suffix = 2; used.has(spellName(candidate, 'camel')); suffix += 1) {
+    candidate = `${base}-${suffix}`;
+  }
+  return candidate;
+}
+
+function privateFillCounters(program) {
+  const remaining = new Map();
+  walk(program, (current) => {
+    if (current.kind === 'Block') {
+      for (let index = 1; index < current.statements.length; index += 1) {
+        const loop = current.statements[index];
+        if (sparseFill(current.statements[index - 1], loop)) {
+          // The loop declares the counter and references it as the slot.
+          remaining.set(loop.variable, (remaining.get(loop.variable) ?? 0) + 2);
+        }
+      }
+    }
+  });
+  if (!remaining.size) {
+    return new Set();
+  }
+  const observable = new Set([
+    'Array',
+    'eval',
+    'Function',
+    'this',
+    'window',
+    'global',
+    'globalThis',
+    'self',
+  ]);
+  let observableGlobals = false;
+  forEachNamePart(program, (part) => {
+    if (observable.has(part)) {
+      observableGlobals = true;
+    }
+    if (remaining.has(part)) {
+      remaining.set(part, remaining.get(part) - 1);
+    }
+  });
+  if (observableGlobals) {
+    return new Set();
+  }
+  return new Set(
+    [...remaining].filter(([, count]) => count === 0).map(([name]) => name)
+  );
+}
+
+export function raiseArrayFills(program, { from } = {}) {
+  const counters =
+    from?.split('@')[0] === 'javascript' ? privateFillCounters(program) : null;
   return rewrite(program, (current) => {
     if (current.kind !== 'Block') {
       return current;
     }
     const statements = [];
     for (const statement of current.statements) {
-      const filled = filledArray(statements.at(-1), statement);
+      const previous = statements.at(-1);
+      const filled =
+        (counters?.has(statement.variable) &&
+          sparseFill(previous, statement)) ||
+        filledArray(previous, statement);
       if (filled) {
         statements[statements.length - 1] = filled;
       } else {
@@ -561,10 +642,15 @@ const callFree = (expression) => {
 // values yet (C's variable-length arrays); "nonzero": it starts with
 // zeros; "empty": the array is empty and grows as the loop fills it.
 export function expandArrayFills(program, { to, target = to }) {
+  if (to === 'bash' && planReduction(program)) {
+    return program;
+  }
   const style = languageSyntax(target).arrayFill;
   if (!style) {
     return program;
   }
+  const es5 = target === 'javascript@es5';
+  let es5Counter;
   const expand = (body, parameters) => {
     let variable;
     return rewrite(body, (current) => {
@@ -579,7 +665,9 @@ export function expandArrayFills(program, { to, target = to }) {
         ) {
           return [statement];
         }
-        variable ??= freshName(usedNames(body, parameters));
+        variable ??= es5
+          ? (es5Counter ??= freshEs5FillCounter(program))
+          : freshName(usedNames(body, parameters));
         const empty = style === 'empty';
         const declaration = {
           ...statement,

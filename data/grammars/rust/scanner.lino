@@ -1,0 +1,46 @@
+grammar-document:
+  grammar
+    start RUST_RAW_LITERAL
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule RUST_RAW_LITERAL silent
+    seq
+      alias unnamed_token
+        ref RUST_RAW_START
+      alias string_content
+        ref RUST_RAW_CONTENT
+      alias unnamed_token
+        ref RUST_RAW_END
+  rule RUST_RAW_START silent
+    token
+      seq
+        optional
+          class plain
+            char b
+            char c
+        literal r
+        ref RUST_HASHES
+        literal %22
+  rule RUST_HASHES silent
+    repeat 0 255
+      literal %23
+    action
+      set rust_hashes matched
+  rule RUST_DELIMITER silent
+    seq
+      literal %22
+      predicate
+        repeat 0 255
+          literal %23
+        equal matched
+          variable rust_hashes
+  rule RUST_RAW_CONTENT silent
+    immediateToken
+      repeat0
+        seq (not (ref RUST_DELIMITER)) any
+  rule RUST_RAW_END silent
+    immediateToken
+      ref RUST_DELIMITER
+    action
+      set rust_hashes
+        text %

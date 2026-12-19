@@ -78,7 +78,10 @@ impl ParserDialect for ObjectiveC {
 
 impl Parser {
     pub(crate) fn objc_prefix(&mut self) -> Parsed<Option<Node>> {
-        if !matches!(self.syntax.id, "objc" | "javascript" | "typescript") {
+        if !matches!(
+            self.syntax.id,
+            "objc" | "java" | "javascript" | "typescript"
+        ) {
             return Ok(None);
         }
         if self.syntax.id == "objc" && self.accept("*") {
@@ -103,8 +106,10 @@ impl Parser {
     }
 
     pub(crate) fn objc_postfix(&mut self, operand: Node) -> Parsed {
-        if matches!(self.syntax.id, "objc" | "javascript" | "typescript")
-            && (self.is("++") || self.is("--"))
+        if matches!(
+            self.syntax.id,
+            "objc" | "java" | "javascript" | "typescript"
+        ) && (self.is("++") || self.is("--"))
         {
             let delta = if self.next_value()? == "++" {
                 1.0
