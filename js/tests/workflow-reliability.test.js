@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { describe, it, expect } from 'test-anywhere';
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -809,6 +810,23 @@ describe('manual release quality gates', () => {
         getManualReleaseContext({ releaseMode: 'docs' })
       )
     ).toBe(false);
+  });
+
+  it('fetches the document checker and every required file in the small checkout', () => {
+    const workflow = readWorkflow('.github/workflows/release.yml');
+    const job = getJobBlock(workflow, 'validate-docs');
+    const script = 'scripts/check-required-docs.sh';
+    const rows = execFileSync('bash', [script, '--list'], { encoding: 'utf8' })
+      .trim()
+      .split('\n');
+    const paths = new Set([script, ...rows.map((row) => row.split('\t')[0])]);
+    expect(job).toContain('sparse-checkout-cone-mode: false');
+    const checkout = job.match(
+      /sparse-checkout: \|\n((?: +\/[^\n]+\n)+)/u
+    )?.[1];
+    expect(checkout?.trim().split(/\s+/u).sort()).toEqual(
+      [...paths].map((path) => `/${path}`).sort()
+    );
   });
 
   it('checks document sections and file limits in docs mode', () => {

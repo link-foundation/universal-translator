@@ -853,6 +853,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/check-required-docs.sh
+            /README.md
+            /docs/BEST-PRACTICES.md
+            /docs/CONTRIBUTING.md
+            /CHANGELOG.md
 
       - name: Check required documentation sections
         run: bash scripts/check-required-docs.sh
