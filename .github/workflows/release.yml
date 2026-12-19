@@ -204,6 +204,11 @@ jobs:
         with:
           node-version: '24.x'
 
+      - &restore-grammar
+        uses: actions/cache/restore@v6
+        with: &grammar-cache
+          path: vendor/meta-language-grammar/src
+          key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
@@ -256,6 +261,8 @@ jobs:
         with:
           node-version: '24.x'
 
+      - uses: actions/cache@v6
+        with: *grammar-cache
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
@@ -334,6 +341,7 @@ jobs:
         with:
           bun-version: '1.x'
 
+      - *restore-grammar
       - name: Install locked dependencies and materialize the grammar
         run: bash scripts/run-with-budget-warning.sh 240 "Bun test dependencies" npm ci --no-audit --no-fund
 
@@ -361,6 +369,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.x'
+      - *restore-grammar
       - name: Install inventory dependencies
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
       - name: Require a behavioral contract for every Rosetta Code task
@@ -448,6 +457,7 @@ jobs:
         with:
           bun-version: '1.x'
 
+      - *restore-grammar
       - run: bash scripts/run-with-budget-warning.sh 240 "Rust parity dependencies" npm ci --no-audit --no-fund
 
       - name: Check the shared golden translations

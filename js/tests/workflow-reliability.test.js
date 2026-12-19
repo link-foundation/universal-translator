@@ -254,6 +254,50 @@ describe('workflow concurrency policy', () => {
 });
 
 describe('workflow reliability policy', () => {
+  it('reuses the pinned grammar in the app and translation jobs before integrity checks', () => {
+    const release = readWorkflow('.github/workflows/release.yml');
+    const app = readWorkflow('.github/workflows/example-app.yml');
+    const comparisons = readWorkflow('.github/workflows/cross-language.yml');
+    const native = readWorkflow(
+      '.github/actions/setup-native-toolchains/action.yml'
+    );
+    const key =
+      "key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}";
+    for (const workflow of [release, app, comparisons, native]) {
+      expectOrdered(workflow, [
+        'uses: actions/cache/restore@v6',
+        'path: vendor/meta-language-grammar/src',
+        key,
+      ]);
+    }
+    expectOrdered(getJobBlock(release, 'lint'), [
+      'uses: actions/cache@v6',
+      'with: *grammar-cache',
+      'npm ci --no-audit --no-fund',
+    ]);
+    for (const job of ['test', 'rosetta-inventory', 'translation']) {
+      expectOrdered(getJobBlock(release, job), [
+        '*restore-grammar',
+        'npm ci --no-audit --no-fund',
+      ]);
+    }
+    for (const job of [
+      'web-build',
+      'desktop-package',
+      'android-build',
+      'web-e2e',
+      'preview-check',
+      'preview-regen',
+    ]) {
+      expectOrdered(getJobBlock(app, job), [
+        'restore-grammar',
+        'node scripts/update-meta-grammar.mjs',
+      ]);
+    }
+    expectOrdered(comparisons, [key, 'npm ci --no-audit --no-fund']);
+    expectOrdered(native, [key, 'scripts/install-native-test-dependencies.sh']);
+  });
+
   it('sets Git default branch config before checkout initializes repositories', () => {
     const workflowPaths = [
       '.github/workflows/example-app.yml',

@@ -183,6 +183,11 @@ jobs:
         with:
           bun-version: '1.x'
 
+      - uses: actions/cache/restore@v6
+        if: ${{ !startsWith(matrix.group, 'rosetta-') }}
+        with:
+          path: vendor/meta-language-grammar/src
+          key: meta-grammar-v1-${{ hashFiles('vendor/meta-language-grammar/SOURCE.json') }}
       - name: Install CLI comparison dependencies
         if: ${{ !startsWith(matrix.group, 'rosetta-') }}
         run: bash scripts/run-with-budget-warning.sh 90 "CLI comparison dependencies" npm ci --no-audit --no-fund
