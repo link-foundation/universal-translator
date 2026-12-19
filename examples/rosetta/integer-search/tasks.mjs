@@ -1,5 +1,7 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
+import { rectangles } from './rectangles.mjs';
+import { validation } from './validation.mjs';
 import {
   sequence,
   prime,
@@ -36,6 +38,8 @@ import { digitPrimes, primeSeries, squareTwins } from './prime-digits.mjs';
 
 const squares = sequence(31).map((n) => n * n);
 export const tasks = [
+  ...validation,
+  ...rectangles,
   {
     pageid: 14003,
     revision: 412795,
