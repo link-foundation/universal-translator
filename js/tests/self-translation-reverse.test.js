@@ -5,6 +5,8 @@ import { derivedModules } from '../../experiments/issue-32/module-paths.mjs';
 import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
 import { translateModule } from '../../experiments/issue-32/translate-source.mjs';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
+import { scanInputs } from '../../experiments/issue-57-session/scan-inputs.mjs';
+import { blockCommentEnd } from '../src/translation/comment-syntax.js';
 import {
   arithmeticParser,
   convertArithmetic,
@@ -150,6 +152,90 @@ describe('bidirectional engine translation', () => {
 });
 
 describe('text functions through the meta language', () => {
+  it('preserves ordered delimiter transitions, nesting and source positions', async () => {
+    const js = read('js/src/translation/comment-syntax.js');
+    const rust = read('rust/src/formal/comment_syntax.rs');
+    const translated = translateTextModule(js, 'javascript');
+    const recovered = translateTextModule(rust, 'rust');
+    const body = (source) => source.replace(/^(?:\/\/[^\n]*\n)+/u, '');
+    assert.equal(body(translated.output), body(rust));
+    assert.equal(body(recovered.output), body(js));
+    assert.equal(forward(recovered.output), rust);
+    assert.equal(reverse(translated.output), js);
+    assert.match(
+      translated.meta,
+      /steps: toggle-quote skip-quoted enter-delimiter leave-delimiter/u
+    );
+    const other = await load(recovered.output);
+    for (const [
+      prefix,
+      input,
+      open,
+      close,
+      nested,
+      strings,
+      consumed,
+      closed,
+    ] of scanInputs) {
+      const source = prefix + input;
+      const span = prefix + consumed;
+      for (const scan of [blockCommentEnd, other.blockCommentEnd]) {
+        assert.deepEqual(
+          scan(source, prefix.length, [open, close], nested, strings),
+          { end: span.length, closed }
+        );
+        assert.deepEqual(
+          scan(
+            [...source],
+            [...prefix].length,
+            [[...open], [...close]],
+            nested,
+            strings
+          ),
+          { end: [...span].length, closed }
+        );
+      }
+    }
+  });
+
+  it('translates new names, quote characters and different priority between steps', async () => {
+    const rust = read('rust/src/formal/comment_syntax.rs');
+    const alternate = rust
+      .replace('block_comment_end', 'scan_region')
+      .replaceAll('chars', 'input_data')
+      .replaceAll('comment_strings', 'quotes')
+      .replace(`== '"'`, `== 'π'`)
+      .replace(
+        /(nested && matches[^}]+)(\} else if )(matches\(end, close\)[^}]+)/u,
+        '$3$2$1'
+      );
+    const { output, meta } = translateTextModule(alternate, 'rust');
+    assert.match(meta, /skip-quoted leave-delimiter enter-delimiter/u);
+    assert.equal(forward(output), alternate);
+    const { scanRegion } = await load(output);
+    assert.deepEqual(scanRegion('|π|π|.', 0, ['|', '|'], true, true), {
+      end: 5,
+      closed: true,
+    });
+    assert.equal(reverse(rust.replace('depth -= 1', 'depth += 1')), undefined);
+    assert.throws(
+      () => reverse(rust.replace('end += open.len()', 'end += close.len()')),
+      /binding/u
+    );
+    assert.throws(() => reverse(rust.replaceAll('chars', 'mark')), /binding/u);
+    const skip = ' else if quoted {\n            end += 1;\n        }';
+    for (const replacement of ['', skip + skip]) {
+      assert.throws(
+        () => reverse(rust.replace(skip, replacement)),
+        /transition/u
+      );
+    }
+    assert.throws(
+      () => reverse(rust.replace(`== '"'`, `== '🍃'`)),
+      /delimiter/u
+    );
+  });
+
   it('translates a complete module with multiple operations and Unicode comments', async () => {
     const source = `// Код разделителя
 export function startsHere(value) {

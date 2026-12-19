@@ -117,7 +117,7 @@ export function auditSource(path, source, translator) {
     const textModule = translateTextModule(source, from, path);
     if (textModule) {
       requireOutput(source, textModule.output);
-      return { ...row, status: 'roundtrip', profile: 'text-function-export' };
+      return { ...row, status: 'roundtrip', profile: textModule.profile };
     }
     const result = auditStatic(row, source, file, translator);
     if (result) {

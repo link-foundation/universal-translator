@@ -1930,6 +1930,25 @@ ontology:
     is: source-capability
     means: Function Parameter text
     gloss: 'a public function of one well-formed Unicode string'
+  delimited-scan:
+    is: source-capability
+    means: Function Parameter While If Index Assignment Return
+    gloss: 'start after a nonempty delimiter, apply the first matching step or advance one element, return the end position and whether nesting reached zero'
+  scan-step:
+    is: source-capability
+    means: If Assignment
+  toggle-quote:
+    is: scan-step
+    gloss: 'invert quoting and consume the quote character if quoting is enabled'
+  skip-quoted:
+    is: scan-step
+    gloss: 'consume one element inside a quote'
+  enter-delimiter:
+    is: scan-step
+    gloss: 'consume an opening delimiter and increase depth if nesting is enabled'
+  leave-delimiter:
+    is: scan-step
+    gloss: 'consume a closing delimiter and decrease depth'
   prefix-text:
     is: text-function-export
     means: Interpolation

@@ -37,6 +37,19 @@ describe('whole file self-translation audit', () => {
       assert.equal(row.profile, 'program');
     }
     for (const path of [
+      'js/src/translation/comment-syntax.js',
+      'rust/src/formal/comment_syntax.rs',
+    ]) {
+      const source = readFileSync(
+        new URL(`../../${path}`, import.meta.url),
+        'utf8'
+      );
+      assert.equal(
+        auditSource(path, source, translator).profile,
+        'delimited-scan'
+      );
+    }
+    for (const path of [
       'js/src/meta/language-id.js',
       'rust/src/meta/language_id.rs',
       'js/src/meta/questions.js',

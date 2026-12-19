@@ -22,11 +22,18 @@ const document = readFileSync(
   new URL('./text-functions.lino', import.meta.url),
   'utf8'
 );
-const concepts = linkFields(
-  linkFields(parseLinks(document)).get('text-functions')
-);
+const sections = linkFields(parseLinks(document));
+const concepts = linkFields(sections.get('text-functions'));
+const steps = linkFields(sections.get('scan-steps'));
 const conventions = { javascript: 'camel', rust: 'snake' };
-const comments = { javascript: '// ', rust: '/// ' };
+const commentPrefix = (language, concept) =>
+  language === 'javascript'
+    ? '// '
+    : concept === 'delimited-scan'
+      ? '//! '
+      : '/// ';
+const separator = (language) =>
+  language === 'javascript' ? '\n    } else if ' : '\n        } else if ';
 const slot = (token) => /^[$][a-z]+$/u.test(token);
 const newline = G.literal('\n');
 const name = G.seq(
@@ -44,11 +51,6 @@ const name = G.seq(
 function compile(language) {
   const layouts = new Map();
   const rules = new Map();
-  const comment = G.seq(
-    G.literal(comments[language]),
-    G.ref('documentation'),
-    newline
-  );
   rules.set('documentation', {
     expression: G.repeat1(G.seq(G.not(newline), G.any())),
   });
@@ -58,32 +60,56 @@ function compile(language) {
   rules.set('prefix', {
     expression: G.repeat1(G.choice(G.charRange('a', 'z'), G.literal('-'))),
   });
-  for (const [concept, variants] of concepts) {
+  const step = G.choice(...Array.from(steps.keys(), (key) => G.ref(key)));
+  const transitions = G.seq(
+    step,
+    G.repeat0(G.seq(G.literal(separator(language)), step))
+  );
+  for (const [concept, variants] of [...steps, ...concepts]) {
     if (
-      !reaches(concept, 'text-function-export') &&
-      !reaches(concept, 'module-reexport')
+      steps.has(concept)
+        ? !reaches(concept, 'scan-step')
+        : !reaches(concept, 'text-function-export') &&
+          !reaches(concept, 'module-reexport') &&
+          !(
+            concept === 'delimited-scan' &&
+            reaches(concept, 'source-capability')
+          )
     ) {
-      throw new Error('Unrecognized public text operation');
+      throw new Error(`Unrecognized text operation: ${concept}`);
     }
     const lines = linkFields(variants).get(language);
     const layout = lines.flatMap(({ id, values }) => [
       ...(id === null ? references(values) : [id]),
       '\n',
     ]);
+    if (steps.has(concept)) {
+      layout.pop();
+    }
     layouts.set(concept, layout);
     const parts = layout.map((token) => {
       if (!slot(token)) {
         return G.literal(token);
       }
       const field = token.slice(1);
+      if (field === 'steps') {
+        return transitions;
+      }
       if (!rules.has(field)) {
         rules.set(field, { expression: name });
       }
       return G.ref(field);
     });
+    const comment = G.seq(
+      G.literal(commentPrefix(language, concept)),
+      G.ref('documentation'),
+      newline
+    );
     rules.set(concept, {
       concept,
-      expression: G.seq(G.repeat0(comment), ...parts),
+      expression: steps.has(concept)
+        ? G.seq(...parts)
+        : G.seq(G.repeat0(comment), ...parts),
     });
   }
   const item = G.choice(...Array.from(concepts.keys(), (key) => G.ref(key)));
@@ -120,7 +146,15 @@ function binding(text, language) {
 function readFunction(item, bytes, language, exported) {
   const fields = new Map();
   const docs = [];
-  for (const child of item.children) {
+  const order = [];
+  const children = item.children.flatMap((child) => {
+    if (child.type === 'node' && steps.has(child.kind)) {
+      order.push(child.kind);
+      return child.children;
+    }
+    return [child];
+  });
+  for (const child of children) {
     if (child.type !== 'node') {
       continue;
     }
@@ -153,8 +187,30 @@ function readFunction(item, bytes, language, exported) {
     throw new Error('Duplicate text binding');
   }
   exported.add(id);
+  if (item.kind === 'delimited-scan') {
+    const names = ['mark', 'matches', 'offset', 'end'];
+    for (const [key, value] of fields) {
+      if (!literal(key)) {
+        names.push(value);
+      }
+    }
+    if (new Set(names).size !== names.length) {
+      throw new Error('Colliding scanner binding');
+    }
+    if (order.length !== steps.size || new Set(order).size !== steps.size) {
+      throw new Error('Expected each scanner transition exactly once');
+    }
+  }
   return new Link(item.kind, [
     new Link('documentation', docs),
+    ...(order.length
+      ? [
+          new Link(
+            'steps',
+            order.map((key) => new Link(key))
+          ),
+        ]
+      : []),
     ...Array.from(fields, ([key, value]) => new Link(key, [new Link(value)])),
   ]);
 }
@@ -165,22 +221,29 @@ function emit(meta, language) {
     .map(({ id, values }) => {
       const fields = linkFields(values);
       const docs = references(fields.get('documentation')).map(
-        (line) => `${comments[language] + line}\n`
+        (line) => `${commentPrefix(language, id) + line}\n`
       );
-      const parts = languages
-        .get(language)
-        .layouts.get(id)
-        .map((token) => {
-          if (!slot(token)) {
-            return token;
-          }
-          const field = token.slice(1);
-          const value = reference(fields.get(field));
-          return literal(field)
-            ? value
-            : spellName(value, conventions[language]);
-        });
-      return [...docs, ...parts].join('');
+      const render = (rule) =>
+        languages
+          .get(language)
+          .layouts.get(rule)
+          .map((token) => {
+            if (!slot(token)) {
+              return token;
+            }
+            const field = token.slice(1);
+            if (field === 'steps') {
+              return references(fields.get('steps'))
+                .map(render)
+                .join(separator(language));
+            }
+            const value = reference(fields.get(field));
+            return literal(field)
+              ? value
+              : spellName(value, conventions[language]);
+          })
+          .join('');
+      return docs.join('') + render(id);
     })
     .join('\n');
 }
@@ -196,6 +259,10 @@ function read(source, language) {
   const functions = syntax.tree.children
     .filter(({ type }) => type === 'node')
     .map((item) => readFunction(item, bytes, language, exported));
+  // Inner Rust documentation is legal only before the first item.
+  if (functions.slice(1).some(({ id }) => id === 'delimited-scan')) {
+    return undefined;
+  }
   const meta = formatNested([new Link('module', functions)]);
   if (emit(meta, language) !== source) {
     throw new Error('Text module does not reconstruct exactly');
@@ -218,11 +285,8 @@ export function translateTextModule(source, language, path) {
   if (!meta) {
     return undefined;
   }
-  if (
-    linkFields(parseLinks(meta))
-      .get('module')
-      .some(({ id }) => id === 'aspect-reexport')
-  ) {
+  const items = linkFields(parseLinks(meta)).get('module');
+  if (items.some(({ id }) => id === 'aspect-reexport')) {
     const owner = 'js/src/meta/questions.js';
     if (
       path !==
@@ -239,5 +303,12 @@ export function translateTextModule(source, language, path) {
   if (returned !== meta || emit(returned, language) !== source) {
     throw new Error('Text function changed during round trip');
   }
-  return { meta, output };
+  return {
+    meta,
+    output,
+    profile:
+      items[0].id === 'delimited-scan'
+        ? 'delimited-scan'
+        : 'text-function-export',
+  };
 }
