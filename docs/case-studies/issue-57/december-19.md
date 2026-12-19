@@ -57,7 +57,7 @@ record execution, recovery and status. Recheck all four empty endpoints
 | [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256) automate both directions, prefer concrete grammar, check upstream components and translate this repository | [Concrete replay](grammar-roundtrip.md) and [self-translation](self-translation.md) exercise different properties. Only three whole module pairs pass.                                                                |
 | [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7778637854) common nested format, substitutions and licensing                                                          | [Workspace rules and provenance](../../../data/grammars/README.md) cover original contributions and pinned imports. A format change alone cannot establish independent authorship.                                    |
 | [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7825274938) readable progress and automated coverage                                                                   | [Inventory](data/2026-12-19/inventory.log.gz) has a single progress bar. Each missing task has a dated diagnostic in verbose output and the CI summary. Fixture completeness and native verification remain separate. |
-| [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7856480077) parallel batches, remove originals, diagnose blockers and validate consistently                            | Grammar input management, Rocq recursion and eight contracts were drafted concurrently. Shared checks follow the registry. Added 28 contracts in four batches. Full coverage and passing CI remain open.              |
+| [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7856480077) parallel batches, remove originals, diagnose blockers and validate consistently                            | Grammar input management, Rocq recursion and eight contracts were drafted concurrently. Shared checks follow the registry. Added 32 contracts, including 30 integer cases. Full coverage and passing CI remain open.  |
 
 ### Recovery and CI sequence
 
@@ -193,18 +193,18 @@ No observation adds a fixture or counts as independent verification.
 
 | Remaining tasks | Best evidence from the audit | Required work and check                                                                                                                                                     |
 | --------------: | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-|             943 | Translation failed           | Group first unsupported constructs by source grammar and reader. Exercise both acceptance and rejection, reconstruct source bytes, then compare the effect in both engines. |
+|             941 | Translation failed           | Group first unsupported constructs by source grammar and reader. Exercise both acceptance and rejection, reconstruct source bytes, then compare the effect in both engines. |
 |             415 | Observation failed           | Model the needed input, files, clock, output or other effects. Supply deterministic fixtures and compare with native execution in isolation.                                |
 |             133 | No matching output           | Recover input conditions from the pinned specification. Write independent programs and compute the oracle separately.                                                       |
 |              35 | Equivalence failed           | Compare bindings, control flow and typed values on each translation leg before changing the reader or writer.                                                               |
 |              14 | Published output mismatch    | Check edition, examples and presentation against the revision. Preserve true discrepancies.                                                                                 |
 |               9 | No recognized example        | Check headings, language aliases and absent examples. Supply original cases when necessary.                                                                                 |
-|               5 | Published output matched     | Verify task semantics, independent programs, negative cases and native runs for all profiles.                                                                               |
+|               3 | Published output matched     | Verify task semantics, independent programs, negative cases and native runs for all profiles.                                                                               |
 |               4 | Probe size limit             | Split observations at complete program boundaries or run a separately bounded parser.                                                                                       |
 |               2 | One extra newline            | Check the specified output stream byte for byte.                                                                                                                            |
 |               2 | Possible unpaired match      | Establish the input and the actual output owner.                                                                                                                            |
 
-The [new count](data/2026-12-19/inventory-231.log.gz) is 231 populated and 1,562 absent. None are stale or partial.
+The [new count](data/2026-12-19/expand-count.log.gz) is 235 populated and 1,558 absent. None are stale or partial.
 Page 7215, Vigenère cipher/Cryptanalysis, is outside the work I can
 implement. Its absence remains visible in the same mandatory inventory.
 No allowlist or alternative success threshold applies.
@@ -493,6 +493,97 @@ The [log](data/2026-12-19/pipeline-50426316461.log.gz) records cache
 save and restore at lines 8010 and 8508, the live catalog HTTP 403 at
 line 282 and the sole failing job at line 13241. Lines 243–244 put the
 missing contract count at 1,562.
+
+### Exact terminal output and digit streams
+
+[Run 50428217377](https://github.com/link-foundation/universal-translator/actions/runs/50428217377)
+checked `3cab03ed`. The [log](data/2026-12-19/pipeline-50428217377.log.gz)
+records 231 fixtures and 1,562 missing contracts at lines 516–517.
+The first documentation fetch failed at line 4704 and recovered by 4777. All 3,587 Bun tests passed at 12977–12979. The required inventory
+failed at line 13289. The upstream membership request met a Cloudflare
+challenge at line 555. A [fresh local request](data/2026-12-19/live-new.log.gz)
+verified 1,793 members.
+
+Two of the previously matching published examples now have independent
+[terminal programs](../../../examples/rosetta/README.md#terminal-control).
+Page 7349 distinguishes two canonically equivalent spellings and checks a
+supplementary character. Page 6452 draws Go using leading spaces, hashes
+and line endings. These inputs exposed two independent reader failures.
+
+1. The [first translation](data/2026-12-19/terminal-audit-before.log.gz)
+   of the independent Jasmin program printed backslash and n. The CIL
+   reader rejected a quoted `ldstr`. Both [assemblers and runtimes](data/2026-12-19/escape-native.jsonl.gz)
+   recognized LF, tab, CR, a quoted backslash and a quoted double quote.
+   Decode them in one pass so a literal backslash followed by n stays
+   literal. See the [failure](data/2026-12-19/escape-before.log.gz),
+   [regression](data/2026-12-19/escape-after.log.gz) and [163 checks](data/2026-12-19/escape-full.log.gz).
+2. The [first grammar replay](data/2026-12-19/terminal-replay-before.jsonl.gz)
+   failed on R and PHP. A hash at the start of quoted content could
+   consume the rest of the line as a comment. Give the text higher lexical
+   precedence as the parser enters string content, before consuming
+   extras. This applies to both R quote forms, PHP interpolation,
+   backticks and heredoc content. The [R parser](data/2026-12-19/hash-r.jsonl.gz)
+   and [PHP syntax check](data/2026-12-19/hash-php.jsonl.gz) agreed on
+   their respective 91 and 97 examples. Neither evaluates these examples.
+   See the [missing spans](data/2026-12-19/hash-before.log.gz) and
+   [corrected checks](data/2026-12-19/hash-after.log.gz). Only the two
+   rejected records changed in the [64 affected comparisons](data/2026-12-19/hash-replay.jsonl.gz).
+
+The [next two tasks](../../../examples/rosetta/integer-search/README.md)
+exercise multiword population counts and decimal division. The display
+step [groups each list and prints the period](data/2026-12-19/expand-display.log.gz).
+The tests verify all 148 digits of the repetend of 1/149 independently
+using the quotient of 10¹⁴⁸ − 1 by 149. Both the reference and the
+independent search stream digits until the remainder cycle repeats.
+
+The [SQL translation](data/2026-12-19/expand-before.log.gz) rejected
+the helper that prints digits and returns the period. Specialize that
+helper at a variable declaration where the call is the entire initializer.
+A containing loop or guard still controls argument evaluation and every
+emitted row. Keep rejecting a call with output nested in a larger expression
+because hoisting it may change evaluation order. See the [minimal failure](data/2026-12-19/print-before.log.gz),
+[55 checks](data/2026-12-19/print-after.log.gz) and [five fixture tests](data/2026-12-19/expand-tests.log.gz).
+The [four updated source modules](data/2026-12-19/escape-self.jsonl.gz)
+[still fail](data/2026-12-19/expand-self.jsonl.gz) the self-translation
+audit at the same reader stage.
+
+For the [terminal](data/2026-12-19/terminal-check.jsonl.gz) and
+[integer](data/2026-12-19/expand-check.jsonl.gz) cases, the JavaScript
+engine passed all 123 textual profiles and both binary recoveries with
+42 distinct output executions across the four cases. The native probes
+cover twelve textual targets for [terminal output](data/2026-12-19/terminal-native.log.gz)
+and [arithmetic](data/2026-12-19/expand-native.log.gz). The [47 conversions](data/2026-12-19/report-strings.json.gz)
+produced 188 readings for these four cases. With the two corrections
+above, the [second pair](data/2026-12-19/expand-replay.jsonl.gz) brings
+the total to 164 successful byte reconstructions and JavaScript meaning
+comparisons. The individual grammar productions still require semantic
+verification.
+
+```sh
+node scripts/rosetta-catalog.mjs check
+node experiments/issue-57-session/build-terminal-programs.mjs --check
+node experiments/issue-57-session/build-integer-search.mjs --check 10001 13882
+bun test js/tests/machine-dialects.test.js -t 'decodes line escapes'
+bun test js/tests/rosetta-conformance.test.js -t 'ASCII lettering|supplementary character'
+bun test js/tests/grammar-catalog.test.js -t 'PHP tags|R layout'
+node experiments/issue-57-session/php-scanner-oracle.mjs
+node experiments/issue-57-session/r-scanner-oracle.mjs
+bun test js/tests/sqlite-flow.test.js -t 'direct SQLite helper'
+bun test js/tests/rosetta-integer-search.test.js -t 'schedules|population counts|148-digit|page (10001|13882)$'
+node scripts/import-grammar-catalog.mjs data/grammars/catalog.json .cache/grammars
+node experiments/issue-57-session/replay-catalog.mjs .cache/grammars --steps=4000000 6452 7349 10001 13882
+bun experiments/issue-57-session/audit-contracts.mjs - 6452 7349 10001 13882
+for page in 6452 7349 10001 13882; do
+  bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,sql,wat,arm64,llvm,nasm,gas,cil,jvm
+done
+```
+
+[Draft run 50429361219](https://github.com/link-foundation/universal-translator/actions/runs/50429361219)
+checked `2961e716` before the two arithmetic cases. The
+[log](data/2026-12-19/pipeline-50429361219.log.gz) shows 233 populated
+and 1,560 missing contracts at lines 516–517, verified live membership
+at line 555 and 3,591 passing Bun tests at lines 12948–12950. Only the
+inventory failed at line 13260.
 
 ### Remaining work in this PR
 
