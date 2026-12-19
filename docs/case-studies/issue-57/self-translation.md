@@ -38,11 +38,12 @@ overflow and signed zero remain outside this check.
   `vendor/meta-language-grammar/SOURCE.json`. Cargo pins meta-language 1.1.0.
   These experiments use the JavaScript engine for both directions.
 - [The arithmetic network](https://github.com/link-foundation/meta-ontology/blob/a4db5bbb25b8817536e41b63ec81f58fab8018c6/networks/grammar/arithmetic.lino)
-  is copied under `experiments/issue-57-session/arithmetic.lino` under the
-  [upstream public domain dedication](https://github.com/link-foundation/meta-ontology/blob/a4db5bbb25b8817536e41b63ec81f58fab8018c6/LICENSE).
-  Its Git blob is `7ef6bd76a3b5a23f938c0ba47548340c73140919`.
-  The adjacent adapter reads start, category and expands links and builds
-  meta-language grammar rules, including left recursion. The arithmetic
+  is downloaded into the ignored grammar cache and verified by SHA-256.
+  Its [public domain dedication](https://github.com/link-foundation/meta-ontology/blob/a4db5bbb25b8817536e41b63ec81f58fab8018c6/LICENSE)
+  applies to Git blob `7ef6bd76a3b5a23f938c0ba47548340c73140919`.
+  The adapter reads start, category and expands links and writes
+  [nested executable rules](../../../experiments/issue-57-session/arithmetic.lino),
+  including left recursion. The arithmetic
   check renames the two parameters to x and y for this grammar only and
   verifies each expression's operator category before translation. The
   translator reads the original declaration and supplies the typed semantics.
@@ -51,6 +52,14 @@ overflow and signed zero remain outside this check.
   have the same Git blob `a8b4d34c6d493987459931bb8657b2b76c0568dd`.
   This establishes snapshot reuse. It does not establish automatic updates
   or a runtime dependency on the ontology kernel.
+
+Compare the conversion with a clean download using
+`node experiments/issue-57-session/arithmetic.mjs | diff - experiments/issue-57-session/arithmetic.lino`.
+CI enables the same comparison with `VERIFY_GRAMMAR_SOURCES=1`.
+The [original input](data/2026-12-19/arith-before.log.gz) failed the nested
+grammar round trip. [The converted grammar](data/2026-12-19/arith-after.log.gz)
+passes the same check, including multiplication precedence and rejection of
+malformed expressions. Ordinary local parsing uses the converted file offline.
 
 ## Remaining scope
 

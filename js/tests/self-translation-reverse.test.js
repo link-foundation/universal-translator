@@ -6,6 +6,15 @@ import { parseModule } from '../../experiments/issue-32/source-obligations.mjs';
 import { translateModule } from '../../experiments/issue-32/translate-source.mjs';
 import { translateTextModule } from '../../experiments/issue-57-session/text-functions.mjs';
 import {
+  arithmeticParser,
+  convertArithmetic,
+  upstreamArithmetic,
+} from '../../experiments/issue-57-session/arithmetic.mjs';
+import {
+  parseGrammarLinks,
+  renderGrammarLinks,
+} from '../src/grammar/engine.js';
+import {
   reverseStaticModule,
   arithmeticExports,
   inputs,
@@ -93,6 +102,31 @@ describe('bidirectional engine translation', () => {
     ]) {
       assert.equal(reverse(invalid), undefined);
     }
+  });
+
+  it('reconstructs the nested arithmetic grammar with multiplication binding first', async () => {
+    const source = read('experiments/issue-57-session/arithmetic.lino');
+    assert.equal(renderGrammarLinks(parseGrammarLinks(source)), source);
+    if (process.env.VERIFY_GRAMMAR_SOURCES) {
+      assert.equal(await upstreamArithmetic(), source);
+    }
+    const parser = arithmeticParser();
+    const tree = parser.parse('2+3*4');
+    assert.equal(tree.children[1].kind, 'arithmetic.additive');
+    assert.equal(
+      tree.children[2].children[1].kind,
+      'arithmetic.multiplicative'
+    );
+    assert.equal(parser.parseTree('(x+y)*3').ok, true);
+    assert.equal(parser.parseTree('x+*y').ok, false);
+    assert.throws(
+      () => convertArithmetic('x\n  category variable\n'),
+      /start rule/u
+    );
+    assert.throws(
+      () => convertArithmetic('x\n  unknown variable\n'),
+      /relation/u
+    );
   });
 
   it('checks project arithmetic exports against the upstream grammar and executes their round trips', async () => {
