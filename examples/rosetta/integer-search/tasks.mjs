@@ -1,6 +1,7 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
 import { rectangles } from './rectangles.mjs';
+import { containsPoint, gasket, timesTable } from './triangles.mjs';
 import { products } from './products.mjs';
 import { rows } from './rows.mjs';
 import { calendar } from './calendar.mjs';
@@ -286,7 +287,14 @@ export const integerGroups = {
   ),
   'rosetta-sorting': sorts.filter(({ pageid }) => !recursive.has(pageid)),
   'rosetta-collections': [...collections, ...lists, ...arrayScans, increasing],
-  'rosetta-matrices': [...matrices, magicConstants, ...rectangles],
+  'rosetta-matrices': [
+    ...matrices,
+    magicConstants,
+    ...rectangles,
+    timesTable,
+    gasket,
+    containsPoint,
+  ],
   'rosetta-modular': [...modular, ...puzzles],
   'rosetta-decimal': [...decimal, ...positions],
   'rosetta-prime-patterns': primePatterns,

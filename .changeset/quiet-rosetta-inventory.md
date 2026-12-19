@@ -355,3 +355,5 @@ Read JavaScript and TypeScript re-exports with import attributes and validate th
 Check Floyd’s triangle, the Josephus problem, integer square roots and two additional calendar tasks with independently computed results.
 
 Preserve instructions after the sixth register parameter when translating NASM functions back to source.
+
+Check Conway's Doomsday rule, the order-four Sierpiński triangle, the upper multiplication table, prime decompositions and point inclusion in a triangle.

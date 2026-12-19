@@ -231,6 +231,10 @@ it('counts distinct coin indices and reports a valid selection for each wallet',
 function displayRows(pageid, input) {
   const script =
     {
+      1058: 'display-rows',
+      2957: 'display-rows',
+      6475: 'display-rows',
+      13654: 'display-calendar',
       6046: 'display-calendar',
       12720: 'display-calendar',
       21609: 'display-calendar',
@@ -356,6 +360,17 @@ it('checks full Gregorian cycles, weekend counts and missing fifth weekdays', ()
   expect(lines(8020)[1]).toBe(date(2012, 2, 24));
   expect(lines(9457)[2]).toBe(date(2013, 3, 31));
   expect(lines(14030)).toEqual(['Saturday', 'Saturday']);
+  expect(lines(13654)).toEqual([
+    'Monday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ]);
+  expect(displayRows(13654, '0\n1\n2\n3\n4\n5\n7').status).not.toBe(0);
+  expect(displayRows(14030, '20211225\n20220101').status).not.toBe(0);
   expect(lines(22193).slice(-3)).toEqual([
     date(2029, 10, 8),
     date(2029, 11, 22),
@@ -400,4 +415,63 @@ it('checks the full Josephus elimination order and zero-based survivor', () => {
   expect(order.slice(0, 5)).toEqual([1, 3, 0, 4, 2]);
   expect(order.at(-1)).toBe(30);
   expect(new Set(order.slice(5)).size).toBe(41);
+});
+
+it('prints the order-four gasket, upper multiplication table and prime factors', () => {
+  const rows = (id) => {
+    const { expected } = tasks.find(({ pageid }) => pageid === id);
+    const { status, stdout } = displayRows(id, expected.join('\n'));
+    expect(status).toBe(0);
+    expect(displayRows(id, expected.slice(1).join('\n')).status).not.toBe(0);
+    return stdout.trimEnd().split('\n');
+  };
+  const gasket = rows(1058);
+  expect(gasket.length).toBe(16);
+  expect(gasket[0]).toBe(`${' '.repeat(15)}*`);
+  expect(gasket[8]).toBe(`${' '.repeat(7)}*${' '.repeat(15)}*`);
+  expect(gasket[15]).toBe(`${'* '.repeat(15)}*`);
+  expect(gasket.join('').match(/\*/gu).length).toBe(81);
+  expect(displayRows(1058, Array(496).fill('65').join('\n')).status).not.toBe(
+    0
+  );
+  const table = rows(2957);
+  expect(table.length).toBe(12);
+  for (const [i, line] of table.entries()) {
+    expect(line.length).toBe(47);
+    expect(line.slice(0, i * 4)).toBe('    '.repeat(i));
+    expect(line.trim().split(/ +/u).map(Number)).toEqual(
+      Array.from({ length: 12 - i }, (_, j) => (i + 1) * (i + j + 1))
+    );
+  }
+  const factors = rows(6475);
+  expect(factors.length).toBe(101);
+  expect(factors[0]).toBe('1 = 1');
+  expect(factors[5]).toBe('6 = 2 × 3');
+  expect(factors[99]).toBe('100 = 2 × 2 × 5 × 5');
+  expect(factors.at(-1)).toBe('2144 = 2 × 2 × 2 × 2 × 2 × 67');
+  expect(displayRows(6475, Array(347).fill('1').join('\n')).status).not.toBe(0);
+});
+
+it('includes the three vertices and edge points on the half-unit grid', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13240);
+  const inside = (x, y) => expected[(2 * y + 1) * 11 + 2 * x + 3];
+  for (const [x, y] of [
+    [-1, 0],
+    [3, 1],
+    [1, 4],
+    [1, 0.5],
+    [2, 2.5],
+    [0, 2],
+    [1, 2],
+  ]) {
+    expect(inside(x, y)).toBe(1);
+  }
+  for (const [x, y] of [
+    [1, 0],
+    [2, 3],
+    [-0.5, 2],
+    [3.5, 4.5],
+  ]) {
+    expect(inside(x, y)).toBe(0);
+  }
 });

@@ -437,3 +437,61 @@ print(shortfall)
 print(equalcount)
 print(excess)`,
 });
+
+// A zero ends each factorization. The sieve supplies prime powers for
+// the oracle, including each repeated factor of the example 2144.
+divisorCounts.push({
+  pageid: 6475,
+  revision: 419020,
+  expected: [...sequence(100), 2144].flatMap((n) => {
+    const factors = n === 1 ? [1] : [];
+    for (let p = 2; p <= n; p++) {
+      if (prime(p)) {
+        for (let power = p; n % power === 0; power *= p) {
+          factors.push(p);
+        }
+      }
+    }
+    return [...factors, 0];
+  }),
+  js: `for (let index = 1; index <= 101; index++) {
+  let n = index;
+  if (index === 101) {
+    n = 2144;
+  }
+  if (n === 1) {
+    console.log(n);
+  }
+  for (let factor = 2; factor * factor <= n; factor++) {
+    while (n % factor === 0) {
+      console.log(factor);
+      n = Math.trunc(n / factor);
+    }
+  }
+  if (n > 1) {
+    console.log(n);
+  }
+  console.log(0);
+}`,
+  // Repeatedly search for the smallest divisor of the current quotient.
+  python: `zero = 0
+number = 1
+while number <= 101:
+    rest = number
+    if number == 101:
+        rest = 2144
+    if rest == 1:
+        print(rest)
+    while rest > 1:
+        divisor = 2
+        quotient = rest // divisor
+        product = divisor * quotient
+        while product != rest:
+            divisor = divisor + 1
+            quotient = rest // divisor
+            product = divisor * quotient
+        print(divisor)
+        rest = quotient
+    print(zero)
+    number = number + 1`,
+});

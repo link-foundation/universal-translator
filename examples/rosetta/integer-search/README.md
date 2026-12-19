@@ -480,3 +480,41 @@ jq -r '.source' examples/rosetta/21609.json | node | node examples/rosetta/displ
 jq -r '.sources.python' examples/rosetta/8788.json | python3 | node examples/rosetta/display-rows.mjs 8788
 jq -r '.source' examples/rosetta/12963.json | node | node examples/rosetta/display-rows.mjs 12963
 ```
+
+Page 13654 computes weekdays for the seven specified dates using Conway's
+Doomsday rule. The reference calculates the year anchor with the three
+moduli from the task. The independent program uses century anchors and
+groups of twelve years. Both agree with UTC calendar queries.
+
+## Triangles and factors
+
+Page 1058 emits a 16-by-31 grid of ASCII codes for the order-four
+Sierpiński triangle. A binary addition without carries corresponds to
+an odd binomial coefficient. The two programs check these properties
+separately. A third, recursive construction checks all 496 pixels.
+Page 2957 prints only the upper triangle of a 12-by-12 multiplication
+table. Each row begins at its square. One program multiplies row and
+column, the other increments each product by the row number.
+
+Page 13240 tests the triangle with vertices (−1, 0), (3, 1) and (1, 4)
+at 121 grid points, including edges, vertices and exterior points.
+Use a common fixed-point scale of two to represent half units exactly.
+Subtracting the first vertex from the other points preserves orientation.
+For each directed edge, the cross product gives the signed double area
+with the point. In a nondegenerate triangle a point belongs to all three
+inward half-planes exactly when the three signs agree, allowing zero.
+The independent program compares the sum of absolute double areas to
+the whole triangle. Three explicit linear inequalities supply the oracle.
+
+Page 6475 counts from 1 to 100 and also factors the requested example
+2,144. The stream uses zero between factorizations and after the last.
+One program removes each divisor up to the square root of the remaining
+number, the other searches anew after each division. The oracle counts
+powers of primes from the sieve.
+
+```sh
+jq -r '.source' examples/rosetta/13654.json | node | node examples/rosetta/display-calendar.mjs 13654
+for page in 1058 2957 6475; do
+  jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-rows.mjs "$page"
+done
+```

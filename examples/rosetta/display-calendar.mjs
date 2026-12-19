@@ -8,6 +8,7 @@ const counts = {
   8020: 12,
   9457: 12,
   12720: 15,
+  13654: 7,
   14030: 2,
   21609: 11,
   22193: 21,
@@ -25,7 +26,10 @@ const names = [
   'Saturday',
 ];
 for (const [i, row] of rows.entries()) {
-  if (page === 14030 && /^[0-6]$/u.test(row)) {
+  if (page === 14030 || page === 13654) {
+    if (!/^[0-6]$/u.test(row)) {
+      throw new Error('Expected a weekday from Sunday (0) to Saturday (6)');
+    }
     console.log(names[Number(row)]);
   } else if (page === 6046 && i >= rows.length - 2 && /^\d+$/u.test(row)) {
     console.log(

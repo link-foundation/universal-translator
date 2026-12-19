@@ -510,3 +510,82 @@ ${offsets
     print(result)
     index = index + 1`,
 });
+
+// Conway's anchors. The independent program uses the century anchor,
+// groups of twelve years and the residual years within each group.
+const dates = [
+  18000106, 18750329, 19151207, 19701223, 20430514, 20770212, 21010402,
+];
+calendar.push({
+  pageid: 13654,
+  revision: 418273,
+  expected: dates.map((n) =>
+    weekday(Math.trunc(n / 10000), Math.trunc(n / 100) % 100, n % 100)
+  ),
+  js: `function doomsday(date) {
+  const year = Math.trunc(date / 10000);
+  const month = Math.trunc(date / 100) % 100;
+  const day = date % 100;
+  const anchor = (2 + 5 * (year % 4) + 4 * (year % 100) + 6 * (year % 400)) % 7;
+  let reference = month;
+  if (month <= 2) {
+    reference = 3 + 4 * (month - 1);
+    if (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)) {
+      reference++;
+    }
+  }
+  if (month === 3) { reference = 7; }
+  if (month === 5 || month === 7) { reference += 4; }
+  if (month === 9 || month === 11) { reference -= 4; }
+  return (anchor + 14 + day - reference) % 7;
+}
+
+for (let index = 0; index < ${dates.length}; index++) {
+  let value = ${dates[0]};
+${dates
+  .slice(1)
+  .map((value, i) => `  if (index === ${i + 1}) { value = ${value}; }`)
+  .join('\n')}
+  console.log(doomsday(value));
+}`,
+  // January 31, February 28 and March 14 are anchors in every
+  // requested year. For the other inputs use April 4, May 2, December 5.
+  python: `index = 0
+while index < 7:
+    year = 1800
+    delta = 6 - 31
+    if index == 1:
+        year = 1875
+        delta = 29 - 14
+    if index == 2:
+        year = 1915
+        delta = 7 - 5
+    if index == 3:
+        year = 1970
+        delta = 23 - 5
+    if index == 4:
+        year = 2043
+        delta = 14 - 2
+    if index == 5:
+        year = 2077
+        delta = 12 - 28
+    if index == 6:
+        year = 2101
+        delta = 2 - 4
+    century = year // 100
+    century = century % 4
+    anchor = century * 5
+    anchor = anchor + 2
+    part = year % 100
+    dozen = part // 12
+    rest = part % 12
+    leap = rest // 4
+    day = anchor + dozen
+    day = day + rest
+    day = day + leap
+    day = day + 28
+    day = day + delta
+    day = day % 7
+    print(day)
+    index = index + 1`,
+});
