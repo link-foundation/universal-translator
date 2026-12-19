@@ -124,6 +124,51 @@ record execution, recovery and status. Recheck all four empty endpoints
   The [161 focused tests](data/2026-12-19/nasm-suite.log.gz) include
   the two that failed in this job. Run `node scripts/build-parity-inventory.mjs`
   after editing grammar samples as well as after translator changes.
+- [Run 50425148427](data/2026-12-19/pipeline-50425148427.log.gz)
+  on `60c6ccdb` passed 3,584 Bun tests at lines 12879–12881. Lines
+  506–507 report 231 populated, 1,562 absent, zero incomplete and zero
+  stale. The upstream membership check encountered a Cloudflare challenge
+  at line 545. The mandatory inventory failed at line 13191.
+
+### Rate limiting and offline installation
+
+The [app build](data/2026-12-19/example-50425148374.log.gz) at the same
+revision failed before bundling. Lines 458–470 show an HTTP 429 on the
+second file of a cold grammar install. The three attempts had only
+500 ms and 1,000 ms between them. The log does not include the response
+headers. The [two regressions](data/2026-12-19/before-429.log.gz)
+model both a requested delay and a rate limit without one.
+The installer and grammar cache now respect HTTP delay seconds or a
+date, fail if the delay exceeds one minute, and back off for 10 then 20
+seconds when a 429 omits the header. Use `--trace` to see retry delays.
+
+A cold install requires up to 200 source requests plus the license if
+absent. Repeating those reads across 55 comparison jobs alone costs up
+to 11,000 source requests. The lint job caches generated files under
+the digest of `SOURCE.json`. App and translation checks can restore those
+files and still run the installer to verify each digest. A miss or
+changed file takes the original verified download path. See the [missing
+cache check](data/2026-12-19/before-grammar-cache.log.gz) and [40 passing
+workflow checks](data/2026-12-19/after-grammar-cache.log.gz).
+
+The checkout had the HTTP helper that the published install script
+imports. The npm file list excluded it. Run the following in a prepared
+checkout to reproduce the [missing import](data/2026-12-19/pack-before.log.gz)
+at `60c6ccdb` or verify [all 201 digests](data/2026-12-19/pack-after.log.gz)
+offline after the fix.
+
+```sh
+out=$(mktemp -d)
+npm pack --ignore-scripts --pack-destination "$out"
+tar -xzf "$out"/*.tgz -C "$out"
+node "$out/package/scripts/update-meta-grammar.mjs" --check
+bun test js/tests/meta-dependency.test.js js/tests/package-metadata.test.js
+```
+
+See the file list check [before](data/2026-12-19/before-packtest.log.gz)
+and [after](data/2026-12-19/after-packtest.log.gz), [14 Node tests](data/2026-12-19/node-download.log.gz)
+and [33 Bun checks](data/2026-12-19/download-bun.log.gz), including
+the deployment client and a transient failure during catalog conversion.
 
 ### Where time went
 
@@ -218,6 +263,12 @@ No allowlist or alternative success threshold applies.
   checks the first load and the complete ontology comparison.
   The [five native probes](data/2026-12-19/tri-native.log.gz)
   passed on twelve profiles and both binary inputs in both engines.
+  The [point-in-triangle audit](data/2026-12-19/point-both.jsonl.gz)
+  also passed all 123 textual round trips and both binary recoveries
+  under each translator with 11 distinct JavaScript executions per engine.
+  Run `bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 13240`.
+  [Rechecking the changed reader](data/2026-12-19/point-self.jsonl.gz)
+  still finds a regular expression at line 117 and two syntax step limits.
   The [display and behavior tests](data/2026-12-19/tri-tests.log.gz)
   check the edges and vertices of the triangle, all table entries,
   81 lit pixels, repeated factors, weekdays and malformed inputs.
