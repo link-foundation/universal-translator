@@ -40,7 +40,7 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
         match item.kind.as_str() {
             // The flow compiler checks the counter scope and rejects
             // any return inside a counted loop.
-            "Declaration" | "Assignment" | "Blank" | "Comment" | "CountingLoop" => {
+            "Declaration" | "Assignment" | "Print" | "Blank" | "Comment" | "CountingLoop" => {
                 result.push(item.clone());
                 continue;
             }
@@ -106,7 +106,7 @@ fn bindings(function: &Node, main: &Node) -> Option<Node> {
     let mut constants = BTreeSet::new();
     let mut count = 0;
     walk(body, |item| {
-        if item.is("Call") || item.is("Print") {
+        if item.is("Call") {
             valid = false;
         }
         if item.is("Declaration") {
@@ -214,6 +214,15 @@ fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
     let [call] = calls.as_slice() else {
         return None;
     };
+    // A standalone initializer emits rows exactly at its call site.
+    // Never move a print ahead of other operands of an expression.
+    if !item.is("Declaration") || !item.node("value")?.is("Call") {
+        let mut prints = false;
+        walk(function.node("body")?, |part| prints |= part.is("Print"));
+        if prints {
+            return None;
+        }
+    }
     let params = function.nodes("parameters");
     let args = call.nodes("arguments");
     if conditional

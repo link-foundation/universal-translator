@@ -1842,3 +1842,37 @@ for (let i = 1; i < 4; i++) {
             .is_err()
     );
 }
+
+#[test]
+fn sqlite_preserves_output_from_direct_helper_initializers() {
+    let source = r#"function emit(value) {
+  console.log(value);
+  let i = value;
+  while (i > 0) {
+    console.log(i * 2);
+    i--;
+  }
+  return value + 10;
+}
+for (let value = 0; value < 3; value++) {
+  const size = emit(value);
+  console.log(size);
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for expression in ["1 + emit(value)", "value > 0 && emit(value) > 0"] {
+        let nested = source.replace("= emit(value)", &format!("= {expression}"));
+        assert!(
+            translator
+                .translate(&nested, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

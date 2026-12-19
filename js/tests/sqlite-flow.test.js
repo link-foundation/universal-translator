@@ -713,3 +713,38 @@ for (let i = 1; i < 4; i++) {
     check(source.replace('total = base;', 'total = utbinding0;'))
   );
 });
+
+it('preserves ordered output from a direct SQLite helper initializer', () => {
+  const source = `function emit(value) {
+  console.log(value);
+  let i = value;
+  while (i > 0) {
+    console.log(i * 2);
+    i--;
+  }
+  return value + 10;
+}
+for (let value = 0; value < 3; value++) {
+  const size = emit(value);
+  console.log(size);
+}`;
+  const result = check(source);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const recovered = translator.translate(
+    result.translation,
+    'sql',
+    'javascript'
+  );
+  assert.equal(
+    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+    '0\n10\n1\n2\n11\n2\n4\n2\n12\n'
+  );
+  for (const expression of [
+    '1 + emit(value)',
+    'value > 0 && emit(value) > 0',
+  ]) {
+    assert.throws(() =>
+      check(source.replace('= emit(value)', `= ${expression}`))
+    );
+  }
+});

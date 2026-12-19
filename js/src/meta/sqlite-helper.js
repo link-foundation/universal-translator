@@ -47,6 +47,7 @@ function specialize(items, inside = false) {
       [
         'Declaration',
         'Assignment',
+        'Print',
         'Blank',
         'Comment',
         'CountingLoop',
@@ -107,7 +108,7 @@ function bindings(fn, main) {
   const constants = new Set();
   let count = 0;
   walk(fn.body, (item) => {
-    if (item.kind === 'Call' || item.kind === 'Print') {
+    if (item.kind === 'Call') {
       unsupported();
     }
     if (item.kind === 'Declaration') {
@@ -215,6 +216,15 @@ function inline(item, fn) {
   });
   if (!call) {
     return undefined;
+  }
+  // An initializer consisting only of this call can emit rows in place.
+  // Hoisting a print out of a larger expression may reorder effects.
+  if (item.kind !== 'Declaration' || item.value.kind !== 'Call') {
+    walk(fn.body, (part) => {
+      if (part.kind === 'Print') {
+        unsupported();
+      }
+    });
   }
   return [
     ...fn.parameters.map((p, i) => declare(p.name, call.arguments[i])),
