@@ -30,7 +30,7 @@ function convert(source) {
 
 for (const file of [
   'data/grammar-links.lino',
-  ...['go', 'cpp', 'dart', 'lua', 'gml', 'wat', 'sql'].map(
+  ...['go', 'cpp', 'dart', 'lua', 'gml', 'wat', 'sql', 'cil', 'jvm'].map(
     (language) => `data/grammars/${language}/grammar.lino`
   ),
   'data/grammars/rocq/prefix.lino',

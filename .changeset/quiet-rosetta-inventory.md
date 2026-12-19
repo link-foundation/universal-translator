@@ -339,3 +339,7 @@ Check five integer puzzles against independent searches and both binary recoveri
 Preserve NASM context-local definitions, ELF section names and scaled address precedence in the grammar importer.
 
 Read SQL VALUES queries, SELECT filters without FROM and leading SQLite shell output commands.
+
+Read Rocq unary negation, casts, tuple binders and consecutive lets in the grammar workspace. Keep nested programs within the existing depth limit.
+
+Retrieve pinned scanner and generator sources on demand and verify their digests. Ship executable Jasmin and ILAsm grammars as nested Links.

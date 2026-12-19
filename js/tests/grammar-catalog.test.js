@@ -982,18 +982,23 @@ it('reads Rocq unary minus, tuple binders and consecutive lets', async () => {
     ['Definition lt (n m : Z) := n < - m.', true],
     ['Definition pair (n : Z) := let x := n in let y := (n, x) in y.', true],
     ['Definition f := let x := 1 in let y := 2 in .', false],
+    ['Definition cast (n : Z) := (- n : Z).', true],
+    ['Definition broken (n : Z) := (- n : ).', false],
     ['Definition mix (n : Z) := (n, - n, (n, n)).', true],
   ];
   for (const page of [1122, 13343]) {
     const fixture = JSON.parse(await read(`examples/rosetta/${page}.json`));
-    samples.push([fixture.sources.rocq, true]);
+    samples.push([fixture.sources.rocq, true, page]);
   }
-  for (const [text, ok] of samples) {
+  for (const [text, ok, page] of samples) {
     const result = workspace.parse(text, {
       sourceId: 'rocq',
       limits: { stepLimit: 4_000_000 },
     });
-    expect([text.slice(0, 55), result.ok]).toEqual([text.slice(0, 55), ok]);
+    expect(result.ok).toEqual(
+      ok,
+      JSON.stringify({ sample: page ?? text, ok, rejection: result.rejection })
+    );
     expect(reconstructConcrete(result.syntax)).toBe(text);
   }
 });

@@ -3,6 +3,3 @@
 vendor/meta-language-grammar/src/** -text -whitespace
 data/grammars/*/LICENSE -text
 data/grammars/*/*.lino text eol=lf
-# The Jasmin inputs are pinned byte for byte, including mixed indentation.
-
-# ILAsm generator inputs are pinned by digest.
