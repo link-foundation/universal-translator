@@ -95,7 +95,7 @@ fn specialize(items: &[&Node], inside: bool) -> Option<Vec<Node>> {
     Some(result)
 }
 
-fn bindings(function: &Node, main: &Node) -> Option<()> {
+fn bindings(function: &Node, main: &Node) -> Option<Node> {
     let body = function.node("body")?;
     let mut declared = function
         .nodes("parameters")
@@ -131,20 +131,57 @@ fn bindings(function: &Node, main: &Node) -> Option<()> {
             valid = false;
         }
     });
-    for key in ["utresult", "utactive", "utrunning"] {
-        if !declared.insert(key.to_owned()) {
-            return None;
-        }
-    }
+    let mut caller = BTreeSet::new();
     walk(main, |item| {
-        if ["name", "variable"]
-            .iter()
-            .any(|key| item.str(key).is_some_and(|id| declared.contains(id)))
-        {
-            valid = false;
+        for field in ["name", "variable"] {
+            if let Some(key) = item.str(field) {
+                caller.insert(key.to_owned());
+            }
         }
     });
-    valid.then_some(())
+    if !valid
+        || ["utresult", "utactive", "utrunning"]
+            .iter()
+            .any(|key| declared.contains(*key) || caller.contains(*key))
+    {
+        return None;
+    }
+    Some(isolate(function, &declared, &caller))
+}
+
+// Only the closed helper changes. Argument expressions in the caller must
+// still resolve to their original bindings when parameters are copied.
+fn isolate(function: &Node, declared: &BTreeSet<String>, caller: &BTreeSet<String>) -> Node {
+    let mut aliases = BTreeMap::new();
+    let mut next = 0;
+    for key in declared.intersection(caller) {
+        loop {
+            let fresh = format!("utbinding{next}");
+            next += 1;
+            if !declared.contains(&fresh) && !caller.contains(&fresh) {
+                aliases.insert(key.as_str(), fresh);
+                break;
+            }
+        }
+    }
+    if aliases.is_empty() {
+        return function.clone();
+    }
+    rewrite(function.clone(), |part| {
+        if part.is("Function") {
+            return part;
+        }
+        let field = if part.is("CountingLoop") {
+            "variable"
+        } else {
+            "name"
+        };
+        if let Some(fresh) = part.str(field).and_then(|id| aliases.get(id)) {
+            part.with(field, fresh.as_str())
+        } else {
+            part
+        }
+    })
 }
 
 fn expand(item: &Node, function: &Node, used: &mut bool) -> Option<Vec<Node>> {
@@ -343,12 +380,12 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
         composed = compose(&functions, main)?;
         &composed
     };
-    bindings(function, main)?;
+    let isolated = bindings(function, main)?;
     let mut used = false;
     // Prefer a compact recurrence for closed calls when available.
     if super::sqlite_recurrence::plans(program).is_some() {
         return None;
     }
-    let body = visit(main, function, &mut used, 0)?;
+    let body = visit(main, &isolated, &mut used, 0)?;
     used.then(|| body.nodes("statements").into_iter().cloned().collect())
 }

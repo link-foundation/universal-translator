@@ -683,3 +683,33 @@ console.log(total);`;
     check(source.replace('total += 6;', 'total = Math.trunc(1 / (n - 2));'))
   );
 });
+
+it('isolates SQLite helper parameters, locals and counters from their caller', () => {
+  const source = `function series(n, base) {
+  let total = base;
+  for (let i = 0; i < n; i++) {
+    total += i;
+  }
+  return total;
+}
+let total = 100;
+let n = 3;
+let utbinding0 = 5;
+for (let i = 1; i < 4; i++) {
+  console.log(series(i, n) + total + utbinding0);
+}`;
+  const result = check(source);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  const recovered = translator.translate(
+    result.translation,
+    'sql',
+    'javascript'
+  );
+  assert.equal(
+    observePortableOutput(translator.toMeta(recovered, 'javascript')),
+    '108\n109\n111\n'
+  );
+  assert.throws(() =>
+    check(source.replace('total = base;', 'total = utbinding0;'))
+  );
+});

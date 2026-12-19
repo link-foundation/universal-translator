@@ -138,11 +138,47 @@ function bindings(fn, main) {
       unsupported();
     }
   });
+  const caller = new Set();
   walk(main, (item) => {
-    if (locals.has(item.name) || locals.has(item.variable)) {
-      unsupported();
+    for (const key of [item.name, item.variable]) {
+      if (key) {
+        caller.add(key);
+      }
     }
   });
+  if (privateNames.some((key) => caller.has(key))) {
+    unsupported();
+  }
+  return isolate(fn, declared, caller);
+}
+
+// Rename only the closed helper. Its argument expressions still refer to
+// the caller, even when an earlier parameter has the same spelling.
+function isolate(fn, declared, caller) {
+  const aliases = new Map();
+  let next = 0;
+  for (const key of [...declared].sort()) {
+    if (caller.has(key)) {
+      let fresh;
+      do {
+        fresh = `utbinding${next++}`;
+      } while (caller.has(fresh) || declared.has(fresh));
+      aliases.set(key, fresh);
+    }
+  }
+  if (!aliases.size) {
+    return fn;
+  }
+  const rename = (item) => {
+    const field = item.kind === 'CountingLoop' ? 'variable' : 'name';
+    const fresh = aliases.get(item[field]);
+    return fresh ? { ...item, [field]: fresh } : item;
+  };
+  return {
+    ...fn,
+    parameters: fn.parameters.map(rename),
+    body: rewrite(fn.body, rename),
+  };
 }
 
 function inline(item, fn) {
@@ -189,8 +225,8 @@ function inline(item, fn) {
   ];
 }
 
-function expand(program, fn) {
-  bindings(fn, program.main);
+function expand(program, helper) {
+  const fn = bindings(helper, program.main);
   let used = false;
   // Insert parameter copies at the actual call site. A surrounding branch
   // can protect the call from an invalid argument such as a zero divisor.

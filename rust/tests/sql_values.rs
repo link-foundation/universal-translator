@@ -1809,3 +1809,36 @@ console.log(total);"#;
         );
     }
 }
+
+#[test]
+fn sqlite_isolates_helper_bindings_from_the_caller() {
+    let source = r#"function series(n, base) {
+  let total = base;
+  for (let i = 0; i < n; i++) {
+    total += i;
+  }
+  return total;
+}
+let total = 100;
+let n = 3;
+let utbinding0 = 5;
+for (let i = 1; i < 4; i++) {
+  console.log(series(i, n) + total + utbinding0);
+}"#;
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("utbinding1"));
+    let capture = source.replace("total = base;", "total = utbinding0;");
+    assert!(
+        translator
+            .translate(&capture, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
