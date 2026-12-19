@@ -912,6 +912,22 @@ it('bulk converts pinned sources, preserves generator data and reports failures'
   }
 });
 
+function checkRustIdentifiers(workspace, sourceId) {
+  const expression =
+    'fn main(){ let flag: bool = true; let value = i32::MAX; }';
+  const typed = workspace.parse(expression, {
+    sourceId,
+    limits: { stepLimit: 12_000 },
+  });
+  expect(typed.ok).toBe(true);
+  expect(reconstructConcrete(typed.syntax)).toBe(expression);
+  const primitives = (node) =>
+    node.kind === 'primitive_type'
+      ? [expression.slice(node.start, node.end)]
+      : (node.children ?? []).flatMap(primitives);
+  expect(primitives(typed.tree)).toEqual(['bool']);
+}
+
 it('binds Rust scanner operations and preserves raw text and documentation spans', async () => {
   const read = (file) =>
     readFile(
@@ -947,6 +963,7 @@ it('binds Rust scanner operations and preserves raw text and documentation spans
       .parseGrammarLinks(workspace.export('links', options))
       .normalized()
   ).toEqual(grammar.normalized());
+  checkRustIdentifiers(workspace, options.sourceId);
   for (const {
     feature,
     source,
@@ -1024,6 +1041,7 @@ it('applies the same raw delimiter bound to the shared Rust grammar', async () =
     format: 'links',
     source: await composeRustGrammar(source),
   });
+  checkRustIdentifiers(workspace, 'native-rust');
   for (const {
     feature,
     source: program,
@@ -1084,6 +1102,14 @@ for (const variant of [
         memoryLimit: 60_000,
       },
     };
+    const contextual =
+      'const get = (set) => set; const f = async () => get(1);';
+    const call = workspace.parse(contextual, {
+      ...options,
+      limits: { ...options.limits, stepLimit: 26_000 },
+    });
+    expect(call.ok).toBe(true);
+    expect(reconstructConcrete(call.syntax)).toBe(contextual);
     for (const {
       feature,
       source: text,

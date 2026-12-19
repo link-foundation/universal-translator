@@ -7,6 +7,7 @@ import {
   importTreeSitterNative,
   nativeScanners,
   renderTreeSitterNative,
+  shareContextualIdentifier,
 } from './tree-sitter-native.mjs';
 
 const tokens = new Map([
@@ -226,5 +227,6 @@ export async function composeEcmaScriptGrammar(source) {
     }
   }
   moduleAttributes(grammar);
+  shareContextualIdentifier(grammar);
   return grammarEngine.renderGrammarLinks(grammar);
 }

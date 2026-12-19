@@ -4,6 +4,7 @@ import {
   importTreeSitterNative,
   nativeScanners,
   renderTreeSitterNative,
+  shareContextualIdentifier,
 } from './tree-sitter-native.mjs';
 
 const read = (file) => readFile(new URL(`../${file}`, import.meta.url), 'utf8');
@@ -46,5 +47,6 @@ export async function composeRustGrammar(source) {
     await read('data/grammars/rust/substitutions.lino'),
     entry
   );
+  shareContextualIdentifier(grammar);
   return grammarEngine.renderGrammarLinks(grammar);
 }

@@ -13,6 +13,57 @@ export function renderTreeSitterNative(native, options) {
   return nestGrammarLinks(render(native, options));
 }
 
+// Recursive expression rules retry the same list of contextual words at
+// each position. The executor memoizes calls to named rules. Put the whole
+// alias inside the silent rule so it still produces a single token. Other
+// aliases, in particular Rust's primitive_type, have their own lexical rank.
+export function shareContextualIdentifier(grammar) {
+  const name = 'contextual_identifier';
+  const groups = new Map();
+  function visit(expression, replace) {
+    if (
+      expression.kind === 'alias' &&
+      expression.name === 'identifier' &&
+      expression.item.kind === 'choice'
+    ) {
+      return replace(expression);
+    }
+    if (expression.items) {
+      return {
+        ...expression,
+        items: expression.items.map((item) => visit(item, replace)),
+      };
+    }
+    if (expression.item) {
+      return { ...expression, item: visit(expression.item, replace) };
+    }
+    return expression;
+  }
+  for (const { expression } of grammar.rules.values()) {
+    visit(expression, (alias) => {
+      const key = JSON.stringify(alias);
+      if (!groups.has(key)) {
+        groups.set(key, new Set());
+      }
+      groups.get(key).add(alias);
+      return alias;
+    });
+  }
+  const repeated = [...groups.values()].filter((group) => group.size > 1);
+  if (repeated.length !== 1 || grammar.rules.has(name)) {
+    throw new Error('The pinned contextual identifier choices changed');
+  }
+  const [aliases] = repeated;
+  for (const [key, rule] of grammar.rules) {
+    const expression = visit(rule.expression, (alias) =>
+      aliases.has(alias) ? { kind: 'ref', name } : alias
+    );
+    grammar.rules.set(key, { ...rule, expression });
+  }
+  const [expression] = aliases;
+  grammar.rules.set(name, { name, kind: 'silent', expression });
+}
+
 export async function nativeScanners(language) {
   const text = await readFile(
     new URL(
