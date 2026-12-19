@@ -50,6 +50,27 @@ const golden = (task, target) =>
     join(programs, 'translated', task, `${task}${extensions[target]}`),
     'utf8'
   );
+it('ends the NASM prologue after all six register parameters', () => {
+  const source = `function dot(a, b, c, x, y, z) {
+  const first = a * x;
+  return first + b * y + c * z;
+}
+
+console.log(dot(2, 3, 5, 7, 11, 13));`;
+  const translation = translator.translate(source, 'javascript', 'nasm');
+  const [fn] = readNasm(translation).functions;
+  expect(fn.parameterCount).toBe(6);
+  expect(fn.code[0]).toEqual(['load', 0]);
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'nasm',
+      translation,
+    }).equivalent
+  ).toBe(true);
+});
+
 it('requires matching AArch64 page and offset symbols for printed text', () => {
   const arm = translator.translate(
     "console.log('first'); console.log('second');",

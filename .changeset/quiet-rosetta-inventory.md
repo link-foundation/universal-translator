@@ -353,3 +353,5 @@ Check seven calendar tasks against independent Gregorian calculations, including
 Read JavaScript and TypeScript re-exports with import attributes and validate their keys and string values.
 
 Check Floyd’s triangle, the Josephus problem, integer square roots and two additional calendar tasks with independently computed results.
+
+Preserve instructions after the sixth register parameter when translating NASM functions back to source.
