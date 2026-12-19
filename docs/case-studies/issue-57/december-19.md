@@ -95,6 +95,27 @@ record execution, recovery and status. Recheck all four empty endpoints
   11 seconds. The [sparse checkout](data/2026-12-19/docs-sparse.log.gz)
   limits the transfer to the five files this job consumes. A regression
   compares those paths with the checker's own requirement list.
+- The [complete manual run](data/2026-12-19/pipeline-50417710002.log.gz)
+  has 66 job logs, concatenated by filename from the Actions archive.
+  All 55 cross-language jobs, including the 19 integer groups, and
+  both native jobs passed. Lines 77147–77151 show a separate TLS
+  timeout and successful retry. Lines 270–275 report the cancelled
+  documentation checkout and the failed inventory, detailed at
+  lines 118212–118213. The runner checked the 214 contracts available
+  at that commit.
+- [Run 50420964058](data/2026-12-19/pipeline-50420964058.log.gz)
+  on `a83b6bf2` and [run 50423375210](data/2026-12-19/pipeline-50423375210.log.gz)
+  on `2addbd9e` report 226 populated and 1,567 absent at lines 239–240
+  and 230–231 respectively. The sparse documentation check passed
+  on both runs at lines 4011 and 4477. Lines 816 and 807 show a new
+  failure. The checkout configuration increased `release.yml` to 1,503
+  lines, three above the limit. Run `bash scripts/check-file-line-limits.sh`
+  to compare [before](data/2026-12-19/length-before.log.gz) and
+  [after](data/2026-12-19/length-after.log.gz). Shortening comments
+  brought the file to 1,486 lines without changing executable content.
+  All 1,376 files passed, with 14 warnings above the 1,350-line threshold.
+  All [39 workflow checks](data/2026-12-19/workflow-after.log.gz)
+  passed with `bun test js/tests/workflow-reliability.test.js`.
 
 ### Where time went
 
