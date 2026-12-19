@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { Parser } from 'links-notation';
+import { GrammarBuilder as build } from '../vendor/meta-language-grammar/src/grammar.js';
 import {
   importTreeSitterNative,
   renderTreeSitterNative as render,
@@ -11,6 +12,42 @@ export { importTreeSitterNative };
 
 export function renderTreeSitterNative(native, options) {
   return nestGrammarLinks(render(native, options));
+}
+
+// Factor only adjacent alternatives whose entire shape, including rank,
+// associativity, fields and word boundaries, agrees except for one literal.
+// Retain the order of every spelling, even when one prefixes another.
+export function shareLiteralChoices(choice, index) {
+  if (choice.kind !== 'choice' || choice.ordered) {
+    throw new Error('Expected unordered alternatives');
+  }
+  const groups = [];
+  for (const option of choice.items) {
+    const sequence = option.item;
+    const field = sequence?.kind === 'seq' && sequence.items[index];
+    const literal = field?.kind === 'capture' ? field.item : field;
+    if (literal?.kind !== 'literal') {
+      groups.push({ option });
+      continue;
+    }
+    const replace = (value) => {
+      const items = [...sequence.items];
+      items[index] = field === literal ? value : { ...field, item: value };
+      return { ...option, item: { ...sequence, items } };
+    };
+    const key = JSON.stringify(replace(null));
+    if (groups.at(-1)?.key === key) {
+      groups.at(-1).values.push(literal);
+    } else {
+      groups.push({ key, replace, values: [literal] });
+    }
+  }
+  return build.choice(
+    ...groups.map(
+      ({ option, replace, values }) =>
+        option ?? replace(build.choice(...values))
+    )
+  );
 }
 
 // Recursive expression rules retry the same list of contextual words at
@@ -60,7 +97,8 @@ export function shareContextualIdentifier(grammar) {
     );
     grammar.rules.set(key, { ...rule, expression });
   }
-  const [expression] = aliases;
+  const [alias] = aliases;
+  const expression = { ...alias, item: shareLiteralChoices(alias.item, 0) };
   grammar.rules.set(name, { name, kind: 'silent', expression });
 }
 

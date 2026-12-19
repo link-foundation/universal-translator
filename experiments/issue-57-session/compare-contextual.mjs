@@ -1,5 +1,5 @@
 // Compare every scanner sample, including rejections, with the old grammar.
-// Run against two catalog imports on either side of the identifier change.
+// Run against two catalog imports on either side of a grammar change.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +28,10 @@ for (const language of ['javascript', 'typescript', 'rust']) {
             feature: 'primitive alias',
             source: 'fn main(){ let flag: bool = true; let value = i32::MAX; }',
           },
+          {
+            feature: 'primitive name prefixes',
+            source: 'fn main(){ let bool2 = u128::MAX; let str_len = 2; }',
+          },
         ]
       : [
           ...ecma,
@@ -35,6 +39,16 @@ for (const language of ['javascript', 'typescript', 'rust']) {
             feature: 'contextual alias',
             source: 'const get = (set) => set; const f = async () => get(1);',
           },
+          {
+            feature: 'operator precedence and longest match',
+            source:
+              'const getter = a + b * c - d % e / f >>> g !== h && i <= j;',
+          },
+          {
+            feature: 'shift and equality',
+            source: 'const typed = a << b >> c === d || e != f && g >= h;',
+          },
+          { feature: 'missing operand', source: 'const value = a >>> ;' },
         ];
   for (const id of [language, `native-${language}`]) {
     const versions = folders.map((directory) => {

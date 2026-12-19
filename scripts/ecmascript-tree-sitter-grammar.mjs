@@ -8,6 +8,7 @@ import {
   nativeScanners,
   renderTreeSitterNative,
   shareContextualIdentifier,
+  shareLiteralChoices,
 } from './tree-sitter-native.mjs';
 
 const tokens = new Map([
@@ -228,5 +229,10 @@ export async function composeEcmaScriptGrammar(source) {
   }
   moduleAttributes(grammar);
   shareContextualIdentifier(grammar);
+  const binary = grammar.rule('binary_expression');
+  grammar.rules.set(binary.name, {
+    ...binary,
+    expression: shareLiteralChoices(binary.expression, 1),
+  });
   return grammarEngine.renderGrammarLinks(grammar);
 }

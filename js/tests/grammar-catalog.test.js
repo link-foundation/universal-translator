@@ -944,7 +944,7 @@ function checkRustIdentifiers(workspace, sourceId) {
     'fn main(){ let flag: bool = true; let value = i32::MAX; }';
   const typed = workspace.parse(expression, {
     sourceId,
-    limits: { stepLimit: 12_000 },
+    limits: { stepLimit: 10_100 },
   });
   expect(typed.ok).toBe(true);
   expect(reconstructConcrete(typed.syntax)).toBe(expression);
@@ -1137,6 +1137,16 @@ for (const variant of [
     });
     expect(call.ok).toBe(true);
     expect(reconstructConcrete(call.syntax)).toBe(contextual);
+    const mixed = 'const getter = a + b * c - d % e / f >>> g !== h && i <= j;';
+    const operators = workspace.parse(mixed, {
+      ...options,
+      limits: {
+        ...options.limits,
+        stepLimit: language === 'javascript' ? 58_000 : 76_000,
+      },
+    });
+    expect(operators.ok).toBe(true);
+    expect(reconstructConcrete(operators.syntax)).toBe(mixed);
     for (const {
       feature,
       source: text,
