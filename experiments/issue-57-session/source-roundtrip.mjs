@@ -176,23 +176,22 @@ export function auditSource(path, source, translator) {
     }
     return { ...row, status: 'roundtrip', profile: 'program' };
   } catch (error) {
-    const origin = sourceOrigin(error);
-    if (
-      stage === 'read-source' &&
-      origin?.source === source &&
-      origin.spans.length === 1
-    ) {
-      const [[start, end]] = origin.spans;
-      row.sourceToken = { unit: 'utf8', start, end };
-    }
     return {
       ...row,
-      ...(stage === 'read-source'
-        ? { sourceLine: reportedLine(source, error.line) }
-        : {}),
+      ...(stage === 'read-source' ? diagnosticRange(source, error) : {}),
       status: 'blocked',
       stage,
       reason: error.message.slice(0, 320),
     };
   }
+}
+
+function diagnosticRange(source, error) {
+  const ranges = { sourceLine: reportedLine(source, error.line) };
+  const origin = sourceOrigin(error);
+  if (origin?.source === source && origin.spans.length === 1) {
+    const [[start, end]] = origin.spans;
+    ranges.sourceToken = { unit: 'utf8', start, end };
+  }
+  return ranges;
 }

@@ -176,30 +176,9 @@ function readFunction(item, bytes, language, exported) {
     }
     fields.set(key, canonical);
   }
-  const id =
-    item.kind === 'aspect-reexport'
-      ? neutralName('questionAspects')
-      : fields.get('name');
-  if (
-    exported.has(id) ||
-    (fields.has('first') && fields.get('first') === fields.get('second'))
-  ) {
-    throw new Error('Duplicate text binding');
-  }
-  exported.add(id);
+  registerExport(item.kind, fields, exported);
   if (item.kind === 'delimited-scan') {
-    const names = ['mark', 'matches', 'offset', 'end'];
-    for (const [key, value] of fields) {
-      if (!literal(key)) {
-        names.push(value);
-      }
-    }
-    if (new Set(names).size !== names.length) {
-      throw new Error('Colliding scanner binding');
-    }
-    if (order.length !== steps.size || new Set(order).size !== steps.size) {
-      throw new Error('Expected each scanner transition exactly once');
-    }
+    validateScanner(fields, order);
   }
   return new Link(item.kind, [
     new Link('documentation', docs),
@@ -311,4 +290,33 @@ export function translateTextModule(source, language, path) {
         ? 'delimited-scan'
         : 'text-function-export',
   };
+}
+
+function registerExport(kind, fields, exported) {
+  const id =
+    kind === 'aspect-reexport'
+      ? neutralName('questionAspects')
+      : fields.get('name');
+  if (
+    exported.has(id) ||
+    (fields.has('first') && fields.get('first') === fields.get('second'))
+  ) {
+    throw new Error('Duplicate text binding');
+  }
+  exported.add(id);
+}
+
+function validateScanner(fields, order) {
+  const names = ['mark', 'matches', 'offset', 'end'];
+  for (const [key, value] of fields) {
+    if (!literal(key)) {
+      names.push(value);
+    }
+  }
+  if (new Set(names).size !== names.length) {
+    throw new Error('Colliding scanner binding');
+  }
+  if (order.length !== steps.size || new Set(order).size !== steps.size) {
+    throw new Error('Expected each scanner transition exactly once');
+  }
 }
