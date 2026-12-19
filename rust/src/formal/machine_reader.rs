@@ -569,12 +569,7 @@ fn cil_string(literal: &str) -> String {
             .collect();
         return String::from_utf16_lossy(&units);
     }
-    let inner = literal
-        .get(1..literal.len().saturating_sub(1))
-        .unwrap_or_default();
-    pattern_regex(r#"\\(["\\])"#)
-        .replace_all(inner, "$1")
-        .into_owned()
+    managed_string(literal, false)
 }
 
 fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
@@ -592,7 +587,7 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
     let write_text = format!(r"^{console}Write\(string\)$");
     let write_line = format!(r"^{console}WriteLine\(\)$");
     let write_text_line = format!(r"^{console}WriteLine\(string\)$");
-    let load_text = r#"^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$"#;
+    let load_text = r#"^ldstr ("(?:[^"\\]|\\["\\nrt])*"|bytearray \((?:[0-9a-f]{2} [0-9a-f]{2} )*[0-9a-f]{2} [0-9a-f]{2}\))$"#;
     let mut rules = ManagedAbi::Cil.rules(cil_string);
     rules.extend(["Write", "WriteLine"].map(|method| {
         rule(
@@ -854,6 +849,10 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
 // ---------------------------------------------------------------------------
 
 fn jvm_string(literal: &str) -> String {
+    managed_string(literal, true)
+}
+
+fn managed_string(literal: &str, unicode_escapes: bool) -> String {
     let inner: Vec<char> = literal
         .get(1..literal.len().saturating_sub(1))
         .unwrap_or_default()
@@ -865,7 +864,8 @@ fn jvm_string(literal: &str) -> String {
         let character = inner[index];
         if character == '\\' {
             let code: String = inner.iter().skip(index + 2).take(4).collect();
-            if inner.get(index + 1) == Some(&'u')
+            if unicode_escapes
+                && inner.get(index + 1) == Some(&'u')
                 && code.len() == 4
                 && code.chars().all(|c| c.is_ascii_hexdigit())
             {
@@ -873,8 +873,14 @@ fn jvm_string(literal: &str) -> String {
                 index += 6;
                 continue;
             }
-            if let Some(escaped @ ('"' | '\\')) = inner.get(index + 1) {
-                units.push(*escaped as u16);
+            if let Some(escaped @ ('"' | '\\' | 'n' | 'r' | 't')) = inner.get(index + 1) {
+                let decoded = match escaped {
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    _ => *escaped,
+                };
+                units.push(decoded as u16);
                 index += 2;
                 continue;
             }

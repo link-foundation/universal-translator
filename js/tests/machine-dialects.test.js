@@ -189,6 +189,23 @@ console.log(step(40, 2));`;
   ).toBe(true);
 });
 
+for (const [id, read] of [
+  ['cil', readCil],
+  ['jvm', readJvm],
+]) {
+  it(`decodes line escapes exactly once in ${id} string constants`, () => {
+    const source = greeting.sources[id].replace(
+      'Hello world!',
+      String.raw`A\nB\tC\rD\\nE\"F`
+    );
+    expect(read(source).main.code).toEqual([
+      ['print-text', 'A\nB\tC\rD\\nE"F'],
+      ['print-newline'],
+      ['return-nothing'],
+    ]);
+  });
+}
+
 it('lifts the CIL string WriteLine overload and its newline', () => {
   const hello = readFileSync(
     new URL('../../examples/rosetta/hello-world/Greeting.il', import.meta.url),

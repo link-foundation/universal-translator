@@ -275,6 +275,25 @@ writeFileBytes("output.bin", contents);
 }
 
 #[test]
+fn decodes_managed_line_escapes_once() {
+    let literal = r#"A\nB\tC\rD\\nE\"F"#;
+    let cil = include_str!("../../examples/rosetta/hello-world/Greeting.il")
+        .replace("Hello world!", literal);
+    let jvm = include_str!("../../examples/rosetta/hello-world/Greeting.j")
+        .replace("Hello world!", literal);
+    for program in [read_cil(&cil).unwrap(), read_jvm(&jvm).unwrap()] {
+        assert_eq!(
+            program.main.code,
+            [
+                Instruction::PrintText("A\nB\tC\rD\\nE\"F".to_owned()),
+                Instruction::PrintNewline,
+                Instruction::ReturnNothing,
+            ]
+        );
+    }
+}
+
+#[test]
 fn lifts_cil_string_write_line_and_its_newline() {
     let hello = include_str!("../../examples/rosetta/hello-world/Greeting.il");
     let empty = include_str!("../../examples/rosetta/empty/Empty.il");

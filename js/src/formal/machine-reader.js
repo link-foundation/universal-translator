@@ -488,6 +488,10 @@ export function readNasm(source) {
 // CIL (ILAsm)
 // ---------------------------------------------------------------------------
 
+function managedEscape(escaped) {
+  return { n: '\n', r: '\r', t: '\t' }[escaped] ?? escaped;
+}
+
 function cilString(literal) {
   const bytes = literal.match(/^bytearray \(([0-9a-f ]*)\)$/);
   if (bytes) {
@@ -498,7 +502,9 @@ function cilString(literal) {
     }
     return result;
   }
-  return literal.slice(1, -1).replace(/\\(["\\])/g, '$1');
+  return literal
+    .slice(1, -1)
+    .replace(/\\(["\\nrt])/g, (_, escaped) => managedEscape(escaped));
 }
 
 function cilRules(parameterCount) {
@@ -506,7 +512,7 @@ function cilRules(parameterCount) {
     kind.endsWith('arg') ? Number(index) : parameterCount + Number(index);
   const console = 'call void \\[System\\.Console\\]System\\.Console::';
   const loadText =
-    /^ldstr ("(?:[^"\\]|\\["\\])*"|bytearray \((?:[\da-f]{2} [\da-f]{2} )*[\da-f]{2} [\da-f]{2}\))$/;
+    /^ldstr ("(?:[^"\\]|\\["\\nrt])*"|bytearray \((?:[\da-f]{2} [\da-f]{2} )*[\da-f]{2} [\da-f]{2}\))$/;
   return [
     ...managedHostRules('cil', cilString),
     ...['Write', 'WriteLine'].map((method) => [
@@ -684,8 +690,8 @@ export function readCil(source) {
 function jvmString(literal) {
   return literal
     .slice(1, -1)
-    .replace(/\\u([0-9a-fA-F]{4})|\\(["\\])/g, (_, code, escaped) =>
-      code ? String.fromCharCode(parseInt(code, 16)) : escaped
+    .replace(/\\u([0-9a-fA-F]{4})|\\(["\\nrt])/g, (_, code, escaped) =>
+      code ? String.fromCharCode(parseInt(code, 16)) : managedEscape(escaped)
     );
 }
 
