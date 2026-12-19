@@ -41,6 +41,28 @@ function modifiedParameters(rule) {
 export function importCSharpTreeSitterGrammar(source) {
   const grammar = JSON.parse(source);
   const { rules } = grammar;
+  // At a statement boundary a modifier can start a local function or
+  // name the variable being assigned. Prefer the modifier in a tie.
+  const identifiers = rules._reserved_identifier;
+  for (const word of ['partial', 'required', 'async']) {
+    if (
+      identifiers.type !== 'CHOICE' ||
+      identifiers.members.some(({ value }) => value === word) ||
+      !rules.modifier.content.members.some(({ value }) => value === word)
+    ) {
+      throw new Error(`Unexpected C# contextual modifier ${word}`);
+    }
+    identifiers.members.push({
+      type: 'PREC_DYNAMIC',
+      value: -1,
+      content: {
+        type: 'ALIAS',
+        named: true,
+        value: '_identifier_token',
+        content: literal(word),
+      },
+    });
+  }
   const branch = rules.preproc_if_in_else.content.members;
   const optionalElse = branch[3];
   if (

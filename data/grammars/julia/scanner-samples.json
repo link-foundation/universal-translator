@@ -1,5 +1,10 @@
 [
   {
+    "feature": "dotted, Unicode and overlapping operators",
+    "source": "a .≥ b\na !== c\na <--> b\na ≡ b\na ⊗ b ⊕ c\na \\ b\na ^ b",
+    "ok": true
+  },
+  {
     "feature": "nested comment",
     "source": "#= outer #= inner =# more =#\nx=1",
     "ok": true,

@@ -68,6 +68,7 @@ import {
 } from '../src/grammar/index.js';
 import { grammarEngine } from '../src/index.js';
 import catalog from '../../data/grammars/catalog.json' with { type: 'json' };
+import { importCppTreeSitterGrammar } from '../../scripts/cpp-tree-sitter-grammar.mjs';
 import cppRawStringSamples from '../../data/grammars/cpp/raw-string-samples.json' with { type: 'json' };
 import luaBracketSamples from '../../data/grammars/lua/bracket-samples.json' with { type: 'json' };
 import dartStringSamples from '../../data/grammars/dart/string-samples.json' with { type: 'json' };
@@ -307,6 +308,21 @@ it('round-trips Lua long brackets and preserves string contents in Links', async
   }
 });
 
+async function checkCatalogFixture(workspace, language, page) {
+  const fixture = new URL(
+    `../../examples/rosetta/${page}.json`,
+    import.meta.url
+  );
+  const text = JSON.parse(await readFile(fixture, 'utf8')).sources[language];
+  const full = workspace.parse(text, {
+    sourceId: language,
+    limits: { stepLimit: 4_000_000 },
+  });
+  expect(full.rejection).toBe(null);
+  expect(full.ok).toBe(true);
+  expect(reconstructConcrete(full.syntax)).toBe(text);
+}
+
 it('round-trips pinned C++ raw strings and their delimiters in Links', async () => {
   const source = await readFile(
     new URL('../../data/grammars/cpp/grammar.lino', import.meta.url),
@@ -332,10 +348,21 @@ it('round-trips pinned C++ raw strings and their delimiters in Links', async () 
   expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
     grammar.normalized()
   );
+  if (process.env.VERIFY_GRAMMAR_SOURCES) {
+    const inputs = await catalogInputs('cpp', ['grammar.json']);
+    const { links, report } = importCppTreeSitterGrammar(
+      inputs.get('grammar.json')
+    );
+    expect(report).toEqual({ approximations: [], unsupported: [] });
+    expect(grammarEngine.parseGrammarLinks(links).normalized()).toEqual(
+      grammar.normalized()
+    );
+  }
   const rawContents = (node) =>
     node?.kind === 'raw_string_content'
       ? [node.text]
       : (node?.children ?? []).flatMap(rawContents);
+  await checkCatalogFixture(workspace, 'cpp', 13476);
   for (const { feature, source: sample, contents } of cppRawStringSamples) {
     const result = workspace.parse(sample, options);
     expect([feature, result.ok]).toEqual([feature, contents !== null]);
@@ -1278,22 +1305,16 @@ for (const [language, importer, samples, description] of [
     expect(restored.normalized()).toEqual(entry.grammar.normalized());
     // MATLAB binary alternatives and Perl attributes exhausted memo cells.
     // Scala indentation and NASM register alternatives exceeded the step limit.
-    const page = { matlab: 780, perl: 560, scala: 13343, nasm: 780 }[language];
+    const page = {
+      matlab: 780,
+      perl: 560,
+      scala: 13343,
+      nasm: 780,
+      csharp: 13476,
+      julia: 13476,
+    }[language];
     if (page) {
-      const fixture = new URL(
-        `../../examples/rosetta/${page}.json`,
-        import.meta.url
-      );
-      const text = JSON.parse(await readFile(fixture, 'utf8')).sources[
-        language
-      ];
-      const full = workspace.parse(text, {
-        sourceId: language,
-        limits: { stepLimit: 4_000_000 },
-      });
-      expect(full.rejection).toBe(null);
-      expect(full.ok).toBe(true);
-      expect(reconstructConcrete(full.syntax)).toBe(text);
+      await checkCatalogFixture(workspace, language, page);
     }
     for (const { feature, source, ok, spans = [] } of samples) {
       const result = workspace.parse(source, options);

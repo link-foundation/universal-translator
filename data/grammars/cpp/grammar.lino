@@ -6266,7 +6266,7 @@ grammar-document:
         range %5D %7E
     action
       set cpp_raw_delimiter matched
-  rule raw_string_content token
+  rule raw_string_content atomic
     token
       repeat0
         seq (not (seq (literal %29) (ref _ut_raw_string_end) (literal %22))) any

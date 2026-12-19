@@ -26,14 +26,12 @@ foreach (var sample in samples.RootElement.EnumerateArray()) {
     var expected = sample.GetProperty("ok").GetBoolean();
     Check(feature, source, expected);
 }
-if (args[1] == "vb") {
-    foreach (var path in Directory.GetFiles("examples/rosetta", "*.json").OrderBy(p => p)) {
-        if (!int.TryParse(Path.GetFileNameWithoutExtension(path), out _)) continue;
-        using var task = JsonDocument.Parse(File.ReadAllText(path));
-        if (task.RootElement.TryGetProperty("sources", out var sources) &&
-                sources.TryGetProperty("vb", out var source)) {
-            Check(Path.GetFileName(path), source.GetString(), true);
-        }
+foreach (var path in Directory.GetFiles("examples/rosetta", "*.json").OrderBy(p => p)) {
+    if (!int.TryParse(Path.GetFileNameWithoutExtension(path), out _)) continue;
+    using var task = JsonDocument.Parse(File.ReadAllText(path));
+    if (task.RootElement.TryGetProperty("sources", out var sources) &&
+            sources.TryGetProperty(args[1], out var source)) {
+        Check(Path.GetFileName(path), source.GetString(), true);
     }
 }
 return failed ? 1 : 0;

@@ -5,6 +5,43 @@
     "ok": true
   },
   {
+    "feature": "contextual modifiers as variable names",
+    "source": "int partial = 0, required = 1, async = 2; partial = required + async; required = partial; async = 3;",
+    "ok": true
+  },
+  {
+    "feature": "async variable in a method",
+    "source": "class A { void M() { int async = 0; async = 2; } }",
+    "ok": true
+  },
+  {
+    "feature": "async lambda with a parameter",
+    "source": "var increment = async x => await Compute(x);",
+    "ok": true,
+    "spans": [["lambda_expression", "async x => await Compute(x)"]]
+  },
+  {
+    "feature": "async lambda with parentheses",
+    "source": "var f = async () => { await Run(); };",
+    "ok": true,
+    "spans": [["lambda_expression", "async () => { await Run(); }"]]
+  },
+  {
+    "feature": "async method and required property",
+    "source": "class A { public required int N { get; set; } public async Task Run() { await Task.Yield(); } }",
+    "ok": true
+  },
+  {
+    "feature": "partial type",
+    "source": "partial class Program { int partial; }",
+    "ok": true
+  },
+  {
+    "feature": "hard modifier as variable",
+    "source": "static = 1;",
+    "ok": false
+  },
+  {
     "feature": "namespace",
     "source": "namespace A { class B {}; };",
     "ok": true

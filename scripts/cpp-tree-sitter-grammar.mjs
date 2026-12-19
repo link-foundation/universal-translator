@@ -42,6 +42,13 @@ export function importCppTreeSitterGrammar(source) {
     throw new Error('The pinned C++ raw string rules changed');
   }
 
+  // The payload is valid only after the raw opener. A global token
+  // would also scan to the end of the file at every ordinary literal
+  // during longest-token conflict resolution. Its inner token still
+  // commits to the first matching terminator.
+  native.rules.find(({ name }) => name === 'raw_string_content').kind =
+    'atomic';
+
   // The token action records the opening delimiter as source text. While
   // scanning the payload, the predicate checks each candidate suffix against
   // that value. Atomic content consumes all text up to the first match.
