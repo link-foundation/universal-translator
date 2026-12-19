@@ -4,7 +4,7 @@
 
 The [retrospective and plan](december-19.md) links the requirements,
 session history, failing CI steps, grammar reproductions and verification
-for 23 additional tasks. The inventory reached 226 of 1,793. The
+for 32 additional tasks. The inventory reached 235 of 1,793. The
 complete native matrix and two-way repository translation remain open.
 
 ## December 18 native grammar whitespace

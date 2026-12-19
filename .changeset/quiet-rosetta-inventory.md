@@ -363,3 +363,5 @@ Restrict raw-string payload scans to C++ raw literals, preserve C# contextual id
 Decode line escapes exactly once in Jasmin and ILAsm. Check multiline ASCII art and Unicode output with distinct normalization forms.
 
 Keep comment markers inside quoted PHP and R strings. Preserve ordered output from an integer helper used directly as a SQLite variable initializer. Exercise population counts and long division across both engines.
+
+Report a rejected Unicode scalar in full and associate its byte range with matching grammar rules. Share repeated grammar choices and round-trip ordered delimiter scans through the meta language.

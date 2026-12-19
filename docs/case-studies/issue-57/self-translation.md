@@ -161,3 +161,47 @@ strings, including empty and multilingual text. The
 [whole-file audit](data/2026-12-18/self-translation.jsonl.gz) found
 three complete pairs among 457 files. It still rejects 219 JavaScript
 modules, 219 Rust modules and 13 declaration files.
+
+## December 19 ordered delimiter scans
+
+The fourth pair is the block comment scanner used by the lexer, comment
+language detection and layout. The [Links grammar](../../../experiments/issue-57-session/text-functions.lino)
+captures the names of the arguments and local variables, the quote
+character and the order of the four branches. A reader must recognize
+each branch exactly once and check every use of its bindings. For example,
+opening a nested group must advance by the length of the opening mark.
+Using the closing mark there makes translation fail even when both marks
+happen to have equal lengths.
+
+The caller supplies nonempty delimiters, the index of a known opener and
+flags for nesting and quoted text. The JS caller can omit either flag
+to select false. The Rust call passes both explicitly. The index and
+exclusive end count elements in the input sequence. The JS lexer uses
+UTF-16 offsets into strings. Layout and the Rust scanner use scalar
+arrays. The [cases](../../../experiments/issue-57-session/scan-inputs.mjs)
+compare the consumed prefix using the appropriate unit in each calling
+convention. This avoids treating an emoji as a single JS code unit.
+The quote test accepts one scalar occupying one UTF-16 code unit. The
+return value pairs an end offset with a flag for a complete match.
+
+Each checked-in body translates to the other one byte for byte. The two
+files have different documentation. The translated documentation follows
+the source, so only the return leg must reproduce the entire original.
+This pair remains a port in the issue 32 comparison, which reserves the
+derived list for identical files. Caller translation and arbitrary loops
+remain open. The reverse test also changes the bindings, the quote to π
+and the priority of closing over opening when the two markers coincide.
+
+```sh
+node --test js/tests/self-translation.test.js js/tests/self-translation-reverse.test.js js/tests/source-roundtrip.test.js
+bun experiments/issue-57-session/self-translation-rust.mjs
+node experiments/issue-57-session/audit-self-translation.mjs 1/1
+```
+
+[Node](data/2026-12-19/scanner-node.log.gz) passed 21 tests before the
+additional rejected-token check. [Bun](data/2026-12-19/refactor-tests.log.gz)
+passed the expanded suite including grammar replay. The
+[Rust executable](data/2026-12-19/scanner-rust.log.gz) matched all nine
+scan inputs. The [semantic audit](data/2026-12-19/scan-self.log.gz)
+still exits unsuccessfully with 218 unread modules in each language and 13
+untranslated declarations.

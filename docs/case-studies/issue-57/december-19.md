@@ -54,7 +54,7 @@ record execution, recovery and status. Recheck all four empty endpoints
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [December 5](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7437656278) bulk import, transform and merge grammars                                                                   | [47 pinned conversions](data/2026-12-19/report.json.gz), concrete reading, shared substitutions and native Links. Semantics remain unverified across the complete corpus.                                             |
 | [December 6](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7464673519) continue in this PR                                                                                         | Checked the recovery branch and retained the later work on the issue branch. The execution history spans several interrupted sessions.                                                                                |
-| [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256) automate both directions, prefer concrete grammar, check upstream components and translate this repository | [Concrete replay](grammar-roundtrip.md) and [self-translation](self-translation.md) exercise different properties. Only three whole module pairs pass.                                                                |
+| [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7763469256) automate both directions, prefer concrete grammar, check upstream components and translate this repository | [Concrete replay](grammar-roundtrip.md) and [self-translation](self-translation.md) exercise different properties. Four whole module pairs pass.                                                                      |
 | [December 16](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7778637854) common nested format, substitutions and licensing                                                          | [Workspace rules and provenance](../../../data/grammars/README.md) cover original contributions and pinned imports. A format change alone cannot establish independent authorship.                                    |
 | [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7825274938) readable progress and automated coverage                                                                   | [Inventory](data/2026-12-19/inventory.log.gz) has a single progress bar. Each missing task has a dated diagnostic in verbose output and the CI summary. Fixture completeness and native verification remain separate. |
 | [December 18](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7856480077) parallel batches, remove originals, diagnose blockers and validate consistently                            | Grammar input management, Rocq recursion and eight contracts were drafted concurrently. Shared checks follow the registry. Added 32 contracts, including 30 integer cases. Full coverage and passing CI remain open.  |
@@ -584,6 +584,69 @@ checked `2961e716` before the two arithmetic cases. The
 and 1,560 missing contracts at lines 516–517, verified live membership
 at line 555 and 3,591 passing Bun tests at lines 12948–12950. Only the
 inventory failed at line 13260.
+
+### Checking the status jobs and grammar budget
+
+[Run 50430075689](https://github.com/link-foundation/universal-translator/actions/runs/50430075689)
+at `9d1628d3` recorded 235 populated contracts, 1,558 absent, none
+incomplete or stale, and 1,793 live members at
+[lines 250–251 and 289](data/2026-12-19/pipeline-50430075689.log.gz).
+Lines 13017–13019 show 3,596 Bun tests passed. Line 13330 names the
+inventory as the only failing dependency. A separate
+[workflow lint run](https://github.com/link-foundation/universal-translator/actions/runs/50430075711)
+passed the lint jobs but timed out in its status job. At
+[lines 1223–1225](data/2026-12-19/pipeline-50430075711.log.gz) the
+checkout spent the rest of the five-minute job in a shallow fetch.
+
+The terminal job needs the two shell scripts and the exact workflow under
+test to classify cancellations. Fetch those three files in all five
+workflows. Keep the Git metadata for checking merge parents and remote
+heads. The [test failed before](data/2026-12-19/gate-before.log.gz)
+and [passed afterward](data/2026-12-19/gate-after.log.gz) with the
+existing time limit. Local ShellCheck was unavailable. The
+[sparse checkout probes](data/2026-12-19/sparse-5.log.gz) accepted
+success and rejected a cancellation at the current head in each checkout.
+The error lines in those probes are expected.
+
+Repeated binary alternatives evaluate the same operands for operators
+of equal precedence. Adjacent contextual keywords also share a word
+boundary. Factor those choices only where every other field matches,
+including lexical wrapper, precedence, operand types and associativity.
+Keep the original ordering of spellings such as `>>` and `>>>`.
+Rust already grouped its binary operators. The word boundary change
+applies to all six JavaScript, TypeScript and Rust grammars.
+
+To compare, import the catalog at `9d1628d3` into a separate directory,
+then import it at `3744eee6` into the normal grammar cache.
+
+```sh
+node experiments/issue-57-session/compare-contextual.mjs .cache/before .cache/grammars
+bun test js/tests/grammar-catalog.test.js -t 'uses context-specific|binds Rust scanner|same raw delimiter'
+node experiments/issue-57-session/trace-source-grammar.mjs .cache/grammars js/src/grammar/roundtrip.js
+node experiments/issue-57-session/audit-self-translation.mjs 1/1 .cache/grammars
+```
+
+All [172 comparisons](data/2026-12-19/compare-ops.jsonl.gz) preserved
+acceptance, rejections and complete trees. The [focused tests](data/2026-12-19/ops-tests.log.gz)
+include word prefixes, shift and equality operators and the primitive
+type distinction. The [trace](data/2026-12-19/ops-trace.jsonl.gz)
+on `roundtrip.js` fell to 865,005 and 865,551 steps per pass.
+[Across the repository](data/2026-12-19/self-next.jsonl.gz), 13 more
+readings passed. Both grammar variants now read 76 JavaScript and
+104 Rust modules. The 146 remaining JavaScript and 118 Rust modules
+exhausted both step budgets. Every previous acceptance was preserved.
+
+Only four pairs pass [semantic translation in both directions](self-translation.md#december-19-ordered-delimiter-scans).
+The first semantic error often identified a punctuation mark with
+several possible meanings. The JavaScript lexer also split a supplementary
+character such as 💡 into two code units and reported just the first one.
+See the [failure](data/2026-12-19/token-before.log.gz) and
+[44 checks](data/2026-12-19/token-tests.log.gz). The lexer now reports
+the scalar, as the Rust implementation already did. The audit uses
+source ownership to record its exact UTF-8 byte interval only when the
+error belongs to the original input. The replay lists the enclosing
+productions in each successful grammar independently. A failed parse
+receives no inferred production.
 
 ### Remaining work in this PR
 
