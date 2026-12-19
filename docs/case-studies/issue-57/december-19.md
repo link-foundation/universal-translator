@@ -18,23 +18,23 @@ the older recovery branch would overwrite later fixes.
 ## Work and evidence required in this PR
 
 - [ ] Compare recovery by file, reproduce the Rocq failure, test positive
-  and negative CST examples, regenerate parity and verify both inventories.
+      and negative CST examples, regenerate parity and verify both inventories.
 - [ ] Bulk draft task families from pinned specifications. Require independent
-  algorithms and expected results. Exercise original, translated and recovered
-  programs, binary input and recursive ontology equivalence in both engines.
+      algorithms and expected results. Exercise original, translated and recovered
+      programs, binary input and recursive ontology equivalence in both engines.
 - [ ] Inventory external sources, remove bundled upstream originals where
-  reproducible acquisition is possible and retain provenance and required
-  notices. Use nested Links, common terminology, grammar substitutions,
-  and round trips for each supported language. Check the meta-language
-  and meta-ontology integration and upstream reports.
+      reproducible acquisition is possible and retain provenance and required
+      notices. Use nested Links, common terminology, grammar substitutions,
+      and round trips for each supported language. Check the meta-language
+      and meta-ontology integration and upstream reports.
 - [ ] Audit both directions of repository JavaScript and Rust translation,
-  preserving source behavior through the shared meta language.
+      preserving source behavior through the shared meta language.
 - [ ] Separate CI feedback on implemented tasks from the mandatory complete
-  inventory and execution gates. Show a single progress bar, exact missing
-  cases and reproducible failures. Keep release and merge blocked on gaps.
+      inventory and execution gates. Show a single progress bar, exact missing
+      cases and reproducible failures. Keep release and merge blocked on gaps.
 - [ ] Preserve logs, analyses, test commands, comparison data and external
-  reproductions here. Compare results with the latest head, review the
-  full change, verify main ancestry and address review findings.
+      reproductions here. Compare results with the latest head, review the
+      full change, verify main ancestry and address review findings.
 
 Run independent grammar, source acquisition and contract work concurrently.
 Run focused checks locally and use CI for memory-intensive validation.
