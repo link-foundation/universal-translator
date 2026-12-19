@@ -4,14 +4,62 @@ import { fileURLToPath } from 'node:url';
 import { matrices } from '../../examples/rosetta/integer-search/matrices.mjs';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
-import { tasks } from '../../examples/rosetta/integer-search/tasks.mjs';
+import {
+  tasks,
+  integerGroups,
+} from '../../examples/rosetta/integer-search/tasks.mjs';
 import { independentSources } from '../../experiments/issue-57-session/integer-fixtures.mjs';
 import {
   javascriptEngine,
+  selectIntegerTasks,
+  verificationReport,
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 
 const engine = javascriptEngine();
+it('schedules every integer contract exactly once in native CI', () => {
+  const read = (file) =>
+    readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+  const workflow = read('.github/workflows/cross-language.yml');
+  const probes = read('scripts/check-cross-language.sh')
+    .match(
+      /all\|rosetta\|([a-z|-]+)\)\s+bun scripts\/check-rosetta.mjs probe-integers /u
+    )?.[1]
+    .split('|');
+  expect(probes).toEqual(Object.keys(integerGroups));
+  const pages = [];
+  for (const group of Object.keys(integerGroups)) {
+    expect(workflow).toContain(`- group: ${group}\n`);
+    const members = selectIntegerTasks(tasks, integerGroups, group);
+    pages.push(...members.map(({ pageid }) => pageid));
+  }
+  expect(new Set(pages).size).toBe(tasks.length);
+  expect(selectIntegerTasks(tasks, integerGroups, 'all')).toEqual(tasks);
+  expect(selectIntegerTasks(tasks, integerGroups, 'rosetta')).toEqual(tasks);
+  for (const group of [
+    'unknown',
+    'constructor',
+    'empty',
+    'missing',
+    'duplicate',
+  ]) {
+    const bad = {
+      empty: [],
+      missing: [{ pageid: -1 }],
+      duplicate: [tasks[0], tasks[0]],
+    };
+    expect(() => selectIntegerTasks(tasks, bad, group)).toThrow(/integer/u);
+  }
+  const report = verificationReport(
+    [tasks[0]],
+    () => {},
+    () => {},
+    () => {},
+    ['python', 'sql']
+  );
+  expect(report.summary).toContain('2 textual profiles and 2 binary formats');
+});
+
 describe('pinned integer searches', () => {
   for (const {
     pageid,

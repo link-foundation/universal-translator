@@ -37,9 +37,7 @@ import { representations } from './representations.mjs';
 import { digitPrimes, primeSeries, squareTwins } from './prime-digits.mjs';
 
 const squares = sequence(31).map((n) => n * n);
-export const tasks = [
-  ...validation,
-  ...rectangles,
+const basic = [
   {
     pageid: 14003,
     revision: 412795,
@@ -265,32 +263,35 @@ ${indent(composite)}
     previous = candidate
     candidate = nextterm`,
   },
-  ...searches,
-  ...digitSearches,
-  ...divisibility,
-  ...decimal,
-  ...modular,
-  ...matrices,
-  magicConstants,
-  ...collections,
-  ...lists,
-  ...arrayScans,
-  increasing,
-  wallet,
-  ...positions,
-  ...puzzles,
-  fourSquares,
-  hexDigits,
-  ...selections,
-  ...sorts,
-  ...constrained,
-  ...recurrences,
-  ...arithmetic,
-  ...primePairs,
-  ...primePatterns,
-  ...divisorCounts,
-  ...representations,
-  ...digitPrimes,
-  ...primeSeries,
-  squareTwins,
 ];
+
+// The generator, per-page tests and the two-engine native probes all use
+// this registry. Split the two larger mixed families over existing jobs.
+const recursive = new Set([560, 1204, 5347, 6938, 10211, 10480]);
+const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
+export const integerGroups = {
+  'rosetta-integer-search': basic,
+  'rosetta-prime-sequences': searches.filter(
+    ({ pageid }) => !theory.has(pageid)
+  ),
+  'rosetta-number-theory': searches.filter(({ pageid }) => theory.has(pageid)),
+  'rosetta-digit-searches': digitSearches,
+  'rosetta-divisibility': divisibility,
+  'rosetta-prime-pairs': primePairs,
+  'rosetta-recursive-sorts': sorts.filter(({ pageid }) =>
+    recursive.has(pageid)
+  ),
+  'rosetta-sorting': sorts.filter(({ pageid }) => !recursive.has(pageid)),
+  'rosetta-collections': [...collections, ...lists, ...arrayScans, increasing],
+  'rosetta-matrices': [...matrices, magicConstants, ...rectangles],
+  'rosetta-modular': [...modular, ...puzzles],
+  'rosetta-decimal': [...decimal, ...positions],
+  'rosetta-prime-patterns': primePatterns,
+  'rosetta-numeric-puzzles': arithmetic,
+  'rosetta-recurrences': recurrences,
+  'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
+  'rosetta-representations': [...representations, hexDigits, ...validation],
+  'rosetta-prime-digits': [...digitPrimes, ...primeSeries, squareTwins],
+  'rosetta-divisor-counts': divisorCounts,
+};
+export const tasks = Object.values(integerGroups).flat();

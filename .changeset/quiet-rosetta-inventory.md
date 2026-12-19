@@ -343,3 +343,5 @@ Read SQL VALUES queries, SELECT filters without FROM and leading SQLite shell ou
 Read Rocq unary negation, casts, tuple binders and consecutive lets in the grammar workspace. Keep nested programs within the existing depth limit.
 
 Retrieve pinned scanner and generator sources on demand and verify their digests. Ship executable Jasmin and ILAsm grammars as nested Links.
+
+Verify rectangular matrices, Luhn checks, self-describing numbers, middle digits, signum, prime triplets and multiplicatively perfect numbers. Schedule each registered integer case for native comparison across both translators.

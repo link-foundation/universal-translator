@@ -565,7 +565,13 @@ function probe(tasks, contracts, pageId, selection, binary, { formats }) {
   }
 }
 
-export function verificationReport(tasks, verify, report, progress) {
+export function verificationReport(
+  tasks,
+  verify,
+  report,
+  progress,
+  targets = rosettaTargets
+) {
   let passed = 0;
   const rows = [];
   for (const task of tasks) {
@@ -586,13 +592,19 @@ export function verificationReport(tasks, verify, report, progress) {
   return {
     summary: [
       progressBar(passed, tasks.length, 'passed'),
-      `${tasks.length - passed} failed across ${rosettaTargets.length} textual profiles and ${binaryFormats.length} binary formats in both engines`,
+      `${tasks.length - passed} failed across ${targets.length} textual profiles and ${binaryFormats.length} binary formats in both engines`,
     ].join('\n'),
     rows,
   };
 }
 
-async function verifyTasks(tasks, contracts, binary, shard) {
+async function verifyTasks(
+  tasks,
+  contracts,
+  binary,
+  title,
+  targets = rosettaTargets
+) {
   const engines = [javascriptEngine(), rustEngine(binary)];
   const interactive =
     process.stderr.isTTY && process.env.ROSETTA_VERBOSE !== '1';
@@ -604,7 +616,13 @@ async function verifyTasks(tasks, contracts, binary, shard) {
   const result = verificationReport(
     tasks,
     (task, report) =>
-      verifyContract(contracts.get(task.pageid), task, engines, report),
+      verifyContract(
+        contracts.get(task.pageid),
+        task,
+        engines,
+        report,
+        targets
+      ),
     (message) => {
       clear();
       reportFailure(message);
@@ -613,12 +631,12 @@ async function verifyTasks(tasks, contracts, binary, shard) {
       if (interactive) {
         process.stderr.write(`\r${line}`);
       }
-    }
+    },
+    targets
   );
   clear();
-  const scope = shard ? ` (shard ${shard})` : '';
-  console.log(`Rosetta Code conformance${scope}`);
-  await printReport(`Rosetta Code conformance${scope}`, result);
+  console.log(title);
+  await printReport(title, result);
 }
 
 function reportGaps(mode, gaps, total) {
@@ -636,25 +654,75 @@ function reportGaps(mode, gaps, total) {
   );
 }
 
+export function selectIntegerTasks(tasks, groups, group) {
+  const members = ['all', 'rosetta'].includes(group)
+    ? Object.values(groups).flat()
+    : Object.hasOwn(groups, group) && groups[group];
+  if (!members?.length) {
+    throw new Error(`Unknown or empty integer group ${group}`);
+  }
+  const ids = new Set(members.map(({ pageid }) => pageid));
+  const selected = tasks.filter(({ pageid }) => ids.has(pageid));
+  if (selected.length !== members.length) {
+    throw new Error(`Duplicate or unpinned integer task in ${group}`);
+  }
+  return selected;
+}
+
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
        node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
+       node scripts/check-rosetta.mjs probe-integers <group> <Rust translator>
        node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]
        node scripts/check-rosetta.mjs probe-text <page ID> <target[,target...]> [Rust translator]`;
 
 async function main(mode, ...args) {
   const isProbe = mode === 'probe' || mode === 'probe-text';
-  if (
-    !(
-      (mode === 'inventory' && args.length === 0) ||
-      (mode === 'verify' && [1, 2].includes(args.length)) ||
-      (isProbe && [2, 3].includes(args.length))
-    )
-  ) {
+  const arities = new Map([
+    ['inventory', [0]],
+    ['verify', [1, 2]],
+    ['probe-integers', [2]],
+    ['probe', [2, 3]],
+    ['probe-text', [2, 3]],
+  ]);
+  if (!arities.get(mode)?.includes(args.length)) {
     throw new Error(usage);
   }
   const tasks = await readCatalog();
   const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
   const contracts = await loadContracts(tasks);
+  if (mode === 'probe-integers') {
+    const [group, binary] = args;
+    const { integerGroups } =
+      await import('../examples/rosetta/integer-search/tasks.mjs');
+    const members = selectIntegerTasks(tasks, integerGroups, group);
+    const gaps = inventoryProblems(members, contracts);
+    if (gaps.length) {
+      reportGaps(mode, gaps, members.length);
+      return;
+    }
+    const targets = [
+      'javascript',
+      'python',
+      'c',
+      'ruby',
+      'wat',
+      'arm64',
+      'gas',
+      'nasm',
+      'llvm',
+      'jvm',
+      'cil',
+      'sql',
+    ];
+    await verifyTasks(
+      members,
+      contracts,
+      binary,
+      `Rosetta Code native probes (${group})`,
+      targets
+    );
+    return;
+  }
   if (isProbe) {
     const [pageId, targets, binary] = args;
     const formats = mode === 'probe-text' ? [] : binaryFormats;
@@ -671,7 +739,13 @@ async function main(mode, ...args) {
   if (gaps.length) {
     reportGaps(mode, gaps, tasks.length);
   } else if (mode === 'verify') {
-    await verifyTasks(selected, contracts, ...args);
+    const scope = args[1] ? ` (shard ${args[1]})` : '';
+    await verifyTasks(
+      selected,
+      contracts,
+      args[0],
+      `Rosetta Code conformance${scope}`
+    );
   } else {
     console.log(
       `Found current contracts for all ${tasks.length} Rosetta Code tasks`

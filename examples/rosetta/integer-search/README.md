@@ -379,3 +379,19 @@ are outside these three fixtures.
   prefixes. A six-digit palindrome is divisible by 11, so one factor
   must be a multiple of 11. The search succeeds before reaching any
   shorter product. Larger factor widths are optional extensions.
+
+## Native verification groups
+
+The [group registry](tasks.mjs) drives generation, per-page tests and the
+native checks for both engines. Add a task to one family in that registry.
+The workflow test checks that each page runs once and every family has a
+CI job. Run a group with a built Rust translator and the CI toolchains.
+
+```sh
+bun scripts/check-rosetta.mjs probe-integers rosetta-matrices target/debug/universal-translator
+```
+
+Each group checks the original and emitted programs in twelve textual
+profiles plus JVM and WebAssembly inputs. The summary states the group
+and the actual number of profiles checked. The complete catalog and
+all-profile checks remain separate requirements for release.

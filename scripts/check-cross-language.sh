@@ -44,118 +44,13 @@ fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-search ]]; then
   bun experiments/issue-57-session/build-integer-search.mjs --check
-  for page in 12044 13317 13490 13942 14003 14023 14067 14085 14119; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
 fi
 
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-sequences ]]; then
-  for page in 10303 13479 13496 13518 13522 13524 13545; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-number-theory ]]; then
-  for page in 13318 13714 13720 13833 13839 14054 14124; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-digit-searches ]]; then
-  for page in 11653 2555 9375 9566 9919 9927 14087 14126 14396 18190 18191; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-divisibility ]]; then
-  for page in 13428 13504 13526 13533 13548 13567 13572 13596 13656 13718; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-pairs ]]; then
-  for page in 13502 13570 13586 13587 13591 13622 13693 13751 13780 13782; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recursive-sorts ]]; then
-  for page in 560 1204 5347 6938 10211 10480; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-sorting ]]; then
-  for page in 121 321 625 1212 1473 1481 1995 2090 3159 4434 5616 6623 12876; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-collections ]]; then
-  for page in 148 515 612 748 9691 11446 13431 13446 13447 13485 13948 13603 13729 14056 14097 14125; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-matrices ]]; then
-  for page in 1305 1311 10032 11027 13765 13974 14166 14170 14172; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-modular ]]; then
-  for page in 13787 13854 13952 14140; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-decimal ]]; then
-  for page in 13806 13965 14026 18177; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-patterns ]]; then
-  for page in 13722 13734 13748 13996; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-numeric-puzzles ]]; then
-  for page in 1341 2407 11638 11641 12659 13424 13963 13972; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recurrences ]]; then
-  for page in 10798 12024 1357 2034 6685 6828 8848 9502 10091; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-constrained ]]; then
-  for page in 774 6224 11548 13343 13559 14189 14197 14210 18188 18579; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-representations ]]; then
-  for page in 11427 13499 13667 13689 13695; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-prime-digits ]]; then
-  for page in 12380 13057 13280 13541 13594 18503 20695; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
-
-if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-divisor-counts ]]; then
-  for page in 10462 10466 13315 12167 12307 12308 12315 13316; do
-    bun scripts/check-rosetta.mjs probe "$page" javascript,python,c,ruby,wat,arm64,gas,nasm,llvm,jvm,cil,sql "$translator"
-  done
-fi
+case "$phase" in
+  all|rosetta|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts)
+    bun scripts/check-rosetta.mjs probe-integers "$phase" "$translator"
+    ;;
+esac
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-binaries ]]; then
   LUA=lua5.3 bun experiments/issue-57-session/string-length.mjs "$translator"
