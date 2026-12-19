@@ -60,13 +60,16 @@ async function fetchDependency(path, entry, options) {
   const upstream = path === 'LICENSE' ? path : `js/${path}`;
   trace(`Downloading ${upstream} at ${revision}`);
   const url = `https://raw.githubusercontent.com/link-foundation/meta-language/${revision}/${upstream}`;
-  const bytes = await retryRead(async () => {
-    const response = await fetchSource(url);
-    if (!response.ok) {
-      throw new HttpError(response.status, `retrieving ${upstream}`);
-    }
-    return Buffer.from(await response.arrayBuffer());
-  });
+  const bytes = await retryRead(
+    async () => {
+      const response = await fetchSource(url);
+      if (!response.ok) {
+        throw HttpError.download(response, upstream);
+      }
+      return Buffer.from(await response.arrayBuffer());
+    },
+    { sleepFn: options.sleepFn, trace }
+  );
   if (bytes.length > 1024 * 1024) {
     throw new Error(`Review unexpectedly large upstream source: ${path}`);
   }
@@ -102,6 +105,7 @@ export async function materializeMetaLanguage({
   check = false,
   revision: requestedRevision,
   fetchSource = fetch,
+  sleepFn,
   trace = () => {},
 } = {}) {
   const manifest = JSON.parse(
@@ -117,6 +121,7 @@ export async function materializeMetaLanguage({
     repository,
     revision,
     fetchSource,
+    sleepFn,
     updating,
     trace,
   };

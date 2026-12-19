@@ -41,7 +41,7 @@ export async function artifact(file, directory, fetchResponse) {
     bytes = await retryRead(async () => {
       const response = await fetchResponse(url);
       if (!response.ok) {
-        throw new HttpError(response.status, `retrieving ${file.name}`);
+        throw HttpError.download(response, file.name);
       }
       const chunks = [];
       let length = 0;
