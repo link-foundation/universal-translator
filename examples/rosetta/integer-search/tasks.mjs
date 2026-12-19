@@ -1,6 +1,7 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
 import { rectangles } from './rectangles.mjs';
+import { products } from './products.mjs';
 import { validation } from './validation.mjs';
 import {
   sequence,
@@ -288,7 +289,7 @@ export const integerGroups = {
   'rosetta-decimal': [...decimal, ...positions],
   'rosetta-prime-patterns': primePatterns,
   'rosetta-numeric-puzzles': arithmetic,
-  'rosetta-recurrences': recurrences,
+  'rosetta-recurrences': [...recurrences, ...products],
   'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
   'rosetta-representations': [...representations, hexDigits, ...validation],
   'rosetta-prime-digits': [...digitPrimes, ...primeSeries, squareTwins],

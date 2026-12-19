@@ -229,7 +229,9 @@ it('counts distinct coin indices and reports a valid selection for each wallet',
 });
 
 function displayRows(pageid, input) {
-  const script = pageid === 9224 ? 'display-middle-digits' : 'display-matrix';
+  const script =
+    { 9224: 'display-middle-digits', 13560: 'display-squares' }[pageid] ??
+    'display-matrix';
   const display = fileURLToPath(
     new URL(`../../examples/rosetta/${script}.mjs`, import.meta.url)
   );
@@ -239,9 +241,10 @@ function displayRows(pageid, input) {
   });
 }
 
-it('displays the transposed rectangle and both Kronecker products in row order', () => {
+it('displays the transpose, both Kronecker products and multifactorials in row order', () => {
   for (const [pageid, shapes] of [
     [900, [[3, 2]]],
+    [9083, [[5, 10]]],
     [
       11611,
       [
@@ -287,4 +290,19 @@ it('preserves all three decimal places and distinguishes errors on page 9224', (
     ...Array(7).fill('error'),
   ]);
   expect(displayRows(9224, '1000').status).not.toBe(0);
+});
+
+it('prints the decimal square for every requested prefix of ones', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13560);
+  const { stdout, status } = displayRows(13560, expected.join('\n'));
+  expect(status).toBe(0);
+  let value = 3;
+  const squares = [];
+  for (let power = 10; power <= 100000000; power *= 10) {
+    squares.push(String(value * value));
+    value += power;
+  }
+  expect(stdout.trim().split(/\r?\n/u)).toEqual(squares);
+  expect(displayRows(13560, '1\n2\n3').status).not.toBe(0);
+  expect(displayRows(13560, '1\n100000000').status).not.toBe(0);
 });

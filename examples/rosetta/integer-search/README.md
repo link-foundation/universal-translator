@@ -407,3 +407,21 @@ jq -r '.source' examples/rosetta/900.json | node | node examples/rosetta/display
 jq -r '.sources.python' examples/rosetta/11611.json | python3 | node examples/rosetta/display-matrix.mjs 11611
 jq -r '.source' examples/rosetta/9224.json | node | node examples/rosetta/display-middle-digits.mjs
 ```
+
+Page 4575 prints all binomial coefficients for rows zero through twelve,
+including 5 choose 3. The exact product recurrence, a quotient of factorials
+and Pascal's addition rule agree. The factorials fit signed 32-bit integers.
+Page 9083 emits the five degrees of multifactorials in degree order, ten
+terms per row. The reference multiplies downwards, the independent program
+starts at the least positive factor and the oracle filters by residue.
+
+Page 13560 computes each square from zero to seven leading ones before a
+final three. The first solution splits the operand at 10,000. The second
+multiplies one digit at a time. Two words in base 100,000,000 hold each
+result so every intermediate stays within signed 32-bit range. The display
+helper joins the two computed words into one decimal number.
+
+```sh
+jq -r '.source' examples/rosetta/9083.json | node | node examples/rosetta/display-matrix.mjs 9083
+jq -r '.sources.python' examples/rosetta/13560.json | python3 | node examples/rosetta/display-squares.mjs
+```

@@ -3,8 +3,13 @@
 import { readFileSync } from 'node:fs';
 import { matrices } from './integer-search/matrices.mjs';
 import { rectangles } from './integer-search/rectangles.mjs';
+import { products } from './integer-search/products.mjs';
 
-const examples = [...matrices, ...rectangles];
+const examples = [
+  ...matrices,
+  ...rectangles,
+  ...products.filter(({ shapes }) => shapes),
+];
 const matrix = examples.find(
   ({ pageid }) => pageid === Number(process.argv[2])
 );
