@@ -4,6 +4,7 @@ import { splitVersion } from './versions.js';
 // function scope only for bindings which cross a block boundary.
 import { inheritOrigin, mapOrigins } from '../translation/source-origins.js';
 import { declaredNames, neutralName } from '../meta/names.js';
+import { librarySpellings } from '../meta/ontology.js';
 import { stableLoopBound } from '../meta/loop-control.js';
 import { inferTypes } from '../meta/types.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
@@ -269,19 +270,28 @@ export function lexicalReadBack(program, to) {
 // A range evaluates its arguments once, in source order. Hoist changing
 // ends before emitting a classic for loop, whose comparison runs repeatedly.
 // A classic loop with the same writes has already been read as a While.
-function changingRange(item) {
+function changingRange(item, lengthMethods) {
   return (
     item.kind === 'CountingLoop' &&
     !item.step &&
     item.end.kind !== 'Number' &&
-    !stableLoopBound(item.variable, item.end, item.body.statements)
+    !stableLoopBound(
+      item.variable,
+      item.end,
+      item.body.statements,
+      lengthMethods
+    )
   );
 }
 
-export function captureRangeBounds(program) {
+export function captureRangeBounds(program, { from } = {}) {
+  const lengthMethods =
+    from && splitVersion(from).id === 'rust'
+      ? librarySpellings('library-array-length', 'method', 'rust')
+      : [];
   let needed = false;
   walk(program, (item) => {
-    needed ||= changingRange(item);
+    needed ||= changingRange(item, lengthMethods);
   });
   if (!needed) {
     return program;
@@ -308,7 +318,7 @@ export function captureRangeBounds(program) {
     }
     const statements = [];
     for (const statement of item.statements) {
-      if (changingRange(statement)) {
+      if (changingRange(statement, lengthMethods)) {
         const start = capture(statement.start, 'range_start', statements);
         const end = capture(statement.end, 'range_end', statements);
         statements.push(inheritOrigin({ ...statement, start, end }, statement));

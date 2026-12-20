@@ -447,8 +447,7 @@ const statementTypers = {
   },
   Return(statement, context) {
     const value = context.typed(statement.value);
-    // A direct self-call only repeats the previous round's provisional type.
-    // Infer it from the other returns once parameter types have settled.
+    // A direct self-call contributes no independent type information.
     if (value?.kind !== 'Call' || value.callee !== context.returns.owner) {
       context.returns.push(value?.type ?? 'nothing');
     }

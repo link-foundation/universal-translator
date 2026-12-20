@@ -243,3 +243,16 @@ fn captures_python_range_bounds_before_writes_to_their_sources() {
         }
     }
 }
+
+#[test]
+fn does_not_capture_a_length_for_a_nested_read_only_length_call() {
+    let source = "function pairs(a) { for (let i = 0; i < a.length; i++) { for (let j = i + 1; j < a.length; j++) { console.log(a[i] + a[j]); } a[i] = 0; } } pairs([1, 2, 4]);";
+    let out = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "rust"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(out.equivalent, "{:?}", out.differences);
+}

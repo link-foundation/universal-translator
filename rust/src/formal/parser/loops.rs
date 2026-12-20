@@ -893,7 +893,12 @@ fn classic_loop(
         && update.value.is("Number")
         && update.value.number("value") == Some(1.0)
         && condition.node("right").is_some_and(|bound| {
-            crate::meta::loop_control::stable_loop_bound(&variable, bound, body.nodes("statements"))
+            crate::meta::loop_control::stable_loop_bound(
+                &variable,
+                bound,
+                body.nodes("statements"),
+                &[],
+            )
         });
     if !counts {
         crate::formal::loop_control::check_continue_before_update(&body)?;

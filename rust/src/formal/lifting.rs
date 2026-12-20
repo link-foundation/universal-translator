@@ -1265,7 +1265,7 @@ fn is_counting_loop(start: &Node, lifted: Option<&Node>, after: &[Node]) -> bool
     lifted
         .and_then(|lifted| lifted.node("condition"))
         .and_then(|condition| condition.node("right"))
-        .is_some_and(|bound| stable_loop_bound(variable, bound, before))
+        .is_some_and(|bound| stable_loop_bound(variable, bound, before, &[]))
         && !mentions(after, variable)
         && !before
             .iter()

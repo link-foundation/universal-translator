@@ -7,6 +7,7 @@ pub(crate) fn stable_loop_bound<'a>(
     variable: &str,
     bound: &Node,
     statements: impl IntoIterator<Item = &'a Node>,
+    length_methods: &[&str],
 ) -> bool {
     let mut names = std::collections::HashSet::new();
     let mut indexed = std::collections::HashSet::new();
@@ -46,6 +47,10 @@ pub(crate) fn stable_loop_bound<'a>(
                 "Call" => item
                     .str("callee")
                     .and_then(|call| call.split_once('.'))
+                    // Overloaded length calls may await type inference.
+                    .filter(|(_, method)| {
+                        !item.nodes("arguments").is_empty() || !length_methods.contains(method)
+                    })
                     .map(|(root, _)| root),
                 _ => None,
             };

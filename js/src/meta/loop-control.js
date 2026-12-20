@@ -13,7 +13,12 @@ const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
 // A range captures its end once. A classic loop retests the condition
 // after each update, so both the counter and the bound must be stable
 // within the body, and the bound must not refer to the counter.
-export function stableLoopBound(variable, bound, statements) {
+export function stableLoopBound(
+  variable,
+  bound,
+  statements,
+  lengthMethods = []
+) {
   const names = new Set();
   const indexed = new Set();
   walk(bound, (item) => {
@@ -35,14 +40,14 @@ export function stableLoopBound(variable, bound, statements) {
   names.add(variable);
   let stable = true;
   walk(statements, (item) => {
-    if (changesBound(item, names, indexed)) {
+    if (changesBound(item, names, indexed, lengthMethods)) {
       stable = false;
     }
   });
   return stable;
 }
 
-function changesBound(item, names, indexed) {
+function changesBound(item, names, indexed, lengthMethods) {
   switch (item.kind) {
     case 'Assignment':
       return names.has(item.name);
@@ -51,9 +56,12 @@ function changesBound(item, names, indexed) {
     case 'ArrayAppend':
       return names.has(item.array.name);
     case 'Call': {
-      // A receiver method may mutate the array before the next test.
-      const [receiver, method] = item.callee.split('.');
-      return method && names.has(receiver);
+      // A nullary library length read can still be overloaded before typing.
+      // Other receiver methods may mutate the array before the next test.
+      const [receiver, method, nested] = item.callee.split('.');
+      const read =
+        !nested && !item.arguments.length && lengthMethods.includes(method);
+      return method && !read && names.has(receiver);
     }
     default:
       return false;

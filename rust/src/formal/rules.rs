@@ -102,8 +102,8 @@ pub fn understanding_rules() -> Vec<Rule> {
             super::record_instances::recognize,
         ),
         rule("recognizeArrayGrowth", super::array_growth::recognize),
-        rule("captureRangeBounds", |program, _| {
-            super::function_scope::capture_range_bounds(program)
+        rule("captureRangeBounds", |program, settings| {
+            super::function_scope::capture_range_bounds(program, split_version(&settings.from).0)
         }),
         rule("inferMutability", |program, _| infer_mutability(program)),
         rule("dropSourceDetails", |program, _| {

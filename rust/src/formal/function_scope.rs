@@ -322,7 +322,7 @@ pub(crate) fn lexical_read_back(mut program: Node, to: &str) -> Node {
 
 // A range captures its arguments in source order. A classic loop with
 // a changing bound was read as While and must keep testing the expression.
-fn changing_range(item: &Node) -> bool {
+fn changing_range(item: &Node, length_methods: &[&str]) -> bool {
     if !item.is("CountingLoop") || item.node("step").is_some() {
         return false;
     }
@@ -332,7 +332,12 @@ fn changing_range(item: &Node) -> bool {
         return false;
     };
     !end.is("Number")
-        && !crate::meta::loop_control::stable_loop_bound(variable, end, body.nodes("statements"))
+        && !crate::meta::loop_control::stable_loop_bound(
+            variable,
+            end,
+            body.nodes("statements"),
+            length_methods,
+        )
 }
 
 fn capture_bound(
@@ -360,10 +365,15 @@ fn capture_bound(
     reference
 }
 
-pub(super) fn capture_range_bounds(program: Node) -> Node {
+pub(super) fn capture_range_bounds(program: Node, language: &str) -> Node {
+    let length_methods = if language == "rust" {
+        crate::meta::ontology::library_spellings("library-array-length", "method", Some(language))
+    } else {
+        Vec::new()
+    };
     let mut needed = false;
     walk(&program, |item| {
-        needed = needed || changing_range(item);
+        needed = needed || changing_range(item, &length_methods);
     });
     if !needed {
         return program;
@@ -378,7 +388,7 @@ pub(super) fn capture_range_bounds(program: Node) -> Node {
         }
         let mut statements = Vec::new();
         for mut statement in item.node_list("statements") {
-            if changing_range(&statement) {
+            if changing_range(&statement, &length_methods) {
                 for (field, base) in [("start", "range_start"), ("end", "range_end")] {
                     if let Some(value) = statement.node(field) {
                         let captured = capture_bound(value, base, &mut used, &mut statements);

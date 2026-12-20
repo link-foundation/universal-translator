@@ -207,3 +207,12 @@ it('captures Python range bounds before writes to their sources', () => {
     }
   }
 });
+
+it('does not capture a length for a nested read-only length call', () => {
+  const source =
+    'function pairs(a) { for (let i = 0; i < a.length; i++) { for (let j = i + 1; j < a.length; j++) { console.log(a[i] + a[j]); } a[i] = 0; } } pairs([1, 2, 4]);';
+  const rust = checkedTranslation(engine, source, 'javascript', 'rust');
+  const back = checkedTranslation(engine, rust, 'rust', 'javascript');
+  expect(back).not.toContain('rangeEnd');
+  assertBehavior(observeProgram, back, 'javascript', [{ stdout: '3\n5\n6\n' }]);
+});
