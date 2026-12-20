@@ -566,3 +566,80 @@ on ten algorithms. The [577 focused checks](data/2026-12-20/parity7-tests.log.gz
 and [4,440 direct comparisons](data/2026-12-20/directions7.log.gz) pass.
 The [strict inventory](data/2026-12-20/seventh-inventory.log.gz) still
 fails with 333 populated, 37 incomplete and 1,423 absent tasks.
+
+## Sixth hosted run and 42 more programs
+
+[PR run 50583125542](data/2026-12-20/pipeline-50583125542.log.gz)
+at `c12b05b5` recorded 3,834 Bun passes, two skips and no failures
+at lines 13810–13812. Only the required inventory failed at line 14126.
+[Link verification](data/2026-12-20/checks-50583125460.log.gz) passed.
+The corresponding [Rust job](data/2026-12-20/manual-156082135553.log.gz)
+finished in 291 seconds at line 12536. The [inventory job](data/2026-12-20/inventory-156080474803.log.gz)
+used 94 of 150 seconds on 370 programs at lines 492–507. Four hosted
+workers now split those comparisons by source. If a worker fails, the
+other results are still collected and the overall step fails. The
+[partition tests](data/2026-12-20/direction-split-tests.log.gz) cover
+every direction and three simultaneous failures.
+
+The [complete second manual run](data/2026-12-20/manual-50575631704.log.gz)
+finished at 05:07 UTC. Lines 10047, 10452, 20556 and 107362 show the four
+timeouts before batching and splitting. Line 111427 shows the statement
+mapping regression before the span fix. In the fifth run the batched
+[cursor](data/2026-12-20/manual-156080437891.log.gz) and
+[terminal](data/2026-12-20/manual-156080437905.log.gz) probes took
+108 and 129 seconds respectively under the same 1,200-second budget.
+
+Two other checks in that run caught problems hidden by aggregate progress.
+
+- [Page 8088](data/2026-12-20/manual-priority-156080437564.log.gz)
+  failed in both engines at lines 2135–2165. Python tests a remainder
+  for nonzero. Read-back accepted the bare number in Go and Rust,
+  whose compilers require a boolean. Reproduce at `c12b05b5` with
+  `bun scripts/check-rosetta.mjs probe-priority target/debug/universal-translator 1/3`.
+  Alternatively run `bun experiments/issue-57-session/direct-native.mjs`
+  with the new Python inputs. Reuse the Objective-C numeric test after
+  inference for Python, JavaScript and TypeScript integers. Limit the
+  rewrite to truth tests, including operands of logical expressions in
+  conditions. The [regression](data/2026-12-20/truth-before.log.gz)
+  now [passes](data/2026-12-20/truth-after.log.gz) and
+  [16 native comparisons](data/2026-12-20/truth-native.log.gz) agree.
+- The [loop probe](data/2026-12-20/manual-loop-156080437819.log.gz)
+  still expected rejection of a modified counter at line 2167. The
+  reader now emits a while loop and increments the variable before
+  continuing. The [WebAssembly experiment](data/2026-12-20/loop-mutation.log.gz)
+  prints 0, 3 and 6 after both updates. Check those values directly and
+  retain a separate rejection for nonliteral counted-loop restarts.
+
+### New reader and translation evidence
+
+- Compared with the [last reader scan](data/2026-12-20/round8-reader-diff.log.gz),
+  sole generator arguments add 34 Python blocks and absolute dotted imports
+  add 11. The [new results](data/2026-12-20/round8-reader-final.json.gz)
+  have 599 Python, 600 JavaScript, 322 Go and 194 Rust readings out of 8,665
+  published examples. Import metadata alone does not resolve dependencies.
+- Incrementing a numerical string exposed [quoted arguments inside
+  f-strings](data/2026-12-20/fstring-emit-before.log.gz). Use concatenation
+  when a nested literal would break the emitted syntax. Both readers now
+  skip quoted braces and escapes when finding the closing delimiter.
+  Check the [original delimiter failure](data/2026-12-20/interpolation-before.log.gz),
+  [300 passing tests](data/2026-12-20/interpolation-extended.log.gz) and
+  [native output](data/2026-12-20/fstring-424-after.log.gz).
+- The [closed-module audit](data/2026-12-20/self-audit8.jsonl.gz)
+  round-trips seven JavaScript and five Rust inputs out of 457. The
+  [Rust executable](data/2026-12-20/table-native.log.gz) now checks the
+  ontology table contents and mutations. The rule only recognizes ordered
+  tables with literal text entries. Dynamic objects, effectful initializers
+  and computed keys still require further semantics.
+- [17 additional integer tasks](../../../examples/rosetta/integer-search/README.md)
+  passed the JavaScript engine audits across all 123 textual profiles and
+  two binary formats in [three](data/2026-12-20/round8-audit1.log.gz)
+  [separate](data/2026-12-20/round8-audit2.log.gz)
+  [groups](data/2026-12-20/round8-audit3.log.gz). The [25 new text tasks](data/2026-12-20/round8-priority-summary.log.gz)
+  passed 425 native checks with the JavaScript engine. The
+  [additional tests](data/2026-12-20/round8-priority-supplement.log.gz)
+  include every canonical Roman numeral from 1 through 3,999.
+  [673 focused checks](data/2026-12-20/parity8-tests.log.gz) and
+  [4,944 direct comparisons](data/2026-12-20/directions8.log.gz) pass.
+  The [required inventory](data/2026-12-20/eighth-inventory.log.gz)
+  still reports 350 populated, 62 incomplete and 1,381 absent contracts.
+  Native conformance for both engines and every profile remains unverified.
