@@ -1,0 +1,15 @@
+{
+  "revision": 420286,
+  "scope": "priority",
+  "source": "function hanoi(n, src, dest, aux) {\n  if (n === 0) {\n    return \"\";\n  }\n  let output = \"\";\n  if (n > 1) {\n    output += hanoi(n - 1, src, aux, dest);\n    output += \"\\n\";\n  }\n  output = `${output}${n} ${src} ${dest}`;\n  if (n > 1) {\n    output += \"\\n\";\n    output += hanoi(n - 1, aux, dest, src);\n  }\n  return output;\n}\n\nconsole.log(hanoi(0, 1, 3, 2));\nconsole.log(hanoi(1, 1, 3, 2));\nconsole.log(hanoi(2, 1, 3, 2));\nconsole.log(hanoi(3, 1, 3, 2));\nconsole.log(hanoi(4, 1, 3, 2));\nconsole.log(hanoi(5, 1, 3, 2));\n",
+  "sources": {
+    "python": "def hanoi(n, src, dest, aux):\n    if n == 0:\n        return \"\"\n    move = f\"{n} {src} {dest}\"\n    if n == 1:\n        return move\n    first = hanoi(n - 1, src, aux, dest)\n    last = hanoi(n - 1, aux, dest, src)\n    return f\"{first}\\n{move}\\n{last}\"\n\nprint(hanoi(0, 1, 3, 2))\nprint(hanoi(1, 1, 3, 2))\nprint(hanoi(2, 1, 3, 2))\nprint(hanoi(3, 1, 3, 2))\nprint(hanoi(4, 1, 3, 2))\nprint(hanoi(5, 1, 3, 2))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc hanoi(n int, src int, dest int, aux int) string {\n    if n == 0 {\n        return \"\"\n    }\n    out := fmt.Sprintf(\"%v %v %v\", n, src, dest)\n    if n > 1 {\n        before := hanoi(n - 1, src, aux, dest)\n        after := hanoi(n - 1, aux, dest, src)\n        out = fmt.Sprintf(\"%v\\n%v\\n%v\", before, out, after)\n    }\n    return out\n}\n\nfunc main() {\n    fmt.Println(hanoi(0, 1, 3, 2))\n    fmt.Println(hanoi(1, 1, 3, 2))\n    fmt.Println(hanoi(2, 1, 3, 2))\n    fmt.Println(hanoi(3, 1, 3, 2))\n    fmt.Println(hanoi(4, 1, 3, 2))\n    fmt.Println(hanoi(5, 1, 3, 2))\n}\n",
+    "rust": "fn hanoi(n: i64, src: i64, dest: i64, aux: i64) -> String {\n    if n == 0 {\n        return String::new();\n    }\n    let mut line = String::new();\n    if n > 1 {\n        line.push_str(&hanoi(n - 1, src, aux, dest));\n        line.push_str(\"\\n\");\n    }\n    line = format!(\"{}{} {} {}\", line, n, src, dest);\n    if n > 1 {\n        line.push_str(\"\\n\");\n        line.push_str(&hanoi(n - 1, aux, dest, src));\n    }\n    return line;\n}\n\nfn main() {\n    println!(\"{}\", hanoi(0, 1, 3, 2));\n    println!(\"{}\", hanoi(1, 1, 3, 2));\n    println!(\"{}\", hanoi(2, 1, 3, 2));\n    println!(\"{}\", hanoi(3, 1, 3, 2));\n    println!(\"{}\", hanoi(4, 1, 3, 2));\n    println!(\"{}\", hanoi(5, 1, 3, 2));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "\n1 1 3\n1 1 2\n2 1 3\n1 2 3\n1 1 3\n2 1 2\n1 3 2\n3 1 3\n1 2 1\n2 2 3\n1 1 3\n1 1 2\n2 1 3\n1 2 3\n3 1 2\n1 3 1\n2 3 2\n1 1 2\n4 1 3\n1 2 3\n2 2 1\n1 3 1\n3 2 3\n1 1 2\n2 1 3\n1 2 3\n1 1 3\n2 1 2\n1 3 2\n3 1 3\n1 2 1\n2 2 3\n1 1 3\n4 1 2\n1 3 2\n2 3 1\n1 2 1\n3 3 2\n1 1 3\n2 1 2\n1 3 2\n5 1 3\n1 2 1\n2 2 3\n1 1 3\n3 2 1\n1 3 2\n2 3 1\n1 2 1\n4 2 3\n1 1 3\n2 1 2\n1 3 2\n3 1 3\n1 2 1\n2 2 3\n1 1 3\n"
+    }
+  ]
+}
