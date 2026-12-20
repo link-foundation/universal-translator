@@ -589,7 +589,7 @@ fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     }
     let length = argument(created, 0);
     let value = store.node("value")?;
-    if !complete_sparse_fill(length, loop_.node("end")?, declaration.str("name")?)
+    if !complete_sparse_fill(&length, loop_.node("end")?, declaration.str("name")?)
         || !matches!(value.kind.as_str(), "Number" | "Text")
     {
         return None;
