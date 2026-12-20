@@ -422,6 +422,10 @@ The full inventory still counts every priority-only task as incomplete.
 | [21050](21050.json) | Find the first 100 lengths that cannot be measured by contiguous previous intervals and compute the thousandth. [Checks](#sequence-checks)                                                  |
 | [14184](14184.json) | List Achilles and strong Achilles numbers and totals by digit length. [Checks](#sequence-checks)                                                                                            |
 | [21351](21351.json) | List the first 50 happy primes and locate the first crossings of the requested ratios. [Checks](#sequence-checks)                                                                           |
+| [2501](2501.json)   | Use only five-sided rolls to simulate a seven-sided die. Reject four of 25 pairs. Check one million accepted rolls.                                                                         |
+| [2502](2502.json)   | Check histograms for five- and seven-sided generator objects. Compare the same rolls with a permissive and an exact tolerance on the maximum minus the minimum count.                       |
+| [7760](7760.json)   | Choose a line with one-pass reservoir sampling. Check 1,000,000 ten-line trials and shorter one- and three-line cases.                                                                      |
+| [6715](6715.json)   | For each N from 3 to 6, count zeroes and ones in 24 biased and 24 debiased samples. Discard equal pairs and keep the first bit of each unequal pair.                                        |
 
 ### File extensions
 

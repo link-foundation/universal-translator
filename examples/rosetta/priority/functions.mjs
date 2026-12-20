@@ -1,3 +1,4 @@
+import { diceChecks } from './dice-distribution.mjs';
 import { happyPrimes } from './happy-primes.mjs';
 import { achilles } from './achilles.mjs';
 import { measurement } from './measurement.mjs';
@@ -888,6 +889,7 @@ export const functions = [
   heronian,
   loopPrimes,
   zigzag,
+  ...diceChecks,
   happyPrimes,
   achilles,
   measurement,
