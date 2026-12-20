@@ -8,6 +8,7 @@ import {
   sourceObligations,
 } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
+import { forwardingRequests } from './forwarding-exports.mjs';
 import { translateDeclarations } from './declaration-exports.mjs';
 import { translateTextModule } from './text-functions.mjs';
 import { reverseStaticModule } from './self-translation.mjs';
@@ -60,6 +61,9 @@ function auditStatic(row, source, file, translator) {
 }
 
 function inventory(row, file) {
+  if (!file) {
+    return undefined;
+  }
   try {
     row.obligations = sourceObligations(
       file.program,
@@ -69,6 +73,7 @@ function inventory(row, file) {
     // Still exercise the engine when issue 32 has no category for a syntax node.
     row.inventoryError = error.message;
   }
+  return forwardingRequests(file.program);
 }
 
 function direction(path) {
@@ -137,8 +142,16 @@ export function auditSource(path, source, translator) {
     if (result) {
       return result;
     }
-    if (file) {
-      inventory(row, file);
+    const forwarding = inventory(row, file);
+    if (forwarding) {
+      return {
+        ...row,
+        status: 'blocked',
+        stage: 'module',
+        forwarding,
+        reason:
+          'Re-export requires verified dependency APIs, binding identity and module initialization',
+      };
     }
     if (from === 'typescript') {
       return {
