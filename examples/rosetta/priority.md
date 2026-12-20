@@ -418,6 +418,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [5187](5187.json)   | List Easter, Ascension, Pentecost, Trinity and Corpus Christi or All Saints’ Sunday as month × 100 + day. Show computus/calendar, the 1582 switch and both Orthodox date conventions.       |
 | [5331](5331.json)   | Convert a valid Gregorian year, month and day to a weekday, day of season and YOLD. Exclude St. Tib’s Day from both cycles. Check every season boundary and century leap years.             |
 | [12206](12206.json) | Convert Gregorian year, month and day to Calendar Round, night lord and Long Count under GMT 584283. Check all seven examples, leap days, seatings and both 50-year boundaries.             |
+| [13786](13786.json) | Sieve the indices i + j + 2ij for all 1 ≤ i ≤ j, including composite strides. Show the first 100 and millionth odd primes. Cross-check with Eratosthenes.                                   |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |
