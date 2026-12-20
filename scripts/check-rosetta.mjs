@@ -692,6 +692,33 @@ function verifyReferences(test, targets, check, observe) {
   }
 }
 
+// Different engines and source languages often emit byte-identical programs.
+// Share only the runtime result, never translation, readback or comparison.
+function taskObserver(runs, runProgram, verbose) {
+  if (
+    runs.length !== 1 ||
+    Object.keys(runs[0]).some((key) => key !== 'stdout')
+  ) {
+    return runProgram;
+  }
+  const observations = new Map();
+  return (code, target, fixture) => {
+    if (typeof code !== 'string') {
+      return runProgram(code, target, fixture);
+    }
+    if (!observations.has(target)) {
+      observations.set(target, new Map());
+    }
+    const observed = observations.get(target);
+    if (!observed.has(code)) {
+      observed.set(code, runProgram(code, target, fixture));
+    } else if (verbose) {
+      console.error(`REUSE identical ${target} program in this task`);
+    }
+    return observed.get(code);
+  };
+}
+
 export function verifyContract(
   test,
   { title },
@@ -699,7 +726,7 @@ export function verifyContract(
   report,
   targets = rosettaTargets,
   {
-    observe = observeProgram,
+    observe: runProgram = observeProgram,
     formats = binaryFormats,
     record = () => {},
     direct = false,
@@ -707,6 +734,7 @@ export function verifyContract(
   } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
+  const observe = taskObserver(test.runs, runProgram, verbose);
   const check = (target, label, run, pair) => {
     const stage = `${title} / ${label}`;
     if (verbose) {

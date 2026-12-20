@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
+import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import {
   dictionaries,
   dictionaryTasks,
@@ -187,6 +188,56 @@ describe('Rosetta language progress', () => {
       []
     );
   });
+});
+
+it('runs each distinct stdout-only program once per target and task while checking every translation', () => {
+  const calls = [];
+  const meanings = [];
+  const records = [];
+  const failures = [];
+  const engines = ['first', 'second'].map((name) => ({
+    name,
+    translate: (source, from, to) =>
+      from === 'go' && to === 'rust' ? 'wrong' : 'same',
+    assertMeaning: (...args) => meanings.push([name, ...args]),
+  }));
+  const check = (runs) =>
+    verifyContract(
+      { ...contract, runs },
+      first,
+      engines,
+      (error) => failures.push(error),
+      priorityLanguages,
+      {
+        formats: [],
+        direct: true,
+        observe: (code, target) => {
+          calls.push([target, code]);
+          return { files: [], stdout: code === 'wrong' ? 'bad' : 'ok' };
+        },
+        record: (...args) => records.push(args),
+      }
+    );
+  check(contract.runs);
+  // Four independent sources, one common output per target and a bad variant.
+  expect(calls.length).toBe(9);
+  expect(meanings.length).toBe(34);
+  expect(records.length).toBe(30);
+  expect(failures.length).toBe(2);
+  expect(failures[0]).toContain('first / go → rust');
+  expect(failures[1]).toContain('second / go → rust');
+  check(contract.runs);
+  expect(calls.length).toBe(18);
+  for (const runs of [
+    [{ stdout: 'ok', args: ['one'] }],
+    [{ stdout: 'ok', randomDraws: [0.25] }],
+    [{ stdout: 'ok' }, { stdout: 'ok' }],
+  ]) {
+    calls.length = 0;
+    check(runs);
+    // Both go → rust probes stop at the first incorrect observation.
+    expect(calls.length).toBe(36 * runs.length + 2);
+  }
 });
 
 it('executes all non-reference pairs and attributes a native mismatch to the correct direction', () => {
@@ -378,14 +429,31 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
   const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
     (match) => match[1]
   );
-  expect(groups).toEqual(['1', '2', '3', '4', '5', '6']);
-  expect(script).toContain('rosetta-priority-[123456])');
-  expect(script).toContain('probe-priority "$translator" "${phase##*-}/6"');
-  const pages = Array.from({ length: 53 }, (_, index) => index);
-  const assigned = groups.flatMap((index) =>
-    selectTaskShard(pages, `${index}/${groups.length}`)
+  expect(groups).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+  expect(script).toContain('rosetta-priority-[123456789])');
+  expect(script).toContain('probe-priority "$translator" "${phase##*-}/9"');
+  const { tasks: integers } =
+    await import('../../examples/rosetta/integer-search/tasks.mjs');
+  const files = await readdir(
+    new URL('../../examples/rosetta/', import.meta.url)
   );
-  expect(assigned.sort((a, b) => a - b)).toEqual(pages);
+  const contracts = new Set(
+    files
+      .filter((file) => /^\d+\.json$/u.test(file))
+      .map((file) => Number(file.slice(0, -5)))
+  );
+  const pages = remainingTasks(await readCatalog(), contracts, integers).map(
+    ({ pageid }) => pageid
+  );
+  const assigned = groups.flatMap((index) => {
+    const shard = selectTaskShard(pages, `${index}/${groups.length}`);
+    assert(
+      shard.length <= 60,
+      `priority shard ${index} has ${shard.length} tasks`
+    );
+    return shard;
+  });
+  expect(assigned.sort((a, b) => a - b)).toEqual(pages.sort((a, b) => a - b));
 });
 
 it('runs each full dictionary once outside the scalar checks', async () => {

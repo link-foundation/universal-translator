@@ -73,12 +73,16 @@ all four. Use `--from python` to repeat one worker. For a serial check
 of all pairs with the Rust engine, append the Rust CLI path instead. This mode
 reports missing contracts separately and requires recursive read-back for
 each available program. In native CI the integer registry partitions those
-tasks across the `probe-integers` jobs. Six `probe-priority` jobs divide
-the remaining contracts in catalog order. Append `1/6` through `6/6` after
+tasks across the `probe-integers` jobs. Nine `probe-priority` jobs divide
+the remaining contracts in catalog order. Append `1/9` through `9/9` after
 the Rust CLI path to replay a shard. Each group checks all twelve directions
 during native verification. The results count successes and failures for
 each engine and language pair, including any round-trip failures for
-translations from JavaScript.
+translations from JavaScript. For a task with just one stdout expectation
+and no other fixture fields, the verifier runs each distinct text program
+once per target. It compares the result for every translation. Set
+`ROSETTA_VERBOSE=1` to see which checks reuse an observation. Binary
+programs, multiple runs and input fixtures keep their separate executions.
 Go output using range-over-function requires Go 1.23 or later.
 
 When the inventory passes, `verify` updates one terminal line as each task finishes. The final bar counts only tasks that passed every check. Each shard lists its results in the Actions summary. A task with multiple failed checks counts once, and the log retains each error.
