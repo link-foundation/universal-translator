@@ -1,3 +1,4 @@
+import { romberg } from './romberg.mjs';
 import { ramsey } from './ramsey.mjs';
 import { cubicEigenvalues } from './cubic-roots.mjs';
 import { baselSum } from './finite-sum.mjs';
@@ -475,6 +476,7 @@ export const integerGroups = {
     jury,
     routh,
     butterworth,
+    romberg,
     threePoints,
     rodrigues,
     pascalMatrices,

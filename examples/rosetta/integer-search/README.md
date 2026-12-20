@@ -1455,3 +1455,14 @@ offsets and sixteen for the others. Translation sends one vertex to
 zero. Repeated doubling permutes each color class transitively, so
 the second program need only check sets containing (0,1) or (0,3).
 The regression independently checks all 2380 sets.
+
+## Romberg integration
+
+Page 21257 integrates exp(x) from −3 to 3. The programs read a
+fixed grid of paired samples exp(x) + exp(−x) at positive multiples
+of 3/16, with a single center sample. Each is scaled by 3000000
+and rounded once. One program sums every trapezoid grid anew, the
+other refines the previous estimate with new midpoints only. Both
+perform Richardson extrapolation and output diagonal estimates in
+hundred-thousandths for 2, 4, 8, 16 and 32 intervals. All five agree
+at that precision with a table using unrounded samples.
