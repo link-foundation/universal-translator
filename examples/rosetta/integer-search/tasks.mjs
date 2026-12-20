@@ -1,3 +1,4 @@
+import { collection, hashArrays, createMap, iterateMap } from './maps.mjs';
 import { treeForms } from './tree-forms.mjs';
 import { nestedLists } from './nested-lists.mjs';
 import { queueDefinition, queueUsage, priorityQueue } from './queues.mjs';
@@ -431,6 +432,10 @@ export const integerGroups = {
     singleWalk,
     doubleWalk,
     reversal,
+    collection,
+    hashArrays,
+    createMap,
+    iterateMap,
   ],
   'rosetta-integer-search': basic,
   'rosetta-prime-sequences': searches.filter(

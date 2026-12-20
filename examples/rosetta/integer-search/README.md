@@ -1143,3 +1143,14 @@ pairs with root depth 0. Output consists of the original nest form,
 indent form, reconstructed nest form and 1 for equality. The programs
 process opposite ends of their encoded words. The digit columns allow
 arbitrary ordered shapes of up to nine nodes with single-digit IDs.
+
+## Collections and dictionaries
+
+Page 128 builds an ordered collection and prints its size and entries,
+including repeated values and zero. Pages 130, 144 and 2457 use keys
+0 through 7 and values 0 through 8. The reference uses the identity
+hash for this finite key domain, with a decimal digit per bucket and
+zero reserved for absence. The second program scans key-value pairs
+newest first. Page 130 pairs two equal-length input arrays, page 144
+updates a key, and page 2457 prints key-value pairs in key order,
+then keys alone and values alone.
