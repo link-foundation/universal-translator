@@ -89,6 +89,7 @@ import { factorTotals } from './factor-totals.mjs';
 import { latticeNorms } from './lattice-norms.mjs';
 import { primeCrossings } from './prime-crossings.mjs';
 import { primeWheels } from './prime-wheels.mjs';
+import { primeRows } from './prime-rows.mjs';
 import { primeAnagrams } from './prime-anagrams.mjs';
 import { primeDigits } from './prime-digits.mjs';
 import { excludedSums } from './excluded-sums.mjs';
@@ -838,6 +839,7 @@ export const functions = [
   ...sixNeighbors,
   ...excludedSums,
   ...primeDigits,
+  ...primeRows,
   ...primeAnagrams,
   ...primeWheels,
   ...primeCrossings,
