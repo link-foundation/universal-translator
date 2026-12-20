@@ -1,3 +1,4 @@
+import { readPpm, writePpm } from './ppm.mjs';
 import { tape } from './tape.mjs';
 import { checksum } from './crc32.mjs';
 import { createHash } from 'node:crypto';
@@ -175,7 +176,15 @@ write_file_bytes("input.bin", data)`,
 }`,
 };
 
-export const binaryTasks = [bitStreams, encode, decode, checksum, tape];
+export const binaryTasks = [
+  bitStreams,
+  encode,
+  decode,
+  checksum,
+  tape,
+  readPpm,
+  writePpm,
+];
 export function binaryFixture(task) {
   if (task === checksum) {
     const { revision, source, sources, runs } = task;

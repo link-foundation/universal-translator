@@ -1,0 +1,90 @@
+{
+  "revision": 420517,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nfunction encode(image) {\n  const bytes = [80, 54, 10];\n  for (let i = 0; i < 3; i++) {\n    let n = image[i];\n    let place = 1;\n    while (place * 10 <= n) place *= 10;\n    while (place > 0) {\n      bytes.push(48 + Math.floor(n / place));\n      n = n % place;\n      place = Math.floor(place / 10);\n    }\n    if (i === 0) {\n      bytes.push(32);\n    } else {\n      bytes.push(10);\n    }\n  }\n  for (let j = 3; j < image.length; j++) {\n    if (image[2] > 255) bytes.push(Math.floor(image[j] / 256));\n    bytes.push(image[j] % 256);\n  }\n  return bytes;\n}\n\nconst raw = readFileBytes(\"raster.bin\");\nconst raster = [];\nfor (let i = 0; i < raw.length; i += 2) {\n  raster.push(256 * raw[i] + raw[i + 1]);\n}\nconst color = encode(raster);\nwriteFileBytes(\"color.ppm\", color);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ndef encode(image):\n    data = [80, 54, 10]\n    delimiters = [32, 10, 10]\n    for i in range(3):\n        value = image[i]\n        digits = []\n        while value > 0:\n            digits.append(value % 10 + 48)\n            value = value // 10\n        for j in range(len(digits) - 1, -1, -1):\n            data.append(digits[j])\n        data.append(delimiters[i])\n    for k in range(3, len(image)):\n        sample = image[k]\n        if image[2] >= 256:\n            data.append(sample // 256)\n        data.append(sample % 256)\n    return data\n\nraw = read_file_bytes(\"raster.bin\")\nraster = []\nfor i in range(1, len(raw), 2):\n    raster.append(raw[i - 1] * 256 + raw[i])\noutput = encode(raster)\nwrite_file_bytes(\"color.ppm\", output)\n",
+    "go": "package main\n\nfunc encode(image []int) []int {\n    result := []int{80, 54, 10}\n    for i := 0; i < 3; i++ {\n        power := 1\n        for power <= image[i] / 10 {\n            power *= 10\n        }\n        for power > 0 {\n            result = append(result, image[i] / power % 10 + 48)\n            power = power / 10\n        }\n        separator := 10\n        if i == 0 {\n            separator = 32\n        }\n        result = append(result, separator)\n    }\n    for p := 0; p < image[0] * image[1] * 3; p++ {\n        v := image[p + 3]\n        if image[2] > 255 {\n            result = append(result, v / 256)\n        }\n        result = append(result, v % 256)\n    }\n    return result\n}\n\nfunc main() {\n    input := utReadFileBytes(\"raster.bin\")\n    bitmap := make([]int, len(input) / 2)\n    for i := 0; i < len(bitmap); i++ {\n        bitmap[i] = input[2 * i] * 256 + input[2 * i + 1]\n    }\n    encoded := encode(bitmap)\n    utWriteFileBytes(\"color.ppm\", encoded)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn encode(image: Vec<i64>) -> Vec<i64> {\n    let mut output = vec![80, 54, 10];\n    for field in 0..3 {\n        let n = image[field as usize];\n        let mut scale = 1;\n        while n / scale >= 10 {\n            scale *= 10;\n        }\n        while scale != 0 {\n            output.push(48 + n / scale % 10);\n            scale = scale / 10;\n        }\n        if field == 0 {\n            output.push(32);\n        } else {\n            output.push(10);\n        }\n    }\n    for k in 3..image.len() as i64 {\n        let channel = image[k as usize];\n        if image[2] >= 256 {\n            output.push(channel / 256);\n        }\n        output.push(channel % 256);\n    }\n    return output;\n}\n\nfn main() {\n    let input = read_file_bytes(\"raster.bin\");\n    let mut rgb: Vec<i64> = vec![];\n    let mut index = 0;\n    while index < input.len() as i64 {\n        rgb.push(input[index as usize] * 256 + input[(index + 1) as usize]);\n        index += 2;\n    }\n    let encoded = encode(rgb);\n    write_file_bytes(\"color.ppm\", &encoded);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "raster.bin": {
+          "base64": "AAEAAQABAAEAAAAA"
+        }
+      },
+      "written": {
+        "color.ppm": {
+          "base64": "UDYKMSAxCjEKAQAA"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "raster.bin": {
+          "base64": "AAIAAQBkACMACgAAAGQAZABk"
+        }
+      },
+      "written": {
+        "color.ppm": {
+          "base64": "UDYKMiAxCjEwMAojCgBkZGQ="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "raster.bin": {
+          "base64": "AAIAAgD/AAoADQAgAP8AAAAAAAAA/wAAAAAAAAD/"
+        }
+      },
+      "written": {
+        "color.ppm": {
+          "base64": "UDYKMiAyCjI1NQoKDSD/AAAA/wAAAP8="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "raster.bin": {
+          "base64": "AAEAAgEAAAAA/wEAAQABAAEA"
+        }
+      },
+      "written": {
+        "color.ppm": {
+          "base64": "UDYKMSAyCjI1NgoAAAD/AQABAAEAAQA="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "raster.bin": {
+          "base64": "AAIAAf////8AAIAAAAD//wAA"
+        }
+      },
+      "written": {
+        "color.ppm": {
+          "base64": "UDYKMiAxCjY1NTM1Cv//AACAAAAA//8AAA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "raster.bin": {
+          "base64": "AAoAAQD/ACAAJwAuADUAPABDAEoAUQBYAF8AZgBtAHQAewCCAIkAkACXAJ4ApQCsALMAugDBAMgAzwDWAN0A5ADr"
+        }
+      },
+      "written": {
+        "color.ppm": {
+          "base64": "UDYKMTAgMQoyNTUKICcuNTxDSlFYX2ZtdHuCiZCXnqWss7rByM/W3eTr"
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}
