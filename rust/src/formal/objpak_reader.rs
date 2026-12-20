@@ -46,6 +46,19 @@ pub(crate) fn library_end(
     definition: &str,
     syntax: &Syntax,
 ) -> Option<usize> {
+    // A later C adapter can contain character constants outside the portable
+    // lexer. Verify the emitted library in isolation, including its line end.
+    if matches!(syntax.id, "c" | "objc") {
+        let body = definition.trim_end();
+        let tail = &source[start..];
+        if let Some(after) = tail
+            .strip_prefix(body)
+            .or_else(|| tail.strip_prefix(&body.replace('\n', "\r\n")))
+            && (after.is_empty() || after.starts_with('\n') || after.starts_with("\r\n"))
+        {
+            return Some(source.len() - after.len());
+        }
+    }
     let expected = library_tokens(definition, syntax).ok()?;
     let actual = library_tokens(&source[start..], syntax).ok()?;
     if actual.len() < expected.len()

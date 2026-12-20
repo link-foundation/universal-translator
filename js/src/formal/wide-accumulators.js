@@ -182,7 +182,7 @@ export function scalarSyntax(program, syntax) {
   let multiplies = false;
   let scales = false;
   walk(program, (item) => {
-    if (item.kind === 'FileSize') {
+    if (['FileSize', 'ParseIntegerRadix'].includes(item.kind)) {
       magnitude = Infinity;
     } else if (item.kind === 'Number' && item.type !== 'real') {
       magnitude = Math.max(magnitude, Math.abs(item.value));
@@ -375,7 +375,7 @@ function nativeSyntax(program, syntax) {
     bounded = 0,
     scale = false;
   walk(program, (n) => {
-    if (n.kind === 'FileSize') {
+    if (['FileSize', 'ParseIntegerRadix'].includes(n.kind)) {
       magnitude = Infinity;
     } else if (n.kind === 'Number' && n.type !== 'real') {
       magnitude = Math.max(magnitude, Math.abs(n.value));

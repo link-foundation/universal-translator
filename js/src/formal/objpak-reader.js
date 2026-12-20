@@ -46,6 +46,23 @@ function libraryTokenValue(token, previous, language) {
 }
 
 export function libraryEnd(source, start, definition, syntax) {
+  // A later C adapter can contain character constants outside the portable
+  // lexer. Verify the emitted library in isolation, including its line end.
+  if (['c', 'objc'].includes(syntax.id)) {
+    const body = definition.trimEnd();
+    const exact = source.startsWith(body, start)
+      ? body
+      : body.replaceAll('\n', '\r\n');
+    const end = start + exact.length;
+    if (
+      source.startsWith(exact, start) &&
+      (end === source.length ||
+        source[end] === '\n' ||
+        source.startsWith('\r\n', end))
+    ) {
+      return end;
+    }
+  }
   try {
     const expected = libraryTokens(definition, syntax);
     const actual = libraryTokens(source.slice(start), syntax).slice(

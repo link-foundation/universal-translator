@@ -440,7 +440,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         emitter.uses.insert("utf8-strings");
     }
     if matches!(emitter.id(), "c" | "objc")
-        && (used.contains("TextItem") || used.contains("TextSlice"))
+        && (used.contains("TextItem")
+            || used.contains("TextSlice")
+            || used.contains("FormatIntegerRadix"))
     {
         emitter.uses.insert("text-building");
     }

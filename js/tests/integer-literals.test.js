@@ -69,7 +69,21 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'console.log(ut_format_integer_radix(ut_parse_integer_radix("-0xff", 0), 19));',
   ].join('\n');
   const meta = translator.toMeta(source, 'javascript');
-  for (const target of ['go', 'python', 'rust', 'typescript', 'english']) {
+  for (const target of [
+    'go',
+    'python',
+    'rust',
+    'typescript',
+    'english',
+    'c',
+    'objc',
+    'cpp',
+    'java',
+    'java@1.4',
+    'ruby',
+    'perl',
+    'php',
+  ]) {
     const written = translator.fromMeta(meta, target, { from: 'javascript' });
     expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
       undefined

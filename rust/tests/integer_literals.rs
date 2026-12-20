@@ -93,7 +93,21 @@ fn nested_radix_operations_require_exact_adapters() {
     );
     let translator = Translator::new();
     let meta = translator.to_meta(&source, "javascript").unwrap();
-    for target in ["go", "python", "rust", "typescript", "english"] {
+    for target in [
+        "go",
+        "python",
+        "rust",
+        "typescript",
+        "english",
+        "c",
+        "objc",
+        "cpp",
+        "java",
+        "java@1.4",
+        "ruby",
+        "perl",
+        "php",
+    ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())
             .unwrap();

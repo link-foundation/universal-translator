@@ -476,7 +476,9 @@ function prepareRuntimeImports(emitter, used, readsText) {
   }
   if (
     ['c', 'objc'].includes(emitter.id) &&
-    (used.has('TextItem') || used.has('TextSlice'))
+    ['TextItem', 'TextSlice', 'FormatIntegerRadix'].some((kind) =>
+      used.has(kind)
+    )
   ) {
     emitter.uses.add('text-building');
   }
