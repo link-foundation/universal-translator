@@ -70,7 +70,10 @@ describe('verified sibling reexports', () => {
     const row = audit('js/src/common-library.mjs');
     const [tree] = parseLinks(row.bindings);
     const origins = tree.values.filter(({ id }) => id === 'module-reexport');
-    assert.equal(origins.length, 27);
+    assert.deepEqual(
+      origins.map(({ values }) => values[0].id).sort(),
+      Object.keys(library).sort()
+    );
     for (const { values } of origins) {
       const [name, path, local, kind] = values.map(({ id }) => id);
       assert.equal(path, 'common-library/common-library.mjs');
