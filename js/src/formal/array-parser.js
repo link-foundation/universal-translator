@@ -4,7 +4,8 @@
 // calls that create or measure an array are read by the rules in arrays.js.
 
 import { SyntaxError } from './lexer.js';
-import { name, node, number, text, walk } from '../meta/tree.js';
+import { block, name, node, number, text, walk } from '../meta/tree.js';
+import { conditionalValue } from './function-forms.js';
 import { sourceType } from './type-metadata.js';
 import { offset } from './arrays.js';
 import { isCppStringVector } from './cpp-library.js';
@@ -426,10 +427,41 @@ const withArrayConstructors = (Base) =>
     }
   };
 
-const literalSliceBound = (bound) =>
-  bound.kind === 'Number' &&
-  bound.type !== 'real' &&
-  Number.isSafeInteger(bound.value);
+function pythonSliceBound(parser, array, bound) {
+  if (
+    bound.kind === 'Number' &&
+    bound.type !== 'real' &&
+    Number.isSafeInteger(bound.value)
+  ) {
+    return bound;
+  }
+  // Only a simple variable can be read again without repeating a call
+  // or a property lookup. Select the relative position before clipping.
+  if (bound.kind !== 'Name' || bound.name.includes('.')) {
+    throw new SyntaxError(
+      'Expected an integer or name as slice bound',
+      parser.peek().line
+    );
+  }
+  const adjusted = node('Binary', {
+    operator: 'add',
+    left: node('Length', { array }),
+    right: bound,
+  });
+  return conditionalValue(
+    parser,
+    parser.position - 1,
+    node('If', {
+      condition: node('Binary', {
+        operator: 'less',
+        left: bound,
+        right: number(0),
+      }),
+      then: block([node('Return', { value: adjusted })]),
+      otherwise: block([node('Return', { value: bound })]),
+    })
+  );
+}
 
 function pythonSlice(parser, array, index) {
   const double = parser.accept('::');
@@ -447,19 +479,13 @@ function pythonSlice(parser, array, index) {
     parser.next();
   }
   parser.expect(']');
-  for (const bound of [index, end]) {
-    if (bound && !literalSliceBound(bound)) {
-      throw new SyntaxError(
-        'Expected an integer literal slice bound',
-        parser.peek().line
-      );
-    }
-  }
   // Only type inference can distinguish a string from a list.
   return node('Index', {
     array,
-    index,
-    pythonSliceEnd: end ?? node('Length', { array }),
+    index: pythonSliceBound(parser, array, index),
+    pythonSliceEnd: end
+      ? pythonSliceBound(parser, array, end)
+      : node('Length', { array }),
   });
 }
 

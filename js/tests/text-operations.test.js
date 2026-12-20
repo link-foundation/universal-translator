@@ -837,6 +837,36 @@ print("x😀y"[1:-1])
     ).toBe(undefined);
   });
 
+  it('uses the runtime sign of each named bound before clipping', () => {
+    const source = `def section(word: str, left: int, right: int) -> str:
+    return word[left:right]
+
+print(section("a😀é", 1, -1))
+print(section("a😀é", -2, 4))
+print(section("a😀é", -9, 20))
+print(section("a😀é", 3, 0))
+`;
+    const meta = translator.toMeta(source, 'python');
+    for (const target of ['javascript', 'rust', 'go', 'python', 'cpp']) {
+      const written = translator.translate(source, 'python', target);
+      if (target === 'javascript') {
+        expect(native(written)).toBe('😀e\né\na😀é\n\n');
+      }
+      expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
+        undefined
+      );
+      if (target === 'cpp') {
+        for (const changed of [
+          written.replace('[=]', '[&]'),
+          written.replace('})()', '})'),
+          written.replace('-> int', '-> float'),
+        ]) {
+          expect(() => translator.toMeta(changed, target)).toThrow();
+        }
+      }
+    }
+  });
+
   it('keeps array indexing distinct and refuses unsupported slice forms', () => {
     for (const [source, language] of [
       ['xs = [1,2]\nprint(xs[:])', 'python'],
@@ -844,6 +874,9 @@ print("x😀y"[1:-1])
       ['print("a"[::-1])', 'python'],
       ['print("a"[1.5:])', 'python'],
       ['print("a"[:f()])', 'python'],
+      ['print("a"[:record.limit])', 'python'],
+      ['n = 1.5\nprint("a"[n:])', 'python'],
+      ['n = "1"\nprint("a"[:n])', 'python'],
       ['print("a"[:1])', 'python@2'],
       ['print("a"[:1]);', 'javascript'],
     ]) {

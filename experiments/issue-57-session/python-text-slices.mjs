@@ -30,3 +30,26 @@ for (const engine of [
     console.log(`${engine.name} preserved Python text bounds in ${target}`);
   }
 }
+
+// A bound that can change sign at runtime has to select the normalized
+// position at the point where it is used.
+const dynamic = `def section(word: str, left: int, right: int) -> str:
+    return word[left:right]
+
+print(section("a😀é", 1, -1))
+print(section("a😀é", -2, 4))
+print(section("a😀é", -9, 20))
+print(section("a😀é", 3, 0))
+`;
+const namedBounds = [{ stdout: '😀e\né\na😀é\n\n' }];
+assertBehavior(observeProgram, dynamic, 'python', namedBounds);
+for (const engine of [
+  javascriptEngine(),
+  ...(rust ? [rustEngine(rust)] : []),
+]) {
+  for (const target of ['javascript', 'rust', 'go', 'cpp', 'python']) {
+    const written = checkedTranslation(engine, dynamic, 'python', target);
+    assertBehavior(observeProgram, written, target, namedBounds);
+    console.log(`${engine.name} preserved named Python bounds in ${target}`);
+  }
+}

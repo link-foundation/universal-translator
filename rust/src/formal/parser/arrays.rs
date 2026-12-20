@@ -9,7 +9,7 @@ use crate::formal::arrays::offset;
 use crate::formal::dialects::rocq_not_equal;
 use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
-use crate::meta::{Node, name, number, text, walk};
+use crate::meta::{Node, binary, block, name, number, text, walk};
 
 /// Languages whose array literals are written between braces.
 const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", "vb"];
@@ -163,6 +163,35 @@ impl Parser {
         Ok(Node::new("ArrayLiteral").with("elements", self.element_list(close)?))
     }
 
+    fn python_slice_bound(&self, array: &Node, bound: Node) -> Parsed {
+        if bound.is("Number")
+            && bound.str("type") != Some("real")
+            && bound
+                .number("value")
+                .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
+        {
+            return Ok(bound);
+        }
+        // Avoid repeating a call or property lookup when checking the sign.
+        if !bound.is("Name") || bound.str("name").is_none_or(|name| name.contains('.')) {
+            return Err(GrammarError::syntax(
+                "Expected an integer or name as slice bound",
+                self.current().line,
+            ));
+        }
+        let adjusted = binary(
+            "add",
+            Node::new("Length").with("array", array.clone()),
+            bound.clone(),
+        );
+        let arm = |value: Node| block(vec![Node::new("Return").with("value", value)]);
+        let branch = Node::new("If")
+            .with("condition", binary("less", bound.clone(), number(0.0)))
+            .with("then", arm(adjusted))
+            .with("otherwise", arm(bound));
+        self.conditional_value(self.position - 1, branch)
+    }
+
     fn python_slice(&mut self, array: Node, index: Node) -> Parsed {
         let double = self.accept("::");
         if !double {
@@ -183,21 +212,12 @@ impl Parser {
             self.position += 1;
         }
         self.expect("]")?;
-        for bound in std::iter::once(&index).chain(end.iter()) {
-            if !bound.is("Number")
-                || bound.str("type") == Some("real")
-                || !bound
-                    .number("value")
-                    .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
-            {
-                return Err(GrammarError::syntax(
-                    "Expected an integer literal slice bound",
-                    self.current().line,
-                ));
-            }
-        }
         // Only type inference can distinguish a string from a list.
-        let end = end.unwrap_or_else(|| Node::new("Length").with("array", array.clone()));
+        let index = self.python_slice_bound(&array, index)?;
+        let end = match end {
+            Some(end) => self.python_slice_bound(&array, end)?,
+            None => Node::new("Length").with("array", array.clone()),
+        };
         Ok(Node::new("Index")
             .with("array", array)
             .with("index", index)

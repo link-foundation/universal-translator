@@ -529,6 +529,7 @@ fn python_bound(array: &Node, bound: &Node) -> Node {
 pub(crate) fn check_python_slices(program: Node, from: &str) -> Result<Node, GrammarError> {
     let python2 = split_version(from).1 == Some("2");
     let mut invalid = false;
+    let mut invalid_bound = false;
     let checked = rewrite(program, |node| {
         if !node.is("Index") {
             return node;
@@ -543,6 +544,8 @@ pub(crate) fn check_python_slices(program: Node, from: &str) -> Result<Node, Gra
         }
         let start = python_bound(array, index);
         if let Some(end) = end {
+            invalid_bound |=
+                index.str("type") != Some("integer") || end.str("type") != Some("integer");
             return operation("TextSlice")
                 .and_then(|op| op.expression(vec![array.clone(), start, python_bound(array, end)]))
                 .expect("ternary TextSlice");
@@ -552,6 +555,11 @@ pub(crate) fn check_python_slices(program: Node, from: &str) -> Result<Node, Gra
     if invalid {
         return Err(GrammarError::new(
             "Expected Python 3 text for scalar slicing",
+        ));
+    }
+    if invalid_bound {
+        return Err(GrammarError::new(
+            "Expected integer bounds in Python text slice",
         ));
     }
     Ok(checked)

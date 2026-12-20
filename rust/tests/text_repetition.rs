@@ -89,6 +89,36 @@ print("x😀y"[1:-1])
 }
 
 #[test]
+fn python_scalar_slice_uses_the_runtime_sign_of_each_bound() {
+    let source = r#"def section(word: str, left: int, right: int) -> str:
+    return word[left:right]
+
+print(section("a😀é", 1, -1))
+print(section("a😀é", -2, 4))
+print(section("a😀é", -9, 20))
+print(section("a😀é", 3, 0))
+"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "python").unwrap();
+    for target in ["javascript", "rust", "go", "python", "cpp"] {
+        let written = translator
+            .translate(source, "python", target, Mode::default())
+            .unwrap();
+        let back = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+        if target == "cpp" {
+            for changed in [
+                written.replacen("[=]", "[&]", 1),
+                written.replacen("})()", "})", 1),
+                written.replacen("-> int", "-> float", 1),
+            ] {
+                assert!(translator.to_meta(&changed, target).is_err(), "{changed}");
+            }
+        }
+    }
+}
+
+#[test]
 fn python_slicing_rejects_non_text_and_unsupported_steps() {
     let translator = Translator::new();
     for (source, language) in [
@@ -97,6 +127,9 @@ fn python_slicing_rejects_non_text_and_unsupported_steps() {
         (r#"print("a"[::-1])"#, "python"),
         (r#"print("a"[1.5:])"#, "python"),
         (r#"print("a"[:f()])"#, "python"),
+        (r#"print("a"[:record.limit])"#, "python"),
+        ("n = 1.5\nprint(\"a\"[n:])", "python"),
+        ("n = \"1\"\nprint(\"a\"[:n])", "python"),
         (r#"print("a"[:1])"#, "python@2"),
         (r#"print("a"[:1]);"#, "javascript"),
     ] {

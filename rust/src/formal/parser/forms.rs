@@ -315,13 +315,27 @@ impl Parser {
             .with("otherwise", otherwise))
     }
 
-    fn go_conditional(&mut self) -> Parsed {
+    fn invoked_conditional(&mut self) -> Parsed {
         let line = self.current().line;
+        let cpp = self.syntax.id == "cpp";
+        if cpp {
+            self.expect("[")?;
+            self.expect("=")?;
+            self.expect("]")?;
+        }
         self.expect("(")?;
         self.expect(")")?;
+        if cpp {
+            self.expect("->")?;
+        }
         let spelling = self.expect_name()?;
-        if !matches!(spelling.as_str(), "int" | "float64" | "bool" | "string") {
-            return Err(GrammarError::syntax("Unsupported Go function result", line));
+        if !(spelling == "int"
+            || !cpp && matches!(spelling.as_str(), "float64" | "bool" | "string"))
+        {
+            return Err(GrammarError::syntax(
+                "Unsupported conditional function result",
+                line,
+            ));
         }
         let closure = Node::new("BlockLambda")
             .with("parameters", Vec::<String>::new())
@@ -333,7 +347,7 @@ impl Parser {
             || !self.is_at(")", 2)
         {
             return Err(GrammarError::syntax(
-                "Expected an immediately invoked Go conditional",
+                "Expected an immediately invoked conditional",
                 line,
             ));
         }
@@ -375,8 +389,10 @@ impl Parser {
 
     pub(super) fn value_expression(&mut self, operand: bool) -> Parsed {
         let start = self.position;
-        if self.syntax.id == "go" && self.accept("func") {
-            return self.go_conditional();
+        if (self.syntax.id == "go" && self.accept("func"))
+            || (self.syntax.id == "cpp" && self.is("[") && self.is_at("=", 1))
+        {
+            return self.invoked_conditional();
         }
         if self.syntax.id == "rust" && self.is("if") {
             let branch = self.rust_conditional(0)?;
@@ -400,7 +416,7 @@ impl Parser {
         self.conditional_value(start, branch)
     }
 
-    fn conditional_value(&self, start: usize, branch: Node) -> Parsed {
+    pub(super) fn conditional_value(&self, start: usize, branch: Node) -> Parsed {
         let mut unsupported = false;
         walk(&branch, |item| {
             let reference = if item.is("Name") {

@@ -541,6 +541,9 @@ export function checkPythonSlices(program, from) {
     }
     const start = pythonBound(array, index);
     if (pythonSliceEnd) {
+      if (index.type !== 'integer' || pythonSliceEnd.type !== 'integer') {
+        throw new TypeError('Expected integer bounds in Python text slice');
+      }
       return runtimeOperation('TextSlice', [
         array,
         start,

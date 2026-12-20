@@ -530,7 +530,7 @@ function conditionalBranches(parser, first, depth) {
 // A condition inside a larger expression cannot be hoisted over earlier
 // operands. Invoke a zero-argument block at the original evaluation point.
 // Avoid scope-sensitive constructs that a new call frame could change.
-function conditionalValue(parser, start, branch) {
+export function conditionalValue(parser, start, branch) {
   walk(branch, (item) => {
     const reference = item.kind === 'Name' ? item.name : item.callee;
     if (typeof reference !== 'string') {
@@ -769,13 +769,25 @@ function integerLiteralType(value, go, spelling) {
     : undefined;
 }
 
-function goConditional(parser) {
+function invokedConditional(parser) {
   const { line } = parser.peek();
+  const cpp = parser.syntax.id === 'cpp';
+  if (cpp) {
+    parser.expect('[');
+    parser.expect('=');
+    parser.expect(']');
+  } else {
+    parser.expect('func');
+  }
   parser.expect('(');
   parser.expect(')');
+  if (cpp) {
+    parser.expect('->');
+  }
   const spelling = parser.expectName();
-  if (!['int', 'float64', 'bool', 'string'].includes(spelling)) {
-    throw new SyntaxError('Unsupported Go function result', line);
+  const supported = cpp ? ['int'] : ['int', 'float64', 'bool', 'string'];
+  if (!supported.includes(spelling)) {
+    throw new SyntaxError('Unsupported conditional function result', line);
   }
   const closure = parser.lambdaBlock([], sourceType(spelling));
   if (
@@ -784,10 +796,7 @@ function goConditional(parser) {
     !parser.is('(', 1) ||
     !parser.is(')', 2)
   ) {
-    throw new SyntaxError(
-      'Expected an immediately invoked Go conditional',
-      line
-    );
+    throw new SyntaxError('Expected an immediately invoked conditional', line);
   }
   return closure;
 }
@@ -817,9 +826,16 @@ function rustConditional(parser, depth) {
   return node('If', { condition, then, otherwise });
 }
 
+function startsConditionalLambda(parser) {
+  return (
+    (parser.syntax.id === 'go' && parser.is('func')) ||
+    (parser.syntax.id === 'cpp' && parser.is('[') && parser.is('=', 1))
+  );
+}
+
 function prefixLambda(parser) {
-  if (parser.syntax.id === 'go' && parser.accept('func')) {
-    return goConditional(parser);
+  if (startsConditionalLambda(parser)) {
+    return invokedConditional(parser);
   }
   if (parser.syntax.id === 'rust' && parser.is('if')) {
     return conditionalValue(
