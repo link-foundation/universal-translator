@@ -1,3 +1,4 @@
+import { medianHull } from './median-hull.mjs';
 import { adaptiveSimpson } from './adaptive-simpson.mjs';
 import { bipyramid } from './bipyramid.mjs';
 import { newtonSystem } from './newton-system.mjs';
@@ -489,6 +490,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    medianHull,
     adaptiveSimpson,
     bipyramid,
     newtonSystem,

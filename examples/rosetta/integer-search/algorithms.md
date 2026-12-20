@@ -250,3 +250,13 @@ are interior. Cross products and a separate calculation from squared
 side lengths give the same total area in hundredths for the six faces.
 This construction assumes points above and below the base with that
 fixed projection.
+
+Page 21230 builds upper and lower hulls for x = 0 through 7 with
+heights [3, 0, 6, 3, 4, 0, 7, 3]. Each subproblem splits at its
+median, finds a supporting bridge crossing the split and pushes any
+remaining intervals onto a stack. On this small input the program
+tests candidate bridges exhaustively, so it does not claim the
+asymptotic bound of a linear-time bridge selector. It assumes
+distinct x coordinates and unique support edges across each split.
+A separate monotone chain solver checks both lists of (x, y) pairs
+from left to right with the shared endpoints included.
