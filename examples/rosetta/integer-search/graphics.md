@@ -208,3 +208,11 @@ corner coordinates to the halved state. The fern starts at the
 origin, applies the four specified maps in ten-thousandths and
 rounds down at each iteration. The independent program translates
 the horizontal origin four units before applying the maps.
+
+Page 14256 plots the first 40 points of the Babylonian spiral.
+The reference visits squared lengths in order and chooses the
+clockwise vector with the largest dot product at the first viable
+length. The independent program scans one quadrant, tests its four
+rotations and minimizes the positive clockwise cross product among
+vectors of equal length turning at most 90 degrees. A quarter turn
+always suffices by symmetry.

@@ -1,3 +1,4 @@
+import { babylonian } from './babylonian.mjs';
 import { chaosGame, fern } from './iterated-maps.mjs';
 import { fractalTree } from './fractal-tree.mjs';
 import { hilbert, peano } from './space-filling.mjs';
@@ -484,6 +485,7 @@ export const integerGroups = {
     fibonacciWord,
     arrowhead,
     archimedean,
+    babylonian,
     polyspiral,
     coordinatePairs,
     bitmapDifference,
