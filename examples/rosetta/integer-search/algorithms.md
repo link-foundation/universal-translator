@@ -601,3 +601,27 @@ Page 8914 visits a complete binary tree in preorder using a stack and
 arithmetic parent links. Each pair gives depth and heap index. Pipe to
 `node examples/rosetta/integer-search/display-values.mjs 8914` for the
 tree with branch connectors.
+
+## Reusing links and walking edges
+
+Page 10068 starts from the doubly linked list 4, 2, 6, 3, 7, 5, 1.
+The seven distinct keys also serve as node handles. The two integers
+holding previous and next links use one base-eight digit per handle,
+with zero for null. The programs consume the list from opposite ends,
+reusing each node's links as left and right children. An in-order walk
+with a packed stack restores the same links as predecessor and successor.
+Output shows both ascending and descending order.
+
+Page 12657 tests Q against R and U against V, accepting cyclic shifts and
+reversal. Both pairs match, so the first two outputs are 1. Each edge
+walk follows its first listed edge, then selects the other neighbor
+of each vertex. One version excludes the previous node and the other
+subtracts it from the sum of neighbors. The perimeters in order are
+
+- E follows 1, 11, 7.
+- F follows 11, 23, 17, 1.
+- G follows 8, 14, 10, 12, 17, 19, 18.
+- H gives 0 because vertex 11 has degree three and 9 has degree one.
+
+The programs pack the endpoint lists in base 20 except for F, where
+vertex 23 needs base 24. This keeps the seven-node paths below 20⁷.

@@ -1,3 +1,5 @@
+import { faceWalk } from './faceWalk.mjs';
+import { relink } from './relink.mjs';
 import { edgeTrace } from './edgeTrace.mjs';
 import { penrose } from './penrose.mjs';
 import { roundCube } from './roundCube.mjs';
@@ -558,6 +560,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    faceWalk,
+    relink,
     edgeTrace,
     penrose,
     roundCube,
