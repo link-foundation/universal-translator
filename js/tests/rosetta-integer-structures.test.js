@@ -1,3 +1,4 @@
+import { normalVariates } from '../../examples/rosetta/integer-search/normal-variates.mjs';
 import {
   quadSeeds,
   pentaSeeds,
@@ -636,4 +637,31 @@ it('searches the signed fourth-power range and applies the additional exponent-z
   expect(run(quadSeeds.js)).toEqual([1, 2, 5, 6, 69, 131]);
   // The extra expression n + 2 excludes 2, 6 and 131 (133 = 7·19).
   expect(run(pentaSeeds.js)).toEqual([1, 5, 69]);
+});
+
+it('matches a normal distribution with mean one and standard deviation one half', () => {
+  const values = normalVariates.expected.map((x) => x / 512);
+  expect(values.length).toBe(1000);
+  const mean = values.reduce((sum, x) => sum + x, 0) / values.length;
+  const variance =
+    values.reduce((sum, x) => sum + (x - mean) ** 2, 0) / values.length;
+  expect(Math.abs(mean - 1) < 0.05).toBe(true);
+  expect(Math.abs(Math.sqrt(variance) - 0.5) < 0.04).toBe(true);
+  // Compare both sides of each empirical step against the integral of
+  // the standard normal density on the output grid.
+  let cumulative = 0;
+  let distance = 0;
+  const sorted = values.map((x) => (x - 1) * 2).sort((a, b) => a - b);
+  let index = 0;
+  for (let z = -5; z <= 5; z += 1 / 256) {
+    distance = Math.max(distance, Math.abs(index / values.length - cumulative));
+    while (sorted[index] === z) {
+      index++;
+    }
+    distance = Math.max(distance, Math.abs(index / values.length - cumulative));
+    cumulative +=
+      Math.exp(-((z + 1 / 512) ** 2) / 2) / (256 * Math.sqrt(2 * Math.PI));
+  }
+  expect(index).toBe(1000);
+  expect(distance < 0.05).toBe(true);
 });

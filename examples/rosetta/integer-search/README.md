@@ -1401,3 +1401,21 @@ shows 1,476 Gaussian primes within radius 50.
 ```sh
 jq -r '.source' examples/rosetta/14374.json | node | node examples/rosetta/integer-search/render-plot.mjs 14374 > gaussian.svg
 ```
+
+## Random numbers
+
+[Page 473](https://rosettacode.org/wiki/Special:PermanentLink/420050)
+asks for a collection of 1,000 normal variates. Run
+`bun scripts/check-rosetta.mjs probe 473 javascript,python,go,rust`.
+Each line in the [expected collection](../473.json) is a signed numerator.
+Divide by 512 to recover the sample. This keeps the same fixed-point
+precision on integer machines. The target mean is 1 and the target
+standard deviation is 0.5.
+
+The [sampler](normal-variates.mjs) proposes points within five standard
+deviations of the mean. It accepts a proposal at standardized offset
+`z` with probability approximately `exp(-z²/2)` by counting decreasing
+runs of uniform draws. The seed 12345, 16-bit draws, finite grid and
+truncation of the tails make the approximation reproducible. The test
+compares all 1,000 points with the integrated normal density as well as
+checking both moments.

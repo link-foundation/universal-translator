@@ -114,6 +114,7 @@ import { relativeComparison } from './relative-comparison.mjs';
 import { eulerIdentity } from './euler-identity.mjs';
 import { gammaValues } from './gamma-values.mjs';
 import { normalSample } from './gaussian.mjs';
+import { normalVariates } from './normal-variates.mjs';
 import { pearson } from './pearson.mjs';
 import { rayCasting } from './casting.mjs';
 import { medianHull } from './median-hull.mjs';
@@ -874,6 +875,7 @@ export const integerGroups = {
     crowdDiversity,
     divisionColumns,
     normalSample,
+    normalVariates,
     pearson,
     meanAngles,
     meanTime,
