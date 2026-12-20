@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { deductionCounts } from './deduction-counts.mjs';
 import { arrayProducts } from './array-products.mjs';
 import { setDeals } from './set-deals.mjs';
 import { allocationPlans } from './allocation-plans.mjs';
@@ -686,4 +687,5 @@ export const functions = [
   ...allocationPlans,
   ...setDeals,
   ...arrayProducts,
+  ...deductionCounts,
 ];
