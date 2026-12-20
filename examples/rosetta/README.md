@@ -58,8 +58,8 @@ all four. Use `--from python` to repeat one worker. For a serial check
 of all pairs with the Rust engine, append the Rust CLI path instead. This mode
 reports missing contracts separately and requires recursive read-back for
 each available program. In native CI the integer registry partitions those
-tasks across the `probe-integers` jobs. Four `probe-priority` jobs divide
-the remaining contracts in catalog order. Append `1/4`, `2/4`, `3/4` or `4/4` after
+tasks across the `probe-integers` jobs. Six `probe-priority` jobs divide
+the remaining contracts in catalog order. Append `1/6` through `6/6` after
 the Rust CLI path to replay a shard. Each group checks all twelve directions
 during native verification. The results count successes and failures for
 each engine and language pair, including any round-trip failures for

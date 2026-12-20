@@ -307,3 +307,13 @@ requirements and golden checks failed at lines 11994 and 12891. Lines
 4,895 Bun tests at line 31320. The Rust golden mismatch at lines
 21584–21599 was the [Java state collision](#java-closure-factories-and-process-arguments)
 reproduced above. Both runs also failed the mandatory inventory.
+
+The [Rust job on 8717610f](data/2026-12-20/job-156282151373.log.gz)
+stopped before compiling at line 815. The self-addition change left
+[stale hashes](data/2026-12-20/options56-mismatch.log.gz) for both
+wide-accumulator modules at line 85 of inventory-5.jsonl. Reproduce
+on that revision with `bun scripts/build-parity-inventory.mjs --check`.
+Regenerating the inventory in 01375e43 updated those hashes along with
+the C++ readers. The [same Bun check](data/2026-12-20/options56-parity.log.gz)
+passed locally for all 4,569 entries, with 33 known gaps. Check both
+the manifest and the fixtures before pushing any further reader changes.
