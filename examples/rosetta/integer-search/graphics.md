@@ -194,3 +194,17 @@ the digits of a point's index in opposite orders. One reflects or
 rotates each partial point into the larger subcell. The other tracks
 orientation while descending into smaller subcells. Tests also check
 that every site is visited once and successive points share an edge.
+
+Page 4791 draws a trunk and four levels of branches, halving lengths
+and turning 30 degrees on each descent. Every four outputs describe
+a segment by its start and end coordinates. One program descends the
+tree and the other accumulates displacements back towards the root.
+
+Pages 10962 and 10963 plot 1024 points each using the seeded sampler
+in the [integer guide](README.md). The chaos game starts inside an
+equilateral triangle with base 2000 and height rounded to 1732.
+The programs either average coordinates directly or add half the
+corner coordinates to the halved state. The fern starts at the
+origin, applies the four specified maps in ten-thousandths and
+rounds down at each iteration. The independent program translates
+the horizontal origin four units before applying the maps.

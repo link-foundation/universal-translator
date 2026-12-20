@@ -1,3 +1,5 @@
+import { chaosGame, fern } from './iterated-maps.mjs';
+import { fractalTree } from './fractal-tree.mjs';
 import { hilbert, peano } from './space-filling.mjs';
 import { dragon, fibonacciWord } from './folding-curves.mjs';
 import { koch, arrowhead } from './subdivision.mjs';
@@ -475,6 +477,9 @@ export const integerGroups = {
     koch,
     dragon,
     hilbert,
+    fractalTree,
+    chaosGame,
+    fern,
     peano,
     fibonacciWord,
     arrowhead,
