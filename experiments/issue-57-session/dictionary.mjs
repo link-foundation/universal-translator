@@ -15,9 +15,11 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 import { priorityLanguages } from '../../scripts/rosetta-coverage.mjs';
 
-const [binary, file] = process.argv.slice(2);
+const [binary, file, ...pages] = process.argv.slice(2);
 if (!binary || !file) {
-  throw new Error('Usage: dictionary.mjs RUST_TRANSLATOR_OR_- UNIXDICT_FILE');
+  throw new Error(
+    'Usage: dictionary.mjs RUST_TRANSLATOR_OR_- UNIXDICT_FILE [PAGE ...]'
+  );
 }
 
 const bytes = await readFile(file);
@@ -32,6 +34,9 @@ if (binary !== '-') {
   engines.push(rustEngine(binary));
 }
 for (const task of dictionaries) {
+  if (pages.length && !pages.includes(String(task.pageid))) {
+    continue;
+  }
   const title = `unixdict.txt page ${task.pageid}`;
   const fixture = JSON.parse(
     await readFile(

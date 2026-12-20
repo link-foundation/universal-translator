@@ -1,3 +1,4 @@
+import { lookups, lookupSources } from './dictionary-lookups.mjs';
 import { withText } from './strings.mjs';
 
 // Input is a stream of nonempty unixdict entries, one per line. A score of
@@ -757,10 +758,20 @@ export const dictionaries = [
   alternate,
   onlyE,
   allVowels,
+  ...lookups,
 ];
 
 export function dictionaryRun(task, contents) {
   const entries = contents.split(/\r?\n/u).filter(Boolean);
+  if (task.matches) {
+    return {
+      files: { 'unixdict.txt': contents },
+      stdout: task
+        .matches(entries)
+        .map((row) => `${row}\n`)
+        .join(''),
+    };
+  }
   const score = task.score ?? ((word) => Number(task.select(word)));
   const best = entries.reduce((high, word) => Math.max(high, score(word)), 1);
   const words = entries.filter((word) => score(word) === best);
@@ -833,6 +844,18 @@ fn main() {
 }
 
 export function dictionaryFixture(task) {
+  if (task.matches) {
+    return {
+      revision: task.revision,
+      scope: 'priority',
+      ...lookupSources(task),
+      runs: [
+        dictionaryRun(task, ''),
+        dictionaryRun(task, [...task.words].sort().join('\n')),
+        dictionaryRun(task, `${[...task.more].sort().join('\r\n')}\r\n`),
+      ],
+    };
+  }
   return {
     revision: task.revision,
     scope: 'priority',

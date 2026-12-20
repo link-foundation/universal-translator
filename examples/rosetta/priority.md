@@ -379,6 +379,11 @@ The full inventory still counts every priority-only task as incomplete.
 | [13399](13399.json) | Match the first three characters to the last three in words longer than five letters.                                                                                                       |
 | [13411](13411.json) | Maximize the number of consonants without repeating any, in words longer than ten letters.                                                                                                  |
 | [13412](13412.json) | Require exactly one of each vowel in words longer than ten letters.                                                                                                                         |
+| [13269](13269.json) | Split every word of at least six letters into the letters in odd and even positions. Print both parts when both occur in the dictionary.                                                    |
+| [13292](13292.json) | Use one-based odd positions, starting with the first letter. Show the source and result for every dictionary match longer than four letters.                                                |
+| [13402](13402.json) | Replace every e with i in words longer than five letters. Require an actual change and a dictionary match.                                                                                  |
+| [13385](13385.json) | Remove short entries before sliding a window of nine words. Read its diagonal and print each dictionary hit, including repeats.                                                             |
+| [13294](13294.json) | Show each pair of words of length twelve or more that differ in exactly one position. Print the earlier entry first.                                                                        |
 
 ### Comment forms
 
@@ -465,6 +470,8 @@ here-document delimiter.
 ### Unix dictionary tasks
 
 Each program reads a dictionary of nonempty lowercase entries. The five vowels are a, e, i, o and u. The small cases cover empty files, CRLF, a final line without a newline, both sides of length thresholds, multiple matches and near misses.
+
+Pages 13269, 13292, 13402, 13385 and 13294 read all lines from the sorted file. The first four use binary search for membership. The last compares pairs of the same length after filtering by length. The verifier uses a set for membership and compares the complete ordered output, so two words yielding the same result still produce two rows. Append page numbers to the command below to check a subset.
 
 For the full check, use the [Rosetta Code dictionary](https://rosettacode.org/wiki/Unixdict.txt). The [archived word list](https://web.archive.org/web/20180611003215id_/http://www.puzzlers.org/pub/wordlists/unixdict.txt) and the pinned mirror below have identical SHA-256 digests. The verifier checks the digest before computing expected results independently of the submitted programs. It compares all matching entries in order on all direct translation paths. Use `-` in place of the compiled translator to check only the JavaScript engine.
 
