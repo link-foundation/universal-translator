@@ -1146,3 +1146,33 @@ it('lifts a chain of three javac loops sharing a single final goto', () => {
     );
   }
 });
+
+it('separates the enclosing if from a javac loop guard sharing its exit', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/18741.json', import.meta.url))
+  );
+  const source = Buffer.from(task.binaries['jvm-class'][0], 'base64');
+  const js = createTranslator().translateJvmClass(source, 'javascript');
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: js,
+      encoding: 'utf8',
+      timeout: 5000,
+    })
+  ).toBe(task.runs[0].stdout);
+  // Both guards target 236. The inner branches return to 140 and 173.
+  for (const [opcode, high, low] of [
+    [0xa4, 0, 0x69],
+    [0xa0, 0, 0x5d],
+    [0x99, 0xff, 0xec],
+    [0xa3, 0xff, 0xdb],
+    [0xa7, 0xff, 0xc4],
+  ]) {
+    const broken = replaceBytes(
+      [opcode, high, low],
+      [opcode, high, low + 1],
+      source
+    );
+    expect(() => readJvmClass(broken)).toThrow();
+  }
+});

@@ -173,22 +173,23 @@ function loopCycles(starts, branches, backedges, hasHeaderFrame, inferTypes) {
 // javac may thread the last inner while's exit through the outer goto.
 // Its conditional backedge then looks like a post-test, but the outer
 // guard skips the entire nested loop. Require both framed headers and
-// the unique forward exit just past the inner goto.
+// a forward exit just past the inner goto. Earlier tests may share
+// that exit only if they sit outside the loop.
 function matchTailLoops(loops, branches, backedges, starts, hasFrame, headers) {
   for (const [inner, jump] of backedges) {
     const exit = jump + 3;
     const guards = branches.get(exit);
     if (
-      guards?.length !== 1 ||
-      guards[0] >= inner ||
+      !guards?.length ||
+      guards.at(-1) >= inner ||
       loops.has(inner) ||
       !starts.has(inner) ||
       !hasFrame(inner)
     ) {
       continue;
     }
-    const cycle = tailChain(loops, headers, guards[0], inner, jump);
-    if (cycle) {
+    const cycle = tailChain(loops, headers, guards.at(-1), inner, jump);
+    if (cycle && (guards.length === 1 || guards.at(-2) < cycle.header)) {
       loops.set(cycle.header, cycle);
     }
   }

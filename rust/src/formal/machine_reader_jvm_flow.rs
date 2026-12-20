@@ -238,7 +238,9 @@ fn match_tail_loops(
     let mut tails = Vec::new();
     for &(inner, jump) in backedges {
         let exit = jump + 3;
-        let Some(&[condition]) = branches.get(&exit).map(Vec::as_slice) else {
+        let Some((&condition, enclosing)) =
+            branches.get(&exit).and_then(|guards| guards.split_last())
+        else {
             continue;
         };
         if condition >= inner
@@ -249,7 +251,10 @@ fn match_tail_loops(
             continue;
         }
         let start = tails.len();
-        if let Some(cycle) = tail_chain(loops, headers, condition, inner, jump, &mut tails) {
+        // Enclosing tests can share this exit only from outside the cycle.
+        if let Some(cycle) = tail_chain(loops, headers, condition, inner, jump, &mut tails)
+            && enclosing.last().is_none_or(|&guard| guard < cycle.header)
+        {
             loops.insert(cycle.header, cycle);
         } else {
             tails.truncate(start);
