@@ -1964,6 +1964,22 @@ ontology:
     is: source-capability
     means: Function Parameter text
     gloss: 'a public function of one well-formed Unicode string'
+  signed-minimum-export:
+    is: module-export
+    means: Number
+    gloss: 'a public constant equal to the smallest signed 64 bit integer'
+  selected-positions:
+    is: source-capability
+    means: Function Parameter Index ArrayLiteral Return
+    gloss: 'a private selector returning zero for a matching result followed by the one based positions of matching slots within a count'
+  length-prefixed-lines:
+    is: module-export
+    means: Function Parameter Call ArrayLiteral Interpolation Return
+    gloss: 'emit no lines for an empty selection or paired lines for the marker followed by the selection length and selected positions'
+  strip-matched-prefix:
+    is: module-export
+    means: Function Parameter Call Index Return
+    gloss: 'return a fresh suffix if all generated lines match the prefix or the original sequence unchanged on mismatch'
   suffix-search:
     is: source-capability
     means: Function Parameter Index RecordFieldRead Return

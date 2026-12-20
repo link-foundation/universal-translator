@@ -1,4 +1,5 @@
 import './check-asset-exports.mjs';
+import './check-line-exports.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';

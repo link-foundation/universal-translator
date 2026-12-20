@@ -25,7 +25,13 @@ import { translateStaticModule } from '../issue-32/static-module.mjs';
 import { linkModules, readSource } from './module-bindings.mjs';
 
 const scans = new Set(['delimited-scan', 'suffix-search']);
-const literal = (key) => key === 'character' || key === 'prefix';
+const lineOperations = new Set([
+  'signed-minimum-export',
+  'selected-positions',
+  'length-prefixed-lines',
+  'strip-matched-prefix',
+]);
+const literal = (key) => ['character', 'prefix', 'wide', 'small'].includes(key);
 const document = readFileSync(
   new URL('./text-functions.lino', import.meta.url),
   'utf8'
@@ -83,6 +89,13 @@ function compile(language) {
   rules.set('prefix', {
     expression: G.repeat1(G.choice(G.charRange('a', 'z'), G.literal('-'))),
   });
+  for (const key of ['wide', 'small']) {
+    rules.set(key, {
+      expression: G.repeat1(
+        G.choice(G.charRange('a', 'z'), G.charRange('0', '9'), G.literal('.'))
+      ),
+    });
+  }
   const step = G.choice(...Array.from(steps.keys(), (key) => G.ref(key)));
   const transitions = G.seq(
     step,
@@ -94,7 +107,10 @@ function compile(language) {
         ? !reaches(concept, 'scan-step')
         : !reaches(concept, 'text-function-export') &&
           !reaches(concept, 'module-reexport') &&
-          !(scans.has(concept) && reaches(concept, 'source-capability'))
+          !(
+            (scans.has(concept) || lineOperations.has(concept)) &&
+            reaches(concept, 'source-capability')
+          )
     ) {
       throw new Error(`Unrecognized text operation: ${concept}`);
     }
@@ -216,7 +232,9 @@ function readFunction(item, bytes, language, exported) {
     // Predicate arguments precede their uses in Rust. Keep field order
     // independent of the order of captures in the two grammars.
     ...Array.from(
-      item.kind === 'suffix-search' ? [...fields].sort() : fields,
+      item.kind === 'suffix-search' || lineOperations.has(item.kind)
+        ? [...fields].sort()
+        : fields,
       ([key, value]) => new Link(key, [new Link(value)])
     ),
   ]);
@@ -290,6 +308,9 @@ function read(source, language) {
   if (functions.slice(1).some(({ id }) => id === 'delimited-scan')) {
     return undefined;
   }
+  if (functions.some(({ id }) => lineOperations.has(id))) {
+    validateLines(functions);
+  }
   const meta = formatNested([new Link('module', functions)]);
   if (emit(meta, language) !== source) {
     throw new Error('Text module does not reconstruct exactly');
@@ -339,7 +360,7 @@ function moduleSource(source, language) {
     languages.has(language) &&
     source.isWellFormed() &&
     !/[\r\u2028\u2029]/u.test(source) &&
-    /^(?:#\[derive\(|\/\/|pub fn |pub\(crate\) |export function |export const |export default |export \{ )/u.test(
+    /^(?:#\[derive\(|\/\/|pub fn |pub const |fn |function |pub\(crate\) |export function |export const |export default |export \{ )/u.test(
       source
     )
   );
@@ -361,7 +382,9 @@ export function translateTextModule(source, language, path, load = readSource) {
     return undefined;
   }
   const items = linkFields(parseLinks(meta)).get('module');
-  if (items.some(({ id }) => id === 'suffix-search')) {
+  if (
+    items.some(({ id }) => id === 'suffix-search' || lineOperations.has(id))
+  ) {
     parseModule(emit(meta, 'javascript'), 'module.js');
   }
   const aliases = items.filter(({ id }) => id === 'aspect-reexport');
@@ -377,13 +400,19 @@ export function translateTextModule(source, language, path, load = readSource) {
   return {
     meta,
     output,
-    profile: scans.has(items[0].id) ? items[0].id : 'text-function-export',
+    profile: lineOperations.has(items[0].id)
+      ? 'length-prefixed-lines'
+      : scans.has(items[0].id)
+        ? items[0].id
+        : 'text-function-export',
   };
 }
 
 function registerExport(kind, fields, exported) {
   const id =
-    kind === 'aspect-reexport' ? fields.get('alias') : fields.get('name');
+    kind === 'aspect-reexport' || kind === 'signed-minimum-export'
+      ? fields.get('alias')
+      : fields.get('name');
   if (
     exported.has(id) ||
     (fields.has('first') && fields.get('first') === fields.get('second'))
@@ -417,5 +446,68 @@ function validateSearch(fields) {
   bindings.push('item', `selected-${fields.get('record')}`);
   if (new Set(bindings).size !== bindings.length) {
     throw new Error('Colliding suffix search binding');
+  }
+}
+
+// Resolve calls and the marker by binding, independent of declaration
+// order. The private selector must have a caller. The JS options record
+// maps to a Rust tuple in destructuring order, with absent fields as None.
+function validateLines(functions) {
+  const members = functions.map(({ id, values }) => {
+    if (!lineOperations.has(id)) {
+      throw new Error('Unsupported declaration in line module');
+    }
+    const fields = linkFields(values);
+    fields.delete('documentation');
+    const get = (key) => reference(fields.get(key));
+    return {
+      id,
+      fields,
+      get,
+      name: get(id === 'signed-minimum-export' ? 'alias' : 'name'),
+    };
+  });
+  const globals = new Map(members.map(({ name, id }) => [name, id]));
+  const requireKind = (name, kind) => {
+    if (globals.get(name) !== kind) {
+      throw new Error('Unresolved line dependency');
+    }
+  };
+  const callers = new Set();
+  for (const { id, fields, get } of members) {
+    const used = new Set([...globals.keys(), 'output']);
+    if (fields.has('record')) {
+      const record = `selected-${get('record')}`;
+      if (used.has(record)) {
+        throw new Error('Colliding line binding');
+      }
+      used.add(record);
+    }
+    for (const key of fields.keys()) {
+      if (literal(key) || ['name', 'select', 'alias', 'build'].includes(key)) {
+        continue;
+      }
+      const value = get(key);
+      if (used.has(value)) {
+        throw new Error('Colliding line binding');
+      }
+      used.add(value);
+    }
+    if (id === 'length-prefixed-lines') {
+      requireKind(get('select'), 'selected-positions');
+      requireKind(get('alias'), 'signed-minimum-export');
+      callers.add(get('select'));
+    }
+    if (id === 'strip-matched-prefix') {
+      requireKind(get('build'), 'length-prefixed-lines');
+    }
+  }
+  if (
+    !callers.size ||
+    members.some(
+      ({ id, name }) => id === 'selected-positions' && !callers.has(name)
+    )
+  ) {
+    throw new Error('Incomplete line module');
   }
 }

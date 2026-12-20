@@ -132,6 +132,81 @@ text-functions:
       "    }"
       "    (end, " $depth " == 0)"
       "}"
+  signed-minimum-export:
+    javascript:
+      "export const " $alias " = -(2n ** 63n);"
+    rust:
+      "pub const " $alias ": i64 = i64::MIN;"
+  selected-positions:
+    javascript:
+      "function " $name "(" $count ", " $result ", " $slots " = []) {"
+      "  const " $entries " = " $result " === '" $prefix "' ? [0] : [];"
+      "  for (let " $index " = 0; " $index " < " $count "; " $index " += 1) {"
+      "    if (" $slots "[" $index "] === '" $prefix "') {"
+      "      " $entries ".push(" $index " + 1);"
+      "    }"
+      "  }"
+      "  return " $entries ";"
+      "}"
+    rust:
+      "fn " $name "(" $count ": usize, " $result ": Option<&str>, " $slots ": Option<&[&str]>) -> Vec<usize> {"
+      '    let mut ' $entries ' = if ' $result ' == Some("' $prefix '") { vec![0] } else { vec![] };'
+      "    for " $index " in 0.." $count " {"
+      '        if ' $slots '.unwrap_or(&[]).get(' $index ').copied() == Some("' $prefix '") {'
+      "            " $entries ".push(" $index " + 1);"
+      "        }"
+      "    }"
+      "    " $entries
+      "}"
+  length-prefixed-lines:
+    javascript:
+      "export function " $name "({"
+      "  " $count ","
+      "  " $result ","
+      "  " $slots ","
+      "}) {"
+      "  const " $entries " = " $select "(" $count ", " $result ", " $slots ");"
+      "  return " $entries ".length"
+      "    ? ["
+      "        `" $wide " ${" $alias "}`,"
+      "        '" $prefix "',"
+      "        ...[" $entries ".length, ..." $entries "].flatMap((" $value ") => ["
+      "          `" $small " ${" $value "}`,"
+      "          '" $prefix "',"
+      "        ]),"
+      "      ]"
+      "    : [];"
+      "}"
+    rust:
+      "pub fn " $name "((" $count ", " $result ", " $slots "): (usize, Option<&str>, Option<&[&str]>)) -> Vec<String> {"
+      "    let " $entries " = " $select "(" $count ", " $result ", " $slots ");"
+      "    if " $entries ".is_empty() {"
+      "        return Vec::new();"
+      "    }"
+      '    let mut output = vec![format!("' $wide ' {}", ' $alias '), String::from("' $prefix '")];'
+      "    for " $value " in std::iter::once(" $entries ".len()).chain(" $entries ") {"
+      '        output.push(format!("' $small ' {}", ' $value '));'
+      '        output.push(String::from("' $prefix '"));'
+      "    }"
+      "    output"
+      "}"
+  strip-matched-prefix:
+    javascript:
+      "export function " $name "(" $lines ", " $record ") {"
+      "  const " $expected " = " $build "(" $record ");"
+      "  return " $expected ".every((" $line ", " $index ") => " $line " === " $lines "[" $index "])"
+      "    ? " $lines ".slice(" $expected ".length)"
+      "    : " $lines ";"
+      "}"
+    rust:
+      "pub fn " $name "<'a>(" $lines ": &'a [String], selected_" $record ": (usize, Option<&str>, Option<&[&str]>)) -> std::borrow::Cow<'a, [String]> {"
+      "    let " $expected " = " $build "(selected_" $record ");"
+      "    if " $expected ".iter().enumerate().all(|(" $index ", " $line ")| Some(" $line ") == " $lines ".get(" $index ")) {"
+      "        std::borrow::Cow::Owned(" $lines "[" $expected ".len()..].to_vec())"
+      "    } else {"
+      "        std::borrow::Cow::Borrowed(" $lines ")"
+      "    }"
+      "}"
 # First matching transition wins. The scan always consumes at least
 # one element, including in the fallback and inside quoted text.
 scan-steps:
