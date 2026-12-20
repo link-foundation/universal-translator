@@ -1075,3 +1075,52 @@ still show 628 populated contracts and 1,086 inputs per priority language.
 a cancellation at line 98 and 1,165 incomplete contracts at line 10508.
 [Run 50673696702](data/2026-12-20/pipeline-50673696702.log.gz) recorded
 the same count at line 10383. GitHub did not return its cancelled Bun job log.
+
+## Gaussian primes and three prime searches
+
+[Run 50667114983](data/2026-12-20/manual-50667114983.log.gz) passed
+5,010 Bun tests (line 162048). The inventory reported 1,165 incomplete
+contracts (line 171928) and was the only failing dependency (line 275).
+
+At 20:28 UTC on December 20 the process [exited with code 137](data/2026-12-20/sessions83.json.gz).
+The [session report](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7893989758)
+reports the interrupted session. The [downloaded trace](https://github.com/link-foundation/universal-translator/pull/58#issuecomment-7894072208)
+records the exit at line 32545. Only the fingerprint and event counts are published
+here to keep worker details private. Run native checks sequentially and
+limit worker counts and compiler memory. Preserve and test pending files
+before resuming the batch.
+
+The three files left for page 14374 included a task registration, a
+contract and a generator. An [earlier naming collision](data/2026-12-20/gaussian83-build.log.gz)
+involved the Gaussian matrix routine. The [second attempt](data/2026-12-20/gaussian83a-build.log.gz)
+also picked the filename of the normal distribution sampler. Keep the
+three programs distinct. The [rebuilt contract](data/2026-12-20/gaussian83d-rebuild.log.gz)
+has 378 outputs and retains Java 8 bytecode compatibility. JDK 25 reports
+that target as obsolete. The [JavaScript audit](data/2026-12-20/gaussian83b-all.log.gz)
+passed for all 123 profiles and both binary formats. Ten native targets
+passed in the [sequential replay](data/2026-12-20/gaussian83c-run.log.gz).
+Run `bun test js/tests/rosetta-integer-graphics.test.js` to check all
+1,476 points independently via products of nonunits, including 100
+with norm below 100. See the [plot](rosetta-gaussian.png) and
+[rendering instructions](../../../examples/rosetta/integer-search/README.md#gaussian-primes).
+
+For [the next three programs](../../../examples/rosetta/priority/prime-rows.mjs),
+run `node experiments/issue-57-session/prime-rows.mjs --check` to compare
+the [expected rows](data/2026-12-20/primes83-reference.log.gz) with a
+linear sieve. The four programs use a sieve of odd candidates.
+
+- Page 18397 counts consecutive prime pairs by digit multiplicity.
+  Sorting the digits independently confirms the first 30 pairs, 382 pairs
+  below one million and 3,722 below ten million.
+- Page 12038 checks the midpoint in decimal long division. Reading every
+  digit back to the initial remainder confirms all 35 long primes through
+  500 and the eight counts through 64,000.
+- Page 13749 advances a factorial by reducing each product modulo the
+  square of the prime. A separate table of factorials confirms 12 pairs
+  below 18 and 20 below 11,000, including all applicable orders through 11.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 18397 12038 13749`.
+The [51 checks](data/2026-12-20/primes83-native.log.gz) include direct
+translations in every direction through the JavaScript engine. The
+[inventory](data/2026-12-20/primes83-inventory.log.gz) has 629 populated,
+461 partial and 703 absent tasks. Each priority language has 1,090 inputs.

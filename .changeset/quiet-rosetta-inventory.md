@@ -473,3 +473,5 @@ Pass named scalar callbacks to C and read generated callbacks in Go, Rust, Java,
 Read Go and Rust closures, preserve procedure signatures and show directory errors in standalone Rust examples. Test composition, repetition, ISIN, two board games and interactive ordering.
 
 Recover scalar closures and calls through returned functions in C++, Perl, PHP, Ruby and Java. Validate Java and PHP capture lists in both readers.
+
+Plot Gaussian primes and verify long primes, Ormiston pairs and Wilson orders in four languages.
