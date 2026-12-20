@@ -280,3 +280,63 @@ These counts describe different populations and dates. The December 18
 diagnoses rank the best evidence for each still-absent page. The December
 20 trace counts every published block in four languages. The inventory
 counts pinned inputs and the native jobs count successful executions.
+
+## Checking the second batch
+
+At 03:27 UTC, `661352ac` reached 304 contracts. The
+[PR pipeline](data/2026-12-20/pipeline-50575639060.log.gz) reported 1,489
+absent inputs at lines 535–536. All 3,648 direct JavaScript-engine checks
+passed in the [inventory log](data/2026-12-20/inventory-156057282171.log.gz).
+The [hosted Rust suite](data/2026-12-20/rust-156059411821.log.gz) passed.
+Line 791 verifies the parity inventory and lines 12116–12124 cover Go
+runes. Rust retained the full single-declaration range at line 12274.
+
+The Bun suite found one regression at line 10415. Extracting a helper for
+comma-separated declarations also recorded the inner variable span for
+a single declaration. The concrete parser kept the first span for the
+returned object. Its parent could no longer include the keyword or the
+semicolon. Compare the [failure](data/2026-12-20/same-line.log.gz) with
+[nine passing region tests](data/2026-12-20/same-line-after.log.gz).
+Single declarations now own the statement. In both readers a list gives
+each variable and its initializer a separate span.
+
+The first [priority job](data/2026-12-20/manual-priority-156054495882.log.gz)
+at `73f3f07c` ran out of time at lines 2126–2129. It ran a separate
+Rust CLI pass for every combination before the native probes started.
+Meanwhile [the vector job](data/2026-12-20/manual-vectors-156054495927.log.gz)
+verified six pages including native execution in three minutes, line 2146.
+Count all twelve directions per engine during the native checks themselves.
+Keep the JavaScript inventory scan independent. Divide the remaining pages
+across three jobs using the existing time limits. The
+[115 focused checks](data/2026-12-20/direction-groups.log.gz) cover pair
+accounting and sharding. Confirm the elapsed time in hosted runs.
+
+## Six additional four-language cases
+
+- Page 7361 was the uncovered exact pair in the published comparison.
+  Its capital delta lost its case. Page 6667 exposed collisions among three
+  names with the same spelling after case folding. Preserve distinct source
+  spellings during word normalization. Compare the [six failures](data/2026-12-20/identifiers-before.log.gz)
+  with [19 passes](data/2026-12-20/identifiers-after.log.gz).
+- Page 10805 uses an array of fruit names. The writer inferred integer
+  elements. Track text through initialization, reads and replacement.
+  The Rust writer owns the elements and copies a read that must survive a
+  write. See [the failing assertion](data/2026-12-20/elements-before.log.gz),
+  [17 passing tests](data/2026-12-20/elements-after.log.gz) and
+  [the generated native programs](data/2026-12-20/indextext-native.log.gz).
+- Pages 552, 1180 and 1595 check a two-argument function, the position
+  of the last separator in a loop and the original and concatenated strings.
+  Replay all six with the following command.
+
+```sh
+ROSETTA_VERBOSE=1 bun experiments/issue-57-session/priority-probes.mjs - 552 1180 1595 10805 6667 7361
+```
+
+[All 102 native checks](data/2026-12-20/priority6.log.gz) passed with the
+JavaScript engine, including 72 direct translations. Use the Rust CLI
+path in place of the dash for both engines. The
+[inventory](data/2026-12-20/third-inventory.log.gz) counts 310 sources
+in each priority language and 304 in every other profile. Six contracts
+remain incomplete and 1,483 are absent. The
+[147 focused tests](data/2026-12-20/parity3-tests.log.gz) exercised the
+revised readers, type inference, inventory and progress checks.
