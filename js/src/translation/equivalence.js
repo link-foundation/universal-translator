@@ -38,6 +38,8 @@ const WITHOUT_EFFECT = new Set([
   'mainComments',
   'mutable',
   'returnType',
+  // Rust casts have already consumed the character type. Keep the scalar value.
+  'rustCharacter',
   'sourceMember',
   'type',
   'unresolvedMember',

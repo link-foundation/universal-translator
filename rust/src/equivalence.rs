@@ -21,13 +21,15 @@ use crate::meta::tree::{Node, Value, is_literal_empty_array};
 use crate::translator::{Options, Translator};
 
 /// Fields that do not change what a program does.
-const WITHOUT_EFFECT: [&str; 9] = [
+const WITHOUT_EFFECT: [&str; 10] = [
     "blankAfter",
     "comments",
     "imports",
     "mainComments",
     "mutable",
     "returnType",
+    // Rust casts have already consumed the character type. Keep the scalar value.
+    "rustCharacter",
     "sourceMember",
     "type",
     "unresolvedMember",

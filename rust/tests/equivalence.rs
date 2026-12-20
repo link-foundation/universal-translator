@@ -608,3 +608,30 @@ fn cli_keeps_checked_batches_in_order_across_a_read_failure() {
         assert!(bad.stdout.is_empty());
     }
 }
+
+#[test]
+fn rust_scalar_literals_keep_their_value_after_character_casts() {
+    let translator = Translator::new();
+    let source = r#"fn main(){println!("{}", 'π');}"#;
+    for (translation, expected) in [
+        (r#"print("π")"#, true),
+        (r#"print("p")"#, false),
+        ("print(960)", false),
+    ] {
+        let result = check_equivalence(
+            &translator,
+            (source, "rust"),
+            (Some(translation), "python"),
+            Options::default(),
+        )
+        .unwrap();
+        assert_eq!(result.equivalent, expected, "{translation}");
+    }
+    let cast = r#"fn main(){println!("{}", 'π' as i64);}"#;
+    assert_eq!(
+        translator
+            .translate(cast, "rust", "python", Mode::default())
+            .unwrap(),
+        "print(960)\n"
+    );
+}

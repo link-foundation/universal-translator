@@ -489,3 +489,28 @@ it('keeps checked batches in order and reports a bad program without dropping it
     expect(batch(malformed)).toEqual({ status: 1, output: '' });
   }
 });
+
+it('compares Rust scalar literals by value after character casts', () => {
+  const source = `fn main(){println!("{}", 'π');}`;
+  for (const [translation, expected] of [
+    ['print("π")', true],
+    ['print("p")', false],
+    ['print(960)', false],
+  ]) {
+    expect(
+      checkEquivalence(translator, {
+        source,
+        from: 'rust',
+        to: 'python',
+        translation,
+      }).equivalent
+    ).toBe(expected);
+  }
+  expect(
+    translator.translate(
+      `fn main(){println!("{}", 'π' as i64);}`,
+      'rust',
+      'python'
+    )
+  ).toBe('print(960)\n');
+});
