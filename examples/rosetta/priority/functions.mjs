@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { digitSquares } from './digit-squares.mjs';
 import { wordEntropy } from './word-entropy.mjs';
 import { fractionalDigits } from './fractional-digits.mjs';
 import { nameBoundaries } from './name-boundaries.mjs';
@@ -784,4 +785,5 @@ export const functions = [
   ...nameBoundaries,
   ...fractionalDigits,
   ...wordEntropy,
+  ...digitSquares,
 ];
