@@ -1,3 +1,6 @@
+import { sieve } from './eratosthenes.mjs';
+import { synthetic } from './synthetic.mjs';
+import { lineAutomaton, life } from './automata.mjs';
 import { heldKarp } from './held-karp.mjs';
 import { boruvka } from './boruvka.mjs';
 import { colouring } from './colouring.mjs';
@@ -341,6 +344,7 @@ export const integerGroups = {
     derivative,
     horner,
     lagrange,
+    synthetic,
     longDivision,
     differences,
     pascal,
@@ -348,6 +352,7 @@ export const integerGroups = {
     walsh,
     change,
     wilson,
+    sieve,
     hamming,
     ranges,
   ],
@@ -412,6 +417,8 @@ export const integerGroups = {
     timesTable,
     gasket,
     cantor,
+    lineAutomaton,
+    life,
     containsPoint,
     strassen,
     inverse,

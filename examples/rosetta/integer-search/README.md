@@ -940,3 +940,20 @@ Page 21137 uses a four-city directed cost matrix. The two subset
 recurrences solve the tour in opposite directions and print its cost
 and five vertices including the return to zero. A separate enumeration
 checks the optimal tour.
+
+## Cellular automata, sieving and synthetic division
+
+Page 1412 prints ten generations beginning with the 20 cells
+`01110110101010100100`. Page 1415 prints the initial 3×3 blinker and
+three updates, then a 5×5 glider and four updates. Both programs
+encode each row as an integer, with the leftmost cell in bit zero.
+Off-grid cells are dead.
+
+Page 580 stores a bit for every integer through 29. One sieve clears
+multiples from the square of each prime and the other marks composites
+from twice each prime. Neither skips even candidates.
+
+Page 10663 divides x³ − 12x² − 42 by x − r for r from 3 down to −1.
+For each divisor the three quotient coefficients in descending order
+are followed by the remainder. The second program checks each prefix
+of the dividend independently.
