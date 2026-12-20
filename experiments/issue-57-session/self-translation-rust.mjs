@@ -1,3 +1,4 @@
+import './check-table-exports.mjs';
 import './check-span-exports.mjs';
 import './check-asset-exports.mjs';
 import './check-line-exports.mjs';

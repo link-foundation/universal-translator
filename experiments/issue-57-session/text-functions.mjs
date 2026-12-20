@@ -15,6 +15,7 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import { translateTableModule } from './table-exports.mjs';
 import { translateSpanModule } from './span-exports.mjs';
 import { translateAssetModule } from './asset-exports.mjs';
 import { translateTextExports } from './text-exports.mjs';
@@ -344,6 +345,13 @@ function moduleSource(source, language) {
   );
 }
 
+function closedModule(source, language) {
+  return (
+    translateSpanModule(source, language) ??
+    translateTableModule(source, language)
+  );
+}
+
 export function translateTextModule(
   source,
   language,
@@ -351,9 +359,9 @@ export function translateTextModule(
   load = readSource,
   modules = derivedModules
 ) {
-  const spans = translateSpanModule(source, language);
-  if (spans) {
-    return spans;
+  const specialized = closedModule(source, language);
+  if (specialized) {
+    return specialized;
   }
   if (!moduleSource(source, language)) {
     return undefined;
