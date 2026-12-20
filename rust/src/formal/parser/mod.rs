@@ -95,6 +95,7 @@ pub(crate) struct Parser {
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
     binding_source_names: Option<HashSet<String>>,
+    go_first_uses: Option<HashMap<String, usize>>,
     has_rust_characters: bool,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
@@ -166,6 +167,7 @@ impl Parser {
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
             binding_source_names: None,
+            go_first_uses: None,
             productions: Vec::new(),
             source: None,
         }
@@ -1162,7 +1164,7 @@ impl Parser {
 
     fn plain_simple_statement(&mut self) -> Parsed {
         let starts_with_name = self.kind(0) == TokenType::Name;
-        if self.syntax.id == "python" && starts_with_name && self.is_at(",", 1) {
+        if matches!(self.syntax.id, "python" | "go") && starts_with_name && self.is_at(",", 1) {
             return self.multiple_assignment();
         }
         if starts_with_name && self.is_at(":=", 1) {

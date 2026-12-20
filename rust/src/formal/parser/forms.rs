@@ -5,7 +5,7 @@ use super::{Parsed, Parser, assignment};
 use crate::formal::lexer::TokenType;
 use crate::formal::names::{avoid_reserved, neutral_name};
 use crate::meta::{GrammarError, Node, block, name};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Built-in hints use shared types; application types retain their spelling.
 pub fn hint_type(spelling: &str) -> Option<String> {
@@ -26,6 +26,10 @@ pub fn hint_type(spelling: &str) -> Option<String> {
 const PYTHON_KEYWORDS: [&str; 9] = [
     "else", "elif", "try", "except", "finally", "with", "lambda", "class", "def",
 ];
+
+fn go_key(variable: &str) -> String {
+    neutral_name(variable).replace('-', "")
+}
 
 impl Parser {
     fn return_boundary(&self, offset: usize) -> bool {
@@ -88,52 +92,122 @@ impl Parser {
             .with("otherwise", otherwise))
     }
 
+    /// Only accept fresh short declarations without shadowing and ordinary
+    /// writes to previously seen names. Cache first uses across swaps.
+    fn check_go_targets(
+        &mut self,
+        variables: &[String],
+        targets: &HashSet<String>,
+        start: usize,
+        rhs: usize,
+        declares: bool,
+    ) -> Parsed<()> {
+        let first = self.go_first_uses.get_or_insert_with(|| {
+            let mut first = HashMap::new();
+            for (index, token) in self.tokens.iter().enumerate() {
+                if token.kind == TokenType::Name {
+                    first.entry(go_key(&token.value)).or_insert(index);
+                }
+            }
+            first
+        });
+        let line = self.tokens[start].line;
+        for variable in variables {
+            let index = first[&go_key(variable)];
+            if declares && index < start {
+                return Err(GrammarError::syntax(
+                    "Expected fresh Go declaration names",
+                    line,
+                ));
+            }
+            if !declares && (index >= start || self.tokens[index].value != *variable) {
+                return Err(GrammarError::syntax(
+                    "Expected existing Go assignment names",
+                    line,
+                ));
+            }
+        }
+        if declares
+            && self.tokens[rhs..self.position].iter().any(|token| {
+                token.kind == TokenType::Name && targets.contains(&go_key(&token.value))
+            })
+        {
+            return Err(GrammarError::syntax(
+                "Go declaration shadows an initializer name",
+                line,
+            ));
+        }
+        Ok(())
+    }
+
     /// Evaluate the entire right side before rebinding any target. Only
     /// accept explicit equal-length lists with distinct simple targets.
     pub(super) fn multiple_assignment(&mut self) -> Parsed {
+        let start = self.position;
         let mut targets = HashSet::new();
         let mut temporaries = Vec::new();
-        let mut writes = Vec::new();
+        let mut variables = Vec::new();
         loop {
             let line = self.current().line;
             let temp = self.private_binding_name("utAssignment", self.position);
             let variable = self.expect_name()?;
-            let key = neutral_name(&variable);
+            let key = if self.syntax.id == "go" {
+                go_key(&variable)
+            } else {
+                neutral_name(&variable)
+            };
             if !variable
                 .bytes()
                 .all(|c| c.is_ascii_alphanumeric() || c == b'_')
                 || variable.starts_with(|c: char| c.is_ascii_digit())
                 || key.is_empty()
-                || variable == "__debug__"
+                || (self.syntax.id == "python" && variable == "__debug__")
                 || !targets.insert(key)
-                || avoid_reserved(variable.clone(), "python") != variable
+                || avoid_reserved(variable.clone(), self.syntax.id) != variable
             {
                 return Err(GrammarError::syntax(
-                    "Expected distinct Python assignment names",
+                    "Expected distinct assignment names",
                     line,
                 ));
             }
-            writes.push(assignment(variable, "=", name(temp.clone())));
+            variables.push(variable);
             temporaries.push(temp);
             if !self.accept(",") {
                 break;
             }
         }
-        self.expect("=")?;
+        let declares = self.syntax.id == "go" && self.accept(":=");
+        if !declares {
+            self.expect("=")?;
+        }
+        let rhs = self.position;
         let mut statements = Vec::new();
-        for (index, temp) in temporaries.into_iter().enumerate() {
+        for (index, temp) in temporaries.iter().enumerate() {
             if index > 0 {
                 self.expect(",")?;
             }
             statements.push(
                 Node::new("Declaration")
-                    .with("name", temp)
+                    .with("name", temp.clone())
                     .with("value", self.expression()?)
                     .with("mutable", false),
             );
         }
+        if self.syntax.id == "go" {
+            self.check_go_targets(&variables, &targets, start, rhs, declares)?;
+        }
         self.end_statement()?;
-        statements.extend(writes);
+        for (variable, temp) in variables.into_iter().zip(temporaries) {
+            let value = name(temp);
+            statements.push(if declares {
+                Node::new("Declaration")
+                    .with("name", variable)
+                    .with("mutable", true)
+                    .with("value", value)
+            } else {
+                assignment(variable, "=", value)
+            });
+        }
         Ok(Node::new("Statements").with("statements", statements))
     }
 

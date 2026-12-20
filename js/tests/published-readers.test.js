@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
-import { createTranslator } from '../src/index.js';
+import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
@@ -125,6 +125,54 @@ describe('Go rune and raw string literals', () => {
       '`oops',
     ]) {
       expect(() => translator.toMeta(go(literal), 'go')).toThrow();
+    }
+  });
+});
+
+describe('Go multiple assignment', () => {
+  it('evaluates calls in order and binds each result to a fresh name', () => {
+    const source = 'func main(){a,b := first(),second(); fmt.Println(a,b)}';
+    const result = translator.translate(source, 'go', 'javascript');
+    expect(result).toBe(
+      'const utAssignment5 = first();\nconst utAssignment7 = second();\nconst a = utAssignment5;\nconst b = utAssignment7;\nconsole.log(`${a} ${b}`);\n'
+    );
+  });
+
+  it('captures both old values for a Fibonacci update', () => {
+    const source =
+      'package main\nimport "fmt"\nfunc main(){a,b := 1,2; a,b = b,a+b; fmt.Println(a,b)}';
+    for (const to of ['python', 'rust', 'javascript']) {
+      const check = (translation) =>
+        checkEquivalence(translator, {
+          source,
+          from: 'go',
+          to,
+          translation,
+        });
+      const report = check();
+      expect(report.equivalent).toBe(true);
+      expect(
+        check(report.translation.replace('a + b', 'a + a')).equivalent
+      ).toBe(false);
+    }
+  });
+
+  it('rejects uncertain bindings, mixed declarations and non-scalar targets', () => {
+    for (const statement of [
+      'a,b = 1,2',
+      'a := 1; a,b := 2,3',
+      'a,b := a,1',
+      'a,b := pair()',
+      'a,b := 1,2,3',
+      'a,a := 1,2',
+      'n1,n_1 := 1,2',
+      'a,_ := 1,2',
+      'a,b[0] = 1,2',
+      'a,b := 1,2; A,b = b,a',
+    ]) {
+      expect(() =>
+        translator.toMeta(`func main(){${statement}}`, 'go')
+      ).toThrow();
     }
   });
 });

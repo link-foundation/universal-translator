@@ -213,39 +213,90 @@ export const withFunctionForms = (Base) =>
 
 function isMultipleAssignment(parser) {
   return (
-    parser.syntax.id === 'python' &&
+    ['python', 'go'].includes(parser.syntax.id) &&
     parser.peek().type === 'name' &&
     parser.is(',', 1)
   );
 }
 
-// Python evaluates each expression left to right before rebinding any target.
+// A Go short declaration may rebind existing names. Accept only fresh
+// targets with no references in their initializers. For ordinary writes
+// require a previous occurrence with the same spelling. Cache first uses
+// so a sequence of swaps scans the token stream only once.
+const goKey = (variable) => neutralName(variable).replaceAll('-', '');
+
+function firstGoUses(tokens) {
+  const first = new Map();
+  tokens.forEach((token, index) => {
+    if (token.type === 'name') {
+      const key = goKey(token.value);
+      if (!first.has(key)) {
+        first.set(key, index);
+      }
+    }
+  });
+  return first;
+}
+
+function checkGoTargets(parser, variables, targets, start, rhs, declares) {
+  const first = (parser.goFirstUses ??= firstGoUses(parser.tokens));
+  const line = parser.tokens[start].line;
+  for (const variable of variables) {
+    const index = first.get(goKey(variable));
+    if (declares && index < start) {
+      throw new SyntaxError('Expected fresh Go declaration names', line);
+    }
+    if (
+      !declares &&
+      (index >= start || parser.tokens[index].value !== variable)
+    ) {
+      throw new SyntaxError('Expected existing Go assignment names', line);
+    }
+  }
+  if (declares) {
+    for (let index = rhs; index < parser.position; index += 1) {
+      const token = parser.tokens[index];
+      if (token.type === 'name' && targets.has(goKey(token.value))) {
+        throw new SyntaxError(
+          'Go declaration shadows an initializer name',
+          line
+        );
+      }
+    }
+  }
+}
+
+// Capture all right-hand sides before rebinding any target.
 // Restrict unpacking to two explicit lists of equal length and simple names.
 function multipleAssignment(parser) {
+  const language = parser.syntax.id;
+  const start = parser.position;
   const targets = new Set();
   const temporaries = [];
-  const writes = [];
+  const variables = [];
   do {
     const line = parser.peek().line;
     const temp = privateBindingName(parser, 'utAssignment', parser.position);
     const variable = parser.expectName();
-    const key = neutralName(variable);
+    const key = language === 'go' ? goKey(variable) : neutralName(variable);
     if (
       !/^[a-zA-Z_][a-zA-Z_0-9]*$/u.test(variable) ||
       !key ||
-      variable === '__debug__' ||
+      (language === 'python' && variable === '__debug__') ||
       targets.has(key) ||
-      reservedWords.python.has(variable.toLowerCase())
+      reservedWords[language].has(variable.toLowerCase())
     ) {
-      throw new SyntaxError('Expected distinct Python assignment names', line);
+      throw new SyntaxError('Expected distinct assignment names', line);
     }
     targets.add(key);
     temporaries.push(temp);
-    writes.push(
-      node('Assignment', { name: variable, operator: '=', value: name(temp) })
-    );
+    variables.push(variable);
   } while (parser.accept(','));
-  parser.expect('=');
+  const declares = language === 'go' && parser.accept(':=');
+  if (!declares) {
+    parser.expect('=');
+  }
+  const rhs = parser.position;
   const captures = temporaries.map((temp, index) => {
     if (index > 0) {
       parser.expect(',');
@@ -256,7 +307,16 @@ function multipleAssignment(parser) {
       mutable: false,
     });
   });
+  if (language === 'go') {
+    checkGoTargets(parser, variables, targets, start, rhs, declares);
+  }
   parser.endStatement();
+  const writes = variables.map((variable, index) => {
+    const value = name(temporaries[index]);
+    return declares
+      ? node('Declaration', { name: variable, mutable: true, value })
+      : node('Assignment', { name: variable, operator: '=', value });
+  });
   return node('Statements', { statements: [...captures, ...writes] });
 }
 

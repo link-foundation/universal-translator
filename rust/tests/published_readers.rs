@@ -171,3 +171,58 @@ fn go_rejects_malformed_runes_and_unclosed_raw_literals() {
         );
     }
 }
+
+#[test]
+fn go_parallel_declaration_captures_calls_in_order() {
+    let source = "func main(){a,b := first(),second(); fmt.Println(a,b)}";
+    let result = Translator::new()
+        .translate(source, "go", "javascript", Mode::default())
+        .unwrap();
+    assert_eq!(
+        result,
+        "const utAssignment5 = first();\nconst utAssignment7 = second();\nconst a = utAssignment5;\nconst b = utAssignment7;\nconsole.log(`${a} ${b}`);\n"
+    );
+}
+
+#[test]
+fn go_fibonacci_update_captures_both_old_values() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source =
+        "package main\nimport \"fmt\"\nfunc main(){a,b := 1,2; a,b = b,a+b; fmt.Println(a,b)}";
+    for to in ["python", "rust", "javascript"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "go"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{:?}", report.differences);
+        let changed = report.translation.replace("a + b", "a + a");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}
+
+#[test]
+fn go_rejects_uncertain_bindings_and_non_scalar_targets() {
+    let translator = Translator::new();
+    for statement in [
+        "a,b = 1,2",
+        "a := 1; a,b := 2,3",
+        "a,b := a,1",
+        "a,b := pair()",
+        "a,b := 1,2,3",
+        "a,a := 1,2",
+        "n1,n_1 := 1,2",
+        "a,_ := 1,2",
+        "a,b[0] = 1,2",
+        "a,b := 1,2; A,b = b,a",
+    ] {
+        let source = format!("func main(){{{statement}}}");
+        assert!(translator.to_meta(&source, "go").is_err(), "{statement}");
+    }
+}
