@@ -1928,6 +1928,16 @@ ontology:
     is: node
     surface: javascript
     gloss: 'a module export whose value is an immutable array of text literals'
+  record-key-export:
+    is: module-export
+    means: EcmaModuleExport RecordConstruction RecordField RecordKeys KeyMembership
+    gloss: 'an ordered literal record, a snapshot of its own keys and an exported membership predicate'
+  RecordKeys:
+    is: node
+    gloss: 'a list of the own keys of a record at the time of enumeration'
+  KeyMembership:
+    is: node
+    gloss: 'a test for a text key in the current contents of a key list'
   record-factory-export:
     is: module-export
     means: EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral

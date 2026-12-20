@@ -13,6 +13,10 @@ import { translateTextModule } from './text-functions.mjs';
 import { questionKey, answerKey } from '../../js/src/meta/questions.js';
 import { ASPECTS } from '../../js/src/meta/question-aspects.js';
 import { blockCommentEnd } from '../../js/src/translation/comment-syntax.js';
+import {
+  machineTargets,
+  machineTargetIds,
+} from '../../js/src/formal/machine-targets.js';
 import { wasmLoopAcrossIfs } from '../../js/src/formal/machine-reader-wasm-control.js';
 import {
   jvmArrayIndex,
@@ -76,6 +80,13 @@ const search = translateTextModule(
       '../../js/src/formal/machine-reader-wasm-control.js',
       import.meta.url
     ),
+    'utf8'
+  ),
+  'javascript'
+);
+const targets = translateTextModule(
+  readFileSync(
+    new URL('../../js/src/formal/machine-targets.js', import.meta.url),
     'utf8'
   ),
   'javascript'
@@ -145,6 +156,8 @@ const program = [
   api('language_api', 'formal/languages'),
   api('concrete_api', 'translation/concrete-syntax'),
   api('tree_sitter_api', 'grammar/tree-sitter-data'),
+  `pub mod targets {
+${targets.output}}`,
   `mod records {
 ${records.output}}
 use records::Value;`,
@@ -168,6 +181,17 @@ ${keyModule.output}}
 use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
   ...functions.map(({ rust }) => rust),
   'fn main() {',
+  `{
+    use targets::Value;
+    assert_eq!(*targets::MACHINE_TARGETS.read().unwrap(), ${expectedValue(machineTargets)});
+    let Value::Record(fields) = &mut *targets::MACHINE_TARGETS.write().unwrap() else { panic!() };
+    fields.clear();
+    assert_eq!(*targets::MACHINE_TARGET_IDS.read().unwrap(), vec![${machineTargetIds.map((id) => JSON.stringify(id)).join(', ')}]);
+    assert!(targets::supports_machine_array_parameters("jvm"));
+    assert!(!targets::supports_machine_array_parameters("other"));
+    targets::MACHINE_TARGET_IDS.write().unwrap().push("other".into());
+    assert!(targets::supports_machine_array_parameters("other"));
+  }`,
   `let leaf = concrete_api::ConcreteLeaf {
     kind: concrete_api::Tags1::Token, r#type: "word".into(),
     start: 0.0, end: 3.0, text: "abc".into(),
@@ -244,7 +268,7 @@ try {
     Buffer.from(vocabulary + contents)
   );
   console.log(
-    'Rust compiles three declaration modules and matches the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    'Rust compiles three declaration modules and matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

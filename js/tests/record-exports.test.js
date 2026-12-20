@@ -93,3 +93,75 @@ describe('exported record constructors through nested Links', () => {
     }
   });
 });
+
+describe('ordered record exports and key snapshots', () => {
+  it('reconstructs every machine target field, including reserved property names and quotes', async () => {
+    const path = 'js/src/formal/machine-targets.js';
+    const js = readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    const rust = translateTextModule(js, 'javascript');
+    assert.equal(rust?.profile, 'record-key-export');
+    assert.ok(
+      rust.output.includes(
+        'pub fn supports_machine_array_parameters(target: &str)'
+      )
+    );
+    const recovered = translateTextModule(rust.output, 'rust');
+    assert.equal(recovered.meta, rust.meta);
+    assert.equal(recovered.output, js);
+    assert.equal(
+      auditSource(path, js, createGrammarTranslator()).status,
+      'roundtrip'
+    );
+    const original = await import('../src/formal/machine-targets.js');
+    const mod = await import(
+      `data:text/javascript;base64,${Buffer.from(recovered.output).toString('base64')}`
+    );
+    assert.deepEqual(mod.machineTargets, original.machineTargets);
+    assert.deepEqual(mod.machineTargetIds, original.machineTargetIds);
+    mod.machineTargets.other = {};
+    assert.equal(mod.supportsMachineArrayParameters('other'), false);
+    mod.machineTargetIds.push('other');
+    assert.equal(mod.supportsMachineArrayParameters('other'), true);
+    for (const bad of [
+      js.replace(
+        'Object.keys(machineTargets)',
+        'Object.values(machineTargets)'
+      ),
+      js.replace(
+        'machineTargetIds.includes(target)',
+        'machineTargetIds.includes("wat")'
+      ),
+      js.replace('machineTargetIds.includes(target)', 'ids.includes(target)'),
+      js.replace('nasm: {', '__proto__: {'),
+      js.replace('nasm: {', 'gas: {'),
+    ]) {
+      assert.equal(translateTextModule(bad, 'javascript'), undefined);
+    }
+    assert.equal(
+      translateTextModule(rust.output.replace('.any(', '.all('), 'rust'),
+      undefined
+    );
+  });
+
+  it('resolves table dependencies without assuming a specific exported name', () => {
+    const source = `export const records = {
+  test: { value: 5, flag: true },
+  next: { value: 1, flag: false },
+};
+
+export const keys = Object.keys(records);
+
+export const contains = (key) =>
+  keys.includes(key);
+`;
+    const result = translateTextModule(source, 'javascript');
+    assert.ok(result.output.includes('.any(|candidate| candidate == key)'));
+    assert.equal(translateTextModule(result.output, 'rust').output, source);
+    const renamed = source.replaceAll('(key)', '(candidate)');
+    assert.ok(
+      translateTextModule(renamed, 'javascript').output.includes(
+        '.any(|entry| entry == candidate)'
+      )
+    );
+  });
+});

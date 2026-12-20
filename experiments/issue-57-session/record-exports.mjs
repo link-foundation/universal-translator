@@ -9,6 +9,7 @@ import { reaches } from '../../js/src/meta/ontology.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 
 const profile = 'record-factory-export';
+const tableProfile = 'record-key-export';
 const valueType = `#[derive(Debug, PartialEq)]
 pub enum Value {
     Text(String),
@@ -41,7 +42,9 @@ function jsValue(node, depth = 0) {
           prop.type === 'ObjectProperty' &&
             !prop.computed &&
             !prop.shorthand &&
-            portableRecordName(name) &&
+            typeof name === 'string' &&
+            /^[a-zA-Z_][a-zA-Z_0-9]*$/u.test(name) &&
+            name !== '__proto__' &&
             !keys.has(name)
         );
         keys.add(name);
@@ -105,8 +108,8 @@ function readJs(source) {
 
 // Read just the Rust constructors. The final round trip also checks the
 // complete type, delimiters, visibility, escaping and source layout.
-function readRust(source) {
-  let pos = valueType.length;
+function rustConstructors(source, start) {
+  let pos = start;
   const token =
     /\s*("(?:[^"\\]|\\["\\])*"|[a-zA-Z_][a-zA-Z_0-9]*|-?\d+|::|->|\S)/uy;
   function next() {
@@ -164,8 +167,16 @@ function readRust(source) {
     take(')');
     return result;
   }
+  return { next, take, value, done: () => pos >= source.length - 1 };
+}
+
+function readRust(source) {
+  const { next, take, value, done } = rustConstructors(
+    source,
+    valueType.length
+  );
   const bindings = [];
-  while (pos < source.length - 1) {
+  while (!done()) {
     take('pub');
     const kind = next();
     const id = new Link(neutralName(next()));
@@ -277,6 +288,10 @@ function emit(meta, js) {
 
 export function translateRecordExports(source, language) {
   const js = language === 'javascript';
+  const table = translateTable(source, js);
+  if (table) {
+    return table;
+  }
   if (
     !(js
       ? source.startsWith('export ') && source.includes('return {\n')
@@ -292,6 +307,192 @@ export function translateRecordExports(source, language) {
     }
     const output = emit(meta, !js);
     return read(output, !js) === meta ? { profile, meta, output } : undefined;
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+// Object.keys takes a snapshot during module initialization. The exported
+// keys remain mutable and includes reads them at call time. Both Rust
+// initializers build from the same literal, so changing the table before
+// the first lookup cannot change the keys' initial contents.
+function memberCall(node, method, owner, argument) {
+  const callee = node?.callee;
+  return (
+    node?.type === 'CallExpression' &&
+    callee?.type === 'MemberExpression' &&
+    !callee.computed &&
+    callee.property.name === method &&
+    callee.object.name === owner &&
+    node.arguments.length === 1 &&
+    node.arguments[0].name === argument
+  );
+}
+
+function readTableJs(source) {
+  const items = parseModule(source, 'module.js').program.body;
+  requireShape(items.length === 3);
+  const [table, keys, predicate] = items.map((item) => {
+    requireShape(
+      item.type === 'ExportNamedDeclaration' &&
+        item.declaration?.kind === 'const' &&
+        item.declaration.declarations.length === 1
+    );
+    const [binding] = item.declaration.declarations;
+    requireShape(
+      binding.id.type === 'Identifier' && binding.id.name !== 'Object'
+    );
+    return binding;
+  });
+  const doc = items[0].leadingComments?.[0]?.value;
+  const fn = predicate.init;
+  const arg = fn?.params?.[0]?.name;
+  requireShape(
+    table.init?.type === 'ObjectExpression' &&
+      memberCall(keys.init, 'keys', 'Object', table.id.name) &&
+      fn?.type === 'ArrowFunctionExpression' &&
+      fn.params.length === 1 &&
+      arg &&
+      arg !== keys.id.name &&
+      memberCall(fn.body, 'includes', keys.id.name, arg)
+  );
+  return tableGraph(
+    [table.id.name, keys.id.name, predicate.id.name, arg],
+    jsValue(table.init),
+    doc
+  );
+}
+
+function tableGraph(bindings, value, doc) {
+  const [table, keys, fn, arg] = bindings.map(neutralName);
+  requireShape(
+    new Set([table, keys, fn]).size === 3 && fn !== 'initial-record'
+  );
+  for (const id of [table, keys, fn, arg]) {
+    requireShape(
+      id && portableRecordName(snake(id)) && portableRecordName(camel(id))
+    );
+  }
+  function literal(node) {
+    requireShape(node.id !== 'Name' || !node.values.length);
+    node.values.forEach(literal);
+  }
+  requireShape(value.id === 'RecordConstruction');
+  literal(value);
+  return formatNested([
+    new Link('module', [
+      new Link(tableProfile, [
+        new Link(table),
+        value,
+        ...(doc ? [scalar('Text', doc)] : []),
+      ]),
+      new Link('RecordKeys', [new Link(keys), new Link(table)]),
+      new Link('KeyMembership', [new Link(fn), new Link(arg), new Link(keys)]),
+    ]),
+  ]);
+}
+
+function tableValueText(value, indent = '') {
+  if (value.id === 'Text' && reference(value.values) === "'") {
+    return JSON.stringify("'");
+  }
+  if (value.id === 'ArrayLiteral') {
+    return `[${value.values.map((item) => tableValueText(item, indent)).join(', ')}]`;
+  }
+  if (value.id !== 'RecordConstruction') {
+    return jsValueText(value, indent);
+  }
+  const lines = value.values.map(
+    ({ values: [key, item] }) =>
+      `${key.id}: ${tableValueText(item, `${indent}  `)}`
+  );
+  if (
+    indent &&
+    lines.every((line) => !line.includes('\n')) &&
+    lines.join(', ').length <= 56
+  ) {
+    return `{ ${lines.join(', ')} }`;
+  }
+  return [
+    '{',
+    ...lines.map((line) => `${indent}  ${line},`),
+    `${indent}}`,
+  ].join('\n');
+}
+
+function emitTable(meta, js) {
+  const [record, snapshot, membership] = parseLinks(meta)[0].values;
+  const [table, value, doc] = record.values;
+  const [keys, owner] = snapshot.values;
+  const [fn, arg, receiver] = membership.values;
+  const comment = doc ? `//${reference(doc.values)}\n` : '';
+  if (js) {
+    return `${comment}export const ${camel(table.id)} = ${tableValueText(value)};
+
+export const ${camel(keys.id)} = Object.keys(${camel(owner.id)});
+
+export const ${camel(fn.id)} = (${camel(arg.id)}) =>
+  ${camel(receiver.id)}.includes(${camel(arg.id)});
+`;
+  }
+  const candidate = snake(arg.id) === 'candidate' ? 'entry' : 'candidate';
+  return `${valueType}
+use std::sync::{LazyLock, RwLock};
+
+fn initial_record() -> Value {
+    ${rustValueText(value)}
+}
+
+${comment}pub static ${upper(table.id)}: LazyLock<RwLock<Value>> = LazyLock::new(|| RwLock::new(initial_record()));
+
+pub static ${upper(keys.id)}: LazyLock<RwLock<Vec<String>>> = LazyLock::new(|| {
+    let Value::Record(entries) = initial_record() else { unreachable!() };
+    RwLock::new(entries.into_iter().map(|(key, _)| key).collect())
+});
+
+pub fn ${snake(fn.id)}(${snake(arg.id)}: &str) -> bool {
+    ${upper(receiver.id)}.read().unwrap().iter().any(|${candidate}| ${candidate} == ${snake(arg.id)})
+}
+`;
+}
+
+function readTableRust(source) {
+  const start = source.indexOf('fn initial_record() -> Value {');
+  requireShape(start >= 0);
+  const { take, value } = rustConstructors(source, start);
+  take('fn', 'initial_record', '(', ')', '->', 'Value', '{');
+  const record = value(0);
+  take('}');
+  const bindings = [...source.matchAll(/^pub static (\w+):/gmu)];
+  const fn = /^pub fn (\w+)\((\w+): &str\) -> bool \{/mu.exec(source);
+  const doc = /^\/\/(.+)$/mu.exec(source);
+  requireShape(fn && bindings.length === 2);
+  return tableGraph(
+    [bindings[0][1], bindings[1][1], fn[1], fn[2]],
+    record,
+    doc?.[1]
+  );
+}
+
+function translateTable(source, js) {
+  if (
+    !(js
+      ? source.includes('Object.keys(') && source.includes('.includes(')
+      : source.startsWith(valueType) &&
+        source.includes('fn initial_record()')) ||
+    !reaches(tableProfile, 'module-export')
+  ) {
+    return undefined;
+  }
+  try {
+    const meta = js ? readTableJs(source) : readTableRust(source);
+    requireShape(emitTable(meta, js) === source);
+    const output = emitTable(meta, !js);
+    requireShape((js ? readTableRust(output) : readTableJs(output)) === meta);
+    return { profile: tableProfile, meta, output };
   } catch (error) {
     if (error instanceof SyntaxError) {
       return undefined;
