@@ -3,6 +3,7 @@ import runtime from '../../../data/runtime/runtime-operations.json' with { type:
 // The four independently written algorithms use the repository's verified
 // scalar primitives. Include only the ones each source calls.
 const operations = {
+  TextItem: 'ut_scalar_at',
   TextCharacters: 'ut_scalar_characters',
   TextLength: 'ut_scalar_length',
   TextSlice: 'ut_scalar_slice',
@@ -333,4 +334,261 @@ fn increasing(strings: Vec<String>) -> bool {
 }`,
 });
 
-export const strings = [occurrences, matches, comparison];
+const common = withText({
+  pageid: 10522,
+  revision: 417435,
+  name: 'common',
+  inputs: [
+    ['thisisatest', 'testing123testing'],
+    ['🍏af', 'w🍏az'],
+    ['abc', 'xyz'],
+    ['', 'test'],
+    ['aaaab', 'aaaa'],
+    ['abxxcd', 'cdyyab'],
+  ],
+  // In a tie, take the earliest match in the first string.
+  expected: ['test', '🍏a', '', '', 'aaaa', 'ab'],
+  javascript: `function common(a, b) {
+  let best = 0;
+  let start = 0;
+  const left = ut_scalar_length(a);
+  const right = ut_scalar_length(b);
+  for (let i = 0; i < left; i++) {
+    for (let j = 0; j < right; j++) {
+      let n = 0;
+      while (i + n < left && j + n < right && ut_scalar_compare(ut_scalar_at(a, i + n), ut_scalar_at(b, j + n)) === 0) {
+        n++;
+      }
+      if (n > best) {
+        best = n;
+        start = i;
+      }
+    }
+  }
+  return ut_scalar_slice(a, start, start + best);
+}`,
+  python: `def common(first, second):
+    size = ut_scalar_length(first)
+    limit = ut_scalar_length(second)
+    width = size
+    while width > 0:
+        for i in range(size - width + 1):
+            candidate = ut_scalar_slice(first, i, i + width)
+            for j in range(limit - width + 1):
+                if ut_scalar_compare(candidate, ut_scalar_slice(second, j, j + width)) == 0:
+                    return candidate
+        width -= 1
+    return ut_scalar_slice(first, 0, 0)`,
+  go: `func common(text string, other string) string {
+    size := ut_scalar_length(text)
+    limit := ut_scalar_length(other)
+    longest := 0
+    offset := 0
+    for i := 0; i < size; i++ {
+        for j := 0; j < limit; j++ {
+            width := longest + 1
+            for i + width <= size && j + width <= limit && ut_scalar_compare(ut_scalar_slice(text, i, i + width), ut_scalar_slice(other, j, j + width)) == 0 {
+                longest = width
+                offset = i
+                width++
+            }
+        }
+    }
+    return ut_scalar_slice(text, offset, offset + longest)
+}`,
+  rust: `fn common(left: &str, right: &str) -> String {
+    let n = ut_scalar_length(left);
+    let m = ut_scalar_length(right);
+    let mut length = 0;
+    let mut end = 0;
+    for i in 1..n + 1 {
+        for j in 1..m + 1 {
+            let mut k = 0;
+            while k < i && k < j && ut_scalar_compare(&ut_scalar_at(left, i - k - 1), &ut_scalar_at(right, j - k - 1)) == 0 {
+                k += 1;
+            }
+            if k > length {
+                length = k;
+                end = i;
+            }
+        }
+    }
+    return ut_scalar_slice(left, end - length, end);
+}`,
+});
+const unique = withText({
+  pageid: 13641,
+  revision: 420720,
+  name: 'unique',
+  inputs: [
+    'abcabcbb',
+    'bbbbb',
+    'pwwkew',
+    'abba',
+    '',
+    'a🍏b🍏cd',
+    'dvdf',
+    'a Aa',
+  ].map((s) => [s]),
+  expected: ['abc', 'b', 'wke', 'ab', '', 'b🍏cd', 'vdf', 'a A'],
+  javascript: `function unique(text) {
+  let left = 0;
+  let start = 0;
+  let best = 0;
+  const size = ut_scalar_length(text);
+  for (let right = 0; right < size; right++) {
+    let pos = left;
+    while (pos < right) {
+      if (ut_scalar_compare(ut_scalar_at(text, pos), ut_scalar_at(text, right)) === 0) {
+        left = pos + 1;
+      }
+      pos++;
+    }
+    const length = right - left + 1;
+    if (length > best) {
+      best = length;
+      start = left;
+    }
+  }
+  return ut_scalar_slice(text, start, start + best);
+}`,
+  python: `def unique(word):
+    size = ut_scalar_length(word)
+    longest = 0
+    start = 0
+    for i in range(size):
+        end = i
+        valid = 1
+        while end < size and valid == 1:
+            for j in range(i, end):
+                if ut_scalar_compare(ut_scalar_at(word, j), ut_scalar_at(word, end)) == 0:
+                    valid = 0
+            if valid == 1:
+                end += 1
+        if end - i > longest:
+            start = i
+            longest = end - i
+    return ut_scalar_slice(word, start, start + longest)`,
+  go: `func unique(text string) string {
+    length := ut_scalar_length(text)
+    lower := length
+    upper := length
+    stop := length
+    pos := length
+    for pos > 0 {
+        pos--
+        test := pos + 1
+        for test < stop && ut_scalar_compare(ut_scalar_at(text, pos), ut_scalar_at(text, test)) != 0 {
+            test++
+        }
+        stop = test
+        if stop - pos >= upper - lower {
+            lower = pos
+            upper = stop
+        }
+    }
+    return ut_scalar_slice(text, lower, upper)
+}`,
+  rust: `fn unique(word: &str) -> String {
+    let size = ut_scalar_length(word);
+    let mut best = 0;
+    let mut finish = 0;
+    let mut width = 0;
+    for end in 0..size {
+        let mut count = 0;
+        while count < width && ut_scalar_compare(&ut_scalar_at(word, end - count - 1), &ut_scalar_at(word, end)) != 0 {
+            count += 1;
+        }
+        width = count + 1;
+        if width > best {
+            finish = end + 1;
+            best = width;
+        }
+    }
+    return ut_scalar_slice(word, finish - best, finish);
+}`,
+});
+const strip = withText({
+  pageid: 7241,
+  revision: 418119,
+  name: 'stripchars',
+  inputs: [
+    ['She was a soul stripper. She took my heart!', 'aei'],
+    ['aaab', 'aa'],
+    ['a🌿b🍏', '🌿🍏'],
+    ['abc', ''],
+    ['', 'xyz'],
+    ['abcd', 'dcba'],
+  ],
+  expected: ['Sh ws  soul strppr. Sh took my hrt!', 'b', 'ab', 'abc', '', ''],
+  javascript: `function stripchars(text, excluded) {
+  let result = "";
+  const size = ut_scalar_length(text);
+  const count = ut_scalar_length(excluded);
+  for (let i = 0; i < size; i++) {
+    const letter = ut_scalar_at(text, i);
+    let keep = 1;
+    for (let j = 0; j < count; j++) {
+      if (ut_scalar_compare(letter, ut_scalar_at(excluded, j)) === 0) {
+        keep = 0;
+      }
+    }
+    if (keep === 1) {
+      result += letter;
+    }
+  }
+  return result;
+}`,
+  python: `def stripchars(word, remove):
+    output = ""
+    for i in range(ut_scalar_length(word)):
+        letter = ut_scalar_at(word, i)
+        left = ut_scalar_length(remove)
+        while left > 0 and ut_scalar_compare(letter, ut_scalar_at(remove, left - 1)) != 0:
+            left -= 1
+        if left == 0:
+            output += letter
+    return output`,
+  go: `func stripchars(source string, mask string) string {
+    result := ""
+    width := ut_scalar_length(mask)
+    size := ut_scalar_length(source)
+    for pos := 0; pos < size; pos++ {
+        value := ut_scalar_at(source, pos)
+        index := 0
+        for index < width && ut_scalar_compare(ut_scalar_at(mask, index), value) != 0 {
+            index++
+        }
+        if index == width {
+            result += value
+        }
+    }
+    return result
+}`,
+  rust: `fn stripchars(text: &str, chars: &str) -> String {
+    let mut output = String::new();
+    let size = ut_scalar_length(text);
+    let count = ut_scalar_length(chars);
+    for pos in 0..size {
+        let c = ut_scalar_at(text, pos);
+        let mut matches = 0;
+        for index in 0..count {
+            if ut_scalar_compare(&c, &ut_scalar_at(chars, index)) == 0 {
+                matches += 1;
+            }
+        }
+        if matches == 0 {
+            output.push_str(&c);
+        }
+    }
+    return output;
+}`,
+});
+export const strings = [
+  occurrences,
+  matches,
+  comparison,
+  common,
+  unique,
+  strip,
+];
