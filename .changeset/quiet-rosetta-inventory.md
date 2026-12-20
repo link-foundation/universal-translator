@@ -375,3 +375,5 @@ Verify batches of complete text programs with individual literal-mode equivalenc
 Read lazy Python conditional returns, translate single-element Go slice appends and preserve dynamic array bounds in both engines. Carry text types across nested calls and into empty slice literals. Support 32 checked SQLite state bindings and emit unambiguous Rust comparisons after length casts.
 
 Read explicit Go parallel assignments, fresh short declarations and lazy JavaScript and TypeScript conditional returns. Preserve unconditional loops in Rust and Go functions. Exercise Unicode string matching, edit distances, graph algorithms, collections and exact combinatorial counts.
+
+Read a sole Python generator argument and absolute dotted imports. Preserve quoted interpolation arguments and braces inside strings. Normalize integer conditions after type inference so Go and Rust receive boolean tests. Cover additional matrix, graph, automaton, text and numeral operations.

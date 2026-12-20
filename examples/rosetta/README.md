@@ -51,7 +51,9 @@ passed to a native compiler by these diagnostics.
 
 Run `bun scripts/check-rosetta.mjs directions` to check the twelve directed
 translations between Python, JavaScript, Rust and Go for each available
-contract. Append the Rust CLI path to check the Rust engine. This mode
+contract. CI uses `--parallel` to run one worker per source and waits for
+all four. Use `--from python` to repeat one worker. For a serial check
+of all pairs with the Rust engine, append the Rust CLI path instead. This mode
 reports missing contracts separately and requires recursive read-back for
 each available program. In native CI the integer registry partitions those
 tasks across the `probe-integers` jobs. Three `probe-priority` jobs divide
@@ -1290,6 +1292,10 @@ bun experiments/issue-57-session/priority-probes.mjs - 657 1216 1390 1975 7959 7
 bun experiments/issue-57-session/priority-probes.mjs - 5982 7241 7293 10225 10451 10522 13641
 bun experiments/issue-57-session/priority-probes.mjs - 10558 12980 13055 6587 13607 13614 9549 14323 1203 10409
 bun experiments/issue-57-session/priority-probes.mjs - 22666 14321 2469 6120 20283
+bun experiments/issue-57-session/priority-probes.mjs - 9740 423 7375 424 3160 10065 21333 11633 13953 13979
+bun experiments/issue-57-session/priority-probes.mjs - 12639 12643 1454 12615 12617 3171 10223 8617 14027
+bun experiments/issue-57-session/priority-probes.mjs - 1141 6990 7385 402 13967 1990
+node experiments/issue-57-session/priority-exhaustive.mjs
 ```
 
 Use a built Rust translator in place of the dash to exercise both engines.
@@ -1328,6 +1334,31 @@ The complete inventory reports all these four-language files as incomplete.
 | [2469](2469.json)   | Extract a fixed range, tail, prefix or region starting at a character or substring match.                                                                                                   |
 | [6120](6120.json)   | Strip comments from each line. Keep whitespace before the first marker, as the specification permits.                                                                                       |
 | [20283](20283.json) | Generate Lyndon words using Duval’s algorithm and check them against exhaustive rotation comparisons on small alphabets.                                                                    |
+| [9740](9740.json)   | Append an exclamation mark to text, including an empty string, whitespace and supplementary characters.                                                                                     |
+| [423](423.json)     | Copy text by value. Rust builds an independent owned buffer.                                                                                                                                |
+| [7375](7375.json)   | Test both emptiness and its inverse. Spaces count as content.                                                                                                                               |
+| [424](424.json)     | Increment a string of decimal digits, preserving leading zeros and carrying across arbitrary runs of nines.                                                                                 |
+| [3160](3160.json)   | Recognize all 26 English letters regardless of ASCII case.                                                                                                                                  |
+| [10065](10065.json) | Reverse words on each of ten 40-column lines, including blank lines.                                                                                                                        |
+| [21333](21333.json) | Count distinct characters that occur twice in the current word and never in any other word.                                                                                                 |
+| [11633](11633.json) | Find dictionary boundaries by working backwards. Prefer the earliest dictionary entry that allows a complete segmentation.                                                                  |
+| [13953](13953.json) | Rank strings by descending Unicode scalar length, retaining the original order of ties.                                                                                                     |
+| [13979](13979.json) | Join the decimal digits at corresponding positions of three lists.                                                                                                                          |
+| [12639](12639.json) | Collapse adjacent equal characters. Report both the original and the shortened text with lengths.                                                                                           |
+| [12643](12643.json) | Squeeze only the chosen character and preserve all other runs.                                                                                                                              |
+| [1454](1454.json)   | Convert between a printable ASCII character and its decimal code.                                                                                                                           |
+| [12615](12615.json) | Report the first repeated printable ASCII character, its two one-based positions and its hexadecimal code.                                                                                  |
+| [12617](12617.json) | Report the first printable ASCII character that differs from the initial character, including its position and hexadecimal code.                                                            |
+| [3171](3171.json)   | Interpolate the argument into a nursery rhyme, including a phrase and a supplementary character.                                                                                            |
+| [10223](10223.json) | Tokenize escaped fields, preserving empty fields and distinguishing separators from escaped separators.                                                                                     |
+| [8617](8617.json)   | Wrap words greedily at several widths. Keep long words intact and count Unicode scalars.                                                                                                    |
+| [14027](14027.json) | Convert camel and snake case with ASCII case rules. Preserve non-ASCII characters.                                                                                                          |
+| [1141](1141.json)   | Encode Roman numerals with subtractive pairs for values from 1 through 3,999.                                                                                                               |
+| [6990](6990.json)   | Decode canonical Roman numerals in the same range.                                                                                                                                          |
+| [7385](7385.json)   | Render nonnegative integers as binary digits, including zero.                                                                                                                               |
+| [402](402.json)     | Print five zero-padded digits and three fractional digits from exact integer thousandths in the range 0 to 99,999,999.                                                                      |
+| [13967](13967.json) | Classify each sentence using its punctuation. Include an unterminated final sentence.                                                                                                       |
+| [1990](1990.json)   | Check both run-length encoding and decompression against an independent oracle.                                                                                                             |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order
