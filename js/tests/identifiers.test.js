@@ -330,3 +330,15 @@ it('avoids strict-mode arguments and eval bindings in ECMAScript', () => {
     expect(result.translation).toContain('arguments__ = 3');
   }
 });
+
+it('keeps Go slice builtins separate from user bindings and suffixes', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source:
+      'function size(len, len_, make) { const cells = new Array(make).fill(0); return cells.length + len + len_; } console.log(size(1, 2, 3));',
+    from: 'javascript',
+    to: 'go',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('make([]int, make_)');
+  expect(result.translation).toContain('len(cells) + len_ + len__');
+});

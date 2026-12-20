@@ -1103,7 +1103,9 @@ function resolveCall(
   if (qualified) {
     return qualified;
   }
-  const isShadowed = (word) => shadowed(word) || luaBindings.has(word);
+  const isShadowed = (word) =>
+    !(language === 'go' && current.sourceMember === 'len' && word === 'len') &&
+    (shadowed(word) || luaBindings.has(word));
   if (isShadowed(callee.split(/\.|::/u)[0])) {
     return current;
   }

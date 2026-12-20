@@ -1446,7 +1446,8 @@ static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
 });
 
 // Escape the whole suffix family so box and box_ stay distinct in Rust.
-// Python needs range() as a built-in and Go reserves it as a keyword.
+// Python uses range() for loops. Go uses range and the predeclared
+// slice operations even when the source has locals with those names.
 fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     let stem = name.trim_end_matches('_');
     match language {
@@ -1455,7 +1456,11 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
         "php" => {
             role == Role::Function && PHP_BUILTINS.contains(stem.to_ascii_lowercase().as_str())
         }
-        "python" | "go" => stem.eq_ignore_ascii_case("range"),
+        "go" => matches!(
+            stem.to_ascii_lowercase().as_str(),
+            "range" | "len" | "make" | "cap" | "copy" | "append"
+        ),
+        "python" => stem.eq_ignore_ascii_case("range"),
         _ => false,
     }
 }

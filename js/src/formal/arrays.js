@@ -421,6 +421,12 @@ function realArrayOperands(current, language) {
   return undefined;
 }
 
+function preserveLength(current, goLength) {
+  return goLength && current.kind === 'Call' && current.callee === 'len'
+    ? { ...current, sourceMember: 'len' }
+    : current;
+}
+
 export function recognizeArrays(program, { from } = {}) {
   if (!from) {
     return program;
@@ -438,6 +444,9 @@ export function recognizeArrays(program, { from } = {}) {
     'call',
     language
   );
+  // Go len applies to both slices and strings. Preserve its binding until
+  // typing, before neutral names can turn a local len_ into len.
+  const goLength = language === 'go' && !declaredNames(program).has('len');
   const kotlinNames = language === 'kotlin' && declaredNames(program);
   const constructed = construct
     ? rewrite(program, (current) => {
@@ -486,7 +495,7 @@ export function recognizeArrays(program, { from } = {}) {
         index: offset(current.arguments[0], -base),
       });
     }
-    return current;
+    return preserveLength(current, goLength);
   });
 }
 

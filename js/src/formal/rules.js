@@ -1029,7 +1029,8 @@ const perlBuiltins = new Set(perlFunctions);
 const phpBuiltins = new Set(phpFunctions);
 
 // Escape the entire suffix family so box and box_ stay distinct in Rust.
-// Python needs range() as a built-in and Go reserves it as a keyword.
+// Python uses range() for loops. Go uses range and the predeclared
+// slice operations even when the source has locals with those names.
 function escapedBinding(identifier, language, role) {
   const stem = identifier.replace(/_+$/u, '').toLowerCase();
   if (language === 'perl') {
@@ -1040,9 +1041,12 @@ function escapedBinding(identifier, language, role) {
   if (language === 'php') {
     return role === 'function' && phpBuiltins.has(stem);
   }
+  if (language === 'go') {
+    return ['range', 'len', 'make', 'cap', 'copy', 'append'].includes(stem);
+  }
   return ['rust', 'javascript', 'typescript'].includes(language)
     ? reservedWords[language].has(stem)
-    : ['python', 'go'].includes(language) && stem === 'range';
+    : language === 'python' && stem === 'range';
 }
 
 // Fold naming conventions only where a spelling identifies one binding.

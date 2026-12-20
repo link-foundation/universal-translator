@@ -396,3 +396,19 @@ fn avoids_strict_mode_arguments_and_eval_bindings_in_ecmascript() {
         assert!(output.contains("arguments__ = 3"), "{output}");
     }
 }
+
+#[test]
+fn separates_go_slice_builtins_from_bindings_and_suffixes() {
+    let source = "function size(len, len_, make) { const cells = new Array(make).fill(0); return cells.length + len + len_; } console.log(size(1, 2, 3));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "go"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(output.contains("make([]int, make_)"), "{output}");
+    assert!(output.contains("len(cells) + len_ + len__"), "{output}");
+}

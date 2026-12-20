@@ -384,6 +384,9 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let construction = library_spellings("library-array-construction", "call", Some(language));
     let shadowed = matches!(language, "javascript" | "typescript")
         && super::names::declared_names(&program).contains("Array");
+    // Go len applies to both slices and strings. Preserve its binding until
+    // typing, before neutral names can turn a local len_ into len.
+    let go_length = language == "go" && !super::names::declared_names(&program).contains("len");
     let kotlin_names = (language == "kotlin").then(|| super::names::declared_names(&program));
     let constructed = rewrite(program, |current| {
         if shadowed {
@@ -471,6 +474,9 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             return recognized;
         }
         let callee = current.str("callee").unwrap_or_default();
+        if go_length && current.is("Call") && callee == "len" {
+            return current.with("sourceMember", "len");
+        }
         if current.is("Call")
             && arrays.known.contains(callee)
             && !functions.contains(callee)
