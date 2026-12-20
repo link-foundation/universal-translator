@@ -376,9 +376,9 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
   const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
     (match) => match[1]
   );
-  expect(groups).toEqual(['1', '2', '3']);
-  expect(script).toContain('rosetta-priority-[123])');
-  expect(script).toContain('probe-priority "$translator" "${phase##*-}/3"');
+  expect(groups).toEqual(['1', '2', '3', '4']);
+  expect(script).toContain('rosetta-priority-[1234])');
+  expect(script).toContain('probe-priority "$translator" "${phase##*-}/4"');
   const pages = Array.from({ length: 53 }, (_, index) => index);
   const assigned = groups.flatMap((index) =>
     selectTaskShard(pages, `${index}/${groups.length}`)

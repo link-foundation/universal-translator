@@ -30,6 +30,8 @@ jobs:
             budget: 1380
           - group: rosetta-priority-3
             budget: 1380
+          - group: rosetta-priority-4
+            budget: 1380
           - group: rosetta-vectors
             budget: 1380
           - group: rosetta-algebra
