@@ -299,20 +299,22 @@ impl Emitter {
         self.array_value(element, kind == Some("real"))
     }
 
+    pub(super) fn array_element_value(&mut self, array: &Node, element: &Node) -> Result<String> {
+        let kind = match array.str("type") {
+            Some("array<text>") => Some("text"),
+            Some("array<real>") => Some("real"),
+            _ => None,
+        };
+        self.stored_element(element, kind)
+    }
+
     fn array_literal(&mut self, expression: &Node) -> Result<String> {
         let real = expression.str("type") == Some("array<real>");
         let text = expression.str("type") == Some("array<text>");
-        let element_type = if text {
-            Some("text")
-        } else if real {
-            Some("real")
-        } else {
-            None
-        };
         let written = expression
             .nodes("elements")
             .iter()
-            .map(|element| self.stored_element(element, element_type))
+            .map(|element| self.array_element_value(expression, element))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
         if text && self.id() == "kotlin" {

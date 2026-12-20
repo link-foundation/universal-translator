@@ -629,3 +629,35 @@ it('keeps grouped arithmetic inside the printed expression', () => {
     expect(meaningDifference(expected, other) !== undefined).toBe(true);
   }
 });
+
+it('appends owned text to file lines and preserves the operation on readback', () => {
+  const source = `from common_library import read_file_lines
+rows = read_file_lines("input.txt")
+rows.append("extra")
+print(len(rows))
+`;
+  const meta = translator.toMeta(source, 'python');
+  for (const [target, append] of [
+    ['rust', 'rows.push(String::from("extra"));'],
+    ['javascript', 'rows.push("extra");'],
+    ['go', 'rows = append(rows, "extra")'],
+  ]) {
+    const written = translator.fromMeta(meta, target);
+    expect(written).toContain(append);
+    if (target === 'rust') {
+      expect(written).toContain('let mut rows = read_file_lines(');
+    }
+    expect(
+      meaningDifference(meta, translator.toMeta(written, target))
+    ).toBeUndefined();
+  }
+  throws(
+    () =>
+      translator.translate(
+        source.replaceAll('read_file_lines', 'read_file'),
+        'python',
+        'rust'
+      ),
+    /unknown-member/
+  );
+});

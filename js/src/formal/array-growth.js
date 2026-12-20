@@ -1,3 +1,4 @@
+import { arrayValue } from './array-spellings.js';
 import { boundedGrowth, usesFixedAppendStorage } from './c-array-growth.js';
 import { name, node } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
@@ -21,6 +22,16 @@ const emptyRustVec = (value) =>
   value.arguments.length === 0;
 
 const arrayType = (type) => type === 'array' || type?.startsWith('array<');
+
+function arrayReceiver({ value, type }, rust) {
+  // Reading lines creates a growable list, including a Vec<String> in Rust.
+  if (value?.kind === 'ReadFileLines') {
+    return true;
+  }
+  return rust
+    ? value?.growable === true || emptyRustVec(value)
+    : isArrayValue(value) || arrayType(type);
+}
 
 function bindReceiver(nonArrays, binding, nonArray) {
   if (nonArray) {
@@ -118,11 +129,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       ])
     );
     if (source.kind === 'Declaration') {
-      const { name: binding, value, type } = source;
-      const array = rust
-        ? value?.growable === true || emptyRustVec(value)
-        : isArrayValue(value) || arrayType(type);
-      bindReceiver(nonArrays, binding, !array);
+      bindReceiver(nonArrays, source.name, !arrayReceiver(source, rust));
     }
     return inheritOrigin(recognize(current, local), source);
   };
@@ -169,14 +176,15 @@ export function recognizeArrayGrowth(program, { from } = {}) {
 
 export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
+  const element = arrayValue(emitter, value, array.type);
   if (emitter.id === 'go') {
-    return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${emitter.expression(value)})`;
+    return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${element})`;
   }
   if (emitter.id === 'perl') {
-    return `${methodOf(emitter.id)}(@{${receiver}}, ${emitter.expression(value)})${emitter.terminator()}`;
+    return `${methodOf(emitter.id)}(@{${receiver}}, ${element})${emitter.terminator()}`;
   }
   if (emitter.id === 'php') {
-    return `${methodOf(emitter.id)}(${receiver}, ${emitter.expression(value)})${emitter.terminator()}`;
+    return `${methodOf(emitter.id)}(${receiver}, ${element})${emitter.terminator()}`;
   }
-  return `${receiver}.${methodOf(emitter.id)}(${emitter.expression(value)})${emitter.terminator()}`;
+  return `${receiver}.${methodOf(emitter.id)}(${element})${emitter.terminator()}`;
 }

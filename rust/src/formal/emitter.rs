@@ -1040,8 +1040,10 @@ impl Emitter {
             "go" => format!("{name} := {initial}"),
             "rust" => {
                 let mutable = mutable
-                    || (matches!(kind, "record-type" | "map" | "stack" | "queue")
-                        && statement.flag("elementsAssigned") == Some(true));
+                    || (matches!(
+                        kind,
+                        "record-type" | "map" | "stack" | "queue" | "array<text>"
+                    ) && statement.flag("elementsAssigned") == Some(true));
                 let annotation = if statement.flag("emptyCollection") == Some(true) {
                     super::collection_writer::empty_type(kind)
                         .unwrap_or_default()

@@ -830,3 +830,39 @@ fn keeps_grouped_arithmetic_inside_the_printed_expression() {
         );
     }
 }
+
+#[test]
+fn appends_owned_text_to_file_lines_and_preserves_the_operation_on_readback() {
+    let source = r#"from common_library import read_file_lines
+rows = read_file_lines("input.txt")
+rows.append("extra")
+print(len(rows))
+"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "python").unwrap();
+    for (target, append) in [
+        ("rust", r#"rows.push(String::from("extra"));"#),
+        ("javascript", r#"rows.push("extra");"#),
+        ("go", r#"rows = append(rows, "extra")"#),
+    ] {
+        let written = translator
+            .from_meta(&meta, target, None, Mode::default())
+            .unwrap();
+        assert!(written.contains(append), "{written}");
+        if target == "rust" {
+            assert!(
+                written.contains("let mut rows = read_file_lines("),
+                "{written}"
+            );
+        }
+        let reread = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &reread), None, "{written}");
+    }
+    let scalar = translator
+        .to_meta(&source.replace("read_file_lines", "read_file"), "python")
+        .unwrap();
+    let error = translator
+        .from_meta(&scalar, "rust", None, Mode::default())
+        .unwrap_err();
+    assert!(error.to_string().contains("unknown-member"), "{error}");
+}

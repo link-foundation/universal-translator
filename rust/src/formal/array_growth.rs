@@ -121,6 +121,9 @@ impl Reader<'_> {
 
     fn is_array(&self, declaration: &Node) -> bool {
         let value = declaration.node("value");
+        if value.is_some_and(|v| v.is("ReadFileLines")) {
+            return true;
+        }
         if self.language == "rust" {
             return value.is_some_and(|value| {
                 value.flag("growable") == Some(true) || empty_rust_vec(value)
@@ -231,8 +234,9 @@ fn plain_name(receiver: &str) -> bool {
 pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, GrammarError> {
     let method =
         method(emitter.id()).ok_or_else(|| GrammarError::new("Missing array append writer"))?;
-    let receiver = emitter.expression(super::emitter::field(statement, "array")?)?;
-    let value = emitter.expression(super::emitter::field(statement, "value")?)?;
+    let array = super::emitter::field(statement, "array")?;
+    let receiver = emitter.expression(array)?;
+    let value = emitter.array_element_value(array, super::emitter::field(statement, "value")?)?;
     if emitter.id() == "go" {
         return Ok(format!("{receiver} = {method}({receiver}, {value})"));
     }

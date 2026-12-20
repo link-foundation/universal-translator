@@ -20,7 +20,7 @@ export function rustCompoundDeclaration(
 ) {
   if (
     emitter.id !== 'rust' ||
-    !['record-type', 'map', 'stack', 'queue'].includes(type) ||
+    !['record-type', 'map', 'stack', 'queue', 'array<text>'].includes(type) ||
     !value
   ) {
     return undefined;

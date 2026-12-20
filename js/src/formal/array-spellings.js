@@ -20,7 +20,7 @@ const sharedNumber = new Set([
   'gml',
 ]);
 
-function arrayValue(emitter, value, type) {
+export function arrayValue(emitter, value, type) {
   if (type === 'array<text>' && emitter.id === 'rust') {
     return emitter.expression(emitter.owned(value));
   }
