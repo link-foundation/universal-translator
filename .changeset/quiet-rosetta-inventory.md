@@ -437,3 +437,5 @@ Exercise five cross-entry dictionary tasks and distribute native priority compar
 Check ordered dictionary output, UTF-8 edits, file extension rules and reverse line display in Python, JavaScript, Rust and Go.
 
 Preserve command-line argument arrays for C, C++, Java, PHP and Perl, including empty and Unicode entries.
+
+Recover single interpolated fields inside comparisons and call arguments. Check word groups, generated phrases and shortest paths against the full dictionary.
