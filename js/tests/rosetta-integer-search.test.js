@@ -96,7 +96,7 @@ describe('pinned integer searches', () => {
       }
     });
   }
-  it('displays complete matrix rows and checks both magic squares', () => {
+  it('displays complete matrix rows and checks all magic squares', () => {
     const display = fileURLToPath(
       new URL('../../examples/rosetta/display-matrix.mjs', import.meta.url)
     );
@@ -117,7 +117,7 @@ describe('pinned integer searches', () => {
       expect(rows.length).toBe(size);
       expect(rows.every((row) => row.length === size)).toBe(true);
       expect(rows.flat()).toEqual(expected);
-      if (pageid === 10032 || pageid === 11027) {
+      if ([10032, 11027, 11028].includes(pageid)) {
         expect([...expected].sort((a, b) => a - b)).toEqual(
           Array.from({ length: size * size }, (_, i) => i + 1)
         );

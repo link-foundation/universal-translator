@@ -1,3 +1,8 @@
+import { jaccard, brackets } from './sets-and-brackets.mjs';
+import { arithmeticDerivative } from './arithmetic-derivative.mjs';
+import { traversal, missing } from './traversals.mjs';
+import { dwelling, knapsack } from './dwelling.mjs';
+import { moser, lanterns } from './region-counts.mjs';
 import { change } from './change.mjs';
 import { lookAndSay, zeckendorf } from './decimal-sequences.mjs';
 import { lastItem } from './last-item.mjs';
@@ -314,6 +319,7 @@ export const integerGroups = {
     largestGap,
     bcd,
     adder,
+    brackets,
     complement,
     rightAdjacent,
   ],
@@ -331,7 +337,15 @@ export const integerGroups = {
     ranges,
   ],
   'rosetta-text-scalars': textScalars,
-  'rosetta-geometry': [lines, ray, ...overlaps, hull, centroid, identity],
+  'rosetta-geometry': [
+    lines,
+    ray,
+    ...overlaps,
+    hull,
+    centroid,
+    identity,
+    moser,
+  ],
   'rosetta-array-methods': [
     concatenate,
     lexicographic,
@@ -351,7 +365,7 @@ export const integerGroups = {
   ),
   'rosetta-number-theory': searches.filter(({ pageid }) => theory.has(pageid)),
   'rosetta-digit-searches': [...digitSearches, upsideDown, dividuus],
-  'rosetta-divisibility': [...divisibility, kempner],
+  'rosetta-divisibility': [...divisibility, kempner, arithmeticDerivative],
   'rosetta-prime-pairs': primePairs,
   'rosetta-recursive-sorts': sorts.filter(({ pageid }) =>
     recursive.has(pageid)
@@ -368,6 +382,8 @@ export const integerGroups = {
     ...arrayScans,
     increasing,
     lastItem,
+    traversal,
+    jaccard,
   ],
   'rosetta-matrices': [
     ...matrices,
@@ -378,12 +394,18 @@ export const integerGroups = {
     cantor,
     containsPoint,
   ],
-  'rosetta-modular': [...modular, ...puzzles, queens],
+  'rosetta-modular': [...modular, ...puzzles, queens, lanterns],
   'rosetta-decimal': [...decimal, ...positions, division],
   'rosetta-prime-patterns': [...primePatterns, mersenne],
-  'rosetta-numeric-puzzles': [...arithmetic, ...calendar],
+  'rosetta-numeric-puzzles': [...arithmetic, ...calendar, dwelling, missing],
   'rosetta-recurrences': [...recurrences, ...products, ...rows, lookAndSay],
-  'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
+  'rosetta-constrained': [
+    ...constrained,
+    ...selections,
+    wallet,
+    fourSquares,
+    knapsack,
+  ],
   'rosetta-representations': [
     zeckendorf,
     negativeRadix,

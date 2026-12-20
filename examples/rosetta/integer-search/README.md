@@ -809,3 +809,48 @@ each full adder feeds the next. Page 11513 prints each encoded value
 followed by its decimal reconstruction, starting with 10 in base −2,
 146 in base −3 and 15 in base −10. Additional cases exercise zero,
 one and internal zero digits.
+
+## Combinatorial counts and searches
+
+Page 21574 prints two independent region counts per circle, in order
+from 1 through 20 points. The reference uses the quartic formula and
+counts chords and intersections. The second program uses Pascal's
+recurrence and finite differences.
+
+Page 14271 counts legal lantern removals for column heights [1,2,3],
+[1], [2,2], [4,1,1], [2,2,2], [1,1,1,1] and [3,1,2,2]. Each input
+starts with the column count. The programs use binomial insertion and
+multinomial counts respectively.
+
+Page 11028 builds a singly even magic square of order six. The reference
+indexes the odd subsquare directly, while the independent program walks
+the Siamese path. Run `display-matrix.mjs 11028` on the output to view
+the rows. Each row, column and main diagonal sums to 111.
+
+Page 1528 prints the counts of panacea, ichor and gold, then the total
+value. Among the four maximizing solutions it selects the lightest.
+Page 7321 prints the floors of Baker, Cooper, Fletcher, Miller and Smith.
+The Python permutation search permits changes to any of the clues by
+editing the final predicates for five tenants on five different floors.
+The JavaScript version also encodes clues in the loop bounds.
+
+## Traversals and representations
+
+Page 2326 emits the nine nodes in preorder, inorder, postorder and level
+order. It compares an explicit stack and queue with traversal by heap
+indices. Page 3026 uses A = 1 through D = 4 for the missing permutation.
+It compares arithmetic on four-digit codes with parity in each column.
+
+Page 6710 examines every string of up to three bracket pairs with equal
+numbers of opening and closing brackets. It prints the pair count, a
+mask with the first symbol at the low bit (1 for an opening bracket),
+and a flag with 1 for balanced. The empty string is balanced.
+
+Page 13975 emits the numerator and denominator for all 36 ordered
+Jaccard indices, in row order from A through F. Each ratio retains the
+intersection and union sizes. The empty pair uses the convention
+J(∅,∅) = 1, encoded as 1/1.
+
+Page 14318 prints the arithmetic derivatives of −99 through 100.
+Each repeated prime contributes a separate term. The expected rows
+come from a table built with the product rule.

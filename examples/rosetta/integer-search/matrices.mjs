@@ -49,6 +49,69 @@ if (size - 1 - col < layer) {
 
 export const matrices = [
   multiply,
+  // Strachey's singly even square. For order six the three exchanges
+  // with the lower left quadrant are at (0,0), (1,1) and (2,0).
+  matrix(
+    11028,
+    418665,
+    6,
+    [
+      [35, 1, 6, 26, 19, 24],
+      [3, 32, 7, 21, 23, 25],
+      [31, 9, 2, 22, 27, 20],
+      [8, 28, 33, 17, 10, 15],
+      [30, 5, 34, 12, 14, 16],
+      [4, 36, 29, 13, 18, 11],
+    ],
+    `const major = (row + col + 2) % 3;
+const minor = (row + 2 * col + 1) % 3;
+let quadrant = 2;
+if (row > 2) {
+  quadrant = 1;
+}
+if (col < 3) {
+  quadrant = 0;
+  if (row > 2) {
+    quadrant = 3;
+  }
+  if (col === row % 3 % 2) {
+    quadrant = 3 - quadrant;
+  }
+}
+console.log(9 * quadrant + 3 * major + minor + 1);`,
+    // Follow the Siamese path to locate this entry in the odd square.
+    `targetrow = y % 3
+targetcol = x % 3
+r = 0
+c = 1
+value = 1
+cell = 0
+while value <= 9:
+    if r == targetrow:
+        if c == targetcol:
+            cell = value
+    step = value % 3
+    if step == 0:
+        r = r + 1
+    if step > 0:
+        r = r + 2
+        c = c + 1
+    r = r % 3
+    c = c % 3
+    value = value + 1
+extra = 18
+if x < 3:
+    extra = 0
+    if x == 0:
+        if targetrow != 1:
+            extra = 27
+    if x == 1:
+        if targetrow == 1:
+            extra = 27
+if y > 2:
+    extra = 27 - extra
+cell = cell + extra`
+  ),
   matrix(
     1305,
     419114,
