@@ -1,3 +1,8 @@
+import { tanhSinh } from './tanh-sinh.mjs';
+import { minkowskiMap } from './minkowski-map.mjs';
+import { relativeComparison } from './relative-comparison.mjs';
+import { eulerIdentity } from './euler-identity.mjs';
+import { gammaValues } from './gamma-values.mjs';
 import { normalSample } from './gaussian.mjs';
 import { pearson } from './pearson.mjs';
 import { rayCasting } from './casting.mjs';
@@ -493,6 +498,11 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    tanhSinh,
+    minkowskiMap,
+    relativeComparison,
+    eulerIdentity,
+    gammaValues,
     normalSample,
     pearson,
     rayCasting,

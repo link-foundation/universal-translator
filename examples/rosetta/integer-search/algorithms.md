@@ -284,3 +284,39 @@ tails collected at ±2.5. Output gives the mean and population standard
 deviation in units of 1/2000, then eleven histogram counts in increasing
 order. A half-normal lookup with sign restoration is checked against
 a full cumulative table and direct variance calculation.
+
+## Special functions and finite precision
+
+Page 1922 computes Γ(x) for x = 0.5, 1, …, 5.5 in thousandths.
+One program reduces each argument to 1 or 1/2 before multiplying
+by Γ(1) or √π. The other maintains independent integer and half-integer
+recurrences. A factorial formula checks the results. JavaScript has
+no built-in gamma function.
+
+Page 11920 evaluates the complex exponential series at 3.14159i,
+then adds one. Its real part, imaginary part and absolute error are
+0, 3 and 3 millionths. The two programs split the products differently
+to keep them in signed 32-bit range. Sine and cosine of the same
+rounded angle check the result.
+
+Page 12519 compares all eight requested pairs with a relative tolerance
+of 10⁻⁸ and no absolute tolerance. Since the nonzero inputs in each
+pair have the same sign, the programs compare magnitudes using a
+shared decimal exponent and nine significant digits. One forms an
+integer quotient and the other checks both possible relative bounds.
+The reference compares the original binary64 values, which give the
+same eight decisions on these inputs.
+
+Page 13244 uses a Stern–Brocot interval paired with a binary interval.
+The second program instead strips left/right turns and applies their
+inverse transformations in reverse order. Both stop on an exact
+midpoint or after 16 turns. Outputs in ten-thousandths give the image
+of φ (approximated by 28657/17711), the inverse image of −5/9, and
+two round trips starting at 31/7 and 5/8 respectively. The exact
+rational intermediates are passed on before rounding.
+
+Page 21261 uses five tanh-sinh integration stages at h = 0.1. The
+table contains symmetric exponential sample sums in thousandths and
+transformed weights in hundred-thousandths, including the scale for
+[−3, 3]. One program recomputes each sum and one reuses the interior
+terms. The last estimate in thousandths agrees with exp(3) − exp(−3).
