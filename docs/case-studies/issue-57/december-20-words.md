@@ -1124,3 +1124,49 @@ The [51 checks](data/2026-12-20/primes83-native.log.gz) include direct
 translations in every direction through the JavaScript engine. The
 [inventory](data/2026-12-20/primes83-inventory.log.gz) has 629 populated,
 461 partial and 703 absent tasks. Each priority language has 1,090 inputs.
+
+## Distinguishing blocks, callbacks and repeated executions
+
+The [draft at f3bae470](data/2026-12-20/pipeline-50675406011.log.gz)
+failed four Objpak tests. Lines 17008, 17082 and 17157 expected `std`
+instead of `argc`. Line 17227 expected `previous_` instead of `previous`.
+The [native job](data/2026-12-20/job-156372913315.log.gz) failed at
+line 4338 while rereading a loop. The Rust closure reader consumed an
+ordinary block expression before it had matched a complete Rc constructor.
+The [smallest reproduction](data/2026-12-20/obj83-mini-red.log.gz)
+uses prefix increment and postfix decrement as arguments. Run
+`bun test js/tests/arrow-functions.test.js js/tests/objpak.test.js`
+to compare [four failures](data/2026-12-20/obj83-red.log.gz) with
+[57 passes](data/2026-12-20/obj83-green.log.gz) after ea26cbac.
+
+The [Rust engine](data/2026-12-20/job-156372913387.log.gz) failed three
+Java round trips at lines 11679–11691. In a children-first traversal,
+substituting the signature for the anonymous class's interface name
+lost the name needed to check the parent call. Validate forwarding and
+captures first, then substitute signatures. Test the original two-argument
+call alongside changes to its arguments, target and owner. Run
+`cargo test -j 1 --test arrow_functions --test objpak` in CI. The
+[JavaScript reader](data/2026-12-20/java83-unit.log.gz) passed 35 cases.
+The [inventory](data/2026-12-20/java83-parity.log.gz) checks 4,573 entries
+with 33 known gaps.
+
+In [priority job six](data/2026-12-20/job-156354849777.log.gz) at ea507d36,
+the first six complete contracts finished in 54 seconds. Lines 2277–2279
+show 270 seconds between page 13607 and the completion of page 13672,
+which counts zero digits in factorials. Lines 2289–2292 show the job
+reached 72 of 75 drafts before the 1,380-second limit. Each native target
+repeated the same large calculation for byte-identical translations.
+
+- Keep the time budget. Divide the catalog among nine priority jobs and
+  check the actual membership of each group against a 60-page limit.
+- Reuse the observed result only for the same text and target within one
+  task with a single stdout-only fixture. Check each translation, readback,
+  meaning and expected result, including reporting both errors for two
+  translators that emit the same incorrect program. The [regression](data/2026-12-20/budget83-red.log.gz)
+  counted 38 executions of nine distinct programs. The [focused checks](data/2026-12-20/budget83-unit.log.gz)
+  cover all 34 meaning checks and keep separate executions for input,
+  randomness and multiple fixtures. The [workflow](data/2026-12-20/budget83-ci.log.gz)
+  and [conformance](data/2026-12-20/budget83-contract.log.gz) checks passed.
+- Run `ROSETTA_VERBOSE=1 bun experiments/issue-57-session/priority-probes.mjs - 13749`.
+  [Wilson orders](data/2026-12-20/budget83-native.log.gz) reused six
+  observations and passed all 17 checks. Hosted times still need comparison.

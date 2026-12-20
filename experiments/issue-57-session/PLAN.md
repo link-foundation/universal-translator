@@ -26,7 +26,8 @@ record each batch and the differences between input, execution and equivalence c
 - [ ] Verify the Rust callback regression and the seven new fixtures on hosted runners.
 - [x] [Check typed closures and procedures, ISIN, two games and pair ordering](../../docs/case-studies/issue-57/december-20-words.md#function-composition-checksums-and-interactive-ordering). Reproduce the standalone panic diagnostic. Compare 1,086 inputs per priority language.
 - [x] [Extend callback readback to C++, Perl, PHP, Ruby and Java](../../docs/case-studies/issue-57/december-20-words.md#reading-closures-in-five-more-languages). Run 174 reader tests and 15 native probes with the JavaScript engine.
-- [ ] Verify both readers and the six new priority tasks on hosted runners at f3bae470.
+- [x] [Reproduce the Rust block and Java callback failures and the priority timeout](../../docs/case-studies/issue-57/december-20-words.md#distinguishing-blocks-callbacks-and-repeated-executions). Recheck the 57 local tests and all nine shard assignments.
+- [ ] Verify both readers, the new priority tasks and the nine job durations in CI.
 - [x] [Recover and render page 14374](../../docs/case-studies/issue-57/december-20-words.md#gaussian-primes-and-three-prime-searches). Verify all plotted points and both binary inputs. Test 51 observations for long primes, Ormiston pairs and Wilson orders. Verify 1,090 inputs per priority language.
 - [ ] Verify hosted execution of the four new prime programs. Add normal samples and arbitrary-length decimal checksums using independently checked observations.
 - [ ] Address 461 partial and 703 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
