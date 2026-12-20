@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { drawerTrials } from './drawer-trials.mjs';
 import { samplingLaws } from './sampling-laws.mjs';
 import { deductionCounts } from './deduction-counts.mjs';
 import { arrayProducts } from './array-products.mjs';
@@ -690,4 +691,5 @@ export const functions = [
   ...arrayProducts,
   ...deductionCounts,
   ...samplingLaws,
+  ...drawerTrials,
 ];
