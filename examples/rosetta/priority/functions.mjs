@@ -1,3 +1,4 @@
+import { fileExtension } from './file-extension.mjs';
 import { byteFrames } from './byte-frames.mjs';
 import { primeSum, radicals } from './prime-counts.mjs';
 import { amicable } from './amicable.mjs';
@@ -880,6 +881,7 @@ export const functions = [
   ...cubeSums,
   ...almostIntegers,
   variableReset,
+  fileExtension,
   amicable,
   byteFrames,
   primeSum,

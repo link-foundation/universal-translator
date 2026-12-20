@@ -1,3 +1,4 @@
+import { fileEdits, editFixture } from './file-edits.mjs';
 import { withText } from './strings.mjs';
 
 const six = 'a\n\nc\nd\n\nf\n';
@@ -216,9 +217,12 @@ const letters = withText({
 }`,
 });
 
-export const fileTasks = [seventh, letters];
+export const fileTasks = [seventh, letters, ...fileEdits];
 
 export function fileFixture(task) {
+  if (fileEdits.includes(task)) {
+    return editFixture(task);
+  }
   const { revision, name } = task;
   return {
     revision,

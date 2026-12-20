@@ -387,6 +387,27 @@ The full inventory still counts every priority-only task as incomplete.
 | [20589](20589.json) | Search both dictionaries for consecutive counts of three given letters. Raise each minimum by one for the larger list and print `<none>` for an empty result.                               |
 | [14303](14303.json) | Fold case when testing isograms. Rank by decreasing frequency and length, retaining file order for ties. Include heterograms longer than ten letters last.                                  |
 | [13981](13981.json) | Show words of at least four hexadecimal letters by increasing digital root, then those with at least four distinct letters by decreasing value. Print both totals.                          |
+| [6122](6122.json)   | Replace all occurrences in three files, including adjacent matches. Check the counts and the resulting bytes.                                                                               |
+| [7424](7424.json)   | Delete a range of records by filename, first line and count. Reject incomplete ranges without modifying the file. Count empty lines and preserve existing line endings.                     |
+| [13766](13766.json) | Display the five records in reverse order. Preserve indentation and the one-space line. Include empty input and a final line without a separator.                                           |
+| [10608](10608.json) | Return the last period and the ASCII letters and digits that follow it. Reject an empty suffix, punctuation and non-ASCII characters.                                                       |
+
+### File extensions
+
+Run `bun experiments/issue-57-session/path-extensions.mjs` to compare the
+[standard library examples](../../experiments/issue-57-session/path-extensions.mjs)
+against the task. The first three libraries include the period. Rust returns
+an optional extension without it. The table shows an empty cell for an empty
+result or an absent extension. All four accept punctuation that page 10608
+excludes. Only Go includes the leading period of the hidden file.
+
+| Operation                          | `.desktop` | `file.txt_backup` | `file.` | `file.3DS` |
+| ---------------------------------- | ---------- | ----------------- | ------- | ---------- |
+| Task                               | `.desktop` |                   |         | `.3DS`     |
+| JavaScript `path.extname(path)`    |            | `.txt_backup`     | `.`     | `.3DS`     |
+| Python `os.path.splitext(path)[1]` |            | `.txt_backup`     | `.`     | `.3DS`     |
+| Go `filepath.Ext(path)`            | `.desktop` | `.txt_backup`     | `.`     | `.3DS`     |
+| Rust `Path::new(path).extension()` |            | `txt_backup`      |         | `3DS`      |
 
 ### Comment forms
 
