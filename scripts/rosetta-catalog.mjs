@@ -14,7 +14,7 @@ const catalogFile = new URL(
 export const taskCategories = ['Programming_Tasks', 'Draft_Programming_Tasks'];
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 
-class CatalogChallenge extends Error {}
+export class CatalogChallenge extends Error {}
 
 function request(parameters, fetchResponse = fetch) {
   return retryRead(() => readResponse(parameters, fetchResponse));

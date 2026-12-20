@@ -18,8 +18,11 @@ import {
   parseAcceptRanges,
   parseLycheeFailures,
   recoverRosettaLinks,
+  remainingFailures,
+  reportVerdict,
   recheckUnanswered,
 } from '../../scripts/recheck-broken-links.mjs';
+import { CatalogChallenge } from '../../scripts/rosetta-catalog.mjs';
 import { splitRecoveredUrls } from '../../scripts/check-web-archive.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
@@ -67,7 +70,7 @@ describe('lychee report classification', () => {
           return { query: { pages: [entry] } };
         })
       );
-    expect([...(await recover(page))]).toEqual([url]);
+    expect([...(await recover(page)).recovered]).toEqual([url]);
     for (const other of [
       { ...page, pageid: 999 },
       { ...page, revisions: [] },
@@ -76,6 +79,43 @@ describe('lychee report classification', () => {
     ]) {
       await assert.rejects(recover(other), /invalid content/u);
     }
+  });
+
+  it('separates a challenged catalog batch from real failures and recoveries', async () => {
+    const url = 'https://rosettacode.org/wiki/Special:PermanentLink/420285';
+    const failures = parseLycheeFailures(
+      [
+        `- [403] <${url}> (at 85:188) | Rejected status code: 403 Forbidden`,
+        `- [403] <${url.replace('420285', '418313')}>`,
+        `- [403] <${url}0>`,
+        `- [403] <${url}.>`,
+        `- [404] <${url}>`,
+        '- [403] <https://example.com/>',
+      ].join('\n')
+    );
+    const review = await recoverRosettaLinks(failures, () => {
+      throw new CatalogChallenge('HTTP 403 (Cloudflare challenge)');
+    });
+    expect(review.recovered.size).toBe(0);
+    expect(review.blocked.size).toBe(2);
+    const counts = {
+      blockedCount: review.blocked.size,
+      finalFailureCount: 0,
+      stillBrokenCount: 0,
+      recoveredCount: 0,
+      unansweredCount: 0,
+    };
+    expect(reportVerdict(counts)).toBe('challenge_only');
+    expect(reportVerdict({ ...counts, finalFailureCount: 1 })).toBe(null);
+    expect(reportVerdict({ ...counts, stillBrokenCount: 1 })).toBe(null);
+    expect(remainingFailures(failures.slice(0, 2), review)).toEqual([]);
+    expect(remainingFailures(failures, review)).toEqual(failures.slice(2));
+    await assert.rejects(
+      recoverRosettaLinks(failures, () => {
+        throw new Error('HTTP 403');
+      }),
+      /HTTP 403/u
+    );
   });
 
   it('marks a failure carrying a status code as final', () => {

@@ -48,7 +48,7 @@ describe('broken link workflow', () => {
   // `== 'false'` would read a skipped or crashed re-check as "nothing was
   // recovered" and skip the failure step on an empty output. Only the
   // negated form fails safe.
-  it('downgrades a failure only when every unanswered link recovered', () => {
+  it('allows only PRs to defer a challenge-only result', () => {
     const webarchiveStep = getStepBlock(
       'Check broken links against Web Archive'
     );
@@ -56,6 +56,9 @@ describe('broken link workflow', () => {
 
     for (const step of [webarchiveStep, failureStep]) {
       expect(step).toContain("steps.recheck.outputs.all_recovered != 'true'");
+      expect(step).toContain(
+        "(github.event_name != 'pull_request' || steps.recheck.outputs.challenge_only != 'true')"
+      );
       expect(step).not.toMatch(/all_recovered\s*==\s*'false'/);
     }
   });
