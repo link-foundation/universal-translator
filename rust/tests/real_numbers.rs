@@ -803,13 +803,25 @@ fn passes_c_text_arrays_with_verified_lengths_including_empty_inputs() {
 }
 
 #[test]
-fn lowers_bounded_append_loops_to_verified_c_integer_storage() {
+fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
     let source = "function build() { const a = [1, 1]; for (let i = 1; i < 5; i++) { a.push(a[i - 1] + a[i]); a.push(a[i]); } return a.length; } console.log(build());";
     let t = Translator::new();
     let output = translate(source, "javascript", "c");
     assert!(output.contains("int a[10]"), "{output}");
     let original = t.to_meta(source, "javascript").unwrap();
     assert!(same_meaning(&original, &t.to_meta(&output, "c").unwrap()));
+    for target in machine_target_ids().into_iter().chain(["java"]) {
+        let emitted = translate(source, "javascript", target);
+        assert!(
+            same_meaning(&original, &t.to_meta(&emitted, target).unwrap()),
+            "{target}"
+        );
+        let unsafe_loop = source.replace("a[i - 1]", "a.length");
+        let err = t
+            .translate(&unsafe_loop, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(err.to_string().contains("array-growth"), "{err}");
+    }
     for edit in [
         output.replace("a[10]", "a[11]"),
         output.replace("ut_used_a = 2", "ut_used_a = 3"),

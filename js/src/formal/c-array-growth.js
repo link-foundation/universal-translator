@@ -129,11 +129,11 @@ function lower(declaration, loop, used) {
   ];
 }
 
-function storage(declaration) {
+function storage(declaration, untyped) {
   const { kind, type, value } = declaration;
   return (
     kind === 'Declaration' &&
-    type === 'array' &&
+    (type === 'array' || (untyped && type === undefined)) &&
     value?.kind === 'NewArray' &&
     natural(value.length) &&
     natural(value.fill) &&
@@ -168,7 +168,7 @@ function writtenValues(loop, array, id) {
   return values;
 }
 
-function readPrefix(statements, start, array, id) {
+function readPrefix(statements, start, array, id, untyped) {
   let i = start + 1;
   const elements = [];
   while (stores(statements[i], array)) {
@@ -183,7 +183,7 @@ function readPrefix(statements, start, array, id) {
   if (
     counter?.kind !== 'Declaration' ||
     counter.name !== id ||
-    counter.type !== 'integer' ||
+    (counter.type !== 'integer' && !(untyped && counter.type === undefined)) ||
     !natural(counter.value) ||
     counter.value.value !== elements.length ||
     loop?.kind !== 'CountingLoop'
@@ -193,14 +193,14 @@ function readPrefix(statements, start, array, id) {
   return { elements, loop, end: i };
 }
 
-function raise(statements, start) {
+function raise(statements, start, untyped) {
   const declaration = statements[start];
-  if (!storage(declaration)) {
+  if (!storage(declaration, untyped)) {
     return;
   }
   const array = declaration.name;
   const id = cursor(array);
-  const prefix = readPrefix(statements, start, array, id);
+  const prefix = readPrefix(statements, start, array, id, untyped);
   if (!prefix) {
     return;
   }
@@ -228,7 +228,7 @@ function raise(statements, start) {
   };
 }
 
-export function boundedGrowth(program, reading) {
+export function boundedGrowth(program, reading, { untyped = false } = {}) {
   let needed = false;
   walk(program, (n) => {
     needed ||= reading
@@ -246,7 +246,7 @@ export function boundedGrowth(program, reading) {
     const { statements } = current;
     const result = [];
     for (let i = 0; i < statements.length; ) {
-      const match = reading && raise(statements, i);
+      const match = reading && raise(statements, i, untyped);
       const lowered = !reading && lower(statements[i], statements[i + 1], used);
       if (match) {
         result.push(...match.items);

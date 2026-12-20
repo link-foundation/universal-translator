@@ -27,7 +27,7 @@ fn empty_rust_vec(value: &Node) -> bool {
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
-    if language == "c" {
+    if matches!(language, "c" | "java") {
         return super::c_array_growth::bounded_growth(program, true);
     }
     let Some(method) = method(language) else {

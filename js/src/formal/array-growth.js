@@ -56,7 +56,7 @@ function recognizeSlice(current, method, nonArrays) {
 
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  if (language === 'c') {
+  if (language === 'c' || language === 'java') {
     return boundedGrowth(program, true);
   }
   const method = language && methodOf(language);

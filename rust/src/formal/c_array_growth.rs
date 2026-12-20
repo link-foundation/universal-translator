@@ -157,11 +157,17 @@ fn lower(statements: &[Node], used: &HashSet<String>) -> Option<(usize, Vec<Node
     Some((2, result))
 }
 
-fn raise(statements: &[Node]) -> Option<(usize, Vec<Node>)> {
+fn matches_type(declaration: &Node, expected: &str, untyped: bool) -> bool {
+    declaration
+        .str("type")
+        .map_or(untyped, |kind| kind == expected)
+}
+
+fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
     let declaration = statements.first()?;
     let value = declaration.node("value")?;
     if !declaration.is("Declaration")
-        || declaration.str("type") != Some("array")
+        || !matches_type(declaration, "array", untyped)
         || !value.is("NewArray")
         || natural(value.node("fill")?) != Some(0)
     {
@@ -185,7 +191,7 @@ fn raise(statements: &[Node]) -> Option<(usize, Vec<Node>)> {
     let loop_ = statements.get(i + 1)?;
     if !counter.is("Declaration")
         || counter.str("name") != Some(id.as_str())
-        || counter.str("type") != Some("integer")
+        || !matches_type(counter, "integer", untyped)
         || natural(counter.node("value")?)? != elements.len()
         || !loop_.is("CountingLoop")
     {
@@ -239,6 +245,15 @@ fn raise(statements: &[Node]) -> Option<(usize, Vec<Node>)> {
 }
 
 pub(crate) fn bounded_growth(program: Node, reading: bool) -> Node {
+    adapt(program, reading, false)
+}
+
+// Lifted declarations have no type annotations before inference.
+pub(crate) fn raise_machine(program: Node) -> Node {
+    adapt(program, true, true)
+}
+
+fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
     let mut needed = false;
     walk(&program, |n| {
         needed |= if reading {
@@ -261,7 +276,7 @@ pub(crate) fn bounded_growth(program: Node, reading: bool) -> Node {
         while i < statements.len() {
             let found = match &used {
                 Some(used) => lower(&statements[i..], used),
-                None => raise(&statements[i..]),
+                None => raise(&statements[i..], untyped),
             };
             if let Some((count, items)) = found {
                 result.extend(items);

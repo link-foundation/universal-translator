@@ -792,7 +792,7 @@ it('passes C text arrays with verified logical lengths, including empty inputs',
   }
 });
 
-it('lowers bounded append loops to verified C integer storage', () => {
+it('lowers bounded append loops to verified fixed integer storage', () => {
   const source =
     'function build() { const a = [1, 1]; for (let i = 1; i < 5; i++) { a.push(a[i - 1] + a[i]); a.push(a[i]); } return a.length; } console.log(build());';
   const result = checkEquivalence(translator, {
@@ -800,6 +800,23 @@ it('lowers bounded append loops to verified C integer storage', () => {
     from: 'javascript',
     to: 'c',
   });
+  for (const to of ['java', ...machineTargetIds]) {
+    const checked = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(checked.equivalent, to);
+    assert.throws(
+      () =>
+        translator.translate(
+          source.replace('a[i - 1]', 'a.length'),
+          'javascript',
+          to
+        ),
+      /array-growth/u
+    );
+  }
   assert.match(result.translation, /int a\[10\]/u);
   assert.ok(result.equivalent);
   for (const edit of [

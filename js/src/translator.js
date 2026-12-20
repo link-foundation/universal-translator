@@ -579,9 +579,17 @@ function listLanguages() {
   ];
 }
 
+function sequenceProgram(program, settings) {
+  const sequence = lowerEvaluationOrder(program, settings);
+  // Encode the synthetic cursor with the other machine names.
+  return machineTargetIds.includes(settings.to)
+    ? boundedGrowth(sequence, false)
+    : sequence;
+}
+
 function adaptProgram(program, settings) {
   const native = adaptNativeCProgram(program, settings);
-  return settings.to === 'c'
+  return ['c', 'java'].includes(settings.to)
     ? boundedGrowth(native, false)
     : lowerSqlOutput(native, settings.to);
 }
@@ -594,7 +602,11 @@ const listNaturalLanguages = () =>
 
 function createMachineTyper({ lift, infer }, meaning, trace) {
   return (machine, from, source) => {
-    const lifted = inferMutability(raiseForEach(lift(machine)));
+    // Lifted instructions have no declaration annotations before inference.
+    const raw = boundedGrowth(raiseForEach(lift(machine)), true, {
+      untyped: true,
+    });
+    const lifted = inferMutability(raw);
     if (source !== undefined) {
       trace('parsed', concreteSourceTree(source, from, lifted));
     }
@@ -788,7 +800,7 @@ export function createGrammarTranslator(settings = {}) {
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const sequenced = lowerEvaluationOrder(rounded, settings);
+    const sequenced = sequenceProgram(rounded, settings);
     const adapted = lowerConditionalRestarts(
       adaptProgram(applyRules(sequenced, context, settings), settings),
       usesConditionalRestart(settings.to)

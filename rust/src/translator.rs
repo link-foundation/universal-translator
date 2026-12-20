@@ -498,8 +498,8 @@ impl Translator {
         source: Option<&str>,
         settings: &Settings,
     ) -> Result<Node, GrammarError> {
-        let lifted =
-            rules::infer_mutability(meta::for_each::raise_for_each((self.stages.lift)(machine)?));
+        let raw = meta::for_each::raise_for_each((self.stages.lift)(machine)?);
+        let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_machine(raw));
         if let Some(source) = source {
             self.report(
                 "parsed",
@@ -724,11 +724,17 @@ impl Translator {
             return self.in_comment_language(transformed, options);
         }
         let sequenced = crate::meta::evaluation_order::lower(transformed, &settings);
+        // Encode the synthetic cursor with the other machine names.
+        let sequenced = if languages::supports_machine_array_parameters(&settings.to) {
+            crate::formal::c_array_growth::bounded_growth(sequenced, false)
+        } else {
+            sequenced
+        };
         let adapted = crate::formal::cpp_library::adapt_native_c_program(
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if settings.to == "c" {
+        let adapted = if matches!(settings.to.as_str(), "c" | "java") {
             crate::formal::c_array_growth::bounded_growth(adapted, false)
         } else if settings.to == "sql" {
             crate::meta::sql_values::lower_output(adapted)
