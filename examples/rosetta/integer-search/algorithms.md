@@ -1079,3 +1079,22 @@ and tests evaluate each result at eleven positive integers.
   count, which cannot overshoot because each new integer increases
   the count by at most one. A direct sieve checks all requested terms.
   The optional million and ten million ranks are outside this run.
+
+### Partitions into distinct primes (11599)
+
+The ten cases are stored as target and count pairs. Parity determines
+whether 2 must appear. For each soluble example with at least two terms
+the smallest admissible prefix leaves a remainder expressible as a pair
+of larger distinct primes. Trying that pair in increasing order gives
+the lexicographically first partition. An independent depth-first search
+over a prime sieve verifies this property for every supplied input.
+The translated shortcut assumes this prefix property and would need
+backtracking for general inputs.
+
+Four primes summing to 20 would have to be odd, yet even the smallest
+four distinct odd integers above 1 sum to 24. Python uses this lower
+bound, while JavaScript tries the prefix and pair before emitting terms.
+The output stores the target, count, then the terms or a single zero
+for impossibility. Pipe it to
+`node examples/rosetta/integer-search/display-values.mjs 11599`
+to show the plus-separated partitions and the unsuccessful case.

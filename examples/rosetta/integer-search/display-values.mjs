@@ -187,8 +187,37 @@ if (
     }
     console.log(`S_${p}(n) = ${expression}`);
   }
+} else if (
+  process.argv[2] === '11599' &&
+  rows.length === 64 &&
+  rows.every((s) => /^\d+$/u.test(s))
+) {
+  let offset = 0;
+  for (let index = 0; index < 10; index++) {
+    const target = rows[offset];
+    const size = Number(rows[offset + 1]);
+    offset += 2;
+    if (rows[offset] === '0') {
+      console.log(`${target} has no partition into ${size} distinct primes`);
+      offset++;
+    } else {
+      const parts = rows.slice(offset, offset + size);
+      if (
+        !size ||
+        parts.length !== size ||
+        parts.reduce((sum, n) => sum + Number(n), 0) !== Number(target)
+      ) {
+        throw new Error('Invalid partition');
+      }
+      console.log(`${target} = ${parts.join('+')}`);
+      offset += size;
+    }
+  }
+  if (offset !== rows.length) {
+    throw new Error('Unexpected extra partition terms');
+  }
 } else {
   throw new Error(
-    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478, 18741, 12708, 12707, 10893 or 7827'
+    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478, 18741, 12708, 12707, 10893, 11599 or 7827'
   );
 }

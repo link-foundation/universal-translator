@@ -1,3 +1,4 @@
+import { primePartitions } from './primePartitions.mjs';
 import { cubefree } from './cubefree.mjs';
 import { zsigmondy } from './zsigmondy.mjs';
 import { powerFormulas } from './powerFormulas.mjs';
@@ -829,6 +830,7 @@ export const integerGroups = {
     pegs,
     nimbers,
     practical,
+    primePartitions,
     cubefree,
     zsigmondy,
     sieve,

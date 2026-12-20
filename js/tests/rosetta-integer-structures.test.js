@@ -1,3 +1,4 @@
+import { primePartitions } from '../../examples/rosetta/integer-search/primePartitions.mjs';
 import { cubefree } from '../../examples/rosetta/integer-search/cubefree.mjs';
 import { zsigmondy } from '../../examples/rosetta/integer-search/zsigmondy.mjs';
 import { powerFormulas } from '../../examples/rosetta/integer-search/powerFormulas.mjs';
@@ -604,4 +605,22 @@ it('includes one and squares, skips cubes and reaches the cubefree milestones', 
   expect(values.length).toBe(103);
   expect(values.slice(0, 9)).toEqual([1, 2, 3, 2, 5, 3, 7, 3, 5]);
   expect(values.slice(-3)).toEqual([109, 101, 1693]);
+});
+
+it('displays the lowest prime partitions and rejects four distinct primes summing to 20', () => {
+  const rows = displayValues(primePartitions);
+  expect(rows.slice(0, 4)).toEqual([
+    '99809 = 99809',
+    '18 = 5+13',
+    '19 = 3+5+11',
+    '20 has no partition into 4 distinct primes',
+  ]);
+  expect(rows[4].split('+').length).toBe(24);
+  expect(rows.slice(-5)).toEqual([
+    '22699 = 22699',
+    '22699 = 2+22697',
+    '22699 = 3+5+22691',
+    '22699 = 2+3+43+22651',
+    '40355 = 3+139+40213',
+  ]);
 });
