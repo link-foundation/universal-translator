@@ -11,6 +11,10 @@ import {
   characterFixture,
 } from '../../examples/rosetta/priority/character-input.mjs';
 import {
+  games,
+  gameFixture,
+} from '../../examples/rosetta/priority/guessing.mjs';
+import {
   lineTasks,
   lineFixture,
 } from '../../examples/rosetta/priority/line-input.mjs';
@@ -23,6 +27,7 @@ const catalog = await readCatalog();
 for (const [tasks, build] of [
   [functions, functionFixture],
   [lineTasks, lineFixture],
+  [games, gameFixture],
   [characterTasks, characterFixture],
   [fileTasks, fileFixture],
 ]) {

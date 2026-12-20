@@ -368,6 +368,9 @@ The full inventory still counts every priority-only task as incomplete.
 | [7032](7032.json)   | Preserve indentation and blank lines in a text block. [Multiline text](#multiline-text)                                                                                                     |
 | [7414](7414.json)   | Start a console program by running a main procedure. [Starting a program](#starting-a-program)                                                                                              |
 | [12142](12142.json) | Copy UTF-8 input to standard output one scalar at a time, including NUL, blank lines, bare CR and no final newline.                                                                         |
+| [6102](6102.json)   | Replay a single draw from 1 through 10 and prompt until success, including retries, EOF and both endpoints.                                                                                 |
+| [6114](6114.json)   | Give feedback on each guess. Accept only the decimal spellings 1 through 10, handle CRLF, and distinguish blank input from EOF.                                                             |
+| [6116](6116.json)   | Guess a number from 1 through 100 by binary search. Scores high, low and equal describe the computer's guess. An unknown score repeats the guess.                                           |
 
 ### Comment forms
 

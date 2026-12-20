@@ -1,0 +1,32 @@
+{
+  "revision": 412553,
+  "scope": "priority",
+  "source": "import { readLine } from './common-library.mjs';\n\nlet first = 1;\nlet last = 100;\nwhile (first <= last) {\n  const guess = first + Math.floor((last - first) / 2);\n  console.log(guess);\n  console.log(\"High, low or equal?\");\n  const answer = readLine();\n  if (answer === \"high\") {\n    last = guess - 1;\n  } else if (answer === \"low\") {\n    first = guess + 1;\n  } else if (answer === \"\" || answer === \"equal\") {\n    first = last + 1;\n  }\n}\n",
+  "sources": {
+    "python": "from common_library import read_line\n\nlow = 1\nhigh = 100\ndone = 0\nwhile low <= high and done == 0:\n    number = (low + high) // 2\n    print(number)\n    print(\"High, low or equal?\")\n    reply = read_line()\n    if reply == \"low\":\n        low = number + 1\n    elif reply == \"high\":\n        high = number - 1\n    elif reply == \"equal\" or reply == \"\":\n        done = 1\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    start := 1\n    end := 101\n    for start < end {\n        mid := (end + start - 1) / 2\n        fmt.Println(mid)\n        fmt.Println(\"High, low or equal?\")\n        result := utReadLine()\n        if result == \"high\" {\n            end = mid\n        } else if result == \"low\" {\n            start = mid + 1\n        } else if result == \"equal\" || result == \"\" {\n            start = end\n        }\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_line;\n\nfn main() {\n    let mut lower = 1;\n    let mut upper = 100;\n    while lower <= upper {\n        let middle = (lower + upper) / 2;\n        println!(\"{}\", middle);\n        println!(\"High, low or equal?\");\n        let score = read_line();\n        if score == \"equal\" || score == \"\" {\n            upper = 0;\n        } else if score == \"low\" {\n            lower = middle + 1;\n        } else if score == \"high\" {\n            upper = middle - 1;\n        }\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "input": "equal",
+      "stdout": "50\nHigh, low or equal?\n"
+    },
+    {
+      "input": "high\nhigh\nhigh\nhigh\nhigh\nequal\n",
+      "stdout": "50\nHigh, low or equal?\n25\nHigh, low or equal?\n12\nHigh, low or equal?\n6\nHigh, low or equal?\n3\nHigh, low or equal?\n1\nHigh, low or equal?\n"
+    },
+    {
+      "input": "low\nlow\nlow\nlow\nlow\nlow\nequal\n",
+      "stdout": "50\nHigh, low or equal?\n75\nHigh, low or equal?\n88\nHigh, low or equal?\n94\nHigh, low or equal?\n97\nHigh, low or equal?\n99\nHigh, low or equal?\n100\nHigh, low or equal?\n"
+    },
+    {
+      "input": "low\nhigh\n?\nlow\nequal\n",
+      "stdout": "50\nHigh, low or equal?\n75\nHigh, low or equal?\n62\nHigh, low or equal?\n62\nHigh, low or equal?\n68\nHigh, low or equal?\n"
+    },
+    {
+      "input": "",
+      "stdout": "50\nHigh, low or equal?\n"
+    }
+  ]
+}
