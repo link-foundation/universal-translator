@@ -233,3 +233,122 @@ inputs as bounded native regressions, test empty and nonempty files
 with both integer widths, then compare the runtime data and the lifted
 meaning in both engines. Track concrete native checks separately from
 profile availability. The full inventory is still a release blocker.
+
+## From 842 to 877 priority programs
+
+At `20320c76` the [automatic inventory job](data/2026-12-20/job-156157032694.log.gz)
+reports 576 populated, 266 partial and 951 absent on lines 288–289.
+Line 488 fails the job. All 842 programs in each JavaScript-engine
+direction passed on lines 503–521. The
+[automatic run](data/2026-12-20/pipeline-50607795242.log.gz) identifies
+inventory as the only failed dependency on line 15757. Compare the
+[manual job](data/2026-12-20/job-156157017310.log.gz) at lines
+270–271, 470 and 484–502 and the [branch runs](data/2026-12-20/runs17-refresh.json.gz).
+
+The [next inventory](data/2026-12-20/wide21-inventory2.log.gz) finds
+593 populated, 284 incomplete, 916 absent and zero stale contracts.
+This adds 17 sets of inputs across 123 profiles and both binary formats,
+and 18 independently written four-language programs. The same strict
+native execution and recursive comparison requirements apply to all 1,793.
+
+### Four-language and all-profile evidence
+
+- The [eight number programs](data/2026-12-20/round22-priority-summary.log.gz)
+  cover 19 inputs. The [ten text programs](data/2026-12-20/round23-priority-summary.log.gz)
+  add 111 inputs. Both sets passed 17 native probes per program plus C
+  and Ruby from JavaScript. Case folding is ASCII, word lists are local,
+  and 18844 reaches rank 10,000. Larger optional ranks remain unverified.
+- C++ and Java now run alongside C and Ruby in all three priority CI
+  groups. At the 274-program checkpoint, [readback](data/2026-12-20/readback21.err.gz)
+  passed for each target in the JavaScript engine. The
+  [106 native probes](data/2026-12-20/cpp-java21-native.log.gz) cover the
+  53 programs added since the previous 221. Native compilation catches
+  issues such as integer width that may survive a source round trip.
+- The [nine earlier tasks](data/2026-12-20/round23-contract-regen.gz)
+  cover linked trees, meshes, point pairs, transportation, state machines,
+  LZW, deep copies and cards. Their [C and SQLite checks](data/2026-12-20/round23-contract-native-final.gz)
+  cover both fixture and translated output. The
+  [eight additional tasks](data/2026-12-20/round24-contract-regen.gz)
+  exercise VList, fair allocation, list division, clique enumeration,
+  blossom contraction, streaming moments, tournament ranking and
+  numbered deals. Their [structure tests](data/2026-12-20/round24-contract-structuresd.gz)
+  and all 32 C and SQLite checks passed. The fixture compiler targets
+  Java 8 bytecode. Local javac warns of future removal of that release.
+- The [first audit](data/2026-12-20/round24-audit1.err.gz) found that
+  javac threaded three consecutive loop exits through their parent
+  headers on 21902. Both JVM readers had matched only two. The readers
+  follow the ordered chain of headers, require matching stack frames
+  and reject four mutated edges. The [rerun](data/2026-12-20/round24-audit5.log.gz)
+  preserves the same class and passes recursive comparison including
+  the two earlier failing WebAssembly cases.
+
+### Failures, reproductions and corrections
+
+1. On `e7c8a745`, the [quarter-square](data/2026-12-20/job-156153750402.log.gz)
+   and [post-test](data/2026-12-20/job-156153750392.log.gz) jobs fail
+   at lines 2173 and 2152 respectively. Their generators embed the shared
+   allocator. Pages 22873 and 1173 still had its previous implementation,
+   which assumed the original memory was sufficient. Run
+   `bun experiments/issue-57-session/build-quarter-square.mjs --check`
+   and `bun experiments/issue-57-session/build-list-programs.mjs --check`.
+   Regeneration changed only the two WAT strings. Both checks and the
+   JavaScript-engine readback now pass.
+2. On `20320c76`, the [wide buffer regression](data/2026-12-20/wide21-red.log.gz)
+   shows 4294967297 becoming 1 on line 6 and incompatible pointers on
+   lines 9 and 17. Widening local variables left the C file library
+   expecting ordinary integers. Generated C and Objective-C now select
+   the same element type for both. The [padded size test](data/2026-12-20/wide21-padded-red.log.gz)
+   trapped an allocation on line 18 before the extra element could fit
+   in an int. Both emitters reject the overflowing count first. The
+   [bounded native regression](data/2026-12-20/wide21-padded-green.log.gz)
+   uses an intercepted allocation, an 8 MiB stack and a 128 MiB memory
+   limit. Run the 3967 reproduction above to exercise all buffer cases.
+3. Go `var n [5]int` previously [became a scalar](data/2026-12-20/go21-before.log.gz).
+   Grouped declarations and implicit fixed arrays now follow the Go
+   [variable declarations](https://go.dev/ref/spec#Variable_declarations)
+   and [zero value](https://go.dev/ref/spec#The_zero_value) rules.
+   The [octal probe](data/2026-12-20/go21-octal-red.log.gz) shows decimal
+   treatment of `010`. Both lexers distinguish the Go
+   [integer bases](https://go.dev/ref/spec#Integer_literals) from decimal
+   fractions and exponents. The [native probe](data/2026-12-20/go21-bases-native.log.gz)
+   runs via `bun experiments/issue-57-session/go-variables.mjs`.
+4. The Python [probe](data/2026-12-20/slice-red.log.gz) fails on line 8
+   because the parser only read a single index. For Python 3 text,
+   negative literal indices and bounds now count from the end per
+   [common sequence operations](https://docs.python.org/3/library/stdtypes.html#common-sequence-operations).
+   The inferred receiver must be text before converting to scalar
+   operations. The [native test](data/2026-12-20/slice-green.log.gz)
+   runs via `bun experiments/issue-57-session/python-text-slices.mjs`
+   and compares non-BMP and combining characters in six targets.
+   Dynamic bounds, non-unit strides, lists and Python 2 bytes have
+   separate semantics and remain unsupported by this reader. Scalar
+   item access outside the string still returns empty text instead of
+   raising Python's IndexError. Both native probes also run with the
+   Rust translator in the core CI group.
+5. The Rust test root is outside Cargo's discovery directory. Ten suites
+   were missing, including the JVM products and integer literal tests.
+   The [registration audit](data/2026-12-20/suites.log.gz) now covers
+   70 test targets including a new test that checks offline Cargo metadata
+   against each suite. This exposed two previously unformatted suites.
+   Formatting passes. Actual execution belongs to the hosted Rust build.
+
+### Whole-module progress and remaining limits
+
+The [module audit](data/2026-12-20/self-audit27.jsonl.gz) roundtrips
+12 JavaScript, five Rust and three TypeScript declaration files out of 467.
+The new whole module is `machine-wasm-abi.js`. The
+[independent Rust probe](data/2026-12-20/round26-reader-probe.log.gz)
+checks 36 line expansions and 216 suffix and ownership cases.
+The new [forwarding probe](data/2026-12-20/round27-reader-probe.log.gz)
+covers named, aliased and wildcard immutable exports. It also exposes a
+real mismatch in the common library. JavaScript can enqueue into a
+stack, while Rust expects a VecDeque. Rust also exports ThreadHandle.
+Keep that module blocked until public names, ownership and shared storage
+all agree. The [paired inventory](data/2026-12-20/parity18.log.gz)
+records 4,516 entries and 33 known gaps.
+
+Run the fixture generators whenever their shared runtime changes.
+Check the full directed graph before counting a four-language program,
+and keep machine-class readback independent of the source reader. The
+next verification step is to rerun the Rust suites and native groups
+with these exact inputs, then compare each stage against the inventory.

@@ -397,3 +397,5 @@ Read grouped Go constants, Python defaults, simultaneous assignments and C++ int
 Preserve array results, boolean slots, sibling loops and distinct identifiers across machine languages. Grow WebAssembly memory for repeated allocations. Support bounded appends in Java and machine programs, widen decimal accumulators and preserve grouped Ruby and Python 2 output. Exercise more sequence, number, geometry and graphics programs.
 
 Move large and variable-size C and Objective-C arrays off the call stack, preserve empty byte buffers and widen Objective-C integer products. Roundtrip immutable JSON text exports. Add prime enumeration, graphics and geometry programs.
+
+Read Go variable groups, fixed arrays and explicit integer bases. Preserve Python 3 scalar slices with literal bounds, nested JVM loop exits and wide C file buffers. Check generated C++ and Java alongside C and Ruby for four-language Rosetta programs.
