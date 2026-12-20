@@ -1288,6 +1288,8 @@ node experiments/issue-57-session/build-priority.mjs --check
 bun test js/tests/rosetta-progress.test.js
 bun experiments/issue-57-session/priority-probes.mjs - 657 1216 1390 1975 7959 7961 9920 11503 14340
 bun experiments/issue-57-session/priority-probes.mjs - 5982 7241 7293 10225 10451 10522 13641
+bun experiments/issue-57-session/priority-probes.mjs - 10558 12980 13055 6587 13607 13614 9549 14323 1203 10409
+bun experiments/issue-57-session/priority-probes.mjs - 22666 14321 2469 6120 20283
 ```
 
 Use a built Rust translator in place of the dash to exercise both engines.
@@ -1311,6 +1313,21 @@ The complete inventory reports all these four-language files as incomplete.
 | [10451](10451.json) | Build Stern–Brocot terms in pairs. Print the first 15 terms, first positions of 1 through 10 and 100, and the number of coprime neighbours among the first 1,000 terms.                     |
 | [10522](10522.json) | Find a longest common contiguous substring, including supplementary characters and disjoint inputs.                                                                                         |
 | [13641](13641.json) | Return a longest substring without repeated Unicode scalars, including ties, spaces and an empty input.                                                                                     |
+| [10558](10558.json) | Longest common prefix of a list, including empty lists, exact matches and emoji.                                                                                                            |
+| [12980](12980.json) | Longest common suffix, reading each word from its own end.                                                                                                                                  |
+| [13055](13055.json) | Longest palindromic substring, selecting the first occurrence for equal lengths.                                                                                                            |
+| [6587](6587.json)   | Levenshtein distance using unit insertion, deletion and replacement costs.                                                                                                                  |
+| [13607](13607.json) | Find characters occurring once across the entire list and order them by Unicode scalar value.                                                                                               |
+| [13614](13614.json) | Find characters occurring exactly once in every string, checking each frequency independently.                                                                                              |
+| [9549](9549.json)   | Identify the shortest repeating unit, allowing a truncated final repetition after two full copies.                                                                                          |
+| [14323](14323.json) | Use Knuth–Morris–Pratt to return the first scalar position of a match or −1 on failure.                                                                                                     |
+| [1203](1203.json)   | Reconstruct a longest common subsequence. Advance in the second input when two continuations have equal lengths.                                                                            |
+| [10409](10409.json) | Reverse the full phrase, each word or the order of the words.                                                                                                                               |
+| [22666](22666.json) | Compute unrestricted Damerau–Levenshtein distance, including the two edits from CA to ABC.                                                                                                  |
+| [14321](14321.json) | Search right to left with Boyer–Moore, checking both bad character and matching suffix shifts.                                                                                              |
+| [2469](2469.json)   | Extract a fixed range, tail, prefix or region starting at a character or substring match.                                                                                                   |
+| [6120](6120.json)   | Strip comments from each line. Keep whitespace before the first marker, as the specification permits.                                                                                       |
+| [20283](20283.json) | Generate Lyndon words using Duval’s algorithm and check them against exhaustive rotation comparisons on small alphabets.                                                                    |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order
