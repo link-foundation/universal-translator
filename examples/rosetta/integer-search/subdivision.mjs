@@ -12,14 +12,16 @@ function trace(arrow) {
       y += Math.round(1000 * Math.sin((heading * Math.PI) / 3));
       points.push(x, y);
     } else if (arrow) {
-      draw(level - 1, heading, -sign);
-      draw(level - 1, heading + sign, sign);
-      draw(level - 1, heading + 2 * sign, -sign);
+      // Turn relative to the exit heading of the previous subcurve.
+      heading = draw(level - 1, heading, -sign);
+      heading = draw(level - 1, heading + sign, sign);
+      heading = draw(level - 1, heading + sign, -sign);
     } else {
       for (const turn of [0, 1, -1, 0]) {
         draw(level - 1, heading + turn, sign);
       }
     }
+    return heading;
   }
   draw(3, arrow ? 1 : 0, -1);
   return points;
@@ -61,14 +63,14 @@ let y = 0;
 console.log(x);
 console.log(y);
 for (let index = 0; index < ${count}; index++) {
-  let direction = ${arrow ? 7 : 6};
+  let direction = 6;
 ${indent(
   arrow
     ? `let sign = 0 - 1;
 let place = 9;
 while (place > 0) {
   const part = Math.trunc(index / place) % 3;
-  direction += sign * part;
+  direction += sign * (part - 1);
   if (part !== 1) {
     sign = 0 - sign;
   }
@@ -108,9 +110,10 @@ while level < 3:
     if part != 1:
         offset = 0 - offset
     offset = offset + part
+    offset = offset - 1
     code = code // 3
     level = level + 1
-turn = 7 - offset
+turn = 6 - offset
 turn = turn * 2
 angle = turn % 12`
     : `step = index
