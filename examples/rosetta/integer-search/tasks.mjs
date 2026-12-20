@@ -1,3 +1,6 @@
+import { nearest } from './nearest.mjs';
+import { shipping } from './shipping.mjs';
+import { vending } from './vending.mjs';
 import { faceWalk } from './faceWalk.mjs';
 import { relink } from './relink.mjs';
 import { edgeTrace } from './edgeTrace.mjs';
@@ -560,6 +563,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    nearest,
+    shipping,
+    vending,
     faceWalk,
     relink,
     edgeTrace,

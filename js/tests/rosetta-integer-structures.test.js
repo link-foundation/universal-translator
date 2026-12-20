@@ -1,3 +1,6 @@
+import { nearestPair } from '../../examples/rosetta/integer-search/nearest.mjs';
+import { vending } from '../../examples/rosetta/integer-search/vending.mjs';
+import { shipping } from '../../examples/rosetta/integer-search/shipping.mjs';
 import { execFileSync } from 'node:child_process';
 import { expect, it } from 'test-anywhere';
 import { linkedTree } from '../../examples/rosetta/integer-search/relink.mjs';
@@ -40,4 +43,32 @@ it('covers every unordered edge once and rejects the non-perimeter', () => {
     start += edges.length;
   }
   expect(result.slice(start)).toEqual([0]);
+});
+
+it('returns coincident points, handles distance ties and keeps leading zeroes', () => {
+  const pair = nearestPair([
+    [0, 1],
+    [9, 9],
+    [9, 8],
+    [1, 1],
+  ]);
+  expect(run(pair.js)).toEqual([0, 1, 1, 1, 1]);
+  expect(
+    run(
+      nearestPair([
+        [0, 0],
+        [4, 2],
+        [0, 0],
+      ]).js
+    )
+  ).toEqual([0, 0, 0, 0, 0]);
+  expect(() => nearestPair([[1, 1]])).toThrow();
+});
+it('balances the shipments and takes the implicit refund edge', () => {
+  const [a, b, c, d, e, f, cost] = run(shipping.js);
+  expect([a + d, b + e, c + f, a + b + c, d + e + f]).toEqual([
+    20, 30, 10, 25, 35,
+  ]);
+  expect(cost).toBe(180);
+  expect(run(vending.js)).toEqual([1, 2, 4, 1, 1, 2, 3, 1, 5]);
 });

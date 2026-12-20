@@ -625,3 +625,36 @@ subtracts it from the sum of neighbors. The perimeters in order are
 
 The programs pack the endpoint lists in base 20 except for F, where
 vertex 23 needs base 24. This keeps the seven-node paths below 20⁷.
+
+## Small operational models
+
+Page 9591 solves the supplied balanced transportation problem. Demand
+is packed in base 100 and each row of unit costs in base 10. Only the
+northern supplier's loads need storage because each southern load is
+the corresponding demand minus the northern shipment. The southern
+supply of 35 follows from total demand 60 and northern supply 25.
+
+Starting at the northwest corner, take the southern row potential as
+zero and the column potentials as the southern prices. Set the northern
+potential to the largest north-minus-south price difference among
+columns with a positive northern load. A negative reduced cost in a
+column with southern stock identifies a four-cell improvement cycle.
+Transfer until one donor runs out, then recompute. In this example five
+units move and the total falls from 185 to 180. The other version
+searches the feasible integral plans directly. Output gives the six
+loads in row order and total cost. This two-supplier example does not
+cover unbalanced demand.
+
+Page 11728 steps through the vending machine from the statement. State
+codes 1 to 5 mean ready, waiting, dispensing, refunding and exit. A
+refund returns to ready without consuming the next input. The following
+selection in ready is ignored. A second deposit, selection, removal
+and quit complete the trace. One version interprets a transition table
+and the other branches on each event.
+
+Page 2036 accepts two to nine planar points with decimal digits for
+coordinates. The result is the closest pair in input order followed
+by squared Euclidean distance. One search tests unordered pairs from
+the beginning. The other works backward and prunes a pair if the
+horizontal distance alone rules it out. Ties use the lexicographically
+first pair of input indices.
