@@ -696,3 +696,4 @@ a digit-cycle search respectively.
 | [1658](1658.json) | Format 0 through 17, −255, 511 and 65535 using built-in binary, octal, decimal and hexadecimal conversion. |
 | [2221](2221.json) | Parse signed text in bases 2, 8, 10, 16, 19 and 36. Detect explicit prefixes with base zero. Reject trailing junk, invalid digits, invalid bases and unsafe values. |
 | [504](504.json) | Read two signed integers, one per line. Print sum, difference, product, quotient toward zero, dividend-signed remainder, exact power and both divmod components. Use nonzero divisors and exact integer intermediates. |
+| [722](722.json) | Interpret all eight tape instructions. Use 30,000 circular byte cells, balanced loops and zero at EOF. Compare binary input and output including 0, 128 and 255. |

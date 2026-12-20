@@ -1,3 +1,4 @@
+import { tape } from './tape.mjs';
 import { checksum } from './crc32.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -174,13 +175,16 @@ write_file_bytes("input.bin", data)`,
 }`,
 };
 
-export const binaryTasks = [bitStreams, encode, decode, checksum];
+export const binaryTasks = [bitStreams, encode, decode, checksum, tape];
 export function binaryFixture(task) {
   if (task === checksum) {
     const { revision, source, sources, runs } = task;
     return { revision, scope: 'priority', source, sources, runs };
   }
-  const program = (lang) => `${repack[lang]}\n\n${task[lang]}\n`;
+  const program = (lang) =>
+    [bitStreams, encode, decode].includes(task)
+      ? `${repack[lang]}\n\n${task[lang]}\n`
+      : `${task[lang]}\n`;
   return {
     revision: task.revision,
     scope: 'priority',

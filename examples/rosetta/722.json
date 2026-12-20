@@ -1,0 +1,124 @@
+{
+  "revision": 417284,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nconst program = readFileBytes(\"program.bf\");\nconst input = readFileBytes(\"input.bin\");\nconst jumps = new Array(program.length).fill(0);\nconst stack = new Array(program.length).fill(0);\nlet depth = 0;\nfor (let i = 0; i < program.length; i++) {\n  if (program[i] === 91) {\n    stack[depth] = i;\n    depth++;\n  }\n  if (program[i] === 93) {\n    depth--;\n    const start = stack[depth];\n    jumps[start] = i;\n    jumps[i] = start;\n  }\n}\nconst cells = new Array(30000).fill(0);\nconst output = [];\nlet pointer = 0;\nlet pc = 0;\nlet offset = 0;\nwhile (pc < program.length) {\n  const op = program[pc];\n  if (op === 62) pointer = (pointer + 1) % 30000;\n  if (op === 60) pointer = (pointer + 29999) % 30000;\n  if (op === 43) cells[pointer] = (cells[pointer] + 1) % 256;\n  if (op === 45) cells[pointer] = (cells[pointer] + 255) % 256;\n  if (op === 46) output.push(cells[pointer]);\n  if (op === 44) {\n    cells[pointer] = 0;\n    if (offset < input.length) {\n      cells[pointer] = input[offset];\n      offset++;\n    }\n  }\n  if ((op === 91 && cells[pointer] === 0) || (op === 93 && cells[pointer] !== 0)) pc = jumps[pc];\n  pc++;\n}\nwriteFileBytes(\"output.bin\", output);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ncode = read_file_bytes(\"program.bf\")\ndata = read_file_bytes(\"input.bin\")\nmemory = [0] * 30000\nresult = []\nip = 0\ncell = 0\npos = 0\nwhile ip < len(code):\n    command = code[ip]\n    if command == 44:\n        memory[cell] = 0\n        if pos < len(data):\n            memory[cell] = data[pos]\n            pos += 1\n    elif command == 46:\n        result.append(memory[cell])\n    elif command == 62:\n        cell = (cell + 1) % 30000\n    elif command == 60:\n        cell = (cell + 29999) % 30000\n    elif command == 43:\n        memory[cell] = (memory[cell] + 1) % 256\n    elif command == 45:\n        memory[cell] = (memory[cell] + 255) % 256\n    elif command == 91 and memory[cell] == 0:\n        nesting = 1\n        while nesting > 0:\n            ip += 1\n            if code[ip] == 91:\n                nesting += 1\n            elif code[ip] == 93:\n                nesting -= 1\n    elif command == 93 and memory[cell] != 0:\n        level = 1\n        while level > 0:\n            ip -= 1\n            if code[ip] == 93:\n                level += 1\n            elif code[ip] == 91:\n                level -= 1\n    ip += 1\nwrite_file_bytes(\"output.bin\", result)\n",
+    "go": "package main\n\nfunc main() {\n    source := utReadFileBytes(\"program.bf\")\n    stream := utReadFileBytes(\"input.bin\")\n    out := []int{}\n    tape := make([]int, 30000)\n    cursor := 0\n    next := 0\n    pc := 0\n    for pc < len(source) {\n        op := source[pc]\n        if op == 43 || op == 45 {\n            tape[cursor] = (tape[cursor] + 300 - op) % 256\n        } else if op == 62 || op == 60 {\n            cursor = (cursor + 30000 + op - 61) % 30000\n        } else if op == 44 {\n            tape[cursor] = 0\n            if next < len(stream) {\n                tape[cursor] = stream[next]\n                next++\n            }\n        } else if op == 46 {\n            out = append(out, tape[cursor])\n        } else if op == 91 && tape[cursor] == 0 || op == 93 && tape[cursor] != 0 {\n            delta := 92 - op\n            balance := 1\n            for balance > 0 {\n                pc += delta\n                if source[pc] == op {\n                    balance++\n                } else if source[pc] == 184 - op {\n                    balance--\n                }\n            }\n        }\n        pc++\n    }\n    utWriteFileBytes(\"output.bin\", out)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn main() {\n    let code = read_file_bytes(\"program.bf\");\n    let bytes = read_file_bytes(\"input.bin\");\n    let size = code.len() as i64;\n    let mut link = vec![0; size as usize];\n    let mut open = 0;\n    for i in 0..size {\n        if code[i as usize] == 91 {\n            link[i as usize] = open;\n            open = i;\n        }\n        if code[i as usize] == 93 {\n            let outer = link[open as usize];\n            link[open as usize] = i;\n            link[i as usize] = open;\n            open = outer;\n        }\n    }\n    let mut cells = vec![0; 30000];\n    let mut dest: Vec<i64> = vec![];\n    let mut address = 0;\n    let mut pc = 0;\n    let mut index = 0;\n    while pc < size {\n        let c = code[pc as usize];\n        let value = cells[address as usize];\n        if c == 60 {\n            address = (address + 29999) % 30000;\n        } else if c == 62 {\n            address = (address + 1) % 30000;\n        } else if c == 43 {\n            cells[address as usize] = (value + 1) % 256;\n        } else if c == 45 {\n            cells[address as usize] = (value + 255) % 256;\n        } else if c == 46 {\n            dest.push(value);\n        } else if c == 44 {\n            cells[address as usize] = 0;\n            if index < bytes.len() as i64 {\n                cells[address as usize] = bytes[index as usize];\n                index += 1;\n            }\n        } else if c == 91 && value == 0 || c == 93 && value != 0 {\n            pc = link[pc as usize];\n        }\n        pc += 1;\n    }\n    write_file_bytes(\"output.bin\", &dest);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "program.bf": "",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "program.bf": "-.+.+.",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "/wAB"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "program.bf": "<+>++.<.>.",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "AgEC"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "program.bf": ",.,.,.",
+        "input.bin": {
+          "base64": "/4A="
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "/4AA"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "program.bf": ",[.,]",
+        "input.bin": {
+          "base64": "QWIKAAM="
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "QWIK"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "program.bf": "[+[>+<-]]+.",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "AQ=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "program.bf": "+++[>++[>++++<-]<-]>>.",
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "GA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "program.bf": "Read a byte, >++++++[<++++++++>-]<.",
+        "input.bin": {
+          "base64": "AQ=="
+        }
+      },
+      "written": {
+        "output.bin": {
+          "base64": "MQ=="
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}
