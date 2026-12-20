@@ -1,4 +1,4 @@
-import { callbackPrimary } from './callbacks.js';
+import { bodyParameters, callbackPrimary } from './callbacks.js';
 import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
@@ -699,7 +699,7 @@ class BaseParser {
     const { functionName } = head;
     let { returnType } = head;
     // Ruby and Perl may leave out the parentheses of a parameter list.
-    let parameters = this.is('(') ? this.parameterList() : [];
+    const parameters = this.is('(') ? this.parameterList() : [];
     if (
       this.accept('->') ||
       (this.syntax.returnArrow && this.accept(this.syntax.returnArrow))
@@ -726,15 +726,9 @@ class BaseParser {
         : this.block();
     this.closeKeywordBlock();
     rejectCArrayParameterSize(this, parameters, body);
-    // Perl: sub name { my ($first, $second) = @_; ... }
-    if (body.statements[0]?.kind === 'Parameters') {
-      parameters = body.statements
-        .shift()
-        .names.map((parameterName) => ({ name: parameterName }));
-    }
     return node('Function', {
       name: functionName,
-      parameters,
+      parameters: bodyParameters(body, parameters),
       returnType,
       body,
     });
@@ -1298,6 +1292,13 @@ class BaseParser {
           `${calleeName(expression)}${separator}${this.next().value}`
         );
         continue;
+      }
+      if (
+        this.syntax.id === 'perl' &&
+        ['Call', 'Invoke'].includes(expression.kind) &&
+        this.is('(', 1)
+      ) {
+        this.accept('->');
       }
       const typeArguments = cppTemplateArguments(this, expression);
       if (this.is('(')) {

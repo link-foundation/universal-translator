@@ -1,3 +1,4 @@
+import { bodyParameters } from './callbacks.js';
 // How the shared parser reads Python type hints on parameters, results and
 // assignments, which tell the meta type where one fits. (Arrow functions
 // are read by the shared parser itself, see arrowFunctionDefinition in parser.js.)
@@ -145,8 +146,9 @@ export const withFunctionForms = (Base) =>
         : lambda('Lambda', parameters, result.value);
     }
 
-    lambdaBlock(parameters, returnType) {
+    lambdaBlock(formals, returnType) {
       const body = this.block();
+      const parameters = bodyParameters(body, formals);
       const [statement] = body.statements;
       return body.statements.length === 1 &&
         statement.kind === 'Return' &&
@@ -875,6 +877,13 @@ function ownedClosure(parser) {
 }
 
 function prefixLambda(parser) {
+  if (
+    parser.syntax.id === 'perl' &&
+    parser.is('{', 1) &&
+    parser.accept('sub')
+  ) {
+    return parser.lambdaBlock([]);
+  }
   if (startsConditionalLambda(parser)) {
     return invokedConditional(parser);
   }

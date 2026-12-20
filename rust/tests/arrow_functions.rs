@@ -53,7 +53,7 @@ fn calls_a_function_of_the_program_by_its_own_name() {
 }
 
 #[test]
-fn reads_callable_examples_back_in_javascript_typescript_python_go_rust_and_cpp() {
+fn reads_callable_examples_back_in_each_supported_callable_reader() {
     let translator = Translator::new();
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
     for entry in fs::read_dir(folder).unwrap() {
@@ -63,7 +63,15 @@ fn reads_callable_examples_back_in_javascript_typescript_python_go_rust_and_cpp(
         }
         let source = fs::read_to_string(&path).unwrap();
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for language in ["javascript", "typescript", "python", "go", "rust", "cpp"] {
+        for language in [
+            "javascript",
+            "typescript",
+            "python",
+            "go",
+            "rust",
+            "perl",
+            "cpp",
+        ] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
                 .unwrap();

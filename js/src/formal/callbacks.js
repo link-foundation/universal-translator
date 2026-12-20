@@ -6,6 +6,13 @@ import { sourceType } from './type-metadata.js';
 import { name, node, rewrite, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
+// Named and anonymous Perl subs bind arguments in the first statement.
+export function bodyParameters(body, parameters) {
+  return body.statements[0]?.kind === 'Parameters'
+    ? body.statements.shift().names.map((id) => ({ name: id }))
+    : parameters;
+}
+
 export function callbackPrimary(parser, sigiled) {
   const { id } = parser.syntax;
   if (id === 'java') {

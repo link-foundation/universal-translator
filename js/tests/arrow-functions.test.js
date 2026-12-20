@@ -59,7 +59,7 @@ describe('callable values', () => {
   for (const file of readdirSync(folder).filter((file) =>
     file.endsWith('.js')
   )) {
-    it(`reads ${file} back in JavaScript, TypeScript, Python, Go, Rust and C++`, () => {
+    it(`reads ${file} back in each supported callable reader`, () => {
       const source = readFileSync(new URL(file, folder), 'utf8');
       const meta = grammar.toMeta(source, 'javascript');
       for (const language of [
@@ -68,6 +68,7 @@ describe('callable values', () => {
         'python',
         'go',
         'rust',
+        'perl',
         'cpp',
       ]) {
         const translated = grammar.fromMeta(meta, language);

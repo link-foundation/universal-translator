@@ -709,25 +709,30 @@ impl Parser {
         )?;
         self.close_keyword_block()?;
         self.reject_c_array_parameter_size(&parameters, &body)?;
-        // Perl: sub name { my ($first, $second) = @_; ... }
-        let mut statements = body.node_list("statements");
-        if statements
-            .first()
-            .is_some_and(|first| first.is("Parameters"))
-        {
-            parameters = statements
-                .remove(0)
-                .texts("names")
-                .into_iter()
-                .map(|parameter| Node::new("Parameter").with("name", parameter))
-                .collect();
-            body.set("statements", statements);
+        if let Some(unpacked) = Self::body_parameters(&mut body) {
+            parameters = unpacked;
         }
         Ok(Node::new("Function")
             .with("name", function_name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)
             .with("body", body))
+    }
+
+    // Named and anonymous Perl subs bind arguments in the first statement.
+    fn body_parameters(body: &mut Node) -> Option<Vec<Node>> {
+        if !body.nodes("statements").first()?.is("Parameters") {
+            return None;
+        }
+        let mut statements = body.node_list("statements");
+        let parameters = statements
+            .remove(0)
+            .texts("names")
+            .into_iter()
+            .map(|parameter| Node::new("Parameter").with("name", parameter))
+            .collect();
+        body.set("statements", statements);
+        Some(parameters)
     }
 
     pub(crate) fn parameter_list(&mut self) -> Parsed<Vec<Node>> {
@@ -1617,6 +1622,12 @@ impl Parser {
                 }
                 expression = name(format!("{}{separator}{member}", callee_name(&expression)?));
                 continue;
+            }
+            if self.syntax.id == "perl"
+                && (expression.is("Call") || expression.is("Invoke"))
+                && self.is_at("(", 1)
+            {
+                self.accept("->");
             }
             let type_arguments = self.cpp_template_arguments(&expression);
             let pointer_argument = type_arguments

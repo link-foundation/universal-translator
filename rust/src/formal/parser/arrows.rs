@@ -22,6 +22,9 @@ impl Parser {
         if self.syntax.id == "rust" {
             return self.owned_closure();
         }
+        if self.syntax.id == "perl" && self.is_at("{", 1) && self.accept("sub") {
+            return self.lambda_block(&[], None).map(Some);
+        }
         if self.syntax.id == "go" && self.accept("func") {
             let parameters = self.parameter_list()?;
             let result = if self.is("{") {
@@ -220,7 +223,13 @@ impl Parser {
     }
 
     pub(super) fn lambda_block(&mut self, parameters: &[Node], result: Option<String>) -> Parsed {
-        Ok(Self::lambda_body(parameters, self.block()?, result))
+        let mut body = self.block()?;
+        let unpacked = Self::body_parameters(&mut body);
+        Ok(Self::lambda_body(
+            unpacked.as_deref().unwrap_or(parameters),
+            body,
+            result,
+        ))
     }
 
     fn lambda_body(parameters: &[Node], body: Node, result: Option<String>) -> Node {
