@@ -152,11 +152,22 @@ fn mark(body: &Node, names: &HashSet<String>) -> Node {
 fn local_fold(program: &Node) -> bool {
     let mut found = false;
     let mut detect = |item: &Node| {
-        if item.is("Assignment")
+        if (item.is("Assignment") || item.is("IndexAssignment"))
             && let (Some(value), Some(name)) = (item.node("value"), item.str("name"))
             && value.str("type") == Some("integer")
             && matches!(value.str("operator"), Some("add" | "subtract"))
         {
+            // Many small products can overflow a slot before any carry.
+            if item.is("IndexAssignment") {
+                let terms = [value.node("left"), value.node("right")];
+                found |= terms.iter().flatten().any(|term| {
+                    term.is("Index") && term.node("array").is_some_and(|a| a.is_name(name))
+                }) && terms
+                    .iter()
+                    .flatten()
+                    .any(|term| term.str("operator") == Some("multiply"));
+                return;
+            }
             found |= ["left", "right"]
                 .iter()
                 .filter_map(|side| value.node(side))

@@ -382,3 +382,23 @@ it('widens local multiply-adds that build a number from small digits', () => {
     assert.ok(result.equivalent, result.translation);
   }
 });
+
+it('widens integer array products accumulated into a slot', () => {
+  // Three terms fit separately in int, their sum is 2,700,000,000.
+  const source =
+    'const factors = [30000, 30000]; const sums = [0]; for (let i=0; i<3; i++) { sums[0] += factors[0] * factors[1]; } console.log(sums[0]);';
+  for (const [to, storage] of [
+    ['c', 'long long sums['],
+    ['objc', 'long long sums['],
+    ['cpp', 'std::vector<std::int64_t> sums'],
+    ['java', 'long[] sums'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.translation.includes(storage), result.translation);
+    assert.ok(result.equivalent, result.translation);
+  }
+});

@@ -10,10 +10,22 @@ import {
   checkedTranslation,
   javascriptEngine,
   rustEngine,
+  verifyPair,
 } from '../../scripts/check-rosetta.mjs';
 
 const [, , input, binary] = process.argv;
 const fixture = JSON.parse(gunzipSync(readFileSync(input)));
+// The original base-10000 variant overflows a 32-bit array at n = 13.
+const convolution = JSON.parse(
+  gunzipSync(
+    readFileSync(
+      new URL(
+        '../../docs/case-studies/issue-57/data/2026-12-20/round30-priority-9850-red.json.gz',
+        import.meta.url
+      )
+    )
+  )
+);
 const engines = [javascriptEngine()];
 if (binary) {
   engines.push(rustEngine(binary));
@@ -49,7 +61,16 @@ function run(engine, source, target, instrument = '') {
 try {
   for (const engine of engines) {
     console.log(engine.name);
+    for (const target of ['cpp', 'java']) {
+      verifyPair(convolution, target, engine);
+      console.log(target, '9850, exact convolution digits');
+    }
     for (const target of ['c', 'objc']) {
+      assert.equal(
+        run(engine, convolution.source, target),
+        convolution.runs[0].stdout
+      );
+      console.log(target, '9850, exact convolution digits');
       for (const length of ['0', 'n', 'n - 2']) {
         const expected = length === 'n' ? [65, 65] : [];
         const source = `import {writeFileBytes} from "./common-library.mjs";

@@ -415,3 +415,24 @@ fn widens_local_multiply_adds_that_build_a_number_from_small_digits() {
         assert!(result.equivalent, "{:?}", result.differences);
     }
 }
+
+#[test]
+fn widens_integer_array_products_accumulated_into_a_slot() {
+    let source = "const factors = [30000, 30000]; const sums = [0]; for (let i=0; i<3; i++) { sums[0] += factors[0] * factors[1]; } console.log(sums[0]);";
+    let t = Translator::new();
+    for (to, storage) in [
+        ("c", "long long sums["),
+        ("objc", "long long sums["),
+        ("cpp", "std::vector<std::int64_t> sums"),
+        ("java", "long[] sums"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(storage),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}

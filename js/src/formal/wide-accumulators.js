@@ -127,13 +127,22 @@ function localFold(program) {
   let found = false;
   function detect(item) {
     if (
-      item.kind !== 'Assignment' ||
+      !['Assignment', 'IndexAssignment'].includes(item.kind) ||
       item.value?.type !== 'integer' ||
       !['add', 'subtract'].includes(item.value.operator)
     ) {
       return;
     }
     const { left, right } = item.value;
+    // A convolution can accumulate many individually small products
+    // before any carry is taken. Widen storage as well as operands.
+    if (item.kind === 'IndexAssignment') {
+      found ||=
+        [left, right].some(
+          (term) => term.kind === 'Index' && named(term.array, item.name)
+        ) && [left, right].some((term) => term.operator === 'multiply');
+      return;
+    }
     found ||= [left, right].some(
       (product) =>
         product.operator === 'multiply' &&
