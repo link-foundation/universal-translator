@@ -1076,3 +1076,17 @@ from zero through 100 seconds included. One analytical calculation
 uses a series and repeated squaring, and the other applies a fixed
 exponential factor at each step. The oracle uses the closed forms
 of the Euler recurrence and the differential equation.
+
+## Linked records
+
+Addresses are one-based decimal digits with zero reserved for null.
+Pages 458 and 491 print each version of a mutable record as a payload,
+an optional previous address and the next address. The two programs
+store payload and addresses at opposite ends of the record.
+
+Pages 589, 2691 and 18521 use six addressable records with payloads
+7, 0, 9, 4, 2 and 4. Their links run through addresses 4, 6, 2, 1, 5
+and 3. The first page prints payloads from head to tail. The second
+also walks back from the tail. The last reverses the links and prints
+the resulting traversal. The reference rewrites links in place and the
+other program builds a fresh column of next addresses.
