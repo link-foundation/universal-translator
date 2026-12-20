@@ -1,3 +1,5 @@
+import { lzComplexity } from './lz-complexity.mjs';
+import { cuts } from './rectangle-cuts.mjs';
 import { meanTime } from './mean-time.mjs';
 import { meanAngles } from './angles.mjs';
 import { rungeKutta } from './rk.mjs';
@@ -643,6 +645,8 @@ export const integerGroups = {
     sandpile,
     life,
     medianFilter,
+    cuts,
+    lzComplexity,
     forest,
     containsPoint,
     strassen,

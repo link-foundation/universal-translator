@@ -203,3 +203,22 @@ and bisects half-second boundaries in the half hour before midnight.
 The mean is 85663 seconds after midnight (23 h 47 m 43 s), checked
 against full-precision trigonometry. These approximations are specific
 to the given cluster near midnight.
+
+## Finite searches over cells and symbols
+
+Page 7905 counts 2 cuts of the 2 × 2 rectangle and 9 of the 4 × 3.
+Exactly one cell of each pair related by a half turn belongs to a
+given piece. Fixing the upper-left cell avoids double counting.
+Connectivity of that piece suffices by symmetry. One program grows
+a set from neighbors of unseen cells, the other explores the edges
+of visited cells. A separate set traversal checks both counts.
+
+Page 21477 checks all eighteen LZ76 phrase counts against the published
+table, including the empty string and final partial phrases. Each phrase
+extends the longest match starting earlier by one symbol if available.
+Matches may overlap the current phrase. One search compares each suffix
+separately, the other keeps a running source and match length until a
+mismatch or the final symbol. Binary strings pack the length into the
+low six bits. For the other inputs, position within a repeating block
+identifies the letter after remapping duplicates to their first position.
+The first two rows share a default length of 18.
