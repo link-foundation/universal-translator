@@ -3,7 +3,7 @@
 ## December 20 language coverage
 
 The [array and numeric regression report](december-20-arrays.md) covers
-956 four-language inputs, WebAssembly growth and the open module gaps.
+1,014 four-language inputs, WebAssembly growth and the open module gaps.
 
 The [requirements, investigation and verification plan](december-20.md)
 separate reader progress on 8,665 published examples from native execution

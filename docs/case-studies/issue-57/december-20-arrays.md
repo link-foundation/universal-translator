@@ -1407,3 +1407,63 @@ passed 4,872 Bun tests, skipped two and failed none (19797–19799).
 Only inventory failed (288–289, 20113). At ace30f2b the
 [inventory](data/2026-12-20/inventory38.log.gz) shows 1,005 inputs
 for each priority language, 626 complete sets, 379 partial and 788 absent.
+
+### Ranking and transforming file contents
+
+The 25,104 entries in the pinned list include punctuation and digits.
+For [14303 and 13981](../../../examples/rosetta/priority.md#unix-dictionary-tasks)
+the reference first folds ASCII case for isograms and separately requires
+hexadecimal letters for hex words. The [full outputs](data/2026-12-20/rank39-full.log.gz)
+contain 65 isograms and long heterograms in rank order, 26 hex words
+and 13 with four or more distinct letters. The latter two lists use
+different orderings. A [draft change](data/2026-12-20/rank39b-build.log.gz)
+at line 348 applied the new comparison to an unrelated ordered-word
+test. Keeping the comparator local to the new input sort restored
+[all three tests](data/2026-12-20/rank39c-test.log.gz). The generator
+also checks the original fixture for 6175.
+
+Use `bun experiments/issue-57-session/priority-probes.mjs - 6122 7424 10608 13766`
+for [file edits, extensions and reversal](data/2026-12-20/files40-run.log.gz).
+The byte comparisons cover adjacent matches across multiple files,
+one-based ranges, a final record without a separator, standalone empty
+records and CRLF. An incomplete range must leave the entire file intact.
+The [library comparison](data/2026-12-20/files40-builtin2.log.gz) explains
+why the programs implement a narrower suffix grammar. Every library
+accepts underscores. Only Go returns the full name for `.desktop`.
+See [the calls and results](../../../examples/rosetta/priority.md#file-extensions).
+All 68 comparisons passed through the JavaScript engine, as did
+[ES5 output and read-back in Bun](data/2026-12-20/files40-es5.log.gz).
+
+For pages 13289, 8931 and 12469 the [full run](data/2026-12-20/related41-full.log.gz)
+found 36 words with prime letter codes, 158 distinct reverse pairs and
+three complete rotation cycles. A word equal to its own reverse cannot
+form a pair. Each rotation cycle starts at its smallest member and
+stops on the first return, so `abab` and `baba` give one two-member
+cycle. The programs use the existing dictionary search. The reference
+builds sets independently. Both [these small cases](data/2026-12-20/related41-run.log.gz)
+and [the ordering tests](data/2026-12-20/rank39c-run.log.gz) passed.
+Reproduce all five full-file tasks using the dictionary instructions
+with page selectors `13981 14303 13289 8931 12469`.
+
+### Hosted results through a350b0a6
+
+[Run 50631591398](data/2026-12-20/manual-50631591398.log.gz) at 9bc4f97c
+failed Bun, inventory and native checks (line 275). In addition to
+the previously diagnosed assertion and Scala failures, the second Scala
+[job](data/2026-12-20/job-156236195492.log.gz) failed to emit loop
+continue at lines 2206 and 2209. The [first](data/2026-12-20/job-156236195346.log.gz)
+and [third](data/2026-12-20/job-156236195393.log.gz) native groups each
+reported ES5 errors in both engines (2547–2548 and 2429–2430).
+[Group two](data/2026-12-20/job-156236195305.log.gz) reached 83 of 87
+pages (2417–2419), [group four](data/2026-12-20/job-156236195326.log.gz)
+85 of 90 (2307–2309). Both timed out. In particular, waiting for two
+failed square-free integer executions (2267–2273) can consume several
+minutes. Both jobs predate the change to ES5 division and six groups.
+
+[Draft CI at a350b0a6](data/2026-12-20/pipeline-50638939162.log.gz)
+passed 4,878 Bun tests with two skips (19754–19756). Only the required
+inventory failed (583, 779 and 20070). The [new local count](data/2026-12-20/inventory41.log.gz)
+at dd37716a gives 1,014 inputs per priority language, 626 complete sets,
+388 partial and 779 absent. The additions do not satisfy the all-language
+requirement. Execution in the Rust translator and on legacy runtimes is
+tracked separately.

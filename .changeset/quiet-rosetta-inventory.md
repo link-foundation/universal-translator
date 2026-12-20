@@ -433,3 +433,5 @@ Translate process argument slices in Python, Go and Rust, escape strict-mode Jav
 Preserve carriage returns in ECMAScript templates and support UTF-8 file line arrays in Go, C, C++, Java, PHP, Perl and ES5. Exercise guessing games and dictionary searches.
 
 Exercise five cross-entry dictionary tasks and distribute native priority comparisons across six groups without increasing their time budgets.
+
+Check ordered dictionary output, UTF-8 edits, file extension rules and reverse line display in Python, JavaScript, Rust and Go.

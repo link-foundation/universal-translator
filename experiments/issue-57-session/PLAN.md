@@ -15,9 +15,12 @@ record each batch and the differences between input, execution and equivalence c
       Distribute the additional checks across six shards. Keep the time budget.
 - [x] Check the 1,004th priority input. Compare ordered output on all 25,104
       entries, with focused boundary cases and additional native targets.
+- [x] Compare five more dictionary searches with all 25,104 entries. Check
+      exact file edits, reverse display and suffix rules. These nine pages
+      bring each of the four languages to 1,014 inputs at dd37716a.
 - [ ] Check the six shards in the hosted environment. Inspect errors per engine
       and profile, reproduce each failure and add regressions to both implementations.
-- [ ] Cover the remaining 788 missing and 379 partial tasks. Reuse shared
+- [ ] Cover the remaining 779 missing and 388 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
 - [ ] Extend the module audit beyond 28 of 469 units, preserving dependencies,
