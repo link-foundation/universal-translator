@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { expandSuffixes } from './expand-suffixes.mjs';
 import { decimalSuffixes } from './decimal-suffixes.mjs';
 import { balancedTrits } from './balanced-trits.mjs';
 import { expressionTrees } from './expression-trees.mjs';
@@ -868,4 +869,5 @@ export const functions = [
   ...expressionTrees,
   ...balancedTrits,
   ...decimalSuffixes,
+  ...expandSuffixes,
 ];
