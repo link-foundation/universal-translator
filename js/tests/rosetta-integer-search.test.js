@@ -1335,3 +1335,58 @@ it('checks integer examples for all 2380 four-vertex subgraphs', () => {
   }
   expect(checked).toBe(2380);
 });
+
+it('checks integer examples for all suffix paths and distinct palindrome links', () => {
+  const edges = exampleRows(9548);
+  const known = new Set([0]);
+  const leaves = [];
+  for (let i = 0; i < edges.length; i += 3) {
+    const [parent, label, leaf] = edges.slice(i, i + 3);
+    expect(known.has(parent)).toBe(true);
+    const word = String(parent || '') + String(label);
+    if (leaf > 0) {
+      leaves[leaf - 1] = [...word]
+        .map((digit) => ' abn$'[Number(digit)])
+        .join('');
+    } else {
+      known.add(Number(word));
+    }
+  }
+  expect(leaves).toEqual(
+    Array.from({ length: 7 }, (_, i) => 'banana$'.slice(i))
+  );
+
+  const nodes = exampleRows(11509);
+  const labels = new Set();
+  for (let i = 0; i < nodes.length; i += 3) {
+    const [label, parent, link] = nodes.slice(i, i + 3);
+    const word = String(label);
+    expect(word).toBe([...word].reverse().join(''));
+    expect(parent).toBe(word.length === 1 ? -1 : Number(word.slice(1, -1)));
+    const suffix = [...labels]
+      .filter((s) => word.endsWith(s))
+      .sort((a, b) => b.length - a.length)[0];
+    expect(link).toBe(Number(suffix || 0));
+    labels.add(word);
+  }
+  const input = '1123211';
+  const palindromes = new Set();
+  for (let start = 0; start < input.length; start++) {
+    for (let end = start + 1; end <= input.length; end++) {
+      const part = input.slice(start, end);
+      if (part === [...part].reverse().join('')) {
+        palindromes.add(part);
+      }
+    }
+  }
+  expect([...labels].sort()).toEqual([...palindromes].sort());
+});
+
+it('checks integer examples for Gaussian moments reconstructed from the histogram', () => {
+  const [mean, deviation, ...bins] = exampleRows(7494);
+  expect(bins.reduce((a, b) => a + b)).toBe(1000);
+  const sum = bins.reduce((total, n, i) => total + (i - 5) * n, 0);
+  const squares = bins.reduce((total, n, i) => total + (i - 5) ** 2 * n, 0);
+  expect(mean).toBe(sum);
+  expect(deviation).toBe(Math.floor(Math.sqrt(1000 * squares - sum * sum)));
+});
