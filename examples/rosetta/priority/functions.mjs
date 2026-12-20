@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { abundantRanks } from './abundant-ranks.mjs';
 import { offsetPowers } from './offset-powers.mjs';
 import { factorialProportions } from './factorial-proportions.mjs';
 import { jugglerStats } from './juggler-stats.mjs';
@@ -812,4 +813,5 @@ export const functions = [
   ...jugglerStats,
   ...factorialProportions,
   ...offsetPowers,
+  ...abundantRanks,
 ];
