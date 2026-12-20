@@ -68,9 +68,22 @@
   (func $new_array (param $length i64) (param $fill i64) (result i64)
     (local $block i32)
     (local $index i64)
+    (local $end i32)
+    (local $pages i32)
     global.get $heap
     local.set $block
-    global.get $heap
+    local.get $length
+    i32.const -1
+    local.get $block
+    i32.sub
+    i32.const 3
+    i32.shr_u
+    i64.extend_i32_u
+    i64.ge_u
+    if
+      unreachable
+    end
+    local.get $block
     local.get $length
     i32.wrap_i64
     i32.const 3
@@ -78,6 +91,28 @@
     i32.const 8
     i32.add
     i32.add
+    local.tee $end
+    i32.const 1
+    i32.sub
+    i32.const 16
+    i32.shr_u
+    i32.const 1
+    i32.add
+    local.tee $pages
+    memory.size
+    i32.gt_u
+    if
+      local.get $pages
+      memory.size
+      i32.sub
+      memory.grow
+      i32.const -1
+      i32.eq
+      if
+        unreachable
+      end
+    end
+    local.get $end
     global.set $heap
     local.get $block
     local.get $length

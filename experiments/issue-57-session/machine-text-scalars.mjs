@@ -1,4 +1,4 @@
-import { throws } from 'node:assert/strict';
+import { equal, throws } from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -69,7 +69,7 @@ console.log(second([1.5, 2.5]));
 `;
 const wordRuns = [{ stdout: '😀\n-\n2.5\n' }];
 assertBehavior(observeProgram, words, 'javascript', wordRuns);
-const arrays = [13386, 18610, 10451].map((id) =>
+const arrays = [13386, 18610, 10451, 10580].map((id) =>
   JSON.parse(readFileSync(`examples/rosetta/${id}.json`, 'utf8'))
 );
 for (const target of targets) {
@@ -85,10 +85,43 @@ for (const target of targets) {
   }
 }
 
+async function checkAllocator(wat) {
+  const lines = JSON.parse(
+    readFileSync('data/runtime/wasm-array.json', 'utf8')
+  );
+  writeFileSync(
+    wat,
+    `(module
+    (memory (export "memory") 1 2)
+    (global $heap (export "heap") (mut i32) (i32.const 0))
+    (export "allocate" (func $new_array))
+    ${lines.join('\n')})`
+  );
+  const { instance } = await globalThis.WebAssembly.instantiate(
+    assembleWat(wat)
+  );
+  const { allocate, heap, memory } = instance.exports;
+  equal(allocate(8191n, 42n), 8n);
+  equal(memory.buffer.byteLength, 65536);
+  equal(allocate(1n, 9n), 65544n);
+  equal(memory.buffer.byteLength, 131072);
+  const bytes = new DataView(memory.buffer);
+  equal(bytes.getBigInt64(65528, true), 42n);
+  equal(bytes.getBigInt64(65536, true), 1n);
+  equal(bytes.getBigInt64(65544, true), 9n);
+  for (const length of [-1n, 2n ** 32n, 8192n]) {
+    throws(() => allocate(length, 0n), globalThis.WebAssembly.RuntimeError);
+    equal(heap.value, 65552);
+  }
+  equal(allocate(0n, 0n), 65560n);
+  console.log('PASS WebAssembly allocation boundary and failed growth');
+}
+
 if (targets.includes('wat')) {
   const directory = mkdtempSync(join(tmpdir(), 'rosetta-machine-scalars-'));
   try {
     const wat = join(directory, 'scalars.wat');
+    await checkAllocator(wat);
     const helpers = palindrome.split('function palindrome')[0];
     const boundarySource = helpers + slice + boundaryCases;
     const boundaryRuns = [

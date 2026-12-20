@@ -8,6 +8,9 @@
 // The host provides output and optional I/O imports. Runtime text values are
 // opaque i64 handles that the host interns by text content.
 
+// The shared allocator checks that the length and eight-byte header fit
+// before converting to i32. It grows memory in 64 KiB pages as needed.
+import watNewArray from '../../../data/runtime/wasm-array.json' with { type: 'json' };
 import watRemainder from '../../../data/runtime/wasm-remainder.json' with { type: 'json' };
 import { machineTypeComment, floatingOperator } from './machine-reals.js';
 import { wasmTextSignatureLines } from './machine-wasm-abi.js';
@@ -374,54 +377,6 @@ class WatFunction {
     ];
   }
 }
-
-// new_array(length, fill): the next free memory holds the length and then the
-// elements; the memory is never freed. It returns the address of the first
-// element.
-const watNewArray = [
-  '  (func $new_array (param $length i64) (param $fill i64) (result i64)',
-  '    (local $block i32)',
-  '    (local $index i64)',
-  '    global.get $heap',
-  '    local.set $block',
-  '    global.get $heap',
-  '    local.get $length',
-  '    i32.wrap_i64',
-  '    i32.const 3',
-  '    i32.shl',
-  '    i32.const 8',
-  '    i32.add',
-  '    i32.add',
-  '    global.set $heap',
-  '    local.get $block',
-  '    local.get $length',
-  '    i64.store',
-  '    loop $fill',
-  '      local.get $index',
-  '      local.get $length',
-  '      i64.lt_s',
-  '      if',
-  '        local.get $block',
-  '        local.get $index',
-  '        i32.wrap_i64',
-  '        i32.const 3',
-  '        i32.shl',
-  '        i32.add',
-  '        local.get $fill',
-  '        i64.store offset=8',
-  '        local.get $index',
-  '        i64.const 1',
-  '        i64.add',
-  '        local.set $index',
-  '        br $fill',
-  '      end',
-  '    end',
-  '    local.get $block',
-  '    i32.const 8',
-  '    i32.add',
-  '    i64.extend_i32_u',
-  '  )',
-];
 
 function hostImports(program) {
   const signatures = new Map();
