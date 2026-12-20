@@ -87,7 +87,7 @@ export function functionFixture(task) {
   function program(language) {
     const { name, inputs } = task;
     const names = Array.isArray(name) ? name : [name];
-    const rows = inputs.flatMap((args) => {
+    const rows = inputs.flatMap((args, row) => {
       const values = args
         // Tasks mixing integer and string arrays identify the text argument positions.
         .map((arg, index) =>
@@ -100,7 +100,8 @@ export function functionFixture(task) {
           )
         )
         .join(', ');
-      return names.map((callee) => `${callee}(${values})`);
+      const targets = task.callees ? [task.callees[row]] : names;
+      return targets.map((callee) => `${callee}(${values})`);
     });
     const body = task[language];
     // Exercise boolean functions as conditions with portable 1/0 output.

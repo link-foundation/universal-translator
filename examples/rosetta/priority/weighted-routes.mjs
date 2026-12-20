@@ -1,3 +1,4 @@
+import { puzzle } from './tile-routes.mjs';
 // Seeded for reproducible random starting cells and neighbor choices.
 // The reference recursively carves corridors. Native programs retain
 // the traversal stack explicitly and render the maze in ASCII.
@@ -616,8 +617,11 @@ const astar = {
   pageid: 11535,
   revision: 420231,
   name: 'route',
-  inputs: queries,
-  expected: queries.map(shortest),
-  ...search,
+  callees: [...queries.map(() => 'route'), ...puzzle.inputs.map(() => 'solve')],
+  inputs: [...queries, ...puzzle.inputs],
+  expected: [...queries.map(shortest), ...puzzle.expected],
+  ...Object.fromEntries(
+    Object.entries(search).map(([id, body]) => [id, `${body}\n\n${puzzle[id]}`])
+  ),
 };
 export const weightedRoutes = [mazes, mazePaths, astar];
