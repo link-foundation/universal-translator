@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { cyclopsDigits } from './cyclops-digits.mjs';
 import { doublePalindromes } from './double-palindromes.mjs';
 import { digitSquares } from './digit-squares.mjs';
 import { wordEntropy } from './word-entropy.mjs';
@@ -788,4 +789,5 @@ export const functions = [
   ...wordEntropy,
   ...digitSquares,
   ...doublePalindromes,
+  ...cyclopsDigits,
 ];
