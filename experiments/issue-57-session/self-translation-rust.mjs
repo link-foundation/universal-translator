@@ -1,3 +1,4 @@
+import './check-span-exports.mjs';
 import './check-asset-exports.mjs';
 import './check-line-exports.mjs';
 import assert from 'node:assert/strict';

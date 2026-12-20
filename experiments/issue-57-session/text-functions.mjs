@@ -15,6 +15,7 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import { translateSpanModule } from './span-exports.mjs';
 import { translateAssetModule } from './asset-exports.mjs';
 import { translateTextExports } from './text-exports.mjs';
 import { translateRecordExports } from './record-exports.mjs';
@@ -350,6 +351,10 @@ export function translateTextModule(
   load = readSource,
   modules = derivedModules
 ) {
+  const spans = translateSpanModule(source, language);
+  if (spans) {
+    return spans;
+  }
   if (!moduleSource(source, language)) {
     return undefined;
   }
