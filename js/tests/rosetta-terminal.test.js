@@ -2,8 +2,29 @@ import { describe, expect, it } from 'test-anywhere';
 import screen from '../../examples/rosetta/6803.json' with { type: 'json' };
 import cursor from '../../examples/rosetta/7396.json' with { type: 'json' };
 import ascii from '../../examples/rosetta/12043.json' with { type: 'json' };
+import diamond from '../../examples/rosetta/21846.json' with { type: 'json' };
+import tower from '../../examples/rosetta/22292.json' with { type: 'json' };
 
 describe('pinned terminal programs', () => {
+  it('draws a shaded inverted pyramid and a stepped tower centered on column 13', () => {
+    const pyramid = diamond.runs[0].stdout.trimEnd().split('\n');
+    const building = tower.runs[0].stdout.trimEnd().split('\n');
+    for (const row of [...pyramid, ...building]) {
+      expect(row.length + row.length - row.trimStart().length).toBe(25);
+    }
+    expect(pyramid.length).toBe(17);
+    expect(pyramid[4].trim()).toBe(`*${'.'.repeat(23)}*`);
+    expect(pyramid.slice(5).map((row) => row.trim().length)).toEqual(
+      Array.from({ length: 12 }, (_, i) => 23 - 2 * i)
+    );
+    expect(pyramid[12].trim()).toBe('++++|####');
+    expect(building.length).toBe(22);
+    expect(building[0].trim()).toBe('|');
+    expect(building[4].trim()).toBe('[I]');
+    expect(building[10].trim().length).toBe(13);
+    expect(building[21].slice(11, 14)).toBe('[ ]');
+  });
+
   it('clears and writes only on the alternate screen', () => {
     const [normal, alternate] = screen.runs[0].stdout.split('\x1b[?1049h');
     expect(normal).toBe('');

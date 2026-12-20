@@ -1151,6 +1151,13 @@ origin mode. They leave the cursor in the first column of the second row.
 48 rows. Letters and digits appear as glyphs. SPACE, punctuation and DELETE
 appear by name to make each entry readable even in unquoted plain text.
 
+[Draw a diamond](21846.json) uses three densities of ASCII shading to
+project an inverted pyramid onto a 25-column grid. The top face has four
+corners. Two shaded triangles descend to the bottom point.
+[Draw the Empire State Building](22292.json) uses the same width for a
+static front view with a stepped tower, mast and central doorway. The
+optional rotating view is outside this example.
+
 [Unicode strings](7349.json) prints `Å Å Ελληνικά 東京 🌍` in UTF-8.
 JavaScript lets the author type Greek and Japanese text directly into the
 source. The first two words look alike, but the first uses U+00C5 and the
@@ -1171,7 +1178,7 @@ inputs for the cursor-positioning program.
 
 ```sh
 bun experiments/issue-57-session/build-terminal-programs.mjs --check
-bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 6452 6803 7349 7396 7753 12043
+bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 6452 6803 7349 7396 7753 12043 21846 22292
 bun scripts/check-rosetta.mjs probe 5909 javascript,python,ruby,c,sql,wat,arm64 target/debug/universal-translator
 ```
 
