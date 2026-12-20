@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { frequencyTables } from './frequency-tables.mjs';
 import { sequenceTransforms } from './sequence-transforms.mjs';
 import { graphComponents } from './graph-components.mjs';
 import { cardWeaves } from './card-weaves.mjs';
@@ -652,4 +653,5 @@ export const functions = [
   ...cardWeaves,
   ...graphComponents,
   ...sequenceTransforms,
+  ...frequencyTables,
 ];
