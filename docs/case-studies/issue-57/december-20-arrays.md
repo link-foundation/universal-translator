@@ -1053,3 +1053,38 @@ Page 11585 assumes the specified nine-character input format.
 The [full gate](data/2026-12-20/inventory27.log.gz) still reports 345
 partial and 825 missing contracts. Completing four-language inputs does
 not remove the requirement for all profiles and both engines.
+
+## 971 tasks with four source languages
+
+The [abac87ba runs](data/2026-12-20/runs27b.json.gz) exposed two distinct
+problems. Reproduce the [ten failures](data/2026-12-20/red28.log.gz) with
+`bun test js/tests/{standard-input,vocabulary-effect}.test.js` at that commit.
+
+- Nine profiles gained whole-file input. The [PR job](data/2026-12-20/pipeline-50627380975.log.gz)
+  at lines 14261–14403 and the [Rust job](data/2026-12-20/job-156218699433.log.gz)
+  at 12469–12478 still expected translation to fail. For these profiles
+  both engines now check that ordered file reads retain the file operation,
+  stay distinct from standard input and preserve meaning. Other profiles
+  still have rejection tests. The [36 checks](data/2026-12-20/reads28.log.gz) pass.
+- Lines 16255–16262 of the PR job and the [Bun run](data/2026-12-20/job-156218699466.log.gz)
+  show that the writer ignored a custom Perl false literal. Double negation
+  distinguished Boolean arguments from counters but replaced custom words
+  as well as digits. Both engines now consult each configured spelling
+  separately. The [new test](data/2026-12-20/word28-red.log.gz) reproduces the
+  problem in a call and a binding. All [227 focused checks](data/2026-12-20/vocab28.log.gz)
+  and the [parity inventory](data/2026-12-20/parity28-verify.log.gz) pass locally.
+
+Run `bun experiments/issue-57-session/audit-contracts.mjs - 10494 20078 21717`
+to check [Ulam spirals](data/2026-12-20/a28-10494.log.gz),
+[signed Rice words](data/2026-12-20/a28-20078.log.gz) and
+[Floyd–Steinberg dithering](data/2026-12-20/a28-21717.log.gz).
+The JavaScript engine passed 51 execution checks. The [fixture builder](data/2026-12-20/b28-rebuild.log.gz)
+also checks the programs for 123 textual profiles. Seven more native
+targets passed on each of [10494](data/2026-12-20/native28-10494.log.gz),
+[20078](data/2026-12-20/native28-20078.log.gz) and [21717](data/2026-12-20/native28-21717.log.gz).
+The [graphics tests](data/2026-12-20/b28-graphics.log.gz) verify dot positions
+and reject invalid cells. The [inventory](data/2026-12-20/inventory28.log.gz)
+now records 626 populated, 345 partial and 822 absent tasks.
+Hosted Rust and cross-language checks remain necessary.
+
+![Prime spirals and dithered grayscale ramp](rosetta-spirals.png)

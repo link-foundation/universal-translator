@@ -417,3 +417,5 @@ Add four-language programs for signed sums, counted text input and loop initiali
 Read and replace complete UTF-8 files, distinguish Boolean Perl arguments from numeric bits and translate consecutive integer appends when the final array size is known.
 
 Exercise seventh-line extraction, letter frequencies, amicable pairs and CUSIP validation on four independent source languages.
+
+Respect custom Perl Boolean spellings and verify signed Rice codes, prime spirals and grayscale dithering.
