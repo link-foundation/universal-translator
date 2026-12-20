@@ -1226,3 +1226,61 @@ The new lexical counter tests combine both features and check that only
 the second value prints. [Twelve JavaScript tests](data/2026-12-20/scala31-js.log.gz)
 passed. Reproduce the hosted comparison with
 `bun experiments/issue-57-session/conditional-loop-restart.mjs target/debug/universal-translator`.
+
+## Process arguments and console entry
+
+At `9bc4f97c` the [draft checks](data/2026-12-20/pipeline-50631601823.log.gz)
+failed on two Bun assertions and the inventory (lines 12620–12623,
+15208–15211 and 19950). The [manual job](data/2026-12-20/job-156232868799.log.gz)
+also found both failures at lines 2338–2354 and 5221–5228. Adding
+`readCharacter` increased the number of runtime exports from 27 to 28.
+Check the full forwarding list against the runtime names and pin the new
+function on the public translation surface. Run
+`bun test js/tests/{forwarding-exports,translation}.test.js` to compare
+[the two failures](data/2026-12-20/api32-red.log.gz) with
+[14 passing tests](data/2026-12-20/api32-green.log.gz).
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 403 451 7032 7414 12142`.
+The argument example [failed ten of 17 checks](data/2026-12-20/args32-first.log.gz).
+The readers expected a symbol or name where Python and Rust spell the
+offset as the number 1. Both engines now check the token type and support
+Go's `os.Args` with and without the slice that drops the program name.
+The [next failure](data/2026-12-20/args32-green.log.gz) came from writing
+`arguments` as a JavaScript binding in strict mode. Escape reserved names
+including their underscore suffixes so two distinct names stay distinct.
+See the [name collision](data/2026-12-20/args32-names.log.gz),
+[identifier tests](data/2026-12-20/args32-names2.log.gz),
+[64 focused tests](data/2026-12-20/args32-all.log.gz),
+[17 argument checks](data/2026-12-20/args32-final.log.gz)
+and [six additional targets](data/2026-12-20/args32-extra2.log.gz).
+
+The [other 68 checks](data/2026-12-20/entry32-first.log.gz) cover comments,
+multiline delimiters, starting a program and copying stdin including NUL and
+CRLF. Seven further targets passed for each of
+[451](data/2026-12-20/entry32-extra-451.log.gz),
+[7032](data/2026-12-20/entry32-extra-7032.log.gz),
+[7414](data/2026-12-20/entry32-extra-7414.log.gz) and
+[12142](data/2026-12-20/entry32-extra-12142.log.gz).
+The [inventory](data/2026-12-20/inventory32b.log.gz) now has 988 sources
+per priority language, 626 populated contracts, 362 incomplete and 805 absent.
+
+## Wide integer division on ECMAScript 5
+
+At `0972d1e4`, [priority shard 1](data/2026-12-20/job-156230937672.log.gz)
+reported five ES5 failures per translator (lines 2459–2460).
+[Shard 3](data/2026-12-20/job-156230937652.log.gz) also reported five,
+including square-free numbers at lines 2273–2279 and Riordan numbers at
+2306–2320. Both writers coerced a quotient to a signed 32-bit integer with
+double bitwise negation. This can turn the starting offset in a sieve into
+a large negative value, or change a positive sequence term into a negative one.
+
+Run `bun test js/tests/{integer-arithmetic,language-versions}.test.js`.
+Truncating 8589934595 divided by 2 [returned 1 instead of 4294967297](data/2026-12-20/es532-red.log.gz).
+The shared helper now evaluates the quotient once and uses ceiling for
+negative values and floor otherwise. Readers check the whole definition
+before treating the helper as truncation. [171 tests](data/2026-12-20/es532-final.log.gz)
+cover both signs, negative zero and the difference between floor and
+truncation. [All ten outputs and round trips](data/2026-12-20/es532-pages.log.gz)
+passed in Bun with the JavaScript engine. The hosted jobs also exercise
+Node 0.10 and the Rust engine. Reproduce one native case with
+`bun experiments/issue-57-session/probe-rosetta-targets.mjs 14397 javascript@es5 target/debug/universal-translator`.

@@ -427,3 +427,5 @@ Check redirected UTF-8 input files, unknown-length streams and signed console in
 Read UTF-8 characters on machine targets and recover those reads from JVM and WebAssembly binaries.
 
 Translate JavaScript raw templates, compare Rust scalar values after casts and preserve conditional loop restarts when lowering Scala array storage.
+
+Translate process argument slices in Python, Go and Rust, escape strict-mode JavaScript identifiers, and preserve wide signed quotients in ECMAScript 5.
