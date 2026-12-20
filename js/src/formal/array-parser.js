@@ -4,7 +4,7 @@
 // calls that create or measure an array are read by the rules in arrays.js.
 
 import { SyntaxError } from './lexer.js';
-import { name, node, number } from '../meta/tree.js';
+import { name, node, number, walk } from '../meta/tree.js';
 import { sourceType } from './type-metadata.js';
 import { offset } from './arrays.js';
 
@@ -23,7 +23,53 @@ const parenthesesIndex = new Set(['scala', 'matlab', 'fortran', 'vb', 'ada']);
 // Type words a C cast may name: (int) value.
 const castTypes = new Set(['int', 'long', 'size_t']);
 
+// IndexAssignment expands updates to a load and a store. Only duplicate
+// indices whose evaluation cannot mutate state or invoke user code.
+const postfixLanguages = new Set([
+  'go',
+  'javascript',
+  'typescript',
+  'c',
+  'cpp',
+  'objc',
+  'java',
+  'csharp',
+  'd',
+  'kotlin',
+  'php',
+]);
+const repeatableIndexKinds = new Set([
+  'Name',
+  'Index',
+  'Number',
+  'Binary',
+  'Unary',
+]);
+function updateValue(parser, index) {
+  walk(index, (part) => {
+    if (!repeatableIndexKinds.has(part.kind)) {
+      throw new SyntaxError(
+        'Cannot repeat an effectful update index',
+        parser.peek().line
+      );
+    }
+  });
+  return number(1);
+}
+
 const assignmentSymbols = ['=', '+=', '-=', '*=', '/=', '%='];
+function elementStoreAt(parser, close) {
+  const pos = close + 1;
+  if (parser.is('++', pos) || parser.is('--', pos)) {
+    return (
+      postfixLanguages.has(parser.syntax.id) &&
+      parser.peek(close).line === parser.peek(pos).line
+    );
+  }
+  const symbols = [...assignmentSymbols, parser.syntax.assignment];
+  return symbols.some((symbol) => symbol && parser.is(symbol, pos));
+}
+
 const compoundMeanings = {
   '+=': 'add',
   '-=': 'subtract',
@@ -676,10 +722,7 @@ const withArrayStatements = (Base) =>
         const { value } = this.peek(index);
         depth += value === open ? 1 : value === close ? -1 : 0;
         if (depth === 0) {
-          const symbols = [...assignmentSymbols, this.syntax.assignment];
-          return symbols.some((symbol) => symbol && this.is(symbol, index + 1))
-            ? close
-            : undefined;
+          return elementStoreAt(this, index) ? close : undefined;
         }
       }
       return undefined;
@@ -695,8 +738,9 @@ const withArrayStatements = (Base) =>
       this.expect(close);
       const index = offset(written, -(this.syntax.arrayBase ?? 0));
       const symbol = this.next().value;
-      let value = this.expression();
-      const operator = compoundMeanings[symbol];
+      const step = symbol === '++' || symbol === '--';
+      let value = step ? updateValue(this, index) : this.expression();
+      const operator = compoundMeanings[step ? `${symbol[0]}=` : symbol];
       if (operator) {
         value = node('Binary', {
           operator,

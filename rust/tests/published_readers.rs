@@ -574,3 +574,23 @@ fn go_scalar_declarations_preserve_initializers_and_reject_ambiguous_lists() {
         assert!(translator.to_meta(&source, "go").is_err(), "{body}");
     }
 }
+
+#[test]
+fn indexed_increment_statements_preserve_the_chosen_slot() {
+    let translator = Translator::new();
+    for language in ["go", "javascript", "typescript", "c", "cpp", "java"] {
+        let expected = translator
+            .to_meta("days[dates[i] % 100] += 1; days[0] -= 1;", language)
+            .unwrap();
+        let source = "days[dates[i] % 100]++; days[0]--;";
+        assert_eq!(translator.to_meta(source, language).unwrap(), expected);
+    }
+    for (language, source) in [
+        ("go", "days[next()]++;"),
+        ("javascript", "counts[ids[next()]]--;"),
+        ("python", "days[i]++"),
+        ("rust", "days[i]++;"),
+    ] {
+        assert!(translator.to_meta(source, language).is_err());
+    }
+}

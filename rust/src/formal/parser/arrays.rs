@@ -9,7 +9,7 @@ use crate::formal::arrays::offset;
 use crate::formal::dialects::rocq_not_equal;
 use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
-use crate::meta::{Node, name, number};
+use crate::meta::{Node, name, number, walk};
 
 /// Languages whose array literals are written between braces.
 const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", "vb"];
@@ -17,6 +17,24 @@ const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", 
 const PARENTHESES_INDEX: [&str; 5] = ["scala", "matlab", "fortran", "vb", "ada"];
 /// Type words a C cast may name: (int) value.
 const CAST_TYPES: [&str; 3] = ["int", "long", "size_t"];
+
+// The store and its value both evaluate the index. Do not duplicate effects.
+fn update_value(index: &Node, line: usize) -> Parsed {
+    let mut safe = true;
+    walk(index, |part| {
+        safe &= matches!(
+            part.kind.as_str(),
+            "Name" | "Index" | "Number" | "Binary" | "Unary"
+        )
+    });
+    if !safe {
+        return Err(GrammarError::syntax(
+            "Cannot repeat an effectful update index",
+            line,
+        ));
+    }
+    Ok(number(1.0))
+}
 
 const ASSIGNMENT_SYMBOLS: [&str; 6] = ["=", "+=", "-=", "*=", "/=", "%="];
 
@@ -712,6 +730,23 @@ impl Parser {
                 depth -= 1;
             }
             if depth == 0 {
+                if matches!(
+                    self.syntax.id,
+                    "go" | "javascript"
+                        | "typescript"
+                        | "c"
+                        | "cpp"
+                        | "objc"
+                        | "java"
+                        | "csharp"
+                        | "d"
+                        | "kotlin"
+                        | "php"
+                ) && matches!(self.value(index + 1), "++" | "--")
+                    && self.peek(index).line == self.peek(index + 1).line
+                {
+                    return Some(close);
+                }
                 let assigned = ASSIGNMENT_SYMBOLS
                     .iter()
                     .copied()
@@ -734,8 +769,12 @@ impl Parser {
         self.expect(close)?;
         let index = offset(written, -self.syntax.array_base);
         let symbol = self.next_value()?;
-        let mut value = self.expression()?;
-        if let Some(operator) = compound_meaning(&symbol) {
+        let (assignment, mut value) = match symbol.as_str() {
+            "++" => ("+=", update_value(&index, self.current().line)?),
+            "--" => ("-=", update_value(&index, self.current().line)?),
+            other => (other, self.expression()?),
+        };
+        if let Some(operator) = compound_meaning(assignment) {
             value = Node::new("Binary")
                 .with("operator", operator)
                 .with(

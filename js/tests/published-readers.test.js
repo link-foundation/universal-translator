@@ -498,3 +498,34 @@ describe('Go zero values', () => {
     }
   });
 });
+
+describe('indexed increment statements', () => {
+  it('updates the chosen slot for a nested date expression and a constant index', () => {
+    for (const language of [
+      'go',
+      'javascript',
+      'typescript',
+      'c',
+      'cpp',
+      'java',
+    ]) {
+      const expected = translator.toMeta(
+        'days[dates[i] % 100] += 1; days[0] -= 1;',
+        language
+      );
+      const source = 'days[dates[i] % 100]++; days[0]--;';
+      expect(translator.toMeta(source, language)).toEqual(expected);
+    }
+  });
+
+  it('refuses updates that would repeat effects or have no postfix syntax', () => {
+    for (const [language, source] of [
+      ['go', 'days[next()]++;'],
+      ['javascript', 'counts[ids[next()]]--;'],
+      ['python', 'days[i]++'],
+      ['rust', 'days[i]++;'],
+    ]) {
+      expect(() => translator.toMeta(source, language)).toThrow();
+    }
+  });
+});

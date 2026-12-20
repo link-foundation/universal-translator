@@ -416,8 +416,8 @@ const birthday = {
     days := make([]int, 32)
     months := make([]int, 13)
     for i := 0; i < n; i++ {
-        days[dates[i] % 100] += 1
-        months[dates[i] / 100] += 1
+        days[dates[i] % 100]++
+        months[dates[i] / 100]++
     }
     for j := 0; j < n; j++ {
         if days[dates[j] % 100] == 1 {
