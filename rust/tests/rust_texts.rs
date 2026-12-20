@@ -738,3 +738,30 @@ fn appends_a_ruby_newline_even_when_the_value_ends_in_a_newline() {
         "console.log(\"a\");\n"
     );
 }
+
+#[test]
+fn keeps_grouped_arithmetic_inside_the_printed_expression() {
+    let source = "const index = 0; console.log((1 - index) * 7);";
+    let translator = Translator::new();
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    for language in ["ruby", "python@2"] {
+        let written = translator
+            .translate(source, "javascript", language, Mode::default())
+            .unwrap();
+        assert!(
+            meaning_difference(&expected, &translator.to_meta(&written, language).unwrap())
+                .is_none()
+        );
+    }
+    let python = translator
+        .to_meta("index = 0\nprint(1 - index) * 7\n", "python@2")
+        .unwrap();
+    assert!(meaning_difference(&expected, &python).is_none());
+    for (language, call) in [("ruby", "puts"), ("python", "print")] {
+        let written = format!("index = 0\n{call}(1 - index) * 7\n");
+        assert!(
+            meaning_difference(&expected, &translator.to_meta(&written, language).unwrap())
+                .is_some()
+        );
+    }
+}

@@ -627,9 +627,9 @@ impl Parser {
         let mut depth = 0i64;
         let mut index = offset;
         while self.kind(index) != TokenType::End {
-            depth += match self.value(index) {
-                "(" => 1,
-                ")" => -1,
+            depth += match (self.kind(index), self.value(index)) {
+                (TokenType::Symbol, "(") => 1,
+                (TokenType::Symbol, ")") => -1,
                 _ => 0,
             };
             if depth == 0 {
@@ -1314,6 +1314,27 @@ impl Parser {
             _ => {}
         }
         let following = self.peek(offset + 1);
+        // A space distinguishes Ruby puts (x) * y from puts(x) * y.
+        // Python 2's print statement keeps the operator either way.
+        let spaced = matches!((head.raw_span, following.raw_span),
+            (Some((_, end)), Some((start, _))) if start > end);
+        if following.kind == TokenType::Symbol
+            && following.value == "("
+            && following.line == head.line
+            && ((self.syntax.id == "ruby"
+                && spaced
+                && matches!(head.value.as_str(), "puts" | "print"))
+                || (self.syntax.print_statement && head.value == "print"))
+        {
+            let after = self.after_parentheses(offset + 1);
+            return self.kind(after - 1) != TokenType::Newline
+                && matches!(self.kind(after), TokenType::Symbol | TokenType::Name)
+                && self
+                    .levels
+                    .iter()
+                    .flatten()
+                    .any(|(_, surfaces)| surfaces.contains(&self.value(after)));
+        }
         (matches!(
             following.kind,
             TokenType::Text | TokenType::Number | TokenType::Name

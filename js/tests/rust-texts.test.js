@@ -576,3 +576,30 @@ it('appends a Ruby newline even when the value already ends in a newline', () =>
     'console.log("a");\n'
   );
 });
+
+it('keeps grouped arithmetic inside the printed expression', () => {
+  const input = 'const index = 0; console.log((1 - index) * 7);';
+  const expected = translator.toMeta(input, 'javascript');
+  for (const language of ['ruby', 'python@2']) {
+    const emitted = translator.translate(input, 'javascript', language);
+    expect(
+      meaningDifference(expected, translator.toMeta(emitted, language))
+    ).toBeUndefined();
+  }
+  expect(
+    meaningDifference(
+      expected,
+      translator.toMeta('index = 0\nprint(1 - index) * 7\n', 'python@2')
+    )
+  ).toBeUndefined();
+  for (const [language, call] of [
+    ['ruby', 'puts'],
+    ['python', 'print'],
+  ]) {
+    const other = translator.toMeta(
+      `index = 0\n${call}(1 - index) * 7\n`,
+      language
+    );
+    expect(meaningDifference(expected, other) !== undefined).toBe(true);
+  }
+});

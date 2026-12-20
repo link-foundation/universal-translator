@@ -1121,65 +1121,6 @@ class BaseParser {
     return node('Assignment', { name: variable, operator, value });
   }
 
-  // Calls written without parentheses: puts value, print value
-  commandCall(qualified) {
-    const written = this.next().value;
-    const callee = qualified ?? written;
-    const ends = ['newline', 'end'].includes(this.peek().type);
-    const values = ends ? [] : [this.expression()];
-    while (!ends && this.accept(',')) {
-      values.push(this.expression());
-    }
-    this.endStatement();
-    return node('Evaluate', {
-      expression: node('Call', { callee, arguments: values }),
-    });
-  }
-
-  readCommandCall() {
-    if (
-      this.syntax.id === 'nim' &&
-      this.is('stdout') &&
-      this.is('.', 1) &&
-      this.is('write', 2) &&
-      this.isCommandCall(2)
-    ) {
-      this.position += 2;
-      return this.commandCall('stdout.write');
-    }
-    return this.isCommandCall() ? this.commandCall() : undefined;
-  }
-
-  // Ruby allows calls without parentheses, such as `puts "Hello"`.
-  isCommandCall(offset = 0) {
-    const { commandCalls } = this.syntax;
-    const head = this.peek(offset);
-    if (
-      !commandCalls ||
-      head.type !== 'name' ||
-      (Array.isArray(commandCalls) && !commandCalls.includes(head.value))
-    ) {
-      return false;
-    }
-    const following = this.peek(offset + 1);
-    // A bare `print` prints an empty line.
-    if (
-      Array.isArray(commandCalls) &&
-      ['newline', 'end'].includes(following.type)
-    ) {
-      return true;
-    }
-    return (
-      (['text', 'number', 'name'].includes(following.type) ||
-        (following.value === '-' &&
-          [this.syntax.print?.line, this.syntax.print?.write].includes(
-            head.value
-          ))) &&
-      following.line === head.line &&
-      !['do', 'then', 'if'].includes(following.value)
-    );
-  }
-
   echoStatement() {
     this.next();
     const values = [this.expression()];
