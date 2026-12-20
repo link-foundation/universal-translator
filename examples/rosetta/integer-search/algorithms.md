@@ -658,3 +658,25 @@ by squared Euclidean distance. One search tests unordered pairs from
 the beginning. The other works backward and prunes a pair if the
 horizontal distance alone rules it out. Ties use the lexicographically
 first pair of input indices.
+
+## Packed dictionaries and cycles
+
+Page 1325 compresses ABABABABA with LZW, starting with A = 1 and B = 2.
+The first five rows are dictionary codes 1, 2, 3, 5, 4. Both decoders
+start from fresh dictionaries and expand the codes to nine original
+letters. Code 5 needs the previous phrase followed by its own initial
+letter because the decoder has yet to add ABA. One program stores
+prefix and letter links. The other stores whole binary phrases with a
+leading sentinel bit. The bounded dictionaries fit this short example
+with no reset or variable-width bitstream framing.
+
+Page 7445 copies three heterogeneous tagged nodes with a cycle in a
+six-slot arena. Each output triple gives node address, type and payload.
+Tags 1, 2 and 3 denote a small integer, a capital letter (A = 1) and a
+Boolean (true = 1). The copy occupies addresses 4 through 6. One version
+visits each node and relocates its pointer. The other copies the fields
+in bulk, adding three to each address digit without a carry. Both set
+the copied integer to 9 and clear the original Boolean. The two walks
+return to different starting addresses with the opposite payloads
+unchanged. This is a fixed three-node cycle with single-digit fields,
+no null edges and no external object library.

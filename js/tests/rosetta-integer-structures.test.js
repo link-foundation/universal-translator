@@ -1,3 +1,5 @@
+import { phraseCodes } from '../../examples/rosetta/integer-search/phraseCodes.mjs';
+import { copyCycle } from '../../examples/rosetta/integer-search/copyCycle.mjs';
 import { nearestPair } from '../../examples/rosetta/integer-search/nearest.mjs';
 import { vending } from '../../examples/rosetta/integer-search/vending.mjs';
 import { shipping } from '../../examples/rosetta/integer-search/shipping.mjs';
@@ -71,4 +73,18 @@ it('balances the shipments and takes the implicit refund edge', () => {
   ]);
   expect(cost).toBe(180);
   expect(run(vending.js)).toEqual([1, 2, 4, 1, 1, 2, 3, 1, 5]);
+});
+
+it('expands a not-yet-defined LZW code and preserves disjoint cyclic links', () => {
+  const rows = run(phraseCodes.js);
+  expect(rows.slice(0, 5)).toEqual([1, 2, 3, 5, 4]);
+  expect(
+    rows
+      .slice(5)
+      .map((code) => ' AB'[code])
+      .join('')
+  ).toBe('ABABABABA');
+  const arena = run(copyCycle.js);
+  expect(arena.filter((_, i) => i % 3 === 0)).toEqual([1, 3, 2, 1, 4, 6, 5, 4]);
+  expect(arena.filter((_, i) => i % 3 === 2)).toEqual([4, 0, 7, 4, 9, 1, 7, 9]);
 });

@@ -1,3 +1,5 @@
+import { copyCycle } from './copyCycle.mjs';
+import { phraseCodes } from './phraseCodes.mjs';
 import { nearest } from './nearest.mjs';
 import { shipping } from './shipping.mjs';
 import { vending } from './vending.mjs';
@@ -563,6 +565,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    copyCycle,
+    phraseCodes,
     nearest,
     shipping,
     vending,
