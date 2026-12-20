@@ -1,3 +1,7 @@
+import { heldKarp } from './held-karp.mjs';
+import { boruvka } from './boruvka.mjs';
+import { colouring } from './colouring.mjs';
+import { floyd } from './floyd-warshall.mjs';
 import { inverse } from './gauss-jordan.mjs';
 import { convergents } from './convergents.mjs';
 import { lagrange } from './lagrange.mjs';
@@ -357,6 +361,8 @@ export const integerGroups = {
     identity,
     moser,
     shortestPath,
+    floyd,
+    boruvka,
   ],
   'rosetta-array-methods': [
     concatenate,
@@ -433,7 +439,9 @@ export const integerGroups = {
     wallet,
     fourSquares,
     knapsack,
+    heldKarp,
     banker,
+    colouring,
   ],
   'rosetta-representations': [
     zeckendorf,

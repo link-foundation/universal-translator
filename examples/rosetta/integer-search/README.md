@@ -917,3 +917,26 @@ Page 20279 emits numerator-denominator pairs for all convergents of
 415/93 and 649/200, then seven apiece for √2, √5 and the golden ratio.
 The seven-term bound keeps the squared coefficients in the independent
 surd comparison within signed 32-bit arithmetic.
+
+## Weighted graphs and colouring
+
+Page 10831 prints source, target and signed distance for all twelve
+nontrivial pairs in the supplied graph. The reference visits pivot
+vertices in ascending order and updates rows. The independent solver
+visits them in reverse and rebuilds columns.
+
+Page 12781 prints vertex, edge and colour counts for each of the four
+examples. Each edge follows as its lower endpoint, higher endpoint and
+their respective colours, ordered by higher then lower endpoint. Input
+order and edge direction have no effect on adjacency. Vertex 3 in the
+first example is counted even though it belongs to no edge.
+
+Page 21131 uses the complete undirected graph on four vertices. Costs
+1 through 6 identify edges 12, 34, 14, 23, 13 and 24, respectively.
+The first round selects 12 and 34. The next connects them using 14.
+The output lists each selected cost once and then their sum.
+
+Page 21137 uses a four-city directed cost matrix. The two subset
+recurrences solve the tour in opposite directions and print its cost
+and five vertices including the return to zero. A separate enumeration
+checks the optimal tour.
