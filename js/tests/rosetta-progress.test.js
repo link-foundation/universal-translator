@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readFile } from 'node:fs/promises';
 import {
   functions,
@@ -542,4 +543,43 @@ it('partitions all twelve directions and collects every failing worker', async (
   expect(seen.length).toBe(12);
   expect(new Set(seen).size).toBe(12);
   await assert.rejects(run('unknown'), /Unknown source language/u);
+});
+
+it('distinguishes writer and recursive comparison failures on both legs of a wider draft', () => {
+  const calls = [
+    ['js', 'javascript', 'c'],
+    ['js', 'native', 'javascript', 'c'],
+    ['native', 'c', 'javascript'],
+    ['native', 'back', 'c', 'javascript'],
+  ];
+  for (const [failAt, stage] of [
+    'emit',
+    'read',
+    'return',
+    'compare',
+    'equivalent',
+  ].entries()) {
+    const seen = [];
+    function check(args) {
+      seen.push(args);
+      if (seen.length === failAt + 1) {
+        throw new Error('test failure');
+      }
+    }
+    const engine = {
+      translate(...args) {
+        check(args);
+        return args[1] === 'javascript' ? 'native' : 'back';
+      },
+      assertMeaning(...args) {
+        check(args);
+      },
+    };
+    const result = probeReadback(engine, 'js', 'c');
+    assert.deepEqual(
+      result,
+      stage === 'equivalent' ? { stage } : { stage, error: 'test failure' }
+    );
+    assert.deepEqual(seen, calls.slice(0, failAt + 1));
+  }
 });
