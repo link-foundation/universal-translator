@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { gridLines } from './grid-lines.mjs';
 import { packingPlans } from './packing-plans.mjs';
 import { boardWalks } from './board-walks.mjs';
 import { anagramClasses } from './anagram-classes.mjs';
@@ -635,4 +636,5 @@ export const functions = [
   ...anagramClasses,
   ...boardWalks,
   ...packingPlans,
+  ...gridLines,
 ];
