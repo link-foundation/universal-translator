@@ -12,4 +12,5 @@ function repeatAction(action, count) {
   }
 }
 repeatAction(ping, 3);
+repeatAction(pong, 0);
 repeatAction(pong, 1);

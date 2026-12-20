@@ -152,6 +152,7 @@ def repeat_action(action, count):
         action()
         index += 1
 repeat_action(ping, 3)
+repeat_action(pong, 0)
 repeat_action(pong, 1)
 `,
     go: `package main
@@ -169,6 +170,7 @@ func repeatAction(action func(), count int) {
 }
 func main() {
     repeatAction(ping, 3)
+    repeatAction(pong, 0)
     repeatAction(pong, 1)
 }
 `,
@@ -187,6 +189,7 @@ fn repeat_action(action: std::rc::Rc<dyn Fn() -> ()>, count: i64) {
 }
 fn main() {
     repeat_action(std::rc::Rc::new(ping), 3);
+    repeat_action(std::rc::Rc::new(pong), 0);
     repeat_action(std::rc::Rc::new(pong), 1);
 }
 `,

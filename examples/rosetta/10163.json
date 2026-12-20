@@ -1,11 +1,11 @@
 {
   "revision": 417980,
   "scope": "priority",
-  "source": "function ping() {\n  console.log('ping');\n}\nfunction pong() {\n  console.log('pong');\n}\nfunction repeatAction(action, count) {\n  let index = 0;\n  while (index < count) {\n    action();\n    index += 1;\n  }\n}\nrepeatAction(ping, 3);\nrepeatAction(pong, 1);\n",
+  "source": "function ping() {\n  console.log('ping');\n}\nfunction pong() {\n  console.log('pong');\n}\nfunction repeatAction(action, count) {\n  let index = 0;\n  while (index < count) {\n    action();\n    index += 1;\n  }\n}\nrepeatAction(ping, 3);\nrepeatAction(pong, 0);\nrepeatAction(pong, 1);\n",
   "sources": {
-    "python": "def ping():\n    print(\"ping\")\ndef pong():\n    print(\"pong\")\ndef repeat_action(action, count):\n    index = 0\n    while index < count:\n        action()\n        index += 1\nrepeat_action(ping, 3)\nrepeat_action(pong, 1)\n",
-    "go": "package main\nimport \"fmt\"\nfunc ping() {\n    fmt.Println(\"ping\")\n}\nfunc pong() {\n    fmt.Println(\"pong\")\n}\nfunc repeatAction(action func(), count int) {\n    for index := 0; index < count; index++ {\n        action()\n    }\n}\nfunc main() {\n    repeatAction(ping, 3)\n    repeatAction(pong, 1)\n}\n",
-    "rust": "fn ping() {\n    println!(\"ping\");\n}\nfn pong() {\n    println!(\"pong\");\n}\nfn repeat_action(action: std::rc::Rc<dyn Fn() -> ()>, count: i64) {\n    let mut index = 0;\n    while index < count {\n        action();\n        index += 1;\n    }\n}\nfn main() {\n    repeat_action(std::rc::Rc::new(ping), 3);\n    repeat_action(std::rc::Rc::new(pong), 1);\n}\n"
+    "python": "def ping():\n    print(\"ping\")\ndef pong():\n    print(\"pong\")\ndef repeat_action(action, count):\n    index = 0\n    while index < count:\n        action()\n        index += 1\nrepeat_action(ping, 3)\nrepeat_action(pong, 0)\nrepeat_action(pong, 1)\n",
+    "go": "package main\nimport \"fmt\"\nfunc ping() {\n    fmt.Println(\"ping\")\n}\nfunc pong() {\n    fmt.Println(\"pong\")\n}\nfunc repeatAction(action func(), count int) {\n    for index := 0; index < count; index++ {\n        action()\n    }\n}\nfunc main() {\n    repeatAction(ping, 3)\n    repeatAction(pong, 0)\n    repeatAction(pong, 1)\n}\n",
+    "rust": "fn ping() {\n    println!(\"ping\");\n}\nfn pong() {\n    println!(\"pong\");\n}\nfn repeat_action(action: std::rc::Rc<dyn Fn() -> ()>, count: i64) {\n    let mut index = 0;\n    while index < count {\n        action();\n        index += 1;\n    }\n}\nfn main() {\n    repeat_action(std::rc::Rc::new(ping), 3);\n    repeat_action(std::rc::Rc::new(pong), 0);\n    repeat_action(std::rc::Rc::new(pong), 1);\n}\n"
   },
   "runs": [
     {
