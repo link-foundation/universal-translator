@@ -313,3 +313,50 @@ for (let i = 0; i < 2; i++) {
         assert!(back.equivalent, "{target} {:?}", back.differences);
     }
 }
+
+#[test]
+fn descending_index_is_declared_after_a_counting_loop() {
+    let translator = Translator::new();
+    for (language, source) in [
+        (
+            "go",
+            r#"package main
+import "fmt"
+func main() {
+    for n := 0; n < 2; n++ {
+        fmt.Println(n)
+    }
+    for n := 3; n > 1; n-- {
+        fmt.Println(n)
+    }
+}"#,
+        ),
+        (
+            "javascript",
+            "for (let n = 0; n < 2; n++) { console.log(n); } for (let n = 3; n > 1; n--) { console.log(n); }",
+        ),
+        (
+            "c",
+            r#"#include <stdio.h>
+int main(void) { for (int n = 0; n < 2; n++) { printf("%d\n", n); } for (int n = 3; n > 1; n--) { printf("%d\n", n); } return 0; }"#,
+        ),
+    ] {
+        for target in ["javascript", "python", "rust"] {
+            let out = check_equivalence(
+                &translator,
+                (source, language),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(out.equivalent, "{language} {target} {:?}", out.differences);
+            if target == "javascript" {
+                assert!(
+                    out.translation.contains("let n = 3;"),
+                    "{}",
+                    out.translation
+                );
+            }
+        }
+    }
+}

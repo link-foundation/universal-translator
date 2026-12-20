@@ -13,7 +13,8 @@ use super::arrays::{expand_array_fills, raise_array_fills, recognize_arrays};
 use super::common_library::{recognize_common_library, spell_common_library};
 use super::documentation::recognize_documentation;
 use super::for_each::{expand_for_each, raise_for_each};
-use super::function_scope::CounterBindings;
+use super::function_scope::declare_bindings;
+pub use super::function_scope::declare_on_first_assignment;
 use super::languages::{
     Blocks, ImmutableParameters, IntegerDivision, Role, Syntax, language_syntax,
 };
@@ -90,7 +91,14 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("declareOnFirstAssignment", |program, settings| {
             let (id, version) = split_version(&settings.from);
             let lexical = version != Some("es5") && matches!(id, "javascript" | "typescript");
-            declare_bindings(program, lexical, id == "python")
+            // Classic for initializers lowered to assignments need new
+            // storage when an earlier loop's local counter has expired.
+            let fresh_counters = lexical
+                || matches!(
+                    id,
+                    "python" | "go" | "c" | "cpp" | "objc" | "csharp" | "java" | "dart" | "d"
+                );
+            declare_bindings(program, lexical, fresh_counters)
         }),
         rule("raiseCountingLoops", |program, _| {
             raise_counting_loops(program)
@@ -914,202 +922,6 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
             value
         }
     })
-}
-
-/// Map the function bodies and the main block of a program.
-fn map_bodies(mut program: Node, mut change: impl FnMut(&Node, Node) -> Node) -> Node {
-    let functions: Vec<Node> = program
-        .node_list("functions")
-        .into_iter()
-        .map(|mut item| {
-            let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
-            let body = change(&item, body);
-            item.set("body", body);
-            item
-        })
-        .collect();
-    program.set("functions", functions);
-    program
-}
-
-fn parameter_names(item: &Node) -> Vec<String> {
-    item.nodes("parameters")
-        .iter()
-        .filter_map(|parameter| parameter.str("name").map(str::to_owned))
-        .collect()
-}
-
-/// Add the names a tree reads to a set.
-fn add_read_names(tree: &Node, names: &mut HashSet<String>) {
-    walk(tree, |current| {
-        if current.is("Name") {
-            names.extend(current.str("name").map(str::to_owned));
-        }
-    });
-}
-
-/// Declares variables in one function body; the scope spans nested blocks.
-/// `read` holds the names read so far: a variable read before its first
-/// assignment comes from outside and is not declared there.
-struct Declarer {
-    counters: Option<CounterBindings>,
-    python: bool,
-    scope: HashSet<String>,
-    read: HashSet<String>,
-}
-
-impl Declarer {
-    fn new(scope: HashSet<String>, body: &Node, lexical: bool, python: bool) -> Self {
-        Declarer {
-            python,
-            counters: if lexical {
-                CounterBindings::new(body, &scope)
-            } else {
-                None
-            },
-            scope,
-            read: HashSet::new(),
-        }
-    }
-
-    fn visit_block(&mut self, mut current: Node) -> Node {
-        // Implicit declarations are local to the block that initializes
-        // them. Writes to names already bound outside the block persist.
-        let mut introduced = Vec::new();
-        let statements: Vec<Node> = current
-            .node_list("statements")
-            .into_iter()
-            .map(|statement| {
-                let assignment = statement.is("Assignment");
-                let next = self.visit_statement(statement);
-                if assignment && next.is("Declaration") {
-                    introduced.extend(next.str("name").map(str::to_owned));
-                }
-                next
-            })
-            .collect();
-        for name in introduced {
-            self.scope.remove(&name);
-            self.read.remove(&name);
-        }
-        current.set("statements", statements);
-        current
-    }
-
-    fn visit_field(&mut self, statement: &mut Node, field: &str) {
-        if let Some(body) = statement.node(field).cloned() {
-            let visited = self.visit_block(body);
-            statement.set(field, visited);
-        }
-    }
-
-    fn read_field(&mut self, statement: &Node, field: &str) {
-        if let Some(expression) = statement.node(field) {
-            add_read_names(expression, &mut self.read);
-        }
-    }
-
-    fn visit_statement(&mut self, mut statement: Node) -> Node {
-        match statement.kind.as_str() {
-            "If" => {
-                self.read_field(&statement, "condition");
-                self.visit_field(&mut statement, "then");
-                if let Some(otherwise) = statement.node("otherwise").cloned() {
-                    let visited = if otherwise.is("Block") {
-                        self.visit_block(otherwise)
-                    } else {
-                        self.visit_statement(otherwise)
-                    };
-                    statement.set("otherwise", visited);
-                }
-                return statement;
-            }
-            "While" => {
-                self.read_field(&statement, "condition");
-                self.visit_field(&mut statement, "body");
-                return statement;
-            }
-            "CountingLoop" | "ForEach" => {
-                for field in ["start", "end", "step", "array"] {
-                    self.read_field(&statement, field);
-                }
-                // A later simple assignment can introduce a fresh binding
-                // after a Python loop. Keep outer bindings and prior reads.
-                let mut fresh = None;
-                if let Some(variable) = statement.str("variable") {
-                    let introduced = self.scope.insert(variable.to_owned());
-                    if introduced && self.python && !self.read.contains(variable) {
-                        fresh = Some(variable.to_owned());
-                    }
-                }
-                self.visit_field(&mut statement, "body");
-                if let Some(variable) = fresh {
-                    self.scope.remove(&variable);
-                    self.read.remove(&variable);
-                }
-                if statement.is("CountingLoop")
-                    && let Some(counters) = &mut self.counters
-                {
-                    counters.separate(&mut statement);
-                }
-                return statement;
-            }
-            _ => {}
-        }
-        // The value is read before the variable is assigned.
-        add_read_names(&statement, &mut self.read);
-        let name = statement.str("name").unwrap_or_default().to_owned();
-        if statement.is("Assignment")
-            && statement.str("operator") == Some("=")
-            && !self.scope.contains(&name)
-            && !self.read.contains(&name)
-        {
-            self.scope.insert(name.clone());
-            // A Python hint (`total: int = 0`) gives the declared type.
-            return crate::source_origins::inherit(
-                Node::new("Declaration")
-                    .with("name", name)
-                    .with_opt("type", statement.str("type"))
-                    .with_opt("value", statement.node("value").cloned())
-                    .with("mutable", true),
-                &statement,
-            );
-        }
-        if statement.is("Declaration") {
-            self.scope.insert(name);
-        }
-        statement
-    }
-}
-
-/// Languages without declarations (Python, Ruby, PHP) declare a variable by
-/// assigning it for the first time. A variable read before its first
-/// assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
-/// there: it comes from outside, as in a statement translated on its own.
-pub fn declare_on_first_assignment(program: Node) -> Node {
-    declare_bindings(program, false, false)
-}
-
-fn declare_bindings(program: Node, lexical: bool, python: bool) -> Node {
-    let mut program = map_bodies(program, |item, body| {
-        Declarer::new(
-            parameter_names(item).into_iter().collect(),
-            &body,
-            lexical,
-            python,
-        )
-        .visit_block(body)
-    });
-    if let Some(main) = program.node("main").cloned() {
-        let scope = program
-            .nodes("mainParameters")
-            .into_iter()
-            .filter_map(|parameter| parameter.str("name").map(str::to_owned))
-            .collect();
-        let main = Declarer::new(scope, &main, lexical, python).visit_block(main);
-        program.set("main", main);
-    }
-    program
 }
 
 fn assigned_names(tree: &Node, kind: &str) -> HashSet<String> {

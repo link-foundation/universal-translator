@@ -28,7 +28,7 @@ import {
 import { lowerSocketParameters, raiseArgumentCalls } from './io.js';
 import {
   functionScope,
-  counterBindings,
+  declareOnFirstAssignment,
   captureRangeBounds,
 } from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
@@ -640,120 +640,7 @@ export function dropTextConversions(program, { from } = {}) {
     : joinedText;
 }
 
-// Add the names a tree reads to a set.
-function addReadNames(tree, names) {
-  walk(tree, (current) => {
-    if (current.kind === 'Name') {
-      names.add(current.name);
-    }
-  });
-}
-
-// Languages without declarations (Python, Ruby, PHP) declare a variable by
-// assigning it for the first time. A variable read before its first
-// assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
-// there: it comes from outside, as in a statement translated on its own.
-export function declareOnFirstAssignment(program, { from } = {}) {
-  const { id, version } = splitVersion(from ?? '');
-  const lexical =
-    version !== 'es5' && ['javascript', 'typescript'].includes(id);
-  const declareIn = (body, known) => {
-    const counter = lexical ? counterBindings(body, known) : undefined;
-    const scope = new Set(known);
-    const read = new Set();
-    const visitBlock = (current) => {
-      // Only implicit declarations introduced here need a new declaration
-      // if another block initializes the same name. Outer writes persist.
-      const introduced = [];
-      const statements = mapOrigins(current.statements, (statement) => {
-        const next = visitStatement(statement);
-        if (statement.kind === 'Assignment' && next.kind === 'Declaration') {
-          introduced.push(next.name);
-        }
-        return next;
-      });
-      for (const name of introduced) {
-        scope.delete(name);
-        read.delete(name);
-      }
-      return { ...current, statements };
-    };
-    const visitLoop = (statement) => {
-      const { variable, start, end, step, array } = statement;
-      addReadNames([start, end, step, array], read);
-      // A later simple assignment can introduce a new target binding
-      // after a Python loop. Keep outer bindings and preceding reads.
-      const fresh =
-        id === 'python' && !scope.has(variable) && !read.has(variable);
-      scope.add(variable);
-      const loop = { ...statement, body: visitBlock(statement.body) };
-      if (fresh) {
-        scope.delete(variable);
-        read.delete(variable);
-      }
-      return counter && statement.kind === 'CountingLoop'
-        ? counter(loop)
-        : loop;
-    };
-    const visitStatement = (statement) => {
-      if (statement.kind === 'If') {
-        addReadNames(statement.condition, read);
-        return {
-          ...statement,
-          then: visitBlock(statement.then),
-          otherwise:
-            statement.otherwise &&
-            (statement.otherwise.kind === 'Block'
-              ? visitBlock(statement.otherwise)
-              : visitStatement(statement.otherwise)),
-        };
-      }
-      if (statement.kind === 'While') {
-        addReadNames(statement.condition, read);
-        return { ...statement, body: visitBlock(statement.body) };
-      }
-      if (statement.kind === 'CountingLoop' || statement.kind === 'ForEach') {
-        return visitLoop(statement);
-      }
-      // The value is read before the variable is assigned.
-      addReadNames(statement, read);
-      if (
-        statement.kind === 'Assignment' &&
-        statement.operator === '=' &&
-        !scope.has(statement.name) &&
-        !read.has(statement.name)
-      ) {
-        scope.add(statement.name);
-        // A Python hint (`total: int = 0`) gives the declared type.
-        return node('Declaration', {
-          name: statement.name,
-          ...(statement.type ? { type: statement.type } : {}),
-          value: statement.value,
-          mutable: true,
-        });
-      }
-      if (statement.kind === 'Declaration') {
-        scope.add(statement.name);
-      }
-      return statement;
-    };
-    return visitBlock(body);
-  };
-  return {
-    ...program,
-    functions: mapOrigins(program.functions, (item) => ({
-      ...item,
-      body: declareIn(
-        item.body,
-        item.parameters.map((parameter) => parameter.name)
-      ),
-    })),
-    main: declareIn(
-      program.main,
-      (program.mainParameters ?? []).map(({ name }) => name)
-    ),
-  };
-}
+export { declareOnFirstAssignment };
 
 function compoundMutation(current) {
   switch (current.kind) {

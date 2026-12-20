@@ -264,3 +264,38 @@ for (let i = 0; i < 2; i++) {
     assertBehavior(observeProgram, back, 'javascript', [{ stdout: '4\n' }]);
   }
 });
+
+it('declares a descending index after an earlier counting loop has ended', () => {
+  for (const [language, source] of [
+    [
+      'go',
+      `package main
+import "fmt"
+func main() {
+    for n := 0; n < 2; n++ {
+        fmt.Println(n)
+    }
+    for n := 3; n > 1; n-- {
+        fmt.Println(n)
+    }
+}`,
+    ],
+    [
+      'javascript',
+      'for (let n = 0; n < 2; n++) { console.log(n); } for (let n = 3; n > 1; n--) { console.log(n); }',
+    ],
+    [
+      'c',
+      '#include <stdio.h>\nint main(void) { for (int n = 0; n < 2; n++) { printf("%d\\n", n); } for (int n = 3; n > 1; n--) { printf("%d\\n", n); } return 0; }',
+    ],
+  ]) {
+    for (const target of ['javascript', 'python', 'rust']) {
+      const out = checkedTranslation(engine, source, language, target);
+      if (target === 'javascript') {
+        assertBehavior(observeProgram, out, target, [
+          { stdout: '0\n1\n3\n2\n' },
+        ]);
+      }
+    }
+  }
+});
