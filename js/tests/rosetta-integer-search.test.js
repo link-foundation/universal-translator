@@ -17,6 +17,17 @@ import {
 } from '../../scripts/check-rosetta.mjs';
 
 const engine = javascriptEngine();
+it('leaves room for slow native runs within the integer job budget', () => {
+  // At 18 seconds per page, 50 pages fit before the 966 s warning
+  // on a 1,380 s runner. Split larger groups across related jobs.
+  for (const [group, members] of Object.entries(integerGroups)) {
+    expect({ group, withinBudget: members.length <= 50 }).toEqual({
+      group,
+      withinBudget: true,
+    });
+  }
+});
+
 it('schedules every integer contract exactly once in native CI', () => {
   const read = (file) =>
     readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');

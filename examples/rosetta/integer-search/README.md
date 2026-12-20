@@ -3,6 +3,14 @@
 See [Geometry and graphics](graphics.md) for bitmap formats, contour
 coordinates, vector operations and drawing commands.
 
+The [task registry](tasks.mjs) assigns each page to one native CI job.
+Each job runs the same integer targets. When adding a page, choose a
+related group with fewer than 50 members. The algebra job timed out
+after 102 of 117 cases in [run 50607785611](https://github.com/link-foundation/universal-translator/actions/runs/50607785611/job/156163312703).
+Allowing 18 seconds per page leaves room before the 966-second warning.
+Check the assignment and coverage with
+`bun test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every'`.
+
 Page 13667 enumerates the 69 values below 100,000 whose decimal and
 hexadecimal digits form the same set. Both searches include zero.
 
