@@ -359,3 +359,41 @@ The full inventory still counts every priority-only task as incomplete.
 | [2323](2323.json)   | Read a string and a signed decimal integer on separate lines. Preserve spaces in the string and print the numeric value of 75000, including input with a plus sign and leading zero.        |
 | [6833](6833.json)   | Read one line per call from a redirected file and print its length in Unicode scalars, excluding LF or CRLF. Count a final bare CR and skip no blank lines.                                 |
 | [9350](9350.json)   | Read a redirected UTF-8 file one character at a time until EOF. Print each scalar on its own line, including NUL, combining marks, CR and LF.                                               |
+| [272](272.json)     | Classify a negative integer, zero and a positive integer with a chain of branches. [Conditional forms](#conditional-forms)                                                                  |
+| [2312](2312.json)   | Assign a new value using a function parameter, then refer to the unchanged original value. [Bindings](#bindings)                                                                            |
+| [2330](2330.json)   | Print both Boolean values and their negations as bits. [Conditions](#conditions)                                                                                                            |
+
+### Conditional forms
+
+The examples use a three-way sign test. These are other choices available
+in the source languages, independent of which constructs translate.
+
+- JavaScript offers `if`, `else if`, `else`, `switch` with fallthrough,
+  and the conditional expression `test ? a : b`.
+- Python uses `if`, `elif`, `else`, the expression `a if test else b`,
+  and structural pattern matching with `match` and guarded `case` clauses.
+- Rust offers `if` expressions with `else if` and `else`, pattern tests
+  with `if let`, and exhaustive `match` expressions with guards.
+- Go has `if` with optional initialization, `else if`, `else`, expression
+  and type switches, and `select` for channel operations. A switch may
+  omit its expression to branch on successive Boolean cases.
+
+### Bindings
+
+Each example names a string and an integer, saves the integer, then
+reassigns the counter. Advancing the saved value in a function leaves
+the caller's binding at 4. In JavaScript, `let` and `const` introduce
+block-scoped bindings. Python assignment binds a name, and a function
+has its own local scope. Both languages type values dynamically. Go
+infers types in short declarations with `:=` and uses `=` to reassign.
+Rust's `let mut` permits reassignment and the example specifies `i64`.
+Go and Rust copy the integer when passing it to the function.
+
+### Conditions
+
+JavaScript, Rust and Go use `true` and `false`. Python uses `True` and
+`False`. Go and Rust require Boolean conditions. In Python, zero, empty
+containers, empty strings and `None` test false. A class can customize
+truth testing with `__bool__` or `__len__`. In JavaScript, zero (including
+`-0` and `0n`), `NaN`, the empty string, `null` and `undefined` also test
+false. Empty arrays and ordinary JavaScript objects test true.

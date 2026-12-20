@@ -1,0 +1,15 @@
+{
+  "revision": 419671,
+  "scope": "priority",
+  "source": "function advance(count) {\n  let local = count;\n  local += 1;\n  return local;\n}\n\nconst label = \"count\";\nlet count = 4;\nconst saved = count;\ncount = advance(count);\nconsole.log(label);\nconsole.log(saved);\nconsole.log(count);\nconsole.log(advance(saved));\nconsole.log(saved);\n",
+  "sources": {
+    "python": "def increment(number):\n    result = number + 1\n    return result\n\nname = 'count'\ncurrent = 4\noriginal = current\ncurrent = increment(current)\nprint(name)\nprint(original)\nprint(current)\nprint(increment(original))\nprint(original)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc next(n int) int {\n    n += 1\n    return n\n}\n\nfunc main() {\n    title := \"count\"\n    value := 4\n    before := value\n    value = next(value)\n    fmt.Println(title)\n    fmt.Println(before)\n    fmt.Println(value)\n    fmt.Println(next(before))\n    fmt.Println(before)\n}\n",
+    "rust": "fn successor(value: i64) -> i64 {\n    let next = value + 1;\n    return next;\n}\n\nfn main() {\n    let tag = \"count\";\n    let mut total: i64 = 4;\n    let initial = total;\n    total = successor(total);\n    println!(\"{}\", tag);\n    println!(\"{}\", initial);\n    println!(\"{}\", total);\n    println!(\"{}\", successor(initial));\n    println!(\"{}\", initial);\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "count\n4\n5\n5\n4\n"
+    }
+  ]
+}

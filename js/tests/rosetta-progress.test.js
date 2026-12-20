@@ -782,3 +782,23 @@ it('reverses alternate words using character reads and recursive calls', async (
     assert.doesNotMatch(program, /(?:read_line|readLine|utReadLine)\(\)/u);
   }
 });
+
+for (const [page, output] of [
+  [272, '-1\n0\n1\n'],
+  [2312, 'count\n4\n5\n5\n4\n'],
+  [2330, '1\n0\n0\n1\n'],
+]) {
+  it(`preserves the language basics on page ${page} in all four inputs`, async () => {
+    const fixture = JSON.parse(
+      await readFile(
+        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    assert.deepEqual(fixture.runs, [{ stdout: output }]);
+    const engine = javascriptEngine();
+    for (const language of priorityLanguages) {
+      verifySource(fixture, language, engine);
+    }
+  });
+}
