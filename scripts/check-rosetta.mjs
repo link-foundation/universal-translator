@@ -15,6 +15,7 @@ import {
   isFixtureFileValue,
   isFixturePath,
   isRandomDrawFixture,
+  validStdin,
 } from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { createDirectionTranslator } from '../js/src/translator.js';
@@ -129,7 +130,7 @@ function malformedOutput(run) {
 function malformedRun(run) {
   return (
     malformedOutput(run) ||
-    (run.input !== undefined && !isString(run.input)) ||
+    !validStdin(run) ||
     (run.args !== undefined &&
       (!Array.isArray(run.args) || !run.args.every(isString))) ||
     (run.files !== undefined && !fileValues(run.files)) ||

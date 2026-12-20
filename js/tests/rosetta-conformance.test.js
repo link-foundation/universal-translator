@@ -618,6 +618,28 @@ printf 'compiled\\n'
   }
 });
 
+it('redirects a declared regular file to stdin and preserves all bytes', () => {
+  const text = 'a\0\r\n\n🦊';
+  const fixture = { stdinFile: 'in/data', files: { 'in/data': text } };
+  const source = `import { fstatSync, readFileSync } from 'node:fs';
+if (fstatSync(0).isFile()) process.stdout.write(readFileSync(0));`;
+  expect(observeProgram(source, 'javascript', fixture).stdout).toBe(text);
+  for (const change of [
+    { input: '' },
+    { stdinFile: '../data' },
+    { stdinFile: 'missing' },
+    { stdinFile: 'constructor' },
+  ]) {
+    const run = { ...fixture, ...change, stdout: text };
+    expect(
+      caseProblems({ revision: 1, runs: [run] }, { revision: 1 })
+    ).toContain('missing or malformed behavioral expectations');
+    expect(() => observeProgram(source, 'javascript', run)).toThrow(
+      'stdinFile'
+    );
+  }
+});
+
 describe('Rosetta Code execution files', () => {
   it('launches a named JVM class from its declared package', () => {
     const directory = mkdtempSync(join(tmpdir(), 'rosetta-jvm-'));

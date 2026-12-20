@@ -6,6 +6,8 @@ For tasks that specify numeric results without a display format, a run can set `
 
 The `files` and `written` keys may name relative paths such as `samples/input.txt`. The runner creates parent directories for input files inside the per-run working directory. File values can be UTF-8 strings or objects with a single `base64` field for exact bytes. Use standard Base64 with padding where required, such as `{"base64":"/w=="}` for a single `0xff` byte.
 
+For a program that reads a redirected file, set `stdinFile` to a path declared in `files` and omit `input`. Each execution starts at the beginning of a regular file, as in `program < samples/input.txt`.
+
 Run `node experiments/issue-57-session/native-runner-io.mjs` to check stdin, arguments and relative files in the Bash, PHP, Java, C, C++, Go, Perl, R, Fortran, Swift and Kotlin runners.
 
 `sources` maps each other language or edition identifier to a separately written solution. Each engine must read it, preserve its ontology in a translation to JavaScript, and reproduce the expected observations. Executable reference sources also run in their native toolchains with the same observations.

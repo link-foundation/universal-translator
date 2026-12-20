@@ -22,8 +22,10 @@
 
 import { spawn, spawnSync } from 'node:child_process';
 import {
+  closeSync,
   copyFileSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
   writeFileSync,
@@ -266,14 +268,22 @@ function machineHostSources(file, execution) {
 
 const execute = (command, args, execution, options) => {
   execution?.onCompiled?.((next) => execute(command, args, next, options));
-  return execution
-    ? run(command, [...args, ...execution.args], {
-        ...options,
-        cwd: execution.cwd,
-        input: execution.input,
-        observeStderr: execution.observeStderr,
-      })
-    : run(command, args, options);
+  if (!execution) {
+    return run(command, args, options);
+  }
+  const argv = [...args, ...execution.args];
+  const { cwd, input, stdinFile, observeStderr } = execution;
+  const launch = { ...options, cwd, observeStderr };
+  if (stdinFile === undefined) {
+    return run(command, argv, { ...launch, input });
+  }
+  // Open a fresh descriptor for each launch, even when reusing a binary.
+  const fd = openSync(stdinFile, 'r');
+  try {
+    return run(command, argv, { ...launch, stdio: [fd, 'pipe', 'pipe'] });
+  } finally {
+    closeSync(fd);
+  }
 };
 
 function executeWithRandomFixture(command, args, execution, replayEnv) {
@@ -1049,9 +1059,10 @@ const binaryRunners = {
   },
 };
 
-function hasFixtureIO({ input, args, files, written, stderr }) {
+function hasFixtureIO({ input, stdinFile, args, files, written, stderr }) {
   return (
     input !== undefined ||
+    stdinFile !== undefined ||
     stderr !== undefined ||
     args?.length ||
     Object.keys(files ?? {}).length ||

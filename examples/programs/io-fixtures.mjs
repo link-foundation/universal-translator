@@ -77,14 +77,31 @@ export const ioFixtures = new Map([
   ['command-line-arguments', { args: ['one two', '', 'café', '-flag'] }],
 ]);
 
+export function validStdin({ input, stdinFile, files }) {
+  if (stdinFile === undefined) {
+    return input === undefined || typeof input === 'string';
+  }
+  return (
+    input === undefined &&
+    isFixturePath(stdinFile) &&
+    Object.hasOwn(files ?? {}, stdinFile)
+  );
+}
+
 export function prepareExecution(cwd, fixture) {
+  if (!validStdin(fixture)) {
+    throw new Error('Use either input text or a stdinFile declared in files');
+  }
   mkdirSync(cwd, { recursive: true });
   for (const [file, contents] of Object.entries(fixture.files ?? {})) {
     const path = fixturePath(cwd, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, fixtureFileBytes(contents));
   }
-  return { cwd, args: fixture.args ?? [], input: fixture.input ?? '' };
+  const args = fixture.args ?? [];
+  return fixture.stdinFile === undefined
+    ? { cwd, args, input: fixture.input ?? '' }
+    : { cwd, args, stdinFile: fixturePath(cwd, fixture.stdinFile) };
 }
 
 export function observeFiles(cwd, fixture) {
