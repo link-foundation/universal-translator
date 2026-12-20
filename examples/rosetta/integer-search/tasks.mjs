@@ -1,3 +1,5 @@
+import { matchingPhases } from './matching-phases.mjs';
+import { avlCases } from './avl-cases.mjs';
 import { palindromeTree } from './palindrome-tree.mjs';
 import { suffixEdges } from './suffix-edges.mjs';
 import { rootedBags } from './rooted-bags.mjs';
@@ -501,6 +503,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    matchingPhases,
+    avlCases,
     palindromeTree,
     suffixEdges,
     rootedBags,

@@ -344,3 +344,19 @@ proper palindromic suffix. Traversal by length prints the palindrome,
 its inner parent and its suffix link. A parent of −1 denotes the
 imaginary root and 0 is the empty string. Independent substring checks
 verify distinct labels and compute links from proper borders.
+
+## Balanced search and matching
+
+Page 9525 inserts keys 1, 2 and 3 in each of the six possible orders.
+At this size, inserting a second key on an occupied side identifies
+an imbalance. The programs handle both single rotations, both double
+rotations and already balanced trees. Each row emits the root and its
+two children, rotation count, and search depths for keys 1 through 4.
+A depth of zero denotes absence.
+
+Page 21052 uses adjacency lists [1, 2], [1] and [2, 3]. The layered
+search finds two disjoint single-edge paths first. The next phase
+has only one augmenting path and follows its predecessors back through
+both old matches. This example needs no tie breaking between competing
+longer paths. Output is the maximum size and the left partner of each
+right vertex, checked by enumerating partial assignments.
