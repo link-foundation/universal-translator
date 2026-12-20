@@ -17,6 +17,7 @@ import {
   isRandomDrawFixture,
 } from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
+import { createDirectionTranslator } from '../js/src/translator.js';
 import { readCatalog } from './rosetta-catalog.mjs';
 import {
   auditDate,
@@ -437,13 +438,13 @@ function command(binary, args, input) {
   });
 }
 
-export function javascriptEngine() {
+export function javascriptEngine(reader = translator) {
   return {
     name: 'JavaScript',
     translate: (source, from, to) =>
-      translator.translate(source, from, to, { mode: 'literal' }),
+      reader.translate(source, from, to, { mode: 'literal' }),
     assertMeaning(source, translation, from = 'javascript', to = 'javascript') {
-      const { equivalent, differences } = checkEquivalence(translator, {
+      const { equivalent, differences } = checkEquivalence(reader, {
         source,
         from,
         to,
@@ -457,8 +458,8 @@ export function javascriptEngine() {
     },
     binary(source, from, to = 'javascript') {
       return from === 'wasm'
-        ? translator.translateWasm(source, to, { mode: 'literal' })
-        : translator.translateJvmClass(source, to, {
+        ? reader.translateWasm(source, to, { mode: 'literal' })
+        : reader.translateJvmClass(source, to, {
             mode: 'literal',
           });
     },
@@ -935,13 +936,11 @@ export function checkDirections(
     if (!languages.includes(from)) {
       throw new Error(`Unknown source language ${from}`);
     }
-    for (const to of languages) {
-      if (from === to) {
-        continue;
-      }
-      let success = 0;
-      for (const { pageid, title, revision } of available) {
-        const fixture = contracts.get(pageid);
+    const targets = languages.filter((to) => to !== from);
+    const successes = new Map(targets.map((to) => [to, 0]));
+    for (const { pageid, title, revision } of available) {
+      const fixture = contracts.get(pageid);
+      for (const to of targets) {
         try {
           if (
             fixture?.revision !== revision ||
@@ -950,13 +949,15 @@ export function checkDirections(
             throw new Error('Missing current source');
           }
           checkedTranslation(engine, sourceFor(fixture, from), from, to);
-          success++;
+          successes.set(to, successes.get(to) + 1);
         } catch (error) {
           const label = `${pageid} ${title} / ${from} → ${to}`;
           rows.push(label);
           fail(`${label}: ${error.stderr?.trim() || error.message}`);
         }
       }
+    }
+    for (const [to, success] of successes) {
       results.push(
         `  ${from.padEnd(10)} → ${to.padEnd(10)} ${success}/${available.length} equivalent, ${available.length - success} failed`
       );
@@ -1113,7 +1114,11 @@ async function reportDirections(args) {
   if (single !== (args.length === 2)) {
     throw new Error(usage);
   }
-  const engine = !single && args[0] ? rustEngine(args[0]) : javascriptEngine();
+  const engine = single
+    ? javascriptEngine(createDirectionTranslator(args[1]))
+    : args[0]
+      ? rustEngine(args[0])
+      : javascriptEngine();
   const sources = single ? [args[1]] : priorityLanguages;
   await printReport(
     `Rosetta Code direct translations${single ? ` from ${args[1]}` : ''}`,

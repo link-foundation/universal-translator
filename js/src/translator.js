@@ -730,6 +730,28 @@ function typeFormal(infer, meaning, program, from, reading = false) {
 }
 
 export function createGrammarTranslator(settings = {}) {
+  return buildTranslator(settings);
+}
+
+// For the one-source-language comparison worker only. Keep at most one
+// typed input while trying several targets. The target read-back must
+// always parse the actual emitted text, even when its spelling is identical.
+export function createDirectionTranslator(language, settings = {}) {
+  return buildTranslator(settings, (read) => {
+    let previous;
+    return (text, from) => {
+      if (from !== language) {
+        return read(text, from);
+      }
+      if (!previous || previous.text !== text) {
+        previous = { text, meta: read(text, from) };
+      }
+      return previous.meta;
+    };
+  });
+}
+
+function buildTranslator(settings, wrapReader = (read) => read) {
   const {
     understanding = understandingRules,
     meaning = meaningRules,
@@ -747,7 +769,9 @@ export function createGrammarTranslator(settings = {}) {
   const metaLayers = [...layers, ...custom.layers];
 
   // The typed meta program of a text, with what its reading lost marked.
-  const toMeta = (text, from) => markImprecision(readMeta(text, from));
+  const toMeta = wrapReader((text, from) =>
+    markImprecision(readMeta(text, from))
+  );
 
   function readMeta(text, from) {
     const source = custom.source(text, from);

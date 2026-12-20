@@ -6,6 +6,7 @@ import {
   functionFixture,
 } from '../../examples/rosetta/priority/functions.mjs';
 import { describe, expect, it } from 'test-anywhere';
+import { createDirectionTranslator } from '../src/translator.js';
 import {
   checkDirections,
   checkDirectionSources,
@@ -552,6 +553,64 @@ it('limits CLI batches and checks repeated text once in each direction per task'
   expect(calls).toEqual([16, 16, 8, 16, 16, 8]);
   expect(checked.translateChecked('', 'javascript', '1')).toBe('');
   expect(() => checked.translateChecked('other', 'javascript', '1')).toThrow();
+});
+
+it('reads each current source once and independently checks every emitted program', () => {
+  const parsed = [];
+  const engine = javascriptEngine(
+    createDirectionTranslator('python', {
+      decorate: {
+        parse: (parse) => (source, syntax) => {
+          parsed.push(syntax.id);
+          return parse(source, syntax);
+        },
+      },
+    })
+  );
+  const inputs = new Map(
+    tasks.map(({ pageid, revision }) => [
+      pageid,
+      { revision, sources: { python: `print(${pageid})\n` } },
+    ])
+  );
+  const result = checkDirections(
+    tasks,
+    inputs,
+    engine,
+    (error) => {
+      throw new Error(error);
+    },
+    priorityLanguages,
+    ['python']
+  );
+  expect(result.rows).toEqual([]);
+  expect(parsed).toEqual([
+    'python',
+    'javascript',
+    'rust',
+    'go',
+    'python',
+    'javascript',
+    'rust',
+    'go',
+  ]);
+  expect(() =>
+    engine.assertMeaning(
+      'print(2)\n',
+      'console.log(1);',
+      'python',
+      'javascript'
+    )
+  ).toThrow();
+  engine.assertMeaning('print(2)\n', 'console.log(2);', 'python', 'javascript');
+  // Revisit an earlier source to verify eviction, even on the same worker.
+  engine.assertMeaning('print(1)\n', 'console.log(1);', 'python', 'javascript');
+  expect(parsed.slice(8)).toEqual([
+    'javascript',
+    'javascript',
+    'python',
+    'javascript',
+  ]);
 });
 
 it('partitions all twelve directions and collects every failing worker', async () => {
