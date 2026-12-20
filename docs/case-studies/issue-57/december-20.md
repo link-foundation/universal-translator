@@ -414,3 +414,82 @@ passed 222 tests. The [complete inventory](data/2026-12-20/fifth-inventory.log.g
 still fails with 305 populated contracts, 15 incomplete ones and 1,473
 absent. Page 7215 requires cryptanalysis and remains blocked. It stays
 in the denominator and fails inventory just like any other missing task.
+
+## Fourth hosted run and the next 18 programs
+
+At `63d77c50` the [pull request checks](data/2026-12-20/pipeline-50579478794.log.gz)
+reported 305 populated contracts at line 281, a missing expected exception
+at line 9379, 3,775 passing tests at line 13649 and the two failed checks
+at line 13963. The [manual Rust run](data/2026-12-20/manual-156070237297.log.gz)
+at lines 12456–12460 and [Bun](data/2026-12-20/manual-156070237300.log.gz)
+at line 681 both identify the same case. The nested loop changes its
+own upper bound. The re-evaluated condition can now terminate safely,
+so the old test for refusal failed. Compare the [SQL](data/2026-12-20/sqlite-moving.sql.gz)
+with [SQLite output](data/2026-12-20/sqlite-moving.stdout.gz).
+The loop prints 0, 1, 0, 1, 0. Capturing the initial limit instead
+would add a 2 before the last zero. Test this result and continue
+rejecting the opposite update that prevents termination. The
+[focused tests](data/2026-12-20/sqlite-moving-after.log.gz) passed.
+The [manual inventory](data/2026-12-20/manual-156069184395.log.gz)
+at lines 258–264 and 457 still fails on missing coverage.
+
+Two earlier hosted jobs also finished. The [first manual run](data/2026-12-20/manual-50573570372.log.gz)
+exceeded the CLI limit in the [cursor check](data/2026-12-20/manual-156054496181.log.gz)
+on line 396 after five pages, the same repeated process cost as the
+terminal check. The archived job logs come from the workflow ZIP because
+the CLI exceeded its per-run request limit. The [third manual run](data/2026-12-20/pipeline-50577581522.log.gz)
+includes the Clippy failure discussed above.
+
+### Separate parsing, translation and execution
+
+A [reader comparison](data/2026-12-20/return-diff.log.gz) found that
+lowering a Python conditional return into two lazy branches accepted 19
+more examples on 17 pages. Comparing the complete trace to the earlier
+character-literal snapshot also exposed two intervening losses in JavaScript,
+on pages 1185 and 13666. A function-scoped counter uses a while loop and
+`continue` used to bypass its update. The reader refused the transfer.
+Reuse the existing update insertion for the current loop, leaving nested
+loops alone. Keep the refusal when an intervening construct could change
+the order of effects. The [original failure](data/2026-12-20/restart-before.log.gz)
+and [regression](data/2026-12-20/restart-after.log.gz) use a bounded case.
+The [new scan](data/2026-12-20/readers6.json.gz) covers 8,665 blocks.
+[Comparing keys](data/2026-12-20/readers6-diff.log.gz) gives Python 554,
+JavaScript 552, Go 305 and Rust 194 successful readings, 23 gains with
+zero losses from the previous character-literal snapshot. This scan does
+not execute wiki code.
+
+The [new integer families](data/2026-12-20/bulk-audit6.log.gz) exercise
+non-continuous subsequences, a four-bit adder, set and range consolidation,
+negative bases, the Cantor set and the last list item. The other four
+contracts cover [look-and-say and Zeckendorf](data/2026-12-20/say-audit.log.gz),
+[coin counts](data/2026-12-20/change-audit.log.gz) and
+[patience sorting](data/2026-12-20/patience-audit.log.gz). The six-coin
+extension uses separate high and low words to represent 13398445413854501
+exactly. Compare [the old SQLite rejection](data/2026-12-20/patience-audit-before.log.gz)
+with [21 native checks](data/2026-12-20/patience-native-9698.log.gz).
+The ordered search needs more than sixteen integer bindings. Share the
+limit of 32 between the writer and reader in both engines, test 32 and
+33 columns and keep depth, transition and row limits unchanged.
+
+The [first Stern–Brocot run](data/2026-12-20/stern.log.gz) failed four
+checks. Go must rebind the destination of append. Rust needs parentheses
+around the cast before a less-than comparison. Further testing exposed a
+[captured length](data/2026-12-20/slice-loop-before.log.gz) that skipped an
+appended item. Keep the original condition when the array grows or a
+limit read through an index changes. The [second run](data/2026-12-20/stern-after.log.gz)
+passed all 17 checks. The [string helper failure](data/2026-12-20/priority-strings-5982-before.log.gz)
+was a provisional integer type surviving later calls with text. Propagate
+the wrapper argument types and the expected element type of an empty list.
+This removes the need to manufacture an empty array through a text helper.
+Compare Go's [three errors](data/2026-12-20/empty-before.log.gz) with
+[the rerun](data/2026-12-20/empty-after.log.gz).
+
+All seven new four-language contracts passed [119 native checks](data/2026-12-20/priority7.log.gz)
+through the JavaScript engine. The [direction scan](data/2026-12-20/directions6.log.gz)
+covered 338 programs in each of twelve directions. The [focused checks](data/2026-12-20/parity6c-tests.log.gz)
+passed 192 tests. The [inventory](data/2026-12-20/sixth-inventory.log.gz)
+still reports 316 populated tasks, 22 partial and 1,455 absent. The
+[reproduction commands](../../../examples/rosetta/README.md#four-language-functions)
+distinguish four-language-only probes from the all-profile gate. Rust
+execution, remaining native profiles and recursive self-translation
+still require independent evidence.

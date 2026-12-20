@@ -1287,6 +1287,7 @@ Run the following checks after changing a function.
 node experiments/issue-57-session/build-priority.mjs --check
 bun test js/tests/rosetta-progress.test.js
 bun experiments/issue-57-session/priority-probes.mjs - 657 1216 1390 1975 7959 7961 9920 11503 14340
+bun experiments/issue-57-session/priority-probes.mjs - 5982 7241 7293 10225 10451 10522 13641
 ```
 
 Use a built Rust translator in place of the dash to exercise both engines.
@@ -1303,3 +1304,16 @@ The complete inventory reports all these four-language files as incomplete.
 | [9920](9920.json)   | Compute the greatest downward path sum of the four-row and eighteen-row triangles, plus a case where choosing the larger child greedily misses the best path. Each call owns a fresh array. |
 | [11503](11503.json) | Count the water retained by each of the seven bar charts, an empty chart and a pit with a zero floor. Horizontal strips check the vertical scans.                                           |
 | [14340](14340.json) | Compute the Sudan function on five small tuples, exercising both base cases and nested recursion. The closed form for level one checks the higher-level results.                            |
+| [5982](5982.json)   | Match a prefix, a substring and a suffix, including an empty pattern and patterns longer than the input. The JavaScript program passes text through a shared helper.                        |
+| [7241](7241.json)   | Strip a given set of characters from a string, including duplicates, empty sets and supplementary Unicode scalars.                                                                          |
+| [7293](7293.json)   | Count disjoint occurrences. Advance by the full width of a match and define the count of an empty pattern as zero.                                                                          |
+| [10225](10225.json) | Test equality and strict lexicographic order, including empty and singleton lists, duplicates, prefixes and non-BMP characters.                                                             |
+| [10451](10451.json) | Build Stern–Brocot terms in pairs. Print the first 15 terms, first positions of 1 through 10 and 100, and the number of coprime neighbours among the first 1,000 terms.                     |
+| [10522](10522.json) | Find a longest common contiguous substring, including supplementary characters and disjoint inputs.                                                                                         |
+| [13641](13641.json) | Return a longest substring without repeated Unicode scalars, including ties, spaces and an empty input.                                                                                     |
+
+The [string programs](priority/strings.mjs) include the existing Unicode
+scalar operations each source calls. The expected rows for list order
+compare UTF-8 bytes so supplementary characters sort by scalar value.
+The [sequence programs](priority/sequences.mjs) test both growing arrays
+and indexed writes into preallocated storage.
