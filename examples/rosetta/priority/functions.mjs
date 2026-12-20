@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { squareChains } from './square-chains.mjs';
 import { numeralBases } from './numeral-bases.mjs';
 import { orderedFractions } from './ordered-fractions.mjs';
 import { cyclopsDigits } from './cyclops-digits.mjs';
@@ -794,4 +795,5 @@ export const functions = [
   ...cyclopsDigits,
   ...orderedFractions,
   ...numeralBases,
+  ...squareChains,
 ];
