@@ -460,3 +460,24 @@ token can contribute. AP spans one or two tokens, so the specialized
 CYK recurrence uses two previous cells. A forward parser independently
 checks the answers, including orange as adjective and noun, muscular
 with and without an adverb, and missing or extra words.
+
+## Small portable pixmaps
+
+Pages 1558 and 9614 read [tiles.ppm](tiles.ppm) when fixtures are
+generated. The individual profiles receive packed bitmap samples.
+Page 1558 counts the eight possible luminances in increasing order for
+one-bit RGB channels, using an integer counter that can hold all 25
+pixels. The other program finds the median by cumulative counts over the
+rounded grayscale values. Both classify pixels below the median as black
+and all others as white.
+
+Page 9614 enlarges the 5 × 5 input by 60 percent in both dimensions.
+Mapping endpoints to endpoints gives fractions in sevenths. The programs
+interpolate horizontally then vertically or weight the four neighbors
+directly. The output encodes each RGB triple as 2500R + 50G + B with
+channels from 0 to 49. Page 1924 renders Wu's line from (0, 1) to (7, 5)
+using coverage in fourteenths including half-weight endpoints.
+
+For any of these three pages, pipe the output into the P3 writer with
+the page number. For example, for the bilinear interpolation output use
+`node examples/rosetta/integer-search/display-tiles.mjs 9614 > enlarged.ppm`.

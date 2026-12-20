@@ -234,6 +234,9 @@ function displayRows(pageid, input) {
   const script =
     {
       1058: 'display-rows',
+      1558: 'integer-search/display-tiles',
+      9614: 'integer-search/display-tiles',
+      1924: 'integer-search/display-tiles',
       11912: 'display-rows',
       8696: 'display-rows',
       12227: 'display-rows',
@@ -1389,4 +1392,66 @@ it('checks integer examples for Gaussian moments reconstructed from the histogra
   const squares = bins.reduce((total, n, i) => total + (i - 5) ** 2 * n, 0);
   expect(mean).toBe(sum);
   expect(deviation).toBe(Math.floor(Math.sqrt(1000 * squares - sum * sum)));
+});
+
+it('checks integer examples for complete overlapping matches in the dictionary', () => {
+  const words = ['a', 'aa', 'abaa', 'abaaa', 'bb'];
+  const text = 'abaaabaa';
+  const matches = [];
+  for (const [index, pattern] of words.entries()) {
+    for (let pos = 0; pos < text.length; pos++) {
+      if (text.startsWith(pattern, pos)) {
+        matches.push([index + 1, pos]);
+      }
+    }
+  }
+  const output = exampleRows(21117);
+  const pairs = [];
+  for (let i = 0; i < output.length; i += 2) {
+    pairs.push(output.slice(i, i + 2));
+  }
+  expect(pairs.sort()).toEqual(matches.sort());
+});
+
+it('checks integer examples for PPM dimensions, corners and Wu coverage', () => {
+  for (const [id, size, max] of [
+    [1558, 5, 1],
+    [9614, 8, 49],
+    [1924, 8, 14],
+  ]) {
+    const pixels = exampleRows(id);
+    const { stdout, status } = displayRows(id, pixels.join('\n'));
+    expect(status).toBe(0);
+    const [header, w, h, top, ...samples] = stdout.trim().split(/\s+/u);
+    expect([header, Number(w), Number(h), Number(top)]).toEqual([
+      'P3',
+      size,
+      size,
+      max,
+    ]);
+    expect(samples.length).toBe(3 * size * size);
+    if (id === 9614) {
+      for (const [index, value] of [
+        [0, 0],
+        [7, 49],
+        [56, 49],
+        [63, 0],
+      ]) {
+        expect(samples.slice(3 * index, 3 * index + 3).map(Number)).toEqual([
+          value,
+          value,
+          value,
+        ]);
+      }
+    }
+    if (id === 1924) {
+      for (let column = 0; column < 8; column++) {
+        const total = pixels
+          .filter((_, i) => i % 8 === column)
+          .reduce((a, b) => a + b, 0);
+        expect(total).toBe(column === 0 || column === 7 ? 7 : 14);
+      }
+    }
+  }
+  expect(displayRows(1558, '1').status).toBe(1);
 });

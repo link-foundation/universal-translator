@@ -1,3 +1,6 @@
+import { wuRaster } from './wu-raster.mjs';
+import { enlargeTiles } from './enlarge-tiles.mjs';
+import { thresholdTiles } from './threshold-tiles.mjs';
 import { nounChart } from './noun-chart.mjs';
 import { multiPattern } from './multi-pattern.mjs';
 import { anglePairs } from './angle-pairs.mjs';
@@ -516,6 +519,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    wuRaster,
+    enlargeTiles,
+    thresholdTiles,
     nounChart,
     multiPattern,
     anglePairs,
