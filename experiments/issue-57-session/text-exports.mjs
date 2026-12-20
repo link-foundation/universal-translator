@@ -8,6 +8,7 @@ import { parseModule } from '../issue-32/source-obligations.mjs';
 
 const profile = 'static-text-export';
 const table = 'text-table-export';
+const templates = 'template-table-export';
 const constant = /^[A-Z][A-Z_0-9]*$/u;
 const raw = /pub\(crate\) const ([A-Z][A-Z_0-9]*): &str = r(#{2,255})"/uy;
 
@@ -44,18 +45,28 @@ function readJsTable(item, first) {
     return undefined;
   }
   const entries = [];
+  const ordered = first.init.properties[0]?.key?.type === 'Identifier';
   for (const prop of first.init.properties) {
-    if (
-      prop.type !== 'ObjectProperty' ||
-      prop.computed ||
-      prop.key.type !== 'StringLiteral' ||
-      prop.value.type !== 'StringLiteral'
-    ) {
+    if (prop.type !== 'ObjectProperty' || prop.computed) {
       return undefined;
     }
-    entries.push([prop.key.value, prop.value.value]);
+    const { key, value } = prop;
+    if (ordered) {
+      if (
+        key.type !== 'Identifier' ||
+        value.type !== 'TemplateLiteral' ||
+        value.expressions.length
+      ) {
+        return undefined;
+      }
+      entries.push([key.name, value.quasis[0].value.cooked]);
+    } else if (key.type === 'StringLiteral' && value.type === 'StringLiteral') {
+      entries.push([key.value, value.value]);
+    } else {
+      return undefined;
+    }
   }
-  return { name: neutralName(first.id.name), entries };
+  return { name: neutralName(first.id.name), entries, ordered };
 }
 
 function readJsConstants(body) {
@@ -119,8 +130,8 @@ function readRust(source, start) {
 // Restrict table inputs to the writer's exact syntax. In particular a raw
 // string may span lines and contain the apparent start of another entry.
 const tableStart =
-  /^pub\(crate\) static ([A-Z][A-Z_0-9]*): std::sync::LazyLock<[^\n]+\n {4}std::sync::RwLock::new\(std::collections::BTreeMap::from\(\[\n/u;
-const tableEnd = '    ]))\n});\n';
+  /^pub\(crate\) static ([A-Z][A-Z_0-9]*): std::sync::LazyLock<[^\n]+\n {4}std::sync::RwLock::new\((std::collections::BTreeMap::from\(|vec!)\[\n/u;
+const tableEnd = (ordered) => (ordered ? '    ])\n});\n' : '    ]))\n});\n');
 function readTable(source) {
   const header = tableStart.exec(source);
   if (!header) {
@@ -128,9 +139,11 @@ function readTable(source) {
   }
   const entry =
     / {8}\("([a-zA-Z][.a-zA-Z_0-9-]*)"\.to_owned\(\), r(#{2,255})"/uy;
+  const ordered = header[2] === 'vec!';
+  const ending = tableEnd(ordered);
   let start = header[0].length;
   const entries = [];
-  while (start < source.length && !source.startsWith(tableEnd, start)) {
+  while (start < source.length && !source.startsWith(ending, start)) {
     entry.lastIndex = start;
     const match = entry.exec(source);
     if (!match) {
@@ -146,7 +159,7 @@ function readTable(source) {
     entries.push([key, source.slice(entry.lastIndex, end)]);
     start = end + close.length + suffix.length;
   }
-  return { name: neutralName(header[1]), entries };
+  return { name: neutralName(header[1]), entries, ordered };
 }
 
 function read(source, language) {
@@ -167,14 +180,20 @@ function read(source, language) {
   }
   if (
     js &&
-    !/^export (?:default "|const [A-Z][A-Z_0-9]* = "|const [a-z][a-zA-Z0-9]* = \{\n {2}")/u.test(
+    !/^export (?:default "|const [A-Z][A-Z_0-9]* = "|const [a-z][a-zA-Z0-9]* = \{\n {2}["a-zA-Z])/u.test(
       source.slice(start)
     )
   ) {
     return undefined;
   }
   const bindings = js ? readJs(source) : readRust(source, start);
-  if (!bindings || !reaches(bindings.name ? table : profile, 'module-export')) {
+  if (
+    !bindings ||
+    !reaches(
+      bindings.ordered ? templates : bindings.name ? table : profile,
+      'module-export'
+    )
+  ) {
     return undefined;
   }
   const meta = describe(docs, bindings);
@@ -183,31 +202,45 @@ function read(source, language) {
   return meta && emit(meta, language) === source ? meta : undefined;
 }
 
+function describeTable(bindings) {
+  const fields = [new Link(bindings.name)];
+  const seen = new Set();
+  let previous = '';
+  for (const [key, value] of bindings.entries) {
+    // BTreeMap sorts its keys. An association list preserves declaration
+    // order for identifier-keyed template tables.
+    if (
+      !/^[a-zA-Z][.a-zA-Z_0-9-]*$/u.test(key) ||
+      seen.has(key) ||
+      (bindings.ordered
+        ? !/^[a-zA-Z][a-zA-Z_0-9]*$/u.test(key)
+        : key <= previous) ||
+      !value.isWellFormed() ||
+      value.includes('\r') ||
+      !delimiter(value)
+    ) {
+      return undefined;
+    }
+    seen.add(key);
+    previous = key;
+    fields.push(new Link('entry', [new Link(key), new Link(value)]));
+  }
+  if (fields.length === 1) {
+    return undefined;
+  }
+  return new Link(bindings.ordered ? templates : table, fields);
+}
+
 function describe(docs, bindings) {
   // An empty leading leaf would put a value on the root line. In Links
   // that spelling starts a path, so omit absent documentation entirely.
   const items = docs.length ? [new Link('documentation', docs)] : [];
   if (bindings.name) {
-    const fields = [new Link(bindings.name)];
-    let previous = '';
-    for (const [key, value] of bindings.entries) {
-      // Sorted non-index keys preserve initial enumeration order in Rust.
-      if (
-        !/^[a-zA-Z][.a-zA-Z_0-9-]*$/u.test(key) ||
-        key <= previous ||
-        !value.isWellFormed() ||
-        value.includes('\r') ||
-        !delimiter(value)
-      ) {
-        return undefined;
-      }
-      previous = key;
-      fields.push(new Link('entry', [new Link(key), new Link(value)]));
-    }
-    if (fields.length === 1) {
+    const layout = describeTable(bindings);
+    if (!layout) {
       return undefined;
     }
-    items.push(new Link(table, fields));
+    items.push(layout);
     return formatNested([new Link('module', items)]);
   }
   if (!bindings.size) {
@@ -224,14 +257,23 @@ function describe(docs, bindings) {
   return formatNested([new Link('module', items)]);
 }
 
-function emitTable(lines, [name, ...pairs], js) {
+function emitTemplate(key, value) {
+  const escaped = value.replace(/\\|`|\$\{/gu, (token) => `\\${token}`);
+  return `  ${key}: \`${escaped}\`,`;
+}
+
+function emitTable(lines, [name, ...pairs], js, ordered) {
   const id = spellName(name.id, js ? 'camel' : 'snake');
   if (js) {
     lines.push(`export const ${id} = {`);
   } else {
+    const type = ordered
+      ? 'Vec<(String, String)>'
+      : 'std::collections::BTreeMap<String, String>';
+    const initializer = ordered ? 'vec!' : 'std::collections::BTreeMap::from(';
     lines.push(
-      `pub(crate) static ${id.toUpperCase()}: std::sync::LazyLock<std::sync::RwLock<std::collections::BTreeMap<String, String>>> = std::sync::LazyLock::new(|| {`,
-      '    std::sync::RwLock::new(std::collections::BTreeMap::from(['
+      `pub(crate) static ${id.toUpperCase()}: std::sync::LazyLock<std::sync::RwLock<${type}>> = std::sync::LazyLock::new(|| {`,
+      `    std::sync::RwLock::new(${initializer}[`
     );
   }
   for (const pair of pairs) {
@@ -239,11 +281,13 @@ function emitTable(lines, [name, ...pairs], js) {
     const hashes = delimiter(value);
     lines.push(
       js
-        ? `  "${key}": ${JSON.stringify(value)},`
+        ? ordered
+          ? emitTemplate(key, value)
+          : `  "${key}": ${JSON.stringify(value)},`
         : `        ("${key}".to_owned(), r${hashes}"${value}"${hashes}.to_owned()),`
     );
   }
-  return [...lines, js ? '};\n' : tableEnd].join('\n');
+  return [...lines, js ? '};\n' : tableEnd(ordered)].join('\n');
 }
 
 function emit(meta, language) {
@@ -252,8 +296,13 @@ function emit(meta, language) {
   const docs =
     bindings[0]?.id === 'documentation' ? bindings.shift().values : [];
   const lines = references(docs).map((text) => (js ? '// ' : '//! ') + text);
-  if (bindings[0]?.id === table) {
-    return emitTable(lines, bindings[0].values, js);
+  if ([table, templates].includes(bindings[0]?.id)) {
+    return emitTable(
+      lines,
+      bindings[0].values,
+      js,
+      bindings[0].id === templates
+    );
   }
   for (const {
     values: [name, text],
@@ -282,6 +331,5 @@ export function translateTextExports(source, language) {
   if (read(output, other) !== meta) {
     return undefined;
   }
-  const isTable = parseLinks(meta)[0].values.at(-1).id === table;
-  return { profile: isTable ? table : profile, meta, output };
+  return { profile: parseLinks(meta)[0].values.at(-1).id, meta, output };
 }

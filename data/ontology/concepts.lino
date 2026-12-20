@@ -1932,6 +1932,9 @@ ontology:
     is: module-export
     means: EcmaModuleExport EcmaKeyedCollection Text
     gloss: 'an exported table initialized with distinct ordered text keys and literal text values'
+  template-table-export:
+    is: text-table-export
+    gloss: 'a text table preserving identifier keys in declaration order and template literals without interpolation'
   static-text-array-export:
     is: source-capability
     means: EcmaStaticTextArrayExport

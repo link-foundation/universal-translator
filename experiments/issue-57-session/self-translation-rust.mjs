@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import vocabulary from '../../js/src/natural/sources-vocabulary.js';
+import { objpakRuntime } from '../../js/src/formal/objpak-runtime.js';
 import { ontologySources } from '../../js/src/meta/ontology-sources.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
 import { translateTextModule } from './text-functions.mjs';
@@ -38,6 +39,13 @@ const keyModule = translateTextModule(
 const vocabularyModule = translateTextModule(
   readFileSync(
     new URL('../../js/src/natural/sources-vocabulary.js', import.meta.url),
+    'utf8'
+  ),
+  'javascript'
+);
+const runtimes = translateTextModule(
+  readFileSync(
+    new URL('../../js/src/formal/objpak-runtime.js', import.meta.url),
     'utf8'
   ),
   'javascript'
@@ -87,6 +95,8 @@ function searchAssertion(input) {
 const scalarSlice = (text) =>
   `&${JSON.stringify(text)}.chars().collect::<Vec<_>>()`;
 const program = [
+  `mod runtimes {
+${runtimes.output}}`,
   `mod documents {
 ${documents.output}}`,
   `mod vocabulary {
@@ -106,7 +116,13 @@ use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
   ...functions.map(({ rust }) => rust),
   'fn main() {',
   'print!("{}", vocabulary::DEFAULT);',
-  `let documents = &documents::ONTOLOGY_SOURCES;
+  `let runtimes = &runtimes::OBJPAK_RUNTIME;
+  for (key, value) in runtimes.read().unwrap().iter() {
+      print!("{}\\0{}\\0", key, value);
+  }
+  runtimes.write().unwrap()[0].1 = "updated".into();
+  assert_eq!(runtimes.read().unwrap()[0].1, "updated");
+  let documents = &documents::ONTOLOGY_SOURCES;
   for (key, value) in documents.read().unwrap().iter() {
       print!("{}\\0{}\\0", key, value);
   }
@@ -150,13 +166,15 @@ try {
   execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
     input: program,
   });
-  const contents = `${Object.entries(ontologySources).flat().join('\0')}\0`;
+  const contents = [objpakRuntime, ontologySources]
+    .map((entries) => `${Object.entries(entries).flat().join('\0')}\0`)
+    .join('');
   assert.deepEqual(
     execFileSync(executable),
     Buffer.from(vocabulary + contents)
   );
   console.log(
-    'Rust matches the JavaScript ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    'Rust matches the JavaScript runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

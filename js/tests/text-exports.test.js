@@ -137,3 +137,45 @@ describe('text tables through nested Links', () => {
     }
   });
 });
+
+describe('ordered template tables through nested Links', () => {
+  it('preserves every runtime, its original enumeration order and comments', async () => {
+    const path = 'js/src/formal/objpak-runtime.js';
+    const js = read(path);
+    const forward = translateTextModule(js, 'javascript');
+    assert.ok(forward);
+    const recovered = translateTextModule(forward.output, 'rust');
+    assert.equal(recovered.meta, forward.meta);
+    assert.equal(recovered.output, js);
+    const table = parseLinks(recovered.meta)[0].values.at(-1);
+    assert.equal(table.id, 'template-table-export');
+    assert.deepEqual(
+      table.values.slice(1).map((pair) => pair.values.map((field) => field.id)),
+      Object.entries(objpakRuntime)
+    );
+    const actual = await load(recovered.output);
+    assert.deepEqual(
+      Object.entries(actual.objpakRuntime),
+      Object.entries(objpakRuntime)
+    );
+    assert.equal(auditSource(path, js, translator).profile, table.id);
+  });
+
+  it('round-trips escapes and rejects dynamic expressions and duplicate fields', () => {
+    const table = (body) => `export const texts = {\n  ${body}\n};\n`;
+    const js = table('z: `\\${name} \\` \\\\ "##💡`,\n  a: ``,');
+    const result = translateTextModule(js, 'javascript');
+    assert.ok(result);
+    assert.equal(translateTextModule(result.output, 'rust').output, js);
+    for (const body of [
+      'a: `${effect()}`,',
+      'a: `one`,\n  a: `two`,',
+      'a: `one`,\n  "b": "two",',
+      'a: `one`,\n  [b]: `two`,',
+      'a: `one`,\n  __proto__: `two`,',
+      'a: `one`,\n  b() {},',
+    ]) {
+      assert.equal(translateTextModule(table(body), 'javascript'), undefined);
+    }
+  });
+});
