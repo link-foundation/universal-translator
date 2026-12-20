@@ -156,6 +156,33 @@ pub fn is_directory(path: &str) -> bool {
     std::path::Path::new(path).is_dir()
 }
 
+pub fn is_symlink(path: &str) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|info| info.file_type().is_symlink())
+}
+
+pub fn list_directory(path: &str) -> Vec<String> {
+    let mut names: Vec<_> = fs::read_dir(path)
+        .expect("Read directory")
+        .map(|entry| {
+            entry
+                .expect("Read entry")
+                .file_name()
+                .into_string()
+                .expect("UTF-8 name")
+        })
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+pub fn real_path(path: &str) -> String {
+    fs::canonicalize(path)
+        .expect("Resolve path")
+        .into_os_string()
+        .into_string()
+        .expect("UTF-8 path")
+}
+
 pub fn file_size(path: &str) -> i64 {
     i64::try_from(fs::metadata(path).expect("Get file size").len()).expect("File size exceeds i64")
 }

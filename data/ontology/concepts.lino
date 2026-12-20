@@ -298,6 +298,18 @@ ontology:
     is: library-member
     means: IsDirectory
     binding: common-call is-directory
+  library-is-symlink:
+    is: library-member
+    means: IsSymlink
+    binding: common-call is-symlink
+  library-list-directory:
+    is: library-member
+    means: ListDirectory
+    binding: common-call list-directory
+  library-real-path:
+    is: library-member
+    means: RealPath
+    binding: common-call real-path
   library-file-size:
     is: library-member
     means: FileSize
@@ -1366,6 +1378,21 @@ ontology:
     signatureParameters: text
     yields: boolean
     gloss: 'whether the path refers to a directory'
+  IsSymlink:
+    is: IOOperation
+    signatureParameters: text
+    yields: boolean
+    gloss: 'whether the final path entry is a symbolic link, including a dangling link'
+  ListDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: 'array<text>'
+    gloss: 'list direct entry names including hidden names in Unicode scalar order, excluding dot and dot dot'
+  RealPath:
+    is: IOOperation
+    signatureParameters: text
+    yields: text
+    gloss: 'resolve an existing path and all its symbolic links to an absolute path'
   FileSize:
     is: IOOperation
     signatureParameters: text
@@ -1654,7 +1681,7 @@ ontology:
     means: AppendFile
   filesystem:
     is: capability
-    means: IsFile IsDirectory FileSize MakeDirectory RemoveFile RemoveDirectory RenamePath TryTruncateFile
+    means: IsFile IsDirectory IsSymlink ListDirectory RealPath FileSize MakeDirectory RemoveFile RemoveDirectory RenamePath TryTruncateFile
   file-lines:
     is: capability
     means: ReadFileLines

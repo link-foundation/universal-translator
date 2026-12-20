@@ -292,9 +292,11 @@ appendFile("history.txt", "last");
 });
 
 it('retains the path operations and the byte count in both directions', () => {
-  const program = `import { isFile, isDirectory, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+  const program = `import { isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
 makeDirectory("docs");
-if (isDirectory("docs") && isFile("a")) {
+const names = listDirectory("docs");
+if (isDirectory("docs") && isFile("a") && !isSymlink("a")) {
+  const target = realPath("a");
   const size = fileSize("a");
   if (tryTruncateFile("a", size - 1)) {
     renamePath("a", "b");

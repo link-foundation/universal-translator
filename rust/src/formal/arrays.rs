@@ -208,9 +208,12 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames
         names.bindings.extend(binding.map(str::to_owned));
         if (current.is("Declaration") || current.is("Assignment"))
             && (is_array_value(current.node("value"))
-                || current
-                    .node("value")
-                    .is_some_and(|value| value.is("ReadFileLines") || value.is("ProcessArguments"))
+                || current.node("value").is_some_and(|value| {
+                    matches!(
+                        value.kind.as_str(),
+                        "ReadFileLines" | "ListDirectory" | "ProcessArguments"
+                    )
+                })
                 || current
                     .str("type")
                     .is_some_and(|kind| kind.starts_with("array")))

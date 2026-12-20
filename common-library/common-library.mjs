@@ -178,6 +178,32 @@ export function isDirectory(path) {
   return fs.statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
 }
 
+export function isSymlink(path) {
+  return (
+    fs.lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false
+  );
+}
+
+function pathText(bytes) {
+  const name = bytes.toString('utf8');
+  if (!Buffer.from(name).equals(bytes)) {
+    throw new Error('Expected a UTF-8 path');
+  }
+  return name;
+}
+
+export function listDirectory(path) {
+  // Valid UTF-8 sorts in scalar order. JS string comparison uses UTF-16.
+  return fs
+    .readdirSync(path, { encoding: 'buffer' })
+    .sort(Buffer.compare)
+    .map(pathText);
+}
+
+export function realPath(path) {
+  return pathText(fs.realpathSync.native(path, { encoding: 'buffer' }));
+}
+
 export function fileSize(path) {
   return fs.statSync(path).size;
 }

@@ -1,6 +1,7 @@
 """Common-library operations for Python."""
 
 import os
+from pathlib import Path
 import socket
 import stat
 import sys
@@ -129,6 +130,18 @@ def is_file(path):
 
 def is_directory(path):
     return os.path.isdir(path)
+
+
+def is_symlink(path):
+    return os.path.islink(path)
+
+
+def list_directory(path):
+    return [name.decode("utf-8") for name in sorted(os.listdir(os.fsencode(path)))]
+
+
+def real_path(path):
+    return os.fsencode(Path(path).resolve(strict=True)).decode("utf-8")
 
 
 def file_size(path):

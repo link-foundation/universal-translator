@@ -24,8 +24,8 @@ const emptyRustVec = (value) =>
 const arrayType = (type) => type === 'array' || type?.startsWith('array<');
 
 function arrayReceiver({ value, type }, rust) {
-  // Reading lines creates a growable list, including a Vec<String> in Rust.
-  if (value?.kind === 'ReadFileLines') {
+  // Both operations create growable lists, including Vec<String> in Rust.
+  if (['ReadFileLines', 'ListDirectory'].includes(value?.kind)) {
     return true;
   }
   return rust

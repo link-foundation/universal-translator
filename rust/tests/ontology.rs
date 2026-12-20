@@ -2784,9 +2784,11 @@ appendFile("history.txt", "last");
 
 #[test]
 fn retains_path_operations_and_the_byte_count_in_both_directions() {
-    let source = r#"import { isFile, isDirectory, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+    let source = r#"import { isFile, isDirectory, isSymlink, listDirectory, realPath, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
 makeDirectory("docs");
-if (isDirectory("docs") && isFile("a")) {
+const names = listDirectory("docs");
+if (isDirectory("docs") && isFile("a") && !isSymlink("a")) {
+  const target = realPath("a");
   const size = fileSize("a");
   if (tryTruncateFile("a", size - 1)) {
     renamePath("a", "b");

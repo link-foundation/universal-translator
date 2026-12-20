@@ -216,7 +216,9 @@ function arrayBinding(current) {
   return (
     ['Declaration', 'Assignment'].includes(current.kind) &&
     (isArrayValue(current.value) ||
-      ['ReadFileLines', 'ProcessArguments'].includes(current.value?.kind) ||
+      ['ReadFileLines', 'ListDirectory', 'ProcessArguments'].includes(
+        current.value?.kind
+      ) ||
       current.type?.startsWith('array'))
   );
 }

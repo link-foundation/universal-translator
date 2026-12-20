@@ -50,6 +50,27 @@
     "machine": false,
     "goLinked": true
   },
+  "IsSymlink": {
+    "name": "is-symlink",
+    "parameters": ["path"],
+    "result": "boolean",
+    "machine": false,
+    "goLinked": true
+  },
+  "ListDirectory": {
+    "name": "list-directory",
+    "parameters": ["path"],
+    "result": "array<text>",
+    "machine": false,
+    "goLinked": true
+  },
+  "RealPath": {
+    "name": "real-path",
+    "parameters": ["path"],
+    "result": "text",
+    "machine": false,
+    "goLinked": true
+  },
   "FileSize": {
     "name": "file-size",
     "parameters": ["path"],

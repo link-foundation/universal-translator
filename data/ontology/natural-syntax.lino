@@ -52,6 +52,18 @@ natural-syntax:
       means: IsDirectory
       required: no
       captures: (path: expression)
+    is-symlink:
+      means: IsSymlink
+      required: no
+      captures: (path: expression)
+    list-directory:
+      means: ListDirectory
+      required: no
+      captures: (path: expression)
+    real-path:
+      means: RealPath
+      required: no
+      captures: (path: expression)
     file-size:
       means: FileSize
       required: no

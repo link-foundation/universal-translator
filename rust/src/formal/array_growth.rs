@@ -121,7 +121,7 @@ impl Reader<'_> {
 
     fn is_array(&self, declaration: &Node) -> bool {
         let value = declaration.node("value");
-        if value.is_some_and(|v| v.is("ReadFileLines")) {
+        if value.is_some_and(|v| v.is("ReadFileLines") || v.is("ListDirectory")) {
             return true;
         }
         if self.language == "rust" {

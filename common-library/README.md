@@ -108,6 +108,9 @@ as in `utFileSize`. The shared I/O declarations mark these Go bindings with
 | Operation                                   | Behavior                                                                                                                                        |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isFile(path)`, `isDirectory(path)`         | Test for a regular file or a directory. Follow symlinks. Missing entries return false.                                                          |
+| `isSymlink(path)`                           | Test the last path entry itself. A dangling symbolic link counts.                                                                               |
+| `listDirectory(path)`                       | Return immediate names in Unicode scalar order including hidden entries and links, excluding `.` and `..`. Requires UTF-8 names.                |
+| `realPath(path)`                            | Resolve an existing UTF-8 path and all its symbolic links to an absolute path.                                                                  |
 | `fileSize(path)`                            | Return the byte count of an existing file.                                                                                                      |
 | `makeDirectory(path)`                       | Create one directory given an existing parent. An existing directory succeeds.                                                                  |
 | `removeDirectory(path)`, `removeFile(path)` | Remove an empty directory or a file entry respectively.                                                                                         |

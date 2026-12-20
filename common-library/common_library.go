@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
+	"unicode/utf8"
 )
 
 func printLine(text string) {
@@ -85,6 +87,41 @@ func utIsFile(path string) bool {
 func utIsDirectory(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
+}
+
+func utIsSymlink(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode()&os.ModeSymlink != 0
+}
+
+func utListDirectory(path string) []string {
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		panic(err)
+	}
+	names := make([]string, len(entries))
+	for i, entry := range entries {
+		names[i] = entry.Name()
+		if !utf8.ValidString(names[i]) {
+			panic("Expected a UTF-8 name")
+		}
+	}
+	return names
+}
+
+func utRealPath(path string) string {
+	target, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		panic(err)
+	}
+	absolute, err := filepath.Abs(target)
+	if err != nil {
+		panic(err)
+	}
+	if !utf8.ValidString(absolute) {
+		panic("Expected a UTF-8 path")
+	}
+	return absolute
 }
 
 func utFileSize(path string) int {
