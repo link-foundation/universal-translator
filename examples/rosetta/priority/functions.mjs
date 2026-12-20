@@ -1,4 +1,6 @@
 import { strings } from './strings.mjs';
+import { latticeNorms } from './lattice-norms.mjs';
+import { primeCrossings } from './prime-crossings.mjs';
 import { primeWheels } from './prime-wheels.mjs';
 import { primeAnagrams } from './prime-anagrams.mjs';
 import { primeDigits } from './prime-digits.mjs';
@@ -750,4 +752,6 @@ export const functions = [
   ...primeDigits,
   ...primeAnagrams,
   ...primeWheels,
+  ...primeCrossings,
+  ...latticeNorms,
 ];
