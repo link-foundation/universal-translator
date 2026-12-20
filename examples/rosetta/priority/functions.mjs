@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { balancedTrits } from './balanced-trits.mjs';
 import { expressionTrees } from './expression-trees.mjs';
 import { divisorRanks } from './divisor-ranks.mjs';
 import { totientTable } from './totient-table.mjs';
@@ -864,4 +865,5 @@ export const functions = [
   ...totientTable,
   ...divisorRanks,
   ...expressionTrees,
+  ...balancedTrits,
 ];
