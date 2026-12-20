@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { decisionRows } from './decision-rows.mjs';
 import { tableLayouts } from './table-layouts.mjs';
 import { rotationTables } from './rotation-tables.mjs';
 import { pokerHands } from './poker-hands.mjs';
@@ -625,4 +626,5 @@ export const functions = [
   ...pokerHands,
   ...rotationTables,
   ...tableLayouts,
+  ...decisionRows,
 ];
