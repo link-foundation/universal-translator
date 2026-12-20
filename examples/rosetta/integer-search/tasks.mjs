@@ -1,3 +1,5 @@
+import { circumcircle } from './circumcircle.mjs';
+import { vectorProducts } from './vector-products.mjs';
 import { midpoint, flood } from './circle-fill.mjs';
 import { bezierQuadratic, bezierCubic } from './bezier.mjs';
 import { bitmap, line } from './raster.mjs';
@@ -394,6 +396,7 @@ export const integerGroups = {
     rightAdjacent,
     singleNode,
     doubleNode,
+    vectorProducts,
     attributes,
     nestedSearch,
   ],
@@ -430,6 +433,7 @@ export const integerGroups = {
     bitmap,
     line,
     midpoint,
+    circumcircle,
     flood,
     bezierQuadratic,
     bezierCubic,

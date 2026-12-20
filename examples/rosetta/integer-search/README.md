@@ -1283,3 +1283,18 @@ Page 1752 fills the same outline from (2, 2) using four-neighbor
 connectivity. Green pixels mark the interior. The reference grows
 the fill in place, while the independent version reads the previous
 pass before adding new pixels.
+
+## Vector products and the circumcircle
+
+Page 6845 uses the three supplied vectors. The named product routine
+selects the dot product at index 0 and the cross product components at
+indices 1 to 3. It prints the scalar and vector products of a and b,
+then of a and b × c. The other solution applies the triple product
+identities directly.
+
+Page 20308 reports the center coordinates and radius in hundredths.
+Both programs solve perpendicular bisectors in translated coordinates
+and cancel an exact common factor of 25 on this input to keep the
+products in range. The first uses the first point as origin and the
+second uses the third. Rounding the center before the radius gives
+the same rounded radius as the exact center on this example.
