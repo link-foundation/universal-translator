@@ -49,11 +49,16 @@ function drawing() {
         `${i === 0 || (kind === 'segments' && i % 2 === 0) ? 'M' : 'L'}${x} ${ys[i]}`
     )
     .join(' ');
+  const axes =
+    kind === 'chart'
+      ? `<path d="M0 0 H${left + w} M0 0 V${top}" fill="none" stroke="#9caec0" stroke-width="4"/>`
+      : '';
   const lines = `<path d="${path}" stroke="${ink}" stroke-width="${unit}" fill="none" stroke-linejoin="round"/>`;
   const points = `<g fill="${ink}" transform="scale(${unit})">${xs.map((x, i) => `<circle cx="${x / unit}" cy="${ys[i] / unit}" r="${kind === 'chart' ? 2 : 1.2}"/>`).join('\n')}</g>`;
   return {
     box,
     body:
+      axes +
       (kind === 'dots' ? '' : lines) +
       (kind === 'dots' || kind === 'chart' ? points : ''),
   };

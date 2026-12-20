@@ -1,3 +1,4 @@
+import { archimedean, polyspiral, coordinatePairs } from './spirals.mjs';
 import { mandelbrot, juliaSet, voronoi } from './escape-plots.mjs';
 import { enclosingSphere } from './enclosing-sphere.mjs';
 import { sierpinski } from './sierpinski.mjs';
@@ -468,6 +469,9 @@ export const integerGroups = {
     mandelbrot,
     juliaSet,
     voronoi,
+    archimedean,
+    polyspiral,
+    coordinatePairs,
     bitmapDifference,
     munchingSquares,
     line,

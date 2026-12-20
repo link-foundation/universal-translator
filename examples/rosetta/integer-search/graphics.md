@@ -159,3 +159,16 @@ parts directly and the other expands the square of their sum.
 Page 7450 assigns each cell of a 20 × 16 rectangle to the closest
 of (3,3), (15,5) and (8,12), preferring the first on a tie. The
 independent program eliminates the common squared norm.
+
+Page 802 draws the supplied ten observations with a horizontal scale
+of 200 units per x and a vertical scale of 10 units per y, giving
+equal extents for 0 to 9 and 0 to 180. The second program reconstructs
+the vertical samples from consecutive differences.
+
+![Coordinate plot of the ten observations](coordinates.svg)
+
+Page 10965 increases the radius by one every 30 degrees over four
+turns. Page 11016 shows a single polyspiral frame of 150 segments
+with a 150-degree turn, starting at length 5 and adding 3 per step.
+The programs use unit directions in thousandths. One updates the
+angle incrementally and the other evaluates it by segment number.
