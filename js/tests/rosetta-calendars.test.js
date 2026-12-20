@@ -42,6 +42,6 @@ describe('calendar conversions', () => {
         date.setUTCDate(date.getUTCDate() + 1);
       }
     }
-    assert.equal(date.toISOString().slice(0, 10), '1806-01-01');
+    assert.equal(date.valueOf(), Date.UTC(1806, 0, 1));
   });
 });
