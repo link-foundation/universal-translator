@@ -113,11 +113,61 @@ fn records_nested_signatures_captures_and_support_reasons() {
         .node("value")
         .unwrap();
     assert_eq!(closure.texts("captures"), ["inner", "outer"]);
-    for target in ["c", "pascal", "fortran", "ada", "llvm"] {
+    let code = translate(source, "javascript", "c");
+    assert_eq!(
+        meaning_difference(&meta, &translator.to_meta(&code, "c").unwrap()),
+        None
+    );
+    for (needle, change) in [
+        ("fn->eval(fn, x)", "fn->eval(fn, x+1)"),
+        ("ut_fn_env, 1)", "ut_fn_env, 2)"),
+        ("ut_fn_env, 1)", "ut_fn_env, 0)"),
+        ("ut_fn_eval0, 2, inner", "ut_fn_eval0, 1, inner"),
+        ("ut_fn_eval0, 2, inner", "ut_fn_eval1, 2, inner"),
+    ] {
+        assert!(code.contains(needle));
+        assert!(
+            translator
+                .to_meta(&code.replacen(needle, change, 1), "c")
+                .unwrap_err()
+                .to_string()
+                .contains("Invalid C closure")
+        );
+    }
+    for target in ["pascal", "fortran", "ada", "llvm"] {
         let declines = translator
             .unsupported_concepts(source, "javascript", target, Options::default())
             .unwrap();
         assert_eq!(declines[0].0, "function-value", "{target}");
+    }
+}
+
+#[test]
+fn restores_immutable_c_captures_and_refuses_shared_mutable_state() {
+    let t = Translator::new();
+    for source in [
+        "function offset(n){return (v)=>n+v;} const foo=offset(3); console.log(foo(10));",
+        "function offset(n){return (v)=>n+v;} const foo=offset(4000000000); console.log(foo(10));",
+        "function same(f,a) { return x=>f(x)+a; } function inc(x){return x+1;} const fn=same(inc,7);console.log(fn(3));",
+    ] {
+        let meta = t.to_meta(source, "javascript").unwrap();
+        let code = translate(source, "javascript", "c");
+        assert!(code.contains("ut_fn_box("));
+        assert_eq!(
+            meaning_difference(&meta, &t.to_meta(&code.replace('\n', "\r\n"), "c").unwrap()),
+            None
+        );
+    }
+    for source in [
+        "function broken(n){const f=(v)=>v+n;n=9;return f;} const g=broken(4);console.log(g(9));",
+        "function offset(utFnEnv){return (v)=>utFnEnv+v;} const g=offset(4);console.log(g(9));",
+    ] {
+        assert!(
+            t.translate(source, "javascript", "c", Mode::default())
+                .unwrap_err()
+                .to_string()
+                .contains("function-value")
+        );
     }
 }
 

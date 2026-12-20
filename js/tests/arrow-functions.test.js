@@ -107,7 +107,21 @@ describe('callable values', () => {
       }
     });
     expect(invocations).toContain('Call');
-    for (const target of ['c', 'pascal', 'fortran', 'ada', 'llvm']) {
+    const code = grammar.fromMeta(meta, 'c');
+    expect(meaningDifference(meta, grammar.toMeta(code, 'c'))).toBe(undefined);
+    for (const [needle, change] of [
+      ['fn->eval(fn, x)', 'fn->eval(fn, x+1)'],
+      ['ut_fn_env, 1)', 'ut_fn_env, 2)'],
+      ['ut_fn_env, 1)', 'ut_fn_env, 0)'],
+      ['ut_fn_eval0, 2, inner', 'ut_fn_eval0, 1, inner'],
+      ['ut_fn_eval0, 2, inner', 'ut_fn_eval1, 2, inner'],
+    ]) {
+      expect(code).toContain(needle);
+      expect(() => grammar.toMeta(code.replace(needle, change), 'c')).toThrow(
+        /Invalid C closure/u
+      );
+    }
+    for (const target of ['pascal', 'fortran', 'ada', 'llvm']) {
       expect(
         grammar.unsupportedConcepts(source, 'javascript', target)[0].concept
       ).toBe('function-value');
@@ -313,6 +327,32 @@ describe('callback recognition', () => {
     expect(meta.main.statements[1].value.kind).toBe('Invoke');
     expect(meta.main.statements[2].value.kind).toBe('Call');
   });
+  it('restores immutable C captures and refuses shared mutable state', () => {
+    for (const source of [
+      'function offset(n){return (v)=>n+v;} const foo=offset(3); console.log(foo(10));',
+      'function offset(n){return (v)=>n+v;} const foo=offset(4000000000); console.log(foo(10));',
+      'function same(f,a) { return x=>f(x)+a; } function inc(x){return x+1;} const fn=same(inc,7);console.log(fn(3));',
+    ]) {
+      const meta = grammar.toMeta(source, 'javascript');
+      const code = grammar.fromMeta(meta, 'c');
+      expect(code).toContain('ut_fn_box(');
+      expect(
+        meaningDifference(
+          meta,
+          grammar.toMeta(code.replaceAll('\n', '\r\n'), 'c')
+        )
+      ).toBe(undefined);
+    }
+    for (const source of [
+      'function broken(n){const f=(v)=>v+n;n=9;return f;} const g=broken(4);console.log(g(9));',
+      'function offset(utFnEnv){return (v)=>utFnEnv+v;} const g=offset(4);console.log(g(9));',
+    ]) {
+      expect(() => grammar.translate(source, 'javascript', 'c')).toThrow(
+        /function-value/u
+      );
+    }
+  });
+
   it('rejects reordered, missing or mistyped Java closure captures', () => {
     const source = readFileSync(
       new URL(

@@ -9,7 +9,9 @@ import {
   subtract,
   walk,
 } from '../meta/tree.js';
-import { heapSource, readHeapArrays } from './c-array-storage.js';
+import { closureSource, readCClosures, closurePrelude } from './c-closures.js';
+import { widen } from './wide-accumulators.js';
+import { heapSource, readHeapArrays, storeCArrays } from './c-array-storage.js';
 import { namesOf } from './real-printing.js';
 
 const marker = '/* Arrays carry their logical lengths. */';
@@ -469,16 +471,20 @@ export function cArrayLengthSource(source, syntax) {
     /^\/\* (?:Numeric arrays|Arrays) carry their logical lengths\. \*\/\r?\ntypedef int (ut_array_length[0-9]*);(?:\r?\nenum \{ (ut_empty_array[0-9]*) = 1 \};)?/u.exec(
       source
     );
-  const heap = heapSource(source, syntax, match?.[0]?.length ?? 0);
-  if (!match && !heap) {
+  const start = match ? match[0].length : 0;
+  const heap = heapSource(source, syntax, start);
+  const position = heap?.end ?? start;
+  const closures = closureSource(source, syntax, position);
+  const end = closures ?? position;
+  if (!end) {
     return { source, definitions: [] };
   }
-  const end = heap?.end ?? match[0].length;
   return {
     source: source.slice(0, end).replace(/[^\r\n]/gu, ' ') + source.slice(end),
     alias: match ? `source:${match[1]}` : undefined,
     storage: match?.[2],
     heap,
+    closures,
     definitions: [[0, end]],
   };
 }
@@ -626,8 +632,12 @@ function withoutCount(slot) {
 
 // Keep the concrete parse of the physical signature. Only the semantic
 // tree loses the verified companion parameters and arguments.
-export function readCArrayLengths(parsed, { alias, storage, heap }) {
-  const tree = readHeapArrays(parsed, heap, storage);
+export function readCArrayLengths(parsed, { alias, storage, heap, closures }) {
+  const tree = readHeapArrays(
+    closures ? readCClosures(parsed) : parsed,
+    heap,
+    storage
+  );
   if (!alias) {
     return tree;
   }
@@ -755,4 +765,20 @@ export function readCArrayLengths(parsed, { alias, storage, heap }) {
     invalid('the empty storage declaration has no empty arrays');
   }
   return logical;
+}
+
+// Array storage follows scalar widening. The reader verifies each header
+// in the same order as the writer joins them.
+export function prepareStorage(program, scalar, syntax) {
+  const carried = carryCArrayLengths(program, scalar);
+  const files = prepareFileBytes(carried.program, syntax);
+  const stored = storeCArrays(
+    widen(files, scalar),
+    scalar,
+    files !== carried.program
+  );
+  return {
+    program: stored.program,
+    prelude: carried.prelude + stored.prelude + closurePrelude(program, scalar),
+  };
 }

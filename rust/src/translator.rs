@@ -738,6 +738,11 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
+        let adapted = if settings.to == "c" {
+            crate::formal::c_closures::lower(adapted)
+        } else {
+            adapted
+        };
         let adapted = if crate::formal::c_array_growth::uses_fixed_append_storage(&settings.to) {
             crate::formal::c_array_growth::local_growth(
                 crate::formal::c_array_growth::bounded_growth(adapted, false),

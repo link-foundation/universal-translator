@@ -1,7 +1,6 @@
 import { writeLookup } from './sqlite-lookup.js';
 import { writeReduction } from './real-reductions.js';
-import { storeCArrays } from './c-array-storage.js';
-import { carryCArrayLengths, prepareFileBytes } from './c-array-lengths.js';
+import { prepareStorage } from './c-array-lengths.js';
 import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
@@ -1468,12 +1467,9 @@ export function emitProgram(program, languageId) {
     return reduction;
   }
   const scalar = wide.scalarSyntax(program, syntax);
-  const carried = carryCArrayLengths(program, scalar);
-  const files = prepareFileBytes(carried.program, syntax);
-  const widened = wide.widen(files, scalar);
-  const stored = storeCArrays(widened, scalar, files !== carried.program);
+  const stored = prepareStorage(program, scalar, syntax);
   const writer = mappedEmitter(new LanguageEmitter(scalar));
-  return carried.prelude + stored.prelude + writer.program(stored.program);
+  return stored.prelude + writer.program(stored.program);
 }
 
 // Module items have crate scope. Reuse the Rust expression writer for the

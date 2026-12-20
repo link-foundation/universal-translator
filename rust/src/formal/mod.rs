@@ -10,6 +10,7 @@ pub(crate) mod c_array_growth;
 mod c_array_lengths;
 mod c_array_results;
 mod c_array_storage;
+pub(crate) mod c_closures;
 mod c_exceptions;
 mod callable_writer;
 pub(crate) mod collection_writer;

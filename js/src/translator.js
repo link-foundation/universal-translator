@@ -1,3 +1,4 @@
+import { lowerCClosures } from './formal/c-closures.js';
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
   boundedGrowth,
@@ -615,7 +616,8 @@ function sequenceProgram(program, settings) {
 }
 
 function adaptProgram(program, settings) {
-  const native = adaptNativeCProgram(program, settings);
+  const original = adaptNativeCProgram(program, settings);
+  const native = settings.to === 'c' ? lowerCClosures(original) : original;
   return usesFixedAppendStorage(settings.to)
     ? localGrowth(boundedGrowth(native, false), settings.to)
     : lowerSqlOutput(native, settings.to);

@@ -1832,6 +1832,7 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let program = files.as_ref().unwrap_or(program);
     let widened = super::wide_accumulators::widen(program, &syntax);
     let program = widened.as_ref().unwrap_or(program);
+    let closures = super::c_closures::prelude(program, &syntax);
     let stored = super::c_array_storage::store(program, &syntax, files.is_some())?;
     let (program, storage) = stored
         .as_ref()
@@ -1855,6 +1856,6 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     } else {
         emitter
             .program(program)
-            .map(|written| prelude.to_owned() + storage + &written)
+            .map(|written| prelude.to_owned() + storage + &closures + &written)
     }
 }

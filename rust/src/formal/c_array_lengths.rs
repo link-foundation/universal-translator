@@ -1074,6 +1074,7 @@ impl Reader<'_> {
 }
 
 pub(super) fn read(tree: Node, bindings: &[String]) -> Result<Node> {
+    let (tree, bindings) = super::c_closures::read(tree, bindings)?;
     let (tree, bindings) = super::c_array_storage::read(tree, bindings)?;
     let Some(alias) = bindings.first() else {
         return Ok(tree);
