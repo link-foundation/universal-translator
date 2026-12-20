@@ -369,3 +369,5 @@ Report a rejected Unicode scalar in full and associate its byte range with match
 Read grouped declarations, Python multiple assignments and one-line suites, Rust loop and import forms, Go rune constants and raw strings, and hexadecimal integers in both translators. Preserve captured stepped ranges in Rust and Go, Rust string lifetimes, real array arguments across calls and LLVM locals named stack.
 
 Report Rosetta Code input coverage, direct translation results and native failures separately for each language. Check Python, JavaScript, Rust and Go on every current task with independent sources and behavioral expectations.
+
+Verify batches of complete text programs with individual literal-mode equivalence checks in both CLIs. Preserve mutable Rust parameters, indexed writes, case-sensitive names and dynamic loop bounds across direct translations.

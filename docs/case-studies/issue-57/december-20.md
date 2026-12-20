@@ -340,3 +340,77 @@ in each priority language and 304 in every other profile. Six contracts
 remain incomplete and 1,483 are absent. The
 [147 focused tests](data/2026-12-20/parity3-tests.log.gz) exercised the
 revised readers, type inference, inventory and progress checks.
+
+## Third hosted run and terminal timing
+
+The [PR run at fa399387](data/2026-12-20/pipeline-50577587367.log.gz)
+verified all 310 available programs per direction at lines 477–488.
+The 3,768 Bun tests passed at lines 13622–13624. The remaining failure
+was the incomplete inventory at line 13939. In the corresponding
+[Rust run](data/2026-12-20/rust-156065624996.log.gz), lines 11153–11168
+show Clippy rejecting an array type check. The suggested simplification
+drops the selection inside the pattern. It would return the plain text
+tag for a scalar where the emitter expects an array. The
+[standalone reproduction](../../../experiments/issue-57-session/clippy-at-pattern.rs)
+checks both accepted tags, a scalar and the missing case. The
+[diagnostic](data/2026-12-20/clippy-before.log.gz) and
+[comparison](data/2026-12-20/clippy-results.log.gz) support the explicit
+filter. The upstream report is [rust-clippy #18267](https://github.com/rust-lang/rust-clippy/issues/18267).
+
+The earlier [terminal job](data/2026-12-20/manual-terminal-156054496271.log.gz)
+spent 244–247 seconds per page and reached its 1,200 second limit after
+four of six pages at lines 380–387. A [second job](data/2026-12-20/manual-colour-156054496160.log.gz)
+finished five pages in 921 seconds at lines 382–389. Each page had 123
+forward translations, 123 reverse translations and 122 independent inputs.
+Every Rust text translation started a fresh process. Move the commands
+into bounded batches of 16 per process. That requires at most 24 text
+processes per page. Reuse an identical translation only when all three
+of source bytes, input language and output language match. Continue to
+observe each independent and round-trip result and check binary sources
+separately. Keep the existing time budget. Verify elapsed time on the
+hosted runners.
+
+The [initial CLI test](data/2026-12-20/batch-before.log.gz) and
+[passing tests](data/2026-12-20/batch-after.log.gz) exercise a malformed
+program between valid inputs. The [group tests](data/2026-12-20/batch-groups.log.gz)
+cover result count, invalid envelopes, per-direction errors and chunk sizes.
+To check each implementation with the same task, pass the built Rust
+translator to the following command.
+
+```sh
+ROSETTA_TIMINGS=1 bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908
+```
+
+## From native function failures to reusable readers
+
+[Quickselect](../../../examples/rosetta/integer-search/quickselect.mjs)
+checks every rank with two partition methods. The [source audit](data/2026-12-20/select-audit.log.gz)
+covers the 123 textual profiles and both binary decoders in the JavaScript
+engine. The [native probe](data/2026-12-20/select-native.log.gz) includes
+both binary inputs and a subset of the native toolchains.
+
+The [nine new four-language functions](../../../examples/rosetta/README.md#four-language-functions)
+exposed two independent bugs.
+
+- Go trial division used the loop counter inside its upper bound. Capturing
+  the bound before the loop referenced the counter before it existed, as
+  shown by the [Python and Rust failures](data/2026-12-20/functions2.log.gz)
+  at lines 123 and 143. Keep a test at every iteration if a bound reads
+  the counter or a value changed in the loop. Compare the
+  [failing assertion](data/2026-12-20/dynamic-before.log.gz) with the
+  [passing tests](data/2026-12-20/dynamic-after.log.gz).
+- The maximum triangle path updates a vector argument. The
+  [native errors](data/2026-12-20/seq-before.log.gz) include Rust E0596 at
+  line 11 and an unreadable mutable parameter at line 29. Read the
+  parameter and determine which bindings need mutability from assignments
+  and indexed writes. These fixtures pass a fresh vector on every call.
+  Caller-visible mutations through aliases still require distinct tests.
+
+After those changes [153 native checks](data/2026-12-20/priority9.log.gz)
+passed for all nine functions in the JavaScript engine. The
+[direct comparison](data/2026-12-20/directions5.log.gz) covered 320 tasks
+in each of twelve directions. The [focused suite](data/2026-12-20/parity5-tests.log.gz)
+passed 222 tests. The [complete inventory](data/2026-12-20/fifth-inventory.log.gz)
+still fails with 305 populated contracts, 15 incomplete ones and 1,473
+absent. Page 7215 requires cryptanalysis and remains blocked. It stays
+in the denominator and fails inventory just like any other missing task.
