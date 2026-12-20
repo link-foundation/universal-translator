@@ -1,3 +1,6 @@
+import { normalSample } from './gaussian.mjs';
+import { pearson } from './pearson.mjs';
+import { rayCasting } from './casting.mjs';
 import { medianHull } from './median-hull.mjs';
 import { adaptiveSimpson } from './adaptive-simpson.mjs';
 import { bipyramid } from './bipyramid.mjs';
@@ -490,6 +493,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    normalSample,
+    pearson,
+    rayCasting,
     medianHull,
     adaptiveSimpson,
     bipyramid,

@@ -260,3 +260,27 @@ asymptotic bound of a linear-time bridge selector. It assumes
 distinct x coordinates and unique support edges across each split.
 A separate monotone chain solver checks both lists of (x, y) pairs
 from left to right with the shared endpoints included.
+
+## Membership and distributions
+
+Page 2117 classifies 56 cell centers in an 8 × 7 grid around the
+concave polygon (1, 1), (7, 1), (7, 3), (3, 3), (3, 6), (1, 6).
+Coordinates are doubled so no ray passes through a vertex. Crossing
+parity on rightward rays agrees with a reversed traversal counting
+signed crossings on the left and with direct rectangle membership.
+
+Page 2510 checks five sets of three counts using Pearson's statistic
+at 5% significance. The upper critical value for two degrees of freedom
+is −2 ln(0.05), rounded to 5.9915. The first solver uses the sum of
+squares and an integer quotient that is one below the threshold and
+zero above. The other sums squared deviations from the expected count.
+The reference evaluates the exact upper-tail probability.
+
+Page 7494 transforms 1000 uniform pseudorandom numbers using discrete
+inverse normal probabilities. JavaScript has no built-in normal random
+generator. A seeded 16-bit linear congruential generator makes the
+sample repeatable. Values round to half a standard deviation with
+tails collected at ±2.5. Output gives the mean and population standard
+deviation in units of 1/2000, then eleven histogram counts in increasing
+order. A half-normal lookup with sign restoration is checked against
+a full cumulative table and direct variance calculation.
