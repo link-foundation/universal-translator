@@ -798,7 +798,7 @@ class LlvmBody {
       [conditionalJump, ([, condition]) => this.conditionalBranch(condition)],
       [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
       [
-        /^ret (?:i64|double) (\S+)$/,
+        /^ret (?:i64|double|ptr) (\S+)$/,
         ([, returned]) => {
           this.emit(this.operand(returned));
           this.code.push(['return']);
@@ -891,9 +891,10 @@ function readLlvmFunction(header, comments, lines, constants) {
     slotTypes: slotTypes.map(
       (type, slot) => metadata.types.slotTypes?.[slot] ?? type
     ),
-    returns: ['i64', 'double'].includes(result),
+    returns: ['i64', 'double', 'ptr'].includes(result),
     returnType:
-      metadata.types.returnType ?? (result === 'double' ? 'real' : 'integer'),
+      metadata.types.returnType ??
+      (result === 'double' ? 'real' : result === 'ptr' ? 'array' : 'integer'),
     comments,
     code,
   };
@@ -921,7 +922,7 @@ export function readLlvm(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^define (i32|i64|double|void) @(\w+)\((.*)\) \{$/
+      /^define (i32|i64|double|ptr|void) @(\w+)\((.*)\) \{$/
     );
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(rest, index));

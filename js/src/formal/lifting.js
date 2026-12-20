@@ -1145,7 +1145,10 @@ export function liftProgram(machine) {
     if (!item.returns) {
       return 'nothing';
     }
-    if (['real', 'text'].includes(item.returnType)) {
+    if (
+      ['real', 'text'].includes(item.returnType) ||
+      item.returnType?.startsWith('array')
+    ) {
       return item.returnType;
     }
     return booleanFunctions.has(readMachineSymbol(item.name))

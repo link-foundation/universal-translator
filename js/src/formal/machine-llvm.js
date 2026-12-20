@@ -90,6 +90,10 @@ function hostSignature(name) {
   return [result, Array(machineIoParameters(name)).fill('i64')];
 }
 
+function llvmType(type) {
+  return type === 'real' ? 'double' : type?.startsWith('array') ? 'ptr' : 'i64';
+}
+
 class LlvmFunction {
   constructor(item, calls, texts, initializeArguments) {
     this.item = item;
@@ -127,12 +131,7 @@ class LlvmFunction {
   }
 
   slotType(slot) {
-    const type = this.item.slotTypes[slot];
-    return type === 'real'
-      ? 'double'
-      : type.startsWith('array')
-        ? 'ptr'
-        : 'i64';
+    return llvmType(this.item.slotTypes[slot]);
   }
 
   slotAddress(slot) {
@@ -221,7 +220,7 @@ class LlvmFunction {
       .join(', ');
     const callee = this.calls.get(name);
     if (callee.returns) {
-      const type = callee.returnType === 'real' ? 'double' : 'i64';
+      const type = llvmType(callee.returnType);
       this.define(`call ${type} @${name}(${arguments_})`, type);
     } else {
       this.emit(`call void @${name}(${arguments_})`);
@@ -293,10 +292,7 @@ class LlvmFunction {
         this.compareJump(relation, name, when),
       call: ([name, count]) => this.call(name, count),
       return: () =>
-        this.emit(
-          `ret ${this.item.returnType === 'real' ? 'double' : 'i64'} ${this.pop()}`,
-          true
-        ),
+        this.emit(`ret ${llvmType(this.item.returnType)} ${this.pop()}`, true),
       'return-nothing': () =>
         this.emit(this.item.name === 'main' ? 'ret i32 0' : 'ret void', true),
       trap: () => {
@@ -377,11 +373,9 @@ class LlvmFunction {
           .join(', ');
     const result = isMain
       ? 'i32'
-      : item.returnType === 'real'
-        ? 'double'
-        : item.returns
-          ? 'i64'
-          : 'void';
+      : item.returns
+        ? llvmType(item.returnType)
+        : 'void';
     return [
       ...comments(';', item.comments),
       `define ${result} @${item.name}(${parameters}) {`,

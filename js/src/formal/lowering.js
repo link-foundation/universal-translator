@@ -719,7 +719,13 @@ export function lowerProgram(program, { target } = {}) {
     ])
   );
   for (const item of program.functions) {
-    if (item.returnType?.startsWith('array')) {
+    if (
+      item.returnType?.startsWith('array') &&
+      !(
+        supportsMachineArrayParameters(target) &&
+        isMachineArrayType(item.returnType)
+      )
+    ) {
       throw unsupported(`the array returned by "${item.name}"`);
     }
     for (const parameter of item.parameters) {

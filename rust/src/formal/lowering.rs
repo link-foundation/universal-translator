@@ -1024,10 +1024,10 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
         })
         .collect();
     for item in &items {
-        if item
-            .str("returnType")
-            .is_some_and(|kind| kind.starts_with("array"))
-        {
+        if item.str("returnType").is_some_and(|kind| {
+            kind.starts_with("array")
+                && !(supports_machine_array_parameters(target) && is_machine_array_type(kind))
+        }) {
             return Err(unsupported(&format!(
                 "the array returned by \"{}\"",
                 item.str("name").unwrap_or_default()

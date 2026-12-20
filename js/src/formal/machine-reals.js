@@ -95,11 +95,11 @@ export function machineTypeComment(item, prefix, managed = false) {
   const hidden = managed
     ? ['text', 'array<text>']
     : ['real', 'array<real>', 'text', 'array<text>'];
-  // A pointer parameter has no local allocation to reveal its array type.
+  // An array parameter or result can be indistinguishable from an integer.
   const types = [item.returnType, ...item.slotTypes].map((type, index) =>
     hidden.includes(type) ||
     (index > 0 && type === 'boolean') ||
-    (!managed && index > 0 && index <= item.parameterCount && type === 'array')
+    (!managed && index <= item.parameterCount && type === 'array')
       ? type
       : '_'
   );

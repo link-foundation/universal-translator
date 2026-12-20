@@ -418,3 +418,28 @@ console.log({output});"
         assert_same_program(&lifted, &source);
     }
 }
+
+#[test]
+fn keeps_fresh_and_borrowed_array_results_distinct_in_machine_calls() {
+    let source = "function make(a) {
+  const out = new Array(a.length).fill(0);
+  out[0] = a[0] + 1;
+  return out;
+}
+function shift(a, d) {
+  a[0] = a[0] + d;
+  return a;
+}
+function test(data) {
+  const x = make(data);
+  const y = shift(x, 4);
+  return x[0] + y[0] + data[0];
+}
+console.log(test([3]));";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        assert_same_program(&lifted, source);
+        assert_eq!(translate(&lifted, "javascript", target), machine);
+    }
+}

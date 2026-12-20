@@ -475,10 +475,8 @@ pub(crate) fn jvm_parameter_layout<'a>(
 }
 
 fn cil_result(item: &Procedure) -> &'static str {
-    if item.return_type == "real" {
-        "float64"
-    } else if item.returns {
-        "int64"
+    if item.returns {
+        cil_type(&item.return_type)
     } else {
         "void"
     }
@@ -944,7 +942,9 @@ fn jvm_method(
                 body.push(format!("invokestatic Program/{}", descriptor(callee)));
             }
             Instruction::Return => body.push(
-                if item.return_type == "real" {
+                if jvm_type(&item.return_type).starts_with('[') {
+                    "areturn"
+                } else if item.return_type == "real" {
                     "dreturn"
                 } else {
                     "lreturn"
@@ -1030,10 +1030,8 @@ fn write_jvm(program: &LoweredProgram) -> String {
                     .take(item.parameter_count)
                     .map(|kind| jvm_type(kind))
                     .collect::<String>(),
-                if item.return_type == "real" {
-                    "D"
-                } else if item.returns {
-                    "J"
+                if item.returns {
+                    jvm_type(&item.return_type)
                 } else {
                     "V"
                 }

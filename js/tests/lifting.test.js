@@ -272,3 +272,27 @@ console.log(${output});`;
     expect(run(lifted)).toBe('4\n');
   }
 });
+
+it('keeps fresh and borrowed array results distinct in machine calls', () => {
+  const input = `function make(a) {
+  const out = new Array(a.length).fill(0);
+  out[0] = a[0] + 1;
+  return out;
+}
+function shift(a, d) {
+  a[0] = a[0] + d;
+  return a;
+}
+function test(data) {
+  const x = make(data);
+  const y = shift(x, 4);
+  return x[0] + y[0] + data[0];
+}
+console.log(test([3]));`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(run(lifted)).toBe('19\n');
+    expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
+  }
+});

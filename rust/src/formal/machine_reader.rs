@@ -697,7 +697,7 @@ fn cil_rules<'a>(parameter_count: usize, returns: bool) -> Vec<ReadRule<'a>> {
         }),
         fixed(&[&write_line], vec![Instruction::PrintNewline]),
         rule(
-            &[r"^call (?:int64|float64|void) Program::(\w+|'\w+')\(([^)]*)\)$"],
+            &[r"^call (?:(?:int64|float64)(?:\[\])?|void) Program::(\w+|'\w+')\(([^)]*)\)$"],
             |m| {
                 let parameters = group(&m[0], 2);
                 let count = if parameters.is_empty() {
@@ -758,7 +758,7 @@ pub fn read_cil(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
     let (comments, rest) = leading_comments(&lines, "//", r"^\.assembly");
     let header = pattern_regex(
-        r"^\.method public static (int64|float64|void) (\w+|'\w+')\(([^)]*)\) cil managed$",
+        r"^\.method public static ((?:int64|float64)(?:\[\])?|void) (\w+|'\w+')\(([^)]*)\) cil managed$",
     );
     let directive = pattern_regex(r"^\.(entrypoint|maxstack)");
     let locals_line = pattern_regex(r"^\.locals init \((.*)\)$");
@@ -1000,7 +1000,7 @@ fn jvm_rules<'a>(slot_of: impl Fn(&str) -> Result<usize> + Copy + 'a) -> Vec<Rea
             }))
         }),
         rule(
-            &[r"^invokestatic Program/(\w+)\(((?:\[?[JD])*)\)[JDV]$"],
+            &[r"^invokestatic Program/(\w+)\(((?:\[?[JD])*)\)(?:\[?[JD]|V)$"],
             |m| {
                 Ok(Some(vec![Some(Instruction::Call(
                     group(&m[0], 1).into(),
@@ -1011,7 +1011,7 @@ fn jvm_rules<'a>(slot_of: impl Fn(&str) -> Result<usize> + Copy + 'a) -> Vec<Rea
                 ))]))
             },
         ),
-        fixed(&[r"^[ld]return$"], vec![Instruction::Return]),
+        fixed(&[r"^[ald]return$"], vec![Instruction::Return]),
         fixed(&[r"^return$"], vec![Instruction::ReturnNothing]),
         rule(&[out, r"^dup_x2$", r"^pop$", print_long], move |m| {
             Ok(Some(integer_output(m[3].get(1).is_some()).collect()))
@@ -1130,7 +1130,7 @@ fn require_jvm_stores(code: &[Instruction], parameters: usize, header: &str) -> 
 pub fn read_jvm(source: &str) -> Result<LoweredProgram> {
     let lines = trimmed_lines(source);
     let (comments, rest) = leading_comments(&lines, ";", r"^\.class");
-    let header = pattern_regex(r"^\.method public static (\w+)\(([^)]*)\)([JDV])$");
+    let header = pattern_regex(r"^\.method public static (\w+)\(([^)]*)\)(\[?[JD]|V)$");
     let variable = pattern_regex(r"^\.var (\d+) is (\w+) (\[?[JD])$");
     let parameter_type = pattern_regex(r"\[?[JD]");
     let local_access = pattern_regex(r"^[lad](?:load|store) (\d+)$");

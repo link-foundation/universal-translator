@@ -595,7 +595,9 @@ function cilRules(parameterCount) {
     ],
     [[new RegExp(`^${console}WriteLine\\(\\)$`)], () => [['print-newline']]],
     [
-      [/^call (?:int64|float64|void) Program::(\w+|'\w+')\(([^)]*)\)$/],
+      [
+        /^call (?:(?:int64|float64)(?:\[\])?|void) Program::(\w+|'\w+')\(([^)]*)\)$/,
+      ],
       ([, callee, parameters]) => [
         [
           'call',
@@ -616,7 +618,7 @@ export function readCil(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^\.method public static (int64|float64|void) (\w+|'\w+')\(([^)]*)\) cil managed$/
+      /^\.method public static ((?:int64|float64)(?:\[\])?|void) (\w+|'\w+')\(([^)]*)\) cil managed$/
     );
     if (line.startsWith('//')) {
       pushComment(
@@ -769,12 +771,12 @@ function jvmRules(slotOf) {
       (_, [, jump, label]) => [['compare-jump', jvmRelations[jump], label]],
     ],
     [
-      [/^invokestatic Program\/(\w+)\(((?:\[?[JD])*)\)[JDV]$/],
+      [/^invokestatic Program\/(\w+)\(((?:\[?[JD])*)\)(?:\[?[JD]|V)$/],
       ([, callee, parameters]) => [
         ['call', callee, (parameters.match(/[JD]/g) ?? []).length],
       ],
     ],
-    [[/^[ld]return$/], () => [['return']]],
+    [[/^[ald]return$/], () => [['return']]],
     [[/^return$/], () => [['return-nothing']]],
     [
       [out, /^dup_x2$/, /^pop$/, printLong],
@@ -921,7 +923,7 @@ export function readJvm(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^\.method public static (\w+)\(([^)]*)\)([JDV])$/
+      /^\.method public static (\w+)\(([^)]*)\)(\[?[JD]|V)$/
     );
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(rest, index));

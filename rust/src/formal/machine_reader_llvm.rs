@@ -285,7 +285,7 @@ fn line_rules() -> Vec<(Line, Regex)> {
         (Line::ReturnNothing, pattern_regex(r"^ret (?:void|i32 0)$")),
         (
             Line::ReturnValue,
-            pattern_regex(r"^ret (?:i64|double) (\S+)$"),
+            pattern_regex(r"^ret (?:i64|double|ptr) (\S+)$"),
         ),
         (Line::Unreachable, pattern_regex(r"^unreachable$")),
         (Line::Label, pattern_regex(BLOCK_LABEL)),
@@ -1068,8 +1068,12 @@ fn read_llvm_function(
         }
     }
     let (mut return_type, types) = machine_types(&mut body);
-    if return_type.is_empty() && result == "double" {
-        return_type = "real".into();
+    if return_type.is_empty() {
+        return_type = match result {
+            "double" => "real".into(),
+            "ptr" => "array".into(),
+            _ => String::new(),
+        };
     }
     let code = LlvmBody::new(&body, constants, &slots, &parameters)?.read()?;
     Ok(typed_procedure(
@@ -1077,7 +1081,7 @@ fn read_llvm_function(
             name.to_owned(),
             declarations.len(),
             slot_names,
-            matches!(result, "i64" | "double"),
+            matches!(result, "i64" | "double" | "ptr"),
             comments,
             code,
         ),
@@ -1105,7 +1109,7 @@ pub fn read_llvm(source: &str) -> Result<LoweredProgram> {
             .any(|line| line == "declare i64 @ut_host_write_file_bytes(i64, ptr)"),
         stderr: rest.iter().any(|line| line == STDERR_DECLARATION),
     };
-    let header = pattern_regex(r"^define (i32|i64|double|void) @(\w+)\((.*)\) \{$");
+    let header = pattern_regex(r"^define (i32|i64|double|ptr|void) @(\w+)\((.*)\) \{$");
     let mut items = Vec::new();
     let mut pending: Vec<String> = Vec::new();
     let mut index = 0;

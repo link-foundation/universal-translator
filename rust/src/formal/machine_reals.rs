@@ -125,8 +125,8 @@ pub(super) fn type_comment(item: &Procedure, prefix: &str, managed: bool) -> Opt
         .chain(&item.slot_types)
         .enumerate()
         .map(|(index, kind)| match kind.as_str() {
-            // A pointer parameter has no local allocation to reveal its array type.
-            "array" if !managed && (1..=item.parameter_count).contains(&index) => "array",
+            // An array parameter or result can be indistinguishable from an integer.
+            "array" if !managed && index <= item.parameter_count => "array",
             "boolean" if index > 0 => "boolean",
             "text" | "array<text>" => kind.as_str(),
             "real" | "array<real>" if !managed => kind.as_str(),

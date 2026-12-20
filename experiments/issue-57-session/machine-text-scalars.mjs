@@ -52,21 +52,35 @@ const runs = [
 ];
 assertBehavior(observeProgram, source, 'javascript', runs);
 const words = `
+function texts(values) { return values; }
+function reals(values) { return values; }
 function first(words) {
   if (words.length === 0) { return "-"; }
-  return words[0];
+  const result = texts(words);
+  return result[0];
+}
+function second(values) {
+  const decimals = reals(values);
+  return decimals[1];
 }
 console.log(first(["😀", "a"]));
 console.log(first([]));
+console.log(second([1.5, 2.5]));
 `;
-const wordRuns = [{ stdout: '😀\n-\n' }];
+const wordRuns = [{ stdout: '😀\n-\n2.5\n' }];
 assertBehavior(observeProgram, words, 'javascript', wordRuns);
+const arrays = [13386, 18610, 10451].map((id) =>
+  JSON.parse(readFileSync(`examples/rosetta/${id}.json`, 'utf8'))
+);
 for (const target of targets) {
   for (const engine of engines) {
     verifyPair({ source, runs }, target, engine);
     verifyPair({ source: words, runs: wordRuns }, target, engine);
+    for (const data of arrays) {
+      verifyPair(data, target, engine);
+    }
     console.log(
-      `PASS ${engine.name} machine Unicode scalar indexing, slicing, comparison and array parameters / ${target}`
+      `PASS ${engine.name} machine Unicode scalar indexing, slicing, comparison, array parameters, results and bounded append / ${target}`
     );
   }
 }

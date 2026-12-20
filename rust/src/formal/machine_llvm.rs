@@ -152,8 +152,11 @@ impl<'a> LlvmFunction<'a> {
     }
 
     fn slot_type(&self, slot: usize) -> &'static str {
-        let kind = &self.item.slot_types[slot];
-        match kind.as_str() {
+        Self::llvm_type(&self.item.slot_types[slot])
+    }
+
+    fn llvm_type(kind: &str) -> &'static str {
+        match kind {
             "real" => "double",
             "array" | "array<real>" | "array<text>" => "ptr",
             _ => "i64",
@@ -276,11 +279,7 @@ impl<'a> LlvmFunction<'a> {
             .join(", ");
         let callee = self.calls[name];
         if callee.returns {
-            let kind = if callee.return_type == "real" {
-                "double"
-            } else {
-                "i64"
-            };
+            let kind = Self::llvm_type(&callee.return_type);
             self.define(&format!("call {kind} @{name}({arguments})"), kind);
         } else {
             self.emit(&format!("call void @{name}({arguments})"), false);
@@ -416,11 +415,7 @@ impl<'a> LlvmFunction<'a> {
             Instruction::Call(name, count) => self.call(name, *count),
             Instruction::Return => {
                 let value = self.pop();
-                let kind = if self.item.return_type == "real" {
-                    "double"
-                } else {
-                    "i64"
-                };
+                let kind = Self::llvm_type(&self.item.return_type);
                 self.emit(&format!("ret {kind} {value}"), true);
             }
             Instruction::ReturnNothing => {
@@ -523,10 +518,8 @@ impl<'a> LlvmFunction<'a> {
         };
         let result = if is_main {
             "i32"
-        } else if item.return_type == "real" {
-            "double"
         } else if item.returns {
-            "i64"
+            Self::llvm_type(&item.return_type)
         } else {
             "void"
         };

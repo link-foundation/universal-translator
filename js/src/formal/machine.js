@@ -684,7 +684,13 @@ function jvmMethod(item, descriptors, initializeArguments) {
       `${jvmJumps[relation]} ${label}`,
     ],
     call: (callee) => [`invokestatic Program/${descriptors.get(callee)}`],
-    return: () => [item.returnType === 'real' ? 'dreturn' : 'lreturn'],
+    return: () => [
+      jvmType(item.returnType).startsWith('[')
+        ? 'areturn'
+        : item.returnType === 'real'
+          ? 'dreturn'
+          : 'lreturn',
+    ],
     trap: () => ['aconst_null', 'athrow'],
     'return-nothing': () => ['return'],
     'print-integer': () => [
