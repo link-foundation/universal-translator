@@ -146,3 +146,137 @@ blocks within an output group are counted once. The dated CI table instead
 counts distinct page IDs for the earlier published audit. Neither dataset
 replaces a verified contract. The original expectations may depend on
 unrecorded input, a host library or an output-format convention.
+
+## What the second batch exposed
+
+At 03:26 UTC, `661352ac` had [304 populated contracts](data/2026-12-20/next-inventory.log.gz)
+and 1,489 absent. There were no stale or structurally incomplete inputs.
+The difference from the original 235 is 69 distinct page IDs. The additions
+include 50 [integer tasks](../../../examples/rosetta/integer-search/README.md),
+11 [Unicode scalar tasks](../../../examples/rosetta/integer-search/text-scalars.md)
+and eight terminal cases. The new families share generators and native
+test groups. Review the [geometry](data/2026-12-20/tests-geo.gz),
+[array](data/2026-12-20/tests-arrays.gz) and [text](data/2026-12-20/text-tests.log.gz)
+checks, including [URL decoding](data/2026-12-20/url-audit.log.gz).
+The [registry test](data/2026-12-20/schedules.log.gz) checks that each
+integer program occurs once. The [updated inventory](data/2026-12-20/parity2.log.gz)
+has 4,496 parity entries and 33 known gaps. [206 focused checks](data/2026-12-20/parity2-tests.log.gz)
+passed. The [hosted matrix](https://github.com/link-foundation/universal-translator/actions/runs/50575631704)
+uses the same commit.
+
+Some task statements ask for more than the displayed examples. Page
+2820 checks the first 20 and the 1,691st Hamming numbers. The millionth
+is conditional on support for arbitrary precision, available in some
+individual languages. A common signed 32-bit search does not cover that
+case. The polygon examples assume convex polygons and include touching
+corners. The centroid fixtures test the five published data sets with
+integer scaling. The reverse-text tests use Unicode scalars and leave
+the optional combining-character extension open. Keep these limitations
+visible when evaluating coverage.
+
+### Why checking the emitted programs matters
+
+1. Python can initialize a local inside one of several independent branches.
+   A [native run](data/2026-12-20/native-three.log.gz) on page 2641 raised
+   Rust E0425 and Go reported an undefined name, even after both read-backs
+   passed. Neither compiler could see `packed` outside its block.
+   [22 inputs](data/2026-12-20/shared.log.gz) showed the same scope pattern.
+   For an integer that crosses a block boundary, emit a function-local empty
+   vector. Store one element at the original assignment point. An unbound
+   read fails the index check. Do not initialize a missing value to zero.
+   This rule excludes loop bindings, captures, parameters and mixed types.
+   Compare the [original](data/2026-12-20/shared-before.log.gz) and
+   [corrected](data/2026-12-20/shared-after.log.gz) tests. The
+   [14 native comparisons](data/2026-12-20/shared-native.log.gz) include
+   pages 2641 and 13596, the latter with two locals.
+2. A lexical JavaScript counter and another local shared a machine slot.
+   The reader now distinguishes declaration from assignment and chooses
+   a fresh name for a conflicting counter. Two [123-profile round trips](data/2026-12-20/lex-all.log.gz)
+   passed. A [full directional scan](data/2026-12-20/final-directions.log.gz)
+   then found four failures on the reverse path. The checker compared
+   the source name with the fresh name introduced by the JavaScript reader.
+   Resolve only the bound uses before comparison. The [negative control](data/2026-12-20/lex-final-after.log.gz)
+   still rejects a changed output. Compare the [first failure](data/2026-12-20/lex-final-before.log.gz)
+   and the [four successful replays](data/2026-12-20/lex-four.log.gz).
+
+### Reader progress and work order
+
+[Latest full trace summary](data/2026-12-20/readers-chars-final.json)
+
+| Language   | Read blocks before | Read blocks after | All blocks | Pages with a reading | Pages available |
+| ---------- | -----------------: | ----------------: | ---------: | -------------------: | --------------: |
+| Python     |                512 |               535 |      3,099 |                  369 |           1,678 |
+| JavaScript |                481 |               551 |      2,000 |                  349 |           1,094 |
+| Rust       |                164 |               191 |      1,480 |                  165 |           1,221 |
+| Go         |                284 |               305 |      2,086 |                  255 |           1,600 |
+
+The additional eight Rust readings since the import pass cover five
+new pages. The lexer validates Unicode scalar literals and the parser
+keeps explicit numeric conversions. Lifetime parameters and casts on
+nonliteral expressions in programs with character literals still need
+attention. The overall reading count rose from 1,441 to 1,582.
+The most frequent diagnostics include a word after a statement in Go
+(593), Python (330) and Rust (264), and a brace in a JavaScript
+expression (229). A diagnostic groups different constructs. Inspect a
+sample in each group before assuming one grammar production can fix it.
+
+Use this sequence for the next comparisons in this PR.
+
+1. Reproduce the pinned inputs with `cache-pinned-revisions.mjs`.
+   Inspect the task statement with `task-briefs.mjs PAGE`. For each
+   candidate record external effects, mandatory outputs, optional
+   extensions, numeric bounds, dependencies and applicable editions.
+   Compare examples sharing a digest in `published-directions.mjs`.
+   The strongest evidence is a paired output and three successful direct
+   observations. Review all seven such tasks first.
+2. For the 911 absent tasks whose strongest dated result was a translation
+   failure, trace the first unsupported production using
+   `published-readers.mjs --trace`. Separate prompt transcripts from Python
+   code, declaration lists from Go tuple returns, JavaScript object syntax
+   from statement blocks, and Rust attributes from ordinary expressions.
+   Require a rejecting input as well as an accepted one in each reader.
+   Compare the full trace by page, revision and ordinal to detect losses.
+3. For the 389 failed observations, distinguish unsupported operations in
+   the bounded interpreter from missing inputs and real native effects.
+   Give input and output files independent byte oracles, fix clock and
+   random inputs when the task allows it, and check diagnostic streams
+   separately. Desktop, external services and physical devices still need
+   observation mechanisms. A generated transcript cannot verify them.
+4. Of the other 189, 122 lack a matching published output, 35 failed
+   equivalence, 12 disagree on output, nine lack recognized examples,
+   four exceeded the earlier size bound, three matched, two differ by one
+   newline and two have an unpaired possible match. For each disagreement
+   preserve the first differing statement or byte. Review edition and
+   input assumptions before accepting a new oracle. For missing programs
+   write the independent source and reference separately.
+5. Check twelve direct translations for each reviewed input. Compare
+   original and generated programs natively against the same expectations
+   using both engines. Expand by common operation across the other profiles,
+   checking collisions, mutation, errors, byte widths and output formatting
+   on each new target. For each binary input verify original execution,
+   decode, compare the recovered ontology and execute the generated code.
+   Keep the all-task gate and the native verifier mandatory. The restricted
+   cryptanalysis task recorded in [the earlier inventory](december-19.md)
+   remains uncovered.
+6. Re-run the [repository audit](data/2026-12-20/self-audit.jsonl.gz)
+   after each change to module semantics. It surveyed 457 inputs. Five
+   JavaScript and four Rust modules passed. 217 JavaScript and 218 Rust
+   inputs stopped at source reading, plus 13 TypeScript declarations.
+   The obligations overlap. For example, 206 inputs mention dynamic
+   properties and 181 mention binding patterns. Check imported names and
+   re-exports before introducing object fields and destructuring, then
+   compare calls, mutable module state and failure behavior. Preserve
+   nested Links through both directions and compare actual module behavior.
+   Concrete grammar import alone cannot satisfy this check.
+7. Recheck all 47 imported grammars against pinned originals, including the
+   528 previously bounded parser readings. Compare scanner spans and
+   substitutions before checking semantic lowering. The upstream
+   [meta-language translation issue](https://github.com/link-foundation/meta-language/issues/227)
+   tracks related work. Reproduce any dependency-specific defect with a
+   minimal standalone case and check existing reports before filing another.
+   Keep notices for imported material and the Unlicense for original work.
+
+These counts describe different populations and dates. The December 18
+diagnoses rank the best evidence for each still-absent page. The December
+20 trace counts every published block in four languages. The inventory
+counts pinned inputs and the native jobs count successful executions.
