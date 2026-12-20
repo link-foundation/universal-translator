@@ -385,6 +385,8 @@ The full inventory still counts every priority-only task as incomplete.
 | [13385](13385.json) | Remove short entries before sliding a window of nine words. Read its diagonal and print each dictionary hit, including repeats.                                                             |
 | [13294](13294.json) | Show each pair of words of length twelve or more that differ in exactly one position. Print the earlier entry first.                                                                        |
 | [20589](20589.json) | Search both dictionaries for consecutive counts of three given letters. Raise each minimum by one for the larger list and print `<none>` for an empty result.                               |
+| [14303](14303.json) | Fold case when testing isograms. Rank by decreasing frequency and length, retaining file order for ties. Include heterograms longer than ten letters last.                                  |
+| [13981](13981.json) | Show words of at least four hexadecimal letters by increasing digital root, then those with at least four distinct letters by decreasing value. Print both totals.                          |
 
 ### Comment forms
 

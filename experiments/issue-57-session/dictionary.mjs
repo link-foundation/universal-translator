@@ -69,12 +69,7 @@ for (const task of dictionaries) {
   }
   const words = run.stdout.trimEnd().split('\n');
   assert.equal(words.length, task.count, title);
-  console.log(
-    title,
-    words.length,
-    task.run ? 'query results' : 'matches in dictionary order',
-    words.join(' ')
-  );
+  console.log(title, words.length, 'expected output rows', words.join(' '));
   let passed = 0;
   let failed = 0;
   verifyContract(

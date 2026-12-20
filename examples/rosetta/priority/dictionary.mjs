@@ -1,3 +1,4 @@
+import { orderedResults } from './dictionary-order.mjs';
 import { incremental, incrementalFixture } from './incremental-letters.mjs';
 import { lookups, lookupSources } from './dictionary-lookups.mjs';
 import { withText } from './strings.mjs';
@@ -760,6 +761,7 @@ export const dictionaries = [
   onlyE,
   allVowels,
   ...lookups,
+  ...orderedResults,
   incremental,
 ];
 
@@ -850,14 +852,18 @@ export function dictionaryFixture(task) {
     return incrementalFixture();
   }
   if (task.matches) {
+    const byWord = (a, b) =>
+      a.toLowerCase() < b.toLowerCase()
+        ? -1
+        : Number(a.toLowerCase() > b.toLowerCase());
     return {
       revision: task.revision,
       scope: 'priority',
       ...lookupSources(task),
       runs: [
         dictionaryRun(task, ''),
-        dictionaryRun(task, [...task.words].sort().join('\n')),
-        dictionaryRun(task, `${[...task.more].sort().join('\r\n')}\r\n`),
+        dictionaryRun(task, [...task.words].sort(byWord).join('\n')),
+        dictionaryRun(task, `${[...task.more].sort(byWord).join('\r\n')}\r\n`),
       ],
     };
   }
