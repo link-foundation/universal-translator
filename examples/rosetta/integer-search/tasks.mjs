@@ -1,3 +1,5 @@
+import { treeForms } from './tree-forms.mjs';
+import { nestedLists } from './nested-lists.mjs';
 import { queueDefinition, queueUsage, priorityQueue } from './queues.mjs';
 import { doubleList } from './double-list.mjs';
 import {
@@ -519,6 +521,8 @@ export const integerGroups = {
   'rosetta-representations': [
     zeckendorf,
     negativeRadix,
+    nestedLists,
+    treeForms,
     ...representations,
     hexDigits,
     ...validation,

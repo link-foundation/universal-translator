@@ -985,3 +985,42 @@ it('checks queue underflow, zero payloads and priority to task correspondence', 
   expect(rows(1619)).toEqual([1, 0, 3, 1, 4, 1, 5, 0, 9, 2, 6, 5, 0, 1]);
   expect(rows(7564)).toEqual([5, 3, 4, 2, 3, 1, 2, 5, 1, 4]);
 });
+
+it('checks tree nesting depths and the indent round trip', () => {
+  const { expected: tokens } = tasks.find(({ pageid }) => pageid === 13380);
+  const rows = [];
+  let depth = 0;
+  for (const token of tokens) {
+    if (depth === 0) {
+      expect(token).toBe(0);
+      rows.push([]);
+    }
+    if (token > 0) {
+      expect(token).toBe(depth);
+      rows.at(-1).push(token);
+    } else {
+      depth += token === 0 ? 1 : -1;
+    }
+  }
+  expect(depth).toBe(0);
+  expect(rows).toEqual([
+    [],
+    [1, 2, 4],
+    [3, 1, 3, 1],
+    [1, 2, 3, 1],
+    [3, 2, 1, 3],
+    [3, 3, 3, 1, 1, 3, 3, 3],
+  ]);
+  const { expected } = tasks.find(({ pageid }) => pageid === 12597);
+  const initial = expected.slice(0, 14);
+  const levels = [];
+  for (const id of initial) {
+    if (id === 0) {
+      depth--;
+    } else {
+      levels.push(depth, id);
+      depth++;
+    }
+  }
+  expect(expected).toEqual([...initial, ...levels, ...initial, 1]);
+});

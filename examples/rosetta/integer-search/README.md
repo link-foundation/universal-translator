@@ -1119,3 +1119,21 @@ The five distinct levels in the example fit in a signed 32-bit word
 and bound the work per operation to five slots. Tied priorities are
 outside this example. The other program stores priorities by task ID
 and scans for the current maximum on each pop.
+
+## Trees
+
+Page 13380 includes all six example inputs in statement order. Zero
+opens a list, −1 closes it and positive entries are leaf values. The
+reference stores a sequence of ternary digits for open, leaf and close
+events. Each leaf holds its own nesting depth implicitly. The largest
+example needs 18 ternary digits. The other algorithm streams changes
+in depth directly.
+
+Page 12597 stores the tree as balanced parentheses plus a column of
+node IDs. IDs 1 through 7 mean RosettaCode, rocks, code, comparison,
+wiki, mocks and trolling. In the printed nest form an ID opens a node
+and 0 closes it after all children. The indent form prints depth and ID
+pairs with root depth 0. Output consists of the original nest form,
+indent form, reconstructed nest form and 1 for equality. The programs
+process opposite ends of their encoded words. The digit columns allow
+arbitrary ordered shapes of up to nine nodes with single-digit IDs.
