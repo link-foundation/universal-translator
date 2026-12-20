@@ -1,0 +1,57 @@
+{
+  "revision": 420852,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "original": "старое\n"
+      },
+      "symlinks": {},
+      "written": {
+        "original": "new text\n",
+        "original.backup": "старое\n"
+      },
+      "absent": [],
+      "stdout": ""
+    },
+    {
+      "files": {
+        "sub/file": {
+          "base64": "AP8BgA=="
+        }
+      },
+      "symlinks": {
+        "original": "sub/file"
+      },
+      "written": {
+        "sub/file": "new text\n",
+        "sub/file.backup": {
+          "base64": "AP8BgA=="
+        }
+      },
+      "absent": ["original.backup"],
+      "stdout": ""
+    },
+    {
+      "files": {
+        "nested/café": ""
+      },
+      "symlinks": {
+        "original": "alias",
+        "alias": "nested/café"
+      },
+      "written": {
+        "nested/café": "new text\n",
+        "nested/café.backup": ""
+      },
+      "absent": ["original.backup", "alias.backup"],
+      "stdout": ""
+    }
+  ],
+  "source": "import { realPath, renamePath, writeFile } from './common-library.mjs';\n\nconst target = realPath(\"original\");\nrenamePath(target, target + \".backup\");\nwriteFile(target, \"new text\\n\");\n",
+  "sources": {
+    "python": "from common_library import real_path, rename_path, write_file\n\npath = real_path(\"original\")\nsaved = path + \".backup\"\nrename_path(path, saved)\nwrite_file(path, \"new text\\n\")\n",
+    "go": "package main\n\nfunc main() {\n    current := utRealPath(\"original\")\n    utRenamePath(current, current + \".backup\")\n    utWriteFile(current, \"new text\\n\")\n}\n",
+    "rust": "mod common_library;\nuse common_library::{real_path, rename_path, write_file};\n\nfn main() {\n    let path = real_path(\"original\");\n    let backup = format!(\"{}.backup\", path);\n    rename_path(&path, &backup);\n    write_file(&path, \"new text\\n\");\n}\n"
+  }
+}

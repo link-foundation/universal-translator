@@ -1,3 +1,4 @@
+import { directoryTasks } from './directories.mjs';
 import { withText } from './strings.mjs';
 
 // Pass a root as argument 1 so the programs can run with a real absolute
@@ -429,6 +430,7 @@ const parents = {
 };
 
 export const filesystem = [
+  ...directoryTasks,
   exists,
   create,
   measure,

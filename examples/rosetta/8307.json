@@ -1,0 +1,36 @@
+{
+  "revision": 417267,
+  "scope": "priority",
+  "runs": [
+    {
+      "args": ["folder"],
+      "directories": ["folder"],
+      "stdout": "empty\n"
+    },
+    {
+      "args": ["folder"],
+      "directories": ["folder/sub"],
+      "stdout": "not empty\n"
+    },
+    {
+      "args": ["folder"],
+      "files": {
+        "folder/.hidden": ""
+      },
+      "stdout": "not empty\n"
+    },
+    {
+      "args": ["folder"],
+      "symlinks": {
+        "folder/dangling": "missing"
+      },
+      "stdout": "not empty\n"
+    }
+  ],
+  "source": "import { listDirectory } from './common-library.mjs';\n\nconst args = process.argv.slice(2);\nconst names = listDirectory(args[0]);\nif (names.length === 0) {\n  console.log(\"empty\");\n} else {\n  console.log(\"not empty\");\n}\n",
+  "sources": {
+    "python": "import sys\nfrom common_library import list_directory\n\narguments = sys.argv[1:]\nentries = list_directory(arguments[0])\nif len(entries) > 0:\n    print(\"not empty\")\nelse:\n    print(\"empty\")\n",
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\nfunc main() {\n    paths := os.Args[1:]\n    names := utListDirectory(paths[0])\n    if len(names) == 0 {\n        fmt.Println(\"empty\")\n    } else {\n        fmt.Println(\"not empty\")\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::list_directory;\n\nfn main() {\n    let args = std::env::args().skip(1).collect::<Vec<String>>();\n    let files = list_directory(&args[0]);\n    if files.len() == 0 {\n        println!(\"empty\");\n    } else {\n        println!(\"not empty\");\n    }\n}\n"
+  }
+}
