@@ -1090,3 +1090,16 @@ and 3. The first page prints payloads from head to tail. The second
 also walks back from the tail. The last reverses the links and prints
 the resulting traversal. The reference rewrites links in place and the
 other program builds a fresh column of next addresses.
+
+Pages 460 and 518 insert C between A and B. Pages 11475 and 13052
+remove C from that position. Addresses 1, 2 and 3 stand for A, B and C.
+All three records print in address order, including detached records.
+Each prints its previous address if doubly linked, then its next
+address. The reference patches affected fields and the other program
+reconstructs the reverse map from the changed forward links.
+
+Page 1605 inserts after addresses 0, 1, 3, 0, 1 and 2, using 0 to
+prepend. Each request prints 1 on success and 0 if rejected. The third
+request names a predecessor that does not yet exist. Assigning a fresh
+address on every successful insertion prevents cycles. The final two
+walks print addresses from head to tail and back again.

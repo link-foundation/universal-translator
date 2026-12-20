@@ -1,3 +1,10 @@
+import { doubleList } from './double-list.mjs';
+import {
+  insertSingle,
+  insertDouble,
+  removeSingle,
+  removeDouble,
+} from './link-edits.mjs';
 import { singleWalk, doubleWalk, reversal } from './link-traversal.mjs';
 import { singleNode, doubleNode } from './link-records.mjs';
 import { cooling } from './cooling.mjs';
@@ -449,6 +456,10 @@ export const integerGroups = {
     jaccard,
     stack,
     wheels,
+    insertSingle,
+    insertDouble,
+    removeSingle,
+    removeDouble,
   ],
   'rosetta-matrices': [
     ...matrices,
@@ -499,6 +510,7 @@ export const integerGroups = {
     heldKarp,
     banker,
     colouring,
+    doubleList,
   ],
   'rosetta-representations': [
     zeckendorf,
