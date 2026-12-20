@@ -1,3 +1,4 @@
+import { inspectDrafts } from '../../experiments/issue-57-session/published-directions.mjs';
 import {
   draftContracts,
   draftSummary,
@@ -168,4 +169,34 @@ it('separates bounded matches for unpaired blocks from published observations', 
   expect(inspectUnpaired(source + label.replace('2\n', '2'), [])[0].stage).toBe(
     'unpaired'
   );
+});
+
+it('ranks matching outputs only after all three translations preserve the observation', () => {
+  const { groups } = inspectDrafts({
+    pageid: 42,
+    revision: 3,
+    sha1: 'pin',
+    wikitext: [
+      '=={{header|Python}}==',
+      '<lang python>print(1)</lang>{{out}}<pre>1\n</pre>',
+      '<lang python>print(8)</lang>{{out}}<pre>1\n</pre>',
+      '<lang python>print(2)</lang>{{out}}<pre>2\n</pre>',
+      '<lang python>print(3)</lang>',
+      '=={{header|JavaScript}}==',
+      '<lang javascript>console.log(2)</lang>{{out}}<pre>2\n</pre>',
+    ].join('\n'),
+  });
+  expect(groups.map(({ matches }) => matches)).toEqual([
+    ['python', 'javascript'],
+    ['python'],
+    [],
+  ]);
+  expect(groups[0].programs[0].directions).toEqual({
+    javascript: 'observed',
+    rust: 'observed',
+    go: 'observed',
+  });
+  expect(groups[1].programs[1].stage).toBe('different');
+  expect(groups[2].programs[0].stage).toBe('unpaired');
+  expect(JSON.stringify(groups).includes('print(')).toBe(false);
 });
