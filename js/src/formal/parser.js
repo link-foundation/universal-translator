@@ -763,6 +763,8 @@ class BaseParser {
       } else {
         if (this.syntax.id === 'swift' && this.peek(1).type === 'name') {
           this.next(); // argument label such as "_"
+        } else if (this.syntax.id === 'rust') {
+          this.accept('mut');
         }
         const parameterName = this.expectName();
         const type = this.accept(':') ? this.typeExpression() : undefined;

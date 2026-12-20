@@ -742,6 +742,8 @@ impl Parser {
                 _ => {
                     if self.syntax.id == "swift" && self.kind(1) == TokenType::Name {
                         self.position += 1; // argument label such as "_"
+                    } else if self.syntax.id == "rust" {
+                        self.accept("mut");
                     }
                     let parameter_name = self.expect_name()?;
                     let kind = if self.accept(":") {

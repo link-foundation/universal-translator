@@ -261,7 +261,7 @@ export const withOwnedTexts = (Base) =>
                 // A Vec parameter takes ownership. Keep named vectors
                 // available to the caller, including the next iteration.
                 return value.kind === 'Name' &&
-                  ['array', 'array<real>'].includes(value.type)
+                  ['array', 'array<real>', 'array<text>'].includes(value.type)
                   ? call('.clone', [value])
                   : value;
               }),

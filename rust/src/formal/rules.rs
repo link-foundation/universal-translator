@@ -1086,10 +1086,10 @@ pub(crate) fn infer_compound_mutability(program: Node) -> Node {
 
 /// A variable is mutable exactly when the program assigns it again. Rust,
 /// Swift and Nim also need mutable bindings for modified containers.
-pub fn infer_mutability(program: Node) -> Node {
-    let mut assigned = assigned_names(&program, "Assignment");
-    let mut stored = assigned_names(&program, "IndexAssignment");
-    walk(&program, |current| {
+fn mutations(program: &Node) -> (HashSet<String>, HashSet<String>) {
+    let mut assigned = assigned_names(program, "Assignment");
+    let mut stored = assigned_names(program, "IndexAssignment");
+    walk(program, |current| {
         if current.is("AssignmentExpression") {
             assigned.extend(current.str("name").map(str::to_owned));
         }
@@ -1121,6 +1121,11 @@ pub fn infer_mutability(program: Node) -> Node {
             stored.insert(receiver.to_owned());
         }
     });
+    (assigned, stored)
+}
+
+pub fn infer_mutability(program: Node) -> Node {
+    let (assigned, stored) = mutations(&program);
     rewrite(program, |mut current| {
         if !current.is("Declaration") {
             return current;
@@ -1603,9 +1608,10 @@ pub fn adapt_comments(program: Node, settings: &Settings) -> Node {
 /// parameter itself is renamed: `def f(initialFirst: Long)` with
 /// `var first: Long = initialFirst`.
 pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Node {
-    let immutable = language_syntax(&settings.to).map_or(ImmutableParameters::No, |syntax| {
-        syntax.immutable_parameters
-    });
+    let Ok(syntax) = language_syntax(&settings.to) else {
+        return program;
+    };
+    let immutable = syntax.immutable_parameters;
     if immutable == ImmutableParameters::No {
         return program;
     }
@@ -1615,7 +1621,10 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
         .into_iter()
         .map(|mut item| {
             let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
-            let assigned = assigned_names(&body, "Assignment");
+            let (mut assigned, stored) = mutations(&body);
+            if matches!(syntax.id, "rust" | "swift" | "nim") {
+                assigned.extend(stored);
+            }
             let source = |name: &str| {
                 if renamed && assigned.contains(name) {
                     copy_name(name)

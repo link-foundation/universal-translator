@@ -322,3 +322,35 @@ it('retains the element type of a text literal and its replacements', () => {
     ).toBeUndefined();
   }
 });
+
+it('reads mutable Rust parameters and gives only changed vectors mutable bindings', () => {
+  const source =
+    'fn change(mut values: Vec<i64>, extra: Vec<i64>) -> i64 { values[0] = extra[0]; return values[0]; }\nfn main() { println!("{}", change(vec![7], vec![9])); }';
+  const meta = translator.toMeta(source, 'rust');
+  const output = translator.fromMeta(meta, 'rust');
+  expect(output).toContain('let mut values');
+  expect(output).not.toContain('let mut extra');
+  expect(
+    meaningDifference(meta, translator.toMeta(output, 'rust'))
+  ).toBeUndefined();
+  for (const edit of ['values[0] = 9', 'values.append(9)']) {
+    const text = `def change(values):\n    ${edit}\n    return values[0]\n\nprint(change([7]))\n`;
+    const program = translator.toMeta(text, 'python');
+    const result = translator.fromMeta(program, 'rust');
+    expect(result).toContain('let mut values');
+    expect(
+      meaningDifference(program, translator.toMeta(result, 'rust'))
+    ).toBeUndefined();
+  }
+});
+
+it('keeps named text vectors usable by the next call', () => {
+  const source =
+    'def size(words):\n    return len(words)\n\nitems = ["apple", "plum"]\nprint(size(items))\nprint(size(items))\n';
+  const program = translator.toMeta(source, 'python');
+  const output = translator.fromMeta(program, 'rust');
+  expect(output.split('size(items.clone())').length).toBe(3);
+  expect(
+    meaningDifference(program, translator.toMeta(output, 'rust'))
+  ).toBeUndefined();
+});

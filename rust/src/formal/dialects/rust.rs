@@ -152,7 +152,10 @@ impl EmitterDialect for Rust {
                 if library || parameters.get(index) == Some(&true) {
                     borrowed(e, value)
                 } else if value.is("Name")
-                    && matches!(value.str("type"), Some("array" | "array<real>"))
+                    && matches!(
+                        value.str("type"),
+                        Some("array" | "array<real>" | "array<text>")
+                    )
                 {
                     // A Vec parameter takes ownership. Keep the caller's vector.
                     call(".clone", vec![value.clone()])

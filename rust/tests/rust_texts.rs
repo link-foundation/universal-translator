@@ -421,3 +421,49 @@ fn retains_text_array_element_types() {
         }
     }
 }
+
+#[test]
+fn reads_mutable_parameters_and_only_copies_modified_vectors() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = r#"fn change(mut values: Vec<i64>, extra: Vec<i64>) -> i64 { values[0] = extra[0]; return values[0]; }
+fn main() { println!("{}", change(vec![7], vec![9])); }"#;
+    let meta = translator.to_meta(source, "rust").unwrap();
+    let output = translator
+        .from_meta(&meta, "rust", None, Mode::default())
+        .unwrap();
+    assert!(output.contains("let mut values"), "{output}");
+    assert!(!output.contains("let mut extra"), "{output}");
+    for edit in ["values[0] = 9", "values.append(9)"] {
+        let text = format!(
+            "def change(values):\n    {edit}\n    return values[0]\n\nprint(change([7]))\n"
+        );
+        let report = check_equivalence(
+            &translator,
+            (&text, "python"),
+            (None, "rust"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert!(
+            report.translation.contains("let mut values"),
+            "{}",
+            report.translation
+        );
+    }
+}
+
+#[test]
+fn repeated_calls_preserve_the_callers_text_vector() {
+    let source = "def size(words):\n    return len(words)\n\nitems = [\"apple\", \"plum\"]\nprint(size(items))\nprint(size(items))\n";
+    let report = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "python"),
+        (None, "rust"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert_eq!(report.translation.matches("size(items.clone())").count(), 2);
+}

@@ -727,7 +727,7 @@ export function inferCompoundMutability(program) {
 
 // A variable is mutable exactly when the program assigns it again. Rust,
 // Swift and Nim also need mutable bindings for modified containers.
-export function inferMutability(program) {
+function mutations(program) {
   const assigned = new Set();
   const stored = new Set();
   rewrite(program, (current) => {
@@ -758,6 +758,11 @@ export function inferMutability(program) {
     }
     return current;
   });
+  return { assigned, stored };
+}
+
+export function inferMutability(program) {
+  const { assigned, stored } = mutations(program);
   return rewrite(program, (current) => {
     if (current.kind !== 'Declaration') {
       return current;
@@ -1230,20 +1235,19 @@ export function commentGlossary(phrases) {
 // parameter itself is renamed: `def f(initialFirst: Long)` with
 // `var first: Long = initialFirst`.
 export function copyReassignedParameters(program, { to }) {
-  const immutable = languageSyntax(to).immutableParameters;
+  const { id, immutableParameters: immutable } = languageSyntax(to);
   if (!immutable) {
     return program;
   }
   return {
     ...program,
     functions: mapOrigins(program.functions, (item) => {
-      const assigned = new Set();
-      rewrite(item.body, (current) => {
-        if (current.kind === 'Assignment') {
-          assigned.add(current.name);
+      const { assigned, stored } = mutations(item.body);
+      if (['rust', 'swift', 'nim'].includes(id)) {
+        for (const identifier of stored) {
+          assigned.add(identifier);
         }
-        return current;
-      });
+      }
       const source = (parameter) =>
         assigned.has(parameter.name) && immutable === 'renamed'
           ? copyName(parameter.name)
