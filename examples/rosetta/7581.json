@@ -1,0 +1,57 @@
+{
+  "revision": 420742,
+  "scope": "priority",
+  "source": "// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nconst words = process.argv.slice(2);\nlet scanning = 1;\nlet i = 0;\nwhile (i < words.length) {\n  const word = words[i];\n  i++;\n  const length = ut_scalar_length(word);\n  if (scanning === 0 || length < 2 || ut_scalar_at(word, 0) !== \"-\") {\n    console.log(`operand ${word}`);\n  } else if (word === \"--\") {\n    scanning = 0;\n  } else {\n    let pos = 1;\n    while (pos < length) {\n      const key = ut_scalar_at(word, pos);\n      pos++;\n      if (key === \"w\") {\n        if (pos < length) {\n          const rest = ut_scalar_slice(word, pos, length);\n          console.log(`wait ${rest}`);\n          pos = length;\n        } else if (i < words.length) {\n          console.log(`wait ${words[i]}`);\n          i++;\n        } else {\n          console.log(\"missing w\");\n        }\n      } else if (key === \"v\" || key === \"n\" || key === \"z\") {\n        console.log(`flag ${key}`);\n      } else {\n        console.log(`unknown ${key}`);\n      }\n    }\n  }\n}\n",
+  "sources": {
+    "python": "import sys\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\narguments = sys.argv[1:]\npending = 0\nended = 0\nfor token in arguments:\n    size = ut_scalar_length(token)\n    if pending == 1:\n        print(f\"wait {token}\")\n        pending = 0\n    elif ended == 1 or size < 2 or ut_scalar_at(token, 0) != \"-\":\n        print(f\"operand {token}\")\n    elif token == \"--\":\n        ended = 1\n    else:\n        for index in range(1, size):\n            option = ut_scalar_at(token, index)\n            if option == \"w\":\n                if index + 1 == size:\n                    pending = 1\n                else:\n                    value = ut_scalar_slice(token, index + 1, size)\n                    print(f\"wait {value}\")\n                break\n            if option == \"n\" or option == \"z\" or option == \"v\":\n                print(f\"flag {option}\")\n            else:\n                print(f\"unknown {option}\")\nif pending == 1:\n    print(\"missing w\")\n",
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc main() {\n    items := os.Args[1:]\n    mode := 0\n    for _, item := range items {\n        width := ut_scalar_length(item)\n        if mode == 1 {\n            fmt.Println(fmt.Sprintf(\"wait %v\", item))\n            mode = 0\n        } else if mode == 2 || width < 2 || ut_scalar_at(item, 0) != \"-\" {\n            fmt.Println(fmt.Sprintf(\"operand %v\", item))\n        } else if item == \"--\" {\n            mode = 2\n        } else {\n            cursor := 1\n            for cursor < width {\n                ch := ut_scalar_at(item, cursor)\n                cursor++\n                if ch == \"v\" || ch == \"n\" || ch == \"z\" {\n                    fmt.Println(fmt.Sprintf(\"flag %v\", ch))\n                } else if ch != \"w\" {\n                    fmt.Println(fmt.Sprintf(\"unknown %v\", ch))\n                } else if cursor == width {\n                    mode = 1\n                } else {\n                    arg := ut_scalar_slice(item, cursor, width)\n                    fmt.Println(fmt.Sprintf(\"wait %v\", arg))\n                    cursor = width\n                }\n            }\n        }\n    }\n    if mode == 1 {\n        fmt.Println(\"missing w\")\n    }\n}\n",
+    "rust": "// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn main() {\n    let params = std::env::args().skip(1).collect::<Vec<String>>();\n    let mut flags = 1;\n    let mut offset: i64 = 0;\n    let count = params.len() as i64;\n    while offset < count {\n        let part = params[offset as usize].clone();\n        let limit = ut_scalar_length(&part);\n        if flags == 1 && part == \"--\" {\n            flags = 0;\n        } else if flags == 1 && limit > 1 && ut_scalar_at(&part, 0) == \"-\" {\n            for j in 1..limit {\n                let name = ut_scalar_at(&part, j);\n                if name == \"w\" {\n                    if j + 1 < limit {\n                        let amount = ut_scalar_slice(&part, j + 1, limit);\n                        println!(\"{}\", format!(\"wait {}\", amount));\n                    } else if offset + 1 < count {\n                        offset += 1;\n                        println!(\"{}\", format!(\"wait {}\", params[offset as usize]));\n                    } else {\n                        println!(\"{}\", \"missing w\");\n                    }\n                    break;\n                }\n                if name == \"n\" || name == \"z\" || name == \"v\" {\n                    println!(\"{}\", format!(\"flag {}\", name));\n                } else {\n                    println!(\"{}\", format!(\"unknown {}\", name));\n                }\n            }\n        } else {\n            println!(\"{}\", format!(\"operand {}\", part));\n        }\n        offset += 1;\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "args": [
+        "-v",
+        "-n",
+        "-z",
+        "-w",
+        "1",
+        "192.168.1.2",
+        "1-1000"
+      ],
+      "stdout": "flag v\nflag n\nflag z\nwait 1\noperand 192.168.1.2\noperand 1-1000\n"
+    },
+    {
+      "args": [
+        "-vnzw1",
+        "192.168.1.2",
+        "1-1000"
+      ],
+      "stdout": "flag v\nflag n\nflag z\nwait 1\noperand 192.168.1.2\noperand 1-1000\n"
+    },
+    {
+      "args": [
+        "-w",
+        "-n",
+        "--",
+        "-z",
+        "two words",
+        ""
+      ],
+      "stdout": "wait -n\noperand -z\noperand two words\noperand \n"
+    },
+    {
+      "args": [
+        "-",
+        "🍏",
+        "-v",
+        "-q",
+        "-w"
+      ],
+      "stdout": "operand -\noperand 🍏\nflag v\nunknown q\nmissing w\n"
+    },
+    {
+      "args": [],
+      "stdout": ""
+    }
+  ]
+}

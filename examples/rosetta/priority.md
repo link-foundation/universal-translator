@@ -368,6 +368,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [2330](2330.json)   | Print both Boolean values and their negations as bits. [Conditions](#conditions)                                                                                                            |
 | [634](634.json)     | Show a scalar, a quoted word, literal backslashes, two lines and a substituted value. [String literals](#string-literals)                                                                   |
 | [403](403.json)     | List process arguments, excluding the program name. Check no arguments, a quoted multiword value, an empty argument, Unicode, punctuation and option-like arguments after `--`.             |
+| [7581](7581.json)   | Parse short flags, grouped flags, attached and separate values and positional arguments. Respect `--` and diagnose unknown flags and missing values.                                        |
 | [451](451.json)     | Ignore apparent print calls inside leading, trailing and multiline comments. [Comment forms](#comment-forms)                                                                                |
 | [7032](7032.json)   | Preserve indentation and blank lines in a text block. [Multiline text](#multiline-text)                                                                                                     |
 | [7414](7414.json)   | Start a console program by running a main procedure. [Starting a program](#starting-a-program)                                                                                              |

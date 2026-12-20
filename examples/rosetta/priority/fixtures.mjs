@@ -4,6 +4,7 @@ import { games, gameFixture } from './guessing.mjs';
 import { dictionaries, dictionaryFixture } from './dictionary.mjs';
 import { lineTasks, lineFixture } from './line-input.mjs';
 import { fileTasks, fileFixture } from './file-input.mjs';
+import { options, optionFixture } from './options.mjs';
 
 // Generation and verification must exercise the same sets of examples.
 export const fixtureGroups = [
@@ -13,4 +14,5 @@ export const fixtureGroups = [
   [dictionaries, dictionaryFixture],
   [characterTasks, characterFixture],
   [fileTasks, fileFixture],
+  [[options], optionFixture],
 ];
