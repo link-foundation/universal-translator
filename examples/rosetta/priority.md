@@ -351,3 +351,5 @@ The full inventory still counts every priority-only task as incomplete.
 | [11585](11585.json) | Check all six supplied CUSIPs, plus correct and incorrect codes containing the special symbols and a zero check digit.                                                                      |
 | [7423](7423.json)   | Read and store line seven, counting blank lines. Report missing, empty and oversized lines separately. Store at most 16 Unicode scalars, excluding the LF or CRLF terminator.               |
 | [7826](7826.json)   | Count occurrences of each ASCII letter in a UTF-8 file. Combine uppercase and lowercase, then print all 26 counts in alphabetical order.                                                    |
+| [13970](13970.json) | Sum primes strictly below the bound. Check either side of 2 and 11, then use an odd sieve to get 142913828922 below two million.                                                            |
+| [18674](18674.json) | Give radicals for 1 to 50, 99999, 499999 and 999999, then the distribution by zero through seven factors. Count primes and higher powers separately.                                        |

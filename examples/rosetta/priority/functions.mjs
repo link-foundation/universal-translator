@@ -1,3 +1,4 @@
+import { primeSum, radicals } from './prime-counts.mjs';
 import { amicable } from './amicable.mjs';
 import { cusip } from './cusip.mjs';
 import { strings } from './strings.mjs';
@@ -879,5 +880,7 @@ export const functions = [
   ...almostIntegers,
   variableReset,
   amicable,
+  primeSum,
+  radicals,
   cusip,
 ];
