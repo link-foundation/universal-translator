@@ -1,7 +1,7 @@
 // A counterexample to forwarding the entire Rust common library. Validate
 // both real interfaces independently. Never promote a module on this basis.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import * as facade from '../../js/src/common-library.mjs';
 import * as implementation from '../../common-library/common-library.mjs';
 import { bindingLinks, linkModules, readSource } from './module-bindings.mjs';
+import { ASPECTS } from '../../js/src/meta/question-aspects.js';
+import { translateTextModule } from './text-functions.mjs';
 import { forwardingRequests } from './forwarding-exports.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 
@@ -45,6 +47,37 @@ console.log(
 
 const directory = mkdtempSync(join(tmpdir(), 'forwarding-'));
 try {
+  // Check visibility and values from outside each generated module.
+  const owner = 'js/src/meta/questions.js';
+  const dependency = readSource('rust/src/meta/questions.rs');
+  const forwarded = (spec) => {
+    const source = `export ${spec} from './question-aspects.js';\n`;
+    return translateTextModule(source, 'javascript', owner).output;
+  };
+  const expected = JSON.stringify(ASPECTS);
+  const input = `mod questions {
+${dependency}}
+mod renamed {
+${forwarded('{ ASPECTS as allNames }')}}
+mod named {
+${forwarded('{ ASPECTS }')}}
+mod wildcard {
+${forwarded('*')}}
+fn main() {
+    assert_eq!(renamed::ALL_NAMES, ${expected});
+    assert_eq!(named::ASPECTS, ${expected});
+    assert_eq!(wildcard::ASPECTS, ${expected});
+}
+`;
+  const binary = join(directory, 'probe');
+  execFileSync('rustc', ['--edition=2021', '-Dwarnings', '-', '-o', binary], {
+    input,
+    timeout: 30000,
+  });
+  execFileSync(binary, [], { timeout: 30000 });
+  console.log(
+    'Renamed, named and wildcard reexports compiled and matched the JS dependency.'
+  );
   const library = fileURLToPath(
     new URL('../../common-library/common_library.rs', import.meta.url)
   );

@@ -6,7 +6,6 @@ import { Grammar, createGrammarParser } from '../../js/src/grammar/engine.js';
 import { GrammarBuilder as G } from '../../vendor/meta-language-grammar/src/grammar.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { grammarConcrete } from '../../js/src/grammar/concrete.js';
-import { createGrammarTranslator } from '../../js/src/translator.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import {
@@ -21,8 +20,8 @@ import { translateTextExports } from './text-exports.mjs';
 import { translateRecordExports } from './record-exports.mjs';
 import { derivedModules } from '../issue-32/module-paths.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
-import { translateStaticModule } from '../issue-32/static-module.mjs';
-import { linkModules, readSource } from './module-bindings.mjs';
+import { staticResolver, reexports } from './static-reexports.mjs';
+import { readSource } from './module-bindings.mjs';
 
 const scans = new Set(['delimited-scan', 'suffix-search']);
 const lineOperations = new Set([
@@ -71,20 +70,19 @@ function compile(language) {
   // JavaScript adds one UTF-16 code unit to the split position. Only
   // a single BMP scalar has that width on every well-formed input.
   rules.set('character', { expression: G.any() });
-  rules.set('alias', {
-    expression:
-      language === 'javascript'
-        ? name
-        : G.seq(
-            G.charRange('A', 'Z'),
-            G.repeat0(
-              G.choice(
-                G.charRange('A', 'Z'),
-                G.charRange('0', '9'),
-                G.literal('_')
-              )
-            )
-          ),
+  const symbol = G.seq(
+    G.charRange('A', 'Z'),
+    G.repeat0(
+      G.choice(G.charRange('A', 'Z'), G.charRange('0', '9'), G.literal('_'))
+    )
+  );
+  rules.set('alias', { expression: language === 'javascript' ? name : symbol });
+  rules.set('symbol', { expression: symbol });
+  rules.set('rust', { expression: name });
+  rules.set('javascript', {
+    expression: G.repeat1(
+      G.choice(G.charRange('a', 'z'), G.charRange('0', '9'), G.literal('-'))
+    ),
   });
   rules.set('prefix', {
     expression: G.repeat1(G.choice(G.charRange('a', 'z'), G.literal('-'))),
@@ -179,7 +177,7 @@ function binding(text, language, prefix = '') {
   return value;
 }
 
-function readFunction(item, bytes, language, exported) {
+function readFunction(item, bytes, language, exported, resolver) {
   const fields = new Map();
   const docs = [];
   const order = [];
@@ -200,17 +198,14 @@ function readFunction(item, bytes, language, exported) {
       docs.push(new Link(value));
       continue;
     }
-    if (key === 'character' && !/^[^'\\\p{Cc}\u2028\u2029]$/u.test(value)) {
-      throw new Error('Unsafe literal in text function');
-    }
-    if (key === 'character' && value.length !== 1) {
-      throw new Error('Expected a one-unit delimiter');
-    }
     const canonical = canonicalField(key, value, language);
     if (fields.has(key) && fields.get(key) !== canonical) {
       throw new Error('Inconsistent text binding');
     }
     fields.set(key, canonical);
+  }
+  if (reexports.has(item.kind) && !resolver.resolve(fields)) {
+    return undefined;
   }
   registerExport(item.kind, fields, exported);
   if (item.kind === 'delimited-scan') {
@@ -232,7 +227,9 @@ function readFunction(item, bytes, language, exported) {
     // Predicate arguments precede their uses in Rust. Keep field order
     // independent of the order of captures in the two grammars.
     ...Array.from(
-      item.kind === 'suffix-search' || lineOperations.has(item.kind)
+      item.kind === 'suffix-search' ||
+        lineOperations.has(item.kind) ||
+        reexports.has(item.kind)
         ? [...fields].sort()
         : fields,
       ([key, value]) => new Link(key, [new Link(value)])
@@ -241,7 +238,14 @@ function readFunction(item, bytes, language, exported) {
 }
 
 function canonicalField(key, text, language) {
-  if (literal(key)) {
+  if (key === 'character' && !/^[^'\\\p{Cc}\u2028\u2029]$/u.test(text)) {
+    throw new Error('Unsafe literal in text function');
+  }
+  if (key === 'character' && text.length !== 1) {
+    throw new Error('Expected a one-unit delimiter');
+  }
+
+  if (literal(key) || ['javascript', 'rust', 'symbol'].includes(key)) {
     return text;
   }
   // The selected variable can be a Rust keyword in JavaScript. The
@@ -255,7 +259,7 @@ function canonicalField(key, text, language) {
 }
 
 function renderField(key, value, language) {
-  if (literal(key)) {
+  if (literal(key) || ['javascript', 'rust', 'symbol'].includes(key)) {
     return value;
   }
   const word = spellName(value, conventions[language]);
@@ -293,7 +297,7 @@ function emit(meta, language) {
     .join('\n');
 }
 
-function read(source, language) {
+function read(source, language, path, modules, load) {
   const outcome = languages.get(language).parser.parseTree(source);
   if (!outcome.ok) {
     return undefined;
@@ -301,9 +305,13 @@ function read(source, language) {
   const syntax = grammarConcrete(source, language, outcome, 'text-functions');
   const bytes = asBytes.encode(source);
   const exported = new Set();
+  const resolver = staticResolver(path, language, modules, load);
   const functions = syntax.tree.children
     .filter(({ type }) => type === 'node')
-    .map((item) => readFunction(item, bytes, language, exported));
+    .map((item) => readFunction(item, bytes, language, exported, resolver));
+  if (functions.includes(undefined)) {
+    return undefined;
+  }
   // Inner Rust documentation is legal only before the first item.
   if (functions.slice(1).some(({ id }) => id === 'delimited-scan')) {
     return undefined;
@@ -312,47 +320,16 @@ function read(source, language) {
     validateLines(functions);
   }
   const meta = formatNested([new Link('module', functions)]);
+  if (
+    functions.some(({ id }) => reexports.has(id)) &&
+    !resolver.matches(emit(meta, 'javascript'))
+  ) {
+    return undefined;
+  }
   if (emit(meta, language) !== source) {
     throw new Error('Text module does not reconstruct exactly');
   }
   return meta;
-}
-
-// An alias alone cannot prove that the linked array has the same value.
-// Resolve the binding, then regenerate its dependency independently.
-function matchesAspects(items, meta, language, path, load) {
-  const owner = 'js/src/meta/questions.js';
-  const dependency = 'js/src/meta/question-aspects.js';
-  const rust = derivedModules.get(dependency);
-  if (
-    path !== (language === 'javascript' ? owner : derivedModules.get(owner)) ||
-    rust !== 'rust/src/meta/questions.rs'
-  ) {
-    return false;
-  }
-  const input = emit(meta, 'javascript');
-  const source = load(dependency);
-  const graph = linkModules([owner], (file) =>
-    file === owner ? input : source
-  );
-  const { exports } = graph.get(owner);
-  for (const { values } of items) {
-    const alias = reference(linkFields(values).get('alias'));
-    const origin = exports.get(spellName(alias, 'camel'));
-    if (
-      origin?.path !== dependency ||
-      origin.name !== 'ASPECTS' ||
-      origin.external
-    ) {
-      return false;
-    }
-  }
-  return (
-    translateStaticModule(
-      parseModule(source, dependency),
-      createGrammarTranslator()
-    ) === load(rust)
-  );
 }
 
 function moduleSource(source, language) {
@@ -360,13 +337,19 @@ function moduleSource(source, language) {
     languages.has(language) &&
     source.isWellFormed() &&
     !/[\r\u2028\u2029]/u.test(source) &&
-    /^(?:#\[derive\(|\/\/|pub fn |pub const |fn |function |pub\(crate\) |export function |export const |export default |export \{ )/u.test(
+    /^(?:#\[derive\(|\/\/|pub fn |pub const |fn |function |pub\(crate\) |export function |export const |export default |export \* |export \{ )/u.test(
       source
     )
   );
 }
 
-export function translateTextModule(source, language, path, load = readSource) {
+export function translateTextModule(
+  source,
+  language,
+  path,
+  load = readSource,
+  modules = derivedModules
+) {
   if (!moduleSource(source, language)) {
     return undefined;
   }
@@ -377,7 +360,7 @@ export function translateTextModule(source, language, path, load = readSource) {
   if (constants) {
     return constants;
   }
-  const meta = read(source, language);
+  const meta = read(source, language, path, modules, load);
   if (!meta) {
     return undefined;
   }
@@ -387,31 +370,36 @@ export function translateTextModule(source, language, path, load = readSource) {
   ) {
     parseModule(emit(meta, 'javascript'), 'module.js');
   }
-  const aliases = items.filter(({ id }) => id === 'aspect-reexport');
-  if (aliases.length && !matchesAspects(aliases, meta, language, path, load)) {
-    return undefined;
-  }
   const other = language === 'rust' ? 'javascript' : 'rust';
   const output = emit(meta, other);
-  const returned = read(output, other);
+  const target =
+    language === 'javascript'
+      ? modules.get(path)
+      : [...modules].find(([, rust]) => rust === path)?.[0];
+  const returned = read(output, other, target, modules, load);
   if (returned !== meta || emit(returned, language) !== source) {
     throw new Error('Text function changed during round trip');
   }
   return {
     meta,
     output,
-    profile: lineOperations.has(items[0].id)
-      ? 'length-prefixed-lines'
-      : scans.has(items[0].id)
-        ? items[0].id
-        : 'text-function-export',
+    profile: moduleProfile(items),
   };
+}
+function moduleProfile(items) {
+  if (items.every(({ id }) => reexports.has(id))) {
+    return 'module-reexport';
+  }
+  if (lineOperations.has(items[0].id)) {
+    return 'length-prefixed-lines';
+  }
+  return scans.has(items[0].id) ? items[0].id : 'text-function-export';
 }
 
 function registerExport(kind, fields, exported) {
   const id =
-    kind === 'aspect-reexport' || kind === 'signed-minimum-export'
-      ? fields.get('alias')
+    reexports.has(kind) || kind === 'signed-minimum-export'
+      ? (fields.get('alias') ?? neutralName(fields.get('symbol')))
       : fields.get('name');
   if (
     exported.has(id) ||

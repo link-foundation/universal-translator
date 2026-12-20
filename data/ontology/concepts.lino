@@ -2006,9 +2006,18 @@ ontology:
   prefix-text:
     is: text-function-export
     means: Interpolation
-  aspect-reexport:
+  static-alias-reexport:
     is: module-reexport
     means: EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss: 'a renamed binding from a verified immutable text array module'
+  static-named-reexport:
+    is: module-reexport
+    means: EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss: 'a named binding from a verified immutable text array module'
+  static-star-reexport:
+    is: module-reexport
+    means: EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss: 'all bindings from a verified module exporting only a single immutable text array'
   split-once:
     is: text-function-export
     means: TextSlice TextItem

@@ -1,5 +1,7 @@
 // These links describe requests only. A matching list of public names does
 // not prove identity of the original bindings or equivalent initialization.
+import { posix } from 'node:path';
+import { bindingLinks, linkModules, readSource } from './module-bindings.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { Link, formatNested } from 'links-notation';
 import { parseLinks } from '../../js/src/meta/links.js';
@@ -66,4 +68,34 @@ export function forwardingRequests(program) {
     throw new Error('Links failed to preserve forwarding requests');
   }
   return document;
+}
+
+// Record direct runtime origins only for repository JS files whose
+// audited bytes still match. A declaration requires its own type resolver.
+// No transitive traversal or execution during an unsupported-module audit.
+export function directForwarding(path, source, program) {
+  const local =
+    /^(?:js\/src|common-library|vendor\/meta-language-grammar\/src)\/(?:[\w-]+\/)*[\w-]+\.m?js$/u;
+  if (!local.test(path)) {
+    return undefined;
+  }
+  try {
+    if (readSource(path) !== source) {
+      return undefined;
+    }
+    const files = new Map([[path, source]]);
+    for (const node of program.body) {
+      const target = posix.join(posix.dirname(path), node.source.value);
+      if (!local.test(target) || target === path) {
+        return undefined;
+      }
+      files.set(target, readSource(target));
+    }
+    const graph = linkModules([path], (file) => files.get(file));
+    return bindingLinks(new Map([[path, graph.get(path)]]));
+  } catch {
+    // Missing files, unresolved stars and unsupported dependency chains
+    // retain only the original forwarding requests.
+    return undefined;
+  }
 }

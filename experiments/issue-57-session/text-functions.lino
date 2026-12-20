@@ -59,11 +59,21 @@ text-functions:
       "pub(crate) fn " $name "(" $argument ": &str) -> String {"
       '    format!("' $prefix '{' $argument '}")'
       "}"
-  aspect-reexport:
+  static-alias-reexport:
     javascript:
-      "export { ASPECTS as " $alias " } from './question-aspects.js';"
+      "export { " $symbol " as " $alias " } from './" $javascript ".js';"
     rust:
-      "pub(crate) use super::questions::ASPECTS as " $alias ";"
+      "pub(crate) use super::" $rust "::" $symbol " as " $alias ";"
+  static-named-reexport:
+    javascript:
+      "export { " $symbol " } from './" $javascript ".js';"
+    rust:
+      "pub(crate) use super::" $rust "::" $symbol ";"
+  static-star-reexport:
+    javascript:
+      "export * from './" $javascript ".js';"
+    rust:
+      "pub(crate) use super::" $rust "::*;"
   suffix-search:
     javascript:
       "export function " $name "(" $items ") {"

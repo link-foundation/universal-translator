@@ -8,7 +8,7 @@ import {
   sourceObligations,
 } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
-import { forwardingRequests } from './forwarding-exports.mjs';
+import { directForwarding, forwardingRequests } from './forwarding-exports.mjs';
 import { translateDeclarations } from './declaration-exports.mjs';
 import { translateTextModule } from './text-functions.mjs';
 import { reverseStaticModule } from './self-translation.mjs';
@@ -149,6 +149,7 @@ export function auditSource(path, source, translator) {
         status: 'blocked',
         stage: 'module',
         forwarding,
+        bindings: directForwarding(path, source, file.program),
         reason:
           'Re-export requires verified dependency APIs, binding identity and module initialization',
       };
