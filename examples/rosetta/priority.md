@@ -407,6 +407,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [11682](11682.json) | Search for positive Pythagorean quadruples through 2,200. List every missing hypotenuse on one line.                                                                                        |
 | [8305](8305.json)   | Recover a zero-weight nonempty subset of 31 words, with repeated weights, opposite limits and an impossible case.                                                                           |
 | [3847](3847.json)   | Solve both published convolution systems and check leading and trailing zeros, rational coefficients and singular kernels.                                                                  |
+| [11933](11933.json) | Answer one question per line with a random reply. Replay all 20 faces and check blank lines, Unicode and EOF.                                                                               |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |

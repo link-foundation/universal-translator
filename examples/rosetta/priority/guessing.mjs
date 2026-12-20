@@ -1,3 +1,4 @@
+import { magicBall } from './magic-ball.mjs';
 import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 
 // Read one line without treating an empty line as EOF. Keep at most three
@@ -321,14 +322,15 @@ while low <= high and done == 0:
   })),
 };
 
-export const games = [guess, feedback, player];
+export const games = [guess, feedback, player, magicBall];
 
 function gameSource(task, language) {
   const random = task !== player;
-  const read = random ? 'read_character' : 'read_line';
+  const characters = task === guess || task === feedback;
+  const read = characters ? 'read_character' : 'read_line';
   const lines = [];
   if (language === 'javascript') {
-    const name = random ? 'readCharacter' : 'readLine';
+    const name = characters ? 'readCharacter' : 'readLine';
     lines.push(`import { ${name} } from './common-library.mjs';`);
   } else if (language === 'python') {
     lines.push(`from common_library import ${read}`);
@@ -351,6 +353,8 @@ function gameSource(task, language) {
         runtime[language].RandomBelow.replaceAll('@NAME@', 'ut_random_below')
       );
     }
+  }
+  if (characters) {
     lines.push('', readers[language]);
   }
   return [...lines, '', task[language], ''].join('\n');
