@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { pierpontValues } from './pierpont-values.mjs';
 import { tokenFrequency } from './token-frequency.mjs';
 import { rpnTraces } from './rpn-traces.mjs';
 import { exactCents } from './exact-cents.mjs';
@@ -842,4 +843,5 @@ export const functions = [
   ...exactCents,
   ...rpnTraces,
   ...tokenFrequency,
+  ...pierpontValues,
 ];
