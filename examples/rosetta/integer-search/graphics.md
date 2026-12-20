@@ -436,3 +436,15 @@ respectively. The ratio is rounded to 618/1000 and each point to the
 nearest grid unit on a radius of 1000. The output gives three x values,
 three y values and a type for each of 34 triangles. The viewer mirrors
 alternate sectors and clips the resulting decagon to a rectangle.
+
+Page 8539 applies Canny edge detection to a noiseless 12 × 7 image.
+Starting at black, intensity increases by 90 + 4y at column 3 and drops
+by 42 at column 9, with y measured from the bottom. The linear ramp
+extends through the Sobel border. Every candidate above the low threshold
+has a gradient within 22.5 degrees of horizontal. Suppression breaks ties
+to the right. Strong pixels (magnitude at least 400) keep connected weak
+pixels (at least 150). Because the two edges are straight and strongest
+at the top, it suffices to scan downward with a prior-row mask or search
+upward for a strong neighbor. The oracle computes full 3 × 3 gradients
+and follows all eight directions. This specialization omits smoothing
+and does not handle arbitrary gradient directions.

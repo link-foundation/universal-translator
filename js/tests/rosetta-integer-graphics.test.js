@@ -318,3 +318,12 @@ it('matches Hough diagonal peaks and a closed subdivided cube', () => {
   expect(edges.size).toBe(48);
   expect([...edges.values()].every((count) => count === 2)).toBe(true);
 });
+
+it('keeps weak pixels connected to the strong edge and removes the isolated step', () => {
+  const pixels = exampleRows(8539);
+  for (let i = 0; i < 7; i++) {
+    expect(pixels.slice(i * 12, i * 12 + 12)).toEqual([
+      0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+    ]);
+  }
+});

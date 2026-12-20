@@ -1,3 +1,4 @@
+import { edgeTrace } from './edgeTrace.mjs';
 import { penrose } from './penrose.mjs';
 import { roundCube } from './roundCube.mjs';
 import { hough } from './hough.mjs';
@@ -557,6 +558,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    edgeTrace,
     penrose,
     roundCube,
     hough,
