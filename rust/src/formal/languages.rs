@@ -103,6 +103,8 @@ pub enum InterpolationStyle {
     Braces,
     DollarBraces,
     HashBraces,
+    CSharp,
+    Kotlin,
     Dollar,
     DollarDoubled,
     DollarParentheses,
@@ -619,7 +621,7 @@ pub static LANGUAGES: [Syntax; 32] = [
         interpolation: &[Interpolation {
             quote: Some('"'),
             prefix: Some("$"),
-            style: InterpolationStyle::Braces,
+            style: InterpolationStyle::CSharp,
         }],
         // C# 5 converts the computed parts of a joined text; every version
         // reads them back as the parts.
@@ -701,7 +703,7 @@ pub static LANGUAGES: [Syntax; 32] = [
         label: "Kotlin",
         naming: same(Convention::Camel),
         immutable_parameters: ImmutableParameters::Copied,
-        interpolation: &[embeds('"', InterpolationStyle::Dollar)],
+        interpolation: &[embeds('"', InterpolationStyle::Kotlin)],
         escape_sigils: &["$"],
         declarations: &["var", "val"],
         function_keyword: Some("fun"),

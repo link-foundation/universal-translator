@@ -1,7 +1,8 @@
 //! Interpolated text literals: splitting their text into literal pieces
 //! and embedded code, by interpolation style.
 
-use super::lexer::InterpolationStyle;
+use super::languages::Syntax;
+use super::lexer::{InterpolationStyle, Token, TokenType, tokenize};
 use crate::meta::GrammarError;
 
 type Parsed<T> = Result<T, GrammarError>;
@@ -18,8 +19,8 @@ fn interpolation_openers(
     style: InterpolationStyle,
 ) -> &'static [(&'static str, char, &'static str)] {
     match style {
-        InterpolationStyle::Braces => &[("{", '}', "")],
-        InterpolationStyle::DollarBraces => &[("${", '}', "")],
+        InterpolationStyle::Braces | InterpolationStyle::CSharp => &[("{", '}', "")],
+        InterpolationStyle::DollarBraces | InterpolationStyle::Kotlin => &[("${", '}', "")],
         InterpolationStyle::HashBraces => &[("#{", '}', "")],
         InterpolationStyle::Dollar => &[("${", '}', ""), ("{$", '}', "$")],
         InterpolationStyle::BackslashParentheses => &[("\\(", ')', "")],
@@ -75,8 +76,10 @@ fn literal_length(value: &[char], index: usize, style: InterpolationStyle) -> us
     if backslash && style != InterpolationStyle::BackslashParentheses {
         return 2;
     }
-    if style == InterpolationStyle::Braces
-        && (starts_with_at(value, index, "{{") || starts_with_at(value, index, "}}"))
+    if matches!(
+        style,
+        InterpolationStyle::Braces | InterpolationStyle::CSharp
+    ) && (starts_with_at(value, index, "{{") || starts_with_at(value, index, "}}"))
     {
         return 2;
     }
@@ -106,6 +109,7 @@ fn embedded_code(
         let dollar = matches!(
             style,
             InterpolationStyle::Dollar
+                | InterpolationStyle::Kotlin
                 | InterpolationStyle::DollarDoubled
                 | InterpolationStyle::DollarParentheses
         );
@@ -125,8 +129,8 @@ fn embedded_code(
         return Ok(None);
     };
     let start = index + open.chars().count();
-    let end = if matches!(style, InterpolationStyle::HashBraces) {
-        super::lexer::ruby_delimiter_end(value, start, *close)
+    let end = if has_nested_quotes(style) {
+        braced_delimiter_end(value, start, *close, style)
             .ok_or_else(|| GrammarError::syntax("Unclosed \"{\" in text", 0))?
     } else {
         closing_index(value, start, *close)?
@@ -165,4 +169,91 @@ fn closing_index(value: &[char], start: usize, close: char) -> Parsed<usize> {
         ));
     }
     Ok(end)
+}
+
+// An inline comment separates tokens in a field without introducing
+// a statement. Its delimiters were skipped by the scanner.
+pub(super) fn field_tokens(
+    code: &str,
+    syntax: &Syntax,
+    style: InterpolationStyle,
+) -> Parsed<Vec<Token>> {
+    let mut tokens = tokenize(code, syntax)?;
+    if matches!(
+        style,
+        InterpolationStyle::CSharp | InterpolationStyle::Kotlin
+    ) {
+        tokens.retain(|t| t.kind != TokenType::Comment);
+    }
+    Ok(tokens)
+}
+
+pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
+    matches!(
+        style,
+        InterpolationStyle::HashBraces | InterpolationStyle::CSharp | InterpolationStyle::Kotlin
+    )
+}
+
+// A quoted argument inside a field opens its own context. In C# only
+// a prefixed string interpolates. Plain strings can contain unmatched braces.
+pub(super) fn braced_delimiter_end(
+    source: &[char],
+    start: usize,
+    delimiter: char,
+    style: InterpolationStyle,
+) -> Option<usize> {
+    let csharp = style == InterpolationStyle::CSharp;
+    let ruby = style == InterpolationStyle::HashBraces;
+    let open = interpolation_openers(style).first()?.0;
+    let mut pending = vec![(delimiter, true)];
+    let mut index = start;
+    while let Some(&ch) = source.get(index) {
+        let (context, interpolates) = *pending.last()?;
+        if ch == '\\' {
+            index += 2;
+        } else if ch == context {
+            index += 1;
+            pending.pop();
+            if pending.is_empty() {
+                return Some(index);
+            }
+        } else if context == '}' {
+            if !ruby && starts_with_at(source, index, "/*") {
+                index = super::comment_syntax::block_comment_end(
+                    source,
+                    index,
+                    &['/', '*'],
+                    &['*', '/'],
+                    !csharp,
+                    false,
+                )
+                .0;
+                continue;
+            }
+            if !ruby && starts_with_at(source, index, "//") {
+                index += source[index..].iter().position(|&c| c == '\n')?;
+                continue;
+            }
+            if ch == '{' {
+                pending.push(('}', false));
+            } else if matches!(ch, '"' | '\'') {
+                pending.push((
+                    ch,
+                    !csharp || source.get(index.wrapping_sub(1)) == Some(&'$'),
+                ));
+            }
+            index += 1;
+        } else if ch == '\n' && !ruby {
+            return None;
+        } else if context == '"' && interpolates && csharp && starts_with_at(source, index, "{{") {
+            index += 2;
+        } else if context == '"' && interpolates && starts_with_at(source, index, open) {
+            pending.push(('}', false));
+            index += open.len();
+        } else {
+            index += 1;
+        }
+    }
+    None
 }

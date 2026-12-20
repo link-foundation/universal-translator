@@ -1,9 +1,5 @@
-import {
-  decodeEscapes,
-  rubyDelimiterEnd,
-  SyntaxError,
-  tokenize,
-} from './lexer.js';
+import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
+import { decodeEscapes, SyntaxError, tokenize } from './lexer.js';
 import { node, text } from '../meta/tree.js';
 
 export function parseTextLiteral(token, syntax, DialectParser) {
@@ -27,7 +23,7 @@ export function parseTextLiteral(token, syntax, DialectParser) {
     } else {
       const innerSyntax = { ...syntax, variableSigil: '$' };
       const parser = new DialectParser(
-        tokenize(piece.code, innerSyntax),
+        fieldTokens(piece.code, innerSyntax, style),
         innerSyntax
       );
       const expression = parser.expression();
@@ -57,8 +53,19 @@ export function parseTextLiteral(token, syntax, DialectParser) {
   return node('Interpolation', { parts });
 }
 
+// Within an expression a comment separates tokens without introducing
+// a statement. Its braces and quote marks were skipped by the scanner.
+function fieldTokens(code, syntax, style) {
+  const tokens = tokenize(code, syntax);
+  return style === 'csharp' || style === 'kotlin'
+    ? tokens.filter((item) => item.type !== 'comment')
+    : tokens;
+}
+
 // Where an embedded expression starts and which bracket closes it.
 const interpolationOpeners = {
+  csharp: [['{', '}']],
+  kotlin: [['${', '}']],
   braces: [['{', '}']],
   'dollar-braces': [['${', '}']],
   'hash-braces': [['#{', '}']],
@@ -72,6 +79,7 @@ const interpolationOpeners = {
 };
 // Styles where $name embeds a variable.
 const dollarStyles = new Set([
+  'kotlin',
   'dollar',
   'dollar-doubled',
   'dollar-parentheses',
@@ -116,7 +124,7 @@ function literalLength(value, index, style) {
     return 2;
   }
   if (
-    style === 'braces' &&
+    (style === 'braces' || style === 'csharp') &&
     (value.startsWith('{{', index) || value.startsWith('}}', index))
   ) {
     return 2;
@@ -143,10 +151,9 @@ function embeddedCode(value, index, style) {
       : undefined;
   }
   const [open, close, keep = ''] = opener;
-  const end =
-    style === 'hash-braces'
-      ? rubyDelimiterEnd(value, index + open.length, close)
-      : closingIndex(value, index + open.length, close);
+  const end = hasNestedQuotes(style)
+    ? bracedDelimiterEnd(value, index + open.length, close, style)
+    : closingIndex(value, index + open.length, close);
   if (end === undefined) {
     throw new SyntaxError('Unclosed "{" in text', 0);
   }

@@ -239,7 +239,7 @@ export const languages = {
     lineComment: '//',
     blockComment: ['/*', '*/'],
     quotes: ['"'],
-    interpolation: [{ quote: '"', prefix: '$', style: 'braces' }],
+    interpolation: [{ quote: '"', prefix: '$', style: 'csharp' }],
     // C# 5 converts the computed parts of a joined text; every version
     // reads them back as the parts.
     textConversions: ['System.Convert.ToString'],
@@ -321,7 +321,7 @@ export const languages = {
     lineComment: '//',
     blockComment: ['/*', '*/'],
     quotes: ['"'],
-    interpolation: [{ quote: '"', style: 'dollar' }],
+    interpolation: [{ quote: '"', style: 'kotlin' }],
     escapeSigils: ['$'],
     declarations: ['var', 'val'],
     functionKeyword: 'fun',

@@ -7,33 +7,14 @@ import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
 import { SyntaxError } from '../translation/source-syntax.js';
+import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { pythonLiteral } from './lexer/python.js';
 import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
 export { SyntaxError };
 
-// Each Ruby interpolation opens a new quoting context. Return the index
-// after the delimiter for either the whole string or an embedded expression.
 export function rubyDelimiterEnd(source, start, delimiter) {
-  const pending = [delimiter];
-  for (let index = start; index < source.length; index += 1) {
-    const character = source[index];
-    const context = pending.at(-1);
-    if (character === '\\') {
-      index += 1;
-    } else if (character === context) {
-      pending.pop();
-      if (!pending.length) {
-        return index + 1;
-      }
-    } else if (context === '"' && source.startsWith('#{', index)) {
-      pending.push('}');
-      index += 1;
-    } else if (context === '}' && '{"\''.includes(character)) {
-      pending.push(character === '{' ? '}' : character);
-    }
-  }
-  return undefined;
+  return bracedDelimiterEnd(source, start, delimiter, 'hash-braces');
 }
 
 // Bash command substitution inside double quotes has its own quoting context.
@@ -808,7 +789,14 @@ class Lexer {
       this.source.startsWith(quote.repeat(3), start);
     const style = interpolationStyle(this.syntax, quote, prefixed);
     const rawGml = this.syntax.id === 'gml' && !prefixed;
-    const { raw, end } = this.quotedText(start, quote, doubled, triple, rawGml);
+    const { raw, end } = this.quotedText(
+      start,
+      quote,
+      doubled,
+      triple,
+      rawGml,
+      style
+    );
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote === '"';
     this.push(identifier ? 'name' : 'text', raw, {
@@ -821,7 +809,7 @@ class Lexer {
     return true;
   }
 
-  quotedText(start, quote, doubled, triple, rawGml) {
+  quotedText(start, quote, doubled, triple, rawGml, style) {
     if (rawGml) {
       const end = this.source.indexOf(quote, start + 1);
       if (end < 0) {
@@ -829,10 +817,13 @@ class Lexer {
       }
       return { raw: this.source.slice(start + 1, end), end: end + 1 };
     }
-    if (this.syntax.id === 'ruby' && quote === '"') {
-      const end = rubyDelimiterEnd(this.source, start + 1, quote);
+    if (hasNestedQuotes(style)) {
+      const end = bracedDelimiterEnd(this.source, start + 1, quote, style);
       if (end === undefined) {
-        throw new SyntaxError('Unterminated Ruby text literal', this.line);
+        throw new SyntaxError(
+          `Unterminated ${this.syntax.label} text literal`,
+          this.line
+        );
       }
       return { raw: this.source.slice(start + 1, end - 1), end };
     }

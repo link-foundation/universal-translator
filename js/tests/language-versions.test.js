@@ -534,3 +534,31 @@ it('distinguishes stored Perl truth values from numeric counters', () => {
     }).differences
   ).toEqual([]);
 });
+
+it('keeps nested quote scopes in C# and Kotlin interpolation', () => {
+  for (const [language, input] of [
+    ['csharp', 'System.Console.WriteLine($"{{ {Pick("}", "{")} }}");'],
+    ['kotlin', 'println("{ ${Pick("}", "{")} }")'],
+    [
+      'csharp',
+      'System.Console.WriteLine($"{{ {Pick("}", /* } " */ "{")} }}");',
+    ],
+    ['kotlin', 'println("{ ${Pick("}", /* } " */ "{")} }")'],
+  ]) {
+    expect(translate(input, language, 'javascript').trim()).toBe(
+      'console.log(`{ ${Pick("}", "{")} }`);'
+    );
+  }
+  expect(translate('println("{$name}")', 'kotlin', 'javascript')).toContain(
+    '`{${name}}`'
+  );
+  expect(
+    translate('System.Console.WriteLine("{");', 'csharp', 'javascript')
+  ).toContain('console.log("{")');
+  for (const [language, input] of [
+    ['csharp', 'System.Console.WriteLine($"{Pick("x")");'],
+    ['kotlin', 'println("${Pick("x")")'],
+  ]) {
+    expect(() => translate(input, language, 'javascript')).toThrow();
+  }
+});

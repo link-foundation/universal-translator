@@ -582,3 +582,32 @@ fn distinguishes_stored_perl_truth_values_from_numeric_counters() {
     .unwrap();
     assert!(check.equivalent, "{:?}", check.differences);
 }
+
+#[test]
+fn keeps_nested_quote_scopes_in_csharp_and_kotlin_interpolation() {
+    for (language, input) in [
+        (
+            "csharp",
+            r#"System.Console.WriteLine($"{{ {Pick("}", "{")} }}");"#,
+        ),
+        ("kotlin", r#"println("{ ${Pick("}", "{")} }")"#),
+        (
+            "csharp",
+            r#"System.Console.WriteLine($"{{ {Pick("}", /* } " */ "{")} }}");"#,
+        ),
+        ("kotlin", r#"println("{ ${Pick("}", /* } " */ "{")} }")"#),
+    ] {
+        assert_eq!(
+            read(input, language).trim(),
+            r#"console.log(`{ ${Pick("}", "{")} }`);"#
+        );
+    }
+    assert!(read(r#"println("{$name}")"#, "kotlin").contains("`{${name}}`"));
+    assert!(read(r#"System.Console.WriteLine("{");"#, "csharp").contains(r#"console.log("{")"#));
+    for (language, input) in [
+        ("csharp", r#"System.Console.WriteLine($"{Pick("x")");"#),
+        ("kotlin", r#"println("${Pick("x")")"#),
+    ] {
+        assert!(translate(input, language, "javascript", Mode::default()).is_err());
+    }
+}

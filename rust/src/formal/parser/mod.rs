@@ -1754,7 +1754,7 @@ impl Parser {
                         variable_sigil: Some('$'),
                         ..self.syntax.clone()
                     };
-                    let tokens = tokenize(&code, &inner)?;
+                    let tokens = super::interpolation::field_tokens(&code, &inner, style)?;
                     let mut parser = Parser::new(tokens, inner);
                     let expression = parser.expression()?;
                     parser.skip_newlines();
