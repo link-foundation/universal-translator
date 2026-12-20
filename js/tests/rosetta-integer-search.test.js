@@ -245,6 +245,8 @@ function displayRows(pageid, input) {
       10002: 'display-rows',
       12963: 'display-rows',
       13882: 'display-rows',
+      13989: 'display-rows',
+      14046: 'display-rows',
       8020: 'display-calendar',
       9457: 'display-calendar',
       14030: 'display-calendar',
@@ -535,4 +537,43 @@ it('separates the first 25 pernicious numbers from the inclusive interval', () =
     '3 5 6 7 9 10 11 12 13 14 17 18 19 20 21 22 24 25 26 28 31 33 34 35 36',
     '888888877 888888878 888888880 888888883 888888885 888888886',
   ]);
+});
+
+it('pairs each tournament player once per round and once against each opponent', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 13989);
+  const output = displayRows(13989, expected.join('\n'));
+  expect(output.status).toBe(0);
+  const rounds = output.stdout.trim().split('\n');
+  expect(rounds.length).toBe(11);
+  const opponents = new Set();
+  for (const round of rounds) {
+    const pairs = round.split(' ').map((pair) => pair.split('-').map(Number));
+    expect(pairs.length).toBe(6);
+    expect(pairs.flat().sort((a, b) => a - b)).toEqual(
+      Array.from({ length: 12 }, (_, i) => i + 1)
+    );
+    for (const [a, b] of pairs) {
+      opponents.add([Math.min(a, b), Math.max(a, b)].join('-'));
+    }
+  }
+  expect(opponents.size).toBe(66);
+});
+
+it('prints true only for exactly three adjacent threes with no other threes', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 14046);
+  const output = displayRows(14046, expected.join('\n'));
+  expect(output.status).toBe(0);
+  expect(output.stdout.trim().split('\n')).toEqual([
+    'true',
+    'false',
+    'false',
+    'false',
+    'true',
+    'false',
+    'false',
+    'true',
+  ]);
+  expect(displayRows(14046, '00000002'.split('').join('\n')).status).not.toBe(
+    0
+  );
 });

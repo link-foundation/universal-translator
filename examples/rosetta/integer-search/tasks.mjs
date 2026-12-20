@@ -1,5 +1,8 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
+import { horner, longDivision, differences } from './polynomials.mjs';
+import { tournament, dot, shoelace } from './vector-geometry.mjs';
+import { mean, adjacent, derivative, five } from './samples.mjs';
 import { mersenne } from './mersenne.mjs';
 import { queens } from './queens.mjs';
 import { upsideDown, dividuus } from './decimal-roots.mjs';
@@ -280,6 +283,8 @@ ${indent(composite)}
 const recursive = new Set([560, 1204, 5347, 6938, 10211, 10480]);
 const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
 export const integerGroups = {
+  'rosetta-vectors': [mean, adjacent, five, tournament, dot, shoelace],
+  'rosetta-algebra': [derivative, horner, longDivision, differences],
   'rosetta-integer-search': basic,
   'rosetta-prime-sequences': searches.filter(
     ({ pageid }) => !theory.has(pageid)

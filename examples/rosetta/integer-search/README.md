@@ -599,3 +599,34 @@ count equals the preceding Vile count. Page 21332 checks the first 50
 Dividuus numbers. It excludes zero digit products and zero multiplicative
 roots before division and uses the remainder modulo nine as an independent
 check of the additive root.
+
+## Short vectors and polynomials
+
+The vector generator in `samples.mjs` stores the same input in opposite
+orders for the two programs. A length field preserves zeros at either end.
+The encoder rejects digits outside the selected base and packed values
+above the signed 32-bit limit.
+
+- Page 781 prints twice the arithmetic mean to preserve half units and
+  uses −1 as the empty-vector sentinel for these nonnegative examples.
+- Page 11873 gives Tukey's five-number summary in ascending order for
+  four samples, including one element and an even-length sample. For
+  odd lengths both halves include the median. All hinges here are integral.
+- Page 14046 checks the five supplied lists followed by [3,3,3,3],
+  [3,1,3,3,3] and [3,3,3]. To print the booleans use
+  `node examples/rosetta/display-rows.mjs 14046` on the numeric output.
+- Page 13978 differentiates each prescribed polynomial in ascending degree.
+  The output lengths are 1, 1, 2, 3 and 4, with a single zero for the
+  derivative of a constant.
+- Page 11714 computes the polygon's area as 30 square units. Page 3854
+  calculates the signed dot product directly and by polarization.
+- Page 13989 rotates eleven players around player twelve. Every twelve
+  output values form six pairs. Pipe the stream through
+  `node examples/rosetta/display-rows.mjs 13989` for one round per line.
+- Page 4363 evaluates the example polynomial at 3 with Horner's rule.
+  Page 2259 divides the supplied cubic by x − 3. It prints the quotient
+  coefficients in descending degree and then the remainder. The explicit
+  long division and synthetic division use different coefficient encodings.
+- Page 789 takes forward differences of [0,1,4,9,16,25]. Orders zero
+  through three occupy six, five, four and three lines respectively.
+  The binomial formula checks repeated array differencing.

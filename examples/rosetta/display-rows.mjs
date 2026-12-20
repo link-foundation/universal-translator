@@ -14,6 +14,8 @@ if (
       10002: 31,
       12963: 72,
       13882: 172,
+      13989: 132,
+      14046: 8,
     }[page] ||
   !cells.every((cell) => /^\d+$/u.test(cell))
 ) {
@@ -76,6 +78,21 @@ if (page === 1058) {
 } else if (page === 10002) {
   console.log(cells.splice(0, 25).join(' '));
   console.log(cells.join(' '));
+} else if (page === 13989) {
+  while (cells.length) {
+    const matches = [];
+    for (let pair = 0; pair < 6; pair++) {
+      matches.push(cells.splice(0, 2).join('-'));
+    }
+    console.log(matches.join(' '));
+  }
+} else if (page === 14046) {
+  for (const cell of cells) {
+    if (cell !== '0' && cell !== '1') {
+      throw new Error('Expected a boolean digit');
+    }
+    console.log(cell === '1');
+  }
 } else if (page === 13882) {
   for (const fraction of ['1/149', '1/6', '7/2', '8/4', '22/7']) {
     const whole = cells.shift();
