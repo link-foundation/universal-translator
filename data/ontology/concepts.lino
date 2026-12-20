@@ -1230,6 +1230,20 @@ ontology:
     type: text
     yields: text
     gloss: 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
+  ParseIntegerRadix:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'read signed ASCII digits in base 2 through 36, or use base zero to detect binary, octal and hex prefixes before defaulting to decimal. Invalid or inexact inputs yield zero'
+  FormatIntegerRadix:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: text
+    yields: text
+    gloss: 'format a signed safe integer in base 2 through 36 with lowercase ASCII digits and no prefix. Invalid inputs yield empty text'
   TextUtf16Length:
     is: expression
     carries: arguments type
@@ -1765,6 +1779,12 @@ ontology:
   binary64-encode:
     is: capability
     means: EncodeFloat64LE
+  parse-integer-radix:
+    is: capability
+    means: ParseIntegerRadix
+  format-integer-radix:
+    is: capability
+    means: FormatIntegerRadix
   text-utf16-length:
     is: capability
     means: TextUtf16Length

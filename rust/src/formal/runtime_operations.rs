@@ -12,6 +12,7 @@ const MARKER: &str = "Universal Translator Unicode scalar operation:";
 const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
 const UTF8_MARKER: &str = "Universal Translator UTF-8 operation:";
 const BINARY64_MARKER: &str = "Universal Translator binary64 operation:";
+const RADIX_MARKER: &str = "Universal Translator integer radix operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
 const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
@@ -21,7 +22,8 @@ const IO_HELPERS: [(&str, &str); 4] = [
     ("ReadFileBytes", "ut_read_file_bytes"),
     ("WriteFileBytes", "ut_write_file_bytes"),
 ];
-const MARKERS: [&str; 7] = [
+const MARKERS: [&str; 8] = [
+    RADIX_MARKER,
     ROUNDING_MARKER,
     IO_MARKER,
     MARKER,
@@ -34,6 +36,7 @@ const MARKERS: [&str; 7] = [
 fn marker_for(kind: &str) -> &'static str {
     match kind {
         "Truncate" => ROUNDING_MARKER,
+        "ParseIntegerRadix" | "FormatIntegerRadix" => RADIX_MARKER,
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
@@ -408,6 +411,11 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if runtime_target(&emitter.syntax) == "swift@1" && used.contains("RandomBelow") {
         emitter.uses.insert("Darwin");
     }
+    if emitter.id() == "go"
+        && (used.contains("ParseIntegerRadix") || used.contains("FormatIntegerRadix"))
+    {
+        emitter.uses.insert("strconv");
+    }
     if emitter.id() == "go" && used.contains("RandomBelow") {
         emitter.uses.insert("math/rand");
     }
@@ -521,6 +529,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     for (index, value) in expression.nodes("arguments").into_iter().enumerate() {
         let written = if emitter.id() == "rust"
             && !expression.is("RandomBelow")
+            && !expression.is("FormatIntegerRadix")
             && (index == 0 || expression.is("TextCompare"))
         {
             let value = super::dialects::rust::borrowed(emitter, value);

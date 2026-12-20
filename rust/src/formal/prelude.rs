@@ -16,7 +16,7 @@ const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 8] = [
     ("dart:io", "import 'dart:io';"),
     ("utf8-strings", "{$codepage utf8}"),
 ];
-const IMPORTS_AFTER_LIBRARY: [(&str, &str); 16] = [
+const IMPORTS_AFTER_LIBRARY: [(&str, &str); 17] = [
     ("Darwin", "import Darwin"),
     ("Foundation", "import Foundation"),
     ("objc", super::dialects::OBJC_RUNTIME_HEADER),
@@ -31,6 +31,7 @@ const IMPORTS_AFTER_LIBRARY: [(&str, &str); 16] = [
     ("string", "#include <string>"),
     ("functional", "#include <functional>"),
     ("fmt", "import \"fmt\""),
+    ("strconv", "import \"strconv\""),
     ("math/rand", "import \"math/rand\""),
     ("os", "import \"os\""),
 ];

@@ -14,6 +14,7 @@ const marker = 'Universal Translator Unicode scalar operation:';
 const utf16Marker = 'Universal Translator UTF-16 operation:';
 const utf8Marker = 'Universal Translator UTF-8 operation:';
 const binary64Marker = 'Universal Translator binary64 operation:';
+const radixMarker = 'Universal Translator integer radix operation:';
 const randomMarker = 'Universal Translator bounded random operation:';
 const roundingMarker = 'Universal Translator rounding operation:';
 const ioMarker = 'Universal Translator I/O operation:';
@@ -34,12 +35,15 @@ const markers = [
   utf16Marker,
   utf8Marker,
   binary64Marker,
+  radixMarker,
   randomMarker,
 ];
 const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
     Truncate: roundingMarker,
+    ParseIntegerRadix: radixMarker,
+    FormatIntegerRadix: radixMarker,
     RandomBelow: randomMarker,
     TextUtf16Length: utf16Marker,
     TextUtf8Length: utf8Marker,
@@ -339,6 +343,8 @@ const operationImports = [
   ['ada', 'TextItem', 'ada-utf8-encoding'],
   ['ada', 'TextSlice', 'ada-utf8-encoding'],
   ['ada', 'RandomBelow', 'ada-discrete-random'],
+  ['go', 'ParseIntegerRadix', 'strconv'],
+  ['go', 'FormatIntegerRadix', 'strconv'],
   ['go', 'RandomBelow', 'math/rand'],
 ];
 
@@ -532,6 +538,7 @@ export function writeRuntimeOperation(emitter, expression) {
     const written = emitter.expression(
       emitter.id === 'rust' &&
         expression.kind !== 'RandomBelow' &&
+        expression.kind !== 'FormatIntegerRadix' &&
         (index === 0 || expression.kind === 'TextCompare')
         ? emitter.borrowed(value)
         : value

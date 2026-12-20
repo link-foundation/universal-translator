@@ -11,6 +11,20 @@ const define = (capability, natural, native, arity, result) => ({
 // Positions are zero-based. Slice bounds clamp to [0, length]. An out-of-range
 // item and a slice with end <= start both return empty text.
 export const runtimeOperations = {
+  ParseIntegerRadix: define(
+    'parse-integer-radix',
+    'parse-integer-radix',
+    'ut_parse_integer_radix',
+    2,
+    'integer'
+  ),
+  FormatIntegerRadix: define(
+    'format-integer-radix',
+    'format-integer-radix',
+    'ut_format_integer_radix',
+    2,
+    'text'
+  ),
   RandomBelow: define(
     'random-below',
     'random-below',

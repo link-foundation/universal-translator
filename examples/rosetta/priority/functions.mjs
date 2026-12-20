@@ -1,3 +1,4 @@
+import { radixInput, radixOutput } from './radices.mjs';
 import { quadruples } from './quadruples.mjs';
 import { isin } from './isin.mjs';
 import { verhoeff } from './verhoeff.mjs';
@@ -272,7 +273,10 @@ export function functionFixture(task) {
     };
     const calls = rows.map(print).join('\n');
     if (language === 'go') {
-      return `package main\n\nimport "fmt"\n\n${body}\n\nfunc main() {\n${calls}\n}\n`;
+      const imports = ['fmt', ...(task.goImports ?? [])]
+        .map((name) => `import "${name}"`)
+        .join('\n');
+      return `package main\n\n${imports}\n\n${body}\n\nfunc main() {\n${calls}\n}\n`;
     }
     if (language === 'rust') {
       return `${body}\n\nfn main() {\n${calls}\n}\n`;
@@ -909,6 +913,8 @@ export const functions = [
   zigzag,
   quadruples,
   isin,
+  radixInput,
+  radixOutput,
   verhoeff,
   sundaram,
   mayan,

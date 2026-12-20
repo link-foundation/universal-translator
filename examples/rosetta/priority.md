@@ -693,3 +693,5 @@ Run `node experiments/issue-57-session/sequence-reference.mjs` to verify these
 answers with a set of tick distances, a square-times-cube enumeration and
 a digit-cycle search respectively.
 | [1667](1667.json) | Interpret binary, octal, decimal and hexadecimal literals. Include alternate prefixes, Go’s leading zero, digit separators and Rust i64 and usize suffixes. |
+| [1658](1658.json) | Format 0 through 17, −255, 511 and 65535 using built-in binary, octal, decimal and hexadecimal conversion. |
+| [2221](2221.json) | Parse signed text in bases 2, 8, 10, 16, 19 and 36. Detect explicit prefixes with base zero. Reject trailing junk, invalid digits, invalid bases and unsafe values. |

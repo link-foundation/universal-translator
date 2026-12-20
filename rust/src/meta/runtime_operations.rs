@@ -9,7 +9,23 @@ pub(crate) struct Operation {
     pub result: &'static str,
 }
 
-pub(crate) const OPERATIONS: [Operation; 12] = [
+pub(crate) const OPERATIONS: [Operation; 14] = [
+    Operation {
+        kind: "ParseIntegerRadix",
+        group: "writer-parse-integer-radix",
+        natural: "parse-integer-radix",
+        native: "ut_parse_integer_radix",
+        arity: 2,
+        result: "integer",
+    },
+    Operation {
+        kind: "FormatIntegerRadix",
+        group: "writer-format-integer-radix",
+        natural: "format-integer-radix",
+        native: "ut_format_integer_radix",
+        arity: 2,
+        result: "text",
+    },
     Operation {
         kind: "RandomBelow",
         group: "writer-random-below",

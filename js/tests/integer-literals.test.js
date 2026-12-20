@@ -1,3 +1,5 @@
+import runtime from '../../data/runtime/runtime-operations.json' with { type: 'json' };
+import { meaningDifference } from '../src/meta/tree.js';
 import { expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
 
@@ -55,4 +57,28 @@ it('rejects invalid digits, separators, prefixes and inexact integers', () => {
   ]) {
     expect(() => translator.toMeta(source, language)).toThrow();
   }
+});
+
+it('preserves nested radix operations and checks the native adapter bodies', () => {
+  const name = 'ut_parse_integer_radix';
+  const helper = (kind, binding) =>
+    `// Universal Translator integer radix operation: ${binding}\n${runtime.javascript[kind].replaceAll('@NAME@', binding)}`;
+  const source = [
+    helper('ParseIntegerRadix', name),
+    helper('FormatIntegerRadix', 'ut_format_integer_radix'),
+    'console.log(ut_format_integer_radix(ut_parse_integer_radix("-0xff", 0), 19));',
+  ].join('\n');
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of ['go', 'python', 'rust', 'typescript', 'english']) {
+    const written = translator.fromMeta(meta, target, { from: 'javascript' });
+    expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
+      undefined
+    );
+  }
+  expect(() =>
+    translator.fromMeta(meta, 'sql', { from: 'javascript' })
+  ).toThrow();
+  expect(() =>
+    translator.toMeta(source.replace('9007199254740991', '50'), 'javascript')
+  ).toThrow();
 });

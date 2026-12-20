@@ -195,6 +195,10 @@ support:
     writer-binary64-decode: 'The writer has no little-endian binary64 byte decoder'
   binary64-encode:
     writer-binary64-encode: 'The writer has no little-endian binary64 byte encoder'
+  parse-integer-radix:
+    writer-parse-integer-radix: 'The writer has no integer parser with a variable radix'
+  format-integer-radix:
+    writer-format-integer-radix: 'The writer has no integer formatter with a variable radix'
   text-utf16-length:
     writer-text-utf16-length: 'The writer has no UTF-16 code unit length lowering for String.length'
   text-utf8-length:

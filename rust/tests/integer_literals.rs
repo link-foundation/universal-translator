@@ -73,3 +73,44 @@ fn invalid_digits_separators_prefixes_and_inexact_integers() {
         assert!(translator.to_meta(source, language).is_err(), "{source}");
     }
 }
+
+#[test]
+fn nested_radix_operations_require_exact_adapters() {
+    use universal_translator::translator::meaning_difference;
+    let runtime: serde_json::Value =
+        serde_json::from_str(include_str!("../../data/runtime/runtime-operations.json")).unwrap();
+    let helper = |kind: &str, name: &str| {
+        let body = runtime["javascript"][kind]
+            .as_str()
+            .unwrap()
+            .replace("@NAME@", name);
+        format!("// Universal Translator integer radix operation: {name}\n{body}")
+    };
+    let source = format!(
+        "{}\n{}\nconsole.log(ut_format_integer_radix(ut_parse_integer_radix(\"-0xff\", 0), 19));",
+        helper("ParseIntegerRadix", "ut_parse_integer_radix"),
+        helper("FormatIntegerRadix", "ut_format_integer_radix")
+    );
+    let translator = Translator::new();
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    for target in ["go", "python", "rust", "typescript", "english"] {
+        let written = translator
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+    assert!(
+        translator
+            .from_meta(&meta, "sql", Some("javascript"), Mode::default())
+            .is_err()
+    );
+    assert!(
+        translator
+            .to_meta(&source.replacen("9007199254740991", "50", 1), "javascript")
+            .is_err()
+    );
+}

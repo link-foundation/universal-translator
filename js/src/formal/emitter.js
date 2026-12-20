@@ -21,8 +21,7 @@ import {
 import { functionSignature } from '../meta/callables.js';
 import { writeStandardError } from './standard-error.js';
 
-// Emitter: renders a typed meta program in a target language. Every
-// language-specific spelling comes from languages.js or the tables below.
+// Render typed meta programs with the spellings from languages.js and the tables below.
 
 import {
   add,
@@ -250,6 +249,7 @@ const importsAfterLibrary = [
   ['string', '#include <string>'],
   ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],
+  ['strconv', 'import "strconv"'],
   ['math/rand', 'import "math/rand"'],
   ['os', 'import "os"'],
 ];
