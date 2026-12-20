@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { setDeals } from './set-deals.mjs';
 import { allocationPlans } from './allocation-plans.mjs';
 import { houseClues } from './house-clues.mjs';
 import { plainMarkup } from './plain-markup.mjs';
@@ -682,4 +683,5 @@ export const functions = [
   ...plainMarkup,
   ...houseClues,
   ...allocationPlans,
+  ...setDeals,
 ];
