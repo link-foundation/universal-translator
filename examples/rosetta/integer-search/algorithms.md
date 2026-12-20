@@ -680,3 +680,28 @@ the copied integer to 9 and clear the original Boolean. The two walks
 return to different starting addresses with the opposite payloads
 unchanged. This is a fixed three-node cycle with single-digit fields,
 no null edges and no external object library.
+
+## Drawing without replacement
+
+Pages 1188 and 12061 use the same seeded sampler. Each draw scales
+a 16-bit congruential value into the current population. Seed 123
+fixes the examples. The finite generator has small rounding bias
+when the population does not divide 65,536.
+
+Page 1188 represents a card by 10 × rank + suit. Rank ranges from
+1 (ace) to 13 (king) and suit from 1 to 4 (diamonds, hearts, clubs,
+spades). The two 26-bit masks of the deck represent either remaining
+or taken cards. Selecting by random rank among the remaining cards
+implements a lazy shuffle. The first count and five cards give the
+dealt hand. The next count and 47 cards print the remaining deck.
+
+Page 12061 only observes colors. The simulation samples without
+replacement from red and black counts, taking two cards at a time.
+The first determines the pile and the second joins it. The exchange
+draws a common size from one through the smaller pile size and then
+samples that many cards from each pile. Selection indices depend
+on pile sizes alone. The reference array implementation groups red
+cards first when assigning ranks, matching the count-based sampler.
+Output gives red and black pile sizes (14, 12), exchanged count (4),
+then the red cards in the red pile and black cards in the black
+pile (5 each).

@@ -1,3 +1,4 @@
+import { cards } from './cards.mjs';
 import { copyCycle } from './copyCycle.mjs';
 import { phraseCodes } from './phraseCodes.mjs';
 import { nearest } from './nearest.mjs';
@@ -565,6 +566,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    ...cards,
     copyCycle,
     phraseCodes,
     nearest,

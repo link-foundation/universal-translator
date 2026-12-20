@@ -1,3 +1,7 @@
+import {
+  playingCards,
+  pairedCards,
+} from '../../examples/rosetta/integer-search/cards.mjs';
 import { phraseCodes } from '../../examples/rosetta/integer-search/phraseCodes.mjs';
 import { copyCycle } from '../../examples/rosetta/integer-search/copyCycle.mjs';
 import { nearestPair } from '../../examples/rosetta/integer-search/nearest.mjs';
@@ -87,4 +91,21 @@ it('expands a not-yet-defined LZW code and preserves disjoint cyclic links', () 
   const arena = run(copyCycle.js);
   expect(arena.filter((_, i) => i % 3 === 0)).toEqual([1, 3, 2, 1, 4, 6, 5, 4]);
   expect(arena.filter((_, i) => i % 3 === 2)).toEqual([4, 0, 7, 4, 9, 1, 7, 9]);
+});
+
+it('deals every card exactly once and swaps equal unseen bunches', () => {
+  for (const seed of [0, 123, 65535]) {
+    const deck = playingCards(seed, 7);
+    const values = run(deck.js);
+    expect(values).toEqual(deck.expected);
+    expect(values[8]).toBe(45);
+    const items = [...values.slice(1, 8), ...values.slice(9)];
+    expect(new Set(items).size).toBe(52);
+    const trick = pairedCards(seed);
+    const [a, b, n, warm, cool] = run(trick.js);
+    expect([a, b, n, warm, cool]).toEqual(trick.expected);
+    expect(a + b).toBe(26);
+    expect(n <= Math.min(a, b)).toBe(true);
+    expect(warm).toBe(cool);
+  }
 });
