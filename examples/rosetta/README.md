@@ -1359,6 +1359,24 @@ The complete inventory reports all these four-language files as incomplete.
 | [402](402.json)     | Print five zero-padded digits and three fractional digits from exact integer thousandths in the range 0 to 99,999,999.                                                                      |
 | [13967](13967.json) | Classify each sentence using its punctuation. Include an unterminated final sentence.                                                                                                       |
 | [1990](1990.json)   | Check both run-length encoding and decompression against an independent oracle.                                                                                                             |
+| [2337](2337.json)   | Sort by building a max heap and removing its root. Check the full order, including negative numbers and repeated keys.                                                                      |
+| [889](889.json)     | Merge adjacent runs from the bottom up, taking the left element first on ties.                                                                                                              |
+| [10147](10147.json) | Reorder selected list elements while preserving unmatched positions. Consume each requested occurrence at most once.                                                                        |
+| [20632](20632.json) | Classify contiguous decreases with positive drops and test values at the group boundaries.                                                                                                  |
+| [12412](12412.json) | Report the first ten and the last ten of the first thousand terms of Van Eck’s sequence.                                                                                                    |
+| [14395](14395.json) | Generate the Klarner–Rado sequence and check its first hundred terms, then terms 1,000 and 10,000.                                                                                          |
+| [12037](12037.json) | Generate Recamán’s sequence and find the first repeated value within a given bound.                                                                                                         |
+| [5320](5320.json)   | Compress runs of three or more consecutive signed integers into inclusive ranges.                                                                                                           |
+| [5321](5321.json)   | Expand the corresponding ranges, distinguishing a minus sign from a range separator.                                                                                                        |
+| [10834](10834.json) | Display signed linear combinations, omitting zero terms and unit coefficients.                                                                                                              |
+| [9408](9408.json)   | Order nonnegative integers to maximize their concatenation within the exact integer range of JavaScript.                                                                                    |
+| [18628](18628.json) | Update the inventory sequence as each new count is added, including counts from the current row.                                                                                            |
+| [377](377.json)     | Split text on commas and join the tokens with dots, retaining empty fields and Unicode text.                                                                                                |
+| [4334](4334.json)   | Find the common directory prefix on complete path components using a caller-supplied separator.                                                                                             |
+| [9292](9292.json)   | Reconstruct a shortest common supersequence. Prefer the second input when two continuations have equal lengths.                                                                             |
+| [11320](11320.json) | Sort dotted object identifiers by numeric component, including components too large for machine integers.                                                                                   |
+| [6436](6436.json)   | Shuffle characters to minimize unchanged positions. Check the optimum against the most frequent character’s multiplicity.                                                                   |
+| [10271](10271.json) | Match literal extensions with ASCII case folding, including multipart suffixes such as tar.bz2.                                                                                             |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order
