@@ -1,3 +1,5 @@
+import { cubicEigenvalues } from './cubic-roots.mjs';
+import { baselSum } from './finite-sum.mjs';
 import { christofides } from './christofides.mjs';
 import { johnson } from './johnson.mjs';
 import { logicalOperations } from './logic.mjs';
@@ -468,6 +470,7 @@ export const integerGroups = {
     pascal,
     faulhaber,
     regression,
+    cubicEigenvalues,
     jury,
     routh,
     butterworth,
@@ -654,6 +657,7 @@ export const integerGroups = {
     ...rows,
     lookAndSay,
     eulerNumber,
+    baselSum,
     golden,
     dice,
     awakening,

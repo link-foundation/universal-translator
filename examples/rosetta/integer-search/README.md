@@ -1429,3 +1429,20 @@ and join the two remaining leaves. The Euler tour visits the paired
 leaf and returns to zero before the remaining triangle. Shortcut the
 repeated zero. Both programs emit the closed tour followed by its
 weight, accumulated edge by edge or as two opposite-edge sums.
+
+## Finite sums and cubic roots
+
+Page 977 sums all 1000 reciprocal squares, rounding each term to
+billionths and reporting the result in millionths. The programs use
+opposite orders and either direct squaring or odd differences.
+The largest total stays below 1.65 billion. A floating-point sum
+with only final rounding verifies the reported digits.
+
+Page 20222 uses the supplied triangular matrix and a second real
+matrix with rows (0,1,0), (1,0,0), (0,0,2). Emit the four monic
+characteristic coefficients in descending order, followed by each
+eigenvalue and its residual with multiplicity. Both inputs have
+integer roots between −3 and 3. Exact evaluation and factorization
+establish zero error here, including at the repeated root. One
+program uses derivatives to determine multiplicity and the other
+uses repeated synthetic division.
