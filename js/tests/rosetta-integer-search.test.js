@@ -249,6 +249,8 @@ function displayRows(pageid, input) {
       13882: 'display-rows',
       13989: 'display-rows',
       14046: 'display-rows',
+      14083: 'display-rows',
+      18894: 'display-rows',
       8020: 'display-calendar',
       9457: 'display-calendar',
       14030: 'display-calendar',
@@ -268,6 +270,14 @@ function displayRows(pageid, input) {
 it('displays all matrix blocks in row order', () => {
   for (const [pageid, shapes] of [
     [900, [[3, 2]]],
+    [
+      8600,
+      [
+        [1, 1],
+        [3, 3],
+        [5, 5],
+      ],
+    ],
     [10579, Array.from({ length: 3 }, () => [5, 5])],
     [
       19624,
@@ -629,5 +639,48 @@ it('generates orthogonal Walsh rows and rejects values outside the sign alphabet
   expect(cells.length).toBe(0);
   expect(
     displayRows(19624, [0, ...expected.slice(1)].join('\n')).status
+  ).not.toBe(0);
+});
+
+it('displays the exact centroids including negative coordinates', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 18894);
+  const { status, stdout } = displayRows(18894, expected.join('\n'));
+  expect(status).toBe(0);
+  expect(stdout.trim().split('\n')).toEqual([
+    '(2)',
+    '(4, 1)',
+    '(7.5, 7.5, 0)',
+    '(-1.5, -1.475, 5.475)',
+    '(0, 0.25, 0.25, 0.25, 0.25)',
+  ]);
+  expect(displayRows(18894, expected.slice(1).join('\n')).status).not.toBe(0);
+});
+
+it('preserves leading zeros and right adjacent bits across word boundaries', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 14083);
+  const { status, stdout } = displayRows(14083, expected.join('\n'));
+  expect(status).toBe(0);
+  const wide =
+    '010000000000100000000010000000010000000100000010000010000100010010';
+  expect(stdout.trim().split('\n')).toEqual([
+    '1000',
+    '1110',
+    '0100',
+    '0111',
+    '0010',
+    '0011',
+    '0000',
+    '0000',
+    wide,
+    wide,
+    wide,
+    '011000000000110000000011000000011000000110000011000011000110011011',
+    wide,
+    '011100000000111000000011100000011100000111000011100011100111011111',
+    wide,
+    '011110000000111100000011110000011110000111100011110011110111111111',
+  ]);
+  expect(
+    displayRows(14083, [2, ...expected.slice(1)].join('\n')).status
   ).not.toBe(0);
 });

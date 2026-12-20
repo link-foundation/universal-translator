@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 const page = Number(process.argv[2]);
 const cells = readFileSync(0, 'utf8').trim().split(/\r?\n/u);
+const pattern = page === 18894 ? /^-?\d+$/u : /^\d+$/u;
 if (
   cells.length !==
     {
@@ -18,10 +19,12 @@ if (
       13882: 172,
       13989: 132,
       14046: 8,
+      14083: 560,
+      18894: 14,
     }[page] ||
-  !cells.every((cell) => /^\d+$/u.test(cell))
+  !cells.every((cell) => pattern.test(cell))
 ) {
-  throw new Error('Expected a complete stream of nonnegative integers');
+  throw new Error('Expected a complete stream of decimal integers');
 }
 
 if (page === 1058) {
@@ -105,6 +108,20 @@ if (page === 1058) {
       matches.push(cells.splice(0, 2).join('-'));
     }
     console.log(matches.join(' '));
+  }
+} else if (page === 18894) {
+  for (const width of [1, 2, 3, 3, 5]) {
+    const point = cells.splice(0, width).map((cell) => Number(cell) / 1000);
+    console.log(`(${point.join(', ')})`);
+  }
+} else if (page === 14083) {
+  if (cells.some((cell) => cell !== '0' && cell !== '1')) {
+    throw new Error('Expected bits');
+  }
+  for (const width of [4, 4, 4, 4, 66, 66, 66, 66]) {
+    const pairs = cells.splice(0, width * 2);
+    console.log(pairs.filter((_, i) => i % 2 === 0).join(''));
+    console.log(pairs.filter((_, i) => i % 2 === 1).join(''));
   }
 } else if (page === 14046) {
   for (const cell of cells) {

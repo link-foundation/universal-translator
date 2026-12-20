@@ -715,3 +715,29 @@ empty set and all other lines give concatenated member digits. Page
 equal to A, {2,4} and the full universe, it prints the membership vectors
 of A, B, union, intersection and A minus B, each in increasing element
 order. The last two flags test A ⊆ B and A = B.
+
+## Bit streams, coordinates and integer sequences
+
+Page 14083 prints each input bit followed by its output bit. Both
+programs scan left to right with constant working space, carrying the
+remaining distance or the last covered index across 22-bit blocks.
+This keeps the width independent of integer size. The fixtures use the
+four nibbles and four 66-bit examples. Run `display-rows.mjs 14083` on
+the stream to align each input above its result, preserving leading zeros.
+
+Page 18894 prints centroid coordinates in thousandths, using exact
+integer sums for all five point sets. Run `display-rows.mjs 18894` to
+recover the decimal tuples. Page 8600 prints row-major identity matrices
+of orders 1, 3 and 5 for `display-matrix.mjs 8600`.
+
+Page 12074 traverses the seven ranges of the PL/I loop and prints the
+absolute-value sum and the bounded product. Page 12679 uses Wilson's
+theorem to classify every integer from −4 through 50, with 1 for primes
+and 0 otherwise.
+
+Page 2820 prints the first twenty Hamming numbers followed by the
+1,691st. The JavaScript program counts products up to a candidate bound
+to select each rank. The Python program strips factors for the first
+twenty terms and enumerates all representable products to confirm the
+last rank. The millionth term requires arbitrary precision, outside
+the shared signed 32-bit profile.

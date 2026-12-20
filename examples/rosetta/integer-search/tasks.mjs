@@ -1,5 +1,8 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
+import { rightAdjacent } from './right-adjacent.mjs';
+import { wilson, hamming, ranges } from './small-integers.mjs';
+import { centroid, identity } from './geometry-grids.mjs';
 import { powerSet, setOps } from './small-sets.mjs';
 import { arrangements } from './permutations.mjs';
 import { even, jortSort } from './array-predicates.mjs';
@@ -303,6 +306,7 @@ export const integerGroups = {
     largestGap,
     bcd,
     complement,
+    rightAdjacent,
   ],
   'rosetta-algebra': [
     derivative,
@@ -312,9 +316,12 @@ export const integerGroups = {
     pascal,
     pascalMatrices,
     walsh,
+    wilson,
+    hamming,
+    ranges,
   ],
   'rosetta-text-scalars': textScalars,
-  'rosetta-geometry': [lines, ray, ...overlaps, hull],
+  'rosetta-geometry': [lines, ray, ...overlaps, hull, centroid, identity],
   'rosetta-array-methods': [
     concatenate,
     lexicographic,

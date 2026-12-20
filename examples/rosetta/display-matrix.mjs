@@ -5,12 +5,14 @@ import {
   pascalMatrices,
   walsh,
 } from './integer-search/combinatorial-matrices.mjs';
+import { identity } from './integer-search/geometry-grids.mjs';
 import { matrices } from './integer-search/matrices.mjs';
 import { rectangles } from './integer-search/rectangles.mjs';
 import { products } from './integer-search/products.mjs';
 
 const examples = [
   ...matrices,
+  identity,
   pascalMatrices,
   walsh,
   ...rectangles,
