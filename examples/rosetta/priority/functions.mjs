@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { phoneWords } from './phone-words.mjs';
 import { pangramAlphabets } from './pangram-alphabets.mjs';
 import { comparisonFlags } from './comparison-flags.mjs';
 import { wordCompletions } from './word-completions.mjs';
@@ -772,4 +773,5 @@ export const functions = [
   ...wordCompletions,
   ...comparisonFlags,
   ...pangramAlphabets,
+  ...phoneWords,
 ];
