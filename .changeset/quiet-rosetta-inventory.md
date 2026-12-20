@@ -429,3 +429,5 @@ Read UTF-8 characters on machine targets and recover those reads from JVM and We
 Translate JavaScript raw templates, compare Rust scalar values after casts and preserve conditional loop restarts when lowering Scala array storage.
 
 Translate process argument slices in Python, Go and Rust, escape strict-mode JavaScript identifiers, and preserve wide signed quotients in ECMAScript 5.
+
+Preserve carriage returns in ECMAScript templates and support UTF-8 file line arrays in Go, C, C++, Java, PHP, Perl and ES5. Exercise guessing games and dictionary searches.

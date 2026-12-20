@@ -1284,3 +1284,65 @@ truncation. [All ten outputs and round trips](data/2026-12-20/es532-pages.log.gz
 passed in Bun with the JavaScript engine. The hosted jobs also exercise
 Node 0.10 and the Rust engine. Reproduce one native case with
 `bun experiments/issue-57-session/probe-rosetta-targets.mjs 14397 javascript@es5 target/debug/universal-translator`.
+
+## Interactive input and dictionary searches
+
+The [guessing games](../../../examples/rosetta/priority/guessing.mjs) exercise
+both participants. Replay fixes the random draws and checks the prompts
+and responses in order, including invalid input, CRLF and end of input.
+A translated correct guess [failed after a CRLF](data/2026-12-20/games33-structure.log.gz).
+The [generated templates](data/2026-12-20/games33-trace.log.gz) contained a
+literal CR. ECMAScript normalizes that character to LF. Both writers now
+escape CR and both readers normalize physical line endings before decoding
+escapes. Run `bun test js/tests/published-readers.test.js` for the
+[regression](data/2026-12-20/games33-cr-red.log.gz) and
+[corrected output](data/2026-12-20/games33-cr-green.log.gz). The three games
+passed [51 checks](data/2026-12-20/games33-first.log.gz) in the JavaScript
+engine on the four priority languages.
+
+For the next eight tasks, stream the whole word list. Use small independent
+fixtures to catch incorrect handling of ties, reversed order and empty input.
+Follow the [dictionary instructions](../../../examples/rosetta/priority.md#unix-dictionary-tasks)
+to compare all 25,104 entries. The [archive and pinned mirror](data/2026-12-20/dict34-digests.log.gz)
+match byte for byte. [All 136 comparisons](data/2026-12-20/dict34-full8.log.gz)
+passed in the JavaScript engine, including 16 tied winners for ordered
+words. Each small case also passed in C, C++, Ruby, Java, TypeScript, PHP
+and Perl. The text scalar CI group repeats the full check in both engines.
+
+## Arrays of UTF-8 lines
+
+Whole-file reads did not imply support for an array of lines.
+[Go](data/2026-12-20/lines35-red.log.gz) and
+[eight more profiles](data/2026-12-20/lines36-red.log.gz) rejected the
+operation. Both engines now read and write the common-library calls.
+C needs a separate pointer type for text arrays and must recover the line
+count from the allocation. The portable check reads two files before
+inspecting either array so it catches accidental sharing. It checks empty
+files, blank lines, CRLF, embedded NUL, multibyte characters and a final CR.
+
+The [single-file example](data/2026-12-20/lines36-native.log.gz) ran with
+the common library unconditionally present. [Isolated runs](data/2026-12-20/lines36-edge.log.gz)
+exposed missing Go and Java dependencies and a Perl import relative to
+the input directory. Detect both calls in the launcher and use Perl's
+library search path. Reproduce the [11 passing local targets](data/2026-12-20/lines36-edge-green.log.gz)
+with `bun experiments/issue-57-session/file-lines.mjs - go,c,cpp,php,perl,java,python,rust,ruby,javascript,typescript`.
+The portable job also runs the pinned legacy editions. [109 focused tests](data/2026-12-20/lines36-tests.log.gz)
+passed and the [parity index](data/2026-12-20/lines36-check2.log.gz) verified
+4,564 entries with 33 known gaps.
+
+## CI through d2344608
+
+[Priority shard 2](data/2026-12-20/job-156230937667.log.gz) reported four
+more wide division failures at lines 2296, 2315, 2356 and 2412. Their
+[ES5 output and readback](data/2026-12-20/es533-pages.log.gz) passed with
+the updated helper in Bun. The Scala restart issue also appears in the
+[continue job](data/2026-12-20/job-156230938033.log.gz) at lines 2646 and 2650
+and [loop control](data/2026-12-20/job-156236195492.log.gz) at 2205 and 2208.
+These runs predate the fix in ea3defbf.
+
+[PR checks](data/2026-12-20/pipeline-50634486031.log.gz) at d2344608
+passed 4,851 Bun tests with two skips (lines 19681–19683). Inventory alone
+failed (lines 283–284 and 19997). The [new local inventory](data/2026-12-20/inventory36.log.gz)
+reaches 999 inputs per priority language. Of 1,793 tasks, 626 have complete
+input sets, 373 have incomplete sets and 794 have none. Native verification
+of all languages and whole-module self-translation remain open.
