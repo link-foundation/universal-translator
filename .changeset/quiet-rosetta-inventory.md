@@ -381,3 +381,5 @@ Read a sole Python generator argument and absolute dotted imports. Preserve quot
 Read scalar constants in Go and Rust with scope and write checks. Preserve boolean arguments through wrappers, distinguish user bindings from Python range calls and infer filled string arrays in Go and Rust. Exercise signed ranges, text boundaries, sorting, sequence generation and numerical examples.
 
 Read bounded JavaScript array keys and Python enumerate loops. Translate shared Rust slices into typed collections and retain text conversion in single-value formatters. Exercise links, queues, trees, abbreviations, alignments and symbolic sequences. Check intermediate arithmetic in both C dice programs.
+
+Read scoped Rust closures in both translators. Capture range bounds before a loop changes them and infer recursive results from the base cases. Exercise additional key-value collections, simulations, permutations, numerical methods, sorting, text generation and numeral conversions.

@@ -1389,6 +1389,25 @@ The complete inventory reports all these four-language files as incomplete.
 | [11965](11965.json) | Generate Kolakoski prefixes using different symbol cycles. Check the lengths of complete runs.                                                                                              |
 | [20278](20278.json) | Generate Sturmian words by comparing grid crossings. Check bounded irrational prefixes against an independent floor calculation.                                                            |
 | [13556](13556.json) | Find integers whose binary digits consist of two identical blocks.                                                                                                                          |
+| [11937](11937.json) | Count stones matching a case-sensitive collection of jewels.                                                                                                                                |
+| [5859](5859.json)   | Find every index with equal sums on the left and right.                                                                                                                                     |
+| [18956](18956.json) | Decorate values with sort keys and preserve input order among ties.                                                                                                                         |
+| [8727](8727.json)   | Generate Fibonacci sequences with a variable number of preceding terms.                                                                                                                     |
+| [13483](13483.json) | Generate the Padovan family of recurrence sequences.                                                                                                                                        |
+| [1090](1090.json)   | Draw Sierpinski carpet rows using ternary coordinates.                                                                                                                                      |
+| [250](250.json)     | Generate ordered Tower of Hanoi moves recursively.                                                                                                                                          |
+| [1018](1018.json)   | Render the beer countdown with singular and empty cases.                                                                                                                                    |
+| [9835](9835.json)   | Generate the cumulative verses of The Twelve Days of Christmas.                                                                                                                             |
+| [6183](6183.json)   | Read CSV and escape the resulting HTML table cells.                                                                                                                                         |
+| [1450](1450.json)   | Align columns in left, right and center modes.                                                                                                                                              |
+| [21712](21712.json) | Rotate initial consonants and preserve word boundaries for Pig Latin.                                                                                                                       |
+| [14162](14162.json) | Score exact letters before allocating remaining duplicate matches.                                                                                                                          |
+| [1035](1035.json)   | Convert between positional numeral systems in both directions.                                                                                                                              |
+| [13804](13804.json) | Count distinct powers without losing integer precision.                                                                                                                                     |
+| [10079](10079.json) | Group digit runs with recursive defaults, delimiters and preserved surrounding text.                                                                                                        |
+| [18712](18712.json) | Find undulating numbers in bases ten and seven.                                                                                                                                             |
+| [12252](12252.json) | Enumerate English number names that contain no letter e.                                                                                                                                    |
+| [14176](14176.json) | Test consecutive digit products, list values below 100 and find the maximum. Count every digit length and the combined total.                                                               |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order
