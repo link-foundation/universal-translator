@@ -1,7 +1,24 @@
+import { strings } from './strings.mjs';
 import { path, q, figure, stern } from './sequences.mjs';
 // Functions are written separately. Only the test cases and stdout driver
 // are shared, so the four readers see native collection and call syntax.
-function sample(value, language) {
+function sample(value, language, textLists) {
+  if (textLists) {
+    // An untyped [] would be inferred as []int by the Go writer.
+    if (!value.length) {
+      return 'ut_scalar_characters("")';
+    }
+    const cells = value.map((s) => JSON.stringify(s));
+    if (language === 'rust') {
+      return `vec![${cells.map((s) => `String::from(${s})`).join(', ')}]`;
+    }
+    return language === 'go'
+      ? `[]string{${cells.join(', ')}}`
+      : `[${cells.join(', ')}]`;
+  }
+  if (typeof value === 'string') {
+    return JSON.stringify(value);
+  }
   if (!Array.isArray(value)) {
     return String(value);
   }
@@ -20,22 +37,43 @@ export function functionFixture(task) {
     const { name, inputs } = task;
     const names = Array.isArray(name) ? name : [name];
     const rows = inputs.flatMap((args) => {
-      const values = args.map((arg) => sample(arg, language)).join(', ');
+      const values = args
+        .map((arg) => sample(arg, language, task.textLists))
+        .join(', ');
       return names.map((callee) => `${callee}(${values})`);
     });
     const body = task[language];
-    switch (language) {
-      case 'javascript':
-        return `${body}\n\n${rows.map((call) => `console.log(${call});`).join('\n')}\n`;
-      case 'python':
-        return `${body}\n\n${rows.map((call) => `print(${call})`).join('\n')}\n`;
-      case 'go':
-        return `package main\n\nimport "fmt"\n\n${body}\n\nfunc main() {\n${rows.map((call) => `    fmt.Println(${call})`).join('\n')}\n}\n`;
-      case 'rust':
-        return `${body}\n\nfn main() {\n${rows.map((call) => `    println!("{}", ${call});`).join('\n')}\n}\n`;
-      default:
-        throw new Error(language);
+    // Exercise boolean functions as conditions with portable 1/0 output.
+    const print = (call) => {
+      switch (language) {
+        case 'javascript':
+          return task.predicates
+            ? `if (${call}) {\n  console.log(1);\n} else {\n  console.log(0);\n}`
+            : `console.log(${call});`;
+        case 'python':
+          return task.predicates
+            ? `if ${call}:\n    print(1)\nelse:\n    print(0)`
+            : `print(${call})`;
+        case 'go':
+          return task.predicates
+            ? `    if ${call} {\n        fmt.Println(1)\n    } else {\n        fmt.Println(0)\n    }`
+            : `    fmt.Println(${call})`;
+        case 'rust':
+          return task.predicates
+            ? `    if ${call} {\n        println!("{}", 1);\n    } else {\n        println!("{}", 0);\n    }`
+            : `    println!("{}", ${call});`;
+        default:
+          throw new Error(language);
+      }
+    };
+    const calls = rows.map(print).join('\n');
+    if (language === 'go') {
+      return `package main\n\nimport "fmt"\n\n${body}\n\nfunc main() {\n${calls}\n}\n`;
     }
+    if (language === 'rust') {
+      return `${body}\n\nfn main() {\n${calls}\n}\n`;
+    }
+    return `${body}\n\n${calls}\n`;
   }
   return {
     revision: task.revision,
@@ -493,4 +531,5 @@ export const functions = [
   path,
   q,
   stern,
+  ...strings,
 ];
