@@ -790,7 +790,9 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
         return program;
     };
     let conversions = syntax.text_conversions;
-    if conversions.is_empty() {
+    let es5 = syntax.version == Some("es5");
+    if conversions.is_empty() || (es5 && super::names::declared_names(&program).contains("String"))
+    {
         return program;
     }
     let is_conversion = |value: &Node| -> bool {
@@ -842,6 +844,17 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
         Node::new("Interpolation").with("parts", parts)
     };
     rewrite(program, |current| {
+        // A single interpolated field in ES5 has no adjoining literal.
+        if es5
+            && matches!(
+                current.kind.as_str(),
+                "Declaration" | "Assignment" | "IndexAssignment" | "Return"
+            )
+            && let Some(value) = current.node("value").filter(|v| is_conversion(v))
+        {
+            let text = Node::new("Interpolation").with("parts", value.node_list("arguments"));
+            return current.with("value", text);
+        }
         if current.is("Print") {
             return match current.node("value").cloned() {
                 Some(value) => current.with("value", unwrap(value)),

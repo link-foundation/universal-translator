@@ -117,6 +117,26 @@ fn refuses_a_version_a_language_does_not_have() {
 }
 
 #[test]
+fn keeps_single_and_adjacent_fields_in_es5_text_expressions() {
+    let source = r#"function digits(n) { return `${n}`; }
+let out = `${3}`;
+const label = "rank";
+out = `${out}${label} - ${digits(4)}`;
+console.log(out);"#;
+    let es5 = written(source, "javascript@es5");
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&es5), "javascript@es5"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
+    let shadowed = "function String(n) { return n + 1; } var v = String(4);";
+    assert!(read(shadowed, "javascript@es5").contains("string(4)"));
+}
+
+#[test]
 fn reads_complete_es5_array_fills_back_as_filled_arrays() {
     let source = "const first = new Array(3).fill(7);\n\
                   const second = new Array(4).fill(2);\n\

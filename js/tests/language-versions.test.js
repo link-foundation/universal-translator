@@ -189,7 +189,27 @@ describe('versions of popular languages', () => {
   });
 });
 
-describe('ECMAScript 5 array fill counters', () => {
+describe('ECMAScript 5 expressions and array fill counters', () => {
+  it('keeps single and adjacent fields in ES5 text expressions', () => {
+    const source = [
+      'function digits(n) { return `${n}`; }',
+      'let out = `${3}`;',
+      'const label = "rank";',
+      'out = `${out}${label} - ${digits(4)}`;',
+      'console.log(out);',
+    ].join('\n');
+    const { differences } = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'javascript@es5',
+    });
+    expect(differences).toEqual([]);
+    const shadowed = 'function String(n) { return n + 1; } var v = String(4);';
+    expect(translate(shadowed, 'javascript@es5', 'javascript')).toContain(
+      'string(4)'
+    );
+  });
+
   it('fills the allocated length once even for a computed size', () => {
     for (const [size, fill] of [
       ['n + 2', '1'],

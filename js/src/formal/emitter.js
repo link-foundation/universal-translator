@@ -570,7 +570,7 @@ class BaseEmitter {
         if (part.kind === 'Text') {
           return this.quote(part.value);
         }
-        if (part.type === 'text') {
+        if (part.type === 'text' && this.syntax.version !== 'es5') {
           return this.expression(part, 6);
         }
         if (this.syntax.id === 'gml' && isReal(part)) {

@@ -557,7 +557,8 @@ function recognizeRealPrinting(program, settings) {
 // interpolation already convert, so the conversion is dropped there.
 export function dropTextConversions(program, { from } = {}) {
   const conversions = from ? languageSyntax(from).textConversions : undefined;
-  if (!conversions) {
+  const es5 = from === 'javascript@es5';
+  if (!conversions || (es5 && declaredNames(program).has('String'))) {
     return program;
   }
   const isConversion = (value) =>
@@ -585,6 +586,21 @@ export function dropTextConversions(program, { from } = {}) {
       parts: [...partsOf(current.left), ...partsOf(current.right)],
     });
   return rewrite(program, (current) => {
+    // ES5 spells a single interpolated field as String(value), even when
+    // there is no literal or second field to identify a concatenation.
+    if (
+      es5 &&
+      ['Declaration', 'Assignment', 'IndexAssignment', 'Return'].includes(
+        current.kind
+      ) &&
+      current.value &&
+      isConversion(current.value)
+    ) {
+      return {
+        ...current,
+        value: node('Interpolation', { parts: current.value.arguments }),
+      };
+    }
     if (current.kind === 'Print') {
       return { ...current, value: unwrap(current.value) };
     }
