@@ -1,3 +1,4 @@
+import { fountainSvg, galtonSvg, radialSvg } from './dynamics.mjs';
 import { windowSvg, sheetSvg } from './printMedia.mjs';
 import { wheelSvg } from './colour-wheel.mjs';
 import { voxelSvg } from './voxel-svg.mjs';
@@ -172,6 +173,10 @@ export function renderPlot(task, input, order = 5) {
     };
   }
   const renderers = {
+    fountain: () => fountainSvg(values),
+    galton: () => galtonSvg(values),
+    spinners: () => radialSvg(values),
+    seconds: () => radialSvg(values),
     drift: () => drift(values),
     pentaflake: () => pentagons(values, order),
     voxels: () => voxelSvg(task.plot, values),

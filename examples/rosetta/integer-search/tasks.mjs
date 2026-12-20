@@ -1,3 +1,4 @@
+import { dynamics } from './dynamics.mjs';
 import { printMedia } from './printMedia.mjs';
 import { turtleHouse } from './turtleHouse.mjs';
 import { duality } from './duality.mjs';
@@ -552,6 +553,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    ...dynamics,
     ...printMedia,
     turtleHouse,
     duality,

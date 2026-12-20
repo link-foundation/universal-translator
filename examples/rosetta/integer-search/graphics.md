@@ -371,3 +371,25 @@ stripe count and final width to include the clipped right edge.
 Print at actual size with zero margins on a borderless printer. Page
 ejection is handled by the print driver at the end of the document.
 The tests render locally without submitting anything to a printer.
+
+## Motion and time
+
+Use the render-plot command above and open the standalone SVG directly.
+Page 6959 drops twelve balls in sequence onto five rows of pins.
+The high five bits of each seeded draw select the turns in order from
+least to most significant. A record gives 1000 × route + 100 × bin +
+height above the floor in balls. One algorithm stores bin heights in
+base 16 and the other replays earlier routes to count matches.
+
+Page 13856 emits 320 vectors and release phases. From right to left,
+three decimal digits give the phase in thousandths of a flight,
+three give upward speed and the rest give horizontal speed plus 50.
+The renderer integrates constant downward acceleration of 100 units
+per second squared with one quadratic Bézier per trajectory. The
+samples come from paired congruential draws or a composed step.
+
+Page 20779 cycles five offset sequences of sixty hand angles twice a
+second. Page 7370 uses one such dial as a second hand. Its standalone
+SVG contains a small timer that indexes the translated angle table
+by the current second and reschedules on each second boundary. That
+example requires a viewer that runs embedded SVG scripts.

@@ -183,6 +183,32 @@ it('checks integer examples for neutral center and full saturation HSV primaries
 
 function checkMedia(task, stdout) {
   const { plot } = task;
+  if (plot.kind === 'fountain') {
+    expect(stdout.split('<animateMotion ').length - 1).toBe(320);
+    expect(new Set(task.expected).size).toBe(320);
+    return true;
+  }
+  if (plot.kind === 'galton') {
+    expect(stdout.split('<animateMotion ').length - 1).toBe(12);
+    expect(stdout.split('<circle r="4"').length - 1).toBe(15);
+    expect(stdout.includes('begin="11s"')).toBe(true);
+    const invalid = task.expected.slice();
+    invalid[0] += 100;
+    expect(() => renderPlot(task, invalid.join('\n'))).toThrow();
+    return true;
+  }
+  if (plot.kind === 'spinners') {
+    expect(stdout.split('<animateTransform ').length - 1).toBe(5);
+    expect(task.expected.filter((_, i) => i % 60 === 0)).toEqual([
+      0, 72, 144, 216, 288,
+    ]);
+    return true;
+  }
+  if (plot.kind === 'seconds') {
+    expect(task.expected[59]).toBe(354);
+    expect(stdout.includes('setTimeout(update, 1000 - now % 1000)')).toBe(true);
+    return true;
+  }
   if (plot.kind === 'pixel') {
     const yellow = task.pageid === 11947;
     expect(
