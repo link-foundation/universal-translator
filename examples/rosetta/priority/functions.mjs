@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { sixNeighbors } from './six-neighbors.mjs';
 import { gapPatterns } from './gap-patterns.mjs';
 import { gapWindows } from './gap-windows.mjs';
 import { sievedOrders } from './sieved-orders.mjs';
@@ -740,4 +741,5 @@ export const functions = [
   ...sievedOrders,
   ...gapWindows,
   ...gapPatterns,
+  ...sixNeighbors,
 ];
