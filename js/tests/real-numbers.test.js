@@ -314,7 +314,10 @@ it('retains the logical length of a possibly empty variable length array', () =>
     'function measure(n) { const items = new Array(n).fill(2); return items.length; } console.log(measure(0)); console.log(measure(2));';
   for (const language of ['c', 'objc']) {
     const written = translate(source, 'javascript', language);
-    assert.ok(written.includes('items[n + ut_empty_array]'), written);
+    assert.ok(
+      written.includes('ut_heap_i32(items, n, ut_empty_array)'),
+      written
+    );
     assert.ok(
       sameMeaning(
         translator.toMeta(source, 'javascript'),
@@ -324,11 +327,73 @@ it('retains the logical length of a possibly empty variable length array', () =>
     assert.throws(
       () =>
         translator.toMeta(
-          written.replace('sizeof items[0]) - 1', 'sizeof items[0])'),
+          written.replace('ut_heap_size(items) - 1', 'ut_heap_size(items)'),
           language
         ),
       /must exclude its storage element/u
     );
+  }
+});
+
+it('checks C array allocation, ownership and widths before restoring bounds', () => {
+  for (const language of ['c', 'objc']) {
+    for (const [source, expected] of [
+      [
+        'import {writeFileBytes} from "./common-library.mjs";\nconst a = new Array(0).fill(65); writeFileBytes("out", a);',
+        'ut_heap_write("out", a)',
+      ],
+      [
+        'const a = new Array(1048577).fill(1); console.log(a.length);',
+        'ut_heap_i32(a, 1048577, 0)',
+      ],
+      [
+        'function f(n) { const a = new Array(n).fill(0.5); return a[0]; } console.log(f(2));',
+        'ut_heap_real(a, n, ut_empty_array)',
+      ],
+      [
+        'function f(n) { const a = new Array(n).fill("a"); return a[0]; } console.log(f(2));',
+        'ut_heap_text(a, n, ut_empty_array)',
+      ],
+      [
+        'function ut_heap_size(n) { const a = new Array(n).fill(2); return a.length; } console.log(ut_heap_size(0));',
+        language === 'c' ? 'ut_heap2_size(a)' : 'ut_heap_size(a)',
+      ],
+      [
+        'function count(values) {return values.length;} function f(n) { const a = new Array(n).fill(2); return count(a); } console.log(f(0));',
+        'count(a, ut_heap_size(a) - 1)',
+      ],
+    ]) {
+      const written = translate(source, 'javascript', language);
+      assert.ok(written.includes(expected), written);
+      assert.ok(
+        sameMeaning(
+          translator.toMeta(source, 'javascript'),
+          translator.toMeta(written, language)
+        ),
+        source
+      );
+    }
+    const source =
+      'function f(n) { const a = new Array(n).fill(2); return a.length; } console.log(f(2));';
+    const written = translate(source, 'javascript', language);
+    for (const altered of [
+      written.replace('ut_heap_size(a) - 1', 'ut_heap_size(n) - 1'),
+      written.replace(
+        'ut_heap_size(a) - 1',
+        '(int) (sizeof a / sizeof a[0]) - 1'
+      ),
+      written.replace(
+        'ut_heap_i32(a, n, ut_empty_array)',
+        'ut_heap_i32(a, n, 0)'
+      ),
+      written.replace('malloc(count * width)', 'malloc(width)'),
+    ]) {
+      assert.notEqual(written, altered);
+      assert.throws(
+        () => translator.toMeta(altered, language),
+        /Invalid C array storage/u
+      );
+    }
   }
 });
 
@@ -859,7 +924,7 @@ it('allocates returned integer arrays in the consuming C caller', () => {
     to: 'c',
   });
   assert.match(result.translation, /void bins\(int a\[\].*int result\[\]/u);
-  assert.match(result.translation, /int ut_out_bins\[/u);
+  assert.match(result.translation, /ut_heap_i32\(ut_out_bins,/u);
   assert.ok(result.equivalent);
   const changed = result.translation.replace(
     'return last(ut_out_bins',

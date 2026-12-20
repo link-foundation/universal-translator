@@ -5,9 +5,8 @@
 // the array and a fill loop from expandArrayFills (arrays.js) instead, and
 // languages that count from 1 add 1 to every index here.
 //
-// C has no array that knows its own length, so an array is a local
-// variable-length array (`int a[n];`) whose length is `sizeof a / sizeof
-// a[0]`; that is why arrays are only ever local variables.
+// Small C arrays expose their length through sizeof. The storage and
+// length passes carry counts for heap buffers and array parameters.
 
 import { realText, realValue } from './numbers.js';
 import { offset } from './arrays.js';

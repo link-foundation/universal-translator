@@ -356,6 +356,10 @@ export function writeIo(emitter, expression) {
   if (emitter.syntax.id === 'gml') {
     return writeRuntimeOperation(emitter, expression);
   }
+  if (expression.heapWriter) {
+    const [path, array] = expression.arguments;
+    return `${expression.heapWriter}(${emitter.expression(path)}, ${emitter.expression(array)})`;
+  }
   if (expression.localArray && expression.kind === 'WriteFileBytes') {
     const [path, array] = expression.arguments;
     return `ut_write_array(${emitter.expression(path)}, (${emitter.callArgument(array)}))`;

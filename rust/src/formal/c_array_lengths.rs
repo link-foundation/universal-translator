@@ -354,7 +354,10 @@ fn write_empty_storage(body: Node, local: &Bindings, storage: &str) -> Result<No
     }))
 }
 
-fn rewrite_checked(body: &Node, mut visit: impl FnMut(&mut Node) -> Result<()>) -> Result<Node> {
+pub(super) fn rewrite_checked(
+    body: &Node,
+    mut visit: impl FnMut(&mut Node) -> Result<()>,
+) -> Result<Node> {
     let mut error = None;
     let tree = rewrite(body.clone(), |mut node| {
         if error.is_none() {
@@ -520,6 +523,15 @@ fn prepare_buffers(body: &Node, owner: &Node, parameters: &str) -> Result<Node> 
     });
     let array = |name: &str| types.get(name).is_some_and(|kind| kind == "array");
     rewrite_checked(body, |item| {
+        // A sizeof-based file write would expose the uninitialized sentinel.
+        if empty_storage(item, |bound| bound.is("Name")) {
+            let pad = item
+                .node("value")
+                .and_then(|v| v.node("length"))
+                .expect("empty array storage")
+                .clone();
+            set_bound(item, crate::meta::add(number(0.0), pad));
+        }
         if item.is("Assignment") && item.str("name").is_some_and(|name| managed.contains(name)) {
             item.set("value", bytes(item.node("value").expect("assigned buffer")));
         } else if item.is("Declaration")
@@ -1010,6 +1022,7 @@ impl Reader<'_> {
 }
 
 pub(super) fn read(tree: Node, bindings: &[String]) -> Result<Node> {
+    let (tree, bindings) = super::c_array_storage::read(tree, bindings)?;
     let Some(alias) = bindings.first() else {
         return Ok(tree);
     };

@@ -70,7 +70,10 @@ pub(super) fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
         crate::formal::runtime_operations::prepare_source(source, syntax, &text_library.bindings);
     let range_library = stepped_range::prepare_source(source, syntax);
     let library = objpak_reader::prepare(source, syntax);
-    let array_lengths = c_array_lengths::prepare_source(source, syntax);
+    let mut array_lengths = c_array_lengths::prepare_source(source, syntax);
+    if matches!(syntax.id, "c" | "objc") {
+        crate::formal::c_array_storage::prepare(source, &mut array_lengths)?;
+    }
     let definitions = library
         .definitions
         .iter()

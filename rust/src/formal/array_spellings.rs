@@ -5,8 +5,8 @@
 //! the array and a fill loop from `expand_array_fills` (arrays.rs) instead,
 //! and languages that count from 1 add 1 to every index here.
 //!
-//! C local arrays expose their length through sizeof. Array parameters
-//! adjust to pointers, so the caller supplies the count separately.
+//! Small C arrays expose their length through sizeof. The storage and
+//! length passes carry counts for heap buffers and array parameters.
 
 use super::arrays::offset;
 use super::dialects::rust::array_text;

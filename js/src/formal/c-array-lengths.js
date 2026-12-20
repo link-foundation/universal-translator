@@ -9,6 +9,7 @@ import {
   subtract,
   walk,
 } from '../meta/tree.js';
+import { heapSource, readHeapArrays } from './c-array-storage.js';
 import { namesOf } from './real-printing.js';
 
 const marker = '/* Arrays carry their logical lengths. */';
@@ -263,6 +264,11 @@ function prepareBuffers(body, parameters) {
       ? node('Call', { callee: 'ut_empty_bytes', arguments: [], type: 'array' })
       : value;
   return rewrite(body, (item) => {
+    // Even a statically empty byte vector needs its logical length. An
+    // ordinary sizeof-based write would expose the uninitialized sentinel.
+    if (emptyStorage(item, (bound) => bound.kind === 'Name')) {
+      return withBound(item, add(number(0), item.value.length));
+    }
     if (item.kind === 'Assignment' && managed.has(item.name)) {
       return { ...item, value: bytes(item.value) };
     }
@@ -438,14 +444,16 @@ export function cArrayLengthSource(source, syntax) {
     /^\/\* (?:Numeric arrays|Arrays) carry their logical lengths\. \*\/\r?\ntypedef int (ut_array_length[0-9]*);(?:\r?\nenum \{ (ut_empty_array[0-9]*) = 1 \};)?/u.exec(
       source
     );
-  if (!match) {
+  const heap = heapSource(source, syntax, match?.[0]?.length ?? 0);
+  if (!match && !heap) {
     return { source, definitions: [] };
   }
-  const end = match[0].length;
+  const end = heap?.end ?? match[0].length;
   return {
-    source: match[0].replace(/[^\r\n]/gu, ' ') + source.slice(end),
-    alias: `source:${match[1]}`,
-    storage: match[2],
+    source: source.slice(0, end).replace(/[^\r\n]/gu, ' ') + source.slice(end),
+    alias: match ? `source:${match[1]}` : undefined,
+    storage: match?.[2],
+    heap: heap?.prefix,
     definitions: [[0, end]],
   };
 }
@@ -585,7 +593,8 @@ function withoutCount(slot) {
 
 // Keep the concrete parse of the physical signature. Only the semantic
 // tree loses the verified companion parameters and arguments.
-export function readCArrayLengths(tree, { alias, storage }) {
+export function readCArrayLengths(parsed, { alias, storage, heap }) {
+  const tree = readHeapArrays(parsed, heap, storage);
   if (!alias) {
     return tree;
   }

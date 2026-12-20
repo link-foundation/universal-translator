@@ -383,6 +383,13 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
     if e.syntax.id == "gml" {
         return super::runtime_operations::write(e, expression);
     }
+    if let Some(writer) = expression.str("heapWriter") {
+        return Ok(format!(
+            "{writer}({}, {})",
+            e.expression(arguments[0])?,
+            e.expression(arguments[1])?
+        ));
+    }
     if expression.flag("localArray") == Some(true) && expression.is("WriteFileBytes") {
         return Ok(format!(
             "ut_write_array({}, ({}))",

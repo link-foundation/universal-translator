@@ -185,10 +185,66 @@ fn retains_the_logical_length_of_a_possibly_empty_variable_length_array() {
     let source = "function measure(n) { const items = new Array(n).fill(2); return items.length; } console.log(measure(0)); console.log(measure(2));";
     for language in ["c", "objc"] {
         let written = translate(source, "javascript", language);
-        assert!(written.contains("items[n + ut_empty_array]"), "{written}");
+        assert!(
+            written.contains("ut_heap_i32(items, n, ut_empty_array)"),
+            "{written}"
+        );
         read_back(source, language);
-        let altered = written.replacen("sizeof items[0]) - 1", "sizeof items[0])", 1);
+        let altered = written.replacen("ut_heap_size(items) - 1", "ut_heap_size(items)", 1);
         assert!(Translator::new().to_meta(&altered, language).is_err());
+    }
+}
+
+#[test]
+fn checks_c_array_allocation_ownership_and_widths_before_restoring_bounds() {
+    for language in ["c", "objc"] {
+        for (source, expected) in [
+            (
+                r#"import {writeFileBytes} from "./common-library.mjs";
+const a = new Array(0).fill(65); writeFileBytes("out", a);"#,
+                r#"ut_heap_write("out", a)"#,
+            ),
+            (
+                "const a = new Array(1048577).fill(1); console.log(a.length);",
+                "ut_heap_i32(a, 1048577, 0)",
+            ),
+            (
+                "function f(n) { const a = new Array(n).fill(0.5); return a[0]; } console.log(f(2));",
+                "ut_heap_real(a, n, ut_empty_array)",
+            ),
+            (
+                r#"function f(n) { const a = new Array(n).fill("a"); return a[0]; } console.log(f(2));"#,
+                "ut_heap_text(a, n, ut_empty_array)",
+            ),
+            (
+                "function ut_heap_size(n) { const a = new Array(n).fill(2); return a.length; } console.log(ut_heap_size(0));",
+                if language == "c" {
+                    "ut_heap2_size(a)"
+                } else {
+                    "ut_heap_size(a)"
+                },
+            ),
+            (
+                "function count(values) {return values.length;} function f(n) { const a = new Array(n).fill(2); return count(a); } console.log(f(0));",
+                "count(a, ut_heap_size(a) - 1)",
+            ),
+        ] {
+            let written = translate(source, "javascript", language);
+            assert!(written.contains(expected), "{written}");
+            read_back(source, language);
+        }
+        let source =
+            "function f(n) { const a = new Array(n).fill(2); return a.length; } console.log(f(2));";
+        let written = translate(source, "javascript", language);
+        for altered in [
+            written.replace("ut_heap_size(a) - 1", "ut_heap_size(n) - 1"),
+            written.replace("ut_heap_size(a) - 1", "(int) (sizeof a / sizeof a[0]) - 1"),
+            written.replace("ut_heap_i32(a, n, ut_empty_array)", "ut_heap_i32(a, n, 0)"),
+            written.replace("malloc(count * width)", "malloc(width)"),
+        ] {
+            assert_ne!(written, altered);
+            assert!(Translator::new().to_meta(&altered, language).is_err());
+        }
     }
 }
 
@@ -852,7 +908,7 @@ fn allocates_returned_integer_arrays_in_the_consuming_c_caller() {
         output.contains("void bins(int a[]") && output.contains("int result[]"),
         "{output}"
     );
-    assert!(output.contains("int ut_out_bins["), "{output}");
+    assert!(output.contains("ut_heap_i32(ut_out_bins,"), "{output}");
     assert!(same_meaning(
         &t.to_meta(source, "javascript").unwrap(),
         &t.to_meta(&output, "c").unwrap()
