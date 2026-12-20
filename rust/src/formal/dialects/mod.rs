@@ -34,6 +34,29 @@ use super::lexer::Token;
 use super::parser::{Parsed, Parser};
 use crate::meta::Node;
 
+use std::any::{Any, TypeId};
+use std::collections::HashMap;
+
+/// A single program may need several independent pieces of dialect state.
+/// For example, writing a Java entry point must preserve any closure factories
+/// registered while emitting the functions before it.
+#[derive(Default)]
+pub(super) struct DialectState(HashMap<TypeId, Box<dyn Any>>);
+
+impl DialectState {
+    pub(super) fn get_mut<T: Default + 'static>(&mut self) -> &mut T {
+        self.0
+            .entry(TypeId::of::<T>())
+            .or_insert_with(|| Box::<T>::default())
+            .downcast_mut()
+            .expect("state inserted under its own type")
+    }
+
+    pub(super) fn get<T: 'static>(&self) -> Option<&T> {
+        self.0.get(&TypeId::of::<T>())?.downcast_ref()
+    }
+}
+
 /// The writing steps a dialect can replace.
 pub(crate) trait EmitterDialect: Sync {
     fn terminator(&self, e: &Emitter) -> &'static str {

@@ -160,3 +160,20 @@ fn writes_procedures_as_callbacks_and_invokes_an_inline_lambda() {
     assert!(translate(source, "javascript", "go").contains("func(n int) {\n\t\tshow(n)"));
     assert!(translate(source, "javascript", "csharp").contains("((System.Func<int, int>)"));
 }
+
+#[test]
+fn java_keeps_closure_factories_and_argument_initialization_together() {
+    let source = concat!(
+        include_str!("../../examples/programs/callables/closures-value-capture.js"),
+        "\n",
+        include_str!("../../examples/programs/command-line-arguments.js"),
+    );
+    let program = translate(source, "javascript", "java");
+    for declaration in [
+        "CommonLibrary.setProcessArguments(",
+        "private interface Callable$0 ",
+        "private static Callable$0 closure$0(",
+    ] {
+        assert_eq!(program.matches(declaration).count(), 1, "{program}");
+    }
+}

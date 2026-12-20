@@ -175,3 +175,22 @@ describe('callable values', () => {
     );
   });
 });
+
+it('keeps Java closure factories and argument initialization together', () => {
+  const source = ['callables/closures-value-capture', 'command-line-arguments']
+    .map((name) =>
+      readFileSync(
+        new URL(`../../examples/programs/${name}.js`, import.meta.url),
+        'utf8'
+      )
+    )
+    .join('\n');
+  const program = translator.translate(source, 'javascript', 'java');
+  for (const declaration of [
+    'CommonLibrary.setProcessArguments(',
+    'private interface Callable$0 ',
+    'private static Callable$0 closure$0(',
+  ]) {
+    expect(program.split(declaration).length - 1).toBe(1);
+  }
+});

@@ -1111,7 +1111,11 @@ fn matches_every_golden_file_for_all_targets() {
             let written = translator
                 .from_meta(&meta, target, Some(from), Mode::ContextDependent)
                 .unwrap_or_else(|error| panic!("{task} -> {target}: {error}"));
-            if written != read(golden(task, target)) {
+            let expected = read(golden(task, target));
+            if written != expected {
+                if std::env::var("UT_TRACE_GOLDENS").as_deref() == Ok("1") {
+                    eprintln!("{task} -> {target}\nexpected\n{expected}\nwritten\n{written}");
+                }
                 mismatches.push(format!("{task} -> {target}"));
             }
         }

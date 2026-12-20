@@ -2,10 +2,9 @@
 //! language-specific spelling comes from the language descriptions or from
 //! the small tables below; the structure of the output follows the meta tree.
 
-use std::any::Any;
 use std::collections::HashSet;
 
-use super::dialects::{EmitterDialect, emitter_dialect};
+use super::dialects::{DialectState, EmitterDialect, emitter_dialect};
 use super::languages::{
     Blocks, EntryPoint, ForwardDeclarations, IntegerDivision, Syntax, language_syntax,
 };
@@ -184,7 +183,7 @@ pub(crate) struct Emitter {
     /// The statements and layout of a language with a grammar of its own.
     pub(crate) dialect: &'static dyn EmitterDialect,
     /// What a dialect remembers while it writes (see `state`).
-    state: Box<dyn Any>,
+    state: DialectState,
 }
 
 /// The lines of a comment in a language: a block comment where the language
@@ -251,20 +250,17 @@ impl Emitter {
             announced: HashSet::new(),
             exceptions: Default::default(),
             dialect: emitter_dialect(syntax_id),
-            state: Box::new(()),
+            state: DialectState::default(),
         }
     }
 
     /// The writing state of a dialect, created on first use.
     pub(crate) fn state<T: Default + 'static>(&mut self) -> &mut T {
-        if !self.state.is::<T>() {
-            self.state = Box::new(T::default());
-        }
-        self.state.downcast_mut().expect("state of this type")
+        self.state.get_mut()
     }
 
     pub(crate) fn current_state<T: 'static>(&self) -> Option<&T> {
-        self.state.downcast_ref()
+        self.state.get()
     }
 
     /// The language whose tables the output is written with: a dialect such

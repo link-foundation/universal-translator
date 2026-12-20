@@ -3,11 +3,10 @@
 //! the surface concepts (calls, imports, classes) that later rule layers
 //! interpret. The parser never decides what a program means.
 
-use std::any::Any;
 use std::collections::{HashMap, HashSet};
 
 use super::dialects::shared::comment_node;
-use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
+use super::dialects::{DialectState, ParserDialect, parser_dialect, rocq_comparison};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
 use super::lexer::{Token, TokenType};
 use super::numbers::{BINARY_LEVELS, GML_ARITHMETIC, arithmetic_operator};
@@ -91,7 +90,7 @@ pub(crate) struct Parser {
     /// The statements and layout of a language with a grammar of its own.
     dialect: &'static dyn ParserDialect,
     /// What a dialect remembers while it reads (see `state`).
-    state: Box<dyn Any>,
+    state: DialectState,
     /// How many classes enclose the current item.
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
@@ -167,7 +166,7 @@ impl Parser {
             syntax,
             levels,
             dialect,
-            state: Box::new(()),
+            state: DialectState::default(),
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
             binding_source_names: None,
@@ -182,10 +181,7 @@ impl Parser {
 
     /// The reading state of a dialect, created on first use.
     pub(crate) fn state<T: Default + 'static>(&mut self) -> &mut T {
-        if !self.state.is::<T>() {
-            self.state = Box::new(T::default());
-        }
-        self.state.downcast_mut().expect("state of this type")
+        self.state.get_mut()
     }
 
     // ---- token helpers ----
