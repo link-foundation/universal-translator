@@ -6,7 +6,8 @@ use super::sqlite_recurrence::{
 use super::{GrammarError, Node, binary, block, name, number, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(crate) const FLOW_LIMIT: usize = 96;
+// Count distinct instructions separately from the rows executed by loops.
+pub(crate) const FLOW_LIMIT: usize = 128;
 pub(crate) const FLOW_BINDING_LIMIT: usize = 32;
 
 #[derive(Default, PartialEq)]

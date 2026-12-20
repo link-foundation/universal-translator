@@ -17,6 +17,13 @@ const check = (source, translation) =>
     translation,
   });
 describe('SQLite integer control flow', () => {
+  it('round trips 128 integer steps but rejects a 129th step', () => {
+    const source = `let x = 1;\n${'x = x + 1;\n'.repeat(126)}console.log(x);`;
+    const result = check(source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /FROM ut_run WHERE ut_pc = 127/u);
+    assert.throws(() => check(`${source}\nconsole.log(x);`));
+  });
   it('round trips 32 state columns and rejects further growth', () => {
     const source = `${Array.from(
       { length: 32 },

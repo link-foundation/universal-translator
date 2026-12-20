@@ -10,7 +10,8 @@ import {
 import { sqliteWritesUnescaped } from './sql-values.js';
 import { block, name, node, number, text, walk } from './tree.js';
 
-export const flowLimit = 96;
+// Count distinct instructions separately from the rows executed by loops.
+export const flowLimit = 128;
 export const flowBindingLimit = 32;
 const fail = () => {
   throw new RangeError('Unsupported integer control flow');

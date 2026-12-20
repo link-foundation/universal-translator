@@ -1934,3 +1934,24 @@ fn sqlite_specializes_several_pure_arithmetic_helpers_at_their_original_call_sit
         );
     }
 }
+
+#[test]
+fn sqlite_roundtrips_128_integer_steps_but_rejects_a_129th_step() {
+    let source = format!("let x = 1;\n{}console.log(x);", "x = x + 1;\n".repeat(126));
+    let translator = Translator::new();
+    let result = check_equivalence(
+        &translator,
+        (&source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("FROM ut_run WHERE ut_pc = 127"));
+    let longer = format!("{source}\nconsole.log(x);");
+    assert!(
+        translator
+            .translate(&longer, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
