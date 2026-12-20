@@ -1,3 +1,4 @@
+import './check-ranking-exports.mjs';
 import './check-mutable-tables.mjs';
 import './check-table-exports.mjs';
 import './check-span-exports.mjs';

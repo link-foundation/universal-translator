@@ -15,6 +15,7 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import { translateRankingModule } from './ranking-exports.mjs';
 import { translateTableModule } from './table-exports.mjs';
 import { translateSpanModule } from './span-exports.mjs';
 import { translateAssetModule } from './asset-exports.mjs';
@@ -348,7 +349,8 @@ function moduleSource(source, language) {
 function closedModule(source, language) {
   return (
     translateSpanModule(source, language) ??
-    translateTableModule(source, language)
+    translateTableModule(source, language) ??
+    translateRankingModule(source, language)
   );
 }
 
