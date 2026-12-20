@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { describe, it } from 'test-anywhere';
 import { discordianDate } from '../../examples/rosetta/priority/discordian.mjs';
 import { feasts } from '../../examples/rosetta/priority/easter.mjs';
+import { calendarRound } from '../../examples/rosetta/priority/mayan.mjs';
 import { javascriptEngine } from '../../scripts/check-rosetta.mjs';
 
 const engine = javascriptEngine();
@@ -24,6 +25,31 @@ function routines(page, name) {
 }
 
 describe('calendar conversions', () => {
+  it('converts every date within 50 years of the Mayan rollover', () => {
+    const convert = routines(12206, 'maya');
+    assert.equal(
+      calendarRound(2012, 12, 21),
+      '4 Ajaw 3 K’ank’in G9 13.0.0.0.0'
+    );
+    assert.ok(calendarRound(2012, 12, 20).endsWith('12.19.19.17.19'));
+    assert.ok(calendarRound(2019, 3, 27).includes(' Chum Wayeb’ '));
+    assert.ok(calendarRound(2019, 4, 1).includes(' Chum Pop '));
+    assert.ok(calendarRound(2019, 4, 2).includes(' 1 Pop '));
+    assert.ok(calendarRound(2020, 4, 1).includes(' 1 Pop '));
+    const date = new Date(Date.UTC(1962, 11, 21));
+    const end = Date.UTC(2062, 11, 21);
+    while (date.valueOf() <= end) {
+      const year = date.getUTCFullYear();
+      const month = date.getUTCMonth() + 1;
+      const day = date.getUTCDate();
+      const expected = calendarRound(year, month, day);
+      for (const calendar of convert) {
+        assert.equal(calendar(year, month, day), expected);
+      }
+      date.setUTCDate(day + 1);
+    }
+  });
+
   it('keeps weeks and seasons aligned over a full Gregorian cycle', () => {
     const convert = routines(5331, 'discordian');
     assert.equal(discordianDate(2000, 1, 1), 'Sweetmorn, 1 Chaos, YOLD 3166');

@@ -1,4 +1,5 @@
 import { quadruples } from './quadruples.mjs';
+import { mayan } from './mayan.mjs';
 import { discordian } from './discordian.mjs';
 import { easter } from './easter.mjs';
 import { republican } from './republican.mjs';
@@ -902,6 +903,7 @@ export const functions = [
   loopPrimes,
   zigzag,
   quadruples,
+  mayan,
   discordian,
   easter,
   republican,
