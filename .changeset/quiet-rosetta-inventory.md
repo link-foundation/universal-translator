@@ -463,3 +463,5 @@ List directory entries in Unicode order, identify symbolic links and resolve pat
 Count Pythagorean triples. Extend filesystem translation to seven targets and preserve ownership of C array results and lengths of byte buffers.
 
 Keep Go slice operations distinct from user bindings and update Perl UTF-8 file examples. Verify subset sums, quadruples, deconvolution, random responses and three integer searches.
+
+Keep Python byte I/O usable on Python 2.7 and test interactive prefix reversals.

@@ -12,7 +12,10 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Verify six direct translation cases](../../docs/case-studies/issue-57/december-20-words.md#array-lengths-subset-witnesses-and-independent-searches) and a 123-profile Collatz search. Check all seven self-contained numbers and three ten-term nonprime sequences independently.
 - [x] Reproduce the Go length collision and stale Perl UTF-8 examples, then rerun the regression cases. Check 1,065 inputs per priority language.
 - [ ] Verify the hosted Rust build after the Perl golden update and recheck all six priority groups. Compare actual file changes and stream output.
-- [ ] At 692d0417, address 437 partial and 728 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] Compare two complete number reversal games and early EOF. Check 1,066 inputs in each priority language.
+- [x] Regenerate the parity inventory after correcting both Perl examples. Isolate byte I/O from pathlib and check import failure and recovery.
+- [ ] Verify file byte operations on hosted Python 2.7.
+- [ ] At adad86b7, address 438 partial and 727 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
@@ -52,9 +55,6 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Count right triangles through 100 million and test the 1,058th priority input.
 - [x] Reproduce the five filesystem group failures. Verify owned C results and file counts on seven cases. Split the stream checks after a 903-second package download.
 - [ ] Verify Rust and legacy targets and both I/O groups on the updated branch.
-- [ ] Cover the remaining 735 missing and 431 partial tasks. Reuse shared
-      input operations, keep independent reference algorithms and compare both
-      native output and recursive meaning. The mandatory cryptanalysis task is blocked.
 - [ ] Extend the module audit beyond 31 of 469 units, preserving dependencies,
       exports and initialization order. Retest the whole source inventory.
 - [ ] Confirm two-engine conformance for every profile, review all changes and

@@ -746,3 +746,39 @@ with `bun examples/programs/write-translations.mjs --check`. Commit 532931cd
 refreshes only those two examples. The [shared golden comparison](data/2026-12-20/perl76-test.log.gz)
 and [both Perl executions](data/2026-12-20/perl76-native.log.gz) pass.
 Run `bun examples/programs/verify-native.mjs --require-all --jobs=1 --tasks=read-a-file-line-by-line,write-entire-file perl`.
+
+## Reversal transcripts and Python compatibility
+
+For page 4426 the task supplies a jumbled starting list. We use 213678954
+for all three runs. A slice-based oracle checks every board and prompt
+against the four implementations that swap pairs. The six-move game and
+nine-move game test scoring, including a one-digit move and two cancelling
+moves. Empty input stops play without claiming a score. Repeat the
+[17 checks](data/2026-12-20/game77-run.log.gz) with
+`bun experiments/issue-57-session/priority-probes.mjs - 4426`. The
+[six extra targets](data/2026-12-20/game77-extra.log.gz) and
+[ES5](data/2026-12-20/game77-es5.log.gz) also passed. At adad86b7 the
+[inventory](data/2026-12-20/game77-inventory.log.gz) counts 628 populated,
+438 partial, 727 missing and no stale fixtures. Each priority language has
+1,066 sources.
+
+At d18c2c66 the [Bun job](data/2026-12-20/job-156332753590.log.gz) lines
+3261, 4914 and 7562 and [draft run](data/2026-12-20/pipeline-50663205730.log.gz)
+lines 3240, 4923 and 7227 found stale goldens and parity hashes. Refreshing
+the Perl goldens alone left outdated hashes for those files and six Go
+binding and array implementation files in the paired modules. Compare the
+[original difference](data/2026-12-20/sync77-diff.log.gz) with the
+[three regression tests](data/2026-12-20/sync77-test.log.gz) after cd723beb.
+Run `bun scripts/build-parity-inventory.mjs --check` after regenerating
+translations to catch either source of drift.
+
+The [native job](data/2026-12-20/job-156332753617.log.gz) lines 3954–3960
+failed to import byte I/O under Python 2.7 because the directory helpers
+introduced a module-level dependency on pathlib. Commit adad86b7 imports
+Path only when resolving a path. Python 3.5 uses its strict default and
+receives a string for filesystem encoding. Run
+`bun test js/tests/common-library.test.js -t 'without pathlib'` to reproduce
+the [import error](data/2026-12-20/py77-red.log.gz) with the module disabled.
+The [library tests](data/2026-12-20/py77-green.log.gz), [byte test](data/2026-12-20/py77-bytes.log.gz)
+and [path case](data/2026-12-20/py77-path.log.gz) pass under local Python 3.
+The legacy runtime needs separate hosted verification.
