@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { aliquotPaths } from './aliquot-paths.mjs';
 import { squareSplits } from './square-splits.mjs';
 import { changedDigits } from './changed-digits.mjs';
 import { rotationLeaders } from './rotation-leaders.mjs';
@@ -824,4 +825,5 @@ export const functions = [
   ...rotationLeaders,
   ...changedDigits,
   ...squareSplits,
+  ...aliquotPaths,
 ];
