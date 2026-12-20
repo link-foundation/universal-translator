@@ -429,3 +429,19 @@ Sturm sequence for square-free depressed cubics x³ − px + q. For (p, q)
 equal to (7, 6), (4, 0) and (1, −6), each real root is the right endpoint
 of a distinct unit interval in (−4, 4]. Direct evaluation independently
 checks the recovered real roots.
+
+## Angles and quadrature
+
+Page 814 computes sine, cosine and tangent for 0.7854 radians and 45 degrees,
+then the three inverses at 0.5. Series approximations with bisection and
+binary lifting use a scale of 20,000. Function values and radians are
+reported in hundredths, degrees as whole numbers. Inverse searches cover
+the first quadrant.
+
+Page 7186 specializes the rule to five nodes. The two positive zeros of
+the fifth Legendre polynomial come from the quadratic in x², using rounded
+radicals and bisection or Newton iteration. Each node and weight on
+[−1, 1] is printed in ten-thousandths, starting at zero then moving
+outward in symmetric pairs. Pairing even series terms or evaluating both
+exponentials separately gives the integral of exp(x) from −3 to 3 in
+hundredths. The oracle uses floating-point roots and exponentials.

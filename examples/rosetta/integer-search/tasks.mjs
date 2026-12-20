@@ -1,3 +1,5 @@
+import { anglePairs } from './angle-pairs.mjs';
+import { quadratureFive } from './quadrature-five.mjs';
 import { sturmCubics } from './sturm-cubics.mjs';
 import { quartics, polynomials } from './gaussian-roots.mjs';
 import { descent } from './descent.mjs';
@@ -512,6 +514,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    anglePairs,
+    quadratureFive,
     sturmCubics,
     quartics,
     polynomials,
