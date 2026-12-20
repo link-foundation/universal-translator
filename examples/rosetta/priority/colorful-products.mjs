@@ -1,6 +1,6 @@
 // The largest possible candidate uses each of the digits 2..9 once,
 // in descending order. The oracle searches only permutations, and
-// compares digit windows by length instead of by starting position.
+// groups consecutive digit windows by length.
 function distinct(n) {
   const digits = [...String(n)].map(Number);
   const seen = new Set();
