@@ -1429,3 +1429,18 @@ The other moves it at indices 1, 3, 7 and so on, displaying values during
 the search. Advance one cursor by the measured period and move them
 together until they meet. An independent table of first occurrences
 checks all 42 rows, including the period 6 and starting index 2.
+
+## Casting out nines
+
+[Page 8787](../8787.json) first prints the decimal checksums of 318682
+and its square. The [checksum procedure](casting-out.mjs) adds digits
+repeatedly. For 32-bit targets the examples add the three-digit groups
+of the product or process its two six-digit halves separately. Adding
+groups preserves the residue because every power of ten is 1 modulo 9.
+
+The next two blocks each start with a base and end with the number of
+surviving candidates among 1 through 100. Each triple between those rows
+gives the candidate, its least positive residue modulo base minus one
+and a Kaprekar indicator. Decimal retains 23 candidates and hexadecimal
+retains 27. The separate string-based split checks every number in the
+range, so dropping even one Kaprekar number fails the check.

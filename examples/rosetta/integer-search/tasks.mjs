@@ -1,3 +1,4 @@
+import { castingOut } from './casting-out.mjs';
 import { cycleDetection } from './cycle-detection.mjs';
 import { gaussianPrimes } from './gaussian-primes.mjs';
 import { primeSpiral } from './prime-spiral.mjs';
@@ -755,7 +756,12 @@ export const integerGroups = {
     ({ pageid }) => !theory.has(pageid)
   ),
   'rosetta-number-theory': searches.filter(({ pageid }) => theory.has(pageid)),
-  'rosetta-digit-searches': [...digitSearches, upsideDown, dividuus],
+  'rosetta-digit-searches': [
+    ...digitSearches,
+    upsideDown,
+    dividuus,
+    castingOut,
+  ],
   'rosetta-divisibility': [...divisibility, kempner, arithmeticDerivative],
   'rosetta-prime-pairs': primePairs,
   'rosetta-recursive-sorts': sorts.filter(({ pageid }) =>
