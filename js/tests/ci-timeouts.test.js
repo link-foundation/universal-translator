@@ -364,6 +364,8 @@ const crossLanguageGroups = [
   'rosetta-priority-2',
   'rosetta-priority-3',
   'rosetta-priority-4',
+  'rosetta-priority-5',
+  'rosetta-priority-6',
   'rosetta-vectors',
   'rosetta-algebra',
   'rosetta-text-scalars',
