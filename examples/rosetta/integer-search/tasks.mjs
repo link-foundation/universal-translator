@@ -1,3 +1,5 @@
+import { unity } from './unity.mjs';
+import { fft, dft } from './fourier.mjs';
 import { cosineTriples } from './cosine-triples.mjs';
 import { nthRoot } from './nth-root.mjs';
 import { eulerNumber, golden } from './constants.mjs';
@@ -373,6 +375,8 @@ export const integerGroups = {
     pascal,
     pascalMatrices,
     walsh,
+    fft,
+    dft,
     change,
     wilson,
     sieve,
@@ -450,6 +454,7 @@ export const integerGroups = {
     inverse,
     rref,
     adjoint,
+    unity,
   ],
   'rosetta-modular': [...modular, ...puzzles, queens, lanterns, pegs],
   'rosetta-decimal': [

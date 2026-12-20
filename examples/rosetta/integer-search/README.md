@@ -1047,3 +1047,16 @@ Page 12086 prints each angle in degrees, the triangles in order and
 their count. Each triple lists adjacent sides in ascending order and
 then the opposite side. All sides are between 1 and 13 inclusive.
 The oracle checks each unordered multiset of three lengths once.
+
+## Complex transforms
+
+Page 788 prints the roots of orders 1, 2, 4 and 8 in increasing
+counterclockwise angle. Each triple (x, y, d) means (x + iy)/√d.
+Rotating by one eighth of a turn and constructing each point
+independently from its quadrant give the same exact values.
+
+Page 6674 performs a four-point radix-two FFT on two complex
+sequences and an impulse. Page 13601 transforms 2, 3, 5 and 7,
+then applies the inverse to recover those samples. Both pages
+report real and imaginary parts in pairs. The four-point phases
+are quarter turns, so all components are exact integers.
