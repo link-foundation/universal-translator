@@ -10,7 +10,7 @@ use super::dialects::shared::comment_node;
 use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
 use super::interpolation::{Piece, split_interpolation};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
-use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, tokenize, zig_text};
+use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, zig_text};
 use super::numbers::{BINARY_LEVELS, GML_ARITHMETIC, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
