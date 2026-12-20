@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { summaryOrbits } from './summary-orbits.mjs';
 import { selfNumberBlocks } from './self-number-blocks.mjs';
 import { smoothStreams } from './smooth-streams.mjs';
 import { reverseOrbits } from './reverse-orbits.mjs';
@@ -854,4 +855,5 @@ export const functions = [
   ...reverseOrbits,
   ...smoothStreams,
   ...selfNumberBlocks,
+  ...summaryOrbits,
 ];
