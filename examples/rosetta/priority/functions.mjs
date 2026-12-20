@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { riseCounts } from './rise-counts.mjs';
 import { conwayRatios } from './conway-ratios.mjs';
 import { simplexRoots } from './simplex-roots.mjs';
 import { sylvesterFractions } from './sylvester-fractions.mjs';
@@ -716,4 +717,5 @@ export const functions = [
   ...sylvesterFractions,
   ...simplexRoots,
   ...conwayRatios,
+  ...riseCounts,
 ];
