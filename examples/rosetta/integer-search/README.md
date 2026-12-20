@@ -1381,3 +1381,18 @@ Page 8145 prints the 8 × 8 XOR pattern using the same RGB indices as
 the raster examples. Pipe the output of any profile through
 `node examples/rosetta/integer-search/display-xor.mjs > pattern.ppm`
 to render the pattern as a portable pixmap.
+
+## Neighborhoods and price intervals
+
+Page 1560 applies two 3 × 3 filters to a 3 × 3 grayscale image,
+with zero padding at the edges. Each kernel coefficient occupies a
+decimal digit biased by 1, for integer weights from −1 through 8.
+The first nine outputs are the raw sums from an all-ones filter.
+The next nine apply the four-neighbor Laplacian with center weight 4.
+The second program uses squared distance to classify neighbors.
+
+Page 4140 represents the input in thousandths to keep decimal
+boundaries exact. It prints the scaled price in cents for every
+whole cent from 0 to 100 and then for 0.059 and 0.061.
+The reference calculates the segment slopes and the independent
+program uses the pinned price table directly.

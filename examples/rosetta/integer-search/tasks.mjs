@@ -1,3 +1,5 @@
+import { priceFraction } from './price-fraction.mjs';
+import { convolution } from './convolution.mjs';
 import {
   grayscale,
   bitmapDifference,
@@ -450,6 +452,7 @@ export const integerGroups = {
     chord,
     bitmap,
     grayscale,
+    convolution,
     bitmapDifference,
     munchingSquares,
     line,
@@ -596,6 +599,7 @@ export const integerGroups = {
     treeForms,
     variableLength,
     decimalPlaces,
+    priceFraction,
     vanDerCorput,
     libcRandom,
     chessRank,
