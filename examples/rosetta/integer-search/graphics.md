@@ -1,0 +1,137 @@
+# Geometry and graphics
+
+These examples use the [integer search framework](README.md).
+
+## Intersections and convex hulls
+
+Page 11516 intersects the specified ray with the horizontal plane at
+(0, −5, 5). One calculation uses the plane normal and the other follows
+the ray in unit steps, which is exact for this input. Page 11517 solves
+the line equations by determinants and independently by projecting the
+displacement onto the second normal. Both methods give (5, 5).
+
+The separating-axis examples on pages 11519, 18996 and 18997 use convex
+polygons and include boundary contact. They print 1 for intersection
+and 0 for separation. The generator normalizes the winding of the input
+vertices. One version maximizes inward projections while the other looks
+for the first point on the interior side of each directed edge. Neither
+method assumes an axis-aligned polygon.
+
+Page 11519 includes the optional seventh pair. Doubling coordinates
+preserves the half units before translation. Pages 18996 and 18997 cover
+containment, a separating diagonal despite overlapping bounding boxes,
+crossing and corner contact. The latter computes rectangle vertices at
+runtime from x, y, width and height.
+
+Page 10654 uses all twenty supplied points. The seven output vertices
+begin at the unique leftmost point, with x then y on separate lines.
+Gift wrapping agrees with exhaustive supporting-line tests. The latter
+use the fact that no hull edge in this sample has an extra point on it.
+
+## Raster operations
+
+Each 5 × 5 bitmap uses one bit per RGB channel. Pixels print in row
+order as 4R + 2G + B. On page 1544 the raster routine sets up a plane
+mask from the width and height, fills each plane, writes the center
+pixel and reads the image back. The independent program stores RGB
+triples by row. The background is yellow and the center is cyan.
+
+Pages 1546, 1545 and 1551 draw in the red plane on black. Bresenham's
+line runs from (0, 1) to (4, 4). The quadratic and cubic curves start
+at (0, 4) and end at (4, 4). The quadratic control point is (2, 0)
+and the cubic points are (1, 0) and (3, 0). The reference joins four
+equal parameter intervals with Bresenham segments. The second program
+uses centered polynomials and steps along each segment's vertical axis.
+
+Page 1550 draws a red circle centered on (2, 2) with radius 2.
+One routine mirrors an octant as it updates the midpoint decision.
+The other compares squared distances at successive midpoints.
+Page 1752 fills the same outline from (2, 2) using four-neighbor
+connectivity. Green pixels mark the interior. The reference grows
+the fill in place, while the independent version reads the previous
+pass before adding new pixels.
+
+## Vector products and the circumcircle
+
+Page 6845 uses the three supplied vectors. The named product routine
+selects the dot product at index 0 and the cross product components at
+indices 1 to 3. It prints the scalar and vector products of a and b,
+then of a and b × c. The other solution applies the triple product
+identities directly.
+The reference packs the first operand as three decimal digits.
+The other operand can have signed multi-digit components.
+
+Page 20308 reports the center coordinates and radius in hundredths.
+The reference stores each point as 10000x + y with nonnegative
+coordinates below 10000. Both helpers fit the six-parameter limit
+of the assembly profiles.
+Both programs solve perpendicular bisectors in translated coordinates
+and cancel an exact common factor of 25 on this input to keep the
+products in range. The first uses the first point as origin and the
+second uses the third. Rounding the center before the radius gives
+the same rounded radius as the exact center on this example.
+
+## Line and circle intersections
+
+Page 12770 uses the circle of radius 5 at (10, 10). The examples
+include both requested stretch cases, the infinite extension of
+the horizontal segment, a disjoint line and a diagonal segment.
+Input coordinates are shifted by 20 and packed in base 100.
+Each result occupies two rows, with 0 for missing intersections.
+A point packs the shifted coordinates in hundredths in base 10000.
+The reference takes the square root of the discriminant to two
+decimal places. All five examples are exact, with distinct line
+endpoints and integer intersections. The second program checks
+lattice points for collinearity and segment membership.
+
+## Bitmap channels and color tables
+
+Pages 1448 and 1556 use a 3 × 2 bitmap containing red, green, blue,
+white, black and yellow, in that order. The second image for 1448
+contains red, cyan, white, black, green and yellow. The percentage
+difference prints as a numerator and denominator, counting absolute
+channel differences relative to the maximum possible sum.
+
+Page 1556 scales the RGB bits to 0 or 255 and rounds CIE luminance to
+the nearest integer. The first six rows give the grayscale image.
+The next six convert it back to RGB with equal intensities, packed as
+65536R + 256G + B.
+
+Page 8145 prints the 8 × 8 XOR pattern using the same RGB indices as
+the raster examples. Pipe the output of any profile through
+`node examples/rosetta/integer-search/display-xor.mjs > pattern.ppm`
+to render the pattern as a portable pixmap.
+
+## Power sums and contour segments
+
+Page 11662 prints ten rows of lengths 1 through 10, with coefficients
+in ascending powers starting at the first power. All numerators share
+the denominator 2520. The reference uses the Bernoulli formula and
+the independent solution integrates the preceding polynomial and
+sets its value at 1 to 1.
+
+Page 14314 traces the half-height contour of the binary field with
+rows 0000, 0110, 0100 and 0000. Each four outputs give x and y for
+two endpoints, measured in half-cell units from the top left.
+The programs compare neighboring corners or look up the cell mask.
+The example contains no ambiguous diagonal cells.
+
+## Regression, triangle and enclosing sphere
+
+Page 803 fits the supplied quadratic data. One program centers x at 5
+and projects onto three orthogonal polynomials. The other eliminates
+the intercept in the normal equations. Both print the coefficients
+in descending order. The divisions are exact for these observations.
+
+Page 6957 prints an order-three right Sierpiński triangle. One program
+removes subtriangles at each binary level and the second uses Pascal
+triangle parity. Use the same portable pixmap command as for 8145.
+
+Page 13107 uses the points (2,3,2), (0,0,0), (4,2,2) and (4,4,2).
+The output gives twice the center coordinates and twice the radius.
+The reference checks whether a sphere on the farthest pair covers
+the set. The pair proves the radius is minimal in this example.
+The independent program minimizes the largest distance over the
+integer bounding box. The example has an integer center and radius.
+The approach applies to sets with a diameter pair and an integral
+solution.
