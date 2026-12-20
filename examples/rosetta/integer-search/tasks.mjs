@@ -1,3 +1,7 @@
+import { heapPortrait } from './heap-portrait.mjs';
+import { rangeErrors } from './range-errors.mjs';
+import { arenaCells } from './arena-cells.mjs';
+import { rainfallMean } from './rainfall-mean.mjs';
 import { chvatalClosure } from './chvatal-closure.mjs';
 import { crowdDiversity } from './crowd-diversity.mjs';
 import { divisionColumns } from './division-columns.mjs';
@@ -540,6 +544,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    heapPortrait,
+    rangeErrors,
+    arenaCells,
+    rainfallMean,
     chvatalClosure,
     crowdDiversity,
     divisionColumns,

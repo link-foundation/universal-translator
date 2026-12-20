@@ -23,8 +23,29 @@ if (
 ) {
   console.log(`23.34375 => ${fixed(rows[0])}`);
   console.log(`1011.11101 => ${fixed(rows[1])}`);
+} else if (
+  process.argv[2] === '18107' &&
+  rows.length === 6 &&
+  rows.every((s) => /^-?\d+$/u.test(s))
+) {
+  for (let i = 0; i < rows.length; i += 2) {
+    const n = Number(rows[i + 1]);
+    console.log(n ? (Number(rows[i]) / n).toFixed(1) : 'No readings');
+  }
+} else if (
+  process.argv[2] === '8914' &&
+  rows.length === 30 &&
+  rows.every((s) => /^\d{1,2}$/u.test(s))
+) {
+  const prefix = [];
+  for (let i = 0; i < rows.length; i += 2) {
+    const depth = Number(rows[i]);
+    const node = Number(rows[i + 1]);
+    const last = node % 2 === 1;
+    const branch = depth === 0 ? '' : last ? '└── ' : '├── ';
+    console.log(prefix.slice(1, depth).join('') + branch + node);
+    prefix[depth] = last ? '    ' : '│   ';
+  }
 } else {
-  throw new Error(
-    'Expected vector coordinates for 10563 or binary and decimal digits for 9907'
-  );
+  throw new Error('Expected output rows for 10563, 9907, 18107 or 8914');
 }

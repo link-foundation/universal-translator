@@ -236,6 +236,8 @@ function displayRows(pageid, input) {
       1058: 'display-rows',
       1558: 'integer-search/display-tiles',
       10563: 'integer-search/display-values',
+      18107: 'integer-search/display-values',
+      8914: 'integer-search/display-values',
       9907: 'integer-search/display-values',
       9614: 'integer-search/display-tiles',
       1924: 'integer-search/display-tiles',
@@ -1465,4 +1467,13 @@ it('checks integer examples for ordered vector components and radix points', () 
   expect(displayRows(9907, exampleRows(9907).join('\n')).stdout).toBe(
     '23.34375 => 10111.01011\n1011.11101 => 11.90625\n'
   );
+});
+
+it('checks integer examples for rainfall termination and tree connectors', () => {
+  expect(displayRows(18107, exampleRows(18107).join('\n')).stdout).toBe(
+    '1.5\nNo readings\n-2.0\n'
+  );
+  const tree = displayRows(8914, exampleRows(8914).join('\n')).stdout;
+  expect(tree.startsWith('1\n├── 2\n│   ├── 4\n│   │   ├── 8\n')).toBe(true);
+  expect(tree.endsWith('        └── 15\n')).toBe(true);
 });

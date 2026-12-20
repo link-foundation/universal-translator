@@ -575,3 +575,29 @@ in the complement, using 25-bit adjacency matrices. A five-cycle with a
 chord, a five-cycle alone and a four-leaf star give the final edge count
 and a confirmation flag. A one certifies a Hamiltonian cycle. Zero means
 inconclusive, as shown by the contrasting cycle and star.
+
+## Sentinel input, pool allocation, ranges and trees
+
+Page 18107 reads three noninteractive streams. The first stops at 99999
+before a trailing 17, the second is empty, and the third skips a malformed
+value between −7 and 3. Output pairs encode exact sums and counts. Pipe
+them to `node examples/rosetta/integer-search/display-values.mjs 18107`
+for decimal means or an empty-input message.
+
+Page 1946 implements an arena in four two-digit slots. The common integer
+subset provides no custom heap hooks, so the caller chooses an explicit
+pool. Each allocation prints its zero-based handle and stored value.
+After saving the first allocation the program releases three subsequent
+allocations as a group and reuses their space. Rewinding the allocation
+index and restoring a packed snapshot give the same three live values.
+
+Page 12077 runs the nine supplied range cases and a valid descending
+example. The range helper is half-open and reports length before values.
+A zero step gives −1. A step away from the stop or a nonzero step with
+equal endpoints gives an empty range. Iteration and a ceiling quotient
+independently determine the length.
+
+Page 8914 visits a complete binary tree in preorder using a stack and
+arithmetic parent links. Each pair gives depth and heap index. Pipe to
+`node examples/rosetta/integer-search/display-values.mjs 8914` for the
+tree with branch connectors.
