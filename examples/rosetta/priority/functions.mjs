@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { orderedFractions } from './ordered-fractions.mjs';
 import { cyclopsDigits } from './cyclops-digits.mjs';
 import { doublePalindromes } from './double-palindromes.mjs';
 import { digitSquares } from './digit-squares.mjs';
@@ -790,4 +791,5 @@ export const functions = [
   ...digitSquares,
   ...doublePalindromes,
   ...cyclopsDigits,
+  ...orderedFractions,
 ];
