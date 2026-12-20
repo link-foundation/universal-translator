@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { describe, it } from 'test-anywhere';
+import { javascriptEngine } from '../../scripts/check-rosetta.mjs';
+
+const engine = javascriptEngine();
+
+// Use only the committed examples and translations from the other three readers.
+// Supplying lines here permits checking all plays without starting a process per turn.
+function players(page) {
+  const file = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
+  const { source, sources } = JSON.parse(readFileSync(file, 'utf8'));
+  return Object.entries({ javascript: source, ...sources }).map(
+    ([language, code]) => {
+      const body =
+        language === 'javascript'
+          ? code
+          : engine.translate(code, language, 'javascript');
+      const play = runInNewContext(`(function(readLine, console, Math) {
+      ${body.replace(/^import .*$/gm, '')}
+    })`);
+      return (input, draws = []) => {
+        const lines = [];
+        let turn = 0;
+        let draw = 0;
+        const math = Object.create(Math);
+        math.random = () => {
+          assert.ok(draw < draws.length, 'unexpected draw');
+          return draws[draw++];
+        };
+        play(
+          () => {
+            assert.ok(turn < input.length, 'unexpected prompt');
+            return String(input[turn++]);
+          },
+          { log: (line) => lines.push(String(line)) },
+          math
+        );
+        assert.equal(turn, input.length);
+        assert.equal(draw, draws.length);
+        return lines;
+      };
+    }
+  );
+}
+
+describe('interactive games', () => {
+  it('leaves 8, 4 and 0 after the computer moves on every legal Nim path', () => {
+    const play = players(12312);
+    for (let i = 0; i < 27; i++) {
+      const moves = [
+        1 + (i % 3),
+        1 + (Math.floor(i / 3) % 3),
+        1 + Math.floor(i / 9),
+      ];
+      const expected = moves.map(
+        (n, j) => `Computer ${4 - n}. Tokens ${8 - j * 4}`
+      );
+      for (const simulate of play) {
+        const lines = simulate(moves);
+        assert.deepEqual(
+          lines.filter((line) => line.startsWith('Computer ')),
+          [...expected, 'Computer wins']
+        );
+      }
+    }
+  });
+
+  it('reaches exactly 21 for every legal human sequence', () => {
+    const play = players(12055);
+    // Enumerate a game tree independently, choosing the smallest move which
+    // leaves a multiple of four to play, and one when none does.
+    function check(total, history, expected) {
+      for (let move = 1; move <= 3 && move + total <= 21; move++) {
+        const next = total + move;
+        const lines = [
+          ...expected,
+          'Add 1, 2 or 3 (q quits)',
+          `You ${move}. Total ${next}`,
+        ];
+        const input = [...history, move];
+        if (next === 21) {
+          for (const simulate of play) {
+            assert.deepEqual(simulate(input), [...lines, 'You win']);
+          }
+        } else {
+          const answer =
+            [1, 2, 3].find((n) => [1, 5, 9, 13, 17, 21].includes(n + next)) ??
+            1;
+          const score = next + answer;
+          lines.push(`Computer ${answer}. Total ${score}`);
+          if (score === 21) {
+            for (const simulate of play) {
+              assert.deepEqual(simulate(input), [...lines, 'Computer wins']);
+            }
+          } else {
+            check(score, input, lines);
+          }
+        }
+      }
+    }
+    check(0, [], ['You start. Total 0']);
+  });
+});

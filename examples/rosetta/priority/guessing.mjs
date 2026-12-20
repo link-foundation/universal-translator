@@ -1,3 +1,4 @@
+import { nim, twentyOne } from './take-away.mjs';
 import { reversalGame } from './number-reversal.mjs';
 import { magicBall } from './magic-ball.mjs';
 import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
@@ -323,10 +324,18 @@ while low <= high and done == 0:
   })),
 };
 
-export const games = [guess, feedback, player, magicBall, reversalGame];
+export const games = [
+  guess,
+  feedback,
+  player,
+  magicBall,
+  reversalGame,
+  nim,
+  twentyOne,
+];
 
 function gameSource(task, language) {
-  const random = task !== player && task !== reversalGame;
+  const random = task.runs.some((run) => run.randomDraws !== undefined);
   const characters =
     task === guess || task === feedback || task === reversalGame;
   const read = characters ? 'read_character' : 'read_line';
