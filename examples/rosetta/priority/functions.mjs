@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { houseClues } from './house-clues.mjs';
 import { plainMarkup } from './plain-markup.mjs';
 import { weightedChoice } from './weighted-choice.mjs';
 import { dominoCover } from './domino-cover.mjs';
@@ -678,4 +679,5 @@ export const functions = [
   ...dominoCover,
   ...weightedChoice,
   ...plainMarkup,
+  ...houseClues,
 ];
