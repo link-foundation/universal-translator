@@ -1,0 +1,11 @@
+{
+  "scope": "priority",
+  "revision": 418195,
+  "source": "function multiply(a, b) {\n  return a * b;\n}\nconsole.log(multiply(6, 7));\nconsole.log(multiply(0, 3));\nconsole.log(multiply(-3, 5));\n",
+  "sources": {
+    "python": "def multiply(x, y):\n    return x * y\n\nprint(multiply(6, 7))\nprint(multiply(0, 3))\nprint(multiply(-3, 5))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc multiply(left int, right int) int {\n    return left * right\n}\n\nfunc main() {\n    fmt.Println(multiply(6, 7))\n    fmt.Println(multiply(0, 3))\n    fmt.Println(multiply(-3, 5))\n}\n",
+    "rust": "fn multiply(a: i64, b: i64) -> i64 {\n    return a * b;\n}\n\nfn main() {\n    println!(\"{}\", multiply(6, 7));\n    println!(\"{}\", multiply(0, 3));\n    println!(\"{}\", multiply(-3, 5));\n}\n"
+  },
+  "runs": [{ "stdout": "42\n0\n-15\n" }]
+}

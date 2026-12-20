@@ -1,0 +1,11 @@
+{
+  "scope": "priority",
+  "revision": 419670,
+  "source": "let n = 1;\nwhile (true) {\n  process.stdout.write(String(n));\n  if (n === 10) {\n    break;\n  }\n  process.stdout.write(', ');\n  n++;\n}\nconsole.log('');\n",
+  "sources": {
+    "python": "for number in range(1, 11):\n    print(number, end='')\n    if number == 10:\n        break\n    print(', ', end='')\nprint('')\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    for value := 1; value <= 10; value++ {\n        fmt.Print(value)\n        if value == 10 {\n            break\n        }\n        fmt.Print(\", \")\n    }\n    fmt.Println(\"\")\n}\n",
+    "rust": "fn main() {\n    for item in 1..11 {\n        print!(\"{}\", item);\n        if item == 10 {\n            break;\n        }\n        print!(\", \");\n    }\n    println!(\"\");\n}\n"
+  },
+  "runs": [{ "stdout": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10\n" }]
+}

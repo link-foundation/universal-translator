@@ -1,0 +1,11 @@
+{
+  "scope": "priority",
+  "revision": 420358,
+  "source": "const fruit = ['apple', 'orange'];\nconsole.log(fruit.length);\n",
+  "sources": {
+    "python": "basket = ['apple', 'orange']\nprint(len(basket))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fruit := []string{\"apple\", \"orange\"}\n    fmt.Println(len(fruit))\n}\n",
+    "rust": "fn main() {\n    let fruits = vec![\"apple\", \"orange\"];\n    println!(\"{}\", fruits.len());\n}\n"
+  },
+  "runs": [{ "stdout": "2\n" }]
+}

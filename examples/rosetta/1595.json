@@ -1,0 +1,11 @@
+{
+  "scope": "priority",
+  "revision": 419100,
+  "source": "const first = 'red';\nconst both = first + ' rose';\nconsole.log(first);\nconsole.log(both);\n",
+  "sources": {
+    "python": "colour = 'red'\nflower = colour + ' rose'\nprint(colour)\nprint(flower)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    word := \"red\"\n    phrase := word + \" rose\"\n    fmt.Println(word)\n    fmt.Println(phrase)\n}\n",
+    "rust": "fn main() {\n    let color = \"red\";\n    let name = format!(\"{} rose\", color);\n    println!(\"{}\", color);\n    println!(\"{}\", name);\n}\n"
+  },
+  "runs": [{ "stdout": "red\nred rose\n" }]
+}
