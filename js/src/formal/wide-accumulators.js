@@ -170,8 +170,17 @@ export const variadicValue = (syntax, part, value) =>
   wideArgument(syntax, part) ? `(long long) (${value})` : value;
 
 // Removing a cast on a real value would lose the truncation.
-export function checkCasts(program) {
+export function checkCasts(program, id) {
   return rewrite(program, (item) => {
+    if (
+      id === 'java' &&
+      item.kind === 'Call' &&
+      item.callee === 'int' &&
+      item.arguments.length === 1 &&
+      boundedRemainder(item.arguments[0])
+    ) {
+      return item.arguments[0];
+    }
     if (!item.cWideCast) {
       return item;
     }
@@ -229,4 +238,38 @@ export function declaration(id, statement, initial) {
     return `${mutable ? 'var' : 'val'} ${name}: Long = ${initial}`;
   }
   return `${type} ${name} = ${initial};`;
+}
+
+// Both factors fit int, but their product may need 64 bits before the
+// comparison or remainder. Only widen when the final result still fits.
+const positiveInt = (n) =>
+  n?.kind === 'Number' &&
+  n.type === 'integer' &&
+  n.value > 0 &&
+  n.value <= 2147483647;
+function scaled(n) {
+  return (
+    n?.operator === 'multiply' &&
+    n.left.kind === 'Name' &&
+    n.left.type === 'integer' &&
+    positiveInt(n.right)
+  );
+}
+
+function boundedRemainder(n) {
+  return n?.operator === 'remainder' && scaled(n.left) && positiveInt(n.right);
+}
+
+export function operation(id, expression, left, operator, right) {
+  if (id === 'java' || id === 'cpp') {
+    const suffix = id === 'java' ? 'L' : 'LL';
+    if (boundedRemainder(expression)) {
+      const result = `${left}${suffix} % ${right}`;
+      return id === 'java' ? `(int) (${result})` : result;
+    }
+    if (comparisons.has(expression.operator)) {
+      return `${left}${scaled(expression.left) ? suffix : ''} ${operator} ${right}${scaled(expression.right) ? suffix : ''}`;
+    }
+  }
+  return `${left} ${operator} ${right}`;
 }

@@ -1031,3 +1031,37 @@ describe('typed Java array expressions', () => {
     ).toThrow();
   });
 });
+
+describe('wide intermediate integer products', () => {
+  it('widens before comparison and remainder without changing return types', () => {
+    const source =
+      'function step(a,b){if(a*10 < b*2147483647){return a*48271%2147483647;}return 0;}console.log(step(100000,2));';
+    for (const to of ['java', 'cpp']) {
+      const report = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect(report.equivalent).toBe(true);
+      const suffix = to === 'java' ? 'L' : 'LL';
+      expect(report.translation).toContain(
+        `a * 10${suffix} < b * 2147483647${suffix}`
+      );
+      expect(report.translation).toContain(
+        to === 'java'
+          ? 'return (int) (a * 48271L % 2147483647);'
+          : 'return a * 48271LL % 2147483647;'
+      );
+    }
+  });
+
+  it('preserves Java casts that truncate or narrow', () => {
+    for (const source of [
+      'double d=2.25; int a=(int)(d*3L%3);',
+      'int d=2; int a=(int)(d*4L%3000000000L);',
+    ]) {
+      const value = translator.toMeta(source, 'java').main.statements[1].value;
+      expect(value.callee).toBe('int');
+    }
+  });
+});

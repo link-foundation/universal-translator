@@ -208,9 +208,17 @@ pub(super) fn variadic_value(syntax: &Syntax, part: &Node, value: String) -> Str
 }
 
 // Removing a cast on a real value would lose the truncation.
-pub(crate) fn check_casts(program: Node) -> Result<Node, GrammarError> {
+pub(crate) fn check_casts(program: Node, id: &str) -> Result<Node, GrammarError> {
     let mut invalid = false;
     let checked = rewrite(program, |mut item| {
+        if id == "java"
+            && item.is("Call")
+            && item.str("callee") == Some("int")
+            && let [value] = item.nodes("arguments").as_slice()
+            && bounded_remainder(value)
+        {
+            return (**value).clone();
+        }
         if item.remove("cWideCast").is_some() && item.str("type") != Some("integer") {
             invalid = true;
         }
@@ -253,4 +261,64 @@ pub(super) fn widen(program: &Node, id: &str) -> Option<Node> {
             .with("functions", functions)
             .with("main", mark(program.node("main")?, &results)),
     )
+}
+
+// Both factors fit int, but their product may need 64 bits before the
+// comparison or remainder. Only widen when the final result still fits.
+fn positive_int(n: &Node) -> bool {
+    n.is("Number")
+        && n.str("type") == Some("integer")
+        && n.number("value")
+            .is_some_and(|value| value > 0.0 && value <= f64::from(i32::MAX))
+}
+
+fn scaled(n: &Node) -> bool {
+    n.str("operator") == Some("multiply")
+        && n.node("left")
+            .is_some_and(|left| left.is("Name") && left.str("type") == Some("integer"))
+        && n.node("right").is_some_and(positive_int)
+}
+
+fn bounded_remainder(n: &Node) -> bool {
+    n.str("operator") == Some("remainder")
+        && n.node("left").is_some_and(scaled)
+        && n.node("right").is_some_and(positive_int)
+}
+
+pub(super) fn operation(
+    id: &str,
+    expression: &Node,
+    left: &str,
+    operator: &str,
+    right: &str,
+) -> String {
+    if matches!(id, "java" | "cpp") {
+        let suffix = if id == "java" { "L" } else { "LL" };
+        if bounded_remainder(expression) {
+            let result = format!("{left}{suffix} % {right}");
+            return if id == "java" {
+                format!("(int) ({result})")
+            } else {
+                result
+            };
+        }
+        if expression
+            .str("operator")
+            .is_some_and(super::lowering::is_relation)
+        {
+            let widen = |side| {
+                if expression.node(side).is_some_and(scaled) {
+                    suffix
+                } else {
+                    ""
+                }
+            };
+            return format!(
+                "{left}{} {operator} {right}{}",
+                widen("left"),
+                widen("right")
+            );
+        }
+    }
+    format!("{left} {operator} {right}")
 }

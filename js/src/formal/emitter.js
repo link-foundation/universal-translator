@@ -555,7 +555,7 @@ class BaseEmitter {
       }
     } else {
       const operator = operatorSpelling(this.syntax, expression.operator);
-      result = `${left} ${operator} ${right}`;
+      result = wide.operation(this.id, expression, left, operator, right);
     }
     return level < parent ? `(${result})` : result;
   }

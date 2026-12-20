@@ -910,6 +910,18 @@ class Lexer {
     return match;
   }
 
+  integerSuffix(number) {
+    if (!/^\d+$/u.test(number)) {
+      return;
+    }
+    if (this.syntax.id === 'java') {
+      return /^[Ll](?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+    if (['c', 'cpp'].includes(this.syntax.id)) {
+      return /^(?:LL|ll)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+  }
+
   number() {
     if (this.source[this.index] === '0' && this.hexInteger()) {
       return true;
@@ -925,17 +937,12 @@ class Lexer {
         ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
         : undefined;
     this.push('number', number, { rustSuffix });
-    if (
-      this.syntax.id === 'c' &&
-      /^\d+$/u.test(number) &&
-      /^(?:LL|ll)(?![\p{Alphabetic}\p{N}_])/u.test(this.rest())
-    ) {
-      this.index += 2;
-      return true;
-    }
     // R writes integers as 1L and Scala long ones.
     const suffix =
-      rustSuffix ?? this.syntax.numberSuffix ?? this.syntax.longSuffix;
+      rustSuffix ??
+      this.integerSuffix(number) ??
+      this.syntax.numberSuffix ??
+      this.syntax.longSuffix;
     if (suffix && this.source.startsWith(suffix, this.index)) {
       this.index += suffix.length;
     }

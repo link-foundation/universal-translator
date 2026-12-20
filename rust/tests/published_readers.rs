@@ -1231,3 +1231,44 @@ fn java_text_arrays_distinguish_null_slots_from_complete_fills() {
             .is_err()
     );
 }
+
+#[test]
+fn wide_integer_products_before_comparison_and_remainder() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "function step(a,b){if(a*10 < b*2147483647){return a*48271%2147483647;}return 0;}console.log(step(100000,2));";
+    for (to, suffix, expected) in [
+        ("java", "L", "return (int) (a * 48271L % 2147483647);"),
+        ("cpp", "LL", "return a * 48271LL % 2147483647;"),
+    ] {
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert!(
+            report
+                .translation
+                .contains(&format!("a * 10{suffix} < b * 2147483647{suffix}"))
+        );
+        assert!(report.translation.contains(expected));
+    }
+}
+
+#[test]
+fn preserve_java_casts_that_truncate_or_narrow() {
+    let translator = Translator::new();
+    for source in [
+        "double d=2.25; int a=(int)(d*3L%3);",
+        "int d=2; int a=(int)(d*4L%3000000000L);",
+    ] {
+        let program = translator.to_meta(source, "java").unwrap();
+        let value = program.node("main").unwrap().nodes("statements")[1]
+            .node("value")
+            .unwrap();
+        assert_eq!(value.str("callee"), Some("int"));
+    }
+}

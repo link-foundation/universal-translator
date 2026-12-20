@@ -1308,7 +1308,17 @@ impl<'a> Lexer<'a> {
         }
         self.push(TokenType::Number, &value);
         self.index += length;
-        if self.syntax.id == "c"
+        if self.syntax.id == "java"
+            && value.bytes().all(|b| b.is_ascii_digit())
+            && matches!(self.at(0), Some('L' | 'l'))
+            && !self
+                .at(1)
+                .is_some_and(|next| next == '_' || next.is_alphanumeric())
+        {
+            self.index += 1;
+            return true;
+        }
+        if matches!(self.syntax.id, "c" | "cpp")
             && value.bytes().all(|b| b.is_ascii_digit())
             && (self.starts_with("LL", self.index) || self.starts_with("ll", self.index))
             && !self

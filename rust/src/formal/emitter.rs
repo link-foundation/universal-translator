@@ -733,7 +733,7 @@ impl Emitter {
                     operator
                 })
                 .unwrap_or_else(|| symbol(operator));
-            format!("{left} {spelled} {right}")
+            super::wide_accumulators::operation(self.id(), expression, &left, spelled, &right)
         };
         Ok(if level < parent {
             format!("({result})")
