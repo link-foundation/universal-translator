@@ -1363,3 +1363,21 @@ The reference takes the square root of the discriminant to two
 decimal places. All five examples are exact, with distinct line
 endpoints and integer intersections. The second program checks
 lattice points for collinearity and segment membership.
+
+## Bitmap channels and color tables
+
+Pages 1448 and 1556 use a 3 × 2 bitmap containing red, green, blue,
+white, black and yellow, in that order. The second image for 1448
+contains red, cyan, white, black, green and yellow. The percentage
+difference prints as a numerator and denominator, counting absolute
+channel differences relative to the maximum possible sum.
+
+Page 1556 scales the RGB bits to 0 or 255 and rounds CIE luminance to
+the nearest integer. The first six rows give the grayscale image.
+The next six convert it back to RGB with equal intensities, packed as
+65536R + 256G + B.
+
+Page 8145 prints the 8 × 8 XOR pattern using the same RGB indices as
+the raster examples. Pipe the output of any profile through
+`node examples/rosetta/integer-search/display-xor.mjs > pattern.ppm`
+to render the pattern as a portable pixmap.

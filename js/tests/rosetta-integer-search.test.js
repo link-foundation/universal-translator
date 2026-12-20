@@ -1201,3 +1201,34 @@ it('checks integer examples for line and segment intersections', () => {
     null,
   ]);
 });
+
+it('checks integer examples for channel differences and CIE rounding', () => {
+  expect(exampleRows(1448)).toEqual([700, 18]);
+  const values = exampleRows(1556);
+  expect(values.slice(0, 6)).toEqual([54, 182, 18, 255, 0, 237]);
+  expect(values.slice(6)).toEqual(
+    values.slice(0, 6).map((gray) => gray * 65793)
+  );
+});
+
+it('checks integer examples for XOR colors in a portable pixmap', () => {
+  const script = fileURLToPath(
+    new URL(
+      '../../examples/rosetta/integer-search/display-xor.mjs',
+      import.meta.url
+    )
+  );
+  const { status, stdout } = spawnSync(process.execPath, [script], {
+    input: exampleRows(8145).join('\n'),
+    encoding: 'utf8',
+  });
+  expect(status).toBe(0);
+  const tokens = stdout.trim().split(/\s+/u);
+  expect(tokens.slice(0, 4)).toEqual(['P3', '8', '8', '1']);
+  const rgb = tokens.slice(4).map(Number);
+  expect(rgb.length).toBe(64 * 3);
+  for (let i = 0; i < 64; i++) {
+    const [r, g, b] = rgb.slice(3 * i, 3 * i + 3);
+    expect(4 * r + 2 * g + b).toBe((i % 8) ^ Math.floor(i / 8));
+  }
+});

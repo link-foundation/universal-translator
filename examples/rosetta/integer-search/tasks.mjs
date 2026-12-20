@@ -1,3 +1,8 @@
+import {
+  grayscale,
+  bitmapDifference,
+  munchingSquares,
+} from './bitmap-channels.mjs';
 import { lineCircle } from './line-circle.mjs';
 import { orderedPartitions } from './ordered-partitions.mjs';
 import { decimalPlaces, vanDerCorput } from './radix-points.mjs';
@@ -444,6 +449,9 @@ export const integerGroups = {
     cosineTriples,
     chord,
     bitmap,
+    grayscale,
+    bitmapDifference,
+    munchingSquares,
     line,
     midpoint,
     circumcircle,
