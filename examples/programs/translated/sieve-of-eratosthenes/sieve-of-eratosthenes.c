@@ -3,6 +3,7 @@ typedef int ut_array_length;
 enum { ut_empty_array = 1 };
 
 /* Checked storage for local arrays. */
+#include <limits.h>
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -35,8 +36,9 @@ static void ut_heap_release(void) {
 #endif
 
 static struct ut_heap_buffer ut_heap_allocate(long long length, int padding, size_t width) {
-    if (length < 0 || (uintmax_t)length >= SIZE_MAX / width) abort();
+    if (length < 0 || length > INT_MAX - padding) abort();
     size_t count = (size_t)length + padding;
+    if (count > SIZE_MAX / width) abort();
     void *data = malloc(count * width);
     if (!data) abort();
 #if !defined(__GNUC__) && !defined(__clang__)

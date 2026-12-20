@@ -19,11 +19,11 @@ if (binary) {
   engines.push(rustEngine(binary));
 }
 const cwd = mkdtempSync(join(tmpdir(), 'ut-local-arrays-'));
-function run(engine, source, target) {
+function run(engine, source, target, instrument = '') {
   const output = checkedTranslation(engine, source, 'javascript', target);
   const extension = target === 'c' ? 'c' : 'm';
   const file = `sample.${extension}`;
-  writeFileSync(join(cwd, file), output);
+  writeFileSync(join(cwd, file), instrument + output);
   execFileSync(
     target === 'c' ? 'cc' : 'clang',
     [
@@ -87,6 +87,17 @@ writeFileBytes("literal", [128, 1]);`;
         assert.deepEqual([...readFileSync(join(cwd, file))], expected);
       }
       console.log(target, 'wide file elements and four exact byte arrays');
+      // The physical count includes a padding element. Reject it before
+      // conversion to int. Intercept malloc to avoid any large allocation.
+      const limit = `const n = 2147483647;
+const a = new Array(n).fill(2);
+console.log(a.length);`;
+      const trap = `#include <stdlib.h>
+#define malloc(size) (exit(27), (void *)0)
+#define abort() exit(28)
+`;
+      assert.throws(() => run(engine, limit, target, trap), { status: 28 });
+      console.log(target, 'rejected oversized padded length before allocation');
       const result = run(engine, fixture.source, target);
       assert.equal(result, fixture.runs[0].stdout);
       console.log(target, '3967, 1048577 elements, exact stdout');
