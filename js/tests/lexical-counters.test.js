@@ -112,6 +112,10 @@ it('reevaluates a classic loop bound that reads its counter or another updated v
     ],
     ['for (let k = 0; k < 5; k++) { console.log(k); k++; }', '0\n2\n4\n'],
     [
+      'for (let index = 0; index < 7; index++) { console.log(index); index += 2; continue; }',
+      '0\n3\n6\n',
+    ],
+    [
       'let tries = 0; for (var n = 0; n < 7; n += 2) { tries++; if (tries > 5) { break; } if (n === 2) { continue; } for (let j = 0; j < 2; j++) { if (j === 0) { continue; } console.log(n); } } console.log(tries);',
       '0\n4\n6\n4\n',
     ],

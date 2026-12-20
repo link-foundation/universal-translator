@@ -162,13 +162,27 @@ console.log(attempts);`;
       `PASS ${engine.name} while, unit and stepped loops in ${target}`
     );
   }
+  // A modified counter becomes a while loop. Both the explicit update and
+  // the for-loop increment must run before continue.
+  const changed =
+    'for (let index = 0; index < 7; index++) { console.log(index); index += 2; continue; }\n';
+  const changedRuns = [{ stdout: '0\n3\n6\n' }];
+  const machine = engine.translate(changed, 'javascript', 'wat');
+  const roundTrip = engine.translate(machine, 'wat', 'javascript');
+  engine.assertMeaning(changed, machine, 'javascript', 'wat');
+  engine.assertMeaning(machine, roundTrip, 'wat', 'javascript');
+  assert.match(roundTrip, /\bwhile\b/u);
+  assertBehavior(observeProgram, changed, 'javascript', changedRuns);
+  assertBehavior(observeProgram, machine, 'wat', changedRuns);
+  assertBehavior(observeProgram, roundTrip, 'javascript', changedRuns);
+  console.log(`PASS ${engine.name} changed counter before continue in wat`);
   assert.throws(
     () =>
       engine.translate(
-        'for (let index = 0; index < 3; index++) { index += 2; continue; }\n',
+        'const limit = 7; for (let index = 0; index < limit; index++) { if (index === 2) { continue; } console.log(index); }\n',
         'javascript',
         'wat'
       ),
-    /shared or changed counting variable/u
+    /continue with nonliteral bounds/u
   );
 }

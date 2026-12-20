@@ -130,6 +130,7 @@ fn reevaluates_changed_classic_loop_bounds_and_counters() {
         "const n = 25; for (let d = 2; d <= Math.trunc(n / d); d++) { console.log(d); }",
         "let limit = 5; for (let j = 0; j < limit; j++) { console.log(j); limit--; }",
         "for (let k = 0; k < 5; k++) { console.log(k); k++; }",
+        "for (let index = 0; index < 7; index++) { console.log(index); index += 2; continue; }",
         "let tries = 0; for (var n = 0; n < 7; n += 2) { tries++; if (tries > 5) { break; } if (n === 2) { continue; } for (let j = 0; j < 2; j++) { if (j === 0) { continue; } console.log(n); } } console.log(tries);",
         "const values = [1]; for (let i = 0; i < values.length; i++) { if (i === 0) { values.push(2); } console.log(values[i]); }",
         "const bounds = [3]; for (let j = 0; j < bounds[0]; j++) { console.log(j); bounds[0] = 1; }",
