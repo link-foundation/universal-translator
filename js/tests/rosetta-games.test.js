@@ -195,3 +195,45 @@ it('applies every snake, ladder and legal roll from each reachable square', () =
     assert.equal(play(['']).at(-1), 'r roll, q quit');
   }
 });
+
+it('reaches and solves all 31 distinct non-target bit boards', () => {
+  const commands = ['1', '2', '3', 'A', 'B'];
+  const target = '101001110';
+  for (const play of players(9651)) {
+    const starts = new Set();
+    for (let n = 0; n < 32; n++) {
+      const mask = n.toString(2).padStart(5, '0');
+      const draws = [...target, ...mask].map((bit) => (Number(bit) + 0.5) / 2);
+      const actions = commands.filter((_, i) => mask[i] === '1');
+      if (!actions.length) {
+        actions.push('1');
+      }
+      const output = play(actions, draws);
+      const boardAt = (i) =>
+        output
+          .slice(i + 2, i + 5)
+          .map((row) => row.slice(2, 5))
+          .join('');
+      const start = boardAt(0);
+      assert.notEqual(start, target);
+      starts.add(start);
+      for (let move = 0; move < actions.length; move++) {
+        const at = move * 6;
+        assert.equal(output[at], `Moves ${move}`);
+        const before = boardAt(at);
+        const after = boardAt(at + 6);
+        for (let cell = 0; cell < 9; cell++) {
+          const row = String(1 + Math.floor(cell / 3));
+          const col = 'ABC'[cell % 3];
+          assert.equal(
+            before[cell] !== after[cell],
+            row === actions[move] || col === actions[move]
+          );
+        }
+      }
+      assert.equal(boardAt(6 * actions.length), target);
+      assert.equal(output.at(-1), 'Solved');
+    }
+    assert.equal(starts.size, 31);
+  }
+});
