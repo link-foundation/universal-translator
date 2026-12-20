@@ -183,6 +183,10 @@ it('checks integer examples for neutral center and full saturation HSV primaries
 
 function checkMedia(task, stdout) {
   const { plot, expected } = task;
+  if (plot.kind === 'gaussian') {
+    checkGaussian(task, stdout);
+    return true;
+  }
   if (plot.kind === 'spirals') {
     // 1 at the centre, then 2 to its right, 3 above 2, and 5 above 6.
     const dots = [
@@ -346,3 +350,50 @@ it('keeps weak pixels connected to the strong edge and removes the isolated step
     ]);
   }
 });
+
+// Generate every composite point in the disk as a product of two
+// nonunits. The smaller factor has norm at most 50, so it suffices to
+// search its two coordinates from -7 to 7.
+function gaussianComposites() {
+  const composites = new Set();
+  for (let x = -7; x <= 7; x++) {
+    for (let y = -7; y <= 7; y++) {
+      const norm = x * x + y * y;
+      if (norm < 2 || norm > 50) {
+        continue;
+      }
+      const limit = Math.floor(50 / Math.sqrt(norm));
+      for (let a = -limit; a <= limit; a++) {
+        for (let b = -limit; b <= limit; b++) {
+          if (a * a + b * b > 1) {
+            composites.add(`${x * a - y * b},${x * b + y * a}`);
+          }
+        }
+      }
+    }
+  }
+  return composites;
+}
+
+function checkGaussian(task, svg) {
+  const dots = [...svg.matchAll(/<circle cx="(-?\d+)" cy="(-?\d+)"/gu)].map(
+    ([, a, b]) => `${a},${-Number(b)}`
+  );
+  const composites = gaussianComposites();
+  const expected = [];
+  for (let x = -50; x <= 50; x++) {
+    for (let y = -50; y <= 50; y++) {
+      const norm = x * x + y * y;
+      if (norm > 1 && norm <= 2500 && !composites.has(`${x},${y}`)) {
+        expected.push(`${x},${y}`);
+        if (norm < 100) {
+          expect(svg).toContain(`(${x}, ${y})`);
+        }
+      }
+    }
+  }
+  expect(dots.sort()).toEqual(expected.sort());
+  expect(() =>
+    renderPlot(task, [51, ...task.expected.slice(1)].join('\n'))
+  ).toThrow();
+}

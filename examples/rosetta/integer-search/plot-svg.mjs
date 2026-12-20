@@ -1,3 +1,4 @@
+import { gaussianSvg } from './gaussian-primes.mjs';
 import { penroseSvg } from './penrose.mjs';
 import { tickerSvg, mayanSvg, cistercianSvg } from './lettering.mjs';
 import { fountainSvg, galtonSvg, radialSvg } from './dynamics.mjs';
@@ -216,6 +217,7 @@ export function renderPlot(task, input, order = 5) {
     wheel: () => wheelSvg(values),
     pendulum: () => motionSvg(kind, values),
     rectangles: () => motionSvg(kind, values),
+    gaussian: () => gaussianSvg(values),
     spirals: () => spirals(task.plot, values),
     raster,
   };

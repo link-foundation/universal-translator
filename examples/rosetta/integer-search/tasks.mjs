@@ -1,3 +1,4 @@
+import { gaussianPrimes } from './gaussian-primes.mjs';
 import { primeSpiral } from './prime-spiral.mjs';
 import { dithering } from './dithering.mjs';
 import { rice } from './rice.mjs';
@@ -878,7 +879,12 @@ export const integerGroups = {
     meanTime,
     leastSquares,
   ],
-  'rosetta-prime-patterns': [...primePatterns, mersenne, primeSpiral],
+  'rosetta-prime-patterns': [
+    ...primePatterns,
+    mersenne,
+    primeSpiral,
+    gaussianPrimes,
+  ],
   'rosetta-numeric-puzzles': [
     ...arithmetic,
     ...calendar,

@@ -1383,3 +1383,21 @@ and primitive count.
 10000000 9706567 702309
 100000000 113236940 7023027
 ```
+
+## Gaussian primes
+
+[Page 14374](../14374.json) uses the eight symmetries of the square.
+Each program writes pairs of coordinates with 0 ≤ imaginary ≤ real and
+norm at most 2,500. The renderer reflects the interior points and rotates
+every representative through four positions. Axis and diagonal points
+contribute four distinct points each.
+
+For norm below 100 the representatives are (1, 1), (2, 1), (3, 0), (3, 2),
+(4, 1), (5, 2), (5, 4), (6, 1), (6, 5), (7, 0), (7, 2), (8, 3), (8, 5)
+and (9, 4). The SVG lists all 100 expanded coordinates in its description
+and marks them in orange. The [full plot](../../../docs/case-studies/issue-57/rosetta-gaussian.png)
+shows 1,476 Gaussian primes within radius 50.
+
+```sh
+jq -r '.source' examples/rosetta/14374.json | node | node examples/rosetta/integer-search/render-plot.mjs 14374 > gaussian.svg
+```
