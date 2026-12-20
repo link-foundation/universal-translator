@@ -42,6 +42,7 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { extractErrorsSection } from './check-web-archive.mjs';
 import {
   CatalogChallenge,
   fetchPinnedRevisions,
@@ -72,10 +73,14 @@ const ACCEPT_DEFAULT = '100..=103,200..=299';
 export function parseLycheeFailures(content) {
   const failures = [];
   const entryPattern =
-    /^\s*(?:\*|-)\s+\[([^\]]+)\]\s+<?([^\s>]+)>?(?:\s+\(at [^)]*\))?\s*\|?\s*(.*)$/gim;
+    /^\s*(?:\*|-)\s+\[([^\]]+)\]\s+<?([^\s>]+)>?(?:\s+\(at [^)]*\))?\s*\|?\s*(.*)$/i;
 
-  let match;
-  while ((match = entryPattern.exec(content)) !== null) {
+  // A missing detail must never let whitespace consume the next failure.
+  for (const line of extractErrorsSection(content).split(/\r?\n/u)) {
+    const match = entryPattern.exec(line);
+    if (!match) {
+      continue;
+    }
     const marker = match[1].trim();
     const url = match[2].trim();
     const detail = match[3].trim();
@@ -319,14 +324,18 @@ export function allFailuresRecovered(counts) {
 // Do not accept a generic 403, an archive snapshot or the latest page at a
 // matching title. Only the exact pinned revision can identify the link.
 const revisionUrl =
-  /^https:\/\/rosettacode\.org\/wiki\/Special:PermanentLink\/([1-9]\d*)$/u;
+  /^https:\/\/rosettacode\.org\/(?:wiki\/Special:PermanentLink\/|w\/index\.php\?oldid=)([1-9]\d*)$/u;
 
 export async function recoverRosettaLinks(failures, get) {
   const requested = new Map();
   for (const { status, url } of failures) {
     const revision = status === 403 && revisionUrl.exec(url)?.[1];
     if (revision) {
-      requested.set(revision, url);
+      // Query each revision once, even when both permalink forms occur.
+      if (!requested.has(revision)) {
+        requested.set(revision, new Set());
+      }
+      requested.get(revision).add(url);
     }
   }
   const recovered = new Set();
@@ -337,7 +346,9 @@ export async function recoverRosettaLinks(failures, get) {
     );
     try {
       for await (const { revision } of fetchPinnedRevisions(tasks, get)) {
-        recovered.add(requested.get(String(revision)));
+        for (const url of requested.get(String(revision))) {
+          recovered.add(url);
+        }
       }
     } catch (error) {
       if (!(error instanceof CatalogChallenge)) {
@@ -346,9 +357,10 @@ export async function recoverRosettaLinks(failures, get) {
       // A challenge stops the batch iterator. Keep earlier verified results
       // and distinguish the remaining catalog entries from unknown IDs.
       for (const { revision } of tasks) {
-        const url = requested.get(String(revision));
-        if (!recovered.has(url)) {
-          blocked.add(url);
+        for (const url of requested.get(String(revision))) {
+          if (!recovered.has(url)) {
+            blocked.add(url);
+          }
         }
       }
     }

@@ -43,11 +43,14 @@ function once(fn) {
   };
 }
 
-describe('lychee report classification', () => {
+describe('pinned Rosetta Code URLs', () => {
   it('only recovers a challenged permalink with verified MediaWiki content for its pinned page', async () => {
     const url = 'https://rosettacode.org/wiki/Special:PermanentLink/420285';
+    const old = 'https://rosettacode.org/w/index.php?oldid=420285';
     const failures = parseLycheeFailures(
       [
+        `- [403] <${old}>`,
+        `- [403] <${old}&diff=123>`,
         `- [403] <${url}> | Rejected status code: 403 Forbidden`,
         `- [403] <${url}/extra>`,
         `- [403] <${url}0>`,
@@ -70,7 +73,12 @@ describe('lychee report classification', () => {
           return { query: { pages: [entry] } };
         })
       );
-    expect([...(await recover(page)).recovered]).toEqual([url]);
+    const review = await recover(page);
+    expect([...review.recovered].sort()).toEqual([old, url].sort());
+    expect(remainingFailures(failures, review)).toEqual([
+      failures[1],
+      ...failures.slice(3),
+    ]);
     for (const other of [
       { ...page, pageid: 999 },
       { ...page, revisions: [] },
@@ -79,6 +87,24 @@ describe('lychee report classification', () => {
     ]) {
       await assert.rejects(recover(other), /invalid content/u);
     }
+  });
+
+  it('identifies only exact revision queries in a challenged batch', async () => {
+    const old = 'https://rosettacode.org/w/index.php?oldid=420276';
+    const failures = parseLycheeFailures(
+      [
+        `- [403] <${old}>`,
+        `- [403] <${old}&action=edit>`,
+        `- [403] <${old}0>`,
+        `- [403] <${old.replace('index.php', 'indexXphp')}>`,
+        `- [404] <${old}>`,
+      ].join('\n')
+    );
+    const review = await recoverRosettaLinks(failures, () => {
+      throw new CatalogChallenge('HTTP 403 (Cloudflare challenge)');
+    });
+    expect([...review.blocked]).toEqual([old]);
+    expect(remainingFailures(failures, review)).toEqual(failures.slice(1));
   });
 
   it('separates a challenged catalog batch from real failures and recoveries', async () => {
@@ -116,6 +142,24 @@ describe('lychee report classification', () => {
       }),
       /HTTP 403/u
     );
+  });
+});
+
+describe('lychee report classification', () => {
+  it('keeps bare 404s after a challenged link and ignores redirect entries', () => {
+    const report = [
+      '## Errors per input',
+      '- [403] <https://rosettacode.org/w/index.php?oldid=420276>',
+      '- [404] <https://example.com/missing>',
+      '## Redirects per input',
+      '- [301] <https://example.com/redirect>',
+    ].join('\r\n');
+    expect(
+      parseLycheeFailures(report).map(({ status, detail }) => [status, detail])
+    ).toEqual([
+      [403, ''],
+      [404, ''],
+    ]);
   });
 
   it('marks a failure carrying a status code as final', () => {
