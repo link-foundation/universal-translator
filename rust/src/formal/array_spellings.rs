@@ -430,10 +430,10 @@ impl Emitter {
         let value = field(statement, "value")?;
         let created = value.is("NewArray");
         let real = statement.str("type") == Some("array<real>");
-        let kind = match statement.str("type") {
-            Some(kind @ ("array<text>" | "array<real>")) => kind,
-            _ => "array",
-        };
+        let kind = statement
+            .str("type")
+            .filter(|kind| matches!(*kind, "array<text>" | "array<real>"))
+            .unwrap_or("array");
         let element = if real {
             self.type_name("real")
         } else {
