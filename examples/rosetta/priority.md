@@ -398,6 +398,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [1404](1404.json)   | Scan license records in order and print the highest simultaneous usage and every time it was reached. Cover tied timestamps and replacement of a previous peak.                             |
 | [6683](6683.json)   | Read case-insensitive options, presence flags and comma-separated family members. Preserve case, embedded spaces and Unicode in values.                                                     |
 | [7117](7117.json)   | Rewrite configuration entries. Keep the first occurrence and hash comments, normalize keys, drop controls and check repeated updates.                                                       |
+| [7796](7796.json)   | Write two user records, append a third in one buffer, then reopen the file to print the last entry. Check all fields and separators.                                                        |
 | [9630](9630.json)   | Add a SUM column to a simple unquoted CSV file and check every output byte. Include signed integer cells, CRLF, a single column and empty input.                                            |
 | [14165](14165.json) | Print only paragraphs containing SystemError after a traceback header. Strip log prefixes from the header and preserve subsequent lines.                                                    |
 | [10608](10608.json) | Return the last period and the ASCII letters and digits that follow it. Reject an empty suffix, punctuation and non-ASCII characters.                                                       |
@@ -573,3 +574,25 @@ input and expected four paragraphs, leaving the published programs unused.
 node experiments/issue-57-session/cache-pinned-revisions.mjs 14165
 UT_TRACEBACK_SAMPLE=1 bun experiments/issue-57-session/priority-probes.mjs target/debug/universal-translator 14165
 ```
+
+## Appending a record
+
+[Page 7796](7796.json) works on a relative `passwd` in a temporary directory.
+After closing the initial two-record file, each program constructs the whole
+third record including LF, opens in append mode, writes, closes and reads back.
+The file assertion checks all three records even if the last line looks correct.
+
+| Language   | In memory                          | On disk      | I/O API                       | Automatic append | Concurrent writers             |
+| ---------- | ---------------------------------- | ------------ | ----------------------------- | ---------------- | ------------------------------ |
+| JavaScript | Named string and number parameters | UTF-8 passwd | `fs.appendFileSync`           | Yes              | Per write on local POSIX files |
+| Python     | Text and integer arguments         | UTF-8 passwd | `open(path, "ab")`            | Yes              | Per write on local POSIX files |
+| Rust       | String slices and signed IDs       | UTF-8 passwd | `OpenOptions::append(true)`   | Yes              | Per write on local POSIX files |
+| Go         | Strings and integers               | UTF-8 passwd | `os.OpenFile` with `O_APPEND` | Yes              | Per write on local POSIX files |
+
+Colon separates the seven fields. Comma separates the five GECOS values.
+Native append selects the end at each system write, avoiding a race between
+seeking and writing. A runtime may split a record across writes, and NFS
+may simulate append. When whole records must stay together, serialize all
+writers through one owner or use a lock honored by every producer. The
+[local two-process check](../../experiments/issue-57-session/append-record.mjs)
+compares all 128 short records without assuming an ordering between processes.

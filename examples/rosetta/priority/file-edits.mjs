@@ -1,3 +1,4 @@
+import { appendRecord } from './append-record.mjs';
 import { updateConfig } from './update-config.mjs';
 import { traceback } from './traceback.mjs';
 import { csv } from './csv.mjs';
@@ -298,6 +299,7 @@ export const fileEdits = [
   licenseLog,
   config,
   updateConfig,
+  appendRecord,
   csv,
   traceback,
 ];

@@ -1,0 +1,28 @@
+{
+  "revision": 420350,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {},
+      "written": {
+        "passwd": "jsmith:x:1001:1000:Joe Smith,Room 1007,(234)555-8917,(234)555-0077,jsmith@rosettacode.org:/home/jsmith:/bin/bash\njdoe:x:1002:1000:Jane Doe,Room 1004,(234)555-8914,(234)555-0044,jdoe@rosettacode.org:/home/jdoe:/bin/bash\nxyz:x:1003:1000:X Yz,Room 1003,(234)555-8913,(234)555-0033,xyz@rosettacode.org:/home/xyz:/bin/bash\n"
+      },
+      "stdout": "Appended record: xyz:x:1003:1000:X Yz,Room 1003,(234)555-8913,(234)555-0033,xyz@rosettacode.org:/home/xyz:/bin/bash\n"
+    },
+    {
+      "files": {
+        "passwd": "obsolete entry\n"
+      },
+      "written": {
+        "passwd": "jsmith:x:1001:1000:Joe Smith,Room 1007,(234)555-8917,(234)555-0077,jsmith@rosettacode.org:/home/jsmith:/bin/bash\njdoe:x:1002:1000:Jane Doe,Room 1004,(234)555-8914,(234)555-0044,jdoe@rosettacode.org:/home/jdoe:/bin/bash\nxyz:x:1003:1000:X Yz,Room 1003,(234)555-8913,(234)555-0033,xyz@rosettacode.org:/home/xyz:/bin/bash\n"
+      },
+      "stdout": "Appended record: xyz:x:1003:1000:X Yz,Room 1003,(234)555-8913,(234)555-0033,xyz@rosettacode.org:/home/xyz:/bin/bash\n"
+    }
+  ],
+  "source": "import { writeFile, appendFile, readFileLines } from './common-library.mjs';\n\nfunction account(login, uid, gid, name, office, extension, phone) {\n  const gecos = `${name},${office},${extension},${phone},${login}@rosettacode.org`;\n  return `${login}:x:${uid}:${gid}:${gecos}:/home/${login}:/bin/bash\\n`;\n}\n\nconst first = account(\"jsmith\", 1001, 1000, \"Joe Smith\", \"Room 1007\", \"(234)555-8917\", \"(234)555-0077\");\nconst second = account(\"jdoe\", 1002, 1000, \"Jane Doe\", \"Room 1004\", \"(234)555-8914\", \"(234)555-0044\");\nwriteFile(\"passwd\", first + second);\nappendFile(\"passwd\", account(\"xyz\", 1003, 1000, \"X Yz\", \"Room 1003\", \"(234)555-8913\", \"(234)555-0033\"));\nconst records = readFileLines(\"passwd\");\nconsole.log(\"Appended record: \" + records[records.length - 1]);\n",
+  "sources": {
+    "python": "from common_library import write_file, append_file, read_file_lines\n\ndef row(user, uid, details):\n    return f\"{user}:x:{uid}:1000:{details},{user}@rosettacode.org:/home/{user}:/bin/bash\\n\"\n\ninitial = row(\"jsmith\", 1001, \"Joe Smith,Room 1007,(234)555-8917,(234)555-0077\")\ninitial += row(\"jdoe\", 1002, \"Jane Doe,Room 1004,(234)555-8914,(234)555-0044\")\nwrite_file(\"passwd\", initial)\nnew_user = row(\"xyz\", 1003, \"X Yz,Room 1003,(234)555-8913,(234)555-0033\")\nappend_file(\"passwd\", new_user)\nlines = read_file_lines(\"passwd\")\nprint(\"Appended record: \" + lines[len(lines) - 1])\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc entry(login string, uid int, name string, room int, ext string, home string) string {\n    contact := fmt.Sprintf(\"%s,Room %d,%s,%s,%s@rosettacode.org\", name, room, ext, home, login)\n    return fmt.Sprintf(\"%s:x:%d:1000:%s:/home/%s:/bin/bash\\n\", login, uid, contact, login)\n}\n\nfunc main() {\n    a := entry(\"jsmith\", 1001, \"Joe Smith\", 1007, \"(234)555-8917\", \"(234)555-0077\")\n    b := entry(\"jdoe\", 1002, \"Jane Doe\", 1004, \"(234)555-8914\", \"(234)555-0044\")\n    utWriteFile(\"passwd\", a + b)\n    c := entry(\"xyz\", 1003, \"X Yz\", 1003, \"(234)555-8913\", \"(234)555-0033\")\n    utAppendFile(\"passwd\", c)\n    rows := utReadFileLines(\"passwd\")\n    fmt.Println(\"Appended record: \" + rows[len(rows) - 1])\n}\n",
+    "rust": "mod common_library;\nuse common_library::{write_file, append_file, read_file_lines};\n\nfn record(user: &str, uid: i64, gid: i64, gecos: &str) -> String {\n    format!(\"{}:x:{}:{}:{}:/home/{}:/bin/bash\\n\", user, uid, gid, gecos, user)\n}\n\nfn main() {\n    let joe = record(\"jsmith\", 1001, 1000, \"Joe Smith,Room 1007,(234)555-8917,(234)555-0077,jsmith@rosettacode.org\");\n    let jane = record(\"jdoe\", 1002, 1000, \"Jane Doe,Room 1004,(234)555-8914,(234)555-0044,jdoe@rosettacode.org\");\n    write_file(\"passwd\", &format!(\"{}{}\", joe, jane));\n    let extra = record(\"xyz\", 1003, 1000, \"X Yz,Room 1003,(234)555-8913,(234)555-0033,xyz@rosettacode.org\");\n    append_file(\"passwd\", &extra);\n    let rows = read_file_lines(\"passwd\");\n    println!(\"Appended record: {}\", rows[rows.len() - 1]);\n}\n"
+  }
+}
