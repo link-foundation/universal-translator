@@ -20,6 +20,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [7293](7293.json)   | Count disjoint occurrences. Advance by the full width of a match and define the count of an empty pattern as zero.                                                                          |
 | [10225](10225.json) | Test equality and strict lexicographic order, including empty and singleton lists, duplicates, prefixes and non-BMP characters.                                                             |
 | [10451](10451.json) | Build Stern–Brocot terms in pairs. Print the first 15 terms, first positions of 1 through 10 and 100, and the number of coprime neighbours among the first 1,000 terms.                     |
+| [10475](10475.json) | Compute integer areas with Heron’s formula. Count primitive triangles with sides up to 200, sort by area, perimeter and largest side, and show the first ten and all with area 210.         |
 | [10522](10522.json) | Find a longest common contiguous substring, including supplementary characters and disjoint inputs.                                                                                         |
 | [13641](13641.json) | Return a longest substring without repeated Unicode scalars, including ties, spaces and an empty input.                                                                                     |
 | [10558](10558.json) | Longest common prefix of a list, including empty lists, exact matches and emoji.                                                                                                            |
