@@ -10,7 +10,7 @@ use super::languages::{ArrayFill, Convention, Syntax, language_syntax};
 use super::names::spell_name;
 use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
-use crate::meta::{Node, block, essence, name, number, rewrite, text, walk};
+use crate::meta::{GrammarError, Node, block, essence, name, number, rewrite, text, walk};
 
 pub use crate::meta::tree::offset;
 
@@ -22,6 +22,36 @@ pub fn array_base(syntax: &Syntax) -> i64 {
 
 pub fn is_array_value(value: Option<&Node>) -> bool {
     value.is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray"))
+}
+
+/// A nonnumeric argument is the initial element of a one-element JS
+/// array. A complete fill replaces it, but must preserve side effects.
+pub(crate) fn check_filled_array_lengths(program: Node) -> Result<Node, GrammarError> {
+    let mut invalid = false;
+    let checked = rewrite(program, |node| {
+        if !node.is("NewArray") {
+            return node;
+        }
+        let Some(length) = node.node("length") else {
+            return node;
+        };
+        if matches!(length.str("type"), None | Some("integer" | "real")) {
+            return node;
+        }
+        if !matches!(length.kind.as_str(), "Name" | "Text" | "Boolean")
+            || length.str("name").is_some_and(|name| name.contains('.'))
+        {
+            invalid = true;
+            return node;
+        }
+        node.with("length", number(1.0).with("type", "integer"))
+    });
+    if invalid {
+        return Err(GrammarError::new(
+            "Cannot discard evaluation of the initial Array element",
+        ));
+    }
+    Ok(checked)
 }
 
 fn same_expression(left: &Node, right: &Node) -> bool {

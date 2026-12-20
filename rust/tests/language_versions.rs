@@ -117,6 +117,28 @@ fn refuses_a_version_a_language_does_not_have() {
 }
 
 #[test]
+fn distinguishes_an_array_element_from_its_numeric_size_before_filling() {
+    for arg in [r#""12""#, "label", "true"] {
+        for (from, suffix) in [
+            (
+                "javascript@es5",
+                "; for (var i = 0; i < a.length; i++) a[i] = 9;",
+            ),
+            ("javascript", ".fill(9);"),
+            ("typescript", ".fill(9);"),
+        ] {
+            let source = format!(r#"var label = "12"; var a = new Array({arg}){suffix}"#);
+            let output = translate(&source, from, "python", Mode::default()).unwrap();
+            assert!(output.contains("[9] * 1"), "{output}");
+        }
+    }
+    let call =
+        r#"function label() { console.log(7); return "x"; } var a = new Array(label()).fill(9);"#;
+    let error = translate(call, "javascript", "python", Mode::default()).unwrap_err();
+    assert!(error.to_string().contains("Array element"), "{error}");
+}
+
+#[test]
 fn keeps_single_and_adjacent_fields_in_es5_text_expressions() {
     let source = r#"function digits(n) { return `${n}`; }
 let out = `${3}`;

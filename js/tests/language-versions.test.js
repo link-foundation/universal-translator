@@ -252,6 +252,24 @@ describe('ECMAScript 5 expressions and array fill counters', () => {
     }
   });
 
+  it('distinguishes an Array element from its numeric size before filling', () => {
+    for (const arg of ['"12"', 'label', 'true']) {
+      const start = `var label = "12"; var a = new Array(${arg})`;
+      for (const [from, suffix] of [
+        ['javascript@es5', '; for (var i = 0; i < a.length; i++) a[i] = 9;'],
+        ['javascript', '.fill(9);'],
+        ['typescript', '.fill(9);'],
+      ]) {
+        expect(translate(start + suffix, from, 'python')).toContain('[9] * 1');
+      }
+    }
+    const call =
+      'function label() { console.log(7); return "x"; } var a = new Array(label()).fill(9);';
+    expect(() => translate(call, 'javascript', 'python')).toThrow(
+      /Array element/
+    );
+  });
+
   it('uses a private ES5 fill counter when another function uses index', () => {
     const source = [
       'function cursor() { const index = 3; return index; }',

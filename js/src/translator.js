@@ -1,3 +1,4 @@
+import { checkFilledArrayLengths } from './formal/arrays.js';
 import { boundedGrowth } from './formal/c-array-growth.js';
 import {
   supportsFileBytes,
@@ -721,6 +722,9 @@ function typeFormal(infer, meaning, program, from, reading = false) {
   let inferred = infer(source);
   if (reading && language === 'python') {
     inferred = checkPythonSlices(inferred, from);
+  }
+  if (reading && ['javascript', 'typescript'].includes(language)) {
+    inferred = checkFilledArrayLengths(inferred);
   }
   const typed =
     reading && ['c', 'objc', 'java'].includes(language)

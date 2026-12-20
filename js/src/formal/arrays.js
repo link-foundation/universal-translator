@@ -31,6 +31,30 @@ export const arrayBase = (syntax) => syntax.arrayBase ?? 0;
 export const isArrayValue = (value) =>
   value?.kind === 'ArrayLiteral' || value?.kind === 'NewArray';
 
+// With one argument the JS constructor distinguishes a numeric length
+// from an initial element. A complete fill replaces that one element.
+// Only discard an argument whose evaluation has no observable effects.
+export function checkFilledArrayLengths(program) {
+  return rewrite(program, (current) => {
+    if (current.kind !== 'NewArray') {
+      return current;
+    }
+    const { length } = current;
+    if (!length.type || ['integer', 'real'].includes(length.type)) {
+      return current;
+    }
+    if (
+      !['Name', 'Text', 'Boolean'].includes(length.kind) ||
+      length.name?.includes('.')
+    ) {
+      throw new TypeError(
+        'Cannot discard evaluation of the initial Array element'
+      );
+    }
+    return { ...current, length: { ...number(1), type: 'integer' } };
+  });
+}
+
 const sameExpression = (left, right) =>
   JSON.stringify(essence(left)) === JSON.stringify(essence(right));
 
