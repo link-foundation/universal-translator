@@ -1,3 +1,4 @@
+import { updateConfig } from './update-config.mjs';
 import { traceback } from './traceback.mjs';
 import { csv } from './csv.mjs';
 import { config } from './config.mjs';
@@ -296,6 +297,7 @@ export const fileEdits = [
   reverse,
   licenseLog,
   config,
+  updateConfig,
   csv,
   traceback,
 ];

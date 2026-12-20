@@ -397,6 +397,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [13766](13766.json) | Display the five records in reverse order. Preserve indentation and the one-space line. Include empty input and a final line without a separator.                                           |
 | [1404](1404.json)   | Scan license records in order and print the highest simultaneous usage and every time it was reached. Cover tied timestamps and replacement of a previous peak.                             |
 | [6683](6683.json)   | Read case-insensitive options, presence flags and comma-separated family members. Preserve case, embedded spaces and Unicode in values.                                                     |
+| [7117](7117.json)   | Rewrite configuration entries. Keep the first occurrence and hash comments, normalize keys, drop controls and check repeated updates.                                                       |
 | [9630](9630.json)   | Add a SUM column to a simple unquoted CSV file and check every output byte. Include signed integer cells, CRLF, a single column and empty input.                                            |
 | [14165](14165.json) | Print only paragraphs containing SystemError after a traceback header. Strip log prefixes from the header and preserve subsequent lines.                                                    |
 | [10608](10608.json) | Return the last period and the ASCII letters and digits that follow it. Reject an empty suffix, punctuation and non-ASCII characters.                                                       |
