@@ -1,5 +1,9 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
+import { textScalars } from './text-scalars.mjs';
+import { hull } from './hull.mjs';
+import { overlaps } from './convex.mjs';
+import { lines, ray } from './intersections.mjs';
 import { largestGap, bcd, complement } from './digit-operations.mjs';
 import { pascal, pascalMatrices, walsh } from './combinatorial-matrices.mjs';
 import { horner, longDivision, differences } from './polynomials.mjs';
@@ -305,6 +309,8 @@ export const integerGroups = {
     pascalMatrices,
     walsh,
   ],
+  'rosetta-text-scalars': textScalars,
+  'rosetta-geometry': [lines, ray, ...overlaps, hull],
   'rosetta-integer-search': basic,
   'rosetta-prime-sequences': searches.filter(
     ({ pageid }) => !theory.has(pageid)

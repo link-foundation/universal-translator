@@ -659,3 +659,29 @@ for page in 10579 19624; do
   jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-matrix.mjs "$page"
 done
 ```
+
+## Intersections and convex hulls
+
+Page 11516 intersects the specified ray with the horizontal plane at
+(0, −5, 5). One calculation uses the plane normal and the other follows
+the ray in unit steps, which is exact for this input. Page 11517 solves
+the line equations by determinants and independently by projecting the
+displacement onto the second normal. Both methods give (5, 5).
+
+The separating-axis examples on pages 11519, 18996 and 18997 use convex
+polygons and include boundary contact. They print 1 for intersection
+and 0 for separation. The generator normalizes the winding of the input
+vertices. One version maximizes inward projections while the other looks
+for the first point on the interior side of each directed edge. Neither
+method assumes an axis-aligned polygon.
+
+Page 11519 includes the optional seventh pair. Doubling coordinates
+preserves the half units before translation. Pages 18996 and 18997 cover
+containment, a separating diagonal despite overlapping bounding boxes,
+crossing and corner contact. The latter computes rectangle vertices at
+runtime from x, y, width and height.
+
+Page 10654 uses all twenty supplied points. The seven output vertices
+begin at the unique leftmost point, with x then y on separate lines.
+Gift wrapping agrees with exhaustive supporting-line tests. The latter
+use the fact that no hull edge in this sample has an extra point on it.
