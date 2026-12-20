@@ -630,3 +630,32 @@ above the signed 32-bit limit.
 - Page 789 takes forward differences of [0,1,4,9,16,25]. Orders zero
   through three occupy six, five, four and three lines respectively.
   The binomial formula checks repeated array differencing.
+
+## Combinatorial matrices and digit operations
+
+Page 1239 displays the first six rows of Pascal's triangle. A nonpositive
+row count would produce no rows. The independent computation multiplies
+by 17 in base 16 to add neighboring coefficients without carries through
+row five. Page 10579 prints three 5×5 Pascal matrices in upper, lower and
+symmetric order. Page 19624 generates naturally ordered Walsh matrices
+of sizes 2, 4 and 8. The tests check all pairwise row dot products.
+
+Page 13726 stores the supplied list in tenths, including −2.3 and 5.5.
+Every maximum and both endpoints happen to be integers. Each matching
+pair is followed by its absolute difference in original units. The
+independent search tracks tied indices in a bit mask.
+
+Page 14356 outputs the eight-bit two's complement of each byte from 0
+through 255 as an unsigned value. Page 14341 adds or subtracts one from
+three packed decimal inputs. It compares conversion via decimal arithmetic
+with explicit nibble carry and borrow. The printer displays the resulting
+bytes in hexadecimal. To inspect these layouts, run
+
+```sh
+for page in 1239 14341; do
+  jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-rows.mjs "$page"
+done
+for page in 10579 19624; do
+  jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-matrix.mjs "$page"
+done
+```

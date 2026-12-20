@@ -1,12 +1,18 @@
 // Read one decimal integer per line from a matrix program in any profile.
 // Only the dimensions come from the task. All displayed cells come from stdin.
 import { readFileSync } from 'node:fs';
+import {
+  pascalMatrices,
+  walsh,
+} from './integer-search/combinatorial-matrices.mjs';
 import { matrices } from './integer-search/matrices.mjs';
 import { rectangles } from './integer-search/rectangles.mjs';
 import { products } from './integer-search/products.mjs';
 
 const examples = [
   ...matrices,
+  pascalMatrices,
+  walsh,
   ...rectangles,
   ...products.filter(({ shapes }) => shapes),
 ];
@@ -21,8 +27,9 @@ if (!matrix) {
 const { shapes = [[matrix.size, matrix.size]] } = matrix;
 const count = shapes.reduce((n, [rows, cols]) => n + rows * cols, 0);
 const cells = readFileSync(0, 'utf8').trim().split(/\r?\n/u);
-if (cells.length !== count || cells.some((cell) => !/^\d+$/u.test(cell))) {
-  throw new Error(`Expected ${count} nonnegative integer cells`);
+const format = matrix === walsh ? /^-?1$/u : /^\d+$/u;
+if (cells.length !== count || cells.some((cell) => !format.test(cell))) {
+  throw new Error(`Expected ${count} valid integer cells`);
 }
 let offset = 0;
 for (const [rows, cols] of shapes) {

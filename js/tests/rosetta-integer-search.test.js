@@ -234,6 +234,8 @@ function displayRows(pageid, input) {
   const script =
     {
       1058: 'display-rows',
+      1239: 'display-rows',
+      14341: 'display-rows',
       2957: 'display-rows',
       6475: 'display-rows',
       13654: 'display-calendar',
@@ -263,9 +265,18 @@ function displayRows(pageid, input) {
   });
 }
 
-it('displays the transpose, both Kronecker products and multifactorials in row order', () => {
+it('displays all matrix blocks in row order', () => {
   for (const [pageid, shapes] of [
     [900, [[3, 2]]],
+    [10579, Array.from({ length: 3 }, () => [5, 5])],
+    [
+      19624,
+      [
+        [2, 2],
+        [4, 4],
+        [8, 8],
+      ],
+    ],
     [7260, Array.from({ length: 10 }, () => [2, 2])],
     [9083, [[5, 10]]],
     [
@@ -576,4 +587,47 @@ it('prints true only for exactly three adjacent threes with no other threes', ()
   expect(displayRows(14046, '00000002'.split('').join('\n')).status).not.toBe(
     0
   );
+});
+
+it('displays six Pascal rows and validates the three packed BCD results', () => {
+  const values = (id) =>
+    tasks.find(({ pageid }) => id === pageid).expected.join('\n');
+  const rows = displayRows(1239, values(1239));
+  expect(rows.status).toBe(0);
+  expect(
+    rows.stdout
+      .trim()
+      .split('\n')
+      .map((line) => line.trim().split(/ +/u).map(Number))
+  ).toEqual([
+    [1],
+    [1, 1],
+    [1, 2, 1],
+    [1, 3, 3, 1],
+    [1, 4, 6, 4, 1],
+    [1, 5, 10, 10, 5, 1],
+  ]);
+  const bcd = displayRows(14341, values(14341));
+  expect(bcd.status).toBe(0);
+  expect(bcd.stdout).toBe('0x20\n0x29\n0x100\n');
+  expect(displayRows(14341, '32\n41\n250').status).not.toBe(0);
+});
+
+it('generates orthogonal Walsh rows and rejects values outside the sign alphabet', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 19624);
+  const cells = [...expected];
+  for (const side of [2, 4, 8]) {
+    const rows = Array.from({ length: side }, () => cells.splice(0, side));
+    for (const row of rows) {
+      for (const other of rows) {
+        expect(row.reduce((total, x, i) => total + x * other[i], 0)).toBe(
+          row === other ? side : 0
+        );
+      }
+    }
+  }
+  expect(cells.length).toBe(0);
+  expect(
+    displayRows(19624, [0, ...expected.slice(1)].join('\n')).status
+  ).not.toBe(0);
 });

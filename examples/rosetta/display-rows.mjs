@@ -7,6 +7,8 @@ if (
   cells.length !==
     {
       1058: 496,
+      1239: 21,
+      14341: 3,
       2957: 78,
       6475: 347,
       8788: 120,
@@ -30,6 +32,24 @@ if (page === 1058) {
     console.log(
       String.fromCharCode(...cells.splice(0, 31).map(Number)).trimEnd()
     );
+  }
+} else if (page === 1239) {
+  for (let row = 1; row <= 6; row++) {
+    console.log(
+      '  '.repeat(6 - row) +
+        cells
+          .splice(0, row)
+          .map((cell) => cell.padStart(3))
+          .join(' ')
+    );
+  }
+} else if (page === 14341) {
+  for (const cell of cells) {
+    const digits = Number(cell).toString(16);
+    if (!/^\d+$/u.test(digits)) {
+      throw new Error('Invalid packed decimal');
+    }
+    console.log(`0x${digits}`);
   }
 } else if (page === 2957) {
   for (let row = 1; row <= 12; row++) {
