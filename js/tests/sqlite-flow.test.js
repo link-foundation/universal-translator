@@ -17,6 +17,16 @@ const check = (source, translation) =>
     translation,
   });
 describe('SQLite integer control flow', () => {
+  it('round trips 32 state columns and rejects further growth', () => {
+    const source = `${Array.from(
+      { length: 32 },
+      (_, i) => `let x${i} = ${i};`
+    ).join('\n')}\nwhile (x0 < x31) { x0++; }\nconsole.log(x0);`;
+    const result = check(source);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+    assert.match(result.translation, /WITH RECURSIVE ut_run/u);
+    assert.throws(() => check(`let extra = 1;\n${source}`));
+  });
   it('can report the transition bound without enabling tracing by default', () => {
     const program = translator.toMeta(
       'let i = 0;\nwhile (i < 200001) { console.log(i); i++; }',

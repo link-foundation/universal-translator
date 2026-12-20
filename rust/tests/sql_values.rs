@@ -1137,6 +1137,30 @@ fn sqlite_terminal_bytes_use_print_commands() {
 }
 
 #[test]
+fn sqlite_round_trips_32_state_columns_and_rejects_further_growth() {
+    let translator = Translator::new();
+    let mut source = (0..32)
+        .map(|i| format!("let x{i} = {i};\n"))
+        .collect::<String>();
+    source.push_str("while (x0 < x31) { x0++; }\nconsole.log(x0);");
+    let result = check_equivalence(
+        &translator,
+        (&source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("WITH RECURSIVE ut_run"));
+    source.insert_str(0, "let extra = 1;\n");
+    assert!(
+        translator
+            .translate(&source, "javascript", "sql", Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn sqlite_checks_late_arithmetic_in_bounded_loops() {
     let translator = Translator::new();
     let source =

@@ -2,7 +2,9 @@
 use super::lexer::TokenType;
 use super::parser::{Parsed, Parser};
 use super::sqlite_recurrence::write_integer_value;
-use crate::meta::sqlite_flow::{FLOW_LIMIT, Flow, Step, guard as flow_guard, output};
+use crate::meta::sqlite_flow::{
+    FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
+};
 use crate::meta::sqlite_recurrence::{Diagnostic, integer_expression};
 use std::collections::BTreeMap;
 
@@ -129,7 +131,9 @@ fn transition(
 
 pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) -> Parsed {
     let invalid = || fail("invalid integer flow columns");
-    if !(4..=19).contains(&columns.len()) || columns[..3] != ["ut_tick", "ut_pc", "ut_row"] {
+    if !(4..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
+        || columns[..3] != ["ut_tick", "ut_pc", "ut_row"]
+    {
         return Err(invalid());
     }
     let names = columns[3..]

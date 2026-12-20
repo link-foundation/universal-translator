@@ -2,6 +2,7 @@ import {
   flowGuard,
   flowOutput,
   flowLimit,
+  flowBindingLimit,
   liftIntegerFlow,
 } from '../meta/sqlite-flow.js';
 import { integerExpression } from '../meta/sql-recurrence.js';
@@ -116,7 +117,7 @@ export function readIntegerFlow(parser, columns, fail) {
     .map((id) => id.slice(2).replaceAll('_', '-'));
   if (
     !names.length ||
-    names.length > 16 ||
+    names.length > flowBindingLimit ||
     [...fields, ...names.map(column)].some((id, i) => columns[i] !== id)
   ) {
     fail('invalid integer flow columns');

@@ -11,6 +11,7 @@ import { sqliteWritesUnescaped } from './sql-values.js';
 import { block, name, node, number, text, walk } from './tree.js';
 
 export const flowLimit = 96;
+export const flowBindingLimit = 32;
 const fail = () => {
   throw new RangeError('Unsupported integer control flow');
 };
@@ -159,7 +160,7 @@ function compile(statements) {
         ![...names].some(
           (id) => id.replaceAll('-', '_') === key.replaceAll('-', '_')
         ) &&
-        names.size < 16
+        names.size < flowBindingLimit
     );
     names.add(key);
     scope.set(key, key);

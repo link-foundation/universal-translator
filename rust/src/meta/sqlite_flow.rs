@@ -7,6 +7,7 @@ use super::{GrammarError, Node, binary, block, name, number, text, walk};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) const FLOW_LIMIT: usize = 96;
+pub(crate) const FLOW_BINDING_LIMIT: usize = 32;
 
 #[derive(Default, PartialEq)]
 pub(crate) struct Flow {
@@ -220,7 +221,7 @@ impl<'a> Builder<'a> {
                 .names
                 .iter()
                 .any(|n| n.replace('-', "_") == key.replace('-', "_"))
-            || self.plan.names.len() >= 16
+            || self.plan.names.len() >= FLOW_BINDING_LIMIT
         {
             return None;
         }
