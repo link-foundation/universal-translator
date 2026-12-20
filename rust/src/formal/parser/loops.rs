@@ -269,6 +269,15 @@ impl Parser {
         {
             self.position += 1;
         }
+        if self.syntax.id == "cpp"
+            && self.is("std")
+            && self.is_at("::", 1)
+            && matches!(self.value(2), "int64_t" | "string")
+            && self.kind(3) == TokenType::Name
+            && self.is_at(":", 4)
+        {
+            self.position += 3;
+        }
     }
 
     /// Lua: `for _, x in ipairs(a) do ... end`

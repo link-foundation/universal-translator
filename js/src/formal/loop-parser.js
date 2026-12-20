@@ -323,6 +323,27 @@ function rangeCall(parser) {
 const forEachOpener = (syntax) =>
   /\{variable\}\s*([^\s{]+)\s*\{array/.exec(syntax.forEach ?? '')?.[1];
 
+// The words that declare a loop variable, or give its type, before it.
+function skipDeclarators(parser) {
+  while (
+    parser.peek().type === 'name' &&
+    parser.peek(1).type === 'name' &&
+    !['in', 'of', 'as'].includes(parser.peek(1).value)
+  ) {
+    parser.next();
+  }
+  if (
+    parser.syntax.id === 'cpp' &&
+    parser.is('std') &&
+    parser.is('::', 1) &&
+    ['int64_t', 'string'].includes(parser.peek(2).value) &&
+    parser.peek(3).type === 'name' &&
+    parser.is(':', 4)
+  ) {
+    parser.position += 3;
+  }
+}
+
 // Increment and decrement statements, as the compound assignment they mean.
 export const stepOperators = { '++': '+=', '--': '-=' };
 export const assignmentSymbols = [
@@ -560,7 +581,7 @@ const withLoopStatements = (Base) =>
       }
       // The loop variable may follow a declaration or a type: for my $i
       // (...), for (const x of ...), for (int x : ...)
-      this.skipDeclarators();
+      skipDeclarators(this);
       if (this.syntax.id === 'rust') {
         this.accept('&');
       }
@@ -600,7 +621,7 @@ const withLoopStatements = (Base) =>
       this.expect('(');
       const id = this.syntax.id;
       const bindingStart = this.position;
-      this.skipDeclarators();
+      skipDeclarators(this);
       const first = this.expression();
       const inferred = this.position === bindingStart + 1;
       this.expect({ php: 'as', d: ';' }[id] ?? 'in');
@@ -612,17 +633,6 @@ const withLoopStatements = (Base) =>
       const body = this.block();
       const [element, array] = id === 'php' ? [second, first] : [first, second];
       return node('ForEach', { variable: element.name, array, body });
-    }
-
-    // The words that declare a loop variable, or give its type, before it.
-    skipDeclarators() {
-      while (
-        this.peek().type === 'name' &&
-        this.peek(1).type === 'name' &&
-        !['in', 'of', 'as'].includes(this.peek(1).value)
-      ) {
-        this.next();
-      }
     }
 
     // Lua: for _, x in ipairs(a) do ... end

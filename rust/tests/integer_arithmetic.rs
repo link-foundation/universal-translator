@@ -501,3 +501,15 @@ fn checks_wide_array_positions_using_java_14_apis() {
     assert!(!result.translation.contains("toIntExact"));
     assert!(result.equivalent, "{:?}", result.differences);
 }
+
+#[test]
+fn reads_qualified_type_in_widened_cpp_range_loop() {
+    let translator = Translator::new();
+    let source = "const data = [1, 2]; let n = 0; for (const byte of data) n = n * 256 + byte; console.log(n);";
+    let tree = translator.to_meta(source, "javascript").unwrap();
+    let written = translator
+        .from_meta(&tree, "cpp", None, Mode::default())
+        .unwrap();
+    assert!(written.contains("for (std::int64_t byte : data)"));
+    equivalent(&translator, &tree, "cpp");
+}

@@ -490,3 +490,15 @@ console.log(pair[0] + 4294967295);`;
   assert.match(result.translation, /ut_random_below\(2147483646\)/u);
   assert.ok(result.equivalent, JSON.stringify(result.differences));
 });
+
+it('reads the qualified type in a widened C++ range loop', () => {
+  const source =
+    'const data = [1, 2]; let n = 0; for (const byte of data) n = n * 256 + byte; console.log(n);';
+  const meta = translator.toMeta(source, 'javascript');
+  const written = translator.fromMeta(meta, 'cpp');
+  assert.match(written, /for \(std::int64_t byte : data\)/u);
+  assert.equal(
+    meaningDifference(meta, translator.toMeta(written, 'cpp')),
+    undefined
+  );
+});
