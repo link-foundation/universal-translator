@@ -3,11 +3,15 @@ import { readFileSync } from 'node:fs';
 
 const page = Number(process.argv[2]);
 const cells = readFileSync(0, 'utf8').trim().split(/\r?\n/u);
-const pattern = page === 18894 ? /^-?\d+$/u : /^\d+$/u;
+const pattern = page === 18894 || page === 12227 ? /^-?\d+$/u : /^\d+$/u;
 if (
   cells.length !==
     {
       1058: 496,
+      11912: 405,
+      12227: 18,
+      8696: 6,
+      13945: 45,
       1239: 21,
       14341: 3,
       2957: 78,
@@ -27,14 +31,43 @@ if (
   throw new Error('Expected a complete stream of decimal integers');
 }
 
-if (page === 1058) {
+if (page === 1058 || page === 11912) {
   if (cells.some((cell) => cell !== '32' && cell !== '42')) {
     throw new Error('Expected only spaces and stars');
   }
   while (cells.length) {
     console.log(
-      String.fromCharCode(...cells.splice(0, 31).map(Number)).trimEnd()
+      String.fromCharCode(
+        ...cells.splice(0, page === 1058 ? 31 : 81).map(Number)
+      ).trimEnd()
     );
+  }
+} else if (page === 13945) {
+  for (let size = 9; size > 0; size--) {
+    console.log(cells.splice(0, size).join(' '));
+  }
+} else if (page === 12227) {
+  for (const size of [1, 1, 2, 3, 2]) {
+    const intervals = [];
+    for (let i = 0; i < size; i++) {
+      const [a, b] = cells.splice(0, 2).map(Number);
+      intervals.push(`[${a / 10}, ${b / 10}]`);
+    }
+    console.log(intervals.join(', '));
+  }
+} else if (page === 8696) {
+  const letters = [...'ABCDFGHIK'];
+  for (const size of [2, 1, 1, 2]) {
+    const sets = cells.splice(0, size).map((cell) => {
+      const mask = Number(cell);
+      if (mask < 1 || mask > 511) {
+        throw new Error('Invalid set mask');
+      }
+      return `{${letters
+        .filter((_, i) => Math.trunc(mask / 2 ** i) % 2 === 1)
+        .join(', ')}}`;
+    });
+    console.log(sets.join(', '));
   }
 } else if (page === 1239) {
   for (let row = 1; row <= 6; row++) {

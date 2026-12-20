@@ -783,3 +783,29 @@ of value j contributes the binomial coefficient C(n − j + 5, 5),
 which vanishes for 0 ≤ n < j ≤ 4. The other solution computes the
 first six small counts and advances the difference table to n = 1,000.
 Both solutions propagate carries after each addition.
+
+## Consolidation, lists and bit operations
+
+Page 8696 consolidates sets by growing connected components and,
+independently, by merging labels. Output masks use the letters A, B,
+C, D, F, G, H, I, K in order from the low bit. Page 12227 reports
+normalized intervals in tenths using all five input groups. One
+implementation extends each interval to a fixed point and the other
+sweeps the endpoints. Both keep touching ranges together.
+
+Page 1130 packs each non-continuous subsequence of [1,2,3,4] into
+one decimal number. Page 13945 prints every intermediate list from
+length nine down to one in insertion order. The two implementations
+use a queue and a mask of active indices. Page 11912 draws five
+levels of the Cantor set using 81 ASCII codes per level.
+
+Run `display-rows.mjs` with page ID 8696, 12227, 13945 or 11912 and
+pipe the corresponding output into it to see the sets, intervals,
+lists or drawing.
+
+Page 5099 prints binary sums for (0,0), (1,1), (9,5), (5,10), (13,7),
+(15,1), (15,15) and (8,8), omitting leading zeroes. The carry from
+each full adder feeds the next. Page 11513 prints each encoded value
+followed by its decimal reconstruction, starting with 10 in base −2,
+146 in base −3 and 15 in base −10. Additional cases exercise zero,
+one and internal zero digits.

@@ -234,6 +234,10 @@ function displayRows(pageid, input) {
   const script =
     {
       1058: 'display-rows',
+      11912: 'display-rows',
+      8696: 'display-rows',
+      12227: 'display-rows',
+      13945: 'display-rows',
       1239: 'display-rows',
       14341: 'display-rows',
       2957: 'display-rows',
@@ -683,4 +687,57 @@ it('preserves leading zeros and right adjacent bits across word boundaries', () 
   expect(
     displayRows(14083, [2, ...expected.slice(1)].join('\n')).status
   ).not.toBe(0);
+});
+
+it('draws five Cantor levels by removing each middle third', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 11912);
+  const output = displayRows(11912, expected.join('\n'));
+  expect(output.status).toBe(0);
+  let row = '*'.repeat(81);
+  const lines = output.stdout.trimEnd().split('\n');
+  expect(lines.length).toBe(5);
+  for (const line of lines) {
+    expect(line).toBe(row);
+    row = row.replace(/\*+/gu, (block) => {
+      const width = Math.trunc(block.length / 3);
+      return '*'.repeat(width) + ' '.repeat(width) + '*'.repeat(width);
+    });
+  }
+  expect(displayRows(11912, Array(405).fill('1').join('\n')).status).not.toBe(
+    0
+  );
+});
+
+it('displays the consolidated sets and intervals and each queue step', () => {
+  function rows(id) {
+    const { expected } = tasks.find(({ pageid }) => pageid === id);
+    const { status, stdout } = displayRows(id, expected.join('\n'));
+    expect(status).toBe(0);
+    expect(displayRows(id, expected.slice(1).join('\n')).status).not.toBe(0);
+    return stdout.trim().split('\n');
+  }
+  expect(rows(8696)).toEqual([
+    '{A, B}, {C, D}',
+    '{A, B, D}',
+    '{A, B, C, D}',
+    '{A, B, C, D}, {F, G, H, I, K}',
+  ]);
+  expect(rows(12227)).toEqual([
+    '[1.1, 2.2]',
+    '[6.1, 8.3]',
+    '[1, 2], [3, 4]',
+    '[-2, -1], [1, 2], [3, 10]',
+    '[-6, -1], [1, 8]',
+  ]);
+  expect(rows(13945)).toEqual([
+    '6 81 243 14 25 49 123 69 11',
+    '81 243 14 25 49 123 69 17',
+    '81 243 25 49 123 69 31',
+    '81 243 49 123 69 56',
+    '81 243 123 69 105',
+    '243 123 105 150',
+    '243 150 228',
+    '243 378',
+    '621',
+  ]);
 });

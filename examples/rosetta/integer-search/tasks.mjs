@@ -1,5 +1,10 @@
 import { change } from './change.mjs';
 import { lookAndSay, zeckendorf } from './decimal-sequences.mjs';
+import { lastItem } from './last-item.mjs';
+import { adder } from './adder.mjs';
+import { intervals, consolidation } from './consolidation.mjs';
+import { gapped, cantor } from './gapped.mjs';
+import { negativeRadix } from './negative-radix.mjs';
 import { quickselect } from './quickselect.mjs';
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
@@ -308,6 +313,7 @@ export const integerGroups = {
     shoelace,
     largestGap,
     bcd,
+    adder,
     complement,
     rightAdjacent,
   ],
@@ -334,6 +340,9 @@ export const integerGroups = {
     jortSort,
     ...arrangements,
     powerSet,
+    gapped,
+    intervals,
+    consolidation,
     setOps,
   ],
   'rosetta-integer-search': basic,
@@ -353,13 +362,20 @@ export const integerGroups = {
     disjoint,
     quickselect,
   ],
-  'rosetta-collections': [...collections, ...lists, ...arrayScans, increasing],
+  'rosetta-collections': [
+    ...collections,
+    ...lists,
+    ...arrayScans,
+    increasing,
+    lastItem,
+  ],
   'rosetta-matrices': [
     ...matrices,
     magicConstants,
     ...rectangles,
     timesTable,
     gasket,
+    cantor,
     containsPoint,
   ],
   'rosetta-modular': [...modular, ...puzzles, queens],
@@ -370,6 +386,7 @@ export const integerGroups = {
   'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
   'rosetta-representations': [
     zeckendorf,
+    negativeRadix,
     ...representations,
     hexDigits,
     ...validation,
