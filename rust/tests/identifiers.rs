@@ -231,6 +231,27 @@ fn variable_sigils_distinguish_php_and_perl_names_from_keywords() {
 }
 
 #[test]
+fn distinguishes_scalar_bindings_in_ascii_dart_identifiers() {
+    use universal_translator::check_equivalence;
+    let source = "let Δ = 1; let δ = 7; let D = 3; let d = 2; console.log(Δ + δ + D + d);";
+    let translator = Translator::new();
+    let check = |translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "dart"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let report = check(None);
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("utid_394 + utid_3b4 + D + d"));
+    let changed = report.translation.replace("utid_3b4 +", "utid_394 +");
+    assert!(!check(Some(&changed)).equivalent);
+}
+
+#[test]
 fn distinguishes_case_sensitive_declarations() {
     use universal_translator::{Mode, check_equivalence};
     let translator = Translator::new();
@@ -247,6 +268,7 @@ fn distinguishes_case_sensitive_declarations() {
         "scala",
         "scala@2.9",
         "groovy",
+        "d",
         "swift",
         "csharp",
         "ruby",

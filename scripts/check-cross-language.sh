@@ -30,8 +30,8 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   for page in 9625 10230 10451; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,kotlin "$translator"
   done
-  for page in 6667 7361 10451; do
-    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" scala,scala@2.9 "$translator"
+  for page in 402 6667 7361 10451; do
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" scala,scala@2.9,groovy,dart,d "$translator"
   done
   bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"

@@ -5,7 +5,9 @@ import { add, block, name, node, number, rewrite, walk } from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 export const usesFixedAppendStorage = (language) =>
-  ['c', 'java', 'csharp', 'kotlin', 'scala'].includes(language);
+  ['c', 'java', 'csharp', 'kotlin', 'scala', 'groovy', 'dart', 'd'].includes(
+    language
+  );
 
 const integer = (value) => ({ ...value, type: 'integer' });
 const literal = (n) => integer(number(n));

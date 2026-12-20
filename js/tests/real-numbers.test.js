@@ -876,6 +876,9 @@ it('lowers bounded append loops to verified fixed integer storage', () => {
     'kotlin',
     'scala',
     'scala@2.9',
+    'd',
+    'dart',
+    'groovy',
     ...machineTargetIds,
   ]) {
     const checked = checkEquivalence(translator, {

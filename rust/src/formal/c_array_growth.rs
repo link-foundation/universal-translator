@@ -245,7 +245,10 @@ fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
 }
 
 pub(crate) fn uses_fixed_append_storage(language: &str) -> bool {
-    matches!(language, "c" | "java" | "csharp" | "kotlin" | "scala")
+    matches!(
+        language,
+        "c" | "java" | "csharp" | "kotlin" | "scala" | "groovy" | "dart" | "d"
+    )
 }
 
 pub(crate) fn bounded_growth(program: Node, reading: bool) -> Node {

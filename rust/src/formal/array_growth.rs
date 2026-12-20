@@ -31,7 +31,7 @@ fn empty_rust_vec(value: &Node) -> bool {
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
-    if language == "kotlin" {
+    if matches!(language, "kotlin" | "dart") {
         return super::c_array_growth::raise_inferred(program);
     }
     if super::c_array_growth::uses_fixed_append_storage(language) {

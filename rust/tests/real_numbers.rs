@@ -878,6 +878,9 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
         "kotlin",
         "scala",
         "scala@2.9",
+        "d",
+        "dart",
+        "groovy",
     ]) {
         let emitted = translate(source, "javascript", target);
         assert!(

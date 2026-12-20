@@ -72,6 +72,7 @@ import {
   avoidReserved,
   declaredNames,
   machineSymbol,
+  readMachineSymbol,
   nameWords,
   neutralName,
   renameDeclared,
@@ -1065,6 +1066,8 @@ export function neutralNames(program, { from } = {}) {
       'kotlin',
       'scala',
       'groovy',
+      'dart',
+      'd',
       'swift',
       'csharp',
       'ruby',
@@ -1097,6 +1100,9 @@ export function neutralNames(program, { from } = {}) {
     program,
     (identifier, role) => {
       const key = names.get(identifier);
+      if (language === 'dart' && identifier.startsWith('utid_')) {
+        return readMachineSymbol(identifier);
+      }
       if (
         language === 'ruby' &&
         /^_+\p{Lu}/u.test(identifier) &&
@@ -1436,9 +1442,13 @@ export function spellNames(program, { from, to, target }) {
         return identifier;
       }
       const spelled = spellName(identifier, namingConvention(syntax, role));
-      const name = syntax.machine
-        ? machineSymbol(identifier, spelled)
-        : asciiName(spelled, to, syntax);
+      // Preserve mathematical letters and escape the marker itself on Dart.
+      const name =
+        syntax.machine ||
+        (to === 'dart' &&
+          (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
+          ? machineSymbol(identifier, spelled)
+          : asciiName(spelled, to, syntax);
       // Ruby treats an initial capital as a constant, even inside a method.
       if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
         return `_${name}`;

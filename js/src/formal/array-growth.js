@@ -73,8 +73,10 @@ function recognizePush(current, call, method, nonArrays, language) {
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   if (usesFixedAppendStorage(language)) {
-    // Kotlin val/var declarations can omit both types before inference.
-    return boundedGrowth(program, true, { untyped: language === 'kotlin' });
+    // Kotlin and Dart declarations can omit both types before inference.
+    return boundedGrowth(program, true, {
+      untyped: ['kotlin', 'dart'].includes(language),
+    });
   }
   const method = language && methodOf(language);
   if (!method) {

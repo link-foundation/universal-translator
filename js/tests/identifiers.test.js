@@ -206,6 +206,7 @@ describe('case-sensitive declarations', () => {
     'scala',
     'scala@2.9',
     'groovy',
+    'd',
     'swift',
     'csharp',
     'ruby',
@@ -227,6 +228,23 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
+  it('keeps distinct scalar bindings in ASCII Dart identifiers', () => {
+    const input = {
+      source:
+        'let Δ = 1; let δ = 7; let D = 3; let d = 2; console.log(Δ + δ + D + d);',
+      from: 'javascript',
+      to: 'dart',
+    };
+    const report = checkEquivalence(translator, input);
+    expect(report.equivalent).toBe(true);
+    expect(report.translation).toContain('utid_394 + utid_3b4 + D + d');
+    expect(
+      checkEquivalence(translator, {
+        ...input,
+        translation: report.translation.replace('utid_3b4 +', 'utid_394 +'),
+      }).equivalent
+    ).toBe(false);
+  });
   it('keeps capitalized local variables out of the Ruby constant namespace', () => {
     const input =
       'function pets(){let dog=1;let Dog=2;let DOG=3;return dog+Dog+DOG;} console.log(pets());';
