@@ -36,8 +36,9 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Check Rust vector copies and two station tasks](../../docs/case-studies/issue-57/december-20-words.md#vector-copies-and-station-measurements). Reproduce aliasing and missing Cargo registration. Verify all 71 suite paths. Replay all 5,471 records through four native sources and their translations with the JavaScript engine.
 - [ ] Verify the Rust vector copy suite and station measurements on hosted runners.
 - [x] [Verify SNUSP, HQ9+, UTF-8, radix operations, Wilson orders and growing arrays](../../docs/case-studies/issue-57/december-20-words.md#interpreters-utf-8-and-numeric-boundaries). Check 1,105 inputs in each priority language and 3,800 round trips.
-- [ ] Fix C composition for page 1917 and verify both engines on hosted runners.
-- [ ] Address 475 partial and 688 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Fix C composition, check the timing of captured calls and restore lexical loop scope](../../docs/case-studies/issue-57/december-20-words.md#c-composition-word-search-and-bulls-and-cows). Check the full word search, Bulls and Cows and 1,108 inputs per priority language.
+- [ ] Verify C composition and both loop readers on hosted runners.
+- [ ] Address 478 partial and 685 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

@@ -483,3 +483,5 @@ Recognize growth of lists returned by functions and file byte reads. Exercise bi
 Preserve local Rust vector copies and compare daily station measurements, valid counts, data gaps and duplicate dates across four languages.
 
 Grow owned arrays in C and Java, widen integer products before remainder, extend variable radix operations and check SNUSP, HQ9+ and UTF-8.
+
+Translate immutable unary integer closures to C, preserve loop scope and exercise dictionary word searches and Bulls and Cows.

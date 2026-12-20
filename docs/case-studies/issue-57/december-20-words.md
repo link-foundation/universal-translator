@@ -1391,3 +1391,51 @@ C composition on page 1917 also failed for both engines in
 [priority group 8](data/2026-12-20/job-156383129928.log.gz) lines 2,301–2,302.
 The [inventory](data/2026-12-20/batch87-inventory.log.gz) now records
 630 populated, 475 incomplete, 688 absent and zero stale contracts.
+
+## C composition, word search and Bulls and Cows
+
+Run `bun experiments/issue-57-session/probe-rosetta-targets.mjs 1917 c`.
+A C function pointer could not carry the two callbacks beyond the return
+of the composing function. Both writers now lift a unary integer expression
+into a function taking its environment and its argument. Each environment
+contains handles to immutable callbacks and boxed integer values. Environments
+live until process exit, so repeated construction accumulates memory.
+Block bodies, mutable captures and collisions with runtime names are refused.
+The [native C probe](data/2026-12-20/batch88-fixed.log.gz) and
+[475 semantic comparisons](data/2026-12-20/batch88-recheck.log.gz) passed
+through the JavaScript engine. The resource cost and supported types still
+limit use in long-running programs.
+
+A second defect surfaced during readback. Replace `ut_fn_box(n)` with
+`ut_fn_box(inc(n))` in the output of the offset fixture. The reader
+[moved the call inside the lambda](data/2026-12-20/batch88-box-before.log.gz),
+changing both call timing and frequency. Both readers now require a name
+distinct from the evaluator argument. Compare the [failing test](data/2026-12-20/batch88-box-test-before.log.gz)
+and [50 passing tests](data/2026-12-20/batch88-box-after.log.gz) in
+`js/tests/arrow-functions.test.js` and `js/tests/lexical-counters.test.js`.
+Rust has the same regression cases. Its hosted checks are pending.
+
+Page 11057 packs 29 distinct words horizontally, alternating direction.
+The endpoints are zero-based. The remaining eleven cells spell ROSETTACODE
+in row order. The [small dictionary](data/2026-12-20/batch88-word-native.log.gz)
+and [full dictionary](data/2026-12-20/batch88-word-full.log.gz) each passed
+17 checks. Reproduce the full run with
+`bun experiments/issue-57-session/dictionary.mjs - .cache/unixdict.txt 11057`.
+The [additional targets](data/2026-12-20/batch88-word-more.log.gz) require
+an x86-64 Node 0.10 binary for legacy JavaScript. Locally the
+[ES5 output](data/2026-12-20/batch88-word-es5.log.gz) ran on Bun.
+
+The player on page 5090 tests all 3,024 permutations against earlier
+scores. Its two successive loops exposed a scoping bug. The ascending
+Go loop introduced a local counter. When the descending loop was lowered
+to a while loop, the writer reused a binding that had expired.
+[Line 81](data/2026-12-20/batch88-games-native.log.gz) reports
+`ReferenceError: n is not defined`. The two readers now discard a fresh
+lexical counter on leaving its loop while preserving outer bindings.
+Run `bun experiments/issue-57-session/priority-probes.mjs - 2023 5090`
+for the [34 checks](data/2026-12-20/batch88-games-fixed.log.gz) on the
+scorer and player. Seven further targets passed for
+[2023](data/2026-12-20/batch88-other-2023.log.gz) and
+[5090](data/2026-12-20/batch88-other-5090.log.gz). The
+[inventory](data/2026-12-20/batch88-inventory2.log.gz) has 1,108 inputs per
+priority language. There are 630 populated, 478 incomplete and 685 absent.
