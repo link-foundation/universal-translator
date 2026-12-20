@@ -98,6 +98,7 @@ export function machineTypeComment(item, prefix, managed = false) {
   // A pointer parameter has no local allocation to reveal its array type.
   const types = [item.returnType, ...item.slotTypes].map((type, index) =>
     hidden.includes(type) ||
+    (index > 0 && type === 'boolean') ||
     (!managed && index > 0 && index <= item.parameterCount && type === 'array')
       ? type
       : '_'
@@ -109,7 +110,7 @@ export function machineTypeComment(item, prefix, managed = false) {
 
 export function readMachineTypes(lines) {
   const index = lines.findIndex((line) =>
-    /^(?:;;?|#|\/\/) @types(?: (?:real|text|array(?:<(?:real|text)>)?|_))+$/.test(
+    /^(?:;;?|#|\/\/) @types(?: (?:real|text|boolean|array(?:<(?:real|text)>)?|_))+$/.test(
       line
     )
   );

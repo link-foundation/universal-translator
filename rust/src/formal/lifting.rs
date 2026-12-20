@@ -51,6 +51,20 @@ impl LoopTargets<'_> {
     }
 }
 
+// Integer constants and boolean literals share the same representation.
+// Only interpret them as flags when the destination declares a boolean.
+fn slot_value(value: Node, kind: &str) -> Result<Node> {
+    if kind != "boolean" || !value.is("Number") {
+        return Ok(value);
+    }
+    if value.str("type") == Some("real") || !(value.is_number(0.0) || value.is_number(1.0)) {
+        return Err(lift_error("expected zero or one in a boolean slot"));
+    }
+    let mut flag = Node::new("Boolean").with("value", value.is_number(1.0));
+    flag.origin = value.origin;
+    Ok(flag)
+}
+
 fn lift_error(message: impl AsRef<str>) -> GrammarError {
     GrammarError::new(format!("Cannot lift machine code: {}", message.as_ref()))
 }
@@ -445,6 +459,7 @@ impl BlockLifting {
                         types[*slot] = kind.to_owned();
                     }
                 }
+                let value = slot_value(value, &lifting.slot_types.borrow()[*slot])?;
                 self.store(lifting, lifting.name(*slot), value)?;
             }
             Instruction::Pop | Instruction::PopArray => {

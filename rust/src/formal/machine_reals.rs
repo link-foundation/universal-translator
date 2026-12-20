@@ -127,6 +127,7 @@ pub(super) fn type_comment(item: &Procedure, prefix: &str, managed: bool) -> Opt
         .map(|(index, kind)| match kind.as_str() {
             // A pointer parameter has no local allocation to reveal its array type.
             "array" if !managed && (1..=item.parameter_count).contains(&index) => "array",
+            "boolean" if index > 0 => "boolean",
             "text" | "array<text>" => kind.as_str(),
             "real" | "array<real>" if !managed => kind.as_str(),
             _ => "_",

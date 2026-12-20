@@ -179,3 +179,33 @@ describe('lifting machine code into the meta language', () => {
     expect(python).toContain('# Greatest common divisor in Python');
   });
 });
+
+it('separates machine boolean literals from adjacent integer slots', () => {
+  const input = `let more = true;
+let n = 0;
+while (more) {
+  more = false;
+  n = 1;
+}
+if (!more) { console.log(n); }`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted).toContain('let more = true;');
+    expect(lifted).toContain('more = false;');
+    expect(lifted).toContain('let n = 0;');
+    expect(lifted).toContain('n = 1;');
+    expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
+  }
+});
+
+it('rejects invalid literals in an annotated boolean slot', () => {
+  const machine = translator.translate(
+    'let ok = true; if (ok) { console.log(5); }',
+    'javascript',
+    'wat'
+  );
+  expect(() =>
+    translator.toMeta(machine.replace('i64.const 1', 'i64.const 2'), 'wat')
+  ).toThrow('expected zero or one in a boolean slot');
+});

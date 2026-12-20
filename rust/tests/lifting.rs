@@ -318,3 +318,38 @@ fn command_line_traces_with_the_trace_flag() {
         ["parsed", "understood", "typed", "transformed", "adapted"]
     );
 }
+
+#[test]
+fn separates_machine_boolean_literals_from_adjacent_integer_slots() {
+    let source = "let more = true;
+let n = 0;
+while (more) {
+  more = false;
+  n = 1;
+}
+if (!more) { console.log(n); }";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        for expected in ["let more = true;", "more = false;", "let n = 0;", "n = 1;"] {
+            assert!(lifted.contains(expected), "{target}: {lifted}");
+        }
+        assert_eq!(translate(&lifted, "javascript", target), machine);
+    }
+}
+
+#[test]
+fn rejects_invalid_literals_in_an_annotated_boolean_slot() {
+    let machine = translate(
+        "let ok = true; if (ok) { console.log(5); }",
+        "javascript",
+        "wat",
+    );
+    let invalid = machine.replacen("i64.const 1", "i64.const 2", 1);
+    let error = Translator::new().to_meta(&invalid, "wat").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("expected zero or one in a boolean slot")
+    );
+}

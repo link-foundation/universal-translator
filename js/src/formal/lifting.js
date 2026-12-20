@@ -63,6 +63,18 @@ function liftError(message) {
   return new Error(`Cannot lift machine code: ${message}`);
 }
 
+// A literal stored in a declared boolean slot has the same machine
+// representation as an integer. Preserve all unmarked numeric stores.
+function slotValue(value, type) {
+  if (type !== 'boolean' || value.kind !== 'Number') {
+    return value;
+  }
+  if (value.type === 'real' || ![0, 1].includes(value.value)) {
+    throw liftError('expected zero or one in a boolean slot');
+  }
+  return inheritOrigin({ kind: 'Boolean', value: value.value === 1 }, value);
+}
+
 const binary = (operator, left, right) => ({
   kind: 'Binary',
   operator,
@@ -334,7 +346,10 @@ class BlockLifting {
         const [slot] = operands;
         const value = this.pop();
         lifting.slotTypes[slot] ??= value.type;
-        this.store(lifting.names[slot], value);
+        this.store(
+          lifting.names[slot],
+          slotValue(value, lifting.slotTypes[slot])
+        );
       },
       pop: () => this.add({ kind: 'Evaluate', expression: this.pop() }),
       return: () => this.add({ kind: 'Return', value: this.pop() }),
