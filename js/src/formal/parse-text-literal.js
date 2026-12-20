@@ -147,8 +147,20 @@ function closingIndex(value, start, close) {
   const inner = close === '}' ? '{' : '(';
   let depth = 1;
   let end = start;
+  let quote;
   for (; end < value.length && depth > 0; end += 1) {
-    depth += value[end] === inner ? 1 : value[end] === close ? -1 : 0;
+    const ch = value[end];
+    if (quote) {
+      if (ch === '\\') {
+        end += 1;
+      } else if (ch === quote) {
+        quote = undefined;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else {
+      depth += ch === inner ? 1 : ch === close ? -1 : 0;
+    }
   }
   if (depth !== 0) {
     throw new SyntaxError(`Unclosed "${inner}" in text`, 0);

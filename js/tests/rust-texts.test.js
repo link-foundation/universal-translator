@@ -406,3 +406,21 @@ console.log("test " + echo("a\\n}b"));`;
     ).toBeUndefined();
   });
 });
+
+it('balances interpolation brackets outside nested quoted arguments', () => {
+  const input = `function echo(word) { return word; }
+console.log(\`braces \${echo("}")} \${echo('{')} \${echo("x\\"}y")}!\`);`;
+  const python = translator.translate(input, 'javascript', 'python');
+  expect(python).toContain('echo("}")');
+  expect(python).toContain('echo("{")');
+  expect(python).toContain('echo("x\\"}y")');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(python, 'python')
+    )
+  ).toBeUndefined();
+  expect(() =>
+    translator.toMeta('console.log(`${echo("}")`);', 'javascript')
+  ).toThrow();
+});

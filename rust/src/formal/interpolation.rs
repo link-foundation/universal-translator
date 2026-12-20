@@ -135,10 +135,20 @@ fn closing_index(value: &[char], start: usize, close: char) -> Parsed<usize> {
     let inner = if close == '}' { '{' } else { '(' };
     let mut depth = 1;
     let mut end = start;
+    let mut quote = None;
     while end < value.len() && depth > 0 {
-        if value[end] == inner {
+        let ch = value[end];
+        if let Some(delimiter) = quote {
+            if ch == '\\' {
+                end += 1;
+            } else if ch == delimiter {
+                quote = None;
+            }
+        } else if matches!(ch, '"' | '\'') {
+            quote = Some(ch);
+        } else if ch == inner {
             depth += 1;
-        } else if value[end] == close {
+        } else if ch == close {
             depth -= 1;
         }
         end += 1;

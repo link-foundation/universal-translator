@@ -535,3 +535,23 @@ console.log("test " + echo("a\n}b"));"#;
     let after = translator.to_meta(&python, "python").unwrap();
     assert!(meaning_difference(&before, &after).is_none());
 }
+
+#[test]
+fn balances_interpolation_brackets_outside_nested_quoted_arguments() {
+    let source = r#"function echo(word) { return word; }
+console.log(`braces ${echo("}")} ${echo('{')} ${echo("x\"}y")}!`);"#;
+    let python = translate(source, "javascript", "python");
+    assert_contains(
+        &python,
+        &[r#"echo("}")"#, r#"echo("{")"#, r#"echo("x\"}y")"#],
+    );
+    let translator = Translator::new();
+    let before = translator.to_meta(source, "javascript").unwrap();
+    let after = translator.to_meta(&python, "python").unwrap();
+    assert!(meaning_difference(&before, &after).is_none());
+    assert!(
+        translator
+            .to_meta(r#"console.log(`${echo("}")`);"#, "javascript")
+            .is_err()
+    );
+}
