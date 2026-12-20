@@ -1,3 +1,4 @@
+import { multiply } from './matrix-operations.mjs';
 // Stream cells in row order. The reference visits (row, column) pairs.
 // The independent program indexes a flat output stream. A display helper
 // groups each computed row for languages without a matrix display primitive.
@@ -47,6 +48,7 @@ if (size - 1 - col < layer) {
 }`;
 
 export const matrices = [
+  multiply,
   matrix(
     1305,
     419114,

@@ -314,3 +314,84 @@ ${pairs
         print(found)
     sample = sample + 1`,
 });
+
+// A zero terminates each packed list of positive integers. Print the
+// number of modes before the sorted list, preserving ties.
+arrayScans.push({
+  pageid: 2243,
+  revision: 420376,
+  expected: [1, 3, 2, 1, 4, 3, 2, 3, 7],
+  js: `for (let sample = 0; sample < 3; sample++) {
+  let input = 31323;
+  if (sample === 1) {
+    input = 41412;
+  }
+  if (sample === 2) {
+    input = 273;
+  }
+  let best = 0;
+  let modes = 0;
+  let size = 0;
+  for (let digit = 9; digit > 0; digit--) {
+    let hits = 0;
+    let rest = input;
+    while (rest > 0) {
+      if (rest % 10 === digit) {
+        hits++;
+      }
+      rest = Math.trunc(rest / 10);
+    }
+    if (hits > best) {
+      best = hits;
+      size = 0;
+      modes = 0;
+    }
+    if (hits === best) {
+      modes = modes * 10 + digit;
+      size++;
+    }
+  }
+  console.log(size);
+  while (modes > 0) {
+    console.log(modes % 10);
+    modes = Math.trunc(modes / 10);
+  }
+}`,
+  // Each position in the decimal histogram is an occurrence count.
+  python: `sample = 0
+while sample < 3:
+    data = 31323
+    if sample == 1:
+        data = 41412
+    if sample == 2:
+        data = 273
+    histogram = 0
+    while data > 0:
+        digit = data % 10
+        place = 1
+        while digit > 1:
+            place = place * 10
+            digit = digit - 1
+        histogram = histogram + place
+        data = data // 10
+    peak = 0
+    count = 0
+    rest = histogram
+    while rest > 0:
+        hits = rest % 10
+        if hits > peak:
+            peak = hits
+            count = 0
+        if hits == peak:
+            count = count + 1
+        rest = rest // 10
+    print(count)
+    digit = 1
+    while histogram > 0:
+        hits = histogram % 10
+        if hits == peak:
+            print(digit)
+        histogram = histogram // 10
+        digit = digit + 1
+    sample = sample + 1`,
+});

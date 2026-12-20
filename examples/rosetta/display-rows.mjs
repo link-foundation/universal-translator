@@ -11,6 +11,7 @@ if (
       6475: 347,
       8788: 120,
       10001: 90,
+      10002: 31,
       12963: 72,
       13882: 172,
     }[page] ||
@@ -72,6 +73,9 @@ if (page === 1058) {
   ]) {
     console.log(`${label}: ${cells.splice(0, 30).join(' ')}`);
   }
+} else if (page === 10002) {
+  console.log(cells.splice(0, 25).join(' '));
+  console.log(cells.join(' '));
 } else if (page === 13882) {
   for (const fraction of ['1/149', '1/6', '7/2', '8/4', '22/7']) {
     const whole = cells.shift();

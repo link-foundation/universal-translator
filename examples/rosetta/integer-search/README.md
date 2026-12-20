@@ -546,3 +546,56 @@ for page in 10001 13882; do
   jq -r '.sources.python' "examples/rosetta/$page.json" | python3 | node examples/rosetta/display-rows.mjs "$page"
 done
 ```
+
+## Short lists, matrices and the eight queens
+
+Page 6686 sorts the disjoint sublist at indices {6, 1, 7}. A decimal
+mask makes the order of the indices immaterial. The two programs use
+pair exchanges and counting sort. Page 11624 sorts the required integer
+triple and a triple containing a duplicate. The independent program uses
+the sum and extrema, so the intermediate sums must fit signed 32 bits.
+
+Page 2243 prints a count followed by all modes in increasing order for
+each of [3, 1, 3, 2, 3], [4, 1, 4, 1, 2] and [2, 7, 3]. Decimal packing
+allows nine positive single-digit entries. A scan per value and a
+histogram agree for a single mode, a tie and a sample with no repeats.
+
+Page 777 multiplies a 2×3 matrix by a 3×2 matrix. Page 7260 uses
+[[2, 4], [6, 8]] as the left operand, first with [[1, 2], [3, 4]],
+then with the scalar 2. Each group gives the sum, difference, product,
+exact quotient and power in that order. Both pages stream row-major
+cells. Pipe the output through `node examples/rosetta/display-matrix.mjs 7260`
+or supply 777 to display the corresponding grids.
+
+Page 2646 prints all 92 eight-queen boards in lexicographic order. Each
+line gives one column per row, numbered from one. The two searches use
+a stack and a decimal counter with carry. A separate recursive solver
+tracks occupied columns and diagonals to generate the expected boards.
+
+## Integer classifications
+
+Page 950 runs Lucas–Lehmer through exponent 31, the signed 32-bit
+limit for Mersenne numbers. Both searches avoid overflowing a square
+by modular doubling, scanning the multiplier from opposite ends.
+
+Page 10002 selects numbers whose binary population count is prime.
+The two scans remove bits from opposite ends. To print the first 25
+and the inclusive high interval on separate lines, use
+
+```sh
+jq -r '.sources.python' examples/rosetta/10002.json | python3 | node examples/rosetta/display-rows.mjs 10002
+```
+
+Page 18436 generates upside-down numbers by complementing nonzero
+decimal prefixes. The other program indexes blocks of equal length in
+base nine. After the first 50 results come ranks 500 and 5,000.
+
+Page 21318 computes the first 50 Kempner numbers by factorial residues
+and by cancelling common factors, with S(1) = 1. BigInt factorials check
+both algorithms. Page 21324 lists the first 25 Vile and first 25 Dopey
+numbers, then their paired counts through each power from 2 to 1,024
+inclusive. Doubling a Vile number gives a Dopey number, so each Dopey
+count equals the preceding Vile count. Page 21332 checks the first 50
+Dividuus numbers. It excludes zero digit products and zero multiplicative
+roots before division and uses the remainder modulo nine as an independent
+check of the additive root.

@@ -1,3 +1,4 @@
+import { elementwise } from './matrix-operations.mjs';
 import { sequence } from './primes.mjs';
 
 // Build the oracle by adding adjacent entries of Pascal's triangle.
@@ -131,4 +132,4 @@ while place < 100000000:
     number = number + place`,
 };
 
-export const products = [binomial, multifactorial, squares];
+export const products = [binomial, multifactorial, squares, elementwise];

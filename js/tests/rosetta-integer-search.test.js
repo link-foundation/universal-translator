@@ -85,6 +85,8 @@ describe('pinned integer searches', () => {
       for (const target of [
         'javascript',
         'python',
+        'go',
+        'rust',
         'jvm',
         'llvm',
         'rocq',
@@ -240,6 +242,7 @@ function displayRows(pageid, input) {
       21609: 'display-calendar',
       8788: 'display-rows',
       10001: 'display-rows',
+      10002: 'display-rows',
       12963: 'display-rows',
       13882: 'display-rows',
       8020: 'display-calendar',
@@ -261,6 +264,7 @@ function displayRows(pageid, input) {
 it('displays the transpose, both Kronecker products and multifactorials in row order', () => {
   for (const [pageid, shapes] of [
     [900, [[3, 2]]],
+    [7260, Array.from({ length: 10 }, () => [2, 2])],
     [9083, [[5, 10]]],
     [
       11611,
@@ -521,4 +525,14 @@ it('prints the full 148-digit repetend and stops exactly at the first repeat', (
     bad[index] = value;
     expect(displayRows(13882, bad.join('\n')).status).not.toBe(0);
   }
+});
+
+it('separates the first 25 pernicious numbers from the inclusive interval', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 10002);
+  const output = displayRows(10002, expected.join('\n'));
+  expect(output.status).toBe(0);
+  expect(output.stdout.trim().split('\n')).toEqual([
+    '3 5 6 7 9 10 11 12 13 14 17 18 19 20 21 22 24 25 26 28 31 33 34 35 36',
+    '888888877 888888878 888888880 888888883 888888885 888888886',
+  ]);
 });

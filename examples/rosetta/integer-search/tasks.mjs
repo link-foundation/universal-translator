@@ -1,5 +1,10 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
+import { mersenne } from './mersenne.mjs';
+import { queens } from './queens.mjs';
+import { upsideDown, dividuus } from './decimal-roots.mjs';
+import { triples, disjoint } from './small-sorts.mjs';
+import { kempner, parity, populationPrimes } from './classifications.mjs';
 import { rectangles } from './rectangles.mjs';
 import { containsPoint, gasket, timesTable } from './triangles.mjs';
 import { products } from './products.mjs';
@@ -280,13 +285,17 @@ export const integerGroups = {
     ({ pageid }) => !theory.has(pageid)
   ),
   'rosetta-number-theory': searches.filter(({ pageid }) => theory.has(pageid)),
-  'rosetta-digit-searches': digitSearches,
-  'rosetta-divisibility': divisibility,
+  'rosetta-digit-searches': [...digitSearches, upsideDown, dividuus],
+  'rosetta-divisibility': [...divisibility, kempner],
   'rosetta-prime-pairs': primePairs,
   'rosetta-recursive-sorts': sorts.filter(({ pageid }) =>
     recursive.has(pageid)
   ),
-  'rosetta-sorting': sorts.filter(({ pageid }) => !recursive.has(pageid)),
+  'rosetta-sorting': [
+    ...sorts.filter(({ pageid }) => !recursive.has(pageid)),
+    triples,
+    disjoint,
+  ],
   'rosetta-collections': [...collections, ...lists, ...arrayScans, increasing],
   'rosetta-matrices': [
     ...matrices,
@@ -296,9 +305,9 @@ export const integerGroups = {
     gasket,
     containsPoint,
   ],
-  'rosetta-modular': [...modular, ...puzzles],
+  'rosetta-modular': [...modular, ...puzzles, queens],
   'rosetta-decimal': [...decimal, ...positions, division],
-  'rosetta-prime-patterns': primePatterns,
+  'rosetta-prime-patterns': [...primePatterns, mersenne],
   'rosetta-numeric-puzzles': [...arithmetic, ...calendar],
   'rosetta-recurrences': [...recurrences, ...products, ...rows],
   'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
@@ -307,6 +316,8 @@ export const integerGroups = {
     hexDigits,
     ...validation,
     population,
+    parity,
+    populationPrimes,
   ],
   'rosetta-prime-digits': [...digitPrimes, ...primeSeries, squareTwins],
   'rosetta-divisor-counts': divisorCounts,
