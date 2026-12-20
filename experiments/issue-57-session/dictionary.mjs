@@ -51,13 +51,28 @@ for (const task of dictionaries) {
     )
   );
   assert.deepEqual(fixture, dictionaryFixture(task));
-  const run = dictionaryRun(task, contents);
+  let run;
+  if (task.run) {
+    assert(
+      process.env.UT_WORDS_ALPHA,
+      'Set UT_WORDS_ALPHA to the pinned words_alpha.txt file'
+    );
+    const extra = await readFile(process.env.UT_WORDS_ALPHA);
+    assert.equal(
+      createHash('sha256').update(extra).digest('hex'),
+      '3ed0c94610d8bcf7c11bbb49c56aa49c7234d32b66824df91f554169e572da48',
+      'Expected words_alpha.txt at dwyl/english-words commit 20f5cc9b'
+    );
+    run = task.run(contents, extra.toString('utf8'));
+  } else {
+    run = dictionaryRun(task, contents);
+  }
   const words = run.stdout.trimEnd().split('\n');
   assert.equal(words.length, task.count, title);
   console.log(
     title,
     words.length,
-    'matches in dictionary order',
+    task.run ? 'query results' : 'matches in dictionary order',
     words.join(' ')
   );
   let passed = 0;

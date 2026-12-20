@@ -1,3 +1,4 @@
+import { incremental, incrementalFixture } from './incremental-letters.mjs';
 import { lookups, lookupSources } from './dictionary-lookups.mjs';
 import { withText } from './strings.mjs';
 
@@ -759,6 +760,7 @@ export const dictionaries = [
   onlyE,
   allVowels,
   ...lookups,
+  incremental,
 ];
 
 export function dictionaryRun(task, contents) {
@@ -844,6 +846,9 @@ fn main() {
 }
 
 export function dictionaryFixture(task) {
+  if (task === incremental) {
+    return incrementalFixture();
+  }
   if (task.matches) {
     return {
       revision: task.revision,

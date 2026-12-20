@@ -66,8 +66,11 @@ fi
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-text-scalars ]]; then
   bun experiments/issue-57-session/scalar-slice-targets.mjs "$translator"
   (
-    dictionary=$(mktemp)
-    trap 'rm -f "$dictionary"' EXIT
+    directory=$(mktemp -d)
+    trap 'rm -rf "$directory"' EXIT
+    dictionary="$directory/unixdict.txt"
+    export UT_WORDS_ALPHA="$directory/words_alpha.txt"
+    curl -fsSL --retry 3 'https://raw.githubusercontent.com/dwyl/english-words/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words_alpha.txt' -o "$UT_WORDS_ALPHA"
     curl -fsSL --retry 3 'https://raw.githubusercontent.com/thundergnat/rc-run/b055b009fc6329aeef77c71b37b4385279d3fc05/rc/resources/unixdict.txt' -o "$dictionary"
     bun experiments/issue-57-session/dictionary.mjs "$translator" "$dictionary"
   )
