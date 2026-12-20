@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { diceCycles } from './dice-cycles.mjs';
 import { queenArmies } from './queen-armies.mjs';
 import { drawerTrials } from './drawer-trials.mjs';
 import { samplingLaws } from './sampling-laws.mjs';
@@ -694,4 +695,5 @@ export const functions = [
   ...samplingLaws,
   ...drawerTrials,
   ...queenArmies,
+  ...diceCycles,
 ];
