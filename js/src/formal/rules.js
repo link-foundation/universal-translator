@@ -64,6 +64,7 @@ import {
   asciiName,
   avoidReserved,
   declaredNames,
+  machineSymbol,
   nameWords,
   neutralName,
   renameDeclared,
@@ -1374,11 +1375,10 @@ export function spellNames(program, { from, to, target }) {
       if ((to === 'c' || to === 'cpp') && /^[^\p{ASCII}]$/u.test(identifier)) {
         return identifier;
       }
-      const name = asciiName(
-        spellName(identifier, namingConvention(syntax, role)),
-        to,
-        syntax
-      );
+      const spelled = spellName(identifier, namingConvention(syntax, role));
+      const name = syntax.machine
+        ? machineSymbol(identifier, spelled)
+        : asciiName(spelled, to, syntax);
       // Ruby treats an initial capital as a constant, even inside a method.
       if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
         return `_${name}`;

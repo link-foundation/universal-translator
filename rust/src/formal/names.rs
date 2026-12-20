@@ -447,3 +447,44 @@ pub fn ascii_name(spelled: String, language: &str, machine: bool) -> String {
         })
         .collect()
 }
+
+/// ASCII symbol for a binding whose spelling must survive neutralization.
+/// Escape the prefix itself to keep a literal utid_394 distinct from Δ.
+pub(super) fn machine_symbol(identifier: &str, spelled: String) -> String {
+    if spelled.is_ascii() && !spelled.starts_with("utid_") && neutral_name(&spelled) == identifier {
+        return spelled;
+    }
+    use std::fmt::Write;
+    let mut symbol = "utid".to_owned();
+    for letter in identifier.chars() {
+        write!(symbol, "_{:x}", letter as u32).expect("write to string");
+    }
+    symbol
+}
+
+pub(super) fn read_machine_symbol(symbol: &str) -> String {
+    static VALID: OnceLock<regex::Regex> = OnceLock::new();
+    if let Some(encoded) = symbol.strip_prefix("utid_")
+        && let Some(name) = encoded
+            .split('_')
+            .map(|part| {
+                if part.len() > 6
+                    || !part
+                        .bytes()
+                        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+                {
+                    return None;
+                }
+                char::from_u32(u32::from_str_radix(part, 16).ok()?)
+            })
+            .collect::<Option<String>>()
+        && VALID
+            .get_or_init(|| {
+                regex::Regex::new(r"^[\p{L}_][\p{L}\p{M}\p{N}_-]*$").expect("identifier")
+            })
+            .is_match(&name)
+    {
+        return name;
+    }
+    neutral_name(symbol)
+}

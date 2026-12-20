@@ -15,7 +15,7 @@
 // back to the first.
 
 import { isLiteralEmptyArray, walk } from '../meta/tree.js';
-import { neutralName } from './names.js';
+import { readMachineSymbol } from './names.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
 import {
   combineOrigins,
@@ -414,7 +414,7 @@ class FunctionLifting {
     this.booleanFunctions = booleanFunctions;
     this.code = item.code;
     this.slotSpans = slotSpans(this.code);
-    this.names = item.slotNames.map(neutralName);
+    this.names = item.slotNames.map(readMachineSymbol);
     this.labels = new Map();
     this.code.forEach(([operation, label], index) => {
       if (operation === 'label') {
@@ -437,7 +437,7 @@ class FunctionLifting {
       if (
         !this.names.some(taken) &&
         !Array.from(this.functions.keys()).some((callee) =>
-          taken(neutralName(callee))
+          taken(readMachineSymbol(callee))
         )
       ) {
         return name;
@@ -669,7 +669,7 @@ class FunctionLifting {
         }
         stack.push({
           kind: 'Call',
-          callee: neutralName(callee),
+          callee: readMachineSymbol(callee),
           arguments: callArguments,
         });
         return;
@@ -1098,7 +1098,7 @@ export function liftProgram(machine) {
             item.returns &&
             returnsTruthValue(lifted[index].body, booleanFunctions)
         )
-        .map((item) => neutralName(item.name))
+        .map((item) => readMachineSymbol(item.name))
     );
     if (
       [...found].every((item) => booleanFunctions.has(item)) &&
@@ -1116,7 +1116,9 @@ export function liftProgram(machine) {
     if (['real', 'text'].includes(item.returnType)) {
       return item.returnType;
     }
-    return booleanFunctions.has(neutralName(item.name)) ? 'boolean' : 'integer';
+    return booleanFunctions.has(readMachineSymbol(item.name))
+      ? 'boolean'
+      : 'integer';
   };
   return raiseTruthFunctions({
     kind: 'Program',
@@ -1124,7 +1126,7 @@ export function liftProgram(machine) {
     imports: [],
     functions: machine.functions.map((item, index) => ({
       kind: 'Function',
-      name: neutralName(item.name),
+      name: readMachineSymbol(item.name),
       ...lifted[index],
       returnType: returnType(item),
       comments: item.comments,

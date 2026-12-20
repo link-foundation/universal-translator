@@ -1773,7 +1773,11 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         {
             return format!("{spelled}_");
         }
-        let name = ascii_name(spelled, syntax.id, syntax.machine);
+        let name = if syntax.machine {
+            super::names::machine_symbol(identifier, spelled)
+        } else {
+            ascii_name(spelled, syntax.id, false)
+        };
         // Ruby treats an initial capital as a constant, even inside a method.
         if syntax.id == "ruby"
             && name

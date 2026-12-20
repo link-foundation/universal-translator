@@ -209,3 +209,22 @@ it('rejects invalid literals in an annotated boolean slot', () => {
     translator.toMeta(machine.replace('i64.const 1', 'i64.const 2'), 'wat')
   ).toThrow('expected zero or one in a boolean slot');
 });
+
+it('distinguishes case and Unicode names in machine slots and calls', () => {
+  const input = `function Δ(d, δ) {
+  const dog = d;
+  const Dog = δ;
+  const DOG = 4;
+  const utid_394 = 8;
+  return dog + Dog + DOG + utid_394;
+}
+console.log(Δ(1, 2));`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted).toContain('function Δ(d, δ)');
+    expect(lifted).toContain('dog + Dog + DOG');
+    expect(lifted).toContain('Δ(1, 2)');
+    expect(run(lifted)).toBe('15\n');
+  }
+});

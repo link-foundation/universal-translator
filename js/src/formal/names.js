@@ -5,7 +5,7 @@
 // are left exactly as written.
 
 import { mapOrigins } from '../translation/source-origins.js';
-import { declaredNames } from '../meta/names.js';
+import { declaredNames, neutralName } from '../meta/names.js';
 import { rewrite } from '../meta/tree.js';
 
 export { declaredNames, nameWords, neutralName } from '../meta/names.js';
@@ -31,6 +31,37 @@ export function spellName(neutral, convention) {
     throw new Error(`Unknown naming convention "${convention}"`);
   }
   return spell(neutral.split('-'));
+}
+
+// Machine identifiers must be ASCII. Use a reserved family of symbol
+// names for spellings that would merge when read as neutral words.
+export function machineSymbol(identifier, spelled) {
+  if (
+    !spelled.startsWith('utid_') &&
+    /^\p{ASCII}+$/u.test(spelled) &&
+    neutralName(spelled) === identifier
+  ) {
+    return spelled;
+  }
+  return `utid_${[...identifier].map((c) => c.codePointAt(0).toString(16)).join('_')}`;
+}
+
+export function readMachineSymbol(symbol) {
+  if (symbol.startsWith('utid_')) {
+    const parts = symbol.slice(5).split('_');
+    if (parts.every((part) => /^[0-9a-f]{1,6}$/u.test(part))) {
+      const points = parts.map((part) => Number.parseInt(part, 16));
+      if (points.every((point) => point <= 0x10ffff)) {
+        const name = points
+          .map((point) => String.fromCodePoint(point))
+          .join('');
+        if (/^[\p{L}_][\p{L}\p{M}\p{N}_-]*$/u.test(name)) {
+          return name;
+        }
+      }
+    }
+  }
+  return neutralName(symbol);
 }
 
 // Apply `rename(name, role)` to every declared name; role is "function" or

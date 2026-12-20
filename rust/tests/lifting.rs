@@ -353,3 +353,23 @@ fn rejects_invalid_literals_in_an_annotated_boolean_slot() {
             .contains("expected zero or one in a boolean slot")
     );
 }
+
+#[test]
+fn distinguishes_case_and_unicode_names_in_machine_slots_and_calls() {
+    let source = "function Δ(d, δ) {
+  const dog = d;
+  const Dog = δ;
+  const DOG = 4;
+  const utid_394 = 8;
+  return dog + Dog + DOG + utid_394;
+}
+console.log(Δ(1, 2));";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        for expected in ["function Δ(d, δ)", "dog + Dog + DOG", "Δ(1, 2)"] {
+            assert!(lifted.contains(expected), "{target}: {lifted}");
+        }
+        assert_same_program(&lifted, source);
+    }
+}

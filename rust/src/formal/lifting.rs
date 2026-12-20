@@ -22,7 +22,7 @@ use std::rc::Rc;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
 use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
-use super::names::neutral_name;
+use super::names::read_machine_symbol;
 use crate::emission_map::{Origins, active_instruction, current, instruction_origins};
 use crate::meta::GrammarError;
 use crate::meta::loop_control::{current_loop_continue, stable_loop_bound};
@@ -561,7 +561,7 @@ impl<'a> FunctionLifting<'a> {
             names: item
                 .slot_names
                 .iter()
-                .map(|slot| neutral_name(slot))
+                .map(|slot| read_machine_symbol(slot))
                 .collect(),
             labels,
             slot_spans: slot_spans(&item.code),
@@ -587,7 +587,7 @@ impl<'a> FunctionLifting<'a> {
                 && !self
                     .functions
                     .keys()
-                    .any(|callee| taken(&neutral_name(callee)))
+                    .any(|callee| taken(&read_machine_symbol(callee)))
             {
                 return name;
             }
@@ -885,7 +885,7 @@ impl<'a> FunctionLifting<'a> {
                 let arguments = stack.split_off(stack.len() - count);
                 stack.push(
                     Node::new("Call")
-                        .with("callee", neutral_name(callee))
+                        .with("callee", read_machine_symbol(callee))
                         .with("arguments", arguments),
                 );
             }
@@ -1384,7 +1384,7 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
             .filter(|(item, (_, body))| {
                 item.returns && returns_truth_value(body, &boolean_functions)
             })
-            .map(|(item, _)| neutral_name(&item.name))
+            .map(|(item, _)| read_machine_symbol(&item.name))
             .collect();
         if found == boolean_functions {
             break;
@@ -1398,14 +1398,14 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
             "nothing"
         } else if matches!(item.return_type.as_str(), "text" | "real") {
             &item.return_type
-        } else if boolean_functions.contains(&neutral_name(&item.name)) {
+        } else if boolean_functions.contains(&read_machine_symbol(&item.name)) {
             "boolean"
         } else {
             "integer"
         };
         lifted_functions.push(crate::source_origins::attach_comment_texts(
             Node::new("Function")
-                .with("name", neutral_name(&item.name))
+                .with("name", read_machine_symbol(&item.name))
                 .with("parameters", parameters)
                 .with("body", body)
                 .with("returnType", return_type),
