@@ -217,6 +217,98 @@ text-functions:
       "        std::borrow::Cow::Borrowed(" $lines ")"
       "    }"
       "}"
+  frequency-tables:
+    javascript:
+      "import " $alias " from '../../../data/translation/" $asset ".json' with { type: 'json' };"
+    rust:
+      "use std::collections::HashMap;"
+      "use std::sync::LazyLock;"
+      blank-line
+      "use serde::Deserialize;"
+      blank-line
+      "#[derive(Deserialize)]"
+      "struct Frequencies {"
+      "    code: Code,"
+      "    prose: Prose,"
+      "}"
+      blank-line
+      "#[derive(Deserialize)]"
+      '#[serde(rename_all = "camelCase")]'
+      "struct Code {"
+      "    " $tasks ": HashMap<String, u32>,"
+      "}"
+      blank-line
+      "#[derive(Deserialize)]"
+      "struct Prose {"
+      "    readings: HashMap<String, Vec<Reading>>,"
+      "}"
+      blank-line
+      "#[derive(Deserialize)]"
+      "struct Reading {"
+      "    forms: Vec<String>,"
+      "    counts: HashMap<String, u32>,"
+      "}"
+      blank-line
+      "static " $alias ": LazyLock<Frequencies> = LazyLock::new(|| {"
+      "    serde_json::from_str(include_str!("
+      '        "../../data/translation/' $asset '.json"'
+      "    ))"
+      '    .expect("checked-in corpus frequencies")'
+      "});"
+  count-or-zero:
+    javascript:
+      "export function " $name "(" $key ") {"
+      "  const table = " $alias ".code." $tasks ";"
+      "  return Object.hasOwn(table, " $key ") ? table[" $key "] : 0;"
+      "}"
+    rust:
+      "pub(crate) fn " $name "(" $key ": &str) -> u32 {"
+      "    " $alias
+      "        .code"
+      "        ." $tasks
+      "        .get(" $key ")"
+      "        .copied()"
+      "        .unwrap_or(0)"
+      "}"
+  positive-form-counts:
+    javascript:
+      "export function " $name "(" $key ", " $phrase ", " $meanings ") {"
+      "  const groups = " $alias ".prose.readings;"
+      "  if (!Object.hasOwn(groups, " $key ")) {"
+      "    return undefined;"
+      "  }"
+      "  const " $entry " = groups[" $key "].find(({ forms }) => forms.includes(" $phrase "));"
+      "  if (!" $entry ") {"
+      "    return undefined;"
+      "  }"
+      "  const counts = " $meanings ".map((meaning) =>"
+      "    Object.hasOwn(" $entry ".counts, meaning) ? " $entry ".counts[meaning] : 0"
+      "  );"
+      "  return counts.every((count) => count > 0) ? counts : undefined;"
+      "}"
+    rust:
+      "pub(crate) fn " $name "<'a>("
+      "    " $key ": &str,"
+      "    " $phrase ": &str,"
+      "    " $meanings ": impl IntoIterator<Item = &'a str>,"
+      ") -> Option<Vec<u32>> {"
+      "    let " $entry " = " $alias
+      "        .prose"
+      "        .readings"
+      "        .get(" $key ")?"
+      "        .iter()"
+      "        .find(|reading| reading.forms.iter().any(|form| form == " $phrase "))?;"
+      "    " $meanings
+      "        .into_iter()"
+      "        .map(|meaning| {"
+      "            " $entry
+      "                .counts"
+      "                .get(meaning)"
+      "                .copied()"
+      "                .filter(|count| *count > 0)"
+      "        })"
+      "        .collect()"
+      "}"
 # First matching transition wins. The scan always consumes at least
 # one element, including in the fallback and inside quoted text.
 scan-steps:

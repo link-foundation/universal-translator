@@ -26,6 +26,11 @@ import { derivedModules } from '../issue-32/module-paths.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 import { staticResolver, reexports } from './static-reexports.mjs';
 import { readSource } from './module-bindings.mjs';
+import {
+  frequencyOperations,
+  bindFrequencies,
+  validFrequencyAsset,
+} from './frequency-tables.mjs';
 
 const scans = new Set(['delimited-scan', 'suffix-search']);
 const lineOperations = new Set([
@@ -34,7 +39,8 @@ const lineOperations = new Set([
   'length-prefixed-lines',
   'strip-matched-prefix',
 ]);
-const literal = (key) => ['character', 'prefix', 'wide', 'small'].includes(key);
+const literal = (key) =>
+  ['character', 'prefix', 'wide', 'small', 'asset'].includes(key);
 const document = readFileSync(
   new URL('./text-functions.lino', import.meta.url),
   'utf8'
@@ -88,6 +94,7 @@ function compile(language) {
       G.choice(G.charRange('a', 'z'), G.charRange('0', '9'), G.literal('-'))
     ),
   });
+  rules.set('asset', rules.get('javascript'));
   rules.set('prefix', {
     expression: G.repeat1(G.choice(G.charRange('a', 'z'), G.literal('-'))),
   });
@@ -110,7 +117,9 @@ function compile(language) {
         : !reaches(concept, 'text-function-export') &&
           !reaches(concept, 'module-reexport') &&
           !(
-            (scans.has(concept) || lineOperations.has(concept)) &&
+            (scans.has(concept) ||
+              lineOperations.has(concept) ||
+              frequencyOperations.has(concept)) &&
             reaches(concept, 'source-capability')
           )
     ) {
@@ -118,7 +127,7 @@ function compile(language) {
     }
     const lines = linkFields(variants).get(language);
     const layout = lines.flatMap(({ id, values }) => [
-      ...(id === null ? references(values) : [id]),
+      ...(id === null ? references(values) : id === 'blank-line' ? [] : [id]),
       '\n',
     ]);
     if (steps.has(concept)) {
@@ -232,6 +241,7 @@ function readFunction(item, bytes, language, exported, resolver) {
     // independent of the order of captures in the two grammars.
     ...Array.from(
       item.kind === 'suffix-search' ||
+        frequencyOperations.has(item.kind) ||
         lineOperations.has(item.kind) ||
         reexports.has(item.kind)
         ? [...fields].sort()
@@ -310,10 +320,15 @@ function read(source, language, path, modules, load) {
   const bytes = asBytes.encode(source);
   const exported = new Set();
   const resolver = staticResolver(path, language, modules, load);
-  const functions = syntax.tree.children
-    .filter(({ type }) => type === 'node')
-    .map((item) => readFunction(item, bytes, language, exported, resolver));
-  if (functions.includes(undefined)) {
+  const items = syntax.tree.children.filter(({ type }) => type === 'node');
+  const collect = () =>
+    items.map((item) =>
+      readFunction(item, bytes, language, exported, resolver)
+    );
+  const functions = items.some(({ kind }) => frequencyOperations.has(kind))
+    ? bindFrequencies(collect, language)
+    : collect();
+  if (!functions || functions.includes(undefined)) {
     return undefined;
   }
   // Inner Rust documentation is legal only before the first item.
@@ -341,7 +356,7 @@ function moduleSource(source, language) {
     languages.has(language) &&
     source.isWellFormed() &&
     !/[\r\u2028\u2029]/u.test(source) &&
-    /^(?:#\[derive\(|\/\/|pub fn |pub const |fn |function |pub\(crate\) |export function |export const |export default |export \* |export \{ )/u.test(
+    /^(?:import |use std::collections::HashMap;|#\[derive\(|\/\/|pub fn |pub const |fn |function |pub\(crate\) |export function |export const |export default |export \* |export \{ )/u.test(
       source
     )
   );
@@ -383,10 +398,21 @@ export function translateTextModule(
   }
   const items = linkFields(parseLinks(meta)).get('module');
   if (
+    items[0].id === 'frequency-tables' &&
+    !validFrequencyAsset(items[0], path, language, load)
+  ) {
+    return undefined;
+  }
+  if (
     items.some(({ id }) => id === 'suffix-search' || lineOperations.has(id))
   ) {
     parseModule(emit(meta, 'javascript'), 'module.js');
   }
+  const output = checkedOutput(source, meta, language, path, modules, load);
+  return { meta, output, profile: moduleProfile(items) };
+}
+
+function checkedOutput(source, meta, language, path, modules, load) {
   const other = language === 'rust' ? 'javascript' : 'rust';
   const output = emit(meta, other);
   const target =
@@ -395,15 +421,18 @@ export function translateTextModule(
       : [...modules].find(([, rust]) => rust === path)?.[0];
   const returned = read(output, other, target, modules, load);
   if (returned !== meta || emit(returned, language) !== source) {
+    if (process.env.UT_TRACE_MODULES === '1') {
+      console.error({ meta, returned, output });
+    }
     throw new Error('Text function changed during round trip');
   }
-  return {
-    meta,
-    output,
-    profile: moduleProfile(items),
-  };
+  return output;
 }
+
 function moduleProfile(items) {
+  if (items[0].id === 'frequency-tables') {
+    return items[0].id;
+  }
   if (items.every(({ id }) => reexports.has(id))) {
     return 'module-reexport';
   }
@@ -415,7 +444,9 @@ function moduleProfile(items) {
 
 function registerExport(kind, fields, exported) {
   const id =
-    reexports.has(kind) || kind === 'signed-minimum-export'
+    reexports.has(kind) ||
+    kind === 'signed-minimum-export' ||
+    kind === 'frequency-tables'
       ? (fields.get('alias') ?? neutralName(fields.get('symbol')))
       : fields.get('name');
   if (
