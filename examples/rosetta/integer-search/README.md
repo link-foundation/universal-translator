@@ -899,3 +899,21 @@ Page 2822 uses 1 through 5 for John, Bob, Mary, Serena and Jim. Zero
 ends each symmetric difference. Both supplied examples produce
 Serena and Jim, even when names repeat. Two additional cases test
 equal sets in different orders and a list paired with an empty set.
+
+## Exact algebra
+
+Page 19840 emits the four polynomial coefficients in ascending order,
+each multiplied by six to preserve the exact fraction. Evaluating at
+1, 2, 3 and 4 and dividing by six gives 1, 4, 1 and 5.
+
+Page 13049 compares two seven-product formulas on four pairs of 2×2
+matrices. The expected products use ordinary row-by-column multiplication.
+Page 11886 inverts the 3×3 matrix with rows (1, 2, 1), (1, 3, 2) and
+(0, 1, 2). The successive pivots are one, so elimination is exact without
+division. Each augmented row uses six base-20 digits biased by ten.
+Both matrix tasks print in row-major order.
+
+Page 20279 emits numerator-denominator pairs for all convergents of
+415/93 and 649/200, then seven apiece for √2, √5 and the golden ratio.
+The seven-term bound keeps the squared coefficients in the independent
+surd comparison within signed 32-bit arithmetic.

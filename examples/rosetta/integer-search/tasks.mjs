@@ -1,3 +1,7 @@
+import { inverse } from './gauss-jordan.mjs';
+import { convergents } from './convergents.mjs';
+import { lagrange } from './lagrange.mjs';
+import { strassen } from './seven-products.mjs';
 import { banker } from './banker.mjs';
 import { stack, symmetric } from './compact-collections.mjs';
 import { shortestPath } from './shortest-path.mjs';
@@ -332,6 +336,7 @@ export const integerGroups = {
   'rosetta-algebra': [
     derivative,
     horner,
+    lagrange,
     longDivision,
     differences,
     pascal,
@@ -402,9 +407,17 @@ export const integerGroups = {
     gasket,
     cantor,
     containsPoint,
+    strassen,
+    inverse,
   ],
   'rosetta-modular': [...modular, ...puzzles, queens, lanterns, pegs],
-  'rosetta-decimal': [...decimal, ...positions, division, transform],
+  'rosetta-decimal': [
+    ...decimal,
+    ...positions,
+    division,
+    transform,
+    convergents,
+  ],
   'rosetta-prime-patterns': [...primePatterns, mersenne],
   'rosetta-numeric-puzzles': [...arithmetic, ...calendar, dwelling, missing],
   'rosetta-recurrences': [
