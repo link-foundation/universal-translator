@@ -1298,3 +1298,18 @@ and cancel an exact common factor of 25 on this input to keep the
 products in range. The first uses the first point as origin and the
 second uses the third. Rounding the center before the radius gives
 the same rounded radius as the exact center on this example.
+
+## Sampled data
+
+Pages 5737, 13821 and 13900 use the seeded 16-bit generator described
+above. The first prints 100 pairs from the integer annulus with radii
+10 through 15, using rejection sampling. The second keeps the first
+occurrence of each number from 1 to 20. The third generates 1,000
+digits, starting with a nonzero digit for this seed, and reports the
+largest and smallest five-digit windows. Windows beginning with zero
+do not represent five-digit numbers.
+
+Page 10027 samples the initial live cell on a twelve-cell ring before
+each rule 30 update. The 80 samples form ten bytes, most significant
+bit first. The reference looks up rule bits and the second version
+recognizes neighborhood codes 1 through 4 directly.

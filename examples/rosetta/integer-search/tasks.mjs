@@ -1,3 +1,9 @@
+import { automatonBytes } from './automaton-bytes.mjs';
+import {
+  annulus,
+  withoutReplacement,
+  adjacentDigits,
+} from './sampled-data.mjs';
 import { circumcircle } from './circumcircle.mjs';
 import { vectorProducts } from './vector-products.mjs';
 import { midpoint, flood } from './circle-fill.mjs';
@@ -398,6 +404,9 @@ export const integerGroups = {
     doubleNode,
     vectorProducts,
     attributes,
+    annulus,
+    withoutReplacement,
+    adjacentDigits,
     nestedSearch,
   ],
   'rosetta-algebra': [
@@ -514,6 +523,7 @@ export const integerGroups = {
     cantor,
     lineAutomaton,
     elementary,
+    automatonBytes,
     sandpile,
     life,
     containsPoint,
