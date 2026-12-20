@@ -1,5 +1,6 @@
 import { quadruples } from './quadruples.mjs';
 import { isin } from './isin.mjs';
+import { verhoeff } from './verhoeff.mjs';
 import { sundaram } from './sundaram.mjs';
 import { mayan } from './mayan.mjs';
 import { discordian } from './discordian.mjs';
@@ -908,6 +909,7 @@ export const functions = [
   zigzag,
   quadruples,
   isin,
+  verhoeff,
   sundaram,
   mayan,
   discordian,

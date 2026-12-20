@@ -431,6 +431,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [1917](1917.json)   | Compose square and increment both ways, then pass both resulting closures to a third composition.                                                                                           |
 | [10163](10163.json) | Call one procedure three times and a different one once. Observe all four lines in order.                                                                                                   |
 | [10529](10529.json) | Check ISIN structure and expanded decimal Luhn parity. Exercise all seven published cases, invalid sizes and symbols, and both parity lengths.                                              |
+| [13823](13823.json) | Generate and validate decimal Verhoeff check digits. Trace the permutation row, input digit, permuted value, old accumulator and new accumulator for 236 and 12345.                         |
 | [11500](11500.json) | Play Snakes and Ladders against the computer. Player 1 controls the die with r, player 2 rolls automatically. Land exactly on 30 to win.                                                    |
 | [9651](9651.json)   | Play a 3×3 bit-flipping game. Five random switches reach all legal starts. Reject invalid moves, count accepted moves and show the goal and board after each flip.                          |
 | [13590](13590.json) | Ask for at most 14 comparisons to order seven colours. Test rainbow order, reverse, length, ties, invalid input and EOF.                                                                    |

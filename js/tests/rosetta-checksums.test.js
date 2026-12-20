@@ -44,3 +44,43 @@ it('checks single substitutions and each possible count of letters in an ISIN', 
     }
   }
 });
+
+it('rejects every single-digit change and adjacent unequal transposition of Verhoeff codes', () => {
+  for (const checksum of routines(13823, 'verhoeff')) {
+    for (const [digits, expected] of [
+      ['236', 3],
+      ['12345', 1],
+      ['123456789012', 0],
+    ]) {
+      assert.equal(checksum(digits, 1, 0), expected);
+      const code = digits + expected;
+      assert.equal(checksum(code, 0, 0), 1);
+      for (let i = 0; i < code.length; i++) {
+        for (const replacement of '0123456789') {
+          const changed = code.slice(0, i) + replacement + code.slice(i + 1);
+          assert.equal(
+            checksum(changed, 0, 0),
+            Number(changed === code),
+            changed
+          );
+        }
+        if (i > 0) {
+          const swapped =
+            code.slice(0, i - 1) + code[i] + code[i - 1] + code.slice(i + 1);
+          assert.equal(
+            checksum(swapped, 0, 0),
+            Number(swapped === code),
+            swapped
+          );
+        }
+      }
+    }
+    const long = '00123456789'.repeat(12);
+    const digit = checksum(long, 1, 0);
+    assert.equal(checksum(long + digit, 0, 0), 1);
+    for (const invalid of ['', '236 ', '23x', '🐝3']) {
+      assert.equal(checksum(invalid, 1, 0), -1);
+      assert.equal(checksum(invalid, 0, 0), -1);
+    }
+  }
+});
