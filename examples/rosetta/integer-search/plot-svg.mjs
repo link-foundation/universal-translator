@@ -38,7 +38,7 @@ export function renderPlot(task, input) {
     const path = xs
       .map(
         (x, i) =>
-          `${i === 0 || (kind === 'segments' && i % 2 === 0) ? 'M' : 'L'}${x} ${ys[i]}`
+          `${i === 0 || (kind === 'segments' && i % 2 === 0) || (kind === 'squares' && i % 5 === 0) ? 'M' : 'L'}${x} ${ys[i]}`
       )
       .join(' ');
     const axes =

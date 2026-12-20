@@ -216,3 +216,17 @@ length. The independent program scans one quadrant, tests its four
 rotations and minimizes the positive clockwise cross product among
 vectors of equal length turning at most 90 degrees. A quarter turn
 always suffices by symmetry.
+
+Page 12130 samples the quadratic interpolant through (10,10),
+(100,200) and (200,10) at 41 equally spaced parameters. Coordinates
+are in twentieths. The programs use the Lagrange basis and second
+differences respectively.
+
+Page 13906 applies Rodrigues’ formula for a quarter turn around the
+unit axis (3/5,4/5,0) to (2,1,3), (4,3,7) and (3,4,0). Each output
+triple is scaled by 25. The other program uses the expanded matrix.
+
+Page 7979 constructs a Pythagoras tree with seven branching steps.
+Each group of five points closes one square. The programs track
+a base vector or a pair of endpoints and use perpendiculars and
+midpoints to form the two child bases.

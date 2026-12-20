@@ -1,3 +1,5 @@
+import { pythagorasTree } from './pythagoras-tree.mjs';
+import { threePoints, rodrigues } from './curve-rotation.mjs';
 import { babylonian } from './babylonian.mjs';
 import { chaosGame, fern } from './iterated-maps.mjs';
 import { fractalTree } from './fractal-tree.mjs';
@@ -450,6 +452,8 @@ export const integerGroups = {
     pascal,
     faulhaber,
     regression,
+    threePoints,
+    rodrigues,
     pascalMatrices,
     walsh,
     fft,
@@ -479,6 +483,7 @@ export const integerGroups = {
     dragon,
     hilbert,
     fractalTree,
+    pythagorasTree,
     chaosGame,
     fern,
     peano,
