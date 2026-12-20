@@ -493,3 +493,76 @@ still reports 316 populated tasks, 22 partial and 1,455 absent. The
 distinguish four-language-only probes from the all-profile gate. Rust
 execution, remaining native profiles and recursive self-translation
 still require independent evidence.
+
+## Fifth hosted run and the next 32 programs
+
+The [complete fourth log](data/2026-12-20/pipeline-50579472282.log.gz)
+confirms the two obsolete SQLite assertions at lines 27617 and 28371.
+At `cf26b21e` the [Rust suite](data/2026-12-20/manual-156077883465.log.gz)
+passed. The [PR pipeline](data/2026-12-20/pipeline-50581494709.log.gz)
+reports 3,797 Bun passes, two skips and zero failures at lines 13692–13695.
+The aggregate step logged the inventory failure at 14008 and GitHub
+recorded the superseded run as cancelled. The older checks at `661352ac`
+also exhausted the 1,200-second budget for [colour](data/2026-12-20/manual-colour-156063144946.log.gz)
+and [cursor motion](data/2026-12-20/manual-156063144937.log.gz) at lines
+387 and 406 respectively. These runs precede the checked batches. Compare
+the number of completed pages and elapsed time on the same inputs before
+changing either budget.
+
+The [fifth link check](data/2026-12-20/checks-50581494634.log.gz) returned
+403 for 31 URLs at lines 566–596. Lines 678–679 accounted for just 20
+permalinks. The remaining 11 point to the same pinned revisions using
+`/w/index.php?oldid=`. Keep every URL for a revision and require the API
+to match both page and revision. Parsing the individual report lines
+also keeps a [second bare failure](data/2026-12-20/bare404-before.log.gz)
+from disappearing into the preceding diagnostic. Compare the
+[initial tests](data/2026-12-20/oldid-before.log.gz) with the
+[45 passes](data/2026-12-20/oldid-final.log.gz). A [live replay](data/2026-12-20/oldid-replay.log.gz)
+verified all 31 URLs. No challenge exception was needed in that replay.
+
+At `c12b05b5` the [published reader scan](data/2026-12-20/ternary.json.gz)
+reached 1,670 of 8,665 blocks. The [per-block trace](data/2026-12-20/ternary.log.gz)
+and [delta](data/2026-12-20/ternary-diff.log.gz) show 48 more JavaScript
+and 17 more Go blocks, with no lost readings. The totals are 600 JavaScript
+blocks on 362 pages, 322 Go on 266, 554 Python on 379 and 194 Rust on 167.
+These are syntax and translation inputs. They do not prove execution.
+
+- [Go list assignment tests](data/2026-12-20/next-reader-tests.log.gz)
+  require all right sides to be captured before any writes. Accept fresh
+  short declarations separately. Mixed declarations, repeated targets
+  and implicit multi-result calls still need lexical binding and arity analysis.
+- [Conditional return failures](data/2026-12-20/ternary-before.log.gz)
+  included JavaScript and TypeScript arrow expressions. Build nested lazy
+  branches in both readers, retain the depth guard and execute only the
+  chosen arm. The [focused tests](data/2026-12-20/ternary-extended.log.gz)
+  and [native probes](data/2026-12-20/ternary-native.log.gz) exercise these paths.
+- Page 13607 exposed an unconditional loop whose only exit returns a value.
+  Both compilers [rejected](data/2026-12-20/next-infinite-before.log.gz)
+  the emitted conditional form. Use Go `for` and Rust `loop` for the
+  literal true case. The [countdown](data/2026-12-20/next-infinite-after.log.gz)
+  now prints zero in both languages.
+- The [self-translation audit](data/2026-12-20/self-audit7.jsonl.gz)
+  round-trips six JavaScript and five Rust modules. The other 446 inputs
+  still need work, including 13 declaration files. For text constants,
+  preserve documentation, binding and exact contents through nested Links.
+  The [original failures](data/2026-12-20/module-text-before.log.gz),
+  [regressions](data/2026-12-20/module-text-after.log.gz) and
+  [native checks](data/2026-12-20/module-text-native.log.gz) cover the
+  complete vocabulary and Objpak helpers, delimiter collisions, added
+  effects and invalid Unicode.
+
+The [new integer tasks](../../../examples/rosetta/integer-search/README.md)
+cover finite searches, graphs, collections and exact arithmetic.
+The [first fourteen](data/2026-12-20/bulk-audit7.log.gz) and
+[remaining three](data/2026-12-20/bulk-audit7b.log.gz) passed JavaScript
+engine round trips for 123 source profiles, independent translations and
+two binary inputs. They require separate native evidence. The
+[15 four-language tasks](data/2026-12-20/priority15.log.gz) passed 255
+native checks through the JavaScript engine. Reproduce the separate
+[14,641-pair oracle checks](data/2026-12-20/next-priority-exhaustive.log.gz)
+with `node experiments/issue-57-session/priority-exhaustive.mjs`.
+[Python agreed](data/2026-12-20/next-priority-python-exhaustive.log.gz)
+on ten algorithms. The [577 focused checks](data/2026-12-20/parity7-tests.log.gz)
+and [4,440 direct comparisons](data/2026-12-20/directions7.log.gz) pass.
+The [strict inventory](data/2026-12-20/seventh-inventory.log.gz) still
+fails with 333 populated, 37 incomplete and 1,423 absent tasks.
