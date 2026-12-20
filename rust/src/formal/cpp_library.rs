@@ -21,16 +21,27 @@ fn string_literal(value: &Node) -> Option<&Node> {
     }
 }
 
-// Real formatting and promotions from bool and char differ from decimal
-// interpolation. Require an integer variable, literal or integer array item.
+// Check the operands too. Integer results can include promoted char or bool.
+fn decimal_integer(part: &Node) -> bool {
+    if part.str("type") != Some("integer") {
+        return false;
+    }
+    if part.is("Binary") {
+        return matches!(
+            part.str("operator"),
+            Some("add" | "subtract" | "multiply" | "divide" | "remainder")
+        ) && part.node("left").is_some_and(decimal_integer)
+            && part.node("right").is_some_and(decimal_integer);
+    }
+    part.is("Name")
+        || part.is("Number")
+        || (part.is("Index") && part.node("array").and_then(|a| a.str("type")) == Some("array"))
+}
+
 pub(crate) fn decimal_text(call: Node) -> Node {
     if call.str("callee") == Some("std::to_string")
         && let [part] = call.nodes("arguments").as_slice()
-        && part.str("type") == Some("integer")
-        && (part.is("Name")
-            || part.is("Number")
-            || (part.is("Index")
-                && part.node("array").and_then(|a| a.str("type")) == Some("array")))
+        && decimal_integer(part)
     {
         return Node::new("Interpolation")
             .with("parts", vec![(**part).clone()])

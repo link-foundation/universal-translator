@@ -576,12 +576,23 @@ describe('C++ integer interpolation and string vectors', () => {
         `std::string sample(bool flag, char letter, std::string word, int n) {return ${expression};}`,
         'cpp'
       ).functions[0].body.statements[0].value;
-    expect(read('std::to_string(n)').kind).toBe('Interpolation');
+    for (const expression of [
+      'n',
+      'n + 1',
+      '(n - 2) * (n + 1)',
+      'n / 3',
+      'n % 5',
+    ]) {
+      expect(read(`std::to_string(${expression})`).kind).toBe('Interpolation');
+    }
     for (const argument of [
       'flag',
       '3.0',
       'letter',
       'word[0]',
+      'word[0] + 1',
+      'n + 3.0',
+      'n + flag',
       'unknown',
       'n,3',
     ]) {

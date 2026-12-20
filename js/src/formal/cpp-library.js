@@ -40,18 +40,34 @@ function cppCharacterValue(value) {
   );
 }
 
-// A real uses different precision and bool/char undergo integral promotion.
-// Require a typed integer value, excluding e.g. indexing a string.
+// A binary result can be integer even when char or bool was promoted.
+// Check both operands before treating a conversion as decimal interpolation.
+function decimalInteger(part) {
+  if (part.type !== 'integer') {
+    return false;
+  }
+  if (part.kind === 'Binary') {
+    return (
+      ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+        part.operator
+      ) &&
+      decimalInteger(part.left) &&
+      decimalInteger(part.right)
+    );
+  }
+  return (
+    part.kind === 'Name' ||
+    part.kind === 'Number' ||
+    (part.kind === 'Index' && part.array.type === 'array')
+  );
+}
+
 export function cppDecimalText(call) {
   if (call.callee !== 'std::to_string' || call.arguments.length !== 1) {
     return call;
   }
   const [part] = call.arguments;
-  const integer =
-    part.type === 'integer' &&
-    (['Name', 'Number'].includes(part.kind) ||
-      (part.kind === 'Index' && part.array.type === 'array'));
-  return integer
+  return decimalInteger(part)
     ? node('Interpolation', { parts: [part], type: 'text' })
     : call;
 }

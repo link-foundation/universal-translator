@@ -1749,8 +1749,23 @@ fn cpp_native_overloads_pointer_arithmetic_and_nul_truncation_stay_distinct() {
             .unwrap()
             .clone()
     };
-    assert!(read("std::to_string(n)").is("Interpolation"));
-    for argument in ["flag", "3.0", "letter", "word[0]", "unknown", "n,3"] {
+    for expression in ["n", "n + 1", "(n - 2) * (n + 1)", "n / 3", "n % 5"] {
+        assert!(
+            read(&format!("std::to_string({expression})")).is("Interpolation"),
+            "{expression}"
+        );
+    }
+    for argument in [
+        "flag",
+        "3.0",
+        "letter",
+        "word[0]",
+        "word[0] + 1",
+        "n + 3.0",
+        "n + flag",
+        "unknown",
+        "n,3",
+    ] {
         assert!(
             read(&format!("std::to_string({argument})")).is("Call"),
             "{argument}"
