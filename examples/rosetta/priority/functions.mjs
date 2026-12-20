@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { simplexRoots } from './simplex-roots.mjs';
 import { sylvesterFractions } from './sylvester-fractions.mjs';
 import { partitionTotals } from './partition-totals.mjs';
 import { riordanBounds } from './riordan-bounds.mjs';
@@ -712,4 +713,5 @@ export const functions = [
   ...riordanBounds,
   ...partitionTotals,
   ...sylvesterFractions,
+  ...simplexRoots,
 ];
