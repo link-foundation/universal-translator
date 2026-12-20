@@ -24,7 +24,9 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Check the millionth odd prime, five interactive and simulated games and named callbacks](../../docs/case-studies/issue-57/december-20-words.md#named-callbacks-sieves-and-games) and confirm 1,080 inputs per priority language.
 - [x] Reproduce seven callback failures, test direct and nested calls, guard function captures and Java argument order. Refresh both module inventories.
 - [ ] Verify the Rust callback regression and the seven new fixtures on hosted runners.
-- [ ] At 68c52bcd, address 452 partial and 713 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Check typed closures and procedures, ISIN, two games and pair ordering](../../docs/case-studies/issue-57/december-20-words.md#function-composition-checksums-and-interactive-ordering). Reproduce the standalone panic diagnostic. Compare 1,086 inputs per priority language.
+- [ ] Verify both readers for these cases on hosted runners. Extend closure readback beyond the four priority languages and ES5.
+- [ ] Address 458 partial and 707 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

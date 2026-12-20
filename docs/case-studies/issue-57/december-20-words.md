@@ -958,3 +958,71 @@ The [inventory](data/2026-12-20/games80-inventory.log.gz) still fails
 with 628 populated, 452 partial, 713 absent and zero stale contracts.
 There are 1,080 inputs in each priority language. Page 245 alone still
 needs 119 independent textual inputs and both binary inputs.
+
+## Function composition, checksums and interactive ordering
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 1917 10163 10529 11500 9651 13590`.
+Each of the six fixtures now passes 17 local checks through the JavaScript
+translator. [The inventory](data/2026-12-20/games81-inventory.log.gz)
+records 1,086 inputs for each priority language, 628 populated contracts,
+458 partial, 707 absent and none stale. Extra translations to C, C++, Java,
+Perl, Ruby and PHP passed for five fixtures. All six passed ES5 readback
+and output in Bun.
+
+### Function values
+
+Before 39971569 the Go reader treated `func(value int)` as a call and
+[stopped at the second token](data/2026-12-20/closure81-red.log.gz).
+The Rust reader [lost the closure](data/2026-12-20/pre81-function-composition.log.gz)
+inside the reference-counted wrapper. Read the typed literal and the
+owned move closure, checking that each captured clone has the same name
+as its binding. Preserve stored named functions separately from calls.
+Run `bun test js/tests/arrow-functions.test.js js/tests/published-readers.test.js js/tests/rust-texts.test.js`
+for the [149 tests](data/2026-12-20/closure81-check.log.gz).
+
+A [procedure with no result](data/2026-12-20/repeat81-pre.log.gz) also
+failed. In Go, a missing result left the parser looking for a type after
+the closing parenthesis. In Java it rejected `void`. Rust lost the reference
+and C rejected the type. Both implementations now handle the absent result.
+Run `bun experiments/issue-57-session/trace-function-pointers.mjs examples/rosetta/priority/repeat-callback.js`
+for [ten comparisons](data/2026-12-20/repeat81-post.log.gz) and
+`cargo test -j 1 --test arrow_functions` for Rust.
+[Composition and repetition](data/2026-12-20/functions81-run.log.gz)
+exercise distinct results depending on function order and repeat a
+procedure for positive and empty ranges. The [composition trace](data/2026-12-20/composition81a.log.gz)
+shows further work on lexical environments in C and closure readback
+in C++, Java, Perl, Ruby and PHP.
+
+### Independent checks
+
+- [ISIN](data/2026-12-20/isin81-run.log.gz) checks the structure and the
+  parity of the expanded decimal sequence. Run `bun test js/tests/rosetta-checksums.test.js`
+  for [840 variants per implementation](data/2026-12-20/isin81-unit.log.gz).
+- [Snake and ladder](data/2026-12-20/ladder81b-run.log.gz) uses a board
+  ending at 30 with exact landing required. A breadth-first traversal
+  reconstructs the shortest play to each of 24 reachable starting squares
+  and tries every roll. Test draws only when a player rolls.
+- [Flipping bits](data/2026-12-20/flips81-run.log.gz) uses a 3×3 board.
+  Flipping all rows and columns leaves every bit unchanged, so fixing the
+  last column permits every reachable start with five random bits. Change
+  the first row for the all-zero mask. Check all 32 patterns for exactly
+  31 distinct starts, legal moves, the final target and score.
+- [Pair comparisons](data/2026-12-20/order81b-run.log.gz) inserts each
+  incoming colour after ties using a binary search. The [interactive tests](data/2026-12-20/order81b-unit.log.gz)
+  supply answers to the actual prompts, checking every one of the 5,040
+  strict rankings with at most 14 comparisons. Run `bun test js/tests/rosetta-games.test.js`.
+
+The [first ordering run](data/2026-12-20/order81-run.log.gz) caught a
+constructor typo and a separate [standalone compiler error](data/2026-12-20/mkdir81-red.log.gz)
+at `common-library/common_library.rs:194`. Native examples invoke rustc
+directly. Its default edition prints the placeholder in a single-argument
+panic literally. Pass the error explicitly. Run `rustc -Dwarnings --crate-type=lib --emit=metadata=- common-library/common_library.rs >/dev/null`.
+[Editions 2015, 2021 and 2024](data/2026-12-20/mkdir81-green.log.gz)
+all compiled. The Rust common library integration test checks the default.
+
+[Run 50665438074](data/2026-12-20/manual-50665438074.log.gz) completed
+at 20:00 UTC. Lines 171933–171935 report 1,165 incomplete contracts.
+The aggregate at line 275 identifies inventory as the only failed job.
+[Run 50668849864](data/2026-12-20/pipeline-50668849864.log.gz) passed
+5,022 Bun tests at line 9961 and reported the same inventory deficit
+at line 20347.
