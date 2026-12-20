@@ -957,3 +957,23 @@ Page 10663 divides x³ − 12x² − 42 by x − r for r from 3 down to −1.
 For each divisor the three quotient coefficients in descending order
 are followed by the remainder. The second program checks each prefix
 of the dividend independently.
+
+## Row reduction, statistics and discrete examples
+
+Page 1645 reduces the supplied 3×4 matrix with pivots 1, −1 and −1.
+The second program performs forward elimination and then clears
+the entries above the pivots. Each row uses four base-64 digits,
+biased by 32. The result is printed in row-major order.
+
+Page 3839 returns the root mean square of 1 through 10 in thousandths,
+rounded to the nearest integer after scaling. Integer bisection and
+Newton iteration agree on 6205.
+
+Page 12578 prints twenty numbers for each supplied wheel group.
+A direct rotation maintains shared wheel state. The independent
+calculation derives each wheel's position from its prior visit count.
+
+Page 11514 prints x followed by ten times y for each surviving point.
+Points 2 and 6 tie in the first split, so both implementations keep
+the earlier point. The depth-first version uses a stack of pending
+right endpoints. The other refines the retained segments in passes.

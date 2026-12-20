@@ -1,3 +1,7 @@
+import { simplify } from './simplify.mjs';
+import { wheels } from './wheels.mjs';
+import { rms } from './root-mean-square.mjs';
+import { rref } from './rref.mjs';
 import { sieve } from './eratosthenes.mjs';
 import { synthetic } from './synthetic.mjs';
 import { lineAutomaton, life } from './automata.mjs';
@@ -328,6 +332,7 @@ const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
 export const integerGroups = {
   'rosetta-vectors': [
     mean,
+    rms,
     adjacent,
     five,
     tournament,
@@ -359,6 +364,7 @@ export const integerGroups = {
   'rosetta-text-scalars': textScalars,
   'rosetta-geometry': [
     lines,
+    simplify,
     ray,
     ...overlaps,
     hull,
@@ -409,6 +415,7 @@ export const integerGroups = {
     traversal,
     jaccard,
     stack,
+    wheels,
   ],
   'rosetta-matrices': [
     ...matrices,
@@ -422,6 +429,7 @@ export const integerGroups = {
     containsPoint,
     strassen,
     inverse,
+    rref,
   ],
   'rosetta-modular': [...modular, ...puzzles, queens, lanterns, pegs],
   'rosetta-decimal': [
