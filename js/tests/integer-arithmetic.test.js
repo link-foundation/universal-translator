@@ -139,7 +139,7 @@ describe('integer arithmetic rounding', () => {
 
   it('keeps generated floor helpers recognizable when translating C integer zero', () => {
     const source = translator.translate(
-      floor + 'print(1 // -3)\nprint(-6 % 3)\n',
+      `${floor}print(1 // -3)\nprint(-6 % 3)\n`,
       'python',
       'c'
     );
