@@ -6,7 +6,7 @@
 //! "context" rules adapt the program to its target (for example comments).
 
 use crate::meta::ontology::library_spellings;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
 use super::arrays::{expand_array_fills, raise_array_fills, recognize_arrays};
@@ -1360,12 +1360,42 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
     })
 }
 
-/// `greatest_common_divisor` and `greatestCommonDivisor` are one name.
+/// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
+    let neutral = |name: &str| neutral_name(&restore_reserved(name, language));
+    if !matches!(
+        language,
+        "javascript" | "typescript" | "python" | "rust" | "go"
+    ) {
+        return super::names::rename_declared_with_member_spelling(
+            program,
+            |identifier, _| neutral(identifier),
+            true,
+        );
+    }
+    let mut names = HashMap::new();
+    let mut used = HashSet::new();
+    let mut collisions = HashSet::new();
+    for identifier in super::names::declared_names(&program) {
+        let key = neutral(&identifier);
+        if !used.insert(key.clone()) {
+            collisions.insert(key.clone());
+        }
+        names.insert(identifier, key);
+    }
     super::names::rename_declared_with_member_spelling(
         program,
-        |identifier, _| neutral_name(&restore_reserved(identifier, language)),
+        |identifier, _| {
+            let key = &names[identifier];
+            if collisions.contains(key)
+                || (!identifier.is_ascii() && identifier.chars().count() == 1)
+            {
+                identifier.to_owned()
+            } else {
+                key.clone()
+            }
+        },
         true,
     )
 }

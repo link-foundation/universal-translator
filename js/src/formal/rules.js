@@ -57,6 +57,7 @@ import { raiseIntegerArithmetic } from '../meta/integer-arithmetic.js';
 import {
   asciiName,
   avoidReserved,
+  declaredNames,
   nameWords,
   neutralName,
   renameDeclared,
@@ -966,16 +967,37 @@ export function integerDivisionCalls(program, { from } = {}) {
   });
 }
 
-// `greatest_common_divisor` and `greatestCommonDivisor` are one name.
+// Fold naming conventions only where a spelling identifies one binding.
+// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 export function neutralNames(program, { from } = {}) {
   const language = from && splitVersion(from).id;
+  const neutral = (identifier) =>
+    neutralName(language ? restoreReserved(identifier, language) : identifier);
+  if (
+    !['javascript', 'typescript', 'python', 'rust', 'go'].includes(language)
+  ) {
+    return renameDeclared(program, neutral, Boolean(language));
+  }
+  const names = new Map();
+  const used = new Set();
+  const collisions = new Set();
+  for (const identifier of declaredNames(program)) {
+    const key = neutral(identifier);
+    if (used.has(key)) {
+      collisions.add(key);
+    }
+    used.add(key);
+    names.set(identifier, key);
+  }
   return renameDeclared(
     program,
-    (identifier) =>
-      neutralName(
-        language ? restoreReserved(identifier, language) : identifier
-      ),
-    Boolean(language)
+    (identifier) => {
+      const key = names.get(identifier);
+      return collisions.has(key) || /^[^\p{ASCII}]$/u.test(identifier)
+        ? identifier
+        : key;
+    },
+    true
   );
 }
 

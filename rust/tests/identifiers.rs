@@ -198,3 +198,54 @@ fn variable_sigils_distinguish_php_and_perl_names_from_keywords() {
     .unwrap();
     assert!(result.contains("console.log(true_);"), "{result}");
 }
+
+#[test]
+fn distinguishes_case_sensitive_declarations() {
+    use universal_translator::{Mode, check_equivalence};
+    let translator = Translator::new();
+    let source = "let Δ = 1; let δ = 7; Δ++; console.log(Δ); console.log(δ);";
+    for to in ["python", "go", "rust", "javascript"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert_eq!(report.translation.matches('Δ').count(), 3);
+        assert_eq!(report.translation.matches('δ').count(), 2);
+        let mut changed = report.translation;
+        let offset = changed.rfind('δ').unwrap();
+        changed.replace_range(offset..offset + 'δ'.len_utf8(), "Δ");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+    for (source, from, to, fragment) in [
+        (
+            "Δ = 1\nΔ += 1\nprint(Δ)\n",
+            "python",
+            "javascript",
+            "console.log(Δ);",
+        ),
+        (
+            "let dog = 1; let Dog = 2; let DOG = 3; let dogCount = dog + Dog + DOG; console.log(dogCount);",
+            "javascript",
+            "python",
+            "dog_count = dog + Dog + DOG",
+        ),
+        (
+            "let dogCount = 1; let dog_count = 2; console.log(dogCount + dog_count);",
+            "javascript",
+            "python",
+            "print(dogCount + dog_count)",
+        ),
+    ] {
+        let output = translator
+            .translate(source, from, to, Mode::default())
+            .unwrap();
+        assert!(output.contains(fragment), "{output}");
+    }
+}

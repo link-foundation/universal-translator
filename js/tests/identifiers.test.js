@@ -5,7 +5,12 @@
 import { describe, expect, it } from 'test-anywhere';
 
 import { runCli } from '../../bin/universal-translator.js';
-import { translate, translatePartial } from '../src/index.js';
+import {
+  checkEquivalence,
+  createTranslator,
+  translate,
+  translatePartial,
+} from '../src/index.js';
 import { asciiName, nameWords } from '../src/formal/names.js';
 
 const source = `// Sum of squares
@@ -159,5 +164,48 @@ describe('variable sigils', () => {
     expect(
       translate('<?php\n$true = 12;\necho $true, "\\n";\n', 'php', 'javascript')
     ).toMatch(/console.log\(true_+\);/u);
+  });
+});
+
+describe('case-sensitive declarations', () => {
+  const translator = createTranslator();
+  const source = 'let Δ = 1; let δ = 7; Δ++; console.log(Δ); console.log(δ);';
+  for (const to of ['python', 'go', 'rust', 'javascript']) {
+    it(`distinguishes scalar variable names in ${to}`, () => {
+      const check = (translation) =>
+        checkEquivalence(translator, {
+          source,
+          from: 'javascript',
+          to,
+          translation,
+        });
+      const report = check();
+      expect(report.equivalent).toBe(true);
+      expect(report.translation.match(/Δ/gu)?.length).toBe(3);
+      expect(report.translation.match(/δ/gu)?.length).toBe(2);
+      expect(
+        check(report.translation.replace(/δ(?=[^δ]*$)/u, 'Δ')).equivalent
+      ).toBe(false);
+    });
+  }
+  it('preserves a single Unicode symbol even without a competing binding', () => {
+    expect(
+      translate('Δ = 1\nΔ += 1\nprint(Δ)\n', 'python', 'javascript')
+    ).toContain('console.log(Δ);');
+  });
+  it('distinguishes case and separator collisions without changing unrelated words', () => {
+    const output = translate(
+      'let dog = 1; let Dog = 2; let DOG = 3; let dogCount = dog + Dog + DOG; console.log(dogCount);',
+      'javascript',
+      'python'
+    );
+    expect(output).toContain('dog_count = dog + Dog + DOG');
+    expect(
+      translate(
+        'let dogCount = 1; let dog_count = 2; console.log(dogCount + dog_count);',
+        'javascript',
+        'python'
+      )
+    ).toContain('print(dogCount + dog_count)');
   });
 });
