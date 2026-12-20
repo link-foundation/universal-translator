@@ -406,3 +406,26 @@ Page 22724 uses the pointwise convention from the task. For inputs
 −4 through 4, output is the extended rational pair (0, 1) for zero or
 (1, 0) for positive infinity. No division by zero is performed. This
 convention concerns the specified point values only.
+
+## Descent and polynomial roots
+
+Page 12427 starts at (0.1, −1) and takes steps of size 0.2 with
+ten-thousandths as the internal unit. Alternating Taylor terms and reciprocal
+positive series give independent estimates of the exponentials. After 19
+and 23 updates respectively, both programs report x, y and the objective
+in hundredths. The fixture checks one local minimum.
+
+Pages 22232 and 22248 use exact arithmetic on polynomials that split over
+Gaussian integers with components in [−3, 3]. Coefficients in [−9, 9] are
+packed in base 19 for degrees up to six. Each root gives four integers,
+the real and imaginary parts of the root followed by those of its residual.
+Repeated roots appear with multiplicity. Horner evaluation of successive
+derivatives and direct binomial expansion agree on three quartics and
+examples of degrees one, three and six. This bounded search would miss
+irrational roots.
+
+Page 22306 counts sign variations at integer endpoints using the exact
+Sturm sequence for square-free depressed cubics x³ − px + q. For (p, q)
+equal to (7, 6), (4, 0) and (1, −6), each real root is the right endpoint
+of a distinct unit interval in (−4, 4]. Direct evaluation independently
+checks the recovered real roots.

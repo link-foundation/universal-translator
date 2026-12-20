@@ -1,3 +1,6 @@
+import { sturmCubics } from './sturm-cubics.mjs';
+import { quartics, polynomials } from './gaussian-roots.mjs';
+import { descent } from './descent.mjs';
 import { deltaValues } from './delta-values.mjs';
 import { realIntervals } from './real-intervals.mjs';
 import { quaterImaginary } from './quater-imaginary.mjs';
@@ -509,6 +512,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    sturmCubics,
+    quartics,
+    polynomials,
+    descent,
     deltaValues,
     realIntervals,
     quaterImaginary,
