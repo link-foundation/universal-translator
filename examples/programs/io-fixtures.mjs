@@ -1,7 +1,13 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import {
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
 
-const fileSegment = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/u;
+const fileSegment = /^[\p{L}0-9`][\p{L}\p{M}0-9`'_.-]*$/u;
 
 export function isFixturePath(file) {
   return (
@@ -88,23 +94,64 @@ export function validStdin({ input, stdinFile, files }) {
   );
 }
 
+export function validFilesystem({
+  rootArgument,
+  directories,
+  emptyDirectories,
+  absent,
+}) {
+  return (
+    (rootArgument === undefined || typeof rootArgument === 'boolean') &&
+    [directories, emptyDirectories, absent].every(
+      (paths) =>
+        paths === undefined ||
+        (Array.isArray(paths) && paths.every(isFixturePath))
+    )
+  );
+}
+
 export function prepareExecution(cwd, fixture) {
+  if (!validFilesystem(fixture)) {
+    throw new Error('Invalid filesystem fixture');
+  }
   if (!validStdin(fixture)) {
     throw new Error('Use either input text or a stdinFile declared in files');
   }
   mkdirSync(cwd, { recursive: true });
+  if (fixture.rootArgument) {
+    mkdirSync(join(cwd, 'root'), { recursive: true });
+  }
+  for (const directory of fixture.directories ?? []) {
+    mkdirSync(fixturePath(cwd, directory), { recursive: true });
+  }
   for (const [file, contents] of Object.entries(fixture.files ?? {})) {
     const path = fixturePath(cwd, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, fixtureFileBytes(contents));
   }
-  const args = fixture.args ?? [];
+  const args = fixture.rootArgument
+    ? [`${resolve(cwd, 'root')}${sep}`, ...(fixture.args ?? [])]
+    : (fixture.args ?? []);
   return fixture.stdinFile === undefined
     ? { cwd, args, input: fixture.input ?? '' }
     : { cwd, args, stdinFile: fixturePath(cwd, fixture.stdinFile) };
 }
 
 export function observeFiles(cwd, fixture) {
+  for (const path of fixture.absent ?? []) {
+    if (lstatSync(fixturePath(cwd, path), { throwIfNoEntry: false })) {
+      throw new Error(`expected absent path: ${path}`);
+    }
+  }
+  for (const path of fixture.emptyDirectories ?? []) {
+    const directory = fixturePath(cwd, path);
+    if (
+      !lstatSync(directory, { throwIfNoEntry: false })?.isDirectory() ||
+      readdirSync(directory).length
+    ) {
+      throw new Error(`expected empty directory: ${path}`);
+    }
+  }
   return (fixture.written ?? []).map((file) => [
     file,
     readFileSync(fixturePath(cwd, file)),

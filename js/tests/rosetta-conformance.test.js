@@ -1247,3 +1247,52 @@ it('decodes identical binary runs once while checking each input in order', () =
     )
   );
 });
+
+describe('Rosetta Code filesystem observations', () => {
+  it('provisions an absolute test root and checks empty directories and missing entries', () => {
+    const run = {
+      rootArgument: true,
+      directories: ['docs', 'root/docs'],
+      files: { "root/`Abdu'l-Bahá.txt": 'x' },
+      emptyDirectories: ['docs', 'root/new'],
+      absent: ['root/docs'],
+      stdout: '',
+    };
+    const source = `const fs = require('node:fs');
+const root = process.argv[2];
+if (!require('node:path').isAbsolute(root) || fs.readFileSync(root + "\`Abdu'l-Bahá.txt", 'utf8') !== 'x') {
+  throw new Error('test root missing');
+}
+fs.renameSync(root + 'docs', root + 'new');`;
+    assertBehavior(observeProgram, source, 'javascript', [run]);
+    expect(() =>
+      assertBehavior(observeProgram, '', 'javascript', [
+        { ...run, emptyDirectories: [] },
+      ])
+    ).toThrow('expected absent path');
+    expect(() =>
+      assertBehavior(observeProgram, source, 'javascript', [
+        { ...run, emptyDirectories: ['root'] },
+      ])
+    ).toThrow('expected empty directory');
+  });
+
+  it('rejects invalid setup and observation paths before native execution', () => {
+    const task = { ...page(1, 11), revision: 11 };
+    const problem = 'missing or malformed behavioral expectations';
+    for (const extra of [
+      { rootArgument: '/' },
+      { directories: ['../outside'] },
+      { emptyDirectories: ['/docs'] },
+      { absent: ['root/..'] },
+      { absent: 'docs' },
+    ]) {
+      expect(
+        caseProblems(
+          { revision: 11, source: '', runs: [{ stdout: '', ...extra }] },
+          task
+        )
+      ).toContain(problem);
+    }
+  });
+});

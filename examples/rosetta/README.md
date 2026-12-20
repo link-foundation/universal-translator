@@ -6,6 +6,13 @@ For tasks that specify numeric results without a display format, a run can set `
 
 The `files` and `written` keys may name relative paths such as `samples/input.txt`. The runner creates parent directories for input files inside the per-run working directory. File values can be UTF-8 strings or objects with a single `base64` field for exact bytes. Use standard Base64 with padding where required, such as `{"base64":"/w=="}` for a single `0xff` byte.
 
+A run can create `directories` before execution, require `emptyDirectories`
+afterward and assert that entries are `absent` (including dangling symlinks).
+All three fields are arrays of relative paths. For tasks that also need
+absolute paths, `rootArgument: true` creates a temporary `root/` in this
+run and prepends its absolute path with a trailing separator to the program
+arguments. This keeps file mutations inside the test directory.
+
 For a program that reads a redirected file, set `stdinFile` to a path declared in `files` and omit `input`. Each execution starts at the beginning of a regular file, as in `program < samples/input.txt`.
 
 Run `node experiments/issue-57-session/native-runner-io.mjs` to check stdin, arguments and relative files in the Bash, PHP, Java, C, C++, Go, Perl, R, Fortran, Swift and Kotlin runners.

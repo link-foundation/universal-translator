@@ -15,6 +15,7 @@ import {
   isFixtureFileValue,
   isFixturePath,
   isRandomDrawFixture,
+  validFilesystem,
   validStdin,
 } from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
@@ -131,6 +132,7 @@ function malformedRun(run) {
   return (
     malformedOutput(run) ||
     !validStdin(run) ||
+    !validFilesystem(run) ||
     (run.args !== undefined &&
       (!Array.isArray(run.args) || !run.args.every(isString))) ||
     (run.files !== undefined && !fileValues(run.files)) ||

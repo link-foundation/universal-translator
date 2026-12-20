@@ -1059,14 +1059,27 @@ const binaryRunners = {
   },
 };
 
-function hasFixtureIO({ input, stdinFile, args, files, written, stderr }) {
+function hasFixtureIO({
+  input,
+  stdinFile,
+  args,
+  files,
+  written,
+  stderr,
+  rootArgument,
+  directories,
+  emptyDirectories,
+  absent,
+}) {
   return (
     input !== undefined ||
     stdinFile !== undefined ||
     stderr !== undefined ||
-    args?.length ||
     Object.keys(files ?? {}).length ||
-    written?.length
+    rootArgument ||
+    [args, written, directories, emptyDirectories, absent].some(
+      (items) => items?.length
+    )
   );
 }
 
