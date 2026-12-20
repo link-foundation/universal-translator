@@ -1,3 +1,5 @@
+import { giuga } from './giuga.mjs';
+import { primeReciprocals } from './primeReciprocals.mjs';
 import { quadSeeds, pentaSeeds } from './quadSeeds.mjs';
 import { primePartitions } from './primePartitions.mjs';
 import { cubefree } from './cubefree.mjs';
@@ -836,6 +838,8 @@ export const integerGroups = {
     zsigmondy,
     sieve,
     wilson,
+    giuga,
+    primeReciprocals,
     quadSeeds,
     pentaSeeds,
     hamming,
