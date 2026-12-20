@@ -704,3 +704,4 @@ a digit-cycle search respectively.
 | [1447](1447.json) | Check YYYY-MM-DD fields and 24 signed measurement/flag pairs separated by spaces or tabs. Accept up to three fractional places. Print each duplicate date once and count malformed and fully working records. |
 | [2392](2392.json) | Interpret HQ9+ case-insensitively. Preserve the entire source for Q, reuse the 99 verses on page 1018 and store program output in a file. Show the final accumulator separately. |
 | [1194](1194.json) | Execute Core SNUSP on ASCII rectangles with space padding. Test both entry positions, mirrors, skips, a countdown loop and binary streams. Use a circular tape of 30,000 byte cells and read zero at EOF. |
+| [11603](11603.json) | Encode a scalar as UTF-8 and independently decode a sequence to a character in UTF-32BE. Reject non-scalars, overlong forms, truncation, extra bytes and bad continuations with an empty result. |
