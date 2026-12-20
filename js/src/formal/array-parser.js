@@ -7,6 +7,7 @@ import { SyntaxError } from './lexer.js';
 import { name, node, number, text, walk } from '../meta/tree.js';
 import { sourceType } from './type-metadata.js';
 import { offset } from './arrays.js';
+import { isCppStringVector } from './cpp-library.js';
 
 // Languages whose array literals are written between braces.
 const braceLiterals = new Set([
@@ -673,7 +674,7 @@ function cArrayStart(parser) {
 
 function declaredArrayType(parser, start) {
   const element = parser.peek(start === 'vector' ? 4 : 0).value;
-  return start === 'text'
+  return start === 'text' || start === 'textVector'
     ? 'array<text>'
     : sourceType(element) === 'real'
       ? 'array<real>'
@@ -708,11 +709,14 @@ const withArrayStatements = (Base) =>
         this.syntax.id === 'cpp' &&
         ['std', '::', 'vector', '<'].every((word, index) =>
           this.is(word, index)
-        ) &&
-        ['int', 'double'].includes(this.peek(4).value) &&
-        this.is('>', 5)
+        )
       ) {
-        return 'vector';
+        if (['int', 'double'].includes(this.peek(4).value) && this.is('>', 5)) {
+          return 'vector';
+        }
+        if (isCppStringVector(this)) {
+          return 'textVector';
+        }
       }
       return cArrayStart(this);
     }
@@ -737,8 +741,8 @@ const withArrayStatements = (Base) =>
       let variable;
       let length;
       const type = declaredArrayType(this, start);
-      if (start === 'vector') {
-        this.position += 6; // std :: vector < int >
+      if (['vector', 'textVector'].includes(start)) {
+        this.position += start === 'textVector' ? 8 : 6;
         variable = this.expectName();
         if (this.accept('(')) {
           const length = this.expression();

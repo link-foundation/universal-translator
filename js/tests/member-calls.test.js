@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
-import { createTranslator } from '../src/index.js';
+import { checkEquivalence, createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createTranslator();
@@ -518,5 +518,74 @@ int main() { return example("abc", "bc"); }
     expect(meaningDifference(meta, translator.toMeta(emitted, 'cpp'))).toBe(
       undefined
     );
+  });
+});
+
+describe('C++ integer interpolation and string vectors', () => {
+  it('reads back lists, count and fill, and decimal conversions in both directions', () => {
+    const source =
+      'function label(n) { const words = ["red", "blue"]; const copy = new Array(2).fill(""); copy[1] = words[0]; const values = [5,7]; return `n=${n} ${copy[1]} ${values[0]}`; }\nconsole.log(label(4));';
+    const check = (translation) =>
+      checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'cpp',
+        translation,
+      });
+    const { equivalent, translation } = check();
+    expect(equivalent).toBe(true);
+    const back = checkEquivalence(translator, {
+      source: translation,
+      from: 'cpp',
+      to: 'javascript',
+    });
+    expect(back.equivalent).toBe(true);
+    expect(back.translation).toContain(
+      'return `n=${n} ${copy[1]} ${values[0]}`;'
+    );
+    for (const [before, after] of [
+      ['std::to_string(n)', 'std::to_string(3.0)'],
+      ['std::to_string(values[0])', 'std::to_string(values[1])'],
+      ['"red", "blue"', '"blue", "red"'],
+      ['copy(2, "")', 'copy(2, "x")'],
+      ['copy(2, "")', 'copy(3, "")'],
+    ]) {
+      expect(check(translation.replace(before, after)).equivalent).toBe(false);
+    }
+  });
+
+  it('keeps native overloads, pointer arithmetic and NUL truncation distinct', () => {
+    const read = (expression) =>
+      translator.toMeta(
+        `std::string sample(bool flag, char letter, std::string word, int n) {return ${expression};}`,
+        'cpp'
+      ).functions[0].body.statements[0].value;
+    expect(read('std::to_string(n)').kind).toBe('Interpolation');
+    for (const argument of [
+      'flag',
+      '3.0',
+      'letter',
+      'word[0]',
+      'unknown',
+      'n,3',
+    ]) {
+      expect(read(`std::to_string(${argument})`).kind).toBe('Call');
+    }
+    expect(read('std::string("a") + letter').kind).toBe('CppCharacterConcat');
+    expect(read('std::string("a\\0b") + word').kind).toBe('Binary');
+    expect(read('"abc" + n').kind).toBe('Binary');
+  });
+
+  it('does not reinterpret range constructors or ambiguous initializer lists', () => {
+    for (const [initializer, kind] of [
+      ['(first,last)', 'CppDirectInitializer'],
+      ['{3, "a"}', 'CppInitializerList'],
+      ['= {"a\\0b"}', 'CppInitializerList'],
+    ]) {
+      const source = `int main(){ int first = 0;int last = 1;std::vector<std::string> a${initializer}; return 0;}`;
+      expect(
+        translator.toMeta(source, 'cpp').main.statements[2].value.kind
+      ).toBe(kind);
+    }
   });
 });

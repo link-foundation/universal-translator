@@ -1481,6 +1481,9 @@ pub fn concatenation_to_interpolation(program: Node) -> Node {
 
 fn normalize_concatenation(program: Node, cpp: bool) -> Node {
     rewrite(program, |mut current| {
+        if cpp && current.is("Call") {
+            return super::cpp_library::decimal_text(current);
+        }
         if !current.is("Binary") || current.str("operator") != Some("add") {
             return current;
         }
@@ -1493,13 +1496,17 @@ fn normalize_concatenation(program: Node, cpp: bool) -> Node {
             current.kind = "CppCharacterConcat".into();
             return current.with("type", "text");
         }
-        if current.str("type") != Some("text") {
+        let sides = if cpp {
+            sides.and_then(|(left, right)| {
+                super::cpp_library::string_part(left).zip(super::cpp_library::string_part(right))
+            })
+        } else {
+            sides.filter(|_| current.str("type") == Some("text"))
+        };
+        let Some((left, right)) = sides else {
             return current;
-        }
-        let value = parts_to_value(flatten_parts(&[
-            current.node("left"),
-            current.node("right"),
-        ]));
+        };
+        let value = parts_to_value(flatten_parts(&[Some(left), Some(right)]));
         // `"" + year` is the text of `year`: the name keeps its own type.
         if value.is("Text") || value.is("Interpolation") {
             value.with("type", "text")

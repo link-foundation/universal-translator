@@ -54,6 +54,46 @@ fn cpp_string_characters(raw: &str) -> bool {
 }
 
 impl Parser {
+    // Match quoted lists and count/fill initialization, excluding prototypes
+    // and iterator constructors.
+    pub(super) fn cpp_string_vector(&self) -> bool {
+        if !["std", "::", "string", ">"]
+            .iter()
+            .enumerate()
+            .all(|(i, word)| self.is_at(word, i + 4))
+            || self.kind(8) != TokenType::Name
+        {
+            return false;
+        }
+        let literal = |offset| {
+            let token = self.peek(offset);
+            token.quote == Some('"')
+                && cpp_string_characters(&token.value)
+                && !token.value.contains("\\0")
+        };
+        if self.is_at("(", 9) {
+            return self.closing_parenthesis(9).is_some_and(|end| {
+                end > 12
+                    && self.kind(10) != TokenType::Text
+                    && self.is_at(",", end - 2)
+                    && literal(end - 1)
+            });
+        }
+        let mut index = if self.is_at("=", 9) { 10 } else { 9 };
+        if !self.is_at("{", index) {
+            return false;
+        }
+        index += 1;
+        while literal(index) {
+            index += 1;
+            if !self.is_at(",", index) {
+                break;
+            }
+            index += 1;
+        }
+        self.is_at("}", index)
+    }
+
     pub(super) fn with_cpp_value_scope<'a, T>(
         &mut self,
         values: impl IntoIterator<Item = &'a str>,
@@ -268,7 +308,9 @@ impl Parser {
         let raw_argument = || Node::new("CppStringLiteral").with("raw", literal.value.clone());
         if !self.is_at(",", 2) {
             return (self.is_at(")", 2)
-                && (literal.value.contains("\\0") || literal.value.contains("\\x0")))
+                && (!cpp_string_characters(&literal.value)
+                    || literal.value.contains("\\0")
+                    || literal.value.contains("\\x0")))
             .then(raw_argument);
         }
         let count = self.peek(3);

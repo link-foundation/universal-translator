@@ -76,7 +76,12 @@ import {
   recognizeArrays,
 } from './arrays.js';
 import { expandForEach, raiseForEach } from './for-each.js';
-import { isCppCharacterConcat, markCppFileItems } from './cpp-library.js';
+import {
+  cppDecimalText,
+  cppStringParts,
+  isCppCharacterConcat,
+  markCppFileItems,
+} from './cpp-library.js';
 import {
   attachComments,
   inheritOrigin,
@@ -1171,15 +1176,21 @@ export const understandingRules = [
 export function concatenationToInterpolation(program, { from } = {}) {
   const cpp = from && splitVersion(from).id === 'cpp';
   return rewrite(program, (current) => {
+    if (cpp && current.kind === 'Call') {
+      return cppDecimalText(current);
+    }
     if (current.kind === 'Binary' && current.operator === 'add') {
       if (cpp && isCppCharacterConcat(current.left, current.right)) {
         // The native overload adds a character, not its decimal code.
         return { ...current, kind: 'CppCharacterConcat', type: 'text' };
       }
-      if (current.type !== 'text') {
+      const sides = cpp
+        ? cppStringParts(current.left, current.right)
+        : [current.left, current.right];
+      if (!sides || (!cpp && current.type !== 'text')) {
         return current;
       }
-      const parts = [current.left, current.right].flatMap((part) =>
+      const parts = sides.flatMap((part) =>
         part.kind === 'Interpolation' ? part.parts : [part]
       );
       const value = partsToValue(parts);

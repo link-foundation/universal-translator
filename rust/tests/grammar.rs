@@ -1660,3 +1660,96 @@ fn growing_text_reads_back_from_each_native_target() {
         );
     }
 }
+
+#[test]
+fn cpp_decimal_interpolation_and_string_vectors_read_back_in_both_directions() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = r#"function label(n) { const words = ["red", "blue"]; const copy = new Array(2).fill(""); copy[1] = words[0]; const values = [5,7]; return `n=${n} ${copy[1]} ${values[0]}`; }
+console.log(label(4));"#;
+    let check = |translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "cpp"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let report = check(None);
+    assert!(report.equivalent, "{:?}", report.differences);
+    let back = check_equivalence(
+        &translator,
+        (&report.translation, "cpp"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(back.equivalent, "{:?}", back.differences);
+    assert!(
+        back.translation
+            .contains("return `n=${n} ${copy[1]} ${values[0]}`;")
+    );
+    for (before, after) in [
+        ("std::to_string(n)", "std::to_string(3.0)"),
+        ("std::to_string(values[0])", "std::to_string(values[1])"),
+        (r#""red", "blue""#, r#""blue", "red""#),
+        (r#"copy(2, "")"#, r#"copy(2, "x")"#),
+        (r#"copy(2, "")"#, r#"copy(3, "")"#),
+    ] {
+        assert!(
+            !check(Some(&report.translation.replace(before, after))).equivalent,
+            "{before}"
+        );
+    }
+}
+
+#[test]
+fn cpp_native_overloads_pointer_arithmetic_and_nul_truncation_stay_distinct() {
+    let translator = Translator::new();
+    let read = |expression: &str| {
+        let source = format!(
+            "std::string sample(bool flag, char letter, std::string word, int n) {{return {expression};}}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        meta.nodes("functions")[0]
+            .node("body")
+            .unwrap()
+            .nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .clone()
+    };
+    assert!(read("std::to_string(n)").is("Interpolation"));
+    for argument in ["flag", "3.0", "letter", "word[0]", "unknown", "n,3"] {
+        assert!(
+            read(&format!("std::to_string({argument})")).is("Call"),
+            "{argument}"
+        );
+    }
+    assert!(read(r#"std::string("a") + letter"#).is("CppCharacterConcat"));
+    assert!(read(r#"std::string("a\0b") + word"#).is("Binary"));
+    assert!(read(r#""abc" + n"#).is("Binary"));
+}
+
+#[test]
+fn cpp_string_vectors_preserve_other_constructors_and_ambiguous_lists() {
+    let translator = Translator::new();
+    for (initializer, kind) in [
+        ("(first,last)", "CppDirectInitializer"),
+        (r#"{3, "a"}"#, "CppInitializerList"),
+        (r#"= {"a\0b"}"#, "CppInitializerList"),
+    ] {
+        let source = format!(
+            "int main(){{ int first = 0;int last = 1;std::vector<std::string> a{initializer}; return 0;}}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        assert!(
+            meta.node("main").unwrap().nodes("statements")[2]
+                .node("value")
+                .unwrap()
+                .is(kind),
+            "{initializer}"
+        );
+    }
+}

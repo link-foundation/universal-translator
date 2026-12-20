@@ -126,6 +126,7 @@ enum ArrayStart {
     Text,
     /// std::vector<int> a = ..., std::vector<int> a(n, v);
     Vector,
+    TextVector,
 }
 
 impl Parser {
@@ -657,10 +658,13 @@ impl Parser {
                 .iter()
                 .enumerate()
                 .all(|(offset, word)| self.is_at(word, offset))
-            && matches!(self.value(4), "int" | "double")
-            && self.is_at(">", 5)
         {
-            return Some(ArrayStart::Vector);
+            if matches!(self.value(4), "int" | "double") && self.is_at(">", 5) {
+                return Some(ArrayStart::Vector);
+            }
+            if self.cpp_string_vector() {
+                return Some(ArrayStart::TextVector);
+            }
         }
         let c = ["c", "objc"].contains(&self.family());
         if c && self.is("const")
@@ -706,15 +710,19 @@ impl Parser {
         let variable;
         let mut bound = None;
         let element = self.value(if start == ArrayStart::Vector { 4 } else { 0 });
-        let kind = if start == ArrayStart::Text {
+        let kind = if matches!(start, ArrayStart::Text | ArrayStart::TextVector) {
             "array<text>"
         } else if source_type(element).as_deref() == Some("real") {
             "array<real>"
         } else {
             "array"
         };
-        if start == ArrayStart::Vector {
-            self.position += 6; // std :: vector < int >
+        if matches!(start, ArrayStart::Vector | ArrayStart::TextVector) {
+            self.position += if start == ArrayStart::TextVector {
+                8
+            } else {
+                6
+            };
             variable = self.expect_name()?;
             if self.accept("(") {
                 let length = self.expression()?;

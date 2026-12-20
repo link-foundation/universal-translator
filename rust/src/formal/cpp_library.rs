@@ -8,8 +8,48 @@ use crate::meta::{Node, Settings};
 
 use super::emitter::{Emitter, Result, field};
 
+// The one-argument character-pointer constructor truncates at NUL.
+fn string_literal(value: &Node) -> Option<&Node> {
+    if !value.is("Call") || value.str("callee") != Some("std::string") {
+        return None;
+    }
+    match value.nodes("arguments").as_slice() {
+        [part] if part.is("Text") && part.str("value").is_some_and(|s| !s.contains('\0')) => {
+            Some(*part)
+        }
+        _ => None,
+    }
+}
+
+// Real formatting and promotions from bool and char differ from decimal
+// interpolation. Require an integer variable, literal or integer array item.
+pub(crate) fn decimal_text(call: Node) -> Node {
+    if call.str("callee") == Some("std::to_string")
+        && let [part] = call.nodes("arguments").as_slice()
+        && part.str("type") == Some("integer")
+        && (part.is("Name")
+            || part.is("Number")
+            || (part.is("Index")
+                && part.node("array").and_then(|a| a.str("type")) == Some("array")))
+    {
+        return Node::new("Interpolation")
+            .with("parts", vec![(**part).clone()])
+            .with("type", "text");
+    }
+    call
+}
+
+// A text literal plus an integer can be pointer arithmetic.
+pub(crate) fn string_part(value: &Node) -> Option<&Node> {
+    if let Some(literal) = string_literal(value) {
+        return Some(literal);
+    }
+    (value.is("Text") || string_value(value)).then_some(value)
+}
+
 fn string_value(value: &Node) -> bool {
-    (value.str("type") == Some("text") && !value.is("Text"))
+    string_literal(value).is_some()
+        || (value.str("type") == Some("text") && !value.is("Text"))
         || matches!(
             value.str("type"),
             Some("source:std :: string &" | "source:const std :: string &")

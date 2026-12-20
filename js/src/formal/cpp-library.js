@@ -9,10 +9,25 @@ const cppStringReferences = new Set([
 const cppStringCharacters = /^(?:[^\\\r\n]|\\(?:[nrt?"'\\]|000|0(?![0-7])))*$/u;
 const utf8 = new globalThis.TextEncoder();
 
+// Keep the character-pointer constructor separate from other overloads.
+// Embedded NULs truncate it, unlike an explicit byte count.
+function stringLiteral(value) {
+  if (
+    value.kind !== 'Call' ||
+    value.callee !== 'std::string' ||
+    value.arguments.length !== 1
+  ) {
+    return undefined;
+  }
+  const [part] = value.arguments;
+  return part.kind === 'Text' && !part.value.includes('\0') ? part : undefined;
+}
+
 function cppStringValue(value) {
   return (
     (value.type === 'text' && value.kind !== 'Text') ||
-    cppStringReferences.has(value.type)
+    cppStringReferences.has(value.type) ||
+    Boolean(stringLiteral(value))
   );
 }
 
@@ -25,11 +40,83 @@ function cppCharacterValue(value) {
   );
 }
 
+// A real uses different precision and bool/char undergo integral promotion.
+// Require a typed integer value, excluding e.g. indexing a string.
+export function cppDecimalText(call) {
+  if (call.callee !== 'std::to_string' || call.arguments.length !== 1) {
+    return call;
+  }
+  const [part] = call.arguments;
+  const integer =
+    part.type === 'integer' &&
+    (['Name', 'Number'].includes(part.kind) ||
+      (part.kind === 'Index' && part.array.type === 'array'));
+  return integer
+    ? node('Interpolation', { parts: [part], type: 'text' })
+    : call;
+}
+
+// Require string addition on both sides. A literal plus an integer can
+// mean pointer arithmetic, even if a generic addition rule inferred text.
+export function cppStringParts(left, right) {
+  if (
+    ![left, right].every(
+      (value) => value.kind === 'Text' || cppStringValue(value)
+    )
+  ) {
+    return undefined;
+  }
+  return [stringLiteral(left) ?? left, stringLiteral(right) ?? right];
+}
+
 export function isCppCharacterConcat(left, right) {
   return (
     (cppCharacterValue(left) && cppStringValue(right)) ||
     (cppStringValue(left) && cppCharacterValue(right))
   );
+}
+
+// Distinguish an initializer list of quoted strings or a count and
+// literal fill from a function prototype and the iterator constructors.
+export function isCppStringVector(parser) {
+  if (
+    !['std', '::', 'string', '>'].every((word, index) =>
+      parser.is(word, 4 + index)
+    ) ||
+    parser.peek(8).type !== 'name'
+  ) {
+    return false;
+  }
+  const literal = (offset) => {
+    const token = parser.peek(offset);
+    return (
+      token.quote === '"' &&
+      cppStringCharacters.test(token.value) &&
+      !token.value.includes('\\0')
+    );
+  };
+  if (parser.is('(', 9)) {
+    const end = parser.closingParenthesis(9);
+    return (
+      end > 12 &&
+      parser.peek(10).type !== 'text' &&
+      parser.is(',', end - 2) &&
+      literal(end - 1)
+    );
+  }
+  let index = parser.is('=', 9) ? 10 : 9;
+  if (!parser.is('{', index)) {
+    return false;
+  }
+  index += 1;
+  while (literal(index)) {
+    index += 1;
+    if (!parser.is(',', index)) {
+      break;
+    }
+    index += 1;
+  }
+  return parser.is('}', index);
 }
 
 export function isCppFixedArray(parser) {
@@ -240,7 +327,9 @@ export function cppStringPointerArgument(parser, callee) {
   }
   const rawArgument = () => node('CppStringLiteral', { raw: literal.value });
   if (!parser.is(',', 2)) {
-    return parser.is(')', 2) && /\\(?:0|x0)/u.test(literal.value)
+    return parser.is(')', 2) &&
+      (!cppStringCharacters.test(literal.value) ||
+        /\\(?:0|x0)/u.test(literal.value))
       ? rawArgument()
       : undefined;
   }
