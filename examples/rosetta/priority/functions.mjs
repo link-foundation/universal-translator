@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { powerfulProducts } from './powerful-products.mjs';
 import { twinSums } from './twin-sums.mjs';
 import { aliquotPaths } from './aliquot-paths.mjs';
 import { squareSplits } from './square-splits.mjs';
@@ -828,4 +829,5 @@ export const functions = [
   ...squareSplits,
   ...aliquotPaths,
   ...twinSums,
+  ...powerfulProducts,
 ];
