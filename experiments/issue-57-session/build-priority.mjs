@@ -6,20 +6,34 @@ import {
   functions,
   functionFixture,
 } from '../../examples/rosetta/priority/functions.mjs';
+import {
+  lineTasks,
+  lineFixture,
+} from '../../examples/rosetta/priority/line-input.mjs';
 
 const catalog = await readCatalog();
-for (const task of functions) {
-  const page = catalog.find(({ pageid }) => pageid === task.pageid);
-  assert.equal(page.revision, task.revision);
-  const fixture = functionFixture(task);
-  const file = new URL(
-    `../../examples/rosetta/${page.pageid}.json`,
-    import.meta.url
-  );
-  if (process.argv.includes('--check')) {
-    assert.deepEqual(JSON.parse(await readFile(file)), fixture);
-  } else {
-    await writeFile(file, `${JSON.stringify(fixture, null, 2)}\n`);
+for (const [tasks, build] of [
+  [functions, functionFixture],
+  [lineTasks, lineFixture],
+]) {
+  for (const task of tasks) {
+    const page = catalog.find(({ pageid }) => pageid === task.pageid);
+    assert.equal(page.revision, task.revision);
+    const fixture = build(task);
+    const file = new URL(
+      `../../examples/rosetta/${page.pageid}.json`,
+      import.meta.url
+    );
+    if (process.argv.includes('--check')) {
+      assert.deepEqual(JSON.parse(await readFile(file)), fixture);
+    } else {
+      await writeFile(file, `${JSON.stringify(fixture, null, 2)}\n`);
+    }
+    console.log(
+      page.pageid,
+      page.title,
+      task.inputs?.length ?? fixture.runs.length,
+      task.inputs ? 'calls' : 'runs'
+    );
   }
-  console.log(page.pageid, page.title, task.inputs.length, 'calls');
 }

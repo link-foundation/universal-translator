@@ -339,3 +339,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [12125](12125.json) | Expand six lines of named and stacked numerical suffixes and multifactorials, including 0!.                                                                                                 |
 | [10006](10006.json) | List the first 25 positive integers expressible as a sum of two positive cubes in at least two ways. Include every pair for each integer.                                                   |
 | [9850](9850.json)   | Compute Hickerson numbers for n from 1 through 18 in base 1000 with 48 decimal digits of working precision. Compare 12 decimal places against logarithm bounds.                             |
+| [4486](4486.json)   | Sum two signed integers on one line. Cover multiple spaces, both endpoints, explicit plus signs and a final line without a newline.                                                         |
+| [9809](9809.json)   | Read the row count and print one sum for each pair. The zero-count case produces no output.                                                                                                 |
+| [9863](9863.json)   | Pass each counted input line to an output function. Preserve spaces, empty lines, non-BMP characters and combining marks.                                                                   |
+| [14232](14232.json) | Initializing once finds equal neighbors at 2 and 5. Resetting on every iteration gives a blank line. Python reassigns the local without a separate loop scope.                              |

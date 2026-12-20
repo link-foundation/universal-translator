@@ -1283,7 +1283,11 @@ the second. The three-dog observation cannot stand in for either requirement.
 The [independent functions](priority/functions.mjs) share a list of input
 tuples and expectations. A small generator writes the calls and print
 statements for each language. It never uses the production translator.
-Run the following checks after changing a function.
+The [line programs](priority/line-input.mjs) share the common library's
+standard input operation. They read a count or signed pairs from the stream.
+The line reader normalizes CRLF and preserves spaces in text. The examples
+use the valid input format specified on each page. Run the following checks
+after changing a function or an input program.
 
 ```sh
 node experiments/issue-57-session/build-priority.mjs --check
@@ -1295,6 +1299,7 @@ bun experiments/issue-57-session/priority-probes.mjs - 22666 14321 2469 6120 202
 bun experiments/issue-57-session/priority-probes.mjs - 9740 423 7375 424 3160 10065 21333 11633 13953 13979
 bun experiments/issue-57-session/priority-probes.mjs - 12639 12643 1454 12615 12617 3171 10223 8617 14027
 bun experiments/issue-57-session/priority-probes.mjs - 1141 6990 7385 402 13967 1990
+bun experiments/issue-57-session/priority-probes.mjs - 4486 9809 9863 14232
 node experiments/issue-57-session/priority-exhaustive.mjs
 ```
 
