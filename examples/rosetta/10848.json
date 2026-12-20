@@ -8,8 +8,20 @@
     "rust": "mod common_library;\nuse common_library::{read_file, write_file};\n\nfn main() {\n    let input = read_file(\"input.txt\");\n    write_file(\"output.txt\", &input);\n}\n"
   },
   "runs": [
-    { "files": { "input.txt": "🚲\u0000é\r\n" }, "stdout": "", "written": { "output.txt": "🚲\u0000é\r\n" } },
-    { "files": { "input.txt": "hi", "output.txt": "old contents" }, "stdout": "", "written": { "output.txt": "hi" } },
-    { "files": { "input.txt": "", "output.txt": "stale" }, "stdout": "", "written": { "output.txt": "" } }
+    {
+      "files": { "input.txt": "🚲\u0000é\r\n" },
+      "stdout": "",
+      "written": { "output.txt": "🚲\u0000é\r\n" }
+    },
+    {
+      "files": { "input.txt": "hi", "output.txt": "old contents" },
+      "stdout": "",
+      "written": { "output.txt": "hi" }
+    },
+    {
+      "files": { "input.txt": "", "output.txt": "stale" },
+      "stdout": "",
+      "written": { "output.txt": "" }
+    }
   ]
 }
