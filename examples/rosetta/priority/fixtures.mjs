@@ -1,3 +1,4 @@
+import { callbacks, callbackFixture } from './callbacks.mjs';
 import { binaryTasks, binaryFixture } from './binary-codecs.mjs';
 import { samplingTasks, samplingFixture } from './sampling.mjs';
 import { functions, functionFixture } from './functions.mjs';
@@ -10,6 +11,7 @@ import { options, optionFixture } from './options.mjs';
 
 // Generation and verification must exercise the same sets of examples.
 export const fixtureGroups = [
+  [callbacks, callbackFixture],
   [binaryTasks, binaryFixture],
   [functions, functionFixture],
   [samplingTasks, samplingFixture],

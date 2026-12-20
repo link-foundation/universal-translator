@@ -424,6 +424,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [10323](10323.json) | Play Penney’s game in both orders. Check computer counterplay, random first choices, overlapping tosses, invalid replies and cumulative scores.                                             |
 | [8934](8934.json)   | Play two-person Pig. A one loses only the pending points. Check banking, either winner, invalid actions, quit and EOF.                                                                      |
 | [8935](8935.json)   | Compare Pig players holding at 15 or 20, or to win. Alternate the first player in six games. Print the opening game, winners and totals.                                                    |
+| [245](245.json)     | Pass two different named functions to a caller that invokes each twice, on positive and negative inputs.                                                                                    |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |

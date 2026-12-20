@@ -1,0 +1,16 @@
+{
+  "revision": 420265,
+  "scope": "priority",
+  "source": "function square(n) {\n  return n * n;\n}\nfunction increment(n) {\n  return n + 1;\n}\nfunction twice(f, x) {\n  return f(f(x));\n}\nconsole.log(twice(square, 3));\nconsole.log(twice(increment, 3));\nconsole.log(twice(square, -2));\nconsole.log(twice(increment, -2));\n",
+  "sources": {
+    "python": "def square(n):\n    return n * n\ndef increment(n):\n    return n + 1\ndef twice(f, x):\n    return f(f(x))\nprint(twice(square, 3))\nprint(twice(increment, 3))\nprint(twice(square, -2))\nprint(twice(increment, -2))\n",
+    "go": "package main\nimport \"fmt\"\n\nfunc square(n int) int {\n    return n * n\n}\nfunc increment(n int) int {\n    return n + 1\n}\nfunc twice(f func(int) int, x int) int {\n    return f(f(x))\n}\nfunc main() {\n    fmt.Println(twice(square, 3))\n    fmt.Println(twice(increment, 3))\n    fmt.Println(twice(square, -2))\n    fmt.Println(twice(increment, -2))\n}\n",
+    "rust": "fn square(n: i64) -> i64 {\n    return n * n;\n}\nfn increment(n: i64) -> i64 {\n    return n + 1;\n}\nfn twice(f: std::rc::Rc<dyn Fn(i64) -> i64>, x: i64) -> i64 {\n    return f(f(x));\n}\nfn main() {\n    println!(\"{}\", twice(std::rc::Rc::new(square), 3));\n    println!(\"{}\", twice(std::rc::Rc::new(increment), 3));\n    println!(\"{}\", twice(std::rc::Rc::new(square), -2));\n    println!(\"{}\", twice(std::rc::Rc::new(increment), -2));\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "81\n5\n16\n0\n"
+    }
+  ]
+}
