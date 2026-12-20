@@ -516,3 +516,22 @@ fn main() {}`;
     }
   }
 });
+
+it('infers a recursive result from the base case after call-site inference', () => {
+  for (const [language, source] of [
+    [
+      'javascript',
+      'function wrap(value, n) { if (n > 0) { return wrap(value, n - 1); } return value; } console.log(wrap("abc", 2));',
+    ],
+    [
+      'python',
+      'def wrap(value, n):\n    if n > 0:\n        return wrap(value, n - 1)\n    return value\nprint(wrap("abc", 2))',
+    ],
+  ]) {
+    const meta = translator.toMeta(source, language);
+    expect(meta.functions[0].returnType).toBe('text');
+    expect(translator.fromMeta(meta, 'rust')).toContain(
+      'fn wrap(value: &str, n: i64) -> &str'
+    );
+  }
+});

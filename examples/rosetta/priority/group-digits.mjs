@@ -79,9 +79,7 @@ const grouping = withText({
 
 function group_digits(text, standard, start, width, sep) {
   if (standard === 1) {
-    start = 1;
-    width = 3;
-    sep = ",";
+    return group_digits(text, 0, 1, 3, ",");
   }
   const n = ut_scalar_length(text);
   if (start < 1 || width < 1 || start > n) {
@@ -113,9 +111,7 @@ function group_digits(text, standard, start, width, sep) {
 
 def group_digits(text, standard, start, width, sep):
     if standard == 1:
-        start = 1
-        width = 3
-        sep = ","
+        return group_digits(text, 0, 1, 3, ",")
     n = ut_scalar_length(text)
     if start <= 0 or width <= 0 or start > n:
         return text

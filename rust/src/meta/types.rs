@@ -360,6 +360,7 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
                 .cloned()
                 .unwrap_or_else(|| Node::new("Block"));
             let body = Context {
+                owner: None,
                 signatures,
                 returns: &mut returns,
                 reals: &mut reals,
@@ -552,6 +553,7 @@ fn known(kind: Option<&str>) -> Option<String> {
 }
 
 struct Context<'a> {
+    owner: Option<&'a str>,
     signatures: &'a Signatures,
     returns: &'a mut Vec<String>,
     reals: &'a mut Reals,
@@ -681,11 +683,13 @@ impl Context<'_> {
             }
             "Return" => {
                 self.typed(&mut statement, "value", scope);
-                let kind = statement
-                    .node("value")
-                    .and_then(|value| value.str("type"))
-                    .unwrap_or("nothing");
-                self.returns.push(kind.to_owned());
+                // A direct self-call would feed the previous round's provisional
+                // result back into inference before reading the base case.
+                let value = statement.node("value");
+                if !value.is_some_and(|item| item.is("Call") && item.str("callee") == self.owner) {
+                    let kind = value.and_then(|item| item.str("type")).unwrap_or("nothing");
+                    self.returns.push(kind.to_owned());
+                }
                 statement
             }
             "If" => {
@@ -972,6 +976,7 @@ fn type_classes(
                         });
                     let mut returns = Vec::new();
                     let body = Context {
+                        owner: None,
                         signatures,
                         returns: &mut returns,
                         reals: owner,
@@ -1094,6 +1099,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 .unwrap_or_else(|| Node::new("Block"));
             let owner = reals.entry(format!("function {name}")).or_default();
             let body = Context {
+                owner: Some(&name),
                 signatures: &signatures,
                 returns: &mut returns,
                 reals: owner,
@@ -1110,6 +1116,7 @@ pub fn infer_types(mut program: Node) -> Node {
             .unwrap_or_else(|| Node::new("Block"));
         let mut ignored = Vec::new();
         let main = Context {
+            owner: None,
             signatures: &signatures,
             returns: &mut ignored,
             reals: &mut main_reals,

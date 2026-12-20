@@ -447,7 +447,11 @@ const statementTypers = {
   },
   Return(statement, context) {
     const value = context.typed(statement.value);
-    context.returns.push(value?.type ?? 'nothing');
+    // A direct self-call only repeats the previous round's provisional type.
+    // Infer it from the other returns once parameter types have settled.
+    if (value?.kind !== 'Call' || value.callee !== context.returns.owner) {
+      context.returns.push(value?.type ?? 'nothing');
+    }
     return { ...statement, value };
   },
   If(statement, context) {
@@ -647,6 +651,7 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
       });
       scope.reals = reals(`function ${item.name}`, item.body);
       const returns = [];
+      returns.owner = item.name;
       const body = typeBlock(item.body, scope, signatures, returns);
       signature.returnType = returnType(signature, returns);
       return inheritOrigin({ ...item, body }, item);

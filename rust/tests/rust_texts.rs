@@ -670,3 +670,25 @@ fn translates_shared_slices_and_vector_references_to_typed_go_parameters() {
         }
     }
 }
+
+#[test]
+fn infers_recursive_result_from_base_case_after_call_site_inference() {
+    for (language, source) in [
+        (
+            "javascript",
+            r#"function wrap(value, n) { if (n > 0) { return wrap(value, n - 1); } return value; } console.log(wrap("abc", 2));"#,
+        ),
+        (
+            "python",
+            "def wrap(value, n):\n    if n > 0:\n        return wrap(value, n - 1)\n    return value\nprint(wrap(\"abc\", 2))",
+        ),
+    ] {
+        let translator = Translator::new();
+        let meta = translator.to_meta(source, language).unwrap();
+        assert_eq!(meta.nodes("functions")[0].str("returnType"), Some("text"));
+        assert_contains(
+            &rust(source, language),
+            &["fn wrap(value: &str, n: i64) -> &str"],
+        );
+    }
+}
