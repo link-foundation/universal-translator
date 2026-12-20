@@ -362,4 +362,49 @@ const lyndon = withText({
     return line;
 }`,
 });
-export const formattedStrings = [duration, between, lyndon];
+// Show the reassignment and the expression form, which only needs one
+// reference to the original variable. The prefix is a literal in both.
+const samplesOfText = ['world', 'Rosetta Code', '', '🌕', '  spaced', '🐈雪'];
+const prepend = {
+  pageid: 9741,
+  revision: 420048,
+  name: ['prepend', 'greeting'],
+  inputs: samplesOfText.map((text) => [text]),
+  expected: samplesOfText.flatMap((text) => [`Hello ${text}`, `Hello ${text}`]),
+  javascript: `function prepend(text) {
+  let value = text;
+  value = \`Hello \${value}\`;
+  return value;
+}
+
+function greeting(text) {
+  return \`Hello \${text}\`;
+}`,
+  python: `def prepend(text):
+    value = text
+    value = f"Hello {value}"
+    return value
+
+def greeting(text):
+    return f"Hello {text}"`,
+  go: `func prepend(text string) string {
+    value := text
+    value = fmt.Sprintf("Hello %v", value)
+    return value
+}
+
+func greeting(text string) string {
+    return fmt.Sprintf("Hello %v", text)
+}`,
+  rust: `fn prepend(text: &str) -> String {
+    let mut value = String::new();
+    value.push_str(text);
+    value = format!("Hello {}", value);
+    return value;
+}
+
+fn greeting(text: &str) -> String {
+    return format!("Hello {}", text);
+}`,
+};
+export const formattedStrings = [duration, between, lyndon, prepend];
