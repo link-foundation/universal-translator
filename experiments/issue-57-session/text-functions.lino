@@ -217,6 +217,58 @@ text-functions:
       "        std::borrow::Cow::Borrowed(" $lines ")"
       "    }"
       "}"
+  tree-rewrite-import:
+    javascript:
+      blank-line
+      "import { rewrite } from './tree.js';"
+    rust:
+      blank-line
+      "use super::tree::{MAX_SAFE_INTEGER, Node, rewrite};"
+  integer-precision:
+    javascript:
+      "function " $name "({ value, type }) {"
+      "  if (type !== 'integer' || typeof value !== 'number') {"
+      "    return undefined;"
+      "  }"
+      "  if (!Number.isInteger(value)) {"
+      "    return '" $fraction "';"
+      "  }"
+      "  return Number.isSafeInteger(value) ? undefined : '" $inexact "';"
+      "}"
+    rust:
+      "fn " $name "(node: &Node) -> Option<&'static str> {"
+      '    if node.str("type") != Some("integer") {'
+      "        return None;"
+      "    }"
+      '    let value = node.number("value")?;'
+      "    if !value.is_finite() || value.fract() != 0.0 {"
+      '        return Some("' $fraction '");'
+      "    }"
+      '    (value.abs() > MAX_SAFE_INTEGER).then_some("' $inexact '")'
+      "}"
+  annotate-numbers:
+    javascript:
+      "export function " $name "(" $tree ") {"
+      "  return rewrite(" $tree ", (" $current ") => {"
+      "    if (" $current ".kind !== 'Number' || typeof " $current "." $tag " === 'string') {"
+      "      return " $current ";"
+      "    }"
+      "    const " $tag " = " $classify "(" $current ");"
+      "    return " $tag " ? { ..." $current ", " $tag " } : " $current ";"
+      "  });"
+      "}"
+    rust:
+      "pub fn " $name "(" $tree ": Node) -> Node {"
+      "    rewrite(" $tree ", |" $current "| {"
+      '        if !' $current '.is("Number") || ' $current '.str("' $tag '").is_some() {'
+      "            return " $current ";"
+      "        }"
+      "        match " $classify "(&" $current ") {"
+      '            Some(' $tag ') => ' $current '.with("' $tag '", ' $tag '),'
+      "            None => " $current ","
+      "        }"
+      "    })"
+      "}"
   frequency-tables:
     javascript:
       "import " $alias " from '../../../data/translation/" $asset ".json' with { type: 'json' };"

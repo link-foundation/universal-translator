@@ -15,6 +15,11 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import {
+  annotationOperations,
+  annotationPeer,
+  bindAnnotations,
+} from './annotation-modules.mjs';
 import { translateMapModule } from './map-exports.mjs';
 import { translateRankingModule } from './ranking-exports.mjs';
 import { translateTableModule } from './table-exports.mjs';
@@ -39,8 +44,23 @@ const lineOperations = new Set([
   'length-prefixed-lines',
   'strip-matched-prefix',
 ]);
+const orderFields = new Set([
+  'suffix-search',
+  ...annotationOperations,
+  ...frequencyOperations,
+  ...lineOperations,
+  ...reexports,
+]);
 const literal = (key) =>
-  ['character', 'prefix', 'wide', 'small', 'asset'].includes(key);
+  [
+    'character',
+    'prefix',
+    'wide',
+    'small',
+    'asset',
+    'fraction',
+    'inexact',
+  ].includes(key);
 const document = readFileSync(
   new URL('./text-functions.lino', import.meta.url),
   'utf8'
@@ -52,7 +72,7 @@ const conventions = { javascript: 'camel', rust: 'snake' };
 const commentPrefix = (language, concept) =>
   language === 'javascript'
     ? '// '
-    : concept === 'delimited-scan'
+    : concept === 'delimited-scan' || concept === 'tree-rewrite-import'
       ? '//! '
       : '/// ';
 const separator = (language) =>
@@ -119,6 +139,7 @@ function compile(language) {
           !(
             (scans.has(concept) ||
               lineOperations.has(concept) ||
+              annotationOperations.has(concept) ||
               frequencyOperations.has(concept)) &&
             reaches(concept, 'source-capability')
           )
@@ -240,12 +261,7 @@ function readFunction(item, bytes, language, exported, resolver) {
     // Predicate arguments precede their uses in Rust. Keep field order
     // independent of the order of captures in the two grammars.
     ...Array.from(
-      item.kind === 'suffix-search' ||
-        frequencyOperations.has(item.kind) ||
-        lineOperations.has(item.kind) ||
-        reexports.has(item.kind)
-        ? [...fields].sort()
-        : fields,
+      orderFields.has(item.kind) ? [...fields].sort() : fields,
       ([key, value]) => new Link(key, [new Link(value)])
     ),
   ]);
@@ -325,9 +341,11 @@ function read(source, language, path, modules, load) {
     items.map((item) =>
       readFunction(item, bytes, language, exported, resolver)
     );
-  const functions = items.some(({ kind }) => frequencyOperations.has(kind))
-    ? bindFrequencies(collect, language)
-    : collect();
+  const functions = items.some(({ kind }) => annotationOperations.has(kind))
+    ? bindAnnotations(collect, path, language, load)
+    : items.some(({ kind }) => frequencyOperations.has(kind))
+      ? bindFrequencies(collect, language)
+      : collect();
   if (!functions || functions.includes(undefined)) {
     return undefined;
   }
@@ -404,21 +422,28 @@ export function translateTextModule(
     return undefined;
   }
   if (
-    items.some(({ id }) => id === 'suffix-search' || lineOperations.has(id))
+    items.some(
+      ({ id }) =>
+        id === 'suffix-search' ||
+        annotationOperations.has(id) ||
+        lineOperations.has(id)
+    )
   ) {
     parseModule(emit(meta, 'javascript'), 'module.js');
   }
-  const output = checkedOutput(source, meta, language, path, modules, load);
+  const target =
+    items[0].id === 'tree-rewrite-import'
+      ? annotationPeer(path, language)
+      : language === 'javascript'
+        ? modules.get(path)
+        : [...modules].find(([, rust]) => rust === path)?.[0];
+  const output = checkedOutput(source, meta, language, target, modules, load);
   return { meta, output, profile: moduleProfile(items) };
 }
 
-function checkedOutput(source, meta, language, path, modules, load) {
+function checkedOutput(source, meta, language, target, modules, load) {
   const other = language === 'rust' ? 'javascript' : 'rust';
   const output = emit(meta, other);
-  const target =
-    language === 'javascript'
-      ? modules.get(path)
-      : [...modules].find(([, rust]) => rust === path)?.[0];
   const returned = read(output, other, target, modules, load);
   if (returned !== meta || emit(returned, language) !== source) {
     if (process.env.UT_TRACE_MODULES === '1') {
@@ -430,6 +455,9 @@ function checkedOutput(source, meta, language, path, modules, load) {
 }
 
 function moduleProfile(items) {
+  if (items[0].id === 'tree-rewrite-import') {
+    return 'annotate-numbers';
+  }
   if (items[0].id === 'frequency-tables') {
     return items[0].id;
   }
@@ -444,11 +472,13 @@ function moduleProfile(items) {
 
 function registerExport(kind, fields, exported) {
   const id =
-    reexports.has(kind) ||
-    kind === 'signed-minimum-export' ||
-    kind === 'frequency-tables'
-      ? (fields.get('alias') ?? neutralName(fields.get('symbol')))
-      : fields.get('name');
+    kind === 'tree-rewrite-import'
+      ? 'rewrite'
+      : reexports.has(kind) ||
+          kind === 'signed-minimum-export' ||
+          kind === 'frequency-tables'
+        ? (fields.get('alias') ?? neutralName(fields.get('symbol')))
+        : fields.get('name');
   if (
     exported.has(id) ||
     (fields.has('first') && fields.get('first') === fields.get('second'))

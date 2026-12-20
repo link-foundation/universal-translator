@@ -2073,6 +2073,18 @@ ontology:
     is: module-export
     means: EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral
     gloss: 'an exported function creating a fresh ordered record from scalar values, text bindings and nested arrays or records'
+  tree-rewrite-import:
+    is: module-import
+    means: EcmaModuleImport Function
+    gloss: 'a dependency on the children-first meta tree traversal and the binary64 safe integer limit'
+  integer-precision:
+    is: source-capability
+    means: Function Parameter Number RecordFieldRead If Return
+    gloss: 'classify nonintegral and unsafe binary64 values typed as integers, leaving exact decimal text alone'
+  annotate-numbers:
+    is: module-export
+    means: EcmaModuleExport Function Parameter Number RecordFieldRead RecordConstruction If Return
+    gloss: 'visit children first, adding a classification to each number that lacks a text annotation'
   frequency-tables:
     is: module-asset-import
     means: EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
