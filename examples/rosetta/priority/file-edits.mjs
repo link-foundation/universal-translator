@@ -1,3 +1,4 @@
+import { fileInclusion } from './file-inclusion.mjs';
 import { filesystem } from './filesystem.mjs';
 import { appendRecord } from './append-record.mjs';
 import { updateConfig } from './update-config.mjs';
@@ -308,6 +309,7 @@ export const fileEdits = [
   ...readings,
   hq9,
   traceback,
+  fileInclusion,
 ];
 
 export function editFixture(task) {
