@@ -3,11 +3,13 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 
-const fileSegment = /^[\p{L}0-9`][\p{L}\p{M}0-9`'_.-]*$/u;
+const fileSegment = /^\.?[\p{L}0-9`][\p{L}\p{M}0-9`'_.-]*$/u;
 
 export function isFixturePath(file) {
   return (
@@ -94,13 +96,26 @@ export function validStdin({ input, stdinFile, files }) {
   );
 }
 
+function validSymlinks(links) {
+  return (
+    links !== null &&
+    typeof links === 'object' &&
+    !Array.isArray(links) &&
+    Object.entries(links).every(
+      ([path, target]) => isFixturePath(path) && isFixturePath(target)
+    )
+  );
+}
+
 export function validFilesystem({
+  symlinks,
   rootArgument,
   directories,
   emptyDirectories,
   absent,
 }) {
   return (
+    (symlinks === undefined || validSymlinks(symlinks)) &&
     (rootArgument === undefined || typeof rootArgument === 'boolean') &&
     [directories, emptyDirectories, absent].every(
       (paths) =>
@@ -108,6 +123,18 @@ export function validFilesystem({
         (Array.isArray(paths) && paths.every(isFixturePath))
     )
   );
+}
+
+function prepareSymlinks(cwd, symlinks = {}) {
+  // Finish all writes and create the parents before installing links, so
+  // no fixture write traverses a link. Targets are relative to the parent.
+  const links = Object.entries(symlinks);
+  for (const [file] of links) {
+    mkdirSync(dirname(fixturePath(cwd, file)), { recursive: true });
+  }
+  for (const [file, target] of links) {
+    symlinkSync(target, fixturePath(cwd, file));
+  }
 }
 
 export function prepareExecution(cwd, fixture) {
@@ -129,6 +156,7 @@ export function prepareExecution(cwd, fixture) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, fixtureFileBytes(contents));
   }
+  prepareSymlinks(cwd, fixture.symlinks);
   const args = fixture.rootArgument
     ? [`${resolve(cwd, 'root')}${sep}`, ...(fixture.args ?? [])]
     : (fixture.args ?? []);
@@ -138,6 +166,15 @@ export function prepareExecution(cwd, fixture) {
 }
 
 export function observeFiles(cwd, fixture) {
+  for (const [file, target] of Object.entries(fixture.symlinks ?? {})) {
+    const path = fixturePath(cwd, file);
+    if (
+      !lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ||
+      readlinkSync(path) !== target
+    ) {
+      throw new Error(`expected symbolic link: ${file} -> ${target}`);
+    }
+  }
   for (const path of fixture.absent ?? []) {
     if (lstatSync(fixturePath(cwd, path), { throwIfNoEntry: false })) {
       throw new Error(`expected absent path: ${path}`);

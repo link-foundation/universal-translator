@@ -1277,6 +1277,25 @@ fs.renameSync(root + 'docs', root + 'new');`;
     ).toThrow('expected empty directory');
   });
 
+  it('checks symbolic links after running the program, including dangling links', () => {
+    const run = {
+      files: { 'nested/.hidden': 'original' },
+      symlinks: { visible: 'nested/.hidden', broken: 'nothing' },
+      stdout: 'original\n',
+    };
+    const source = `const fs = require('node:fs');
+console.log(fs.readFileSync('visible', 'utf8'));`;
+    assertBehavior(observeProgram, source, 'javascript', [run]);
+    for (const change of [
+      "fs.unlinkSync('broken'); fs.writeFileSync('broken', '');",
+      "fs.unlinkSync('visible'); fs.symlinkSync('other', 'visible');",
+    ]) {
+      expect(() =>
+        assertBehavior(observeProgram, source + change, 'javascript', [run])
+      ).toThrow('expected symbolic link');
+    }
+  });
+
   it('rejects invalid setup and observation paths before native execution', () => {
     const task = { ...page(1, 11), revision: 11 };
     const problem = 'missing or malformed behavioral expectations';
@@ -1286,6 +1305,13 @@ fs.renameSync(root + 'docs', root + 'new');`;
       { emptyDirectories: ['/docs'] },
       { absent: ['root/..'] },
       { absent: 'docs' },
+      { directories: ['.'] },
+      { symlinks: { '../outside': 'safe' } },
+      { symlinks: { link: '/outside' } },
+      { symlinks: { link: 'a/../outside' } },
+      { symlinks: { link: 7 } },
+      { symlinks: [] },
+      { symlinks: null },
     ]) {
       expect(
         caseProblems(

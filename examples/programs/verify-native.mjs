@@ -1067,6 +1067,7 @@ function hasFixtureIO({
   written,
   stderr,
   rootArgument,
+  symlinks,
   directories,
   emptyDirectories,
   absent,
@@ -1076,6 +1077,7 @@ function hasFixtureIO({
     stdinFile !== undefined ||
     stderr !== undefined ||
     Object.keys(files ?? {}).length ||
+    symlinks !== undefined ||
     rootArgument ||
     [args, written, directories, emptyDirectories, absent].some(
       (items) => items?.length
