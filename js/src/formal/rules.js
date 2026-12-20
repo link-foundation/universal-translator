@@ -1,3 +1,4 @@
+import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
 import { librarySpellings } from '../meta/ontology.js';
 import {
   lowerTextEquality,
@@ -1134,6 +1135,7 @@ export const understandingRules = [
   inferMutability,
   dropSourceDetails,
   neutralNames,
+  raiseCArrayResults,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1354,6 +1356,7 @@ export function spellNames(program, { from, to, target }) {
 export const contextRules = [
   adaptComments,
   copyReassignedParameters,
+  lowerCArrayResults,
   expandArrayFills,
   expandForEach,
   lowerTextEquality,

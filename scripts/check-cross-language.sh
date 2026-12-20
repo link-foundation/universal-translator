@@ -58,7 +58,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-sear
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recurrences ]]; then
-  bun experiments/issue-57-session/check-c-arithmetic.mjs 10496 7029 18712 9408 10451 --rust "$translator"
+  bun experiments/issue-57-session/check-c-arithmetic.mjs 10496 7029 18712 9408 10451 13386 --rust "$translator"
 fi
 
 case "$phase" in

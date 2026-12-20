@@ -830,3 +830,43 @@ fn lowers_bounded_append_loops_to_verified_c_integer_storage() {
         assert!(error.to_string().contains("array-growth"), "{error}");
     }
 }
+
+#[test]
+fn allocates_returned_integer_arrays_in_the_consuming_c_caller() {
+    let source = "function bins(a) { const result = new Array(a.length + 1).fill(0); for (let i = 0; i < a.length; i++) { result[i + 1] = a[i] + 1; } return result; } function last(a) { return a[a.length - 1]; } function run(data) { return last(bins(data)); } console.log(run([1, 2])); console.log(run([]));";
+    let t = Translator::new();
+    let output = translate(source, "javascript", "c");
+    assert!(
+        output.contains("void bins(int a[]") && output.contains("int result[]"),
+        "{output}"
+    );
+    assert!(output.contains("int ut_out_bins["), "{output}");
+    assert!(same_meaning(
+        &t.to_meta(source, "javascript").unwrap(),
+        &t.to_meta(&output, "c").unwrap()
+    ));
+    let changed = output.replace("return last(ut_out_bins", "return last(data");
+    assert_ne!(changed, output);
+    assert!(
+        t.to_meta(&changed, "c")
+            .unwrap_err()
+            .to_string()
+            .contains("array length")
+    );
+    for unsafe_call in [
+        source.replace(
+            "return result;",
+            "if (a.length > 2) {return a;} return result;",
+        ),
+        source.replace("last(bins(data))", "last(bins([1]))"),
+    ] {
+        let error = t
+            .translate(&unsafe_call, "javascript", "c", Mode::default())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("array length") || error.contains("array result"),
+            "{error}"
+        );
+    }
+}

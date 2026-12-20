@@ -832,3 +832,34 @@ it('lowers bounded append loops to verified C integer storage', () => {
     );
   }
 });
+
+it('allocates returned integer arrays in the consuming C caller', () => {
+  const source =
+    'function bins(a) { const result = new Array(a.length + 1).fill(0); for (let i = 0; i < a.length; i++) { result[i + 1] = a[i] + 1; } return result; } function last(a) { return a[a.length - 1]; } function run(data) { return last(bins(data)); } console.log(run([1, 2])); console.log(run([]));';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'c',
+  });
+  assert.match(result.translation, /void bins\(int a\[\].*int result\[\]/u);
+  assert.match(result.translation, /int ut_out_bins\[/u);
+  assert.ok(result.equivalent);
+  const changed = result.translation.replace(
+    'return last(ut_out_bins',
+    'return last(data'
+  );
+  assert.notEqual(changed, result.translation);
+  assert.throws(() => translator.toMeta(changed, 'c'), /array length/u);
+  for (const unsafe of [
+    source.replace(
+      'return result;',
+      'if (a.length > 2) {return a;} return result;'
+    ),
+    source.replace('last(bins(data))', 'last(bins([1]))'),
+  ]) {
+    assert.throws(
+      () => translator.translate(unsafe, 'javascript', 'c'),
+      /array length|array result/u
+    );
+  }
+});

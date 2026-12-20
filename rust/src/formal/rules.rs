@@ -112,6 +112,7 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("neutralNames", |program, settings| {
             neutral_names(program, &settings.from)
         }),
+        rule("raiseCArrayResults", super::c_array_results::raise_results),
     ]
 }
 
@@ -151,6 +152,7 @@ pub fn context_rules() -> Vec<Rule> {
     vec![
         rule("adaptComments", adapt_comments),
         rule("copyReassignedParameters", copy_reassigned_parameters),
+        rule("lowerCArrayResults", super::c_array_results::lower_results),
         rule("expandArrayFills", expand_array_fills),
         rule("expandForEach", expand_for_each),
         rule("lowerTextEquality", |program, settings| {
