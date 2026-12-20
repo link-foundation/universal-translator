@@ -1,3 +1,4 @@
+import { config } from './config.mjs';
 import { licenseLog } from './license-log.mjs';
 import { withText } from './strings.mjs';
 
@@ -287,7 +288,7 @@ const remove = {
   }),
 };
 
-export const fileEdits = [replace, remove, reverse, licenseLog];
+export const fileEdits = [replace, remove, reverse, licenseLog, config];
 
 export function editFixture(task) {
   const { revision, runs, calls } = task;
