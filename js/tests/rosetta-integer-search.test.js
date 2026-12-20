@@ -1308,6 +1308,10 @@ it('checks integer examples for complete SVG rendering', () => {
       expect(stdout.includes('<animate')).toBe(Boolean(plot.spin));
       continue;
     }
+    if (plot.kind === 'voxels') {
+      expect(stdout.split('<use ').length - 1).toBe(expected.length / 3);
+      continue;
+    }
     if (plot.kind === 'raster') {
       const fills = [...stdout.matchAll(/<rect [^>]+fill="([^"]+)"/gu)].map(
         (match) => match[1]
@@ -1411,4 +1415,24 @@ it('checks integer examples for the vertical cube, square roof and wing symmetry
       .slice(0, half)
       .map((value, i) => (i % 3 === 1 && value !== 0 ? -value : value))
   );
+});
+
+it('checks integer examples for both sponge orders and their cavities', () => {
+  for (const [id, side, count] of [
+    [22233, 3, 20],
+    [22237, 9, 400],
+  ]) {
+    const values = exampleRows(id);
+    const cells = new Set();
+    for (let i = 0; i < values.length; i += 3) {
+      const xyz = values.slice(i, i + 3);
+      cells.add(xyz.join(','));
+      for (let scale = 1; scale < side; scale *= 3) {
+        expect(
+          xyz.filter((v) => Math.floor(v / scale) % 3 === 1).length < 2
+        ).toBe(true);
+      }
+    }
+    expect(cells.size).toBe(count);
+  }
 });

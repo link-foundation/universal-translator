@@ -1,3 +1,4 @@
+import { voxelSvg } from './voxel-svg.mjs';
 import { meshSvg } from './mesh-svg.mjs';
 import { motionSvg } from './motion-svg.mjs';
 export function renderPlot(task, input) {
@@ -58,12 +59,14 @@ export function renderPlot(task, input) {
     };
   }
   const { box, body } =
-    kind === 'mesh'
-      ? meshSvg(task.plot, values)
-      : ['pendulum', 'rectangles'].includes(kind)
-        ? motionSvg(kind, values)
-        : kind === 'raster'
-          ? raster()
-          : drawing();
+    kind === 'voxels'
+      ? voxelSvg(task.plot, values)
+      : kind === 'mesh'
+        ? meshSvg(task.plot, values)
+        : ['pendulum', 'rectangles'].includes(kind)
+          ? motionSvg(kind, values)
+          : kind === 'raster'
+            ? raster()
+            : drawing();
   return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="${box}">\n${body}\n</svg>\n`;
 }

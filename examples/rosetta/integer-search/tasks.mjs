@@ -1,3 +1,4 @@
+import { spongeOne, spongeTwo } from './sponges.mjs';
 import { rotatingCube, houseAndBars, aircraft } from './models.mjs';
 import { riemannSurface, catenoid, sphere, stadium } from './surfaces.mjs';
 import { pendulum, vibratingRectangles } from './motion.mjs';
@@ -495,6 +496,8 @@ export const integerGroups = {
     rotatingCube,
     houseAndBars,
     aircraft,
+    spongeOne,
+    spongeTwo,
     pythagorasTree,
     chaosGame,
     fern,

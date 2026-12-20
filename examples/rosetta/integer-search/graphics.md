@@ -274,3 +274,10 @@ equally spaced angles, closing one turn every eight seconds.
 - Page 22224 traces a swept wing, stabilizer, fin and fuselage.
   The programs reflect absolute coordinates or accumulate reflected
   increments to produce the two sides of the aircraft.
+
+Pages 22233 and 22237 emit 20 and 400 unit cube positions respectively
+for the first and second orders of the Sierpinski sponge. Subdivision
+retains a child if at most one ternary coordinate is a middle cell.
+The independent program maps each base-20 digit to a position in the
+eight, four and eight cells of the three layers. The renderer uses
+depth order and the three visible faces of each cube.
