@@ -1442,7 +1442,7 @@ static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
 fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     let stem = name.trim_end_matches('_');
     match language {
-        "rust" => is_reserved(stem, language),
+        "rust" | "javascript" | "typescript" => is_reserved(stem, language),
         "perl" => role == Role::Function && PERL_BUILTINS.contains(stem),
         "php" => {
             role == Role::Function && PHP_BUILTINS.contains(stem.to_ascii_lowercase().as_str())

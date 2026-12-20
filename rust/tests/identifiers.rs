@@ -377,3 +377,22 @@ fn separates_rust_reserved_keywords_from_suffixed_names() {
     );
     assert!(output.contains("return priv_;"), "{output}");
 }
+
+#[test]
+fn avoids_strict_mode_arguments_and_eval_bindings_in_ecmascript() {
+    let source = "arguments = 1\neval = 2\narguments_ = 3\nprint(arguments + eval + arguments_)";
+    for target in ["javascript", "javascript@es5", "typescript"] {
+        let result = universal_translator::check_equivalence(
+            &Translator::new(),
+            (source, "python"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let output = result.translation;
+        assert!(output.contains("arguments_ = 1"), "{output}");
+        assert!(output.contains("eval_ = 2"), "{output}");
+        assert!(output.contains("arguments__ = 3"), "{output}");
+    }
+}

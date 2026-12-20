@@ -1042,8 +1042,8 @@ function escapedBinding(identifier, language, role) {
   if (language === 'php') {
     return role === 'function' && phpBuiltins.has(stem);
   }
-  return language === 'rust'
-    ? reservedWords.rust.has(stem)
+  return ['rust', 'javascript', 'typescript'].includes(language)
+    ? reservedWords[language].has(stem)
     : ['python', 'go'].includes(language) && stem === 'range';
 }
 

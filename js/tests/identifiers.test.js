@@ -314,3 +314,19 @@ it('separates Rust reserved keywords from names already ending in underscores', 
   expect(result.translation).toContain('fn gen_(box_: i64, box__: i64)');
   expect(result.translation).toContain('return priv_;');
 });
+
+it('avoids strict-mode arguments and eval bindings in ECMAScript', () => {
+  const translator = createTranslator();
+  for (const to of ['javascript', 'javascript@es5', 'typescript']) {
+    const result = checkEquivalence(translator, {
+      source:
+        'arguments = 1\neval = 2\narguments_ = 3\nprint(arguments + eval + arguments_)',
+      from: 'python',
+      to,
+    });
+    expect(result.equivalent).toBe(true);
+    expect(result.translation).toContain('arguments_ = 1');
+    expect(result.translation).toContain('eval_ = 2');
+    expect(result.translation).toContain('arguments__ = 3');
+  }
+});
