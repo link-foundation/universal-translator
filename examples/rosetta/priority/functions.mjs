@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { latinSquares } from './latin-squares.mjs';
 import { treeWalks } from './tree-walks.mjs';
 import { gridWalkers } from './grid-walkers.mjs';
 import { randomStreams } from './random-streams.mjs';
@@ -670,4 +671,5 @@ export const functions = [
   ...randomStreams,
   ...gridWalkers,
   ...treeWalks,
+  ...latinSquares,
 ];
