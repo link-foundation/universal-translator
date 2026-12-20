@@ -18,7 +18,13 @@ import {
 } from '../examples/programs/io-fixtures.mjs';
 import { checkEquivalence, createTranslator } from '../js/src/index.js';
 import { readCatalog } from './rosetta-catalog.mjs';
-import { auditDate, exampleDiagnoses } from './rosetta-coverage.mjs';
+import {
+  auditDate,
+  priorityLanguages,
+  publishedAudit,
+  publishedReport,
+  verificationCounts,
+} from './rosetta-coverage.mjs';
 
 const directory = new URL('../examples/rosetta/', import.meta.url);
 const binaryFormats = ['wasm', 'jvm-class'];
@@ -130,6 +136,21 @@ function malformedRun(run) {
   );
 }
 
+function validBinary(test, format) {
+  const bytes = test.binaries?.[format];
+  return (
+    Array.isArray(bytes) &&
+    bytes.length > 0 &&
+    test.runs?.length === bytes.length &&
+    bytes.every(
+      (value) =>
+        isString(value) &&
+        value &&
+        Buffer.from(value, 'base64').toString('base64') === value
+    )
+  );
+}
+
 export function caseProblems(test, task) {
   if (!test || test.revision !== task.revision) {
     return ['missing contract for the pinned revision'];
@@ -158,17 +179,7 @@ export function caseProblems(test, task) {
     problems.push('missing or malformed behavioral expectations');
   }
   for (const format of binaryFormats) {
-    const bytes = test.binaries?.[format];
-    if (
-      !Array.isArray(bytes) ||
-      test.runs?.length !== bytes.length ||
-      !bytes.every(
-        (value) =>
-          isString(value) &&
-          value &&
-          Buffer.from(value, 'base64').toString('base64') === value
-      )
-    ) {
+    if (!validBinary(test, format)) {
       problems.push(`missing ${format} source fixtures`);
     }
   }
@@ -210,7 +221,44 @@ function progressBar(done, total, label) {
   return `[${bar}] ${done}/${total} ${label} (${(Math.floor(1000 * fraction) / 10).toFixed(1)}%)`;
 }
 
-export function inventoryReport(tasks, contracts, gaps, diagnoses = new Map()) {
+// A current source may already exist on an otherwise incomplete page.
+function fixtureCounts(tasks, contracts) {
+  const groups = new Map();
+  for (const id of [...rosettaTargets, ...binaryFormats]) {
+    const count = tasks.filter(({ pageid, revision }) => {
+      const fixture = contracts.get(pageid);
+      return (
+        fixture?.revision === revision &&
+        (binaryFormats.includes(id)
+          ? validBinary(fixture, id)
+          : isString(sourceFor(fixture, id)))
+      );
+    }).length;
+    if (!groups.has(count)) {
+      groups.set(count, []);
+    }
+    groups.get(count).push(id);
+  }
+  return [
+    'Current source fixtures by profile (including incomplete contracts)',
+    ...[...groups].flatMap(([count, ids]) => {
+      if (groups.size === 1) {
+        return [
+          `  ${count}/${tasks.length} for all ${ids.length} profiles and formats`,
+        ];
+      }
+      return ids.map((id) => `  ${id} ${count}/${tasks.length}`);
+    }),
+  ];
+}
+
+export function inventoryReport(
+  tasks,
+  contracts,
+  gaps,
+  diagnoses = new Map(),
+  audit
+) {
   const reasons = new Map();
   const issues = new Map(
     gaps.map(({ pageid, problems }) => [pageid, problems])
@@ -241,6 +289,14 @@ export function inventoryReport(tasks, contracts, gaps, diagnoses = new Map()) {
     progressBar(counts.populated, tasks.length, 'populated'),
     `${counts.absent} absent, ${counts.stale} stale, ${counts.incomplete} incomplete`,
     'Native execution and ontology equivalence are checked separately.',
+    ...fixtureCounts(tasks, contracts),
+    ...(audit
+      ? publishedReport(
+          audit,
+          tasks.length,
+          languageListing.map(({ id }) => id)
+        )
+      : []),
     ...(reasons.size
       ? [
           `Published example audit on ${auditDate}, best observation per absent task`,
@@ -253,12 +309,15 @@ export function inventoryReport(tasks, contracts, gaps, diagnoses = new Map()) {
   return { summary, rows };
 }
 
-async function printReport(title, { summary, rows }) {
+async function printReport(
+  title,
+  { summary, rows, details = 'All tasks by page ID' }
+) {
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) {
     await appendFile(
       process.env.GITHUB_STEP_SUMMARY,
-      `## ${title}\n\n    ${summary.replaceAll('\n', '\n    ')}\n\n<details><summary>All tasks by page ID</summary>\n\n    ${rows.join('\n    ')}\n\n</details>\n`
+      `## ${title}\n\n    ${summary.replaceAll('\n', '\n    ')}\n\n<details><summary>${details}</summary>\n\n    ${rows.join('\n    ')}\n\n</details>\n`
     );
   }
   if (process.env.ROSETTA_VERBOSE === '1') {
@@ -448,11 +507,12 @@ export function rustEngine(path) {
 
 function verifyBinaryFixtures(
   test,
-  { title, engines, formats, report, observe, check }
+  { title, engines, formats, report, observe, check, record }
 ) {
   for (const format of formats) {
     const bytes = test.binaries?.[format];
-    if (!Array.isArray(bytes) || bytes.length !== test.runs.length) {
+    if (!validBinary(test, format)) {
+      record(format, 'binary fixture', false);
       report(`${title} / ${format} source: Missing ${format} source fixtures`);
       continue;
     }
@@ -465,13 +525,13 @@ function verifyBinaryFixtures(
       }
       samples.at(-1).runs.push(test.runs[index]);
     }
-    check(`native ${format} reference behavior`, () => {
+    check(format, `native ${format} reference behavior`, () => {
       for (const { sample, runs } of samples) {
         assertBehavior(observe, sample, format, runs);
       }
     });
     for (const engine of engines) {
-      check(`${engine.name} ${format} source`, () => {
+      check(format, `${engine.name} ${format} source`, () => {
         for (const { sample, runs } of samples) {
           const output = checkedTranslation(
             engine,
@@ -492,30 +552,32 @@ export function verifyContract(
   engines,
   report,
   targets = rosettaTargets,
-  { observe = observeProgram, formats = binaryFormats } = {}
+  { observe = observeProgram, formats = binaryFormats, record = () => {} } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
-  const check = (label, run) => {
+  const check = (target, label, run) => {
     const stage = `${title} / ${label}`;
     if (verbose) {
       console.error(`CHECK ${stage}`);
     }
     try {
       run();
+      record(target, label, true);
       if (verbose) {
         console.error(`PASS ${stage}`);
       }
     } catch (error) {
+      record(target, label, false);
       report(`${stage}: ${error.stderr?.trim() || error.message}`);
     }
   };
-  check('reference behavior', () =>
+  check('javascript', 'reference behavior', () =>
     assertBehavior(observe, test.source, 'javascript', test.runs)
   );
   for (const target of targets) {
     const source = sourceFor(test, target);
     if (target !== 'javascript' && !natural.has(target) && isString(source)) {
-      check(`independent ${target} reference behavior`, () =>
+      check(target, `independent ${target} reference behavior`, () =>
         assertBehavior(observe, source, target, test.runs)
       );
     }
@@ -527,14 +589,15 @@ export function verifyContract(
     report,
     observe,
     check,
+    record,
   });
   for (const engine of engines) {
     for (const target of targets) {
-      check(`${engine.name} → ${target}`, () =>
+      check(target, `${engine.name} → ${target}`, () =>
         verifyPair(test, target, engine, observe)
       );
       if (target !== 'javascript') {
-        check(`${engine.name} ← independent ${target} source`, () =>
+        check(target, `${engine.name} ← independent ${target} source`, () =>
           verifySource(test, target, engine, observe)
         );
       }
@@ -587,14 +650,21 @@ export function verificationReport(
   progress,
   targets = rosettaTargets
 ) {
+  const counts = verificationCounts();
   let passed = 0;
   const rows = [];
   for (const task of tasks) {
     let failures = 0;
-    verify(task, (message) => {
-      failures++;
-      report(message);
-    });
+    const { record, finish } = counts.task();
+    verify(
+      task,
+      (message) => {
+        failures++;
+        report(message);
+      },
+      record
+    );
+    finish();
     if (!failures) {
       passed++;
     }
@@ -608,6 +678,7 @@ export function verificationReport(
     summary: [
       progressBar(passed, tasks.length, 'passed'),
       `${tasks.length - passed} failed across ${targets.length} textual profiles and ${binaryFormats.length} binary formats in both engines`,
+      ...counts.summary(),
     ].join('\n'),
     rows,
   };
@@ -630,13 +701,14 @@ async function verifyTasks(
   };
   const result = verificationReport(
     tasks,
-    (task, report) =>
+    (task, report, record) =>
       verifyContract(
         contracts.get(task.pageid),
         task,
         engines,
         report,
-        targets
+        targets,
+        { record }
       ),
     (message) => {
       clear();
@@ -684,16 +756,130 @@ export function selectIntegerTasks(tasks, groups, group) {
   return selected;
 }
 
+// Translate the independent programs directly in each direction. This
+// exercises pairs that a round trip through the JS reference cannot cover.
+export function checkDirections(
+  tasks,
+  contracts,
+  engine,
+  fail,
+  languages = priorityLanguages
+) {
+  const results = [];
+  const rows = [];
+  const available = tasks.filter(({ pageid }) => contracts.has(pageid));
+  if (!available.length) {
+    throw new Error('No Rosetta Code contracts to compare');
+  }
+  for (const from of languages) {
+    for (const to of languages) {
+      if (from === to) {
+        continue;
+      }
+      let success = 0;
+      for (const { pageid, title, revision } of available) {
+        const fixture = contracts.get(pageid);
+        try {
+          if (
+            fixture?.revision !== revision ||
+            !isString(sourceFor(fixture, from))
+          ) {
+            throw new Error('Missing current source');
+          }
+          checkedTranslation(engine, sourceFor(fixture, from), from, to);
+          success++;
+        } catch (error) {
+          const label = `${pageid} ${title} / ${from} → ${to}`;
+          rows.push(label);
+          fail(`${label}: ${error.stderr?.trim() || error.message}`);
+        }
+      }
+      results.push(
+        `  ${from.padEnd(10)} → ${to.padEnd(10)} ${success}/${available.length} equivalent, ${available.length - success} failed`
+      );
+    }
+  }
+  return {
+    details: 'Failed directions',
+    summary: [
+      `${engine.name} engine, current independent sources with recursive ontology read-back`,
+      `${available.length}/${tasks.length} tasks with contract files, ${tasks.length - available.length} absent. No native execution in this check.`,
+      ...results,
+    ].join('\n'),
+    rows,
+  };
+}
+
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
+       node scripts/check-rosetta.mjs directions [Rust translator]
+       node scripts/check-rosetta.mjs probe-priority <Rust translator>
        node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs probe-integers <group> <Rust translator>
        node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]
        node scripts/check-rosetta.mjs probe-text <page ID> <target[,target...]> [Rust translator]`;
 
+export function remainingTasks(tasks, contracts, integers) {
+  const scheduled = new Set(integers.map(({ pageid }) => pageid));
+  return tasks.filter(
+    ({ pageid }) => contracts.has(pageid) && !scheduled.has(pageid)
+  );
+}
+
+async function probeGroup(mode, tasks, contracts, args) {
+  const { tasks: integers, integerGroups } =
+    await import('../examples/rosetta/integer-search/tasks.mjs');
+  if (mode === 'probe-priority') {
+    // The integer groups already cover these languages in their own jobs.
+    const remaining = remainingTasks(tasks, contracts, integers);
+    const problems = inventoryProblems(remaining, contracts);
+    if (problems.length) {
+      reportGaps(mode, problems, remaining.length);
+      return;
+    }
+    await verifyTasks(
+      remaining,
+      contracts,
+      args[0],
+      'Rosetta Code native probes outside integer groups',
+      priorityLanguages
+    );
+    return;
+  }
+  const [group, binary] = args;
+  const members = selectIntegerTasks(tasks, integerGroups, group);
+  const gaps = inventoryProblems(members, contracts);
+  if (gaps.length) {
+    reportGaps(mode, gaps, members.length);
+    return;
+  }
+  const targets = [
+    ...priorityLanguages,
+    'c',
+    'ruby',
+    'wat',
+    'arm64',
+    'gas',
+    'nasm',
+    'llvm',
+    'jvm',
+    'cil',
+    'sql',
+  ];
+  await verifyTasks(
+    members,
+    contracts,
+    binary,
+    `Rosetta Code native probes (${group})`,
+    targets
+  );
+}
+
 async function main(mode, ...args) {
   const isProbe = mode === 'probe' || mode === 'probe-text';
   const arities = new Map([
     ['inventory', [0]],
+    ['directions', [0, 1]],
+    ['probe-priority', [1]],
     ['verify', [1, 2]],
     ['probe-integers', [2]],
     ['probe', [2, 3]],
@@ -705,37 +891,16 @@ async function main(mode, ...args) {
   const tasks = await readCatalog();
   const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
   const contracts = await loadContracts(tasks);
-  if (mode === 'probe-integers') {
-    const [group, binary] = args;
-    const { integerGroups } =
-      await import('../examples/rosetta/integer-search/tasks.mjs');
-    const members = selectIntegerTasks(tasks, integerGroups, group);
-    const gaps = inventoryProblems(members, contracts);
-    if (gaps.length) {
-      reportGaps(mode, gaps, members.length);
-      return;
-    }
-    const targets = [
-      'javascript',
-      'python',
-      'c',
-      'ruby',
-      'wat',
-      'arm64',
-      'gas',
-      'nasm',
-      'llvm',
-      'jvm',
-      'cil',
-      'sql',
-    ];
-    await verifyTasks(
-      members,
-      contracts,
-      binary,
-      `Rosetta Code native probes (${group})`,
-      targets
+  if (mode === 'directions') {
+    const engine = args[0] ? rustEngine(args[0]) : javascriptEngine();
+    await printReport(
+      'Rosetta Code direct translations',
+      checkDirections(tasks, contracts, engine, reportFailure)
     );
+    return;
+  }
+  if (mode === 'probe-priority' || mode === 'probe-integers') {
+    await probeGroup(mode, tasks, contracts, args);
     return;
   }
   if (isProbe) {
@@ -746,9 +911,10 @@ async function main(mode, ...args) {
   }
   const gaps = inventoryProblems(tasks, contracts);
   if (mode === 'inventory') {
+    const audit = await publishedAudit(tasks);
     await printReport(
       'Rosetta Code task coverage',
-      inventoryReport(tasks, contracts, gaps, await exampleDiagnoses(gaps))
+      inventoryReport(tasks, contracts, gaps, audit.diagnoses, audit)
     );
   }
   if (gaps.length) {
