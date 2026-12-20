@@ -870,3 +870,38 @@ fn allocates_returned_integer_arrays_in_the_consuming_c_caller() {
         );
     }
 }
+
+#[test]
+fn finishes_reading_a_fresh_local_array_before_replacing_its_contents_in_c() {
+    let source = "function flip(a) { const n = a.length; const out = new Array(n).fill(0); for(let j=0;j<n;j++){out[j]=a[n-1-j];} return out; } function run(n) { let data = new Array(n).fill(0); data[0] = 4; let i=0; while(i<3){data=flip(data);i++;} return data[n-1]; } console.log(run(2));";
+    let t = Translator::new();
+    let output = translate(source, "javascript", "c");
+    assert!(
+        output.contains("void flip(int a[]")
+            && output.contains("a[ut_copy_flip] = out[ut_copy_flip]"),
+        "{output}"
+    );
+    let original = t.to_meta(source, "javascript").unwrap();
+    assert!(same_meaning(&original, &t.to_meta(&output, "c").unwrap()));
+    let changed = output.replace("= out[ut_copy_flip]", "= out[0]");
+    assert_ne!(changed, output);
+    assert!(!same_meaning(&original, &t.to_meta(&changed, "c").unwrap()));
+    for unsafe_call in [
+        source.replacen("new Array(n)", "new Array(n + 1)", 1),
+        source
+            .replace("data[0] = 4;", "const saved = data; data[0] = 4;")
+            .replace("return data[n-1];", "return saved[0];"),
+        source.replace("return out;", "if(n>5){return a;}return out;"),
+    ] {
+        let error = t
+            .translate(&unsafe_call, "javascript", "c", Mode::default())
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains("array length")
+                || error.contains("array result")
+                || error.contains("array type"),
+            "{error}"
+        );
+    }
+}

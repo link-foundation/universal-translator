@@ -863,3 +863,42 @@ it('allocates returned integer arrays in the consuming C caller', () => {
     );
   }
 });
+
+it('finishes reading a fresh local array before replacing its contents in C', () => {
+  const source =
+    'function flip(a) { const n = a.length; const out = new Array(n).fill(0); for(let j=0;j<n;j++){out[j]=a[n-1-j];} return out; } function run(n) { let data = new Array(n).fill(0); data[0] = 4; let i=0; while(i<3){data=flip(data);i++;} return data[n-1]; } console.log(run(2));';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'c',
+  });
+  assert.match(result.translation, /void flip\(int a\[\]/u);
+  assert.match(result.translation, /a\[ut_copy_flip\] = out\[ut_copy_flip\]/u);
+  assert.ok(result.equivalent);
+  const tampered = result.translation.replace(
+    '= out[ut_copy_flip]',
+    '= out[0]'
+  );
+  assert.notEqual(result.translation, tampered);
+  assert.equal(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'c',
+      translation: tampered,
+    }).equivalent,
+    false
+  );
+  for (const unsafe of [
+    source.replace('new Array(n)', 'new Array(n + 1)'),
+    source
+      .replace('data[0] = 4;', 'const saved = data; data[0] = 4;')
+      .replace('return data[n-1];', 'return saved[0];'),
+    source.replace('return out;', 'if(n>5){return a;}return out;'),
+  ]) {
+    assert.throws(
+      () => translator.translate(unsafe, 'javascript', 'c'),
+      /array length|array result|array type/u
+    );
+  }
+});
