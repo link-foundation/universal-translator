@@ -919,3 +919,115 @@ Keep it alongside each focused native reproduction. Continue grouping
 missing tasks by shared operations, checking the four source languages
 first, and testing full-profile promotions in the native matrix. The
 entire catalog and both engines remain mandatory.
+
+## Tenth hosted run and 551 priority inputs
+
+The [ninth full run](data/2026-12-20/manual-50588780488.log.gz)
+finished with only the inventory failing (lines 275 and 149579).
+On `9dc9fbc5`, the [automatic workflow](data/2026-12-20/pipeline-50590736573.log.gz)
+passed 4,078 Bun tests and skipped two (lines 14239–14241). The final
+job reported the inventory failure at lines 14553–14555. The
+[links check](data/2026-12-20/checks-50590736447.log.gz) passed.
+The [PR inventory](data/2026-12-20/job-156103899258.log.gz) has
+407 populated, 111 partial and 1,275 absent inputs at lines 268–269.
+Lines 482–499 show all 6,216 priority directions equivalent.
+The [manual inventory](data/2026-12-20/job-156103882622.log.gz)
+agrees at lines 248–249 and 462–479.
+
+### New programs and failures found by native execution
+
+The [17 new integer contracts](../../../examples/rosetta/integer-search/README.md)
+exercised 123 textual profiles through the JavaScript engine. The
+[first sweep](data/2026-12-20/round12-audit1.log.gz) exposed the
+[six-argument limit](data/2026-12-20/round12-audit1.err.gz)
+in the NASM and GAS backends. Passing vector components or point
+coordinates together restored the [two programs](data/2026-12-20/round12-audit2.log.gz).
+The [last pair](data/2026-12-20/round12-audit3.log.gz) also passed.
+[Thirty C checks](data/2026-12-20/round12-integer-c.gz) and
+[four additional checks](data/2026-12-20/round12-integer-extra-c.gz)
+ran under UBSan. General support for arguments passed on the stack
+still needs work.
+
+The [16 new four-language tasks](../../../examples/rosetta/README.md#four-language-functions)
+passed [272 native checks](data/2026-12-20/round12-priority-summary.log.gz)
+through the JavaScript engine. [Additional comparisons](data/2026-12-20/round12-priority-additional.log.gz)
+covered 5,913 permutation ranks, 12,000 interval edits and 9,999
+calendar years.
+
+- Page 12118 [failed on an indexed increment](data/2026-12-20/round12-priority-12118-red.log.gz).
+  Both readers now expand postfix updates when the index is safe to
+  evaluate twice. Reject an index with calls or other side effects.
+  The [regression](data/2026-12-20/index-step-after.log.gz) and the
+  [original program](data/2026-12-20/index-step-native.log.gz) pass.
+- Page 13091 [lost a Python binding](data/2026-12-20/round12-priority-13091-red.log.gz).
+  A first independent assignment after a loop can require a new
+  declaration in Go and Rust. Both engines now distinguish that assignment
+  from an update of an outer variable. The [original interval edits](data/2026-12-20/rebind-native.log.gz)
+  pass. General reads of a loop variable after zero iterations still need
+  definite-assignment analysis.
+- On page 7029 the [single-integer program](data/2026-12-20/round12-priority-7029-red.log.gz)
+  lost precision converting 895014631192902121 to a JavaScript Number.
+  Keeping high and low decimal parts preserves all digits in the four
+  sources. Arbitrary-precision integers remain a separate language feature.
+
+### Screening additional targets
+
+Run `node experiments/issue-57-session/priority-readback.mjs sql wat jvm c ruby java`.
+The [762 comparisons](data/2026-12-20/readback12.jsonl.gz) cover every
+partial fixture in both directions via JavaScript. They separate emission,
+target reading, reverse translation and equivalence from native behavior.
+Only one SQLite target matched. WAT and JVM each matched 79, Java 124,
+C 81 and Ruby 114. Substrings, arrays of text, query limits and variable
+names still block groups of programs.
+
+- In 23 C round trips the correction for negative integer zero changed
+  the body of a generated floor division helper. Its algorithm already
+  handles zero. Limit that rewrite to source operations and keep strict
+  algorithm recognition. See the [failure](data/2026-12-20/helper-before.log.gz),
+  [12 passing tests](data/2026-12-20/helper-after.log.gz) and
+  [native output](data/2026-12-20/helper-native.log.gz).
+- Eleven Ruby programs included quoted strings inside interpolation.
+  The outer lexer [closed the string early](data/2026-12-20/ruby-nested-before.log.gz).
+  The lexer and expression reader now use the same stack of expected
+  delimiters and skip escaped characters. The [test](data/2026-12-20/ruby-nested-after.log.gz)
+  covers embedded braces and quotes and rejects an unclosed expression.
+- [Repeating the scan](data/2026-12-20/readback12-after.jsonl.gz)
+  gives 104 equivalent C programs and 125 Ruby programs. [Native checks](data/2026-12-20/readback12-native.log.gz)
+  passed for all 11 newly readable Ruby programs and 20 of the 23 C
+  programs. C declared text arrays as integers on page 10666 (line 27).
+  Generate arrays of pointers to constant characters, preserve the
+  element type on input and reject omitted entries that would mean
+  null pointers. [Six cases](data/2026-12-20/c-array-after.log.gz)
+  and [the formatter and fill loop](data/2026-12-20/c-array-native.log.gz)
+  pass. Page 7029 still overflows a 32-bit intermediate (line 8).
+  Page 18712 passes 9007199254740991 to an int parameter (line 68).
+  Follow width through declarations, calls and formatting, then check
+  the native output and intermediate arithmetic before claiming coverage.
+
+### Reader progress and repository round trips
+
+[Scoped Go initializers and scalar declarations](data/2026-12-20/round12-reader-diff.log.gz)
+added 14 blocks. [Indexed updates](data/2026-12-20/index-step-diff.log.gz)
+added one more. The [scan](data/2026-12-20/index-step-reader.json.gz)
+recognizes 1,765 of 8,665 blocks with no lost successes. Go has 347,
+Python 602, JavaScript 604 and Rust 212. These are parser observations.
+
+The [repository audit](data/2026-12-20/self-audit12.jsonl.gz) now
+reconstructs ten JavaScript modules, five Rust modules and three TypeScript
+declarations out of 457. The new record export retains the order of the
+keys captured by Object.keys and separate live membership checks against
+the key array. The [Rust probe](data/2026-12-20/keys-native.log.gz)
+mutates the record and key list independently. Computed keys, dynamic
+expressions and integer property reordering remain outside this rule.
+
+The [inventory](data/2026-12-20/twelfth-inventory.log.gz) counts 424
+populated inputs, 127 partial and 1,242 absent. The
+[focused suites](data/2026-12-20/parity12-tests.log.gz) passed 823 checks.
+After the C and Ruby changes [249 checks passed](data/2026-12-20/parity12b-tests.log.gz).
+A refactor to meet the parser complexity limits put a newline after
+a return. [Lint](data/2026-12-20/round12d-lint.log.gz) and the
+[null pointer test](data/2026-12-20/parity12d-tests.log.gz) caught it.
+Keeping the expression with its return restored [61 checks](data/2026-12-20/parity12e-tests.log.gz)
+and [parity](data/2026-12-20/parity12e.log.gz). Keep native execution
+after each bulk comparison. Structural equivalence alone missed all three
+C defects.

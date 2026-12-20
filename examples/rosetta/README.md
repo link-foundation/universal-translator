@@ -1408,6 +1408,22 @@ The complete inventory reports all these four-language files as incomplete.
 | [18712](18712.json) | Find undulating numbers in bases ten and seven.                                                                                                                                             |
 | [12252](12252.json) | Enumerate English number names that contain no letter e.                                                                                                                                    |
 | [14176](14176.json) | Test consecutive digit products, list values below 100 and find the maximum. Count every digit length and the combined total.                                                               |
+| [18523](18523.json) | Render ASCII controls by name.                                                                                                                                                              |
+| [11893](11893.json) | Build rhyming verses with special handling of initial consonants.                                                                                                                           |
+| [14298](14298.json) | Transliterate English text with Greek letters.                                                                                                                                              |
+| [13563](13563.json) | Collect distinct decimal palindromes.                                                                                                                                                       |
+| [12579](12579.json) | Count elapsed days across leap years and century boundaries.                                                                                                                                |
+| [12118](12118.json) | Eliminate possible birthdays using the remaining months and days.                                                                                                                           |
+| [6763](6763.json)   | Build an HTML table with headers and numbered rows.                                                                                                                                         |
+| [10230](10230.json) | Compare rankings under different rules for ties.                                                                                                                                            |
+| [1535](1535.json)   | Select the highest ranks per group.                                                                                                                                                         |
+| [13300](13300.json) | Merge and aggregate data with shared keys.                                                                                                                                                  |
+| [13010](13010.json) | Sort the children of every node in an outline.                                                                                                                                              |
+| [2564](2564.json)   | Flatten nested lists in traversal order.                                                                                                                                                    |
+| [9041](9041.json)   | Convert permutations to and from lexicographic ranks.                                                                                                                                       |
+| [7029](7029.json)   | Enumerate and count derangements with exact decimal output for order 20.                                                                                                                    |
+| [7988](7988.json)   | Evaluate postfix expressions for every row of a truth table.                                                                                                                                |
+| [13091](13091.json) | Merge, split and remove ranges at interval boundaries.                                                                                                                                      |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order
