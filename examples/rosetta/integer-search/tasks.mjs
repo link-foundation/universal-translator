@@ -1,3 +1,4 @@
+import { printMedia } from './printMedia.mjs';
 import { turtleHouse } from './turtleHouse.mjs';
 import { duality } from './duality.mjs';
 import { drift } from './drift.mjs';
@@ -551,6 +552,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    ...printMedia,
     turtleHouse,
     duality,
     drift,

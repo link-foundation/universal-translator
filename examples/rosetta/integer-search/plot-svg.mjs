@@ -1,3 +1,4 @@
+import { windowSvg, sheetSvg } from './printMedia.mjs';
 import { wheelSvg } from './colour-wheel.mjs';
 import { voxelSvg } from './voxel-svg.mjs';
 import { meshSvg } from './mesh-svg.mjs';
@@ -85,6 +86,12 @@ export function renderPlot(task, input, order = 5) {
     throw new Error(`Expected ${task.expected.length} integer rows`);
   }
   const { kind, width, palette } = task.plot;
+  if (kind === 'pixel') {
+    return windowSvg(values);
+  }
+  if (kind === 'sheet') {
+    return sheetSvg(values);
+  }
   if (task.plot.bands) {
     return card(task.plot, values);
   }

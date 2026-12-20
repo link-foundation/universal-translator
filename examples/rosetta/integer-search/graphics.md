@@ -356,3 +356,18 @@ draws a 60-unit house and a bar chart for 2, 5, 4 and 3 inside a
 eighth turns and steps in axis units. Each figure returns to its start
 and resets the heading to east. The second program constructs segments
 from the desired endpoints. All four use the render-plot command above.
+
+## Single pixels and hard copy
+
+Page 11947 uses a single congruential draw with seed 12345 over all
+640 × 480 offsets. The seed fixes the random position for comparisons.
+Page 11948 addresses (100, 100) on a 320 × 240 surface. Both serialize
+the viewport dimensions, linear address and 24-bit RGB. Open the SVG
+in a browser at 100% to see one yellow or red pixel on black.
+
+Pages 7129 and 7131 produce single-page Letter SVGs with physical point
+dimensions. The palette uses RGB bits. Each inch of height has its own
+stripe count and final width to include the clipped right edge.
+Print at actual size with zero margins on a borderless printer. Page
+ejection is handled by the print driver at the end of the document.
+The tests render locally without submitting anything to a printer.

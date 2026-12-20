@@ -11,6 +11,9 @@ it('checks integer examples for complete SVG rendering', () => {
     const { expected, plot } = task;
     const stdout = renderPlot(task, expected.join('\n'));
     expect(stdout.includes('NaN')).toBe(false);
+    if (checkMedia(task, stdout)) {
+      continue;
+    }
     if (plot.kind === 'drift') {
       expect(stdout.split('<path ').length - 1).toBe(16 * 4 * 48);
       expect(stdout.includes('<animate')).toBe(false);
@@ -177,3 +180,57 @@ it('checks integer examples for neutral center and full saturation HSV primaries
     0xf00000, 0xf0f000, 0x00f000, 0x00f0f0, 0x0000f0, 0xf000f0,
   ]);
 });
+
+function checkMedia(task, stdout) {
+  const { plot } = task;
+  if (plot.kind === 'pixel') {
+    const yellow = task.pageid === 11947;
+    expect(
+      stdout.includes(
+        yellow ? 'width="640" height="480"' : 'width="320" height="240"'
+      )
+    ).toBe(true);
+    expect(
+      stdout.includes(
+        yellow
+          ? 'fill="#ffff00"'
+          : 'x="100" y="100" width="1" height="1" fill="#ff0000"'
+      )
+    ).toBe(true);
+    return true;
+  }
+  if (plot.kind === 'sheet') {
+    expect(stdout.includes('width="612pt" height="792pt"')).toBe(true);
+    const rows = stdout.split('\n').filter((line) => line.startsWith('<rect'));
+    for (let i = 1; i <= 11; i++) {
+      const band = rows.filter((line) => line.includes(`y="${(i - 1) * 72}"`));
+      expect(band.length).toBe(Math.ceil(612 / i));
+      expect(band.at(-1).includes(`width="${612 % i || i}"`)).toBe(true);
+      expect(band.slice(0, 8).map((line) => line.split('"').at(-2))).toEqual(
+        task.pageid === 7129
+          ? [
+              'white',
+              'black',
+              'white',
+              'black',
+              'white',
+              'black',
+              'white',
+              'black',
+            ]
+          : [
+              'black',
+              'red',
+              'lime',
+              'blue',
+              'magenta',
+              'cyan',
+              'yellow',
+              'white',
+            ]
+      );
+    }
+    return true;
+  }
+  return false;
+}
