@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { alphabetForms } from './alphabet-forms.mjs';
 import { colorfulProducts } from './colorful-products.mjs';
 import { englishNumbers } from './english-numbers.mjs';
 import { alternatingDigits } from './alternating-digits.mjs';
@@ -584,4 +585,5 @@ export const functions = [
   ...alternatingDigits,
   ...englishNumbers,
   ...colorfulProducts,
+  ...alphabetForms,
 ];
