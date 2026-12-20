@@ -146,3 +146,13 @@ q₁q₂ and q₂q₁ in order. One program combines component pairs and
 two-dimensional determinants. The other computes the scalar and
 vector parts separately, using the consecutive component spacing
 to simplify each cross product coordinate.
+
+## Polynomial calculations
+
+Page 18680 converts p = 1 and q = 1 + 2x + 3x² to quadratic Bernstein
+form, then p, q and q + 4x³ to cubic form. Each row emits coefficients
+multiplied by three followed by de Casteljau evaluations at 0.25 and
+7.5 multiplied by 192. Each interpolation step retains a factor of
+four to avoid rounding even during extrapolation. The final two rows
+give the degree-elevated quadratic forms, again in thirds. Direct
+evaluation in the power basis checks all ten function values.

@@ -1,3 +1,4 @@
+import { bernstein } from './bernstein.mjs';
 import { quaternion } from './quaternion.mjs';
 import { complexArithmetic } from './complex.mjs';
 import { romberg } from './romberg.mjs';
@@ -476,6 +477,7 @@ export const integerGroups = {
     regression,
     complexArithmetic,
     quaternion,
+    bernstein,
     cubicEigenvalues,
     jury,
     routh,
