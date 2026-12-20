@@ -361,3 +361,43 @@ path = "rust/tests/python_assignments.rs"
 [[test]]
 name = "lexical_counters"
 path = "rust/tests/lexical_counters.rs"
+
+[[test]]
+name = "integer_literals"
+path = "rust/tests/integer_literals.rs"
+
+[[test]]
+name = "integration_targets"
+path = "rust/tests/integration_targets.rs"
+
+[[test]]
+name = "java_nio"
+path = "rust/tests/java_nio.rs"
+
+[[test]]
+name = "jvm_file_bytes"
+path = "rust/tests/jvm_file_bytes.rs"
+
+[[test]]
+name = "jvm_integer_quotients"
+path = "rust/tests/jvm_integer_quotients.rs"
+
+[[test]]
+name = "jvm_private_calls"
+path = "rust/tests/jvm_private_calls.rs"
+
+[[test]]
+name = "jvm_real_arithmetic"
+path = "rust/tests/jvm_real_arithmetic.rs"
+
+[[test]]
+name = "swift_text"
+path = "rust/tests/swift_text.rs"
+
+[[test]]
+name = "wasm_real_arithmetic"
+path = "rust/tests/wasm_real_arithmetic.rs"
+
+[[test]]
+name = "wasm_shared_memory"
+path = "rust/tests/wasm_shared_memory.rs"
