@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { doublePalindromes } from './double-palindromes.mjs';
 import { digitSquares } from './digit-squares.mjs';
 import { wordEntropy } from './word-entropy.mjs';
 import { fractionalDigits } from './fractional-digits.mjs';
@@ -786,4 +787,5 @@ export const functions = [
   ...fractionalDigits,
   ...wordEntropy,
   ...digitSquares,
+  ...doublePalindromes,
 ];
