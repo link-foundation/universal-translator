@@ -399,3 +399,5 @@ Preserve array results, boolean slots, sibling loops and distinct identifiers ac
 Move large and variable-size C and Objective-C arrays off the call stack, preserve empty byte buffers and widen Objective-C integer products. Roundtrip immutable JSON text exports. Add prime enumeration, graphics and geometry programs.
 
 Read Go variable groups, fixed arrays and explicit integer bases. Preserve Python 3 scalar slices with literal bounds, nested JVM loop exits and wide C file buffers. Check generated C++ and Java alongside C and Ruby for four-language Rosetta programs.
+
+Read named Python text slice bounds and immediately invoked C++ integer conditionals. Reuse typed sources in direct Rosetta comparisons, traverse shared expressions by role and exercise additional heap, tuple and numeral programs.

@@ -352,3 +352,91 @@ Check the full directed graph before counting a four-language program,
 and keep machine-class readback independent of the source reader. The
 next verification step is to rerun the Rust suites and native groups
 with these exact inputs, then compare each stage against the inventory.
+
+## From 877 to 892 priority programs
+
+At `80365515`, the [PR inventory](data/2026-12-20/job-156167185825.log.gz)
+reports 593 populated, 284 incomplete and 916 absent on lines 285–286.
+The exit at line 485 caused the [pipeline failure](data/2026-12-20/pipeline-50611025282.log.gz)
+on lines 15923–15924. Lines 498–518 of the inventory job show
+10,524 successful JavaScript-engine comparisons. At line 531 the hosted
+live membership check encountered a Cloudflare challenge. A
+[local live check](data/2026-12-20/catalog18.log.gz) verified all 1,793
+catalog entries. The [manual inventory](data/2026-12-20/job-156167159167.log.gz)
+agrees. The [Rust job](data/2026-12-20/job-156168180106.log.gz) ran the
+integration suite registration test and the two literal slice tests
+(lines 11912, 12861 and 12863). It passed. The
+[previous manual run](data/2026-12-20/manual-50605506689.log.gz) records
+the WAT failures and inventory failure on lines 4020, 29266 and 153185.
+The [next post-test run](data/2026-12-20/job-156163312865.log.gz) at
+`20320c76` still has the old WAT on line 2174. The regeneration in
+`5c0eb7f0` is part of the following revision.
+
+### Coverage and verification
+
+The [new inventory](data/2026-12-20/inventory19.log.gz) reports 599
+populated contracts, 293 partial contracts and 901 absent. All four
+priority languages have 892 inputs. The full gate still fails.
+
+- The six [regenerated fixtures](data/2026-12-20/round25-contract-regen.gz)
+  cover the [24 game](data/2026-12-20/round25-audit1.log.gz),
+  [Fibonacci heap](data/2026-12-20/round25-audit2.log.gz),
+  [repeated tuples, practical numbers and harmonic sums](data/2026-12-20/round25-audit3.log.gz)
+  and [nimber arithmetic](data/2026-12-20/round25-audit4.log.gz).
+  Run `bun experiments/issue-57-session/audit-contracts.mjs - 2735 11676 9496 13527 13640 12904`
+  to repeat JavaScript-engine comparisons of all 123 text profiles and
+  both binaries. The heap covers a single cut. Its three slots cannot
+  demonstrate cascading cuts. The harmonic series covers five thresholds.
+- The [nine priority tasks](data/2026-12-20/round24-priority-summary.log.gz)
+  add 66 inputs, including 4,000 fractional digits of e, Fibonacci word
+  entropy through rank 37, digit searches in bases 2–12 and digit-square
+  chains through 14 digits. The 153 native probes and 18 C and Ruby checks
+  passed. The [C++ and Java checks](data/2026-12-20/cpp-java19-native.log.gz)
+  passed for all nine. See the [case descriptions](../../../examples/rosetta/priority.md)
+  for sample ranges and optional extensions.
+- The [whole-module audit](data/2026-12-20/self-audit29.jsonl.gz) passes
+  12 JavaScript, six Rust and three declaration files of 467. The
+  [new case](data/2026-12-20/round29-reader-audit.log.gz) preserves 4,989
+  bytes of `rust/src/formal/rocq_runtime.rs` through nested Links and
+  JavaScript. The [tests](data/2026-12-20/round29-reader-test.log.gz)
+  include the first read of an empty cached string. Mutable JSON values
+  remain outside this reader. The [parity check](data/2026-12-20/parity19.log.gz)
+  still reports 33 known gaps in 4,516 entries.
+
+### Reducing repeated work without weakening the comparisons
+
+The hosted comparison at `80365515` took 125 of 150 seconds. Each target
+caused the same input to be read during translation and again during
+comparison. One worker now holds the most recent typed source for its
+own language while checking the three targets. Each comparison reads
+the actual output anew. A regression changes an output and checks that
+it fails, then reuses an older source to check eviction.
+
+Run `bun experiments/issue-57-session/direction-timing.mjs` with and
+without `--uncached`. On 12 tasks the [original](data/2026-12-20/direction18-uncached.log.gz)
+and [revised](data/2026-12-20/direction18-cached2.log.gz) checks made 432
+and 192 parser calls respectively. All 144 outputs had the same combined
+fingerprint. The [visitor audit](data/2026-12-20/walk19-audit.log.gz)
+also found that read-only traversal allocated a copy of every visited
+node. The JavaScript walk now visits original nodes as in Rust.
+Counting printed interpolation occurrences handles a single node used in
+two roles. The [identity regression](data/2026-12-20/walk19-red.log.gz)
+failed on copies. All [331 focused tests](data/2026-12-20/walk19-green.log.gz)
+passed with the [same output fingerprint](data/2026-12-20/walk19-timing.log.gz).
+Use hosted timings to assess the full run because local CPU load varies.
+
+### Named Python bounds
+
+At `80365515`, run `bun experiments/issue-57-session/python-text-slices.mjs`
+with the new probe. The [failure](data/2026-12-20/slice19-red.log.gz)
+at line 14 comes from rejecting a variable before type inference. Read
+simple integer names, choose a length-relative position only when they
+are negative, then clip as for literals. Reject bounds that would repeat
+a call or a property read. This exposed a [second failure](data/2026-12-20/slice19-second.log.gz)
+on line 17. The C++ emitter uses an immediately invoked capture-by-value
+lambda, and the reader treated its opening bracket as an array. Both
+readers now check the integer return type, conditional body and immediate
+call. The [76 tests and native runs](data/2026-12-20/slice19-final.log.gz)
+cover five targets for variable bounds and six for literals. C still
+lacks the captured function lowering used by variable bounds.
+Non-unit strides, lists and the out-of-range exception remain open.
