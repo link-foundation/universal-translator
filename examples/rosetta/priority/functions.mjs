@@ -1,4 +1,5 @@
 import { quadruples } from './quadruples.mjs';
+import { deconvolution } from './deconvolution.mjs';
 import { weightedSubset } from './weighted-subset.mjs';
 import { sedol } from './sedol.mjs';
 import { diceChecks } from './dice-distribution.mjs';
@@ -893,6 +894,7 @@ export const functions = [
   loopPrimes,
   zigzag,
   quadruples,
+  deconvolution,
   weightedSubset,
   ...diceChecks,
   happyPrimes,

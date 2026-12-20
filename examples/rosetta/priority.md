@@ -406,6 +406,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [11404](11404.json) | Traverse an argument directory once. Count regular files by number of decimal digits in their byte size. Print occupied bins, including bin 0 for empty files.                              |
 | [11682](11682.json) | Search for positive Pythagorean quadruples through 2,200. List every missing hypotenuse on one line.                                                                                        |
 | [8305](8305.json)   | Recover a zero-weight nonempty subset of 31 words, with repeated weights, opposite limits and an impossible case.                                                                           |
+| [3847](3847.json)   | Solve both published convolution systems and check leading and trailing zeros, rational coefficients and singular kernels.                                                                  |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |
