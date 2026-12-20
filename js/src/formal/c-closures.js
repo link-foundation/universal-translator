@@ -149,7 +149,7 @@ export function closureSource(source, syntax, start) {
   return invalid();
 }
 
-function readSlot(item, slots, used) {
+function readSlot(item, slots, used, parameter) {
   const [env, index] = item.arguments;
   if (
     item.arguments.length !== 2 ||
@@ -159,7 +159,7 @@ function readSlot(item, slots, used) {
   ) {
     return invalid();
   }
-  const slot = slots[index.value];
+  let slot = slots[index.value];
   if (!slot || !Number.isInteger(index.value)) {
     return invalid();
   }
@@ -172,9 +172,9 @@ function readSlot(item, slots, used) {
     ) {
       return invalid();
     }
-    return slot.arguments[0];
+    slot = slot.arguments[0];
   }
-  if (slot.kind !== 'Name') {
+  if (slot.kind !== 'Name' || slot.name === parameter) {
     return invalid();
   }
   return slot;
@@ -214,7 +214,7 @@ function readLambda(args, evaluators) {
   const used = new Set();
   const body = rewrite(value, (part) =>
     part.kind === 'Call' && ['ut_fn_value', 'ut_fn_at'].includes(part.callee)
-      ? readSlot(part, slots, used)
+      ? readSlot(part, slots, used, arg.name)
       : part
   );
   if (used.size !== slots.length) {

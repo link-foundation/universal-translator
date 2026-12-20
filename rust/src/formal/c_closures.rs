@@ -180,7 +180,12 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
     Err(invalid())
 }
 
-fn read_slot(item: &Node, slots: &[&Node], used: &mut HashSet<usize>) -> Result<Node> {
+fn read_slot(
+    item: &Node,
+    slots: &[&Node],
+    used: &mut HashSet<usize>,
+    parameter: &str,
+) -> Result<Node> {
     let args = item.nodes("arguments");
     let [env, index] = args.as_slice() else {
         return Err(invalid());
@@ -191,17 +196,19 @@ fn read_slot(item: &Node, slots: &[&Node], used: &mut HashSet<usize>) -> Result<
     }
     let slot = *slots.get(i).ok_or_else(invalid)?;
     used.insert(i);
-    if item.str("callee") == Some("ut_fn_value") {
+    let captured = if item.str("callee") == Some("ut_fn_value") {
         let args = slot.nodes("arguments");
         if !slot.is("Call") || slot.str("callee") != Some("ut_fn_box") || args.len() != 1 {
             return Err(invalid());
         }
-        Ok(args[0].clone())
-    } else if slot.is("Name") {
-        Ok(slot.clone())
+        args[0]
     } else {
-        Err(invalid())
+        slot
+    };
+    if !captured.is("Name") || captured.is_name(parameter) {
+        return Err(invalid());
     }
+    Ok(captured.clone())
 }
 
 fn read_lambda(args: &[&Node], evaluators: &mut HashMap<String, Node>) -> Result<Node> {
@@ -231,10 +238,11 @@ fn read_lambda(args: &[&Node], evaluators: &mut HashMap<String, Node>) -> Result
     {
         return Err(invalid());
     }
+    let parameter = arg.str("name").ok_or_else(invalid)?;
     let mut used = HashSet::new();
     let body = rewrite_checked(statements[0].node("value").ok_or_else(invalid)?, |part| {
         if part.is("Call") && matches!(part.str("callee"), Some("ut_fn_value" | "ut_fn_at")) {
-            *part = read_slot(part, slots, &mut used)?;
+            *part = read_slot(part, slots, &mut used, parameter)?;
         }
         Ok(())
     })?;
@@ -242,10 +250,7 @@ fn read_lambda(args: &[&Node], evaluators: &mut HashMap<String, Node>) -> Result
         return Err(invalid());
     }
     Ok(Node::new("Lambda")
-        .with(
-            "parameters",
-            vec![arg.str("name").ok_or_else(invalid)?.to_owned()],
-        )
+        .with("parameters", vec![parameter.to_owned()])
         .with("body", body))
 }
 

@@ -143,6 +143,24 @@ fn records_nested_signatures_captures_and_support_reasons() {
 }
 
 #[test]
+fn rejects_delayed_expressions_and_parameter_capture_in_c() {
+    let source = "function inc(x){return x+1;} function offset(n){return (v)=>inc(v)+n;} const foo=offset(3); console.log(foo(10));";
+    let code = translate(source, "javascript", "c");
+    assert!(code.contains("ut_fn_box(n)"));
+    let translator = Translator::new();
+    for value in ["inc(n)", "v"] {
+        let altered = code.replacen("ut_fn_box(n)", &format!("ut_fn_box({value})"), 1);
+        assert!(
+            translator
+                .to_meta(&altered, "c")
+                .unwrap_err()
+                .to_string()
+                .contains("Invalid C closure")
+        );
+    }
+}
+
+#[test]
 fn restores_immutable_c_captures_and_refuses_shared_mutable_state() {
     let t = Translator::new();
     for source in [

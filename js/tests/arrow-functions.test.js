@@ -327,6 +327,17 @@ describe('callback recognition', () => {
     expect(meta.main.statements[1].value.kind).toBe('Invoke');
     expect(meta.main.statements[2].value.kind).toBe('Call');
   });
+  it('does not delay a C capture expression or capture the lambda parameter', () => {
+    const source =
+      'function inc(x){return x+1;} function offset(n){return (v)=>inc(v)+n;} const foo=offset(3); console.log(foo(10));';
+    const code = grammar.translate(source, 'javascript', 'c');
+    expect(code).toContain('ut_fn_box(n)');
+    for (const value of ['inc(n)', 'v']) {
+      const altered = code.replace('ut_fn_box(n)', `ut_fn_box(${value})`);
+      expect(() => grammar.toMeta(altered, 'c')).toThrow(/Invalid C closure/u);
+    }
+  });
+
   it('restores immutable C captures and refuses shared mutable state', () => {
     for (const source of [
       'function offset(n){return (v)=>n+v;} const foo=offset(3); console.log(foo(10));',
