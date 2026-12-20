@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { partitionTriangles } from './partition-triangles.mjs';
 import { clusterDensity } from './cluster-density.mjs';
 import { diceCycles } from './dice-cycles.mjs';
 import { queenArmies } from './queen-armies.mjs';
@@ -698,4 +699,5 @@ export const functions = [
   ...queenArmies,
   ...diceCycles,
   ...clusterDensity,
+  ...partitionTriangles,
 ];
