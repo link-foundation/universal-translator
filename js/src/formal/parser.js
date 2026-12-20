@@ -41,7 +41,7 @@ import { questionSuffix, propertyAssignment } from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
 import { parseSource } from './source-parser.js';
-import { parseTextLiteral } from './parse-text-literal.js';
+import { parseTextLiteral, rawTemplate } from './parse-text-literal.js';
 import { sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
@@ -1361,6 +1361,12 @@ class BaseParser {
       case 'name':
         if (sigiled(token)) {
           return name(token.value);
+        }
+        if (token.value === 'String') {
+          const template = rawTemplate(this);
+          if (template) {
+            return template;
+          }
         }
         for (const value of [true, false]) {
           const spellings = [String(value), this.syntax.words?.[value]];

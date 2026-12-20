@@ -189,3 +189,39 @@ function closingIndex(value, start, close) {
   }
   return end;
 }
+
+// String.raw keeps the literal segments of a template, including backslashes.
+// Substitution expressions still use the ordinary ECMAScript grammar.
+export function rawTemplate(parser) {
+  if (
+    !['javascript', 'typescript'].includes(parser.syntax.id) ||
+    !parser.is('.', 0) ||
+    !parser.is('raw', 1) ||
+    parser.peek(2).type !== 'text' ||
+    parser.peek(2).quote !== '`'
+  ) {
+    return undefined;
+  }
+  // Reject ambiguous bindings and writes to the intrinsic.
+  const shadowed = parser.tokens.some(
+    (token, i, tokens) =>
+      token.type === 'name' &&
+      token.value === 'String' &&
+      !(
+        tokens[i + 1]?.value === '.' &&
+        tokens[i + 2]?.value === 'raw' &&
+        tokens[i + 3]?.quote === '`'
+      )
+  );
+  if (shadowed) {
+    throw new SyntaxError('Expected unshadowed String.raw', parser.peek().line);
+  }
+  parser.expect('.');
+  parser.expect('raw');
+  const template = parser.next();
+  return parser.textLiteral({
+    ...template,
+    decoded: true,
+    value: template.value.replace(/\r\n?/gu, '\n'),
+  });
+}

@@ -785,6 +785,7 @@ it('reverses alternate words using character reads and recursive calls', async (
 
 for (const [page, output] of [
   [272, '-1\n0\n1\n'],
+  [634, 'π\nShe said "yes"\na\\nb\none\ntwo\nitem: π\n'],
   [2312, 'count\n4\n5\n5\n4\n'],
   [2330, '1\n0\n0\n1\n'],
 ]) {

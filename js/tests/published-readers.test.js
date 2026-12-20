@@ -1202,3 +1202,39 @@ func main() {
     }
   });
 });
+
+describe('raw ECMAScript templates', () => {
+  for (const language of ['javascript', 'typescript']) {
+    it(`preserves the literal parts and reads substitutions in ${language}`, () => {
+      const source =
+        'const count = 2; console.log(String.raw`a\\n${count}\\x42`);';
+      const plain = 'const count = 2; console.log(`a\\\\n${count}\\\\x42`);';
+      const { equivalent } = checkEquivalence(translator, {
+        source,
+        from: language,
+        to: 'javascript',
+        translation: plain,
+      });
+      expect(equivalent).toBe(true);
+      for (const [body, expected] of [
+        ['a\\nb', 'a\\nb'],
+        ['a\r\nb\rc', 'a\nb\nc'],
+        ['\\${x}\\`', '\\${x}\\`'],
+        ['\\u{bad', '\\u{bad'],
+      ]) {
+        const input = `console.log(String.raw\`${body}\`);`;
+        expect(translator.translate(input, language, 'python')).toBe(
+          `print(${JSON.stringify(expected)})\n`
+        );
+      }
+    });
+    it(`rejects a shadowed template tag in ${language}`, () => {
+      expect(() =>
+        translator.toMeta(
+          'const String = other; console.log(String.raw`x`);',
+          language
+        )
+      ).toThrow();
+    });
+  }
+});

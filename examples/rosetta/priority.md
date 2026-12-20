@@ -362,6 +362,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [272](272.json)     | Classify a negative integer, zero and a positive integer with a chain of branches. [Conditional forms](#conditional-forms)                                                                  |
 | [2312](2312.json)   | Assign a new value using a function parameter, then refer to the unchanged original value. [Bindings](#bindings)                                                                            |
 | [2330](2330.json)   | Print both Boolean values and their negations as bits. [Conditions](#conditions)                                                                                                            |
+| [634](634.json)     | Show a scalar, a quoted word, literal backslashes, two lines and a substituted value. [String literals](#string-literals)                                                                   |
 
 ### Conditional forms
 
@@ -397,3 +398,22 @@ containers, empty strings and `None` test false. A class can customize
 truth testing with `__bool__` or `__len__`. In JavaScript, zero (including
 `-0` and `0n`), `NaN`, the empty string, `null` and `undefined` also test
 false. Empty arrays and ordinary JavaScript objects test true.
+
+### String literals
+
+- JavaScript uses single and double quotes for ordinary strings, including
+  single characters. Backticks allow multiple lines and `${expression}`.
+  The `String.raw` tag preserves backslashes in the literal segments.
+- Python also represents a character as a string. Either quote style
+  supports the raw `r` or formatted `f` prefix. Triple quotes span lines.
+  Only formatted strings substitute expressions between braces.
+- Rust distinguishes a single-quoted `char` from a double-quoted string.
+  Raw strings can surround the quotes with matching hashes. Both forms
+  allow newlines. Formatting macros interpret braces in the format string.
+- Go's `'π'` is a rune constant with numeric value 960. The string `"π"`
+  prints the character directly. Backticks preserve backslashes and permit
+  newlines. Neither quote style expands variables. The example uses
+  `fmt.Sprintf` for substitution.
+
+These languages use multiline literals in place of a separate shell-style
+here-document delimiter.

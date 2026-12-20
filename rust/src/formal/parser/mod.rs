@@ -8,9 +8,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::dialects::shared::comment_node;
 use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
-use super::interpolation::{Piece, split_interpolation};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
-use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_for, zig_text};
+use super::lexer::{Token, TokenType};
 use super::numbers::{BINARY_LEVELS, GML_ARITHMETIC, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
@@ -56,6 +55,7 @@ mod python_defaults;
 mod queries;
 mod questions;
 mod records;
+mod text_literals;
 mod types;
 
 pub use types::source_type;
@@ -1688,6 +1688,11 @@ impl Parser {
             TokenType::Text => return self.text_literal(&token),
             TokenType::Name if token.sigiled() => return Ok(name(token.value)),
             TokenType::Name => {
+                if token.value == "String"
+                    && let Some(literal) = self.raw_template()?
+                {
+                    return Ok(literal);
+                }
                 return Ok(match token.value.as_str() {
                     "true" => Node::new("Boolean").with("value", true),
                     "false" => Node::new("Boolean").with("value", false),
@@ -1707,75 +1712,6 @@ impl Parser {
             format!("Unexpected \"{}\" in expression", token.shown()),
             token.line,
         ))
-    }
-
-    pub(crate) fn text_literal(&self, token: &Token) -> Parsed {
-        if self.syntax.id == "zig" {
-            return zig_text(&token.value).map(text).ok_or_else(|| {
-                GrammarError::syntax(
-                    "Zig string literal is outside the UTF-8 text subset",
-                    token.line,
-                )
-            });
-        }
-        let single = token.quote == Some('\'');
-        if single && self.syntax.id == "rust" {
-            return Ok(text(&token.value).with("rustCharacter", true));
-        }
-        if single && self.syntax.id == "cpp" {
-            return Ok(Node::new("CppCharacter").with("raw", token.value.clone()));
-        }
-        let style = if single && ["php", "ruby"].contains(&self.syntax.id) {
-            InterpolationStyle::Plain
-        } else {
-            token.style
-        };
-        // Text read with doubled quotes has no escapes.
-        let decode = |raw: &str| {
-            if token.decoded {
-                raw.to_owned()
-            } else {
-                decode_escapes_for(raw, self.syntax.id)
-            }
-        };
-        if style == InterpolationStyle::Plain {
-            return Ok(text(if single && self.syntax.id == "php" {
-                token.value.clone()
-            } else {
-                decode(&token.value)
-            }));
-        }
-        let mut parts = Vec::new();
-        for piece in split_interpolation(&token.value, style)? {
-            match piece {
-                Piece::Literal(literal) => parts.push(text(decode(&literal))),
-                Piece::Code(code) => {
-                    let inner = Syntax {
-                        variable_sigil: Some('$'),
-                        ..self.syntax.clone()
-                    };
-                    let tokens = super::interpolation::field_tokens(&code, &inner, style)?;
-                    let mut parser = Parser::new(tokens, inner);
-                    let expression = parser.expression()?;
-                    parser.skip_newlines();
-                    if parser.current().kind != TokenType::End {
-                        return Err(GrammarError::syntax(
-                            format!("Unexpected \"{}\" in interpolation", parser.value(0)),
-                            token.line,
-                        ));
-                    }
-                    parts.push(expression);
-                }
-            }
-        }
-        // `""` in Ruby or PHP is an empty text, not an empty interpolation.
-        if parts.is_empty() {
-            return Ok(text(""));
-        }
-        if parts.len() == 1 && parts[0].is("Text") && self.syntax.id != "python" {
-            return Ok(parts.remove(0));
-        }
-        Ok(Node::new("Interpolation").with("parts", parts))
     }
 }
 

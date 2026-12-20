@@ -1453,3 +1453,29 @@ fn go_variables_reject_malformed_aliased_or_order_sensitive_specs() {
         );
     }
 }
+
+#[test]
+fn raw_ecmascript_templates_preserve_literal_parts_and_read_substitutions() {
+    let translator = Translator::new();
+    for lang in ["javascript", "typescript"] {
+        let source = r#"const count = 2; console.log(String.raw`a\n${count}\x42`);"#;
+        let plain = r#"const count = 2; console.log(`a\\n${count}\\x42`);"#;
+        let read = |s: &str| {
+            translator
+                .translate(s, lang, "python", Mode::default())
+                .unwrap()
+        };
+        assert_eq!(read(source), read(plain));
+        for (body, expected) in [
+            (r"a\nb", r"a\\nb"),
+            ("a\r\nb\rc", r"a\nb\nc"),
+            (r"\${x}\`", r"\\${x}\\`"),
+            (r"\u{bad", r"\\u{bad"),
+        ] {
+            let input = format!("console.log(String.raw`{body}`);");
+            assert_eq!(read(&input), format!("print(\"{expected}\")\n"));
+        }
+        let shadowed = "const String = other; console.log(String.raw`x`);";
+        assert!(translator.to_meta(shadowed, lang).is_err());
+    }
+}
