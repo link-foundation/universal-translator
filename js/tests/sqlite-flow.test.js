@@ -103,7 +103,7 @@ while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
       check(source.replace('stepCount > 5', 'stepCount % 0 > 5'))
     );
   });
-  it('accepts a computed local bound only when it stays fixed in the body', () => {
+  it('retests a changing bound and preserves stable ranges in nested loops', () => {
     const source = `for (let n = 1; n <= 3; n++) {
   let limit = n % 3;
   for (let k = 0; k < limit + 1; k++) {
@@ -117,14 +117,23 @@ while ((stepCount < 2 || stepCount > 5) && stepCount < 4) {
       observePortableOutput(translator.toMeta(js, 'javascript')),
       '0\n1\n0\n1\n2\n0\n'
     );
-    assert.throws(() =>
-      check(
-        source.replace(
-          'console.log(k);',
-          'if (k > 0) { limit--; } console.log(k);'
-        )
-      )
+    const moving = source.replace(
+      'console.log(k);',
+      'if (k > 0) { limit--; } console.log(k);'
     );
+    const dynamic = check(moving);
+    assert.ok(dynamic.equivalent, JSON.stringify(dynamic.differences));
+    const restored = translator.translate(
+      dynamic.translation,
+      'sql',
+      'javascript'
+    );
+    assert.equal(
+      observePortableOutput(translator.toMeta(restored, 'javascript')),
+      '0\n1\n0\n1\n0\n'
+    );
+    // An increasing bound prevents the loop from terminating.
+    assert.throws(() => check(moving.replace('limit--', 'limit++')));
   });
   it('checks successor labels, updates, output order and termination', () => {
     const sql = check(gap.source).translation;
