@@ -99,3 +99,26 @@ it('matches only the scoped uses of a converted counter with a separate local', 
     )
   ).toThrow();
 });
+
+it('reevaluates a classic loop bound that reads its counter or another updated variable', () => {
+  for (const [source, expected] of [
+    [
+      'const n = 25; for (let d = 2; d <= Math.trunc(n / d); d++) { console.log(d); }',
+      '2\n3\n4\n5\n',
+    ],
+    [
+      'let limit = 5; for (let j = 0; j < limit; j++) { console.log(j); limit--; }',
+      '0\n1\n2\n',
+    ],
+    ['for (let k = 0; k < 5; k++) { console.log(k); k++; }', '0\n2\n4\n'],
+  ]) {
+    for (const target of ['python', 'rust']) {
+      const out = checkedTranslation(engine, source, 'javascript', target);
+      expect(out).toContain('while ');
+      const back = checkedTranslation(engine, out, target, 'javascript');
+      assertBehavior(observeProgram, back, 'javascript', [
+        { stdout: expected },
+      ]);
+    }
+  }
+});

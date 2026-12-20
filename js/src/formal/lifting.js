@@ -27,7 +27,7 @@ import {
 
 import { liftMachineIo, machineIoParameters } from './machine-io.js';
 import { readMachineRange, slotSpans } from './machine-stepped-range.js';
-import { currentLoopContinue } from '../meta/loop-control.js';
+import { currentLoopContinue, stableLoopBound } from '../meta/loop-control.js';
 
 const opposite = {
   equal: 'notEqual',
@@ -974,8 +974,7 @@ const isBound = (loop, variable) =>
   loop?.kind === 'While' &&
   loop.condition.kind === 'Binary' &&
   loop.condition.operator === 'less' &&
-  isName(loop.condition.left, variable) &&
-  !mentions(loop.condition.right, variable);
+  isName(loop.condition.left, variable);
 
 function isCountingLoop(start, loop, after) {
   const variable = start.name;
@@ -986,20 +985,12 @@ function isCountingLoop(start, loop, after) {
   ) {
     return false;
   }
-  const assigned = (identifier) =>
-    JSON.stringify(loop.body.statements.slice(0, -1)).includes(
-      `"kind":"Assignment","name":${JSON.stringify(identifier)}`
-    );
-  // A counting loop computes its bound once, so the body must not change it.
-  const boundNames = [];
-  walk(loop.condition.right, (current) => {
-    if (current.kind === 'Name') {
-      boundNames.push(current.name);
-    }
-  });
   return (
-    !assigned(variable) &&
-    !boundNames.some(assigned) &&
+    stableLoopBound(
+      variable,
+      loop.condition.right,
+      loop.body.statements.slice(0, -1)
+    ) &&
     !mentions(after, variable) &&
     !currentLoopContinue(loop.body.statements)
   );

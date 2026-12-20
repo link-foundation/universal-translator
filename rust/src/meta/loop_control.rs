@@ -1,6 +1,37 @@
 //! Lexical boundaries for the shared loop-transfer ontology.
 use super::{GrammarError, Node, Value};
 
+/// A captured range cannot model a classic condition that reads the counter
+/// or a bound which the loop body reassigns.
+pub(crate) fn stable_loop_bound<'a>(
+    variable: &str,
+    bound: &Node,
+    statements: impl IntoIterator<Item = &'a Node>,
+) -> bool {
+    let mut names = std::collections::HashSet::new();
+    super::walk(bound, |item| {
+        if item.is("Name")
+            && let Some(name) = item.str("name")
+        {
+            names.insert(name.to_owned());
+        }
+    });
+    if !names.insert(variable.to_owned()) {
+        return false;
+    }
+    for statement in statements {
+        let mut assigned = false;
+        super::walk(statement, |item| {
+            assigned |=
+                item.is("Assignment") && item.str("name").is_some_and(|name| names.contains(name));
+        });
+        if assigned {
+            return false;
+        }
+    }
+    true
+}
+
 fn boundary(node: &Node) -> bool {
     matches!(
         node.kind.as_str(),

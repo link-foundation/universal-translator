@@ -2,6 +2,7 @@
 // for loops, and Ruby's (first..last).each blocks. Counting loops become
 // CountingLoop nodes; every other C-style loop becomes a while loop.
 
+import { stableLoopBound } from '../meta/loop-control.js';
 import { rejectContinueBeforeUpdate } from './loop-control.js';
 import { SyntaxError } from './lexer.js';
 import { neutralName } from '../meta/names.js';
@@ -336,7 +337,13 @@ export const assignmentSymbols = [
   '--',
 ];
 
-// `for (i = a; i < b; i++)` is a counting loop. Every other C-style loop
+const unitStep = (update, variable) =>
+  update.name === variable &&
+  update.operator === '+=' &&
+  update.value.kind === 'Number' &&
+  update.value.value === 1;
+
+// A unit step with a stable upper bound is a counting loop. Every other C-style loop
 // becomes its initial assignment followed by a while loop that ends with
 // the update.
 export function countingLoop(initial, condition, update, body, scoped = true) {
@@ -348,10 +355,8 @@ export function countingLoop(initial, condition, update, body, scoped = true) {
     ['less', 'lessOrEqual'].includes(condition.operator) &&
     condition.left.kind === 'Name' &&
     condition.left.name === variable &&
-    update.name === variable &&
-    update.operator === '+=' &&
-    update.value.kind === 'Number' &&
-    update.value.value === 1;
+    unitStep(update, variable) &&
+    stableLoopBound(variable, condition.right, body.statements);
   if (counting) {
     const end =
       condition.operator === 'less'

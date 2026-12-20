@@ -25,7 +25,7 @@ use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
 use super::names::neutral_name;
 use crate::emission_map::{Origins, active_instruction, current, instruction_origins};
 use crate::meta::GrammarError;
-use crate::meta::loop_control::current_loop_continue;
+use crate::meta::loop_control::{current_loop_continue, stable_loop_bound};
 use crate::meta::tree::is_literal_empty_array;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Node, Value, binary, block, name, number, text, walk};
@@ -1232,7 +1232,7 @@ fn is_step(step: Option<&Node>, variable: &str) -> bool {
             .is_some_and(|right| right.is("Number") && right.is_number(1.0))
 }
 
-/// "while (i < end)" where end does not depend on i.
+/// "while (i < end)" before checking the body and its effect on end.
 fn is_bound(lifted: Option<&Node>, variable: &str) -> bool {
     let Some(condition) = lifted
         .filter(|lifted| lifted.is("While"))
@@ -1243,9 +1243,6 @@ fn is_bound(lifted: Option<&Node>, variable: &str) -> bool {
     condition.is("Binary")
         && condition.str("operator") == Some("less")
         && is_name(condition.node("left"), variable)
-        && condition
-            .node("right")
-            .is_some_and(|right| !mentions([right], variable))
 }
 
 /// "i = start; while (i < end) { ...; i = i + 1 }" is a counting loop when
@@ -1265,30 +1262,10 @@ fn is_counting_loop(start: &Node, lifted: Option<&Node>, after: &[Node]) -> bool
     if !is_step(Some(last), variable) {
         return false;
     }
-    // A counting loop computes its bound once, so the body must not change it.
-    let mut bound_names: Vec<String> = Vec::new();
-    if let Some(bound) = lifted
+    lifted
         .and_then(|lifted| lifted.node("condition"))
         .and_then(|condition| condition.node("right"))
-    {
-        walk(bound, |node| {
-            if node.is("Name")
-                && let Some(identifier) = node.str("name")
-            {
-                bound_names.push(identifier.to_owned());
-            }
-        });
-    }
-    let mut assigned_in_body = false;
-    for statement in before {
-        walk(statement, |node| {
-            assigned_in_body |= node.is("Assignment")
-                && node.str("name").is_some_and(|assigned| {
-                    assigned == variable || bound_names.iter().any(|bound| bound == assigned)
-                });
-        });
-    }
-    !assigned_in_body
+        .is_some_and(|bound| stable_loop_bound(variable, bound, before))
         && !mentions(after, variable)
         && !before
             .iter()

@@ -5,10 +5,33 @@ import {
   withOrigin,
 } from '../translation/source-origins.js';
 import { SyntaxError } from '../translation/source-syntax.js';
-import { block, rewrite } from './tree.js';
+import { block, rewrite, walk } from './tree.js';
 
 const loops = new Set(['While', 'CountingLoop', 'ForEach']);
 const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
+
+// A range captures its end once. A classic loop retests the condition
+// after each update, so both the counter and the bound must be stable
+// within the body, and the bound must not refer to the counter.
+export function stableLoopBound(variable, bound, statements) {
+  const names = new Set();
+  walk(bound, (item) => {
+    if (item.kind === 'Name') {
+      names.add(item.name);
+    }
+  });
+  if (names.has(variable)) {
+    return false;
+  }
+  names.add(variable);
+  let stable = true;
+  walk(statements, (item) => {
+    if (item.kind === 'Assignment' && names.has(item.name)) {
+      stable = false;
+    }
+  });
+  return stable;
+}
 
 function visitLoopScope(value, insideLoop, onControl) {
   if (Array.isArray(value)) {

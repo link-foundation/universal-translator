@@ -888,7 +888,10 @@ fn classic_loop(
         && update.name == variable
         && update.operator == "+="
         && update.value.is("Number")
-        && update.value.number("value") == Some(1.0);
+        && update.value.number("value") == Some(1.0)
+        && condition.node("right").is_some_and(|bound| {
+            crate::meta::loop_control::stable_loop_bound(&variable, bound, body.nodes("statements"))
+        });
     if !counts {
         crate::formal::loop_control::reject_continue_before_update(&body)?;
         let start = if initial.is("Declaration") {

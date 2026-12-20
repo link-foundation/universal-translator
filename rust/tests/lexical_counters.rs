@@ -122,3 +122,25 @@ fn distinguishes_a_converted_counter_from_a_separate_local() {
         .replacen("console.log(i);", "console.log(5);", 1);
     assert!(!check(Some(&changed)).equivalent);
 }
+
+#[test]
+fn reevaluates_changed_classic_loop_bounds_and_counters() {
+    let translator = Translator::new();
+    for source in [
+        "const n = 25; for (let d = 2; d <= Math.trunc(n / d); d++) { console.log(d); }",
+        "let limit = 5; for (let j = 0; j < limit; j++) { console.log(j); limit--; }",
+        "for (let k = 0; k < 5; k++) { console.log(k); k++; }",
+    ] {
+        for target in ["python", "rust"] {
+            let out = check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(out.equivalent, "{target} {:?}", out.differences);
+            assert!(out.translation.contains("while "), "{}", out.translation);
+        }
+    }
+}
