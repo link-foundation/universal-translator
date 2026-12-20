@@ -393,3 +393,5 @@ Read Rust multiline and raw strings, Python raw and adjacent literals, explicit 
 Read lazy conditionals and separate returns in nested functions from program exits. Preserve C integer widths in array operations and handle bounded append loops, array output parameters and private same-length replacement. Translate several independent integer helpers into SQLite. Exercise additional graphs, puzzles, graphics, simulations, transforms and numerical methods.
 
 Read grouped Go constants, Python defaults, simultaneous assignments and C++ integer interpolation. Preserve Rust keyword bindings, C array lengths and Ruby line endings. Lower Unicode scalar slices and text array parameters across machine targets. Verify additional numerical, bitmap, combinatorial and simulation examples with native C and Ruby checks.
+
+Preserve array results, boolean slots, sibling loops and distinct identifiers across machine languages. Grow WebAssembly memory for repeated allocations. Support bounded appends in Java and machine programs, widen decimal accumulators and preserve grouped Ruby and Python 2 output. Exercise more sequence, number, geometry and graphics programs.
