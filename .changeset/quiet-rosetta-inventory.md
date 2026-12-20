@@ -405,3 +405,5 @@ Read named Python text slice bounds and immediately invoked C++ integer conditio
 Preserve ES5 array sizes, shadowed constructors and interpolated text. Translate immediate scalar choices to C and Objective-C. Check generated TypeScript and ES5 alongside the four primary Rosetta source languages.
 
 Preserve PHP and Perl names and text fields, recognize PHP array growth, and avoid PHP library function collisions. Recover C++ vector counting loops and JVM cycles with a shared exit. Exercise native PHP on four-language Rosetta programs.
+
+Keep Perl subroutine names distinct from built-ins, preserve stored predicates and translate pushes onto array references. Check Perl natively in the four Rosetta priority jobs. Fix the Rust reader for ES5 array fills.

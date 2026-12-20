@@ -609,7 +609,7 @@ The [algebra job](data/2026-12-20/job-156171743340.log.gz) passed
 Run `bun experiments/issue-57-session/priority-readback.mjs php cpp perl`.
 The [original survey](data/2026-12-20/readback26.err.gz) found nine
 PHP gaps among 299 drafts. Case-sensitive variables, a single computed
-text field and a discarded array*push result now survive translation.
+text field and a discarded `array_push` result now survive translation.
 The [316 focused tests](data/2026-12-20/php21-green.log.gz) include
 scalar receivers and used return values. Native PHP then rejected
 [eight redeclarations](data/2026-12-20/php21-native.log.gz), including
@@ -617,7 +617,7 @@ pack and shuffle. Reproduce the [collision](data/2026-12-20/builtin21-red.log.gz
 with `bun test js/tests/identifiers.test.js`. The two engines share a
 list of PHP core and standard functions. Regenerate it with
 `php experiments/issue-57-session/php-functions.php`. Escaping a whole
-suffix family preserves a distinct user function named pack*.
+suffix family preserves a distinct user function named `pack_`.
 
 The [new survey](data/2026-12-20/php21-after.jsonl.gz) passed PHP and
 C++ for all 316 drafts. Four Perl cases still failed on array growth
@@ -647,3 +647,90 @@ failure at 6598. Prettier interpreted a wrapped page number as the
 start of an ordered list. The [format check](data/2026-12-20/format21.log.gz)
 now passes. The skipped hosted tests for that revision provide no
 evidence of success. Recheck both engines on the updated revision.
+
+## 941 tasks with four source languages
+
+The new [inventory](data/2026-12-20/inventory22.log.gz) has 616 complete
+sets of inputs, 325 four-language drafts and 852 absent contracts.
+The full gate remains red. Even a complete set still requires tests of
+the translations and native behavior in both engines.
+
+### Programs and evidence
+
+- For idoneal numbers, enumerate ordered triples and exclude every
+  integer with a strictly increasing representation. The same
+  [audit](data/2026-12-20/audit22.jsonl.gz) checks Möbius values and
+  Mertens partial sums. A separate [power-sum audit](data/2026-12-20/audit22b.jsonl.gz)
+  covers the reduced coefficients of ten formulas. Replay with
+  `bun experiments/issue-57-session/audit-contracts.mjs - 18180 12707 12708 10893`.
+  [Regeneration](data/2026-12-20/round29-contract-regen.gz) and
+  [35 structural tests](data/2026-12-20/round29-contract-structuresc.gz)
+  complement [30 input checks](data/2026-12-20/round29-contract-final.gz).
+- The [nine new drafts](../../../examples/rosetta/priority.md) use 50 cases.
+  Run `bun experiments/issue-57-session/priority-probes.mjs - 12495 18181 3001 10775 12513 13066 7671 12282 12489`.
+  The [summary](data/2026-12-20/round29-priority-summary.log.gz) records
+  the additional language checks. The N-smooth search includes the
+  [optional windows](data/2026-12-20/round29-priority-opt.log.gz)
+  beginning at term 30000. The [self number program](data/2026-12-20/round29-priority-13066.log.gz)
+  reaches term 100000000 via overlaps between shifted blocks.
+  Larger prime bounds, the optional Mersenne case and odd Zumkeller numbers
+  excluding multiples of five remain outside the tested ranges.
+- The [module audit](data/2026-12-20/self-audit33.jsonl.gz) recovers
+  15 JavaScript, eight Rust and three declaration files among 467 inputs.
+  The new record ranking model assumes plain records, dense lists and string
+  queries. [Native comparison](data/2026-12-20/round33-reader-native.log.gz)
+  matched 23 cases including shared references and confidence bits.
+  See the [44 tests](data/2026-12-20/round33-reader-test.log.gz).
+  This leaves 441 modules without a demonstrated round trip.
+
+### Perl in both translators
+
+Run `bun experiments/issue-57-session/priority-readback.mjs perl php cpp`.
+A translation can read back correctly yet call a built-in function at
+runtime. The [first native pass](data/2026-12-20/perl22-native.log.gz)
+failed on eight pages. Lines 69, 73, 190 and 296 report collisions with
+Perl built-ins. Preserve the suffix family for subroutine names, including
+`pack` and `pack_`. Regenerate the shared list with
+`perl experiments/issue-57-session/perl-functions.pl`.
+Lines 91, 187 and 201 show Boolean values becoming integer counters.
+Only explicit double negation around a literal marks a stored predicate.
+Line 295 records the missing array append. Recognize a single value pushed
+onto a dereferenced array when the statement discards the new length.
+Keep scalar receivers and calls that use the result distinct.
+
+Compare the failing [name](data/2026-12-20/perl22-core-red.log.gz),
+[append](data/2026-12-20/perl22-push-red.log.gz) and
+[truth](data/2026-12-20/perl22-truth-red.log.gz) tests with
+[346 passing checks](data/2026-12-20/perl22-tests.log.gz).
+The [rerun](data/2026-12-20/perl22-final.log.gz) covered 319 programs.
+[Additional cases](data/2026-12-20/perl22-late-native.log.gz),
+[updated inputs](data/2026-12-20/perl22-updated-native.log.gz) and
+[two divisor searches](data/2026-12-20/perl22-last-native.log.gz)
+completed the set. [C++ and Java checks](data/2026-12-20/cpp-java22-native.log.gz)
+also include two of the original C++ failures. The hosted jobs now
+exercise Perl outputs with each engine. A [regression test](data/2026-12-20/perl22-progress.log.gz)
+keeps generated targets out of independent input counts.
+
+### Hosted runs and scheduling
+
+The [complete run at 80365515](data/2026-12-20/manual-50611015597.log.gz)
+reports inventory and cross-language failures at line 275.
+[Shard two](data/2026-12-20/job-156171743454.log.gz) shows the counting
+loop mismatch at lines 2256–2288 and 2334–2366 on pages 9408 and 13953.
+At 64639e6e, [shard two](data/2026-12-20/job-156179609335.log.gz)
+lines 2252–2284, 2289–2321 and 2363–2395 and
+[shard three](data/2026-12-20/job-156179609407.log.gz)
+lines 2298–2330 reproduce the same four C++ failures across both jobs.
+[Shard one](data/2026-12-20/job-156179609368.log.gz) passed in 1135 seconds
+at line 2345. The 966-second warning also appears on the earlier
+[third shard](data/2026-12-20/job-156171743337.log.gz) at line 2329.
+Distribute the growing set across four jobs under the same 1380-second
+limit. [Scheduling tests](data/2026-12-20/shards22.log.gz) check each
+page has exactly one owner.
+
+At 34eeeeb7 the [Rust job](data/2026-12-20/job-156190718495.log.gz)
+failed before native checks. Lines 11329–11348 report E0308 in
+`rust/src/formal/arrays.rs` at line 592. The ES5 fill rule retrieves an
+owned length. Borrow it for the completeness predicate before moving it
+into the new array. Reproduce with `cargo test --test language_versions`.
+The C++ fix and the new Perl rules still require hosted Rust verification.
