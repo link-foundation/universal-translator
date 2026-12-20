@@ -545,6 +545,7 @@ const translationGroups = [
   'group: rosetta-priority',
   'group: rosetta-vectors',
   'group: rosetta-algebra',
+  'group: rosetta-geometry',
   'group: rosetta-terminal',
   'group: rosetta-integer-search',
   'group: rosetta-prime-sequences',
