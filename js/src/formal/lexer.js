@@ -11,6 +11,30 @@ import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
 export { SyntaxError };
 
+// Each Ruby interpolation opens a new quoting context. Return the index
+// after the delimiter for either the whole string or an embedded expression.
+export function rubyDelimiterEnd(source, start, delimiter) {
+  const pending = [delimiter];
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index];
+    const context = pending.at(-1);
+    if (character === '\\') {
+      index += 1;
+    } else if (character === context) {
+      pending.pop();
+      if (!pending.length) {
+        return index + 1;
+      }
+    } else if (context === '"' && source.startsWith('#{', index)) {
+      pending.push('}');
+      index += 1;
+    } else if (context === '}' && '{"\''.includes(character)) {
+      pending.push(character === '{' ? '}' : character);
+    }
+  }
+  return undefined;
+}
+
 // Bash command substitution inside double quotes has its own quoting context.
 export function bashDelimiterEnd(source, start, delimiter) {
   const pending = [delimiter];
@@ -726,6 +750,13 @@ class Lexer {
         throw new SyntaxError('Unterminated GameMaker text literal', this.line);
       }
       return { raw: this.source.slice(start + 1, end), end: end + 1 };
+    }
+    if (this.syntax.id === 'ruby' && quote === '"') {
+      const end = rubyDelimiterEnd(this.source, start + 1, quote);
+      if (end === undefined) {
+        throw new SyntaxError('Unterminated Ruby text literal', this.line);
+      }
+      return { raw: this.source.slice(start + 1, end - 1), end };
     }
     if (this.syntax.id === 'bash' && quote === '"') {
       const end = bashDelimiterEnd(this.source, start + 1, quote);

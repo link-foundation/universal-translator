@@ -420,6 +420,14 @@ console.log(\`braces \${echo("}")} \${echo('{')} \${echo("x\\"}y")}!\`);`;
       translator.toMeta(python, 'python')
     )
   ).toBeUndefined();
+  const ruby = translator.translate(input, 'javascript', 'ruby');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(ruby, 'ruby')
+    )
+  ).toBeUndefined();
+  expect(() => translator.toMeta('puts "#{echo("}")"', 'ruby')).toThrow();
   expect(() =>
     translator.toMeta('console.log(`${echo("}")`);', 'javascript')
   ).toThrow();

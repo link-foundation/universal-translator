@@ -90,6 +90,31 @@ impl Token {
     }
 }
 
+/// Each Ruby interpolation opens a new quoting context. Return the index
+/// after the delimiter for either the whole string or an embedded expression.
+pub(super) fn ruby_delimiter_end(source: &[char], start: usize, delimiter: char) -> Option<usize> {
+    let mut pending = vec![delimiter];
+    let mut index = start;
+    while let Some(&character) = source.get(index) {
+        let context = *pending.last()?;
+        index += 1;
+        if character == '\\' {
+            index += 1;
+        } else if character == context {
+            pending.pop();
+            if pending.is_empty() {
+                return Some(index);
+            }
+        } else if context == '"' && character == '#' && source.get(index) == Some(&'{') {
+            pending.push('}');
+            index += 1;
+        } else if context == '}' && matches!(character, '{' | '"' | '\'') {
+            pending.push(if character == '{' { '}' } else { character });
+        }
+    }
+    None
+}
+
 /// Bash command substitution inside double quotes has its own quoting context.
 pub(crate) fn bash_delimiter_end(
     characters: impl Iterator<Item = (usize, char)>,
@@ -1055,7 +1080,11 @@ impl<'a> Lexer<'a> {
                 .is_some_and(|part| part.iter().all(|c| *c == quote));
         let multiline = triple || quote == '`' || matches!(self.syntax.id, "rocq" | "sql");
         let raw_gml = self.syntax.id == "gml" && prefix.is_none();
-        let (raw, end) = if self.syntax.id == "bash" && quote == '"' {
+        let (raw, end) = if self.syntax.id == "ruby" && quote == '"' {
+            let end = ruby_delimiter_end(&self.source, start + 1, quote)
+                .ok_or_else(|| GrammarError::syntax("Unterminated Ruby text literal", self.line))?;
+            (self.slice(start + 1, end - 1), end)
+        } else if self.syntax.id == "bash" && quote == '"' {
             let indexes =
                 (start + 1..self.source.len()).map(|index| (index + 1, self.source[index]));
             let end = bash_delimiter_end(indexes, quote)

@@ -1,4 +1,9 @@
-import { decodeEscapes, SyntaxError, tokenize } from './lexer.js';
+import {
+  decodeEscapes,
+  rubyDelimiterEnd,
+  SyntaxError,
+  tokenize,
+} from './lexer.js';
 import { node, text } from '../meta/tree.js';
 
 export function parseTextLiteral(token, syntax, DialectParser) {
@@ -138,7 +143,13 @@ function embeddedCode(value, index, style) {
       : undefined;
   }
   const [open, close, keep = ''] = opener;
-  const end = closingIndex(value, index + open.length, close);
+  const end =
+    style === 'hash-braces'
+      ? rubyDelimiterEnd(value, index + open.length, close)
+      : closingIndex(value, index + open.length, close);
+  if (end === undefined) {
+    throw new SyntaxError('Unclosed "{" in text', 0);
+  }
   return { code: keep + value.slice(index + open.length, end - 1), end };
 }
 

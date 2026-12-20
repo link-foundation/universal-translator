@@ -125,7 +125,12 @@ fn embedded_code(
         return Ok(None);
     };
     let start = index + open.chars().count();
-    let end = closing_index(value, start, *close)?;
+    let end = if matches!(style, InterpolationStyle::HashBraces) {
+        super::lexer::ruby_delimiter_end(value, start, *close)
+            .ok_or_else(|| GrammarError::syntax("Unclosed \"{\" in text", 0))?
+    } else {
+        closing_index(value, start, *close)?
+    };
     let code: String = value[start..end - 1].iter().collect();
     Ok(Some((format!("{keep}{code}"), end)))
 }

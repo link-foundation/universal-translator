@@ -549,6 +549,14 @@ console.log(`braces ${echo("}")} ${echo('{')} ${echo("x\"}y")}!`);"#;
     let before = translator.to_meta(source, "javascript").unwrap();
     let after = translator.to_meta(&python, "python").unwrap();
     assert!(meaning_difference(&before, &after).is_none());
+    let ruby = translate(source, "javascript", "ruby");
+    let after = translator.to_meta(&ruby, "ruby").unwrap();
+    assert!(meaning_difference(&before, &after).is_none());
+    assert!(
+        translator
+            .to_meta(r##"puts "#{echo("}")""##, "ruby")
+            .is_err()
+    );
     assert!(
         translator
             .to_meta(r#"console.log(`${echo("}")`);"#, "javascript")
