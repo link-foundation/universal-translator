@@ -1,5 +1,9 @@
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
+import { powerSet, setOps } from './small-sets.mjs';
+import { arrangements } from './permutations.mjs';
+import { even, jortSort } from './array-predicates.mjs';
+import { concatenate, lexicographic, cartesian } from './array-methods.mjs';
 import { textScalars } from './text-scalars.mjs';
 import { hull } from './hull.mjs';
 import { overlaps } from './convex.mjs';
@@ -311,6 +315,16 @@ export const integerGroups = {
   ],
   'rosetta-text-scalars': textScalars,
   'rosetta-geometry': [lines, ray, ...overlaps, hull],
+  'rosetta-array-methods': [
+    concatenate,
+    lexicographic,
+    cartesian,
+    even,
+    jortSort,
+    ...arrangements,
+    powerSet,
+    setOps,
+  ],
   'rosetta-integer-search': basic,
   'rosetta-prime-sequences': searches.filter(
     ({ pageid }) => !theory.has(pageid)

@@ -5,7 +5,7 @@ import { indent } from './primes.mjs';
 // each language. Python traverses the reversed representation, so the
 // algorithms can choose different scan directions. Keep length explicit
 // to distinguish leading and trailing zeros, including a zero polynomial.
-function samples(inputs, base, bias, js, python) {
+export function samples(inputs, base, bias, js, python) {
   function encode(values) {
     const digits = values.map((n) => n + bias);
     const packed = pack(digits, base);

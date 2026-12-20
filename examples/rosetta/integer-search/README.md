@@ -685,3 +685,33 @@ Page 10654 uses all twenty supplied points. The seven output vertices
 begin at the unique leftmost point, with x then y on separate lines.
 Gift wrapping agrees with exhaustive supporting-line tests. The latter
 use the fact that no hull edge in this sample has an extra point on it.
+
+## Array operations, permutations and sets
+
+Pages 2641, 8161 and 11650 share nine pairs of arrays of positive
+single-digit values. Zero terminates an array and a packed zero
+represents an empty array. Concatenation and Cartesian product print
+the result length before the elements or pairs. Lexicographic comparison
+prints 1 for strict precedence, including a proper prefix, and 0 otherwise.
+The Cartesian product starts with all four required examples, including
+an empty operand on either side.
+
+Page 149 selects even elements in input order and prints each output
+length before the values. Page 10539 sorts a copy and compares it with
+the original, reporting 1 for equality. Both include an empty list and
+lists with duplicates. The tests run both the JavaScript reference and
+the separately generated sources through the translator.
+
+Pages 5877 and 12458 compare lexicographic successor generation with a
+radix counter and occurrence counts. Each permutation occupies one line.
+Four distinct digits give 24 permutations and multiplicities [2,3,1]
+give 60. Page 8857 prints a permutation of three digits followed by its
+sign. The two searches use adjacent swaps and cyclic rotations. Inversion
+parity supplies the expected signs independently.
+
+Page 1228 lists the sixteen subsets of {1,2,3,4}. A zero denotes the
+empty set and all other lines give concatenated member digits. Page
+7813 uses the same universe. For A = {1,2,3} and B successively empty,
+equal to A, {2,4} and the full universe, it prints the membership vectors
+of A, B, union, intersection and A minus B, each in increasing element
+order. The last two flags test A ⊆ B and A = B.
