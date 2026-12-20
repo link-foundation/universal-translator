@@ -1,0 +1,28 @@
+{
+  "revision": 418691,
+  "scope": "priority",
+  "source": "import { readCharacter } from './common-library.mjs';\n\nfunction backward() {\n  const ch = readCharacter();\n  if (ch < \"A\" || ch > \"z\" || (ch > \"Z\" && ch < \"a\")) {\n    return ch;\n  }\n  const stop = backward();\n  process.stdout.write(ch);\n  return stop;\n}\n\nlet running = 1;\nwhile (running === 1) {\n  const letter = readCharacter();\n  process.stdout.write(letter);\n  if (letter === \".\" || letter === \"\") {\n    running = 0;\n  } else if (letter < \"A\" || letter > \"z\" || (letter > \"Z\" && letter < \"a\")) {\n    const sep = backward();\n    process.stdout.write(sep);\n    if (sep === \".\" || sep === \"\") {\n      running = 0;\n    }\n  }\n}\n",
+  "sources": {
+    "python": "from common_library import read_character\n\ndef reverse_word():\n    char = read_character()\n    if char < 'A' or char > 'z' or (char > 'Z' and char < 'a'):\n        return char\n    punctuation = reverse_word()\n    print(char, end=\"\")\n    return punctuation\n\nactive = 1\nwhile active == 1:\n    first = read_character()\n    print(first, end=\"\")\n    if first == '.' or first == '':\n        active = 0\n    elif first < 'A' or first > 'z' or (first > 'Z' and first < 'a'):\n        delim = reverse_word()\n        print(delim, end=\"\")\n        if delim == '.' or delim == '':\n            active = 0\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc invert() string {\n    x := utReadCharacter()\n    if x < \"A\" || x > \"z\" || (x > \"Z\" && x < \"a\") {\n        return x\n    }\n    end := invert()\n    fmt.Print(x)\n    return end\n}\n\nfunc main() {\n    more := 1\n    for more == 1 {\n        plain := utReadCharacter()\n        fmt.Print(plain)\n        if plain == \".\" || plain == \"\" {\n            more = 0\n        } else if plain < \"A\" || plain > \"z\" || (plain > \"Z\" && plain < \"a\") {\n            mark := invert()\n            fmt.Print(mark)\n            if mark == \".\" || mark == \"\" {\n                more = 0\n            }\n        }\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_character;\n\nfn reverse() -> String {\n    let c = read_character();\n    if c < String::from(\"A\") || c > String::from(\"z\") || (c > String::from(\"Z\") && c < String::from(\"a\")) {\n        return c;\n    }\n    let punctuation = reverse();\n    print!(\"{}\", c);\n    return punctuation;\n}\n\nfn main() {\n    let mut reading = 1;\n    while reading == 1 {\n        let next = read_character();\n        print!(\"{}\", next);\n        if next == \".\" || next == \"\" {\n            reading = 0;\n        } else if next < String::from(\"A\") || next > String::from(\"z\") || (next > String::from(\"Z\") && next < String::from(\"a\")) {\n            let last = reverse();\n            print!(\"{}\", last);\n            if last == \".\" || last == \"\" {\n                reading = 0;\n            }\n        }\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "input": "what,is,the;meaning,of:life.",
+      "stdout": "what,si,the;gninaem,of:efil."
+    },
+    {
+      "input": "we,are;not,in,kansas;any,more.",
+      "stdout": "we,era;not,ni,kansas;yna,more."
+    },
+    {
+      "input": "Z.",
+      "stdout": "Z."
+    },
+    {
+      "input": "Az_AZaz!Zx?y.",
+      "stdout": "Az_zaZA!Zx?y."
+    }
+  ]
+}

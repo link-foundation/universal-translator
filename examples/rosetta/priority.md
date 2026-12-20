@@ -354,3 +354,4 @@ The full inventory still counts every priority-only task as incomplete.
 | [13970](13970.json) | Sum primes strictly below the bound. Check either side of 2 and 11, then use an odd sieve to get 142913828922 below two million.                                                            |
 | [18674](18674.json) | Give radicals for 1 to 50, 99999, 499999 and 999999, then the distribution by zero through seven factors. Count primes and higher powers separately.                                        |
 | [20085](20085.json) | Encode and decode byte packets with a final delimiter, including runs of 253–255 bytes. A nonzero marker swaps its header code with zero. Reject overruns and embedded delimiters.          |
+| [8013](8013.json)   | Echo the first word and recursively reverse the second, alternating to the final period. Consume and emit one character per operation, with each pending letter held in a separate call.    |

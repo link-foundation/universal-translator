@@ -758,3 +758,22 @@ for (const page of [5191, 10848]) {
     }
   });
 }
+
+it('reverses alternate words using character reads and recursive calls', async () => {
+  const fixture = JSON.parse(
+    await readFile(
+      new URL('../../examples/rosetta/8013.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const engine = javascriptEngine();
+  for (const language of priorityLanguages) {
+    verifySource(fixture, language, engine);
+    const program = engine.translate(fixture.source, 'javascript', language);
+    assert.match(
+      program,
+      /(?:read_character|readCharacter|utReadCharacter)\(\)/u
+    );
+    assert.doesNotMatch(program, /(?:read_line|readLine|utReadLine)\(\)/u);
+  }
+});
