@@ -1300,9 +1300,11 @@ node experiments/issue-57-session/priority-exhaustive.mjs
 
 Use a built Rust translator in place of the dash to exercise both engines.
 The hosted `probe-priority` jobs also translate the independent JavaScript
-program to C, Ruby, C++ and Java with each engine. They run every result,
-read it back and check the recovered JavaScript. To reproduce a single
-program, run `bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java target/debug/universal-translator`.
+program to C, Ruby, C++, Java, TypeScript and ECMAScript 5 with each engine.
+They run every result, read it back and check the recovered JavaScript.
+The hosted runners use Bun for TypeScript and Node 0.10 for ES5. With
+the pinned `node-es5` on your path, reproduce a single program with
+`UT_JS_RUNTIME=bun bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java,typescript,javascript@es5 target/debug/universal-translator`.
 These generated translations supply no independent inputs. The complete
 inventory reports all four-language files as incomplete.
 
