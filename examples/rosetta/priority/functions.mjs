@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { fractionalDigits } from './fractional-digits.mjs';
 import { nameBoundaries } from './name-boundaries.mjs';
 import { csvRecords } from './csv-records.mjs';
 import { gstrans } from './gstrans.mjs';
@@ -780,4 +781,5 @@ export const functions = [
   ...gstrans,
   ...csvRecords,
   ...nameBoundaries,
+  ...fractionalDigits,
 ];
