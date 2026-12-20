@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { lunarProducts } from './lunar-products.mjs';
 import { decisionRows } from './decision-rows.mjs';
 import { tableLayouts } from './table-layouts.mjs';
 import { rotationTables } from './rotation-tables.mjs';
@@ -627,4 +628,5 @@ export const functions = [
   ...rotationTables,
   ...tableLayouts,
   ...decisionRows,
+  ...lunarProducts,
 ];
