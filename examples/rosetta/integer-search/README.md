@@ -1444,3 +1444,14 @@ gives the candidate, its least positive residue modulo base minus one
 and a Kaprekar indicator. Decimal retains 23 candidates and hexadecimal
 retains 27. The separate string-based split checks every number in the
 range, so dropping even one Kaprekar number fails the check.
+
+## Brilliant numbers
+
+[Page 14181](../14181.json) prints the first 100 products of two primes
+of the same decimal width, including squares. The next eight triples give
+a power of ten, the first qualifying product at or above it and its
+one-based rank. The [programs](brilliant.mjs) scan the two primes in
+opposite directions. One counts pairs above a threshold and subtracts
+from the group size. The other counts pairs below the threshold directly.
+For a power of one hundred the next group starts at a prime square.
+An independent sorted enumeration checks every rank through 100 million.

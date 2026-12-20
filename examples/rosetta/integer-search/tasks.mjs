@@ -1,3 +1,4 @@
+import { brilliant } from './brilliant.mjs';
 import { castingOut } from './casting-out.mjs';
 import { cycleDetection } from './cycle-detection.mjs';
 import { gaussianPrimes } from './gaussian-primes.mjs';
@@ -893,6 +894,7 @@ export const integerGroups = {
     mersenne,
     primeSpiral,
     gaussianPrimes,
+    brilliant,
   ],
   'rosetta-numeric-puzzles': [
     ...arithmetic,
