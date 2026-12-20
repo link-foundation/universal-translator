@@ -1,3 +1,4 @@
+import { exponentialSums } from './exponential-sums.mjs';
 import { upc } from './upc.mjs';
 import { dateManipulation } from './date-manipulation.mjs';
 import { addressesTask } from './addresses.mjs';
@@ -917,6 +918,7 @@ export const functions = [
   quadruples,
   isin,
   upc,
+  exponentialSums,
   addressesTask,
   dateManipulation,
   radixInput,

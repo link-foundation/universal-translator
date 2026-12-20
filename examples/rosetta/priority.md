@@ -376,8 +376,8 @@ The full inventory still counts every priority-only task as incomplete.
 | [7032](7032.json)   | Preserve indentation and blank lines in a text block. [Multiline text](#multiline-text)                                                                                                     |
 | [7414](7414.json)   | Start a console program by running a main procedure. [Starting a program](#starting-a-program)                                                                                              |
 | [12142](12142.json) | Copy UTF-8 input to standard output one scalar at a time, including NUL, blank lines, bare CR and no final newline.                                                                         |
-| [10203](10203.json) | Separate the last digit-led house number from the street with a bar. Keep an attached rd or zw and its unit together. Assume an empty number for Laan ’40-’45. |
-| [2051](2051.json) | Advance a valid English EST timestamp by 12 hours and report UTC. Check every month, noon and midnight, year rollover and the Gregorian leap-year rules. |
+| [10203](10203.json) | Separate the last digit-led house number from the street with a bar. Keep an attached rd or zw and its unit together. Assume an empty number for Laan ’40-’45.                              |
+| [2051](2051.json)   | Advance a valid English EST timestamp by 12 hours and report UTC. Check every month, noon and midnight, year rollover and the Gregorian leap-year rules.                                    |
 | [2023](2023.json)   | Select uniformly among 3,024 permutations of four distinct nonzero digits. Print bulls and cows for each valid guess, reject malformed lines, and stop on a win or EOF.                     |
 | [5090](5090.json)   | Guess the first remaining permutation. Accept a line containing bulls and cows separated by a space. Filter all later guesses by the complete score history and report inconsistent scores. |
 | [6102](6102.json)   | Replay a single draw from 1 through 10 and prompt until success, including retries, EOF and both endpoints.                                                                                 |
@@ -699,20 +699,26 @@ subsequent bin counts files with that many decimal digits in their byte size.
 Run `node experiments/issue-57-session/sequence-reference.mjs` to verify these
 answers with a set of tick distances, a square-times-cube enumeration and
 a digit-cycle search respectively.
-| [1667](1667.json) | Interpret binary, octal, decimal and hexadecimal literals. Include alternate prefixes, Go’s leading zero, digit separators and Rust i64 and usize suffixes. |
-| [1658](1658.json) | Format 0 through 17, −255, 511 and 65535 using built-in binary, octal, decimal and hexadecimal conversion. |
-| [2221](2221.json) | Parse signed text in bases 2, 8, 10, 16, 19 and 36. Detect explicit prefixes with base zero. Reject trailing junk, invalid digits, invalid bases and unsafe values. |
-| [504](504.json) | Read two signed integers, one per line. Print sum, difference, product, quotient toward zero, dividend-signed remainder, exact power and both divmod components. Use nonzero divisors and exact integer intermediates. |
-| [722](722.json) | Interpret all eight tape instructions. Use 30,000 circular byte cells, balanced loops and zero at EOF. Compare binary input and output including 0, 128 and 255. |
-| [1548](1548.json) | Write RGB rasters as binary P6 with a decimal header. Use one byte per sample for maxima through 255 and two bytes in big-endian order for larger maxima. |
-| [1557](1557.json) | Read one valid binary P6 image, apply the grayscale weights from page 1556 and reuse the page 1548 writer. Exercise comments, header whitespace, raster whitespace and 16-bit samples. |
-| [1982](1982.json) | Compare unsigned byte strings, test emptiness, append and change a copy, extract the interior, expand or delete every NUL, and join. Verify the untouched original separately. |
-| [1440](1440.json) | Report YYYYMMDD, valid count, sum and exact mean in thousandths per record and for the file. Count consecutive invalid measurements across records. Report NA for empty means. |
-| [1447](1447.json) | Check YYYY-MM-DD fields and 24 signed measurement/flag pairs separated by spaces or tabs. Accept up to three fractional places. Print each duplicate date once and count malformed and fully working records. |
-| [2392](2392.json) | Interpret HQ9+ case-insensitively. Preserve the entire source for Q, reuse the 99 verses on page 1018 and store program output in a file. Show the final accumulator separately. |
-| [1194](1194.json) | Execute Core SNUSP on ASCII rectangles with space padding. Test both entry positions, mirrors, skips, a countdown loop and binary streams. Use a circular tape of 30,000 byte cells and read zero at EOF. |
-| [11603](11603.json) | Encode a scalar as UTF-8 and independently decode a sequence to a character in UTF-32BE. Reject non-scalars, overlong forms, truncation, extra bytes and bad continuations with an empty result. |
-| [20594](20594.json) | Unescape a UTF-8 JSON string body, including UTF-16 pairs. Show bytes in before.bin and after.bin. A single FF byte signals malformed input, distinct from any UTF-8 result. |
-| [7194](7194.json) | Import the common library in JavaScript and Python, declare a Rust module and compile two files in one Go package. Invoke both file operations and check the exact bytes copied. |
-| [13668](13668.json) | Replace exact whole lines `#include "name.inc"` and `include!("name.inc");` with the contents of existing adjacent files. Accept lowercase ASCII stems and leave nested directives intact. |
-| [12646](12646.json) | Decode the ten UPC-A scans in either direction. Check both quiet zones, all three guards, the digit patterns and the weighted checksum. Preserve leading zeros. |
+
+## Additional comparisons
+
+| Page                | Required behavior and input choices                                                                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [1667](1667.json)   | Interpret binary, octal, decimal and hexadecimal literals. Include alternate prefixes, Go’s leading zero, digit separators and Rust i64 and usize suffixes.                                                                    |
+| [1658](1658.json)   | Format 0 through 17, −255, 511 and 65535 using built-in binary, octal, decimal and hexadecimal conversion.                                                                                                                     |
+| [2221](2221.json)   | Parse signed text in bases 2, 8, 10, 16, 19 and 36. Detect explicit prefixes with base zero. Reject trailing junk, invalid digits, invalid bases and unsafe values.                                                            |
+| [504](504.json)     | Read two signed integers, one per line. Print sum, difference, product, quotient toward zero, dividend-signed remainder, exact power and both divmod components. Use nonzero divisors and exact integer intermediates.         |
+| [722](722.json)     | Interpret all eight tape instructions. Use 30,000 circular byte cells, balanced loops and zero at EOF. Compare binary input and output including 0, 128 and 255.                                                               |
+| [1548](1548.json)   | Write RGB rasters as binary P6 with a decimal header. Use one byte per sample for maxima through 255 and two bytes in big-endian order for larger maxima.                                                                      |
+| [1557](1557.json)   | Read one valid binary P6 image, apply the grayscale weights from page 1556 and reuse the page 1548 writer. Exercise comments, header whitespace, raster whitespace and 16-bit samples.                                         |
+| [1982](1982.json)   | Compare unsigned byte strings, test emptiness, append and change a copy, extract the interior, expand or delete every NUL, and join. Verify the untouched original separately.                                                 |
+| [1440](1440.json)   | Report YYYYMMDD, valid count, sum and exact mean in thousandths per record and for the file. Count consecutive invalid measurements across records. Report NA for empty means.                                                 |
+| [1447](1447.json)   | Check YYYY-MM-DD fields and 24 signed measurement/flag pairs separated by spaces or tabs. Accept up to three fractional places. Print each duplicate date once and count malformed and fully working records.                  |
+| [2392](2392.json)   | Interpret HQ9+ case-insensitively. Preserve the entire source for Q, reuse the 99 verses on page 1018 and store program output in a file. Show the final accumulator separately.                                               |
+| [1194](1194.json)   | Execute Core SNUSP on ASCII rectangles with space padding. Test both entry positions, mirrors, skips, a countdown loop and binary streams. Use a circular tape of 30,000 byte cells and read zero at EOF.                      |
+| [11603](11603.json) | Encode a scalar as UTF-8 and independently decode a sequence to a character in UTF-32BE. Reject non-scalars, overlong forms, truncation, extra bytes and bad continuations with an empty result.                               |
+| [20594](20594.json) | Unescape a UTF-8 JSON string body, including UTF-16 pairs. Show bytes in before.bin and after.bin. A single FF byte signals malformed input, distinct from any UTF-8 result.                                                   |
+| [7194](7194.json)   | Import the common library in JavaScript and Python, declare a Rust module and compile two files in one Go package. Invoke both file operations and check the exact bytes copied.                                               |
+| [13668](13668.json) | Replace exact whole lines `#include "name.inc"` and `include!("name.inc");` with the contents of existing adjacent files. Accept lowercase ASCII stems and leave nested directives intact.                                     |
+| [12646](12646.json) | Decode the ten UPC-A scans in either direction. Check both quiet zones, all three guards, the digit patterns and the weighted checksum. Preserve leading zeros.                                                                |
+| [19223](19223.json) | Enumerate decimal digit sums of powers for bases 2 through 603 and exponents 2 through 100. Show the first 20 bases and the first ten with at least three solutions in the search interval. Include a range with no solutions. |
