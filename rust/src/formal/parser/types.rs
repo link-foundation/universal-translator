@@ -7,6 +7,12 @@ use std::sync::OnceLock;
 /// nothing, `source:<spelling>` for other types, or `None` when the source
 /// leaves the type to inference.
 pub fn source_type(spelling: &str) -> Option<String> {
+    // Rust's 'static lifetime is part of the type, unlike static storage.
+    if let Some(borrowed) = spelling.trim_start().strip_prefix('&')
+        && borrowed.split_whitespace().eq(["'static", "str"])
+    {
+        return Some("text".into());
+    }
     static QUALIFIERS: OnceLock<Regex> = OnceLock::new();
     let qualifiers = QUALIFIERS.get_or_init(|| {
         Regex::new(r"\b(const|static|unsigned|signed|mut)\b").expect("valid pattern")
@@ -20,7 +26,7 @@ pub fn source_type(spelling: &str) -> Option<String> {
         "ut_file_bytes" => "array",
         "int" | "long" | "long long" | "short" | "i8" | "i16" | "i32" | "i64" | "isize" | "u8"
         | "u16" | "u32" | "u64" | "usize" | "Int" | "Long" | "number" | "integer" => "integer",
-        "string" | "String" | "&'static str" => "text",
+        "string" | "String" => "text",
         _ if is_spaced_variant(&words) => "text",
         _ if text_array_pattern().is_match(&words) => "array<text>",
         _ if array_pattern().is_match(&words) => "array",

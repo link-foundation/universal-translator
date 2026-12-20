@@ -237,3 +237,13 @@ print(b)
     ).toContain('text.push_str(other);');
   });
 });
+
+it('reads a static Rust string lifetime before stripping storage qualifiers', () => {
+  const { sources } = JSON.parse(example('rosetta/8088.json'));
+  const original = translator.toMeta(sources.rust, 'rust');
+  const written = translator.fromMeta(original, 'go');
+  expect(written).toContain('func parity(value int) string {');
+  expect(
+    meaningDifference(original, translator.toMeta(written, 'go'))
+  ).toBeUndefined();
+});

@@ -307,3 +307,19 @@ fn leaves_the_calls_it_does_not_know_and_the_other_languages_alone() {
         &["text.push_str(other);"],
     );
 }
+
+#[test]
+fn reads_static_rust_string_lifetime_before_stripping_storage_qualifiers() {
+    let contract: serde_json::Value = serde_json::from_str(&example("rosetta/8088.json")).unwrap();
+    let source = contract["sources"]["rust"].as_str().unwrap();
+    let translator = Translator::new();
+    let original = translator.to_meta(source, "rust").unwrap();
+    let written = translator
+        .translate(source, "rust", "go", Mode::default())
+        .unwrap();
+    assert!(
+        written.contains("func parity(value int) string {"),
+        "{written}"
+    );
+    assert!(meaning_difference(&original, &translator.to_meta(&written, "go").unwrap()).is_none());
+}

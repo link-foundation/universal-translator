@@ -5,7 +5,9 @@ import { systemMetaTypes } from '../meta/io.js';
 
 // Map a source type spelling to a meta type.
 export function sourceType(spelling) {
+  // Rust's 'static lifetime is part of the type, unlike static storage.
   const words = spelling
+    .replace(/^\s*&\s*'static\s+str\s*$/u, '&str')
     .replace(/\b(const|static|unsigned|signed|mut)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -31,9 +33,7 @@ export function sourceType(spelling) {
   ) {
     return 'integer';
   }
-  if (
-    /^(char ?\*|std ?:: ?string|string|String|& ?str|&'static str)$/.test(words)
-  ) {
+  if (/^(char ?\*|std ?:: ?string|string|String|& ?str)$/.test(words)) {
     return 'text';
   }
   if (
