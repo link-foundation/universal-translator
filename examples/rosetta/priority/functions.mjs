@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { characterOrder } from './character-order.mjs';
 import { textBoundaries } from './text-boundaries.mjs';
 import { numberText } from './number-text.mjs';
 import { sequenceWindows } from './sequence-windows.mjs';
@@ -554,4 +555,5 @@ export const functions = [
   ...sequenceWindows,
   ...numberText,
   ...textBoundaries,
+  ...characterOrder,
 ];
