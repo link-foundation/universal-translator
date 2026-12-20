@@ -1,3 +1,6 @@
+import { lengthUnits } from './measures.mjs';
+import { medianFilter } from './median-filter.mjs';
+import { leastSquares } from './least-squares.mjs';
 import { bernstein } from './bernstein.mjs';
 import { quaternion } from './quaternion.mjs';
 import { complexArithmetic } from './complex.mjs';
@@ -478,6 +481,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    leastSquares,
+    lengthUnits,
     cubicEigenvalues,
     jury,
     routh,
@@ -631,6 +636,7 @@ export const integerGroups = {
     automatonBytes,
     sandpile,
     life,
+    medianFilter,
     forest,
     containsPoint,
     strassen,

@@ -156,3 +156,26 @@ multiplied by three followed by de Casteljau evaluations at 0.25 and
 four to avoid rounding even during extrapolation. The final two rows
 give the degree-elevated quadratic forms, again in thirds. Direct
 evaluation in the power basis checks all ten function values.
+
+Page 2304 fits an intercept, x and x² to observations
+[5, 1, 5, −3, −8, −16] at x = 1 through 6. The first solver centers
+the normal equations and solves for both slopes by determinants.
+The second projects onto orthogonal columns 1, u = 2x − 7 and
+3u² − 35. The residual vector [1, −3, 3, −1, 0, 0] has zero dot
+product with each predictor, so the exact coefficients are 2, 3, −1.
+
+## Image filtering and units
+
+Page 1562 scans every complete 3 × 3 neighborhood of a five-row,
+five-column grayscale image with eight intensity levels and impulse
+noise. Outputs are row-major with no padding. One program counts
+threshold crossings, the second builds a histogram using decimal
+digits. Sorting each neighborhood independently checks all nine medians.
+
+Page 9180 converts 1 vershok, 2 arshins, 3 sazhens, 4 versts, 5 meters,
+6 centimeters and 7 kilometers to all six other units in the same order,
+skipping the source unit. Each result is a reduced numerator followed
+by a positive denominator. One program uses a table in hundred-thousandths
+of a meter and Euclidean reduction. The second starts from 889 units of
+0.05 mm per vershok and applies factors of 16, 3 and 500. It cancels
+all possible common prime factors of those unit scales (2, 3, 5, 7, 127).
