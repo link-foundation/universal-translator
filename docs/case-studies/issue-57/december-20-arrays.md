@@ -1088,3 +1088,45 @@ now records 626 populated, 345 partial and 822 absent tasks.
 Hosted Rust and cross-language checks remain necessary.
 
 ![Prime spirals and dithered grayscale ramp](rosetta-spirals.png)
+
+## Character input and four more tasks
+
+The [earlier run list](data/2026-12-20/runs28.json.gz) identifies the checks
+for 0972d1e4. On December 20 the inventory reached
+[975 inputs per priority language](data/2026-12-20/inventory29.log.gz).
+The 349 partial tasks and 818 absent tasks still fail the strict check.
+
+On page 8013 a line reader would wait for a terminator, discard it and
+store words before the program could process them. The
+[initial tests](data/2026-12-20/char29-red.log.gz) failed in 16 cases.
+The new ReadCharacter operation keeps CR, LF and NUL distinct, returns
+one scalar of valid UTF-8, and signals EOF with an empty string. Both
+translators now check the character capability separately. The JavaScript
+runtime consumes bytes retained by the line reader first. Run
+`bun experiments/issue-57-session/character-input.mjs - javascript,python,go,rust,c,cpp,java,ruby,typescript,php,perl`
+to repeat the [mixed reads](data/2026-12-20/char29-mixed.log.gz) with a
+four-byte character straddling a buffer boundary. Hosted file I/O tests
+include the Rust engine and four historical profiles. There were
+[394 passing focused tests](data/2026-12-20/char29-tests.log.gz).
+The [parity inventory](data/2026-12-20/char29-paritycheck.log.gz) still
+lists 34 known engine gaps.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 13970 18674 20085 8013`.
+The four independent source languages passed 68 direct execution checks
+with the JavaScript engine. The probes for seven other targets passed
+for each page. The remaining profiles and the Rust engine require
+separate verification.
+
+- [Prime sums and radicals](data/2026-12-20/math29-first.log.gz) use an
+  odd sieve. A [linear sieve](data/2026-12-20/math29-reference.log.gz)
+  checks the sum below two million and classifies one million integers
+  by distinct prime factors. Of 78,734 numbers with one prime factor,
+  78,498 are primes and 236 are higher powers.
+- [Byte stuffing](data/2026-12-20/byte29-first.log.gz) checks runs of
+  253, 254 and 255 bytes, three alternate delimiters and six invalid frames.
+- [Odd words](data/2026-12-20/odd29-second.log.gz) uses one recursive
+  call per pending letter. The [first run](data/2026-12-20/odd29-first.log.gz)
+  exposed an unsupported Rust member call. The reference now compares
+  owned strings. Both published examples, a one-letter input and mixed
+  case with punctuation [pass](data/2026-12-20/odd29-extra.log.gz).
+  Recursion depth grows with the length of the longest reversed word.

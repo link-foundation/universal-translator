@@ -419,3 +419,5 @@ Read and replace complete UTF-8 files, distinguish Boolean Perl arguments from n
 Exercise seventh-line extraction, letter frequencies, amicable pairs and CUSIP validation on four independent source languages.
 
 Respect custom Perl Boolean spellings and verify signed Rice codes, prime spirals and grayscale dithering.
+
+Read individual UTF-8 scalars without losing buffered input. Check alternate word reversal, large prime sums, radicals and byte stuffing in four source languages.
