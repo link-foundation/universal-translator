@@ -124,6 +124,21 @@ function borrowedBinding(body, parameters, counts, borrowed, reading) {
   }
 }
 
+// Even if the callee never measures the input, a physical {0} must
+// remain distinguishable from the empty list it stands for.
+function passesEmpty(program, call, counted) {
+  if (call.kind !== 'Call') {
+    return false;
+  }
+  return call.arguments.some((arg, index) => {
+    if (arg.kind !== 'ArrayLiteral' || arg.elements.length) {
+      return false;
+    }
+    const fn = program.functions.find((item) => item.name === call.callee);
+    return counted(fn?.parameters[index]?.type);
+  });
+}
+
 function needsLengths(program, counted) {
   return program.functions.some((fn) => {
     const arrays = new Set(
@@ -311,10 +326,11 @@ export function carryCArrayLengths(program, syntax) {
     false
   );
   const pointerType = `source:${syntax.types?.integer ?? 'int'} *`;
-  const needsCounts = borrowed.size > 0 || needsLengths(program, counted);
+  let needsCounts = borrowed.size > 0 || needsLengths(program, counted);
   let needsEmpty = false;
   walk(program, (current) => {
     needsEmpty ||= emptyStorage(current, mayBeEmpty);
+    needsCounts ||= passesEmpty(program, current, counted);
   });
   if (!needsCounts && !needsEmpty) {
     return { program, prelude: '' };

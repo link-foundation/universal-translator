@@ -215,6 +215,26 @@ impl Borrowed {
     }
 }
 
+// A physical {0} must be distinguishable from the empty list it
+// stands for, even when the callee never measures that parameter.
+fn passes_empty(program: &Node, call: &Node, syntax: &Syntax) -> bool {
+    call.is("Call")
+        && call
+            .nodes("arguments")
+            .into_iter()
+            .enumerate()
+            .any(|(index, arg)| {
+                empty_literal(arg)
+                    && program.nodes("functions").into_iter().any(|function| {
+                        function.str("name") == call.str("callee")
+                            && function
+                                .nodes("parameters")
+                                .get(index)
+                                .is_some_and(|p| counted(p.str("type"), syntax))
+                    })
+            })
+}
+
 fn needs_lengths(program: &Node, syntax: &Syntax) -> bool {
     program.nodes("functions").iter().any(|function| {
         let arrays: HashSet<_> = function
@@ -455,18 +475,18 @@ fn write_body(
     }
 }
 
-fn empty_bytes(value: &Node) -> bool {
+fn empty_literal(value: &Node) -> bool {
     value.is("ArrayLiteral") && value.nodes("elements").is_empty()
 }
 
 fn file_buffer(value: &Node, managed: &HashSet<String>) -> bool {
     value.is("ReadFileBytes")
-        || empty_bytes(value)
+        || empty_literal(value)
         || (value.is("Name") && value.str("name").is_some_and(|name| managed.contains(name)))
 }
 
 fn bytes(value: &Node) -> Node {
-    if empty_bytes(value) {
+    if empty_literal(value) {
         Node::new("Call")
             .with("callee", "ut_empty_bytes")
             .with("arguments", Vec::<Node>::new())
@@ -586,10 +606,11 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
         false,
         syntax.number_suffix == Some("LL"),
     );
-    let needs_counts = !borrowed.results.is_empty() || needs_lengths(program, syntax);
+    let mut needs_counts = !borrowed.results.is_empty() || needs_lengths(program, syntax);
     let mut needs_empty = false;
     walk(program, |node| {
         needs_empty |= empty_storage(node, may_be_empty);
+        needs_counts = needs_counts || passes_empty(program, node, syntax);
     });
     if !needs_counts && !needs_empty {
         return Ok(None);

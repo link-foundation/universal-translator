@@ -945,3 +945,16 @@ fn carries_a_borrowed_c_array_length_across_repeated_in_place_returns() {
         "{error}"
     );
 }
+
+#[test]
+fn retains_empty_c_arguments_even_when_no_length_is_read() {
+    let source = "function pick(items, fallback) { if (fallback > 0) { return fallback; } return items[0]; } console.log(pick([], 1)); console.log(pick([0], 0));";
+    let written = translate(source, "javascript", "c");
+    assert!(written.contains("pick((int[]){0}, 0, 1)"), "{written}");
+    assert!(written.contains("pick((int[]){0}, 1, 0)"), "{written}");
+    let translator = Translator::new();
+    assert!(same_meaning(
+        &translator.to_meta(source, "javascript").unwrap(),
+        &translator.to_meta(&written, "c").unwrap()
+    ));
+}

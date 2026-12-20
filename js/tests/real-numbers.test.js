@@ -936,3 +936,17 @@ it('carries a borrowed C array length across repeated in-place returns', () => {
     /array length|array result/u
   );
 });
+
+it('retains empty C arguments even when no length is read', () => {
+  const source =
+    'function pick(items, fallback) { if (fallback > 0) { return fallback; } return items[0]; } console.log(pick([], 1)); console.log(pick([0], 0));';
+  const written = translate(source, 'javascript', 'c');
+  assert.ok(written.includes('pick((int[]){0}, 0, 1)'), written);
+  assert.ok(written.includes('pick((int[]){0}, 1, 0)'), written);
+  assert.ok(
+    sameMeaning(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(written, 'c')
+    )
+  );
+});
