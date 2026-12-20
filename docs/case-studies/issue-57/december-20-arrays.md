@@ -1,4 +1,4 @@
-# December 20 · Array results and 812 four-language programs
+# December 20 · Array results and 906 four-language programs
 
 This continues the [requirements and investigation](december-20.md) for
 [issue 57](https://github.com/link-foundation/universal-translator/issues/57)
@@ -440,3 +440,109 @@ call. The [76 tests and native runs](data/2026-12-20/slice19-final.log.gz)
 cover five targets for variable bounds and six for literals. C still
 lacks the captured function lowering used by variable bounds.
 Non-unit strides, lists and the out-of-range exception remain open.
+
+## 906 tasks with four source languages
+
+The [inventory](data/2026-12-20/inventory20.log.gz) at `b5033034` counts
+603 populated, 303 partial, 887 absent and zero stale contracts. That
+leaves 1,190 incomplete tasks under the original criterion. The partial
+programs still require 119 independent textual inputs each and both
+binary formats. Generated targets count only as execution evidence.
+
+### Hosted evidence and scheduling
+
+- At `20320c76`, the [complete manual run](data/2026-12-20/manual-50607785611.log.gz)
+  failed inventory and three native jobs. The quarter-square and post-test
+  fixtures differed in the WebAssembly output. See the [quarter-square
+  assertion](data/2026-12-20/job-156163313077.log.gz) at line 2151 and
+  [post-test assertion](data/2026-12-20/job-156163312865.log.gz) at line
+  2174. The regeneration in `5c0eb7f0` addresses these two failures.
+- In the [algebra job](data/2026-12-20/job-156163312703.log.gz), lines
+  2257–2259 show 102 of 117 cases completed before exit 124 at 1,380
+  seconds. Subsequent additions had brought this group to 144. A
+  [failing scheduling test](data/2026-12-20/balance20-red.log.gz) now
+  budgets 18 seconds per case, keeping 50 within 900 seconds, below
+  the warning at 966. Spread the cases over the existing native jobs.
+  The sorted page IDs [before](data/2026-12-20/balance20-before.txt.gz)
+  and [after](data/2026-12-20/balance20-after.txt.gz) compare byte for
+  byte. The largest [group](data/2026-12-20/balance20-counts.log.gz) now
+  has 44 cases. [Both scheduling tests](data/2026-12-20/balance20-green.log.gz)
+  pass. Actual execution time still depends on the programs in a group.
+- At `64639e6e` the [automatic pipeline](data/2026-12-20/pipeline-50612994917.log.gz)
+  reports 4,643 Bun tests passed and two skipped at lines 15691–15694.
+  The exit at 486 and summary at 16008 identify inventory as the sole
+  failed job. The [manual inventory](data/2026-12-20/job-156173318949.log.gz)
+  counted 599 populated, 293 partial and 901 absent. All 10,704 direct
+  comparisons passed across the 12 directions at lines 487–506. The
+  [Rust job](data/2026-12-20/job-156175760995.log.gz) passed both Python
+  slice tests at lines 12860 and 12862.
+
+### Programs, readers and verification
+
+Four contracts add [iterators and compensated summation](data/2026-12-20/round26-audit1.log.gz),
+[superpermutations](data/2026-12-20/round26-audit2.log.gz) and
+[combinations and permutations](data/2026-12-20/round26-audit3.log.gz).
+The audits check 123 textual profiles with the JavaScript engine.
+The summation program emulates decimal arithmetic and the superpermutation
+example compares constructions without assuming optimality.
+
+The [first six](data/2026-12-20/round25-priority-summary.log.gz) and
+[next four](data/2026-12-20/round26-priority-summary.log.gz) independent
+programs cover numeral families, square-free intervals, factorials, Juggler
+trajectories, Cullen and Woodall numbers, abundant odd ranks and Padovan
+words. Each ran 17 priority checks plus C and Ruby. The factorial digit
+proportion test used 1,000 locally for these probes. JavaScript verified
+the required 10,000 case at 0.17300385. The optional 49,999 extension
+requires about 1.19 billion group visits and is outside these observations.
+The [six](data/2026-12-20/cpp-java20-native.log.gz) and
+[four](data/2026-12-20/cpp-java20b-native.log.gz) C++ and Java checks
+used the committed inputs. Hosted checks must exercise the full inputs
+with both engines.
+
+The [whole-source audit](data/2026-12-20/self-audit30.jsonl.gz) now
+roundtrips 13 JavaScript, seven Rust and three declaration files of 467.
+The two new modules preserve half-open intervals and Unicode row indexing
+through nested Links. There are [33 focused tests](data/2026-12-20/round30-reader-test.log.gz)
+and [18 native comparisons](data/2026-12-20/round30-reader-native.log.gz).
+The [parity inventory](data/2026-12-20/parity20.log.gz) still has 33
+recorded gaps in 4,516 entries.
+
+### Python bounds in C and Objective-C
+
+Run `bun experiments/issue-57-session/python-text-slices.mjs` to reproduce
+the [C refusal](data/2026-12-20/slice20-red.log.gz) at line 11 with the
+earlier engine. A sign-dependent index is an immediate choice and needs
+no stored function pointer. The two writers now emit a lazy conditional
+for a scalar result. Both readers recover the two branches. Stored
+closures and incompatible types still fail. The [77 focused tests](data/2026-12-20/slice20-tests.log.gz)
+and [12 execution checks](data/2026-12-20/slice20-native.log.gz) include
+named and literal bounds. Objective-C has local read-back coverage only.
+
+### ECMAScript 5 and TypeScript
+
+Run `bun experiments/issue-57-session/priority-readback.mjs javascript@es5 typescript`.
+The [initial survey](data/2026-12-20/readback26.err.gz) found only 150
+of 299 ES5 programs equivalent. Computed sizes could be evaluated twice
+and a literal text fill failed recognition. The writer now uses the
+allocated length, and the reader checks the array, cursor, bound and
+store. Compare the [failing example](data/2026-12-20/es520-red.log.gz)
+with [295 of 303 after this change](data/2026-12-20/es520-readback.err.gz).
+The eight residual cases reduced to [single and adjacent fields](data/2026-12-20/es520-text-red.log.gz).
+An explicit string conversion keeps adjacent text fields separate.
+The reader reconstructs a single field and honors locally bound String.
+
+A [counterexample](data/2026-12-20/es520-singleton-red.log.gz) produced
+`[9] * "12"` in Python. A nonnumeric single argument to JavaScript Array
+initializes one element. Both readers check the inferred type before
+normalizing a complete fill. They refuse to discard effectful expressions.
+A [parameter named Array](data/2026-12-20/es520-shadow-red.log.gz) also
+hid the built-in constructor. Both engines preserve that binding and
+exclude visible loop counters. The [147 version tests](data/2026-12-20/es520-shadow-final.log.gz)
+and [313 progress tests](data/2026-12-20/es520-progress.log.gz) passed.
+
+The [final read-back](data/2026-12-20/es520-checked.jsonl.gz) passed each
+target for all 303 drafts. All [TypeScript executions](data/2026-12-20/typescript20-native.log.gz)
+passed in Bun. The [ES5 syntax check](data/2026-12-20/es520-parse.log.gz)
+used Espree with ecmaVersion 5. The native priority jobs now run the
+pinned Node 0.10 executable and Bun with both translators. The syntax
+check alone cannot establish runtime behavior.

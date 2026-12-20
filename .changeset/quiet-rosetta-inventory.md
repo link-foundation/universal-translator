@@ -401,3 +401,5 @@ Move large and variable-size C and Objective-C arrays off the call stack, preser
 Read Go variable groups, fixed arrays and explicit integer bases. Preserve Python 3 scalar slices with literal bounds, nested JVM loop exits and wide C file buffers. Check generated C++ and Java alongside C and Ruby for four-language Rosetta programs.
 
 Read named Python text slice bounds and immediately invoked C++ integer conditionals. Reuse typed sources in direct Rosetta comparisons, traverse shared expressions by role and exercise additional heap, tuple and numeral programs.
+
+Preserve ES5 array sizes, shadowed constructors and interpolated text. Translate immediate scalar choices to C and Objective-C. Check generated TypeScript and ES5 alongside the four primary Rosetta source languages.
