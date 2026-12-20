@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { reverseOrbits } from './reverse-orbits.mjs';
 import { markovRules } from './markov-rules.mjs';
 import { leastExponents } from './least-exponents.mjs';
 import { pierpontValues } from './pierpont-values.mjs';
@@ -848,4 +849,5 @@ export const functions = [
   ...pierpontValues,
   ...leastExponents,
   ...markovRules,
+  ...reverseOrbits,
 ];
