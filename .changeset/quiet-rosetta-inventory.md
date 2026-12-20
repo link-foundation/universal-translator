@@ -453,3 +453,5 @@ Preserve JSON row sharing and ordered lookup snapshots in the I/O module round t
 Support appending text to file lines. Test configuration updates, CSV sums and paragraph searches. Run the full dictionary checks separately from scalar operations.
 
 Model append, filesystem queries, path changes and checked truncation. Verify file contents, empty directories and missing entries in eight programs.
+
+Use only stored keys for corpus frequencies. Verify both lookup modules, the public filesystem exports and three number sequences.

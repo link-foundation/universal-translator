@@ -38,10 +38,12 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Check all six hosted priority groups at 65de3281. Diagnose the scalar timeout and verify the full dictionary partition.
 - [ ] Verify the new dictionary jobs, Rust append test, Java 1.4 arithmetic and remaining hosted translation checks at the current commit.
 - [x] Test append and seven filesystem tasks, including absolute paths under a disposable root. Check 1,039 inputs per priority language and all 25 I/O rows.
-- [ ] Cover the remaining 754 missing and 413 partial tasks. Reuse shared
+- [x] Check three sequence problems, 396 generated files and 1,042 inputs per priority language. Test all 38 public runtime names.
+- [x] Check own keys in all frequency lookups. Reconstruct both complete frequency modules through identical Links.
+- [ ] Cover the remaining 751 missing and 416 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
-- [ ] Extend the module audit beyond 29 of 469 units, preserving dependencies,
+- [ ] Extend the module audit beyond 31 of 469 units, preserving dependencies,
       exports and initialization order. Retest the whole source inventory.
 - [ ] Confirm two-engine conformance for every profile, review all changes and
       check the review queue. Keep the PR in draft while acceptance is incomplete.

@@ -257,3 +257,32 @@ the emitted Rust, compare the actual tables and test mutation and repeated
 keys. This profile requires a resolved JSON object of records, text fields
 for the projection and canonical module syntax. General computed values,
 getters and live updates to the derived tables remain outside this profile.
+
+## Checked frequency tables
+
+The grammar for a frequency module records three operations. A file
+supplies groups of readings and a map of unsigned counts. One query
+returns the count for a key or zero. The other selects the first entry
+with the supplied form and collects counts in caller order. A missing
+group, missing form or nonpositive count gives no result. An empty
+request with a matching form succeeds with an empty list.
+
+In JavaScript the projection determines the key of the count table.
+The Rust reader must also match the field in the deserializer with the
+field in the lookup. Both functions must resolve the same import.
+The grammar handles canonical identifiers and paths under
+`data/translation`. It checks the imported counts against the Rust
+`u32` range. The accepted JSON must survive a parse and serialization
+with only whitespace changes. This rejects duplicate fields and numeric
+spellings such as `1.0` that JavaScript would normalize to integers.
+The profile assumes an immutable asset, string arguments and dense
+arrays of strings. It does not model arbitrary JavaScript objects or
+mutation after import.
+
+Run `bun test js/tests/frequency-modules.test.js` for reconstruction
+from either complete module, independent renaming, scope errors,
+incompatible data and changed guards. Set `UT_TRACE_MODULES=1` to see
+both trees and the emitted source on a round-trip mismatch. The
+[whole-source audit](data/2026-12-20/freq68-audit.jsonl.gz) recognizes
+17 JavaScript files, 9 Rust files and 5 declarations. The remaining
+438 files are still blocked.

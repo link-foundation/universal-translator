@@ -498,3 +498,50 @@ and [393 generated files](data/2026-12-20/fs66-pins.log.gz) matched.
 The [full inventory](data/2026-12-20/fs66-inventory.log.gz) failed with
 626 populated, 413 partial, 754 missing and zero stale tasks.
 Each priority language has 1,039 inputs.
+
+## Frequency lookups and three sequence problems
+
+At f477d2fd four programs per page check the first 100 lengths and
+the thousandth length (3,165) for page 21050, ordinary and strong
+Achilles numbers and counts by digit length for page 14184, and happy
+primes through the first threshold of 1/12 for page 21351.
+`node --max-old-space-size=88 experiments/issue-57-session/sequence-reference.mjs`
+compares the [expected values](data/2026-12-20/seq67-values.log.gz)
+with separately computed distances, powers, totients and prime counts.
+`bun experiments/issue-57-session/priority-probes.mjs - 21050 14184 21351`
+passed [51 comparisons](data/2026-12-20/seq67a-run.log.gz) through the
+JavaScript engine. The [396 generated files](data/2026-12-20/seq67-pins.log.gz)
+matched. The [inventory](data/2026-12-20/seq67-inventory.log.gz) counts
+1,042 sources per priority language, 626 populated tasks, 416 partial,
+751 absent and zero stale.
+
+Before a3df80fd, requesting `constructor` returned a
+[function](data/2026-12-20/freq68-red.log.gz) as the task count and
+[threw](data/2026-12-20/freq68-phrase-red.log.gz) during form selection.
+Ordinary JS property access includes the prototype chain. Rust maps
+only expose their stored keys. Check own keys on all three projections.
+Run `bun test js/tests/frequency-exports.test.js` and the
+`frequency_lookups_use_only_the_corpus_keys` test in `detect_goldens`.
+The original [module reader](data/2026-12-20/freq68-mod-red.log.gz)
+also refused these modules. The new
+[shared rules](self-translation.md#checked-frequency-tables) passed
+[219 tests](data/2026-12-20/freq68b-test.log.gz) including the two
+complete modules. [Node](data/2026-12-20/freq68mod-check2.log.gz)
+and [Bun](data/2026-12-20/freq68mod-checkbun.log.gz) checked all
+4,571 parity entries with the same 33 known gaps.
+
+At 8af9db8c the [PR run](data/2026-12-20/pipeline-50654055085.log.gz)
+reported 754 absent tasks at line 284. The public API test also failed
+at line 15518. Lines 5240–5247 of the [Bun log](data/2026-12-20/job-156304129014.log.gz)
+show the 38 exported functions and 29 expected names. The nine new
+filesystem operations are present in the implementation and declarations.
+The test still required the old list. Reproduce with
+`bun test js/tests/translation.test.js -t 'exports the grammar translator'`.
+Compare the [failure](data/2026-12-20/freq68-public-red.log.gz) with
+[85 passing tests](data/2026-12-20/freq68-public-green.log.gz) after
+e7a48d33 retained every earlier name and added all nine to the assertion.
+
+The [combined scalar job at ee8eecf8](data/2026-12-20/job-156292777194.log.gz)
+completed all 26 dictionary cases at lines 2234–2240. The job reached
+14 of 23 other cases before the 1,380 second limit at lines 2279–2281.
+This run predates the separate dictionary jobs in e075ea87.
