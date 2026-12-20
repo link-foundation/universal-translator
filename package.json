@@ -96,7 +96,8 @@
     "playwright-core": "1.59.1",
     "prettier": "^3.6.2",
     "relative-meta-logic": "0.21.0",
-    "test-anywhere": "^0.8.48"
+    "test-anywhere": "^0.8.48",
+    "yaml": "^2.9.1"
   },
   "allowScripts": {
     "node-pty": false

@@ -19,7 +19,8 @@
     "npm:prettier@^3.6.2": "3.8.4",
     "npm:relative-meta-logic@0.21.0": "0.21.0",
     "npm:test-anywhere@~0.8.48": "0.8.50",
-    "npm:web-tree-sitter@0.27.0": "0.27.0"
+    "npm:web-tree-sitter@0.27.0": "0.27.0",
+    "npm:yaml@^2.9.1": "2.9.1"
   },
   "npm": {
     "@babel/helper-string-parser@7.29.17": {
@@ -1206,7 +1207,8 @@
         "npm:prettier@^3.6.2",
         "npm:relative-meta-logic@0.21.0",
         "npm:test-anywhere@~0.8.48",
-        "npm:web-tree-sitter@0.27.0"
+        "npm:web-tree-sitter@0.27.0",
+        "npm:yaml@^2.9.1"
       ],
       "overrides": {
         "cross-spawn": "^7.1.2"
