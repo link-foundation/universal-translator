@@ -21,6 +21,7 @@ import { parseModule } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
 import { linkModules, readSource } from './module-bindings.mjs';
 
+const scans = new Set(['delimited-scan', 'suffix-search']);
 const literal = (key) => key === 'character' || key === 'prefix';
 const document = readFileSync(
   new URL('./text-functions.lino', import.meta.url),
@@ -90,10 +91,7 @@ function compile(language) {
         ? !reaches(concept, 'scan-step')
         : !reaches(concept, 'text-function-export') &&
           !reaches(concept, 'module-reexport') &&
-          !(
-            concept === 'delimited-scan' &&
-            reaches(concept, 'source-capability')
-          )
+          !(scans.has(concept) && reaches(concept, 'source-capability'))
     ) {
       throw new Error(`Unrecognized text operation: ${concept}`);
     }
@@ -147,14 +145,14 @@ const decode = new globalThis.TextDecoder('utf-8', {
   ignoreBOM: true,
 });
 
-function binding(text, language) {
+function binding(text, language, prefix = '') {
   const value = neutralName(text);
   if (
     spellName(value, conventions[language]) !== text ||
     ['at', 'undefined'].includes(value) ||
     !Object.values(conventions).every((style) => {
       const word = spellName(value, style);
-      return portableRecordName(word) && neutralName(word) === value;
+      return portableRecordName(prefix + word) && neutralName(word) === value;
     })
   ) {
     throw new Error('Ambiguous or reserved text binding');
@@ -199,6 +197,9 @@ function readFunction(item, bytes, language, exported) {
   if (item.kind === 'delimited-scan') {
     validateScanner(fields, order);
   }
+  if (item.kind === 'suffix-search') {
+    validateSearch(fields);
+  }
   return new Link(item.kind, [
     new Link('documentation', docs),
     ...(order.length
@@ -209,13 +210,24 @@ function readFunction(item, bytes, language, exported) {
           ),
         ]
       : []),
-    ...Array.from(fields, ([key, value]) => new Link(key, [new Link(value)])),
+    // Predicate arguments precede their uses in Rust. Keep field order
+    // independent of the order of captures in the two grammars.
+    ...Array.from(
+      item.kind === 'suffix-search' ? [...fields].sort() : fields,
+      ([key, value]) => new Link(key, [new Link(value)])
+    ),
   ]);
 }
 
 function canonicalField(key, text, language) {
   if (literal(key)) {
     return text;
+  }
+  // The selected variable can be a Rust keyword in JavaScript. The
+  // Rust layout always gives it a prefix. Check the original JS syntax
+  // separately so reserved words cannot sneak back into that language.
+  if (key === 'record') {
+    return binding(text, language, 'selected_');
   }
   const alias = key === 'alias' && language === 'rust';
   return binding(alias ? text.toLowerCase() : text, language);
@@ -335,6 +347,9 @@ export function translateTextModule(source, language, path, load = readSource) {
     return undefined;
   }
   const items = linkFields(parseLinks(meta)).get('module');
+  if (items.some(({ id }) => id === 'suffix-search')) {
+    parseModule(emit(meta, 'javascript'), 'module.js');
+  }
   const aliases = items.filter(({ id }) => id === 'aspect-reexport');
   if (aliases.length && !matchesAspects(aliases, meta, language, path, load)) {
     return undefined;
@@ -348,10 +363,7 @@ export function translateTextModule(source, language, path, load = readSource) {
   return {
     meta,
     output,
-    profile:
-      items[0].id === 'delimited-scan'
-        ? 'delimited-scan'
-        : 'text-function-export',
+    profile: scans.has(items[0].id) ? items[0].id : 'text-function-export',
   };
 }
 
@@ -379,5 +391,17 @@ function validateScanner(fields, order) {
   }
   if (order.length !== steps.size || new Set(order).size !== steps.size) {
     throw new Error('Expected each scanner transition exactly once');
+  }
+}
+
+function validateSearch(fields) {
+  // Rust lifts the two property tests into function parameters. A local
+  // binding must not shadow either projection or the closure parameter.
+  const bindings = ['items', 'index', 'record', 'count', 'skip', 'accept'].map(
+    (field) => fields.get(field)
+  );
+  bindings.push('item', `selected-${fields.get('record')}`);
+  if (new Set(bindings).size !== bindings.length) {
+    throw new Error('Colliding suffix search binding');
   }
 }

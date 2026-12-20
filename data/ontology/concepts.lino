@@ -1930,6 +1930,10 @@ ontology:
     is: source-capability
     means: Function Parameter text
     gloss: 'a public function of one well-formed Unicode string'
+  suffix-search:
+    is: source-capability
+    means: Function Parameter Index RecordFieldRead Return
+    gloss: 'skip a nonempty trailing run by predicate and return the preceding record and run length only if a second predicate accepts the record'
   delimited-scan:
     is: source-capability
     means: Function Parameter While If Index Assignment Return

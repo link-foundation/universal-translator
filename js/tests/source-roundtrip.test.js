@@ -53,6 +53,15 @@ describe('whole file self-translation audit', () => {
       assert.equal(row.status, 'roundtrip');
       assert.equal(row.profile, 'program');
     }
+    const helper = 'js/src/formal/machine-reader-wasm-control.js';
+    const input = readFileSync(
+      new URL(`../../${helper}`, import.meta.url),
+      'utf8'
+    );
+    assert.equal(
+      auditSource(helper, input, translator).profile,
+      'suffix-search'
+    );
     for (const path of [
       'js/src/translation/comment-syntax.js',
       'rust/src/formal/comment_syntax.rs',

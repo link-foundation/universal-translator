@@ -333,3 +333,66 @@ export function empty(value) {
     }
   });
 });
+
+describe('record suffix searches through the meta language', () => {
+  it('preserves the nearest eligible record and the length of its nonempty suffix', async () => {
+    const source = read('js/src/formal/machine-reader-wasm-control.js');
+    const rust = forward(source);
+    assert.equal(reverse(rust), source);
+    const { wasmLoopAcrossIfs } = await load(reverse(rust));
+    const outer = { top: 'outer' };
+    const inner = { top: 'inner' };
+    const branch = { otherwise: 'alternate' };
+    const frames = [outer, branch, inner, branch, branch];
+    const found = wasmLoopAcrossIfs(frames);
+    assert.equal(found.loop, inner);
+    assert.equal(found.depth, 2);
+    for (const input of [[], [branch], [inner], [outer, {}, branch]]) {
+      assert.equal(wasmLoopAcrossIfs(input), undefined);
+    }
+    assert.throws(
+      () => reverse(rust.replace('!otherwise(item)', '!top(item)')),
+      /binding/u
+    );
+    assert.throws(
+      () => reverse(rust.replaceAll('depth', 'selected_loop')),
+      /binding/u
+    );
+    assert.throws(
+      () => reverse(rust.replaceAll('selected_loop', 'selected_class')),
+      SyntaxError
+    );
+    assert.equal(reverse(rust.replace('> 0', '>= 0')), undefined);
+    assert.equal(
+      forward(source.replace('findLastIndex', 'findIndex')),
+      undefined
+    );
+    assert.equal(
+      forward(source.replace('length - 1', 'length - 2')),
+      undefined
+    );
+  });
+
+  it('reads independently named record projections from Rust', async () => {
+    const rust = `pub fn find_group<T>(
+    records: &[T],
+    nested: impl Fn(&T) -> bool,
+    visible: impl Fn(&T) -> bool,
+) -> Option<(&T, usize)> {
+    let pos = records.iter().rposition(|item| !nested(item))?;
+    let selected_parent = &records[pos];
+    let child_count = records.len() - 1 - pos;
+    (visible(selected_parent) && child_count > 0).then_some((selected_parent, child_count))
+}
+`;
+    const js = reverse(rust);
+    assert.equal(forward(js), rust);
+    const { findGroup } = await load(js);
+    const parent = { visible: true };
+    assert.deepEqual(findGroup([parent, { nested: true }]), {
+      parent,
+      childCount: 1,
+    });
+    assert.equal(findGroup([{}, { nested: true }]), undefined);
+  });
+});

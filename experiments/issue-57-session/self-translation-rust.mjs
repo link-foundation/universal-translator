@@ -8,6 +8,7 @@ import { translateTextModule } from './text-functions.mjs';
 import { questionKey, answerKey } from '../../js/src/meta/questions.js';
 import { ASPECTS } from '../../js/src/meta/question-aspects.js';
 import { blockCommentEnd } from '../../js/src/translation/comment-syntax.js';
+import { wasmLoopAcrossIfs } from '../../js/src/formal/machine-reader-wasm-control.js';
 import { scanInputs } from './scan-inputs.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
@@ -39,9 +40,38 @@ const scanner = translateTextModule(
   ),
   'javascript'
 );
+const search = translateTextModule(
+  readFileSync(
+    new URL(
+      '../../js/src/formal/machine-reader-wasm-control.js',
+      import.meta.url
+    ),
+    'utf8'
+  ),
+  'javascript'
+);
+const searchCases = ['', 'i', 'l', 'li', 'libi', 'liilii', 'liib', 'iiii'];
+function searchAssertion(input) {
+  const frames = [...input].map((kind) => ({
+    top: kind === 'l',
+    otherwise: kind === 'i',
+  }));
+  const match = wasmLoopAcrossIfs(frames);
+  const expected = match
+    ? `Some((&frames[${frames.indexOf(match.loop)}], ${match.depth}))`
+    : 'None';
+  // A distinct index in every record detects selection of the wrong loop.
+  const entries = frames.map(
+    ({ top, otherwise }, i) => `(${i}, ${top}, ${otherwise})`
+  );
+  return `let frames: &[(usize, bool, bool)] = &[${entries.join(', ')}];
+  assert_eq!(search::wasm_loop_across_ifs(frames, |item| item.2, |item| item.1), ${expected});`;
+}
 const scalarSlice = (text) =>
   `&${JSON.stringify(text)}.chars().collect::<Vec<_>>()`;
 const program = [
+  `mod search {
+${search.output}}`,
   `mod scan {
 ${scanner.output}}`,
   `mod language_id {
@@ -54,6 +84,7 @@ ${keyModule.output}}
 use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
   ...functions.map(({ rust }) => rust),
   'fn main() {',
+  ...searchCases.map(searchAssertion),
   ...scanInputs.map(([prefix, input, open, close, nested, strings]) => {
     const text = prefix + input;
     const index = [...prefix].length;
@@ -93,7 +124,7 @@ try {
   });
   execFileSync(executable);
   console.log(
-    'Rust matches the JavaScript delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    'Rust matches the JavaScript suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

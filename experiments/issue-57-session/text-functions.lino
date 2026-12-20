@@ -64,6 +64,25 @@ text-functions:
       "export { ASPECTS as " $alias " } from './question-aspects.js';"
     rust:
       "pub(crate) use super::questions::ASPECTS as " $alias ";"
+  suffix-search:
+    javascript:
+      "export function " $name "(" $items ") {"
+      "  const " $index " = " $items ".findLastIndex(({ " $skip " }) => !" $skip ");"
+      "  const " $record " = " $items "[" $index "];"
+      "  const " $count " = " $items ".length - 1 - " $index ";"
+      "  return " $record "?." $accept " && " $count " > 0 ? { " $record ", " $count " } : undefined;"
+      "}"
+    rust:
+      "pub fn " $name "<T>("
+      "    " $items ": &[T],"
+      "    " $skip ": impl Fn(&T) -> bool,"
+      "    " $accept ": impl Fn(&T) -> bool,"
+      ") -> Option<(&T, usize)> {"
+      "    let " $index " = " $items ".iter().rposition(|item| !" $skip "(item))?;"
+      "    let selected_" $record " = &" $items "[" $index "];"
+      "    let " $count " = " $items ".len() - 1 - " $index ";"
+      "    (" $accept "(selected_" $record ") && " $count " > 0).then_some((selected_" $record ", " $count "))"
+      "}"
   delimited-scan:
     javascript:
       "export function " $name "("

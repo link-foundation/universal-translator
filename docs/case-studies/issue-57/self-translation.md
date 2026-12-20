@@ -205,3 +205,32 @@ passed the expanded suite including grammar replay. The
 scan inputs. The [semantic audit](data/2026-12-19/scan-self.log.gz)
 still exits unsuccessfully with 218 unread modules in each language and 13
 untranslated declarations.
+
+## December 20 searches over a suffix of records
+
+The fifth complete JavaScript input is
+[the WebAssembly control helper](../../../js/src/formal/machine-reader-wasm-control.js).
+It finds the last frame outside a trailing sequence of conditional arms.
+A loop at that position can restart across the arms. An intervening block
+prevents the search from reaching an older loop.
+
+The `suffix-search` rule captures the exported name, the record sequence,
+two field tests, the selected record, the index and the suffix length.
+The [Links layouts](../../../experiments/issue-57-session/text-functions.lino)
+read and emit both languages. JavaScript uses `findLastIndex` and Rust uses
+`rposition`. The Rust result is an optional pair containing a borrow of the
+record and the number of skipped elements. The Rust local gets a prefix so
+a JavaScript identifier such as `loop` remains legal. Both readers reject
+conflicting names and require exact reconstruction.
+
+The inputs must be dense arrays of ordinary records with side-effect-free
+fields and no inherited negative index. The Rust caller supplies two pure
+predicates matching the truth values of the named JavaScript fields.
+For the WebAssembly helper these indicate an alternate branch label and
+a loop label. Absent labels count as false. The standalone Rust check
+compares eight inputs against the original JavaScript, including an empty
+stack, a top-level loop, nested loops and a block hiding an outer loop.
+The reverse tests also start from a Rust function using unrelated field
+names. The repository has four independently checked-in Rust modules with
+verified round trips. The fifth Rust implementation is generated. Translating
+the WebAssembly callers and their frame types remains open.
