@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { squarefreeRanges } from './squarefree-ranges.mjs';
 import { repeatedNumerals } from './repeated-numerals.mjs';
 import { curzonValues } from './curzon-values.mjs';
 import { squareChains } from './square-chains.mjs';
@@ -800,4 +801,5 @@ export const functions = [
   ...squareChains,
   ...curzonValues,
   ...repeatedNumerals,
+  ...squarefreeRanges,
 ];
