@@ -445,3 +445,18 @@ radicals and bisection or Newton iteration. Each node and weight on
 outward in symmetric pairs. Pairing even series terms or evaluating both
 exponentials separately gives the integral of exp(x) from −3 to 3 in
 hundredths. The oracle uses floating-point roots and exponentials.
+
+## Pattern matching and recognition
+
+Page 21117 compiles the five specified patterns into a nine-state trie.
+The scanner consumes abaaabaa once, following suffix links to emit all
+matches, including overlaps. Each pair is a one-based dictionary number
+and a zero-based starting position. A direct scan of the patterns checks
+the matches in increasing end position, longest first on ties.
+
+Page 21711 recognizes twelve phrases from the supplied grammar. Since
+Nom only appears as a right child, only chart cells ending at the last
+token can contribute. AP spans one or two tokens, so the specialized
+CYK recurrence uses two previous cells. A forward parser independently
+checks the answers, including orange as adjective and noun, muscular
+with and without an adverb, and missing or extra words.

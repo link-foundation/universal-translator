@@ -1,3 +1,5 @@
+import { nounChart } from './noun-chart.mjs';
+import { multiPattern } from './multi-pattern.mjs';
 import { anglePairs } from './angle-pairs.mjs';
 import { quadratureFive } from './quadrature-five.mjs';
 import { sturmCubics } from './sturm-cubics.mjs';
@@ -514,6 +516,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    nounChart,
+    multiPattern,
     anglePairs,
     quadratureFive,
     sturmCubics,
