@@ -177,3 +177,53 @@ fn java_keeps_closure_factories_and_argument_initialization_together() {
         assert_eq!(program.matches(declaration).count(), 1, "{program}");
     }
 }
+
+#[test]
+fn reads_nested_callback_invocations() {
+    let source = "function square(n) { return n * n; }
+function twice(f, x) { return f(f(x)); }
+console.log(twice(square, 3));";
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for language in ["go", "rust", "c"] {
+        let code = translate(source, "javascript", language);
+        let back = translator.to_meta(&code, language).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{language}");
+        assert_eq!(
+            back.nodes("functions")[1].nodes("parameters")[0].str("type"),
+            Some("function<integer;integer>"),
+            "{language}"
+        );
+    }
+}
+
+#[test]
+fn scalar_callback_boundaries() {
+    let translator = Translator::new();
+    for source in [
+        "function constant() { return 7; } function apply(f) { return f(); } console.log(apply(constant));",
+        "function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));",
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        for language in ["go", "rust", "c"] {
+            let code = translate(source, "javascript", language);
+            let back = translator.to_meta(&code, language).unwrap();
+            assert_eq!(meaning_difference(&meta, &back), None, "{language}");
+        }
+    }
+    let stored = translator.to_meta("fn square(n: i64) -> i64 { return n * n; } fn main() { let saved = std::rc::Rc::new(square); }","rust").unwrap();
+    assert_eq!(
+        stored.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .str("callee"),
+        Some("std::rc::Rc::new")
+    );
+    let source =
+        "function square(n) { return n * n; } const saved = square; console.log(saved(3));";
+    assert!(
+        translator
+            .translate(source, "javascript", "c", Mode::default())
+            .is_err()
+    );
+}

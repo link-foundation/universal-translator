@@ -1,4 +1,5 @@
 // Declaration and parameter annotations are explicit expression nodes.
+import { functionType } from '../meta/callables.js';
 import { node, walk } from '../meta/tree.js';
 import { sourceType } from './type-metadata.js';
 import { SyntaxError, tokenize } from './lexer.js';
@@ -169,17 +170,11 @@ export const withAnnotations = (Base) =>
       }
       while (!this.is(')')) {
         const annotations = this.annotations();
-        const words = [];
-        let depth = 0;
-        while (depth > 0 || (!this.is(',') && !this.is(')'))) {
-          depth += typeDepth(this.peek().value);
-          if (this.peek().type === 'newline') {
-            this.next();
-          } else {
-            words.push(this.next().value);
-          }
-        }
-        const parameter = takeParameter(this.syntax, words);
+        const words = parameterWords(this);
+        const parameter =
+          this.syntax.id === 'c' && words.includes('(')
+            ? functionPointer(words, this.peek().line)
+            : takeParameter(this.syntax, words);
         const cppType = cppQualifiedParameter(this.syntax, words);
         parameters.push({
           ...parameter,
@@ -240,3 +235,41 @@ export const withAnnotations = (Base) =>
       return { ...parameter, type, annotations };
     }
   };
+
+// A callback declarator encloses its name in (*...) and has a second
+// parameter list. Empty parentheses in pre-C23 C are not a prototype.
+function functionPointer(words, line) {
+  const match =
+    /^(int|long long|bool|double) \( \* ([A-Za-z_]\w*) \) \( (void|(?:int|long long|bool|double)(?: , (?:int|long long|bool|double))*) \)$/u.exec(
+      words.join(' ')
+    );
+  if (!match) {
+    throw new SyntaxError('Unsupported C callback parameter', line);
+  }
+  const [, returns, name, args] = match;
+  return {
+    name,
+    type: functionType(
+      args === 'void' ? [] : args.split(' , ').map(sourceType),
+      sourceType(returns)
+    ),
+  };
+}
+
+function parameterWords(parser) {
+  const words = [];
+  let depth = 0;
+  while (depth > 0 || (!parser.is(',') && !parser.is(')'))) {
+    if (parser.syntax.id === 'c' && (parser.is('(') || parser.is(')'))) {
+      depth += parser.is('(') ? 1 : -1;
+    } else {
+      depth += typeDepth(parser.peek().value);
+    }
+    if (parser.peek().type === 'newline') {
+      parser.next();
+    } else {
+      words.push(parser.next().value);
+    }
+  }
+  return words;
+}

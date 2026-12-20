@@ -4,6 +4,7 @@ import {
   functionSignature,
   onlyConditionalClosures,
   onlyConditionalValues,
+  onlyFunctionArguments,
 } from './callables.js';
 // The ontology of the meta language, described as data in data/ontology/.
 //
@@ -854,7 +855,8 @@ function conditionalCapabilities(meta, target, present) {
   if (
     ['c', 'objc'].includes(target) &&
     present.has('function-value') &&
-    onlyConditionalValues(meta)
+    (onlyConditionalValues(meta) ||
+      (target === 'c' && onlyFunctionArguments(meta)))
   ) {
     return ['function-value'];
   }

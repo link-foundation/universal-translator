@@ -354,3 +354,67 @@ impl Parser {
             .with("body", self.block()?))
     }
 }
+
+impl Parser {
+    // The comma after the callback result still belongs to the outer list.
+    pub(super) fn scalar_callback_type(&mut self) -> Option<String> {
+        let rust = self.syntax.id == "rust";
+        let prefix: &[&str] = match self.syntax.id {
+            "rust" => &["std", "::", "rc", "::", "Rc", "<", "dyn", "Fn", "("],
+            "go" => &["func", "("],
+            _ => return None,
+        };
+        if !prefix
+            .iter()
+            .enumerate()
+            .all(|(i, part)| self.is_at(part, i))
+        {
+            return None;
+        }
+        let scalar = |i| {
+            self.kind(i) == TokenType::Name
+                && matches!(
+                    (rust, self.value(i)),
+                    (true, "i64" | "f64" | "bool") | (false, "int" | "float64" | "bool")
+                )
+        };
+        let mut i = prefix.len();
+        let mut args = Vec::new();
+        if !self.is_at(")", i) {
+            loop {
+                if !scalar(i) {
+                    return None;
+                }
+                args.push(super::source_type(self.value(i))?);
+                i += 1;
+                if !self.is_at(",", i) {
+                    break;
+                }
+                i += 1;
+            }
+        }
+        if !self.is_at(")", i) {
+            return None;
+        }
+        i += 1;
+        if rust {
+            if !self.is_at("->", i) {
+                return None;
+            }
+            i += 1;
+        }
+        if !scalar(i) {
+            return None;
+        }
+        let result = super::source_type(self.value(i))?;
+        i += 1;
+        if rust {
+            if !self.is_at(">", i) {
+                return None;
+            }
+            i += 1;
+        }
+        self.position += i;
+        Some(function_type(&args, &result))
+    }
+}

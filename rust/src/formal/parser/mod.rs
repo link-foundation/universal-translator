@@ -787,6 +787,9 @@ impl Parser {
         if self.syntax.id == "python" {
             return self.type_hint();
         }
+        if let Some(callback) = self.scalar_callback_type() {
+            return Ok(Some(callback));
+        }
         if self.reads_callable_type() {
             return self.callable_type().map(Some);
         }

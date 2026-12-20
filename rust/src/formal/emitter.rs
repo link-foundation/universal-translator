@@ -1529,6 +1529,9 @@ impl Emitter {
                 let parameters = parameters
                     .iter()
                     .map(|(id, kind)| match kind.as_str() {
+                        kind if kind.starts_with("function<") => {
+                            self.type_name(kind).replace("(*)", &format!("(*{id})"))
+                        }
                         "array<text>" => format!("const char *{id}[]"),
                         "array<real>" => format!("double {id}[]"),
                         "array" => format!("{} {id}[]", self.type_name("integer")),

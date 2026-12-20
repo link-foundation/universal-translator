@@ -255,8 +255,42 @@ pub(super) fn recognize_owned_texts(program: Node, settings: &Settings) -> Node 
     if split_version(&settings.from).0 != "rust" {
         return program;
     }
+    let callbacks: HashMap<_, Vec<_>> = program
+        .nodes("functions")
+        .into_iter()
+        .filter_map(|item| {
+            let parameters = item
+                .nodes("parameters")
+                .into_iter()
+                .map(|p| {
+                    p.str("type")
+                        .is_some_and(|kind| kind.starts_with("function<"))
+                })
+                .collect();
+            Some((item.str("name")?.to_owned(), parameters))
+        })
+        .collect();
     rewrite(program, |current| {
         if current.is("Call") {
+            if let Some(params) = current.str("callee").and_then(|id| callbacks.get(id))
+                && params.contains(&true)
+            {
+                let mut args = current.node_list("arguments");
+                for (value, &callback) in args.iter_mut().zip(params) {
+                    if callback
+                        && value.is("Call")
+                        && value.str("callee") == Some("std::rc::Rc::new")
+                        && let [target] = value.nodes("arguments").as_slice()
+                        && target.is("Name")
+                        && target
+                            .str("name")
+                            .is_some_and(|id| callbacks.contains_key(id))
+                    {
+                        *value = (*target).clone();
+                    }
+                }
+                return current.with("arguments", args);
+            }
             return owned_text(current);
         }
         appended_text(&current).unwrap_or(current)

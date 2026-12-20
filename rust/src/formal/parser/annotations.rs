@@ -63,12 +63,20 @@ impl Parser {
         let mut words = Vec::new();
         let mut depth = 0i64;
         while depth > 0 || (!self.is(",") && !self.is(")")) {
-            depth += type_depth(self.value(0));
+            depth += match (self.syntax.id, self.value(0)) {
+                ("c", "(") => 1,
+                ("c", ")") => -1,
+                (_, value) => type_depth(value),
+            };
             if self.kind(0) == TokenType::Newline {
                 self.position += 1;
             } else {
                 words.push(self.next_value()?);
             }
+        }
+        if self.syntax.id == "c" && words.iter().any(|token| token == "(") {
+            return function_pointer(&words)
+                .ok_or_else(|| GrammarError::new("Unsupported C callback parameter"));
         }
         if self.syntax.family.unwrap_or(self.syntax.id) == "c"
             && let [element @ .., name, open, close] = words.as_slice()
@@ -241,4 +249,31 @@ impl Parser {
             .with_opt("type", kind)
             .with("annotations", annotations))
     }
+}
+
+// Recognize the scalar callback declarator R (*name)(T, ...). An empty
+// list without void does not specify a prototype on older C compilers.
+fn function_pointer(words: &[String]) -> Option<Node> {
+    let scalar = |spelling: &str| match spelling {
+        "int" | "long long" | "double" | "bool" => source_type(spelling),
+        _ => None,
+    };
+    let spelling = words.join(" ");
+    let (result, tail) = spelling.split_once(" ( * ")?;
+    let (id, params) = tail.strip_suffix(" )")?.split_once(" ) ( ")?;
+    if !id.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        return None;
+    }
+    let params = if params == "void" {
+        Vec::new()
+    } else {
+        params
+            .split(" , ")
+            .map(scalar)
+            .collect::<Option<Vec<_>>>()?
+    };
+    let kind = crate::meta::callables::function_type(&params, &scalar(result)?);
+    Some(Node::new("Parameter").with("name", id).with("type", kind))
 }

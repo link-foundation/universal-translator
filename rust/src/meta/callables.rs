@@ -950,3 +950,63 @@ pub(crate) fn only_conditional_values(program: &Node) -> bool {
     });
     choices > 0 && !other && only_conditional_closures(program)
 }
+
+/// A C function pointer can take a named callback, but cannot carry captures.
+/// Count direct argument uses to exclude references stored or returned.
+pub(crate) fn only_function_arguments(program: &Node) -> bool {
+    let functions: HashMap<_, _> = program
+        .nodes("functions")
+        .into_iter()
+        .filter_map(|f| Some((f.str("name")?, f)))
+        .collect();
+    let scalar = |kind: &str| matches!(kind, "integer" | "real" | "boolean");
+    let simple = |item: &Node| {
+        item.str("type")
+            .and_then(function_signature)
+            .is_some_and(|(params, result)| scalar(result) && params.into_iter().all(scalar))
+    };
+    let typed = |item: &Node| item.str("type").and_then(function_signature).is_some();
+    let mut references = 0;
+    let mut passed = 0;
+    let mut valid = true;
+    walk(program, |item| match item.kind.as_str() {
+        "Function" => {
+            valid &= item
+                .str("returnType")
+                .and_then(function_signature)
+                .is_none()
+                && item
+                    .nodes("parameters")
+                    .iter()
+                    .all(|p| !typed(p) || simple(p));
+        }
+        "Call" => {
+            if let Some(function) = item.str("callee").and_then(|id| functions.get(id)) {
+                for (value, param) in item
+                    .nodes("arguments")
+                    .into_iter()
+                    .zip(function.nodes("parameters"))
+                {
+                    if value.is("FunctionReference") && value.str("type") == param.str("type") {
+                        passed += 1;
+                    }
+                }
+            }
+        }
+        "FunctionReference" => {
+            references += 1;
+            valid &= simple(item);
+        }
+        "Invoke" => {
+            valid &= item
+                .node("target")
+                .is_some_and(|target| target.is("Name") && simple(target));
+        }
+        "Lambda" | "BlockLambda" => valid = false,
+        _ => {
+            valid &= item.str("castType").and_then(function_signature).is_none()
+                && (item.is("Name") || item.is("Parameter") || !typed(item));
+        }
+    });
+    valid && references > 0 && passed == references
+}

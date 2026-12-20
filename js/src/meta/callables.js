@@ -716,3 +716,54 @@ export function onlyConditionalValues(program) {
   });
   return choices > 0 && !other && onlyConditionalClosures(program);
 }
+
+// C can pass a named function as a scalar callback without allocating a
+// closure environment. Count uses as well as definitions so a reference
+// stored in a variable or returned to the caller cannot enter this path.
+export function onlyFunctionArguments(program) {
+  const functions = new Map(program.functions.map((item) => [item.name, item]));
+  const scalar = (type) => ['integer', 'real', 'boolean'].includes(type);
+  function simple(type) {
+    const signature = functionSignature(type);
+    return (
+      !!signature &&
+      scalar(signature.result) &&
+      signature.parameters.every(scalar)
+    );
+  }
+  let references = 0;
+  let argumentsPassed = 0;
+  let valid = true;
+  walk(program, (item) => {
+    if (item.kind === 'Function') {
+      valid &&=
+        !functionSignature(item.returnType) &&
+        item.parameters.every(
+          ({ type }) => !functionSignature(type) || simple(type)
+        );
+    } else if (item.kind === 'Call') {
+      const params = functions.get(item.callee)?.parameters;
+      item.arguments.forEach((value, i) => {
+        if (
+          value.kind === 'FunctionReference' &&
+          value.type === params?.[i]?.type
+        ) {
+          argumentsPassed++;
+        }
+      });
+    } else if (item.kind === 'FunctionReference') {
+      references++;
+      valid &&= simple(item.type);
+    } else if (item.kind === 'Invoke') {
+      valid &&= item.target.kind === 'Name' && simple(item.target.type);
+    } else if (
+      ['Lambda', 'BlockLambda'].includes(item.kind) ||
+      functionSignature(item.castType) ||
+      (!['Name', 'Parameter'].includes(item.kind) &&
+        functionSignature(item.type))
+    ) {
+      valid = false;
+    }
+  });
+  return valid && references > 0 && argumentsPassed === references;
+}

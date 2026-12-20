@@ -350,8 +350,22 @@ export function recognizeOwnedTexts(program, { from } = {}) {
   if (!from || splitVersion(from).id !== 'rust') {
     return program;
   }
+  const callbacks = new Map(
+    program.functions.map((item) => [item.name, item.parameters])
+  );
   return rewrite(program, (current) => {
     if (current.kind === 'Call') {
+      const parameters = callbacks.get(current.callee);
+      if (parameters?.some(({ type }) => type?.startsWith('function<'))) {
+        return {
+          ...current,
+          arguments: current.arguments.map((value, i) =>
+            parameters[i]?.type?.startsWith('function<')
+              ? callbackValue(value, callbacks)
+              : value
+          ),
+        };
+      }
       return ownedText(current);
     }
     const appending =
@@ -367,4 +381,18 @@ export function recognizeOwnedTexts(program, { from } = {}) {
       value: builtText([name(appending[1]), current.expression.arguments[0]]),
     });
   });
+}
+
+// Only a named function passed to an Rc<dyn Fn(...) -> ...> parameter
+// loses its ownership wrapper. Data retains the allocation.
+function callbackValue(value, functions) {
+  if (value.kind !== 'Call' || value.callee !== 'std::rc::Rc::new') {
+    return value;
+  }
+  const [target] = value.arguments;
+  return value.arguments.length === 1 &&
+    target.kind === 'Name' &&
+    functions.has(target.name)
+    ? target
+    : value;
 }

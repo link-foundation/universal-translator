@@ -26,6 +26,7 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
     if !matches!(
         e.id(),
         "typescript"
+            | "c"
             | "go"
             | "rust"
             | "cpp"
@@ -48,6 +49,10 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
     let returns = e.type_name(result);
     let list = args.join(", ");
     Some(match e.id() {
+        "c" => format!(
+            "{returns} (*)({})",
+            if args.is_empty() { "void" } else { &list }
+        ),
         "typescript" => {
             let parameters = args
                 .iter()

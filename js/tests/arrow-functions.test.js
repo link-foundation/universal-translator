@@ -194,3 +194,59 @@ it('keeps Java closure factories and argument initialization together', () => {
     expect(program.split(declaration).length - 1).toBe(1);
   }
 });
+
+describe('named function arguments', () => {
+  const grammar = createGrammarTranslator();
+  const source = `function square(n) { return n * n; }
+function twice(f, x) { return f(f(x)); }
+console.log(twice(square, 3));`;
+  for (const language of ['go', 'rust', 'c']) {
+    it(`reads a nested callback invocation through ${language}`, () => {
+      const meta = grammar.toMeta(source, 'javascript');
+      const code = grammar.fromMeta(meta, language);
+      const back = grammar.toMeta(code, language);
+      expect(meaningDifference(meta, back)).toBe(undefined);
+      expect(back.functions[1].parameters[0].type).toBe(
+        'function<integer;integer>'
+      );
+    });
+  }
+});
+
+describe('scalar callback boundaries', () => {
+  const grammar = createGrammarTranslator();
+  for (const [arity, source] of [
+    [
+      0,
+      'function constant() { return 7; } function apply(f) { return f(); } console.log(apply(constant));',
+    ],
+    [
+      2,
+      'function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));',
+    ],
+  ]) {
+    it(`round-trips function arguments of arity ${arity}`, () => {
+      const meta = grammar.toMeta(source, 'javascript');
+      for (const language of ['go', 'rust', 'c']) {
+        const code = grammar.fromMeta(meta, language);
+        expect(meaningDifference(meta, grammar.toMeta(code, language))).toBe(
+          undefined
+        );
+      }
+    });
+  }
+  it('retains Rc when it stores a value outside a callback argument', () => {
+    const meta = grammar.toMeta(
+      'fn square(n: i64) -> i64 { return n * n; } fn main() { let saved = std::rc::Rc::new(square); }',
+      'rust'
+    );
+    expect(meta.main.statements[0].value.callee).toBe('std::rc::Rc::new');
+  });
+  it('keeps stored references outside the C callback subset', () => {
+    const source =
+      'function square(n) { return n * n; } const saved = square; console.log(saved(3));';
+    expect(
+      grammar.unsupportedConcepts(source, 'javascript', 'c')[0].concept
+    ).toBe('function-value');
+  });
+});

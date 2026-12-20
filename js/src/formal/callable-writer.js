@@ -14,6 +14,7 @@ export function prepareCallableWriter(emitter, program) {
 }
 
 const functionTypes = {
+  c: ({ list, returns }) => `${returns} (*)(${list || 'void'})`,
   typescript: ({ args, returns }) =>
     `(${args.map((part, index) => `arg${index}: ${part}`).join(', ')}) => ${returns}`,
   go: ({ list, returns, voidResult }) =>

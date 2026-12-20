@@ -1029,7 +1029,8 @@ pub fn unsupported_concepts(
                 && super::callables::only_conditional_closures(meta))
                 || (matches!(target, "c" | "objc")
                     && term == "function-value"
-                    && super::callables::only_conditional_values(meta))
+                    && (super::callables::only_conditional_values(meta)
+                        || (target == "c" && super::callables::only_function_arguments(meta))))
                 || (reduction
                     && matches!(
                         (target, term.as_str()),

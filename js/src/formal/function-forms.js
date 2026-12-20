@@ -92,7 +92,7 @@ export const withFunctionForms = (Base) =>
           );
         }
       }
-      return super.typeExpression();
+      return callbackType(this) ?? super.typeExpression();
     }
 
     expression(operand = false) {
@@ -919,4 +919,55 @@ function rustClosureBlock(parser, parameters, result) {
     }
   });
   return closure;
+}
+
+// Native callback types have a parenthesized argument list of their own.
+// Recognize the scalar forms without consuming the outer parameter separator.
+function callbackType(parser) {
+  const rust = parser.syntax.id === 'rust';
+  if (!rust && parser.syntax.id !== 'go') {
+    return undefined;
+  }
+  const prefix = rust
+    ? ['std', '::', 'rc', '::', 'Rc', '<', 'dyn', 'Fn', '(']
+    : ['func', '('];
+  if (!prefix.every((token, i) => parser.is(token, i))) {
+    return undefined;
+  }
+  const scalar = (index) => {
+    const types = rust ? ['i64', 'f64', 'bool'] : ['int', 'float64', 'bool'];
+    return (
+      parser.peek(index).type === 'name' &&
+      types.includes(parser.peek(index).value)
+    );
+  };
+  let index = prefix.length;
+  const args = [];
+  if (!parser.is(')', index)) {
+    for (;;) {
+      if (!scalar(index)) {
+        return undefined;
+      }
+      args.push(sourceType(parser.peek(index++).value));
+      if (!parser.is(',', index)) {
+        break;
+      }
+      index++;
+    }
+  }
+  if (!parser.is(')', index++)) {
+    return undefined;
+  }
+  if (rust && !parser.is('->', index++)) {
+    return undefined;
+  }
+  if (!scalar(index)) {
+    return undefined;
+  }
+  const result = sourceType(parser.peek(index++).value);
+  if (rust && !parser.is('>', index++)) {
+    return undefined;
+  }
+  parser.position += index;
+  return functionType(args, result);
 }
