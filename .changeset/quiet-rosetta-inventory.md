@@ -413,3 +413,5 @@ Handle C# and Kotlin nested text fields and bounded integer appends. Preserve te
 Preserve Unicode scalar slice boundaries on 16 more target profiles. Read nested Scala, Dart and Groovy interpolations, preserve Dart names and extend bounded integer array growth.
 
 Add four-language programs for signed sums, counted text input and loop initialization. Include generated scalar slice examples and schedule large Bun tests first on two workers.
+
+Read and replace complete UTF-8 files, distinguish Boolean Perl arguments from numeric bits and translate consecutive integer appends when the final array size is known.

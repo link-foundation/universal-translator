@@ -960,3 +960,61 @@ example outputs on 15 targets. Run
 Regenerating the [two sets of translations](data/2026-12-20/slice25-commit.log.gz)
 restores both the translation and fragment checks. Run those checks
 alongside parity whenever the set of supported operations expands.
+
+## 964 tasks with four source languages
+
+The [inventory](data/2026-12-20/inventory26.log.gz) records 623 populated,
+341 incomplete, 829 absent and no stale contracts. Keep the 1,170 gaps
+visible. These numbers measure source availability. Native execution and
+ontology checks must still pass independently on both engines.
+
+### Whole files, Boolean arguments and array storage
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 5191 10848 5351 2437`
+to check all four references and every direct translation in the priority
+group. The JavaScript engine passed 17 checks per page, including these cases.
+
+- [5191](data/2026-12-20/file26-priority.log.gz) loads an entire file into
+  one variable. The [first run](data/2026-12-20/file26-red.log.gz) emitted
+  an undefined helper at lines 11–14. The C runtime uses a sentinel to carry
+  embedded NUL through text operations, but the [printer](data/2026-12-20/file26-out.log.gz)
+  at line 6 emitted it unchanged. Use the same length-aware output as
+  standard input. [Seven other native targets](data/2026-12-20/file26-native.log.gz)
+  and [binary file controls](data/2026-12-20/file26-bytes.log.gz) pass.
+- [10848](data/2026-12-20/write26-priority.log.gz) creates and truncates
+  files, including replacement with an empty file. The [Go reference and
+  translations](data/2026-12-20/write26-red.log.gz) failed at lines 3–15.
+  Distinguish whole UTF-8 files from line arrays and raw bytes in both
+  capability checks and the runtime. Compare the [native results](data/2026-12-20/write26-native.log.gz)
+  and [byte controls](data/2026-12-20/write26-bytes.log.gz).
+- [5351 and 2437](data/2026-12-20/basics26-first.log.gz) exercise short-circuit
+  call order and fixed versus growable arrays. Perl [lost argument types](data/2026-12-20/basics26-5351.log.gz)
+  when passing 0 and 1. Extend the double negation used in bindings to
+  [Boolean arguments only](data/2026-12-20/basics26-perl-test.log.gz).
+  [Native Perl](data/2026-12-20/basics26-perl.log.gz) preserves the trace.
+- C and Java [declined](data/2026-12-20/basics26-2437.log.gz) consecutive
+  appends even when the size was provable. Reuse bounded storage for
+  adjacent independent integer values. Reject observing the growing array,
+  counter collisions and altered lengths or increments. See the [native
+  checks](data/2026-12-20/basics26-append.log.gz) and [mutation tests](data/2026-12-20/basics26-append3.log.gz).
+  Repeat each target check with
+  `bun experiments/issue-57-session/probe-rosetta-targets.mjs PAGE c,cpp,ruby,java,typescript,php,perl`.
+
+### Hosted results and dependencies between generated files
+
+The [9aff97a6 run](data/2026-12-20/manual-50622050896.log.gz) reached
+the Bun deadline and failed the inventory. In the [80b811d2 run](data/2026-12-20/manual-50623888208.log.gz),
+lines 9781, 10087 and 15253–15259 show the same missing substring outputs
+as the [PR run](data/2026-12-20/pipeline-50623896778.log.gz) at lines
+1403–1410 and 1707–1715. Both native groups finished successfully.
+
+After adding those outputs, [1bb429ca](data/2026-12-20/runs25.json.gz)
+finished the [Bun suite](data/2026-12-20/job-156210400397.log.gz)
+in 401 of 540 seconds at line 9792. The two failures at 4285 and 7266
+also occur in the [PR run](data/2026-12-20/pipeline-50624754661.log.gz)
+at 14448 and 17306. The [Rust job](data/2026-12-20/job-156210400352.log.gz)
+identifies the first stale file at line 815. Adding generated translations
+also changes the shared file list. After updating the translations, run
+`node scripts/build-parity-inventory.mjs`, inspect the file changes and run
+the same command with `--check`. The [regenerated inventory](data/2026-12-20/parity26-check.log.gz)
+has 4,556 entries including 34 known engine gaps.
