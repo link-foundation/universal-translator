@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { inputScanners } from './input-scanners.mjs';
 import { weightedRoutes } from './weighted-routes.mjs';
 import { gridLines } from './grid-lines.mjs';
 import { packingPlans } from './packing-plans.mjs';
@@ -639,4 +640,5 @@ export const functions = [
   ...packingPlans,
   ...gridLines,
   ...weightedRoutes,
+  ...inputScanners,
 ];
