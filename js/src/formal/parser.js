@@ -12,7 +12,9 @@ import { dialects } from './dialects/index.js';
 import { withArrays } from './array-parser.js';
 import {
   assignmentSymbols,
+  controlBody,
   doWhileStatement,
+  isInfiniteLoop,
   rubyLoopMethod,
   stepOperators,
   withLoops,
@@ -352,8 +354,11 @@ class BaseParser {
   // Import lines: `import`, `using`, `package`, `use`, `require`,
   // `require_once`, Rust `mod name;` and Python `from module import a`.
   isImportStart(token) {
-    if (token.type !== 'name' || this.is('(', 1)) {
+    if (token.type !== 'name') {
       return false;
+    }
+    if (this.is('(', 1)) {
+      return this.syntax.id === 'go' && token.value === 'import';
     }
     if (token.value === 'from') {
       return this.peek(2).value === 'import';
@@ -372,7 +377,36 @@ class BaseParser {
     ].includes(token.value);
   }
 
+  // Newlines inside parentheses are implicit in the token stream. Go
+  // still inserts a semicolon after each import path at a line break.
+  goImports() {
+    this.position += 2;
+    const statements = [];
+    while (!this.accept(')')) {
+      if (this.peek().type === 'comment') {
+        statements.push(this.item());
+        continue;
+      }
+      const path = this.next();
+      if (
+        path.type !== 'text' ||
+        (!this.accept(';') && !this.is(')') && this.peek().line === path.line)
+      ) {
+        throw new SyntaxError(
+          'Expected a Go import path on its own line',
+          path.line
+        );
+      }
+      statements.push(node('Import', { text: `import "${path.value}"` }));
+    }
+    this.endStatement();
+    return node('Statements', { statements });
+  }
+
   importStatement() {
+    if (this.syntax.id === 'go' && this.is('(', 1)) {
+      return this.goImports();
+    }
     const parts = [];
     let line = this.peek().line;
     let bindings = false;
@@ -772,6 +806,12 @@ class BaseParser {
         this.expect(':');
       }
       this.skipComments();
+      if (
+        this.syntax.id === 'python' &&
+        !['newline', 'end'].includes(this.peek().type)
+      ) {
+        return this.inlineSuite();
+      }
       if (this.peek().type !== 'newline') {
         throw new SyntaxError(
           'Expected a new line after ":"',
@@ -792,6 +832,33 @@ class BaseParser {
     this.accept('then');
     this.accept('do');
     const statements = this.items(() => this.is('end') || startsElse(this));
+    return block(statements);
+  }
+
+  // A Python suite can contain several simple statements on one logical
+  // line. endStatement consumes separators, including the final newline.
+  inlineSuite() {
+    const compound = [
+      'if',
+      'while',
+      'for',
+      'def',
+      'class',
+      'try',
+      'with',
+      'async',
+    ];
+    const statements = [];
+    do {
+      if (this.is(';') || compound.some((word) => this.is(word))) {
+        throw new SyntaxError('Expected a simple statement', this.peek().line);
+      }
+      statements.push(this.item());
+      this.skipSeparators();
+    } while (
+      this.tokens[this.position - 1].type !== 'newline' &&
+      this.peek().type !== 'end'
+    );
     return block(statements);
   }
 
@@ -818,6 +885,13 @@ class BaseParser {
     const action = readLoopControl(this, word);
     if (action) {
       return node('LoopControl', { action });
+    }
+    if (isInfiniteLoop(this, word)) {
+      this.next();
+      return node('While', {
+        condition: node('Boolean', { value: true }),
+        body: this.block(),
+      });
     }
     const keywords = {
       if: () => this.ifStatement(),
@@ -1118,7 +1192,7 @@ class BaseParser {
   ifStatement() {
     this.next();
     const condition = this.condition();
-    const then = this.block();
+    const then = controlBody(this);
     let otherwise;
     this.skipBlankLinesBeforeElse();
     const elseIf = this.syntax.id === 'python' ? 'elif' : this.syntax.elseIf;
@@ -1131,7 +1205,7 @@ class BaseParser {
         otherwise = this.ifStatement();
         return node('If', { condition, then, otherwise });
       }
-      otherwise = this.block();
+      otherwise = controlBody(this);
     }
     this.closeKeywordBlock();
     return node('If', { condition, then, otherwise });

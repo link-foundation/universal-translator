@@ -169,6 +169,10 @@ name = "rosetta_fizzbuzz"
 path = "rust/tests/rosetta_fizzbuzz.rs"
 
 [[test]]
+name = "published_readers"
+path = "rust/tests/published_readers.rs"
+
+[[test]]
 name = "natural"
 path = "rust/tests/natural.rs"
 

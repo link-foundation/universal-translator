@@ -375,8 +375,15 @@ export function countingLoop(initial, condition, update, body) {
   return node('Statements', { statements: [start, loop] });
 }
 
+export function isInfiniteLoop(parser, word) {
+  return (
+    (word === 'loop' && parser.syntax.id === 'rust') ||
+    (word === 'for' && parser.syntax.id === 'go' && parser.is('{', 1))
+  );
+}
+
 // JavaScript and TypeScript allow one statement in place of a block.
-function forBody(parser) {
+export function controlBody(parser) {
   if (!['javascript', 'typescript'].includes(parser.syntax.id)) {
     return parser.block();
   }
@@ -454,7 +461,7 @@ export function doWhileStatement(parser) {
   // before the body, so every path back to the condition tests it.
   const firstToken = parser.position;
   parser.next();
-  const { statements } = forBody(parser);
+  const { statements } = controlBody(parser);
   while (['comment', 'newline'].includes(parser.peek().type)) {
     if (parser.peek().type === 'comment') {
       statements.push(parser.item());
@@ -504,7 +511,7 @@ const withLoopStatements = (Base) =>
     whileStatement() {
       this.next();
       const condition = this.condition();
-      const body = this.block();
+      const body = controlBody(this);
       this.closeKeywordBlock();
       return node('While', { condition, body });
     }
@@ -528,7 +535,7 @@ const withLoopStatements = (Base) =>
         if (parenthesized) {
           this.expect(')');
         }
-        const body = forBody(this);
+        const body = controlBody(this);
         return countingLoop(initial, condition, update, body);
       }
       if (this.syntax.id === 'go') {
@@ -653,7 +660,7 @@ const withLoopStatements = (Base) =>
       if (opener === '(' || parenthesized) {
         this.expect(')');
       }
-      const body = forBody(this);
+      const body = controlBody(this);
       this.closeKeywordBlock();
       return range.array
         ? node('ForEach', { variable, ...range, body })

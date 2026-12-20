@@ -81,7 +81,7 @@ impl Parser {
         // before the body, so every path back to the condition tests it.
         let first_token = self.position;
         self.expect("do")?;
-        let mut statements = self.for_body()?.node_list("statements");
+        let mut statements = self.control_body()?.node_list("statements");
         self.skip_newlines();
         while self.kind(0) == TokenType::Comment {
             statements.push(self.item()?);
@@ -133,7 +133,7 @@ impl Parser {
             if parenthesized {
                 self.expect(")")?;
             }
-            let body = self.for_body()?;
+            let body = self.control_body()?;
             return counting_loop(initial, condition, update, body);
         }
         if self.syntax.id == "go" {
@@ -315,7 +315,7 @@ impl Parser {
         if opener == "(" || parenthesized {
             self.expect(")")?;
         }
-        let body = self.for_body()?;
+        let body = self.control_body()?;
         self.close_keyword_block()?;
         Ok(match range {
             Over::Array(array) => for_each_node(variable, array, body),
@@ -324,7 +324,7 @@ impl Parser {
     }
 
     /// JavaScript and TypeScript can use one statement in place of a block.
-    fn for_body(&mut self) -> Parsed {
+    pub(super) fn control_body(&mut self) -> Parsed {
         if !matches!(self.syntax.id, "javascript" | "typescript") {
             return self.block();
         }

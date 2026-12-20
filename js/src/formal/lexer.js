@@ -635,7 +635,34 @@ class Lexer {
     });
   }
 
+  hexInteger() {
+    // Normalize only exact, unsuffixed hexadecimal integers. Keep the
+    // consumed source length independent of the decimal spelling.
+    if (
+      ['javascript', 'typescript', 'go', 'python', 'rust'].includes(
+        this.syntax.id
+      )
+    ) {
+      const hex = /^0[xX][0-9a-fA-F]+(?![\p{Alphabetic}\p{N}_])/u.exec(
+        this.rest()
+      )?.[0];
+      if (
+        hex &&
+        Number.isSafeInteger(Number(hex)) &&
+        (this.syntax.id !== 'rust' || hex.startsWith('0x'))
+      ) {
+        this.index += hex.length;
+        this.push('number', String(Number(hex)));
+        return true;
+      }
+    }
+    return false;
+  }
+
   number() {
+    if (this.source[this.index] === '0' && this.hexInteger()) {
+      return true;
+    }
     // Fortran writes the exponent of a double precision real with d: 1.5d-7.
     const pattern =
       this.syntax.id === 'fortran'

@@ -430,6 +430,11 @@ impl Parser {
                 self.position += 1;
                 return Ok(Node::new("Import").with("text", token.value));
             }
+            TokenType::Name
+                if self.syntax.id == "go" && self.is("import") && self.is_at("(", 1) =>
+            {
+                return self.go_imports();
+            }
             TokenType::Name if self.is_import_start(&token) => {
                 return self.import_statement();
             }
@@ -459,6 +464,30 @@ impl Parser {
             return self.static_method_definition();
         }
         self.statement()
+    }
+
+    // Go inserts semicolons after import paths even inside parentheses.
+    fn go_imports(&mut self) -> Parsed {
+        self.position += 2;
+        let mut statements = Vec::new();
+        while !self.accept(")") {
+            if self.kind(0) == TokenType::Comment {
+                statements.push(self.item()?);
+                continue;
+            }
+            let path = self.next()?;
+            if path.kind != TokenType::Text
+                || (!self.accept(";") && !self.is(")") && self.current().line == path.line)
+            {
+                return Err(GrammarError::syntax(
+                    "Expected a Go import path on its own line",
+                    path.line,
+                ));
+            }
+            statements.push(Node::new("Import").with("text", format!("import \"{}\"", path.value)));
+        }
+        self.end_statement()?;
+        Ok(Node::new("Statements").with("statements", statements))
     }
 
     pub(crate) fn import_statement(&mut self) -> Parsed {
@@ -773,6 +802,11 @@ impl Parser {
                 while self.kind(0) == TokenType::Comment {
                     self.position += 1;
                 }
+                if self.syntax.id == "python"
+                    && !matches!(self.kind(0), TokenType::Newline | TokenType::End)
+                {
+                    return self.inline_suite();
+                }
                 if self.kind(0) != TokenType::Newline {
                     return Err(GrammarError::syntax(
                         "Expected a new line after \":\"",
@@ -807,6 +841,31 @@ impl Parser {
                 "Keyword blocks are read by the language's dialect",
                 self.current().line,
             )),
+        }
+    }
+
+    // A Python suite may contain several simple statements. end_statement
+    // consumes separators, including the final logical newline.
+    fn inline_suite(&mut self) -> Parsed {
+        let mut statements = Vec::new();
+        loop {
+            if self.is(";")
+                || ["if", "while", "for", "def", "class", "try", "with", "async"]
+                    .iter()
+                    .any(|word| self.is(word))
+            {
+                return Err(GrammarError::syntax(
+                    "Expected a simple statement",
+                    self.current().line,
+                ));
+            }
+            statements.push(self.item()?);
+            self.skip_separators();
+            if self.tokens[self.position - 1].kind == TokenType::Newline
+                || self.kind(0) == TokenType::End
+            {
+                return Ok(block(statements));
+            }
         }
     }
 
@@ -857,6 +916,14 @@ impl Parser {
             self.position += 1;
             self.end_statement()?;
             return Ok(Node::new("LoopControl").with("action", action));
+        }
+        if (word == "loop" && self.syntax.id == "rust")
+            || (word == "for" && self.syntax.id == "go" && self.is_at("{", 1))
+        {
+            self.position += 1;
+            return Ok(Node::new("While")
+                .with("condition", Node::new("Boolean").with("value", true))
+                .with("body", self.block()?));
         }
         match word.as_str() {
             "if" => return self.if_statement(),
@@ -1191,7 +1258,7 @@ impl Parser {
     pub(crate) fn if_statement(&mut self) -> Parsed {
         self.position += 1;
         let condition = self.condition()?;
-        let then = self.block()?;
+        let then = self.control_body()?;
         let result = |otherwise: Option<Node>| {
             Node::new("If")
                 .with("condition", condition.clone())
@@ -1212,7 +1279,7 @@ impl Parser {
             if self.is("if") {
                 return Ok(result(Some(self.if_statement()?)));
             }
-            otherwise = Some(self.block()?);
+            otherwise = Some(self.control_body()?);
         }
         self.close_keyword_block()?;
         Ok(result(otherwise))
@@ -1239,7 +1306,7 @@ impl Parser {
     pub(crate) fn base_while_statement(&mut self) -> Parsed {
         self.position += 1;
         let condition = self.condition()?;
-        let body = self.block()?;
+        let body = self.control_body()?;
         self.close_keyword_block()?;
         Ok(Node::new("While")
             .with("condition", condition)

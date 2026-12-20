@@ -967,11 +967,42 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
+    // Consume the source spelling, but pass an exact decimal to the parser.
+    fn hex_integer(&self) -> Option<(usize, u64)> {
+        let rest = &self.source[self.index..];
+        if !matches!(
+            self.syntax.id,
+            "javascript" | "typescript" | "go" | "python" | "rust"
+        ) || !(rest.starts_with(&['0', 'x'])
+            || (self.syntax.id != "rust" && rest.starts_with(&['0', 'X'])))
+        {
+            return None;
+        }
+        let length = 2 + rest[2..]
+            .iter()
+            .take_while(|c| c.is_ascii_hexdigit())
+            .count();
+        if rest
+            .get(length)
+            .is_some_and(|c| c.is_alphanumeric() || *c == '_')
+        {
+            return None;
+        }
+        let digits = self.slice(self.index + 2, self.index + length);
+        let value = u64::from_str_radix(&digits, 16).ok()?;
+        (value <= crate::meta::MAX_SAFE_INTEGER as u64).then_some((length, value))
+    }
+
     fn number(&mut self) -> bool {
         let rest = &self.source[self.index..];
         let mut length = rest.iter().take_while(|c| c.is_ascii_digit()).count();
         if length == 0 {
             return false;
+        }
+        if let Some((length, value)) = self.hex_integer() {
+            self.push(TokenType::Number, &value.to_string());
+            self.index += length;
+            return true;
         }
         if rest.get(length) == Some(&'.') {
             let fraction = rest[length + 1..]
