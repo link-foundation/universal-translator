@@ -1,4 +1,5 @@
 import { quadruples } from './quadruples.mjs';
+import { isin } from './isin.mjs';
 import { sundaram } from './sundaram.mjs';
 import { mayan } from './mayan.mjs';
 import { discordian } from './discordian.mjs';
@@ -904,6 +905,7 @@ export const functions = [
   loopPrimes,
   zigzag,
   quadruples,
+  isin,
   sundaram,
   mayan,
   discordian,

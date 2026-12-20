@@ -1,29 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import { describe, it } from 'test-anywhere';
 import { discordianDate } from '../../examples/rosetta/priority/discordian.mjs';
 import { feasts } from '../../examples/rosetta/priority/easter.mjs';
 import { calendarRound } from '../../examples/rosetta/priority/mayan.mjs';
-import { javascriptEngine } from '../../scripts/check-rosetta.mjs';
-
-const engine = javascriptEngine();
-
-// Execute only the reviewed local sources and their literal translations.
-function routines(page, name) {
-  const file = new URL(`../../examples/rosetta/${page}.json`, import.meta.url);
-  const { source, sources } = JSON.parse(readFileSync(file, 'utf8'));
-  return Object.entries({ javascript: source, ...sources }).map(
-    ([language, code]) => {
-      const body =
-        language === 'javascript'
-          ? code
-          : engine.translate(code, language, 'javascript');
-      return runInNewContext(`${body}\n${name}`, { console: { log() {} } });
-    }
-  );
-}
-
+import { routines } from './helpers/rosetta-routines.js';
 describe('calendar conversions', () => {
   it('converts every date within 50 years of the Mayan rollover', () => {
     const convert = routines(12206, 'maya');
