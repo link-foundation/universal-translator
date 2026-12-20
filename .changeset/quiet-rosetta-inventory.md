@@ -477,3 +477,5 @@ Recover scalar closures and calls through returned functions in C++, Perl, PHP, 
 Plot Gaussian primes and verify long primes, Ormiston pairs and Wilson orders in four languages.
 
 Read suffixed Rust integer literals. Translate signed radix operations and check integer arithmetic, decimal checksums and normal samples.
+
+Recognize growth of lists returned by functions and file byte reads. Exercise binary strings, PPM files and tape interpreters in four languages.

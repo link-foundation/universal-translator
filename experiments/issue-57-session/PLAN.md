@@ -31,6 +31,7 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Recover and render page 14374](../../docs/case-studies/issue-57/december-20-words.md#gaussian-primes-and-three-prime-searches). Verify all plotted points and both binary inputs. Test 51 observations for long primes, Ormiston pairs and Wilson orders. Verify 1,090 inputs per priority language.
 - [ ] Verify hosted execution of the four new prime programs.
 - [x] [Compare normal samples, decimal checksums, integer literals, radix conversions and signed arithmetic](../../docs/case-studies/issue-57/december-20-words.md#signed-arithmetic-integer-radices-and-decimal-checks). Compare 14,350 signed cases with BigInt. Verify 1,096 inputs in each priority language.
+- [x] [Verify tape programs, P6 files and binary strings](../../docs/case-studies/issue-57/december-20-words.md#tape-programs-ppm-and-binary-strings). Reproduce unresolved growth in both readers and check 1,100 inputs per priority language.
 - [ ] Verify the Rust literal and radix checks in CI and measure the nine priority groups.
 - [ ] Address 466 partial and 697 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 

@@ -1224,3 +1224,47 @@ records the priority timeout at lines 111868–111869 and inventory at 171941. T
 records the three Java failures at 11956–11989, native readback at 16349,
 Objpak at 24813–25034 and inventory at 38195. The rerun on 969a509c
 passed Rust translation and parity and the manual Bun job.
+
+## Tape programs, PPM and binary strings
+
+At 969a509c the [draft](data/2026-12-20/pipeline-50678340727.log.gz)
+passed 5,073 Bun tests (line 20215). Inventory alone failed the pipeline
+(lines 483 and 20531). At 22542343 both [draft](data/2026-12-20/pipeline-50680269573.log.gz)
+and [manual](data/2026-12-20/manual-50680259190.log.gz) workflows reported
+an unformatted paragraph in this document (lines 3328 and 622) in addition
+to the inventory failures (779 and 6970). Reformat it and include this
+file in the focused check.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 722 1548 1557 1982`.
+Each group compares four independent native programs, translations in
+both directions between every pair and a semantic check through JavaScript.
+The Rust engine runs separately on the hosted workflow.
+
+- The [tape interpreter](data/2026-12-20/batch85-tape-native.log.gz)
+  uses balanced byte programs with nested loops, ignored characters,
+  unsigned byte overflow, zero at EOF and wrapping at both ends of a
+  30,000-cell tape. Compare precomputed bracket links against scanning.
+- The [P6 programs](data/2026-12-20/batch85-ppm-native.log.gz)
+  process one RGB image at a time. Include 16-bit big-endian samples and
+  the transition from maximum 255 to 256. Preserve the first raster byte
+  after the separator even if it is whitespace or a comment marker.
+  Verify readback by writing grayscale values using the page 1556 weights.
+- The [binary string trial](data/2026-12-20/batch85-bytes-native.log.gz)
+  passed the native references and failed all twelve translations.
+  Lines 1–4 show unresolved append methods. Lines 10, 13 and 35 show
+  the Go spelling leaking into other languages. Growth recognition runs
+  before type inference. It excluded lists initialized by calls, even
+  when a function returned its own list on every path. Both readers now
+  check the declaration, arity, return paths and shadowing. Go can use
+  the declared slice signature. Include the common library import when
+  exercising byte reads, since arbitrary functions with the same name
+  must stay distinct. Compare the [first regression run](data/2026-12-20/batch85-return-fail.log.gz)
+  and [147 passing tests](data/2026-12-20/batch85-array-final.log.gz).
+  Use explicit copies in all four sources. Changing a copy must leave
+  the original intact. General Rust clone and alias semantics still need
+  separate analysis. [All 17 checks passed](data/2026-12-20/batch85-native-final.log.gz).
+
+At 8676e5e8 the [inventory](data/2026-12-20/batch85-inventory.log.gz)
+records 630 populated, 470 incomplete, 693 absent and zero stale contracts.
+Each priority language has 1,100 inputs. There are still 33 known
+[engine gaps](data/2026-12-20/batch85-parity-final.log.gz).
