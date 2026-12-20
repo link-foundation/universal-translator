@@ -1004,3 +1004,28 @@ The three distinct zeros found account for the full degree of the cubic.
 Page 13071 emits the integer digit then seven decimal digits of the
 square root, without rounding, for 2, 3, 7, 9 and 0. One digit search
 starts at nine and the other subtracts successive differences of squares.
+
+## Scaling, averages and rational terms
+
+Page 6328 maps half-unit steps from [0, 10] to [−1, 0] in hundredths.
+Page 12786 measures major arc lengths in units of π/180. Its examples
+include the given radius and angles, swapped endpoints, a crossing of
+zero degrees, a semicircle and a full turn at coincident endpoints.
+
+Page 8486 reports the arithmetic–geometric mean of 1 and 1/√2 to the
+nearest thousandth. The two programs use scales of 40,000 and 20,000
+to keep products and square-root iterations within signed integers.
+Page 2242 tests seven nonempty vectors of half-integers and integers.
+Each median is reported in quarter units, including the average of
+distinct central values in even-length vectors.
+
+Page 9231 expands the eighteen specified fractions in order. A −1
+separates expansions. The first coefficient for −151/77 is −2.
+The caller keeps the current numerator and denominator and asks
+for one coefficient per call.
+
+Page 1484 solves x² − Bx + C with (B, C) equal to (10⁹, 1), (5, 6),
+(2, 1), (0, 9) and (4, 13). Each root is a triple giving the real
+numerator, imaginary numerator and positive denominator. The first
+case rounds the large root to 10⁹ and computes the small one from
+their product to avoid cancellation. The other cases are exact.

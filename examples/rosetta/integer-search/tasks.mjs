@@ -1,3 +1,7 @@
+import { quadratic } from './quadratic.mjs';
+import { median } from './median.mjs';
+import { rationalTerms } from './rational-terms.mjs';
+import { rangeMap, arcLength, agm } from './scaled-functions.mjs';
 import { cubicRoots, rootDigits } from './real-roots.mjs';
 import { decimalFraction, temperature, bearings } from './decimal-inputs.mjs';
 import { adjoint } from './adjoint.mjs';
@@ -335,7 +339,11 @@ const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
 export const integerGroups = {
   'rosetta-vectors': [
     mean,
+    median,
     rms,
+    rangeMap,
+    arcLength,
+    agm,
     adjacent,
     five,
     tournament,
@@ -354,6 +362,7 @@ export const integerGroups = {
     cubicRoots,
     rootDigits,
     lagrange,
+    quadratic,
     synthetic,
     longDivision,
     differences,
@@ -444,6 +453,7 @@ export const integerGroups = {
     division,
     transform,
     convergents,
+    rationalTerms,
     decimalFraction,
     temperature,
     bearings,
