@@ -1,3 +1,6 @@
+import { adaptiveSimpson } from './adaptive-simpson.mjs';
+import { bipyramid } from './bipyramid.mjs';
+import { newtonSystem } from './newton-system.mjs';
 import { lzComplexity } from './lz-complexity.mjs';
 import { cuts } from './rectangle-cuts.mjs';
 import { meanTime } from './mean-time.mjs';
@@ -486,6 +489,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    adaptiveSimpson,
+    bipyramid,
+    newtonSystem,
     rungeKutta,
     meanAngles,
     meanTime,

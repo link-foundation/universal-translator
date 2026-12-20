@@ -222,3 +222,31 @@ mismatch or the final symbol. Binary strings pack the length into the
 low six bits. For the other inputs, position within a repeating block
 identifies the letter after remapping duplicates to their first position.
 The first two rows share a default length of 18.
+
+## Nonlinear systems, quadrature and surface area
+
+Page 11887 solves x² + y² = 25 and x − y = 1 from (6, 2) by
+multidimensional Newton iteration. Both programs work in thousandths
+and stop at convergence or 12 steps. One solves the linearized system
+in x and y, the other in the sum and difference. The positive root
+(4, 3) satisfies both equations exactly.
+
+Page 12093 integrates sin(x) over [0, 1] by adaptive Simpson quadrature,
+with a tolerance of 0.0000006 and samples rounded to ten-millionths at
+multiples of 1/16. Both the error estimate and local tolerance scale
+with the interval width, giving a constant threshold of 1080 on the
+unscaled five-point difference. The right half needs one more split
+than the left. One solver tracks intervals by alignment, the other
+uses a stack of binary tree indices and the nonpositive sign of the
+difference for this integrand. The rounded integral in millionths
+is checked against 1 − cos(1).
+
+Page 21119 specializes 3D Quickhull to a triangular base (0, 0, 0),
+(4, 0, 0), (0, 4, 0) and points (1, 1, z) for z in [0, 1, −1, 2].
+Their common projection is strictly inside the base. The upper extreme
+completes the initial tetrahedron. The lower extreme sees only its
+base, so the three base edges form the horizon. Both remaining points
+are interior. Cross products and a separate calculation from squared
+side lengths give the same total area in hundredths for the six faces.
+This construction assumes points above and below the base with that
+fixed projection.
