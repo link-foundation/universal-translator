@@ -770,3 +770,24 @@ it('refines earlier empty and integer arrays from a later real argument', () => 
     assert.ok(sameMeaning(original, translator.toMeta(written, target)));
   }
 });
+
+it('passes C text arrays with verified logical lengths, including empty inputs', () => {
+  const source =
+    'function last(words) { if (words.length === 0) { return "-"; } return words[words.length - 1]; } function relay(parts) { return last(parts); } console.log(relay(["a", "🍊"])); console.log(relay([])); console.log(relay([""]));';
+  const written = translate(source, 'javascript', 'c');
+  assert.match(written, /const char \*words\[\], ut_array_length ut_count/u);
+  assert.ok(written.includes('relay((const char *[]){""}, 0)'));
+  assert.ok(written.includes('relay((const char *[]){""}, 1)'));
+  assert.ok(
+    sameMeaning(
+      translator.toMeta(source, 'javascript'),
+      translator.toMeta(written, 'c')
+    )
+  );
+  for (const invalid of ['{"wrong"}, 0', '{0}, 0', '{""}, 2']) {
+    assert.throws(
+      () => translator.toMeta(written.replace('{""}, 0', invalid), 'c'),
+      /array argument|text literals/u
+    );
+  }
+});

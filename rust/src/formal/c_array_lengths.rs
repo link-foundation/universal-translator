@@ -1,4 +1,4 @@
-//! Carry logical numeric array lengths alongside the pointers used by
+//! Carry logical array lengths alongside the pointers used by
 //! C and Objective-C parameters.
 use super::{languages::Syntax, objpak_reader::LibrarySource, real_printing::names_of};
 use crate::meta::{GrammarError, Node, name, number, rewrite, walk};
@@ -10,7 +10,8 @@ type Signatures = HashMap<String, Signature>;
 type Bindings = HashMap<String, String>;
 type Counts = HashMap<String, String>;
 
-const MARKER: &str = "/* Numeric arrays carry their logical lengths. */";
+const MARKER: &str = "/* Arrays carry their logical lengths. */";
+const LEGACY_MARKER: &str = "/* Numeric arrays carry their logical lengths. */";
 const ALIAS: &str = "ut_array_length";
 const STORAGE: &str = "ut_empty_array";
 
@@ -20,7 +21,7 @@ struct Slot {
 }
 
 fn invalid(detail: &str) -> GrammarError {
-    GrammarError::new(format!("Invalid C numeric array length: {detail}"))
+    GrammarError::new(format!("Invalid C array length: {detail}"))
 }
 
 fn family(syntax: &Syntax) -> bool {
@@ -92,12 +93,16 @@ fn counts_of(signature: Option<&Signature>) -> Counts {
         .collect()
 }
 
-fn needs_lengths(program: &Node) -> bool {
+fn counted(kind: Option<&str>, syntax: &Syntax) -> bool {
+    numeric(kind) || (syntax.id == "c" && kind == Some("array<text>"))
+}
+
+fn needs_lengths(program: &Node, syntax: &Syntax) -> bool {
     program.nodes("functions").iter().any(|function| {
         let arrays: HashSet<_> = function
             .nodes("parameters")
             .into_iter()
-            .filter(|p| numeric(p.str("type")))
+            .filter(|p| counted(p.str("type"), syntax))
             .filter_map(|p| p.str("name"))
             .collect();
         let mut needed = false;
@@ -240,19 +245,19 @@ fn sized_argument(
     let elements = actual.nodes("elements");
     if !actual.is("ArrayLiteral") || (!elements.is_empty() && actual.str("type") != kind) {
         return Err(invalid(
-            "the array argument needs a matching numeric type and length",
+            "the array argument needs a matching element type and length",
         ));
     }
     let count = number(elements.len() as f64);
-    let kind = kind.expect("numeric array parameter type");
+    let kind = kind.expect("counted array parameter type");
     let mut actual = actual.clone().with("type", kind);
     if elements.is_empty() {
-        let scalar = if kind == "array<real>" {
-            "real"
-        } else {
-            "integer"
+        let sentinel = match kind {
+            "array<text>" => crate::meta::text("").with("type", "text"),
+            "array<real>" => number(0.0).with("type", "real"),
+            _ => number(0.0).with("type", "integer"),
         };
-        actual.set("elements", vec![number(0.0).with("type", scalar)]);
+        actual.set("elements", vec![sentinel]);
     }
     Ok((actual, count))
 }
@@ -270,7 +275,7 @@ fn write_body(
     let local = bindings_of(body, owner, parameter_field);
     if counts
         .keys()
-        .any(|array| !numeric(local.get(array).map(String::as_str)))
+        .any(|array| !stored_array(local.get(array).map(String::as_str)))
     {
         return Err(invalid("an array parameter is shadowed or reassigned"));
     }
@@ -441,7 +446,7 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
     if !family(syntax) {
         return Ok(None);
     }
-    let needs_counts = needs_lengths(program);
+    let needs_counts = needs_lengths(program, syntax);
     let mut needs_empty = false;
     walk(program, |node| {
         needs_empty |= empty_storage(node, may_be_empty);
@@ -464,7 +469,7 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
             .into_iter()
             .map(|parameter| Slot {
                 parameter: parameter.clone(),
-                count: numeric(parameter.str("type")).then(|| fresh("ut_count", &mut used)),
+                count: counted(parameter.str("type"), syntax).then(|| fresh("ut_count", &mut used)),
             })
             .collect();
         if signature.iter().any(|slot| slot.count.is_some()) {
@@ -524,7 +529,9 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
 pub(super) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
     let mut library = LibrarySource::default();
     if family(syntax)
-        && let Some(rest) = source.strip_prefix(MARKER)
+        && let Some(rest) = source
+            .strip_prefix(MARKER)
+            .or_else(|| source.strip_prefix(LEGACY_MARKER))
         && let Some(declaration) = next_line(rest)
         && let Some((alias, tail)) = declaration
             .strip_prefix("typedef int ")
@@ -563,7 +570,7 @@ fn read_signature(function: &Node, alias: &str) -> Result<Signature> {
         if parameter.str("type") == Some(alias) {
             let Some(slot) = signature
                 .last_mut()
-                .filter(|slot| numeric(slot.parameter.str("type")) && slot.count.is_none())
+                .filter(|slot| stored_array(slot.parameter.str("type")) && slot.count.is_none())
             else {
                 return Err(invalid("a length parameter has no preceding array"));
             };
@@ -687,7 +694,13 @@ fn read_argument(actual: &Node, count: &Node, kind: Option<&str>, scope: &Scope)
         if count.is_number(elements.len() as f64) {
             return Ok(actual.clone());
         }
-        if count.is_number(0.0) && elements.len() == 1 && elements[0].is_number(0.0) {
+        if count.is_number(0.0)
+            && let [sentinel] = elements.as_slice()
+            && match kind {
+                Some("array<text>") => sentinel.is("Text") && sentinel.str("value") == Some(""),
+                _ => sentinel.is_number(0.0),
+            }
+        {
             return Ok(actual.clone().with("elements", Vec::<Node>::new()));
         }
     }
@@ -736,7 +749,7 @@ impl Reader<'_> {
             .filter_map(|parameter| parameter.str("name"))
             .collect();
         if counts.iter().any(|(array, count)| {
-            !numeric(local.get(array).map(String::as_str))
+            !stored_array(local.get(array).map(String::as_str))
                 || local.get(count).map(String::as_str) != Some(self.alias)
         }) {
             return Err(invalid(

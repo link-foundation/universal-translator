@@ -77,6 +77,7 @@ impl Parser {
         {
             let element = element.join(" ");
             let kind = match element.as_str() {
+                "const char *" if self.syntax.id == "c" => Some("array<text>"),
                 "int" | "const int" | "int const" | "const int const" => Some("array"),
                 "double" | "const double" | "double const" | "const double const" => {
                     Some("array<real>")

@@ -147,6 +147,25 @@ function cArrayInitializer(declaration, length, line) {
 }
 
 function readCCompoundArray(parser) {
+  const tokens = ['(', 'const', 'char', '*', '[', ']', ')', '{'];
+  if (
+    parser.syntax.id === 'c' &&
+    tokens.every((token, i) => parser.is(token, i))
+  ) {
+    const { line } = parser.peek();
+    parser.position += tokens.length;
+    const elements = parser.elementList('}');
+    if (
+      !elements.length ||
+      elements.some((element) => element.kind !== 'Text')
+    ) {
+      throw new SyntaxError(
+        'C compound arrays require nonempty text literals',
+        line
+      );
+    }
+    return node('ArrayLiteral', { elements, type: 'array<text>' });
+  }
   const castType = parser.peek(1).value;
   if (
     (parser.syntax.family ?? parser.syntax.id) !== 'c' ||

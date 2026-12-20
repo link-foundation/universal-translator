@@ -1520,6 +1520,7 @@ impl Emitter {
                 let parameters = parameters
                     .iter()
                     .map(|(id, kind)| match kind.as_str() {
+                        "array<text>" => format!("const char *{id}[]"),
                         "array<real>" => format!("double {id}[]"),
                         "array" => format!("int {id}[]"),
                         _ => format!("{} {id}", self.type_name(kind)),

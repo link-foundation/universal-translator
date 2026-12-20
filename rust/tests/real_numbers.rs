@@ -780,3 +780,24 @@ fn refines_earlier_empty_and_integer_arrays_from_a_later_real_argument() {
         ));
     }
 }
+
+#[test]
+fn passes_c_text_arrays_with_verified_lengths_including_empty_inputs() {
+    let source = r#"function last(words) { if (words.length === 0) { return "-"; } return words[words.length - 1]; } function relay(parts) { return last(parts); } console.log(relay(["a", "🍊"])); console.log(relay([])); console.log(relay([""]));"#;
+    let written = translate(source, "javascript", "c");
+    let translator = Translator::new();
+    assert!(written.contains("const char *words[], ut_array_length ut_count"));
+    assert!(written.contains(r#"relay((const char *[]){""}, 0)"#));
+    assert!(written.contains(r#"relay((const char *[]){""}, 1)"#));
+    assert!(same_meaning(
+        &translator.to_meta(source, "javascript").unwrap(),
+        &translator.to_meta(&written, "c").unwrap()
+    ));
+    for invalid in [r#"{"wrong"}, 0"#, "{0}, 0", r#"{""}, 2"#] {
+        assert!(
+            translator
+                .to_meta(&written.replace(r#"{""}, 0"#, invalid), "c")
+                .is_err()
+        );
+    }
+}

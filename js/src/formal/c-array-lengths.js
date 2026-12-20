@@ -11,7 +11,7 @@ import {
 } from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
-const marker = '/* Numeric arrays carry their logical lengths. */';
+const marker = '/* Arrays carry their logical lengths. */';
 const countType = 'ut_array_length';
 const storageName = 'ut_empty_array';
 const numeric = (type) => type === 'array' || type === 'array<real>';
@@ -21,7 +21,7 @@ const zero = (value) => value?.kind === 'Number' && value.value === 0;
 const refersTo = (value, array) =>
   value?.kind === 'Name' && value.name === array;
 const invalid = (detail) => {
-  throw new Error(`Invalid C numeric array length: ${detail}`);
+  throw new Error(`Invalid C array length: ${detail}`);
 };
 
 function fresh(base, used) {
@@ -49,10 +49,10 @@ function bindingsOf(body, parameters = [], retainsType = () => false) {
   return local;
 }
 
-function needsLengths(program) {
+function needsLengths(program, counted) {
   return program.functions.some((fn) => {
     const arrays = new Set(
-      fn.parameters.filter(({ type }) => numeric(type)).map(({ name }) => name)
+      fn.parameters.filter(({ type }) => counted(type)).map(({ name }) => name)
     );
     let needed = false;
     walk(fn.body, (current) => {
@@ -131,13 +131,15 @@ function sizedArgument(actual, type, local, counts) {
     (actual.elements.length && actual.type !== type)
   ) {
     return invalid(
-      'the array argument needs a matching numeric type and length'
+      'the array argument needs a matching element type and length'
     );
   }
   const count = number(actual.elements.length);
   const elements = actual.elements.length
     ? actual.elements
-    : [{ ...number(0), type: type === 'array<real>' ? 'real' : 'integer' }];
+    : type === 'array<text>'
+      ? [node('Text', { value: '', type: 'text' })]
+      : [{ ...number(0), type: type === 'array<real>' ? 'real' : 'integer' }];
   return [{ ...actual, type, elements }, count];
 }
 
@@ -228,7 +230,8 @@ export function carryCArrayLengths(program, syntax) {
   if (!cFamily(syntax)) {
     return { program, prelude: '' };
   }
-  const needsCounts = needsLengths(program);
+  const counted = syntax.id === 'c' ? storedArray : numeric;
+  const needsCounts = needsLengths(program, counted);
   let needsEmpty = false;
   walk(program, (current) => {
     needsEmpty ||= emptyStorage(current, mayBeEmpty);
@@ -243,13 +246,13 @@ export function carryCArrayLengths(program, syntax) {
     program.functions
       .filter(
         ({ parameters }) =>
-          needsCounts && parameters.some(({ type }) => numeric(type))
+          needsCounts && parameters.some(({ type }) => counted(type))
       )
       .map(({ name, parameters }) => [
         name,
         parameters.map((param) => ({
           ...param,
-          count: numeric(param.type) ? fresh('ut_count', used) : undefined,
+          count: counted(param.type) ? fresh('ut_count', used) : undefined,
         })),
       ])
   );
@@ -261,7 +264,7 @@ export function carryCArrayLengths(program, syntax) {
         .map(({ name, count }) => [name, count])
     );
     for (const array of counts.keys()) {
-      if (!numeric(local.get(array))) {
+      if (!storedArray(local.get(array))) {
         invalid('an array parameter is shadowed or reassigned');
       }
     }
@@ -323,7 +326,7 @@ export function carryCArrayLengths(program, syntax) {
 export function cArrayLengthSource(source, syntax) {
   const match =
     cFamily(syntax) &&
-    /^\/\* Numeric arrays carry their logical lengths\. \*\/\r?\ntypedef int (ut_array_length[0-9]*);(?:\r?\nenum \{ (ut_empty_array[0-9]*) = 1 \};)?/u.exec(
+    /^\/\* (?:Numeric arrays|Arrays) carry their logical lengths\. \*\/\r?\ntypedef int (ut_array_length[0-9]*);(?:\r?\nenum \{ (ut_empty_array[0-9]*) = 1 \};)?/u.exec(
       source
     );
   if (!match) {
@@ -346,7 +349,7 @@ function readSignature(parameters, alias) {
       continue;
     }
     const previous = logical.at(-1);
-    if (!previous || !numeric(previous.type) || previous.count) {
+    if (!previous || !storedArray(previous.type) || previous.count) {
       return invalid('a length parameter has no preceding array');
     }
     previous.count = parameter.name;
@@ -425,7 +428,9 @@ function readLiteralArgument(actual, count) {
   if (
     count.value === 0 &&
     actual.elements.length === 1 &&
-    sentinel.value === 0
+    (actual.type === 'array<text>'
+      ? sentinel.kind === 'Text' && sentinel.value === ''
+      : zero(sentinel))
   ) {
     return { ...actual, elements: [] };
   }
@@ -510,7 +515,7 @@ export function readCArrayLengths(tree, { alias, storage }) {
     seenEmpty ||= empty.size > 0;
     const scope = { local, counts, parameterNames, empty };
     for (const [array, count] of counts) {
-      if (!numeric(local.get(array)) || local.get(count) !== alias) {
+      if (!storedArray(local.get(array)) || local.get(count) !== alias) {
         invalid('an array parameter or its length is shadowed or reassigned');
       }
     }

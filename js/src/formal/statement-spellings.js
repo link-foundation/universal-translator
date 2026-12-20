@@ -224,6 +224,9 @@ export const signatures = {
     `proc ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')} =`,
   c: ({ name, typed, returns }) =>
     `${returns} ${name}(${typed((id, native, type) => {
+      if (type === 'array<text>') {
+        return `const char *${id}[]`;
+      }
       if (type === 'array<real>') {
         return `double ${id}[]`;
       }

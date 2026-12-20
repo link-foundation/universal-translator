@@ -436,6 +436,28 @@ impl Parser {
     fn cast(&mut self) -> Parsed<Option<Node>> {
         let cast_type = self.value(1);
         let cpp_char = self.syntax.id == "cpp" && cast_type == "char";
+        let text_tokens = ["(", "const", "char", "*", "[", "]", ")", "{"];
+        if self.syntax.id == "c"
+            && text_tokens
+                .iter()
+                .enumerate()
+                .all(|(offset, word)| self.is_at(word, offset))
+        {
+            let line = self.peek(0).line;
+            self.position += text_tokens.len();
+            let elements = self.element_list("}")?;
+            if elements.is_empty() || elements.iter().any(|e| !e.is("Text")) {
+                return Err(GrammarError::syntax(
+                    "C compound arrays require nonempty text literals",
+                    line,
+                ));
+            }
+            return Ok(Some(
+                Node::new("ArrayLiteral")
+                    .with("elements", elements)
+                    .with("type", "array<text>"),
+            ));
+        }
         if self.family() == "c"
             && self.is("(")
             && matches!(cast_type, "int" | "double")

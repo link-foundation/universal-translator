@@ -311,6 +311,14 @@ impl Emitter {
         if self.id() == "c" && argument.is("ArrayLiteral") {
             let real = argument.str("type") == Some("array<real>");
             let elements = argument.nodes("elements");
+            if argument.str("type") == Some("array<text>") {
+                if elements.is_empty() || elements.iter().any(|e| !e.is("Text")) {
+                    return Err(GrammarError::new(
+                        "C compound arrays require nonempty text literals",
+                    ));
+                }
+                return Ok(format!("(const char *[]){}", self.expression(argument)?));
+            }
             if elements.is_empty()
                 || elements.iter().any(|element| {
                     !element.is("Number")

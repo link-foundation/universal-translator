@@ -75,17 +75,21 @@ export function prototypeLength(parser) {
   return end && parser.is(';', end + 1) ? end + 2 : 0;
 }
 
-// Remove and return the parameter name from its declaration words. In a
+// Read a parameter from its declaration words. In a
 // C-family parameter list, `char *args[]` adjusts to `char **args`.
-function takeParameterName(syntax, words) {
+function takeParameter(syntax, words) {
   if (
     (syntax.family ?? syntax.id) === 'c' &&
     words.at(-2) === '[' &&
     words.at(-1) === ']'
   ) {
     const type = words.slice(0, -3).join(' ');
+    if (syntax.id === 'c' && type === 'const char *') {
+      return { name: words.at(-3), type: 'array<text>' };
+    }
     if (/^(?:const )?(?:int|double)(?: const)?$/u.test(type)) {
-      return words.splice(-3, 1)[0];
+      const [name] = words.splice(-3, 1);
+      return { name, type: sourceType(words.join(' ')) };
     }
   }
   const charPointerArray =
@@ -95,11 +99,8 @@ function takeParameterName(syntax, words) {
     words[1] === '*' &&
     words[3] === '[' &&
     words[4] === ']';
-  if (!charPointerArray) {
-    return words.pop();
-  }
-  const [name] = words.splice(2, 3, '*');
-  return name;
+  const name = charPointerArray ? words.splice(2, 3, '*')[0] : words.pop();
+  return { name, type: sourceType(words.join(' ')) };
 }
 
 // Array declarators in C parameter lists describe pointers. In particular,
@@ -178,11 +179,10 @@ export const withAnnotations = (Base) =>
             words.push(this.next().value);
           }
         }
-        const name = takeParameterName(this.syntax, words);
+        const parameter = takeParameter(this.syntax, words);
         const cppType = cppQualifiedParameter(this.syntax, words);
         parameters.push({
-          name,
-          type: sourceType(words.join(' ')),
+          ...parameter,
           ...(cppType ? { cppType } : {}),
           ...(annotations.length ? { annotations } : {}),
         });

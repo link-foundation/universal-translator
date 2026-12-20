@@ -425,6 +425,15 @@ export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
     callArgument(value) {
       if (this.id === 'c' && value.kind === 'ArrayLiteral') {
+        if (value.type === 'array<text>') {
+          if (
+            !value.elements.length ||
+            value.elements.some((element) => element.kind !== 'Text')
+          ) {
+            throw new Error('C compound arrays require nonempty text literals');
+          }
+          return `(const char *[])${this.expression(value)}`;
+        }
         const real = value.type === realArray;
         if (
           !value.elements.length ||
