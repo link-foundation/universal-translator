@@ -1,0 +1,32 @@
+{
+  "revision": 419426,
+  "scope": "priority",
+  "source": "import { readCharacter } from './common-library.mjs';\n\nfunction menu(prompt, items) {\n  while (items.length > 0) {\n    for (let i = 0; i < items.length; i++) {\n      console.log(`${i + 1} ${items[i]}`);\n    }\n    console.log(prompt);\n    let response = \"\";\n    let c = readCharacter();\n    while (c !== \"\" && c !== \"\\n\") {\n      response += c;\n      c = readCharacter();\n    }\n    for (let i = 0; i < items.length; i++) {\n      const key = `${i + 1}`;\n      if (response === key || response === key + \"\\r\") {\n        return items[i];\n      }\n    }\n    if (c === \"\") {\n      return \"\";\n    }\n  }\n  return \"\";\n}\n\nconsole.log(menu(\"Empty:\", []));\nconsole.log(menu(\"Choose:\", [\"fee fie\", \"huff and puff\", \"mirror mirror\", \"tick tock\"]));\n",
+  "sources": {
+    "python": "from common_library import read_character\n\ndef menu(label, options):\n    if len(options) == 0:\n        return \"\"\n    more = 1\n    while more == 1:\n        for index in range(0, len(options)):\n            print(f\"{index + 1} {options[index]}\")\n        print(label)\n        answer = \"\"\n        letter = read_character()\n        while letter != \"\\n\" and letter != \"\":\n            answer += letter\n            letter = read_character()\n        pos = len(options)\n        while pos > 0:\n            number = f\"{pos}\"\n            if answer == number or answer == number + \"\\r\":\n                return options[pos - 1]\n            pos -= 1\n        if letter == \"\":\n            more = 0\n    return \"\"\n\nprint(menu(\"Empty:\", []))\nprint(menu(\"Choose:\", [\"fee fie\", \"huff and puff\", \"mirror mirror\", \"tick tock\"]))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc menu(question string, choices []string) string {\n    size := len(choices)\n    for size > 0 {\n        for n := 1; n <= size; n++ {\n            fmt.Println(fmt.Sprintf(\"%v %v\", n, choices[n - 1]))\n        }\n        fmt.Println(question)\n        input := \"\"\n        ch := utReadCharacter()\n        for ch != \"\" && ch != \"\\n\" {\n            input += ch\n            ch = utReadCharacter()\n        }\n        for k := 1; k <= size; k++ {\n            entry := fmt.Sprintf(\"%v\", k)\n            if input == entry || input == entry + \"\\r\" {\n                return choices[k - 1]\n            }\n        }\n        if ch == \"\" {\n            return \"\"\n        }\n    }\n    return \"\"\n}\n\nfunc main() {\n    fmt.Println(menu(\"Empty:\", []string{}))\n    fmt.Println(menu(\"Choose:\", []string{\"fee fie\", \"huff and puff\", \"mirror mirror\", \"tick tock\"}))\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_character;\n\nfn menu(label: &str, entries: Vec<String>) -> String {\n    let count = entries.len() as i64;\n    let mut again = count;\n    while again > 0 {\n        let mut i: i64 = 0;\n        while i < count {\n            println!(\"{}\", format!(\"{} {}\", i + 1, entries[i as usize]));\n            i += 1;\n        }\n        println!(\"{}\", label);\n        let mut text = String::new();\n        let mut current = read_character();\n        while current != \"\\n\" && current != \"\" {\n            text += &current;\n            current = read_character();\n        }\n        if current == \"\" {\n            again = 0;\n        }\n        for j in 0..count {\n            let key = format!(\"{}\", j + 1);\n            if text == key || text == key + \"\\r\" {\n                return entries[j as usize].clone();\n            }\n        }\n    }\n    return String::from(\"\");\n}\n\nfn main() {\n    println!(\"{}\", menu(\"Empty:\", vec![]));\n    println!(\"{}\", menu(\"Choose:\", vec![String::from(\"fee fie\"), String::from(\"huff and puff\"), String::from(\"mirror mirror\"), String::from(\"tick tock\")]));\n}\n"
+  },
+  "runs": [
+    {
+      "input": "1\n",
+      "stdout": "\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\nfee fie\n"
+    },
+    {
+      "input": "0\r\n5\r\n2\r\n",
+      "stdout": "\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\nhuff and puff\n"
+    },
+    {
+      "input": "3.0\n\n-1\n🍏\n3",
+      "stdout": "\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\nmirror mirror\n"
+    },
+    {
+      "input": "99999999999999999999999999\n2x\n4\n",
+      "stdout": "\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\ntick tock\n"
+    },
+    {
+      "input": "",
+      "stdout": "\n1 fee fie\n2 huff and puff\n3 mirror mirror\n4 tick tock\nChoose:\n\n"
+    }
+  ]
+}

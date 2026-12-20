@@ -360,6 +360,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [8013](8013.json)   | Echo the first word and recursively reverse the second, alternating to the final period. Consume and emit one character per operation, with each pending letter held in a separate call.    |
 | [955](955.json)     | Count words on a stream of unknown length. Words are separated by spaces, tabs, CR and LF. Include the last word even if there is no final line ending.                                     |
 | [2323](2323.json)   | Read a string and a signed decimal integer on separate lines. Preserve spaces in the string and print the numeric value of 75000, including input with a plus sign and leading zero.        |
+| [2190](2190.json)   | Select a numbered phrase. Redisplay the complete menu for each malformed or out-of-range answer. Check an empty list, end of input, all four phrases and CRLF.                              |
 | [6833](6833.json)   | Read one line per call from a redirected file and print its length in Unicode scalars, excluding LF or CRLF. Count a final bare CR and skip no blank lines.                                 |
 | [9350](9350.json)   | Read a redirected UTF-8 file one character at a time until EOF. Print each scalar on its own line, including NUL, combining marks, CR and LF.                                               |
 | [272](272.json)     | Classify a negative integer, zero and a positive integer with a chain of branches. [Conditional forms](#conditional-forms)                                                                  |

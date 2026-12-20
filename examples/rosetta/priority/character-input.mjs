@@ -1,3 +1,5 @@
+import { menu } from './menu.mjs';
+
 // readCharacter consumes one scalar. An empty string can only mean EOF,
 // even at the start of a blank line or in the middle of binary-safe text.
 const words = {
@@ -229,7 +231,7 @@ fn main() {
   ],
 };
 
-export const characterTasks = [words, characters, lines];
+export const characterTasks = [words, characters, lines, menu];
 export function characterFixture({
   revision,
   javascript,
