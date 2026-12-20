@@ -57,6 +57,10 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-sear
   bun experiments/issue-57-session/build-integer-search.mjs --check
 fi
 
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-recurrences ]]; then
+  bun experiments/issue-57-session/check-c-arithmetic.mjs 10496
+fi
+
 case "$phase" in
   all|rosetta|rosetta-vectors|rosetta-algebra|rosetta-text-scalars|rosetta-geometry|rosetta-array-methods|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts)
     bun scripts/check-rosetta.mjs probe-integers "$phase" "$translator"

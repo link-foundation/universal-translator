@@ -868,6 +868,12 @@ the number of strict wins for player one and the second pair represents
 the total possible outcomes, including ties. Recover each count with
 `10000 * high + low` to obtain the exact probability as a fraction.
 The expected rows come from convolving individual die distributions.
+For the first game, nine four-sided dice can never total more than 36.
+The point distribution skips these impossible scores before multiplying
+binomial coefficients. Otherwise an intermediate product exceeds signed
+32-bit range even though the terms would cancel. Run
+`bun experiments/issue-57-session/check-c-arithmetic.mjs 10496` to check
+both C implementations with undefined behavior sanitization.
 
 Page 9237 emits the continued fraction terms of 37/22, 51/14 and 11/14
 in blocks of 4, 5 and 5, followed by ten terms each for 1/√2 and

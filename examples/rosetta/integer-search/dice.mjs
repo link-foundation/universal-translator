@@ -42,6 +42,8 @@ export const dice = {
   expected,
   // Inclusion-exclusion for bounded compositions. For the second
   // player, add an unbounded slack term to count totals below score.
+  // Skip impossible point scores before computing binomial terms. The
+  // uncancelled numerator can overflow a C int even when ways is zero.
   // Split products in base 10000 before forming the full win count.
   js: `for (let game = 0; game < 2; game++) {
   let high = 0;
@@ -70,6 +72,9 @@ export const dice = {
       }
       const degree = dice - 1 + player;
       let limit = score - 1;
+      if (player === 0 && score > dice * faces) {
+        limit = 0;
+      }
       if (player === 1 && limit > dice * faces) {
         limit = dice * faces;
       }
