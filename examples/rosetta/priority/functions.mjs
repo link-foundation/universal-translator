@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { totientTable } from './totient-table.mjs';
 import { divisorPartitions } from './divisor-partitions.mjs';
 import { summaryOrbits } from './summary-orbits.mjs';
 import { selfNumberBlocks } from './self-number-blocks.mjs';
@@ -858,4 +859,5 @@ export const functions = [
   ...selfNumberBlocks,
   ...summaryOrbits,
   ...divisorPartitions,
+  ...totientTable,
 ];
