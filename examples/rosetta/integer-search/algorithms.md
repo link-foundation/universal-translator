@@ -360,3 +360,21 @@ has only one augmenting path and follows its predecessors back through
 both old matches. This example needs no tie breaking between competing
 longer paths. Output is the maximum size and the left partner of each
 right vertex, checked by enumerating partial assignments.
+
+## Clipping polygons
+
+Page 4326 clips the given nine vertices to [100, 300]². The program
+runs four Sutherland–Hodgman passes, rotating by 90 degrees between
+passes so every cut uses the same left boundary. Vertices already
+on that boundary are kept once. Output is the ordered sequence of
+eleven (x, y) pairs in thirds. For this particular polygon all new
+points lie on original edges, at multiples of 1/36 of their lengths.
+The independent check therefore scans those positions in edge order.
+
+Page 21208 intersects an upright U with [0, 8] × [4, 6]. The two
+arms span [1, 3] and [5, 7] above y = 3. Each crossing edge runs
+through the entire band, with distinct x coordinates. The program
+links the upper and lower intersections in opposite directions and
+switches boundaries at each crossing, marking processed edges. Each
+group of four (x, y) pairs describes one component. A horizontal
+scan at y = 5 independently recovers both rectangles.

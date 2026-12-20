@@ -1,3 +1,5 @@
+import { clipBand } from './clip-band.mjs';
+import { clipSquare } from './clip-square.mjs';
 import { matchingPhases } from './matching-phases.mjs';
 import { avlCases } from './avl-cases.mjs';
 import { palindromeTree } from './palindrome-tree.mjs';
@@ -503,6 +505,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    clipBand,
+    clipSquare,
     matchingPhases,
     avlCases,
     palindromeTree,
