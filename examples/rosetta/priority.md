@@ -387,6 +387,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [13399](13399.json) | Match the first three characters to the last three in words longer than five letters.                                                                                                       |
 | [13411](13411.json) | Maximize the number of consonants without repeating any, in words longer than ten letters.                                                                                                  |
 | [13412](13412.json) | Require exactly one of each vowel in words longer than ten letters.                                                                                                                         |
+| [11057](11057.json) | Pack 29 unique words in a 10 by 10 word search. Read the remaining capitals as ROSETTACODE. Print each word with zero-based start and end coordinates.                                      |
 | [13269](13269.json) | Split every word of at least six letters into the letters in odd and even positions. Print both parts when both occur in the dictionary.                                                    |
 | [13292](13292.json) | Use one-based odd positions, starting with the first letter. Show the source and result for every dictionary match longer than four letters.                                                |
 | [13402](13402.json) | Replace every e with i in words longer than five letters. Require an actual change and a dictionary match.                                                                                  |
@@ -571,6 +572,8 @@ here-document delimiter.
 ### Unix dictionary tasks
 
 Each program reads a dictionary of nonempty lowercase entries. The five vowels are a, e, i, o and u. The small cases cover empty files, CRLF, a final line without a newline, both sides of length thresholds, multiple matches and near misses.
+
+Page 11057 takes the first 27 distinct three-letter words and two distinct four-letter words in dictionary order. The grid alternates forward and backward horizontal placements. The position of each message letter cycles across the first nine rows, with two gaps on the last row. Each solution lists the word followed by the initial column and row and the final column and row. An insufficient dictionary produces no output.
 
 Pages 13269, 13292, 13402, 13385 and 13294 read all lines from the sorted file. The first four use binary search for membership. The last compares pairs of the same length after filtering by length. The verifier uses a set for membership and compares the complete ordered output, so two words yielding the same result still produce two rows. Append page numbers to the command below to check a subset.
 

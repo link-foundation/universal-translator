@@ -1,3 +1,4 @@
+import { wordSearch } from './word-search.mjs';
 import { anadromes } from './anadromes.mjs';
 import { spellingRule, spellingFixture } from './spelling-rule.mjs';
 import { wheel } from './word-wheel.mjs';
@@ -771,6 +772,7 @@ export const dictionaries = [
   ...relatedWords,
   ...anagramTasks,
   ladder,
+  wordSearch,
   wheel,
   anadromes,
   incremental,
