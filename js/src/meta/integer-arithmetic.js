@@ -86,7 +86,6 @@ const native = (operator, id) => {
 };
 
 export function lowerIntegerArithmetic(program, { from, to: id, target }) {
-  const normalizeZero = normalizesSourceIntegerZero(from, id);
   const used = new Set();
   walk(program, (current) => {
     if (current.name) {
@@ -118,11 +117,12 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
     }
     used.add(callee);
     names.set(operator, callee);
-    const definition = lower({ ...template, name: callee });
+    // The helper already corrects signed zero. Keep its algorithm recognizable.
+    const definition = lower({ ...template, name: callee }, false);
     functions.push(definition);
     return callee;
   };
-  const lower = (tree) =>
+  const lower = (tree, normalizeZero) =>
     rewrite(tree, (current) => {
       if (
         normalizeZero &&
@@ -145,7 +145,7 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
         type: 'integer',
       });
     });
-  const lowered = lower(program);
+  const lowered = lower(program, normalizesSourceIntegerZero(from, id));
   return functions.length
     ? { ...lowered, functions: [...functions, ...lowered.functions] }
     : lowered;

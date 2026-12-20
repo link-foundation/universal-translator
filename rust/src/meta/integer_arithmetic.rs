@@ -125,7 +125,6 @@ fn native(operator: &str, id: &str) -> bool {
 struct Lower<'a> {
     target: &'a str,
     language: &'a str,
-    normalize_zero: bool,
     used: HashSet<String>,
     names: HashMap<String, String>,
     functions: Vec<Node>,
@@ -148,15 +147,16 @@ impl Lower<'_> {
         self.used.insert(callee.clone());
         self.names.insert(operator.into(), callee.clone());
         definition.set("name", callee.clone());
-        let definition = self.lower(definition);
+        // The helper already corrects signed zero. Keep its algorithm recognizable.
+        let definition = self.lower(definition, false);
         self.functions.push(definition);
         callee
     }
 
-    fn lower(&mut self, program: Node) -> Node {
+    fn lower(&mut self, program: Node, normalize_zero: bool) -> Node {
         rewrite(program, |current| {
             let operator = current.str("operator").unwrap_or_default();
-            if self.normalize_zero && current.is("Binary") && C_ZERO_OPERATORS.contains(&operator) {
+            if normalize_zero && current.is("Binary") && C_ZERO_OPERATORS.contains(&operator) {
                 return normalize_integer_zero(current);
             }
             if !current.is("Binary") || native(operator, self.language) {
@@ -204,13 +204,15 @@ pub(crate) fn lower(program: Node, settings: &Settings) -> Result<Node, GrammarE
     let mut lower = Lower {
         target: &settings.target,
         language: &settings.to,
-        normalize_zero: normalizes_source_integer_zero(&settings.from, &settings.to),
         used,
         names: HashMap::new(),
         functions: vec![],
         error: None,
     };
-    let mut result = lower.lower(program);
+    let mut result = lower.lower(
+        program,
+        normalizes_source_integer_zero(&settings.from, &settings.to),
+    );
     if let Some(error) = lower.error {
         return Err(error);
     }

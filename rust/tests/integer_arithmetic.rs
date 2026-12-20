@@ -106,6 +106,23 @@ fn distinguishes_source_rounding_and_remainder_signs() {
 }
 
 #[test]
+fn keeps_generated_floor_helpers_recognizable_when_translating_c_integer_zero() {
+    let t = Translator::new();
+    let source = t
+        .translate(
+            &format!("{FLOOR}print(1 // -3)\nprint(-6 % 3)\n"),
+            "python",
+            "c",
+            Mode::default(),
+        )
+        .unwrap();
+    for to in ["javascript", "typescript"] {
+        let result = check_equivalence(&t, (&source, "c"), (None, to), Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
 fn c_family_normalizes_integer_zero_and_preserves_real_negative_zero() {
     let t = Translator::new();
     let source = r#"int main(void) {

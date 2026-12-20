@@ -137,6 +137,18 @@ describe('integer arithmetic rounding', () => {
     }
   });
 
+  it('keeps generated floor helpers recognizable when translating C integer zero', () => {
+    const source = translator.translate(
+      floor + 'print(1 // -3)\nprint(-6 % 3)\n',
+      'python',
+      'c'
+    );
+    for (const to of ['javascript', 'typescript']) {
+      const result = checkEquivalence(translator, { source, from: 'c', to });
+      assert.equal(result.equivalent, true, JSON.stringify(result.differences));
+    }
+  });
+
   it('recognizes signed-integer helpers with a local named result', () => {
     const meta = translator.toMeta(floor, 'python');
     const written = translator.fromMeta(meta, 'javascript');
