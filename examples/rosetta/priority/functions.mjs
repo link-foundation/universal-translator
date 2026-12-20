@@ -1,3 +1,4 @@
+import { compass } from './compass.mjs';
 import { arithmeticTree } from './arithmetic-tree.mjs';
 import { xmlOutput } from './xml-output.mjs';
 import { topswops } from './topswops.mjs';
@@ -931,6 +932,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  compass,
   arithmeticTree,
   xmlOutput,
   topswops,
