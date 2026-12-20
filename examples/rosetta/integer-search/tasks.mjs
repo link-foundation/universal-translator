@@ -1,3 +1,4 @@
+import { riemannSurface, catenoid, sphere, stadium } from './surfaces.mjs';
 import { pendulum, vibratingRectangles } from './motion.mjs';
 import { pythagorasTree } from './pythagoras-tree.mjs';
 import { threePoints, rodrigues } from './curve-rotation.mjs';
@@ -486,6 +487,10 @@ export const integerGroups = {
     fractalTree,
     pendulum,
     vibratingRectangles,
+    riemannSurface,
+    catenoid,
+    sphere,
+    stadium,
     pythagorasTree,
     chaosGame,
     fern,

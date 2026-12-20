@@ -1303,6 +1303,11 @@ it('checks integer examples for complete SVG rendering', () => {
       expect(stdout.includes('repeatCount="indefinite"')).toBe(true);
       continue;
     }
+    if (plot.kind === 'mesh') {
+      expect(stdout.includes('<path')).toBe(true);
+      expect(stdout.includes('<animate')).toBe(Boolean(plot.spin));
+      continue;
+    }
     if (plot.kind === 'raster') {
       const fills = [...stdout.matchAll(/<rect [^>]+fill="([^"]+)"/gu)].map(
         (match) => match[1]
@@ -1353,5 +1358,31 @@ it('checks integer examples for the pendulum period and fading rectangles', () =
         rings[i + 1] < rings[i - 2] &&
         rings[i + 2] > rings[i - 1]
     ).toBe(true);
+  }
+});
+
+it('checks integer examples for surface equations and track tangents', () => {
+  const globe = exampleRows(22230);
+  for (let i = 0; i < globe.length; i += 3) {
+    expect(Math.abs(Math.hypot(...globe.slice(i, i + 3)) - 1000000) < 50).toBe(
+      true
+    );
+  }
+  const catenary = exampleRows(22136);
+  for (let i = 0; i < catenary.length; i += 3) {
+    const [x, y, z] = catenary.slice(i, i + 3);
+    expect(Math.abs(Math.hypot(x, y) - 32000 * Math.cosh(z / 32000)) < 10).toBe(
+      true
+    );
+  }
+  const track = exampleRows(22266);
+  for (let i = 0; i < track.length; i += 42) {
+    expect(track[i + 18] - track[i + 21]).toBe(100000);
+    expect(track[i + 19]).toBe(track[i + 22]);
+  }
+  const surface = exampleRows(22126);
+  for (let i = 0; i < surface.length; i += 3) {
+    const [x, y, z] = surface.slice(i, i + 3);
+    expect(Math.hypot(x, y) + x).toBe(2 * (z / 10) ** 2);
   }
 });

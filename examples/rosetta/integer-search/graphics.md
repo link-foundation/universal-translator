@@ -240,3 +240,26 @@ samples and computes the vertical component at constant rod length.
 Page 12012 draws 24 nested rectangles. Each triple gives half width,
 half height and the delay in milliseconds for the stroke animation.
 Delays increase by 80 milliseconds from the outside inward.
+
+### Wireframes
+
+Mesh programs return triples of 3D coordinates. The SVG adapter
+joins each row to the next by column and projects the grid.
+For rotating models it interpolates the projected paths at 36
+equally spaced angles, closing one turn every eight seconds.
+
+- Page 22126 plots the real part of the square root above the
+  complex plane. Setting w = u + iv and z = w² visits both sheets.
+  The two programs use direct expansion or sum and difference
+  identities. Vertical coordinates are scaled by ten.
+- Page 22136 samples seven circles of a catenoid at t = k ln 2
+  for k from −3 to 3. Radii are 32 cosh(t), computed by powers
+  of two or by the hyperbolic addition recurrence. Coordinates
+  use thousandths with height increment rounded to 22181.
+- Page 22230 samples a sphere of radius one million at 30-degree
+  intervals using mirrored latitudes or the half-turn direction
+  table. Sines and cosines are rounded to thousandths.
+- Page 22266 joins the semicircular ends of six stadium tiers with
+  straight sections of length 100000. The programs compute both
+  ends separately or reflect one end through the center, with
+  quadratic tier heights obtained directly or by differences.
