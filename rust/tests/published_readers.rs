@@ -594,3 +594,44 @@ fn indexed_increment_statements_preserve_the_chosen_slot() {
         assert!(translator.to_meta(source, language).is_err());
     }
 }
+
+#[test]
+fn go_fixed_arrays_keep_types_inferred_lengths_and_zeroes() {
+    let source = "package main\nvar labels=[...]string{\"up\", \"down\",}\nfunc main(){a:=[2]int{-1,2}; x:=[3]float64{1.5};fmt.Println(a[0]);fmt.Println(labels[1]);fmt.Println(x[2])}";
+    assert_eq!(
+        Translator::new()
+            .translate(source, "go", "python", Mode::default())
+            .unwrap(),
+        "labels = [\"up\", \"down\"]\na = [-1, 2]\nx = [0.0] * 3\nx[0] = 1.5\nprint(a[0])\nprint(labels[1])\nprint(x[2])\n"
+    );
+}
+
+#[test]
+fn go_fixed_arrays_keep_padding_compact_and_permit_read_only_range() {
+    let source = "func main(){a:=[1000000]int{1};fmt.Println(len(a));b:=[...]int{1,2};for _,v:=range b {fmt.Println(v)}}";
+    assert_eq!(
+        Translator::new()
+            .translate(source, "go", "python", Mode::default())
+            .unwrap(),
+        "a = [0] * 1000000\na[0] = 1\nprint(len(a))\nb = [1, 2]\nfor v in b:\n    print(v)\n"
+    );
+}
+
+#[test]
+fn go_fixed_arrays_reject_invalid_bounds_mixed_types_and_escaping_copies() {
+    let translator = Translator::new();
+    for body in [
+        "a:=[1]int{1,2};fmt.Println(a[0])",
+        "a:=[010]int{1};fmt.Println(a[0])",
+        "a:=[1]int{1.5};fmt.Println(a[0])",
+        "a:=[...]string{1};fmt.Println(a[0])",
+        "a:=[...]int{1,2\n};fmt.Println(a[0])",
+        "a:=[1]int{1};b:=a;b[0]=2;fmt.Println(a[0])",
+        "a:=[1]int{1};consume(a)",
+        "a:=[1]int{1};for _,v:=range a {a[0]=v}",
+        "a:=[1]int{1};a=[1]int{2};fmt.Println(a[0])",
+    ] {
+        let source = format!("func main(){{{body}}}");
+        assert!(translator.to_meta(&source, "go").is_err(), "{body}");
+    }
+}

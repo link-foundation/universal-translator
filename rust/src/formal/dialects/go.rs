@@ -1,18 +1,21 @@
-//! Go conditional initializers and expressionless switches.
+//! Go declarations, conditional initializers and switches.
 
 use super::ParserDialect;
 use super::shared::default_value;
 use crate::formal::lexer::TokenType;
 use crate::formal::loop_control::reject_switch_break;
 use crate::formal::names::{avoid_reserved, neutral_name};
-use crate::formal::parser::{Parsed, Parser};
-use crate::meta::{GrammarError, Node, binary, block, walk};
+use crate::formal::parser::{Parsed, Parser, source_type};
+use crate::meta::{GrammarError, Node, binary, block, number, text, walk};
 use std::collections::HashSet;
 
 pub(crate) struct Go;
 
 impl ParserDialect for Go {
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if fixed_array_start(p) {
+            return fixed_array(p);
+        }
         if p.is("var")
             && let Some(declaration) = zero_variables(p)?
         {
@@ -197,6 +200,197 @@ fn zero_variables(p: &mut Parser) -> Parsed<Option<Node>> {
     } else {
         Node::new("Statements").with("statements", statements)
     }))
+}
+
+fn fixed_array_start(p: &Parser) -> bool {
+    let offset = usize::from(p.is("var"));
+    p.kind(offset) == TokenType::Name
+        && p.is_at(if offset == 1 { "=" } else { ":=" }, offset + 1)
+        && p.is_at("[", offset + 2)
+        && p.is_at("]", offset + 4)
+        && p.is_at("{", offset + 6)
+}
+
+// Go copies fixed arrays on assignment, calls and return. Only lower a
+// fresh local whose uses cannot observe a switch to reference semantics.
+fn check_array_uses(p: &Parser, start: usize, declared: bool) -> Parsed<()> {
+    let key = |word: &str| neutral_name(word).replace('-', "");
+    let variable = &p.tokens[start].value;
+    let target = key(variable);
+    let reject =
+        || GrammarError::syntax("Expected an unaliased local Go array", p.tokens[start].line);
+    if target.is_empty() || avoid_reserved(variable.clone(), "go") != *variable {
+        return Err(reject());
+    }
+    let end = array_scope_end(p, declared);
+    let mut uses = HashSet::new();
+    for (i, token) in p.tokens.iter().enumerate() {
+        if i == start || token.kind != TokenType::Name || key(&token.value) != target {
+            continue;
+        }
+        if i >= end || i < p.position || token.value != *variable {
+            return Err(reject());
+        }
+        uses.insert(array_use(p, i).ok_or_else(reject)?);
+    }
+    // Range takes a snapshot. Restrict it to arrays with no indexed writes.
+    if uses.is_empty() || uses.contains("index") && uses.contains("range") {
+        return Err(reject());
+    }
+    Ok(())
+}
+
+fn array_scope_end(p: &Parser, declared: bool) -> usize {
+    let mut depth = 0;
+    for (i, token) in p.tokens.iter().enumerate().skip(p.position) {
+        match (token.kind, token.value.as_str()) {
+            // Package variables become locals of main.
+            (TokenType::Name, "func") if declared && p.tokens[i + 1].value == "main" => continue,
+            (TokenType::Name, "func") => return i,
+            (TokenType::Symbol, "{") => depth += 1,
+            (TokenType::Symbol, "}") if depth == 0 => return i,
+            (TokenType::Symbol, "}") => depth -= 1,
+            _ => {}
+        }
+    }
+    p.tokens.len()
+}
+
+fn array_use(p: &Parser, i: usize) -> Option<&'static str> {
+    // Any use follows a declaration of at least eight tokens.
+    let at = |i: usize| p.tokens[i].value.as_str();
+    if at(i + 1) == "[" {
+        Some("index")
+    } else if at(i - 2) == "len" && at(i - 1) == "(" && at(i + 1) == ")" && at(i - 3) != "." {
+        Some("length")
+    } else if at(i - 1) == "range"
+        && at(i - 2) == ":="
+        && at(i - 4) == ","
+        && at(i - 5) == "_"
+        && at(i - 6) == "for"
+    {
+        Some("range")
+    } else {
+        None
+    }
+}
+
+fn fixed_array_element(p: &mut Parser, element: &str) -> Parsed {
+    let token = p.peek(usize::from(p.is("-"))).clone();
+    let value = p.expression()?;
+    if element == "string" && value.is("Text") {
+        return Ok(value);
+    }
+    if token.kind == TokenType::Number
+        && !(token.value.starts_with('0')
+            && token
+                .value
+                .as_bytes()
+                .get(1)
+                .is_some_and(u8::is_ascii_digit))
+        && value.is("Number")
+        && let Some(n) = value.number("value").filter(|n| n.is_finite())
+    {
+        if element == "int"
+            && value.str("type") != Some("real")
+            && (i32::MIN as f64..=i32::MAX as f64).contains(&n)
+        {
+            return Ok(value);
+        }
+        if element == "float64" {
+            return Ok(value.with("type", "real"));
+        }
+    }
+    Err(GrammarError::syntax(
+        "Expected a matching Go array literal element",
+        token.line,
+    ))
+}
+
+fn fixed_array(p: &mut Parser) -> Parsed {
+    let declared = p.accept("var");
+    let start = p.position;
+    let variable = p.expect_name()?;
+    p.expect(if declared { "=" } else { ":=" })?;
+    p.expect("[")?;
+    let line = p.current().line;
+    let bound = if p.accept("...") {
+        None
+    } else {
+        let token = p.next()?;
+        let n =
+            token.value.parse::<i32>().ok().filter(|n| {
+                token.kind == TokenType::Number && *n >= 0 && n.to_string() == token.value
+            });
+        Some(n.ok_or_else(|| GrammarError::syntax("Expected a Go array bound", line))? as usize)
+    };
+    p.expect("]")?;
+    let element = p.expect_name()?;
+    if !matches!(element.as_str(), "int" | "float64" | "string") {
+        return Err(GrammarError::syntax(
+            "Unsupported Go array element type",
+            line,
+        ));
+    }
+    p.expect("{")?;
+    p.skip_newlines();
+    let mut elements = Vec::new();
+    while !p.is("}") {
+        elements.push(fixed_array_element(p, &element)?);
+        if !p.accept(",") {
+            break;
+        }
+        p.skip_newlines();
+    }
+    p.expect("}")?;
+    p.end_statement()?;
+    check_array_uses(p, start, declared)?;
+    let length = bound.unwrap_or(elements.len());
+    if elements.len() > length {
+        return Err(GrammarError::syntax(
+            "Too many elements in Go array literal",
+            line,
+        ));
+    }
+    Ok(array_declaration(&variable, &element, length, elements))
+}
+
+// Keep zero padding proportional to the source even for a large bound.
+fn array_declaration(variable: &str, element: &str, length: usize, elements: Vec<Node>) -> Node {
+    let kind = source_type(&format!("[]{element}")).expect("known Go scalar array type");
+    let declaration = |value: Node| {
+        Node::new("Declaration")
+            .with("name", variable)
+            .with("type", kind.as_str())
+            .with("value", value)
+            .with("mutable", true)
+    };
+    if elements.len() == length {
+        return declaration(
+            Node::new("ArrayLiteral")
+                .with("elements", elements)
+                .with("type", kind.as_str()),
+        );
+    }
+    let fill = match element {
+        "string" => text(""),
+        "float64" => number(0.0).with("type", "real"),
+        _ => number(0.0),
+    };
+    let initial = declaration(
+        Node::new("NewArray")
+            .with("length", number(length as f64))
+            .with("fill", fill)
+            .with("type", kind.as_str()),
+    );
+    let mut statements = vec![initial];
+    statements.extend(elements.into_iter().enumerate().map(|(i, value)| {
+        Node::new("IndexAssignment")
+            .with("name", variable)
+            .with("index", number(i as f64))
+            .with("value", value)
+    }));
+    Node::new("Statements").with("statements", statements)
 }
 
 fn switch_statement(p: &mut Parser) -> Parsed {

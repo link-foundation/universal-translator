@@ -529,3 +529,37 @@ describe('indexed increment statements', () => {
     }
   });
 });
+
+describe('Go fixed arrays', () => {
+  it('keeps element types, inferred lengths and implicit trailing zero values', () => {
+    const source =
+      'package main\nvar labels=[...]string{"up", "down",}\nfunc main(){a:=[2]int{-1,2}; x:=[3]float64{1.5};fmt.Println(a[0]);fmt.Println(labels[1]);fmt.Println(x[2])}';
+    expect(translator.translate(source, 'go', 'python')).toBe(
+      'labels = ["up", "down"]\na = [-1, 2]\nx = [0.0] * 3\nx[0] = 1.5\nprint(a[0])\nprint(labels[1])\nprint(x[2])\n'
+    );
+  });
+
+  it('keeps padding compact and permits range on an unchanged array', () => {
+    const source =
+      'func main(){a:=[1000000]int{1};fmt.Println(len(a));b:=[...]int{1,2};for _,v:=range b {fmt.Println(v)}}';
+    expect(translator.translate(source, 'go', 'python')).toBe(
+      'a = [0] * 1000000\na[0] = 1\nprint(len(a))\nb = [1, 2]\nfor v in b:\n    print(v)\n'
+    );
+  });
+
+  it('rejects invalid bounds, mixed types, escaping copies and range mutations', () => {
+    for (const body of [
+      'a:=[1]int{1,2};fmt.Println(a[0])',
+      'a:=[010]int{1};fmt.Println(a[0])',
+      'a:=[1]int{1.5};fmt.Println(a[0])',
+      'a:=[...]string{1};fmt.Println(a[0])',
+      'a:=[...]int{1,2\n};fmt.Println(a[0])',
+      'a:=[1]int{1};b:=a;b[0]=2;fmt.Println(a[0])',
+      'a:=[1]int{1};consume(a)',
+      'a:=[1]int{1};for _,v:=range a {a[0]=v}',
+      'a:=[1]int{1};a=[1]int{2};fmt.Println(a[0])',
+    ]) {
+      expect(() => translator.toMeta(`func main(){${body}}`, 'go')).toThrow();
+    }
+  });
+});

@@ -1,8 +1,9 @@
 import { SyntaxError } from '../lexer.js';
-import { block, node, walk } from '../../meta/tree.js';
+import { block, node, number, text, walk } from '../../meta/tree.js';
 import { neutralName, reservedWords } from '../names.js';
 import { rejectSwitchBreak } from '../loop-control.js';
 import { defaultValues } from './shared.js';
+import { sourceType } from '../type-metadata.js';
 
 const caseStart = ['case', 'default', '}'];
 
@@ -162,10 +163,192 @@ function zeroVariables(parser) {
     : node('Statements', { statements });
 }
 
+function fixedArrayStart(parser) {
+  const offset = parser.is('var') ? 1 : 0;
+  return (
+    parser.peek(offset).type === 'name' &&
+    parser.is(offset ? '=' : ':=', offset + 1) &&
+    parser.is('[', offset + 2) &&
+    parser.is(']', offset + 4) &&
+    parser.is('{', offset + 6)
+  );
+}
+
+// Go copies fixed arrays on assignment, calls and return. Only lower a
+// fresh local whose uses cannot observe a switch to reference semantics.
+function checkArrayUses(parser, start, declared) {
+  const { tokens } = parser;
+  const { line, value: variable } = tokens[start];
+  const target = key(variable);
+  const reject = () => {
+    throw new SyntaxError('Expected an unaliased local Go array', line);
+  };
+  if (!target || reservedWords.go.has(variable.toLowerCase())) {
+    reject();
+  }
+  const end = arrayScopeEnd(parser, declared);
+  const uses = new Set();
+  for (const [i, token] of tokens.entries()) {
+    if (i === start || token.type !== 'name' || key(token.value) !== target) {
+      continue;
+    }
+    if (i >= end || i < parser.position || token.value !== variable) {
+      reject();
+    }
+    uses.add(arrayUse(tokens, i));
+  }
+  // Range takes a snapshot. Restrict it to arrays with no indexed writes.
+  if (
+    !uses.size ||
+    uses.has(undefined) ||
+    (uses.has('index') && uses.has('range'))
+  ) {
+    reject();
+  }
+}
+
+function arrayScopeEnd({ tokens, position }, declared) {
+  let depth = 0;
+  for (let i = position; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token.type === 'name' && token.value === 'func') {
+      // Package variables are local to main in the translated program.
+      if (declared && tokens[i + 1]?.value === 'main') {
+        continue;
+      }
+      return i;
+    }
+    if (token.type === 'symbol') {
+      depth += Number(token.value === '{') - Number(token.value === '}');
+      if (depth < 0) {
+        return i;
+      }
+    }
+  }
+  return tokens.length;
+}
+
+function arrayUse(tokens, i) {
+  // Any use follows a declaration of at least eight tokens.
+  const at = (delta) => tokens[i + delta].value;
+  if (at(1) === '[') {
+    return 'index';
+  }
+  if (at(-2) === 'len' && at(-1) === '(' && at(1) === ')' && at(-3) !== '.') {
+    return 'length';
+  }
+  if (
+    at(-1) === 'range' &&
+    at(-2) === ':=' &&
+    at(-4) === ',' &&
+    at(-5) === '_' &&
+    at(-6) === 'for'
+  ) {
+    return 'range';
+  }
+  return undefined;
+}
+
+function fixedArrayElement(parser, element) {
+  const token = parser.peek(parser.is('-') ? 1 : 0);
+  const value = parser.expression();
+  if (element === 'string' && value.kind === 'Text') {
+    return value;
+  }
+  if (
+    token.type === 'number' &&
+    !/^0[0-9]/u.test(token.value) &&
+    value.kind === 'Number' &&
+    Number.isFinite(value.value)
+  ) {
+    if (
+      element === 'int' &&
+      value.type !== 'real' &&
+      value.value >= -2147483648 &&
+      value.value <= 2147483647
+    ) {
+      return value;
+    }
+    if (element === 'float64') {
+      return { ...value, type: 'real' };
+    }
+  }
+  throw new SyntaxError(
+    'Expected a matching Go array literal element',
+    token.line
+  );
+}
+
+function fixedArray(parser) {
+  const declared = parser.accept('var');
+  const start = parser.position;
+  const variable = parser.expectName();
+  parser.expect(declared ? '=' : ':=');
+  parser.expect('[');
+  const { line, value: bound, type } = parser.next();
+  if (
+    (type !== 'symbol' || bound !== '...') &&
+    (type !== 'number' ||
+      !/^(?:0|[1-9][0-9]*)$/u.test(bound) ||
+      Number(bound) > 2147483647)
+  ) {
+    throw new SyntaxError('Expected a Go array bound', line);
+  }
+  parser.expect(']');
+  const element = parser.expectName();
+  if (!['int', 'float64', 'string'].includes(element)) {
+    throw new SyntaxError('Unsupported Go array element type', line);
+  }
+  parser.expect('{');
+  const elements = [];
+  parser.skipLineEnds();
+  while (!parser.is('}')) {
+    elements.push(fixedArrayElement(parser, element));
+    if (!parser.accept(',')) {
+      break;
+    }
+    parser.skipLineEnds();
+  }
+  parser.expect('}');
+  parser.endStatement();
+  checkArrayUses(parser, start, declared);
+  const length = bound === '...' ? elements.length : Number(bound);
+  if (elements.length > length) {
+    throw new SyntaxError('Too many elements in Go array literal', line);
+  }
+  return arrayDeclaration(variable, element, length, elements);
+}
+
+// Keep zero padding proportional to the source even for a large bound.
+function arrayDeclaration(variable, element, length, elements) {
+  const type = sourceType(`[]${element}`);
+  const declaration = (value) =>
+    node('Declaration', { name: variable, type, value, mutable: true });
+  if (elements.length === length) {
+    return declaration(node('ArrayLiteral', { elements, type }));
+  }
+  const fill =
+    element === 'string'
+      ? text('')
+      : element === 'float64'
+        ? { ...number(0), type: 'real' }
+        : number(0);
+  const initial = declaration(
+    node('NewArray', { length: number(length), fill, type })
+  );
+  const stores = elements.map((value, i) =>
+    node('IndexAssignment', { name: variable, index: number(i), value })
+  );
+  return node('Statements', { statements: [initial, ...stores] });
+}
+
 const parser = (Base) =>
   class GoParser extends Base {
     statement() {
       const current = this.peek();
+      if (fixedArrayStart(this)) {
+        return fixedArray(this);
+      }
       if (this.is('var')) {
         return zeroVariables(this) ?? super.statement();
       }
