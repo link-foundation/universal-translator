@@ -520,7 +520,25 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     )
 }
 
-/// A sparse ES5 array becomes filled after a complete numeric fill loop.
+// The reader may still represent the untyped array's length as a dotted
+// name. A computed size must not be evaluated a second time.
+fn complete_sparse_fill(length: &Node, end: &Node, array: &str) -> bool {
+    if length.is("Number") {
+        let Some(size) = length.number("value") else {
+            return false;
+        };
+        if size.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&size) {
+            return false;
+        }
+        if end.is_number(size) {
+            return true;
+        }
+    }
+    end.is_name(&format!("{array}.length"))
+        || (end.is("Length") && end.node("array").is_some_and(|value| value.is_name(array)))
+}
+
+/// A sparse ES5 array becomes filled after a complete literal fill loop.
 fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     let declaration = declaration?;
     let created = declaration.node("value")?;
@@ -535,13 +553,9 @@ fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
         return None;
     }
     let length = argument(created, 0);
-    let size = length.number("value")?;
     let value = store.node("value")?;
-    if !length.is("Number")
-        || size.fract() != 0.0
-        || !(0.0..=f64::from(u32::MAX)).contains(&size)
-        || !loop_.node("end")?.is_number(size)
-        || !value.is("Number")
+    if !complete_sparse_fill(length, loop_.node("end")?, declaration.str("name")?)
+        || !matches!(value.kind.as_str(), "Number" | "Text")
     {
         return None;
     }
@@ -734,7 +748,12 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                         },
                     )
                 };
-                let end = if empty || call_free(&length) {
+                let reuse_size = if es5 {
+                    length.is("Number")
+                } else {
+                    call_free(&length)
+                };
+                let end = if empty || reuse_size {
                     length
                 } else {
                     Node::new("Length")

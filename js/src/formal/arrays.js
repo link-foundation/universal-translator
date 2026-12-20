@@ -523,6 +523,27 @@ function filledArray(declaration, loop) {
   };
 }
 
+// The array isn't typed yet, so the reader may still represent its length
+// as a dotted name. A computed size must not be evaluated a second time.
+function completeSparseFill(length, end, array) {
+  if (length.kind === 'Number') {
+    if (
+      !Number.isInteger(length.value) ||
+      length.value < 0 ||
+      length.value > 0xffff_ffff
+    ) {
+      return false;
+    }
+    if (isNumber(end, length.value)) {
+      return true;
+    }
+  }
+  return (
+    (end.kind === 'Name' && end.name === `${array}.length`) ||
+    (end.kind === 'Length' && end.array.name === array)
+  );
+}
+
 // ES5's constructor leaves holes. Only a complete literal fill may turn
 // those holes into values, and the function-scoped counter must stay private.
 function sparseFill(declaration, loop) {
@@ -538,12 +559,8 @@ function sparseFill(declaration, loop) {
   const [length] = created.arguments;
   const [store] = loop.body.statements;
   if (
-    length.kind !== 'Number' ||
-    !Number.isInteger(length.value) ||
-    length.value < 0 ||
-    length.value > 0xffff_ffff ||
-    !isNumber(loop.end, length.value) ||
-    store.value?.kind !== 'Number' ||
+    !completeSparseFill(length, loop.end, declaration.name) ||
+    !['Number', 'Text'].includes(store.value?.kind) ||
     !storesEachSlot(store, declaration.name, loop.variable)
   ) {
     return undefined;
@@ -710,7 +727,8 @@ export function expandArrayFills(program, { to, target = to }) {
               },
         };
         const end =
-          empty || callFree(created.length)
+          empty ||
+          (es5 ? created.length.kind === 'Number' : callFree(created.length))
             ? created.length
             : node('Length', {
                 array: name(statement.name),

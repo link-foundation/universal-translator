@@ -133,6 +133,48 @@ fn reads_complete_es5_array_fills_back_as_filled_arrays() {
 }
 
 #[test]
+fn fills_the_allocated_es5_length_once_even_for_a_computed_size() {
+    for (size, fill) in [
+        ("n + 2", "1"),
+        ("n", "\"\""),
+        ("n", "\"😀\""),
+        ("size(n)", "0"),
+    ] {
+        let source = format!(
+            "function size(n) {{ return n + 1; }}\n\
+             function first(n) {{\n\
+             const values = new Array({size}).fill({fill});\n\
+             return values[0];\n\
+             }}\nconsole.log(first(3));"
+        );
+        let es5 = written(&source, "javascript@es5");
+        assert!(es5.contains("arrayFillIndex < values.length;"), "{es5}");
+        let check = check_equivalence(
+            &Translator::new(),
+            (&source, "javascript"),
+            (Some(&es5), "javascript@es5"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{:?}", check.differences);
+    }
+}
+
+#[test]
+fn leaves_dynamic_fills_explicit_when_length_or_effects_could_differ() {
+    let fill = "var n = 3; var values = new Array(n); for (var i = 0; i < values.length; i++) values[i] = \"\";";
+    for source in [
+        fill.replace("values.length", "other.length"),
+        fill.replace("values.length", "n - 1"),
+        fill.replace("\"\"", "next()"),
+        format!("{fill} console.log(i);"),
+    ] {
+        let output = read(&source, "javascript@es5");
+        assert!(output.contains("new Array(n);"), "{output}");
+    }
+}
+
+#[test]
 fn uses_a_private_es5_fill_counter_when_another_function_uses_index() {
     let source = "function cursor() { const index = 3; return index; }\n\
                   function external() { return arrayFillIndex(); }\n\

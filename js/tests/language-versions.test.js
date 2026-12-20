@@ -190,6 +190,48 @@ describe('versions of popular languages', () => {
 });
 
 describe('ECMAScript 5 array fill counters', () => {
+  it('fills the allocated length once even for a computed size', () => {
+    for (const [size, fill] of [
+      ['n + 2', '1'],
+      ['n', '""'],
+      ['n', '"😀"'],
+      ['size(n)', '0'],
+    ]) {
+      const source = [
+        'function size(n) { return n + 1; }',
+        'function first(n) {',
+        `  const values = new Array(${size}).fill(${fill});`,
+        '  return values[0];',
+        '}',
+        'console.log(first(3));',
+      ].join('\n');
+      const es5 = translate(source, 'javascript', 'javascript@es5');
+      expect(es5).toContain('arrayFillIndex < values.length;');
+      const { differences } = checkEquivalence(translator, {
+        source,
+        translation: es5,
+        from: 'javascript',
+        to: 'javascript@es5',
+      });
+      expect(differences).toEqual([]);
+    }
+  });
+
+  it('leaves dynamic fills explicit when length or effects could differ', () => {
+    const fill =
+      'var n = 3; var values = new Array(n); for (var i = 0; i < values.length; i++) values[i] = "";';
+    for (const source of [
+      fill.replace('values.length', 'other.length'),
+      fill.replace('values.length', 'n - 1'),
+      fill.replace('""', 'next()'),
+      `${fill} console.log(i);`,
+    ]) {
+      expect(translate(source, 'javascript@es5', 'javascript')).toContain(
+        'new Array(n);'
+      );
+    }
+  });
+
   it('uses a private ES5 fill counter when another function uses index', () => {
     const source = [
       'function cursor() { const index = 3; return index; }',
