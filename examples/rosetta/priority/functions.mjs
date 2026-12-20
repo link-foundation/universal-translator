@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { primeWheels } from './prime-wheels.mjs';
 import { primeAnagrams } from './prime-anagrams.mjs';
 import { primeDigits } from './prime-digits.mjs';
 import { excludedSums } from './excluded-sums.mjs';
@@ -748,4 +749,5 @@ export const functions = [
   ...excludedSums,
   ...primeDigits,
   ...primeAnagrams,
+  ...primeWheels,
 ];
