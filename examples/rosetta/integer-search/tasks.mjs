@@ -1,3 +1,4 @@
+import { midpoint, flood } from './circle-fill.mjs';
 import { bezierQuadratic, bezierCubic } from './bezier.mjs';
 import { bitmap, line } from './raster.mjs';
 import { sandpile } from './sandpile.mjs';
@@ -428,6 +429,8 @@ export const integerGroups = {
     chord,
     bitmap,
     line,
+    midpoint,
+    flood,
     bezierQuadratic,
     bezierCubic,
     ...overlaps,

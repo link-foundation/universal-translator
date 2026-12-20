@@ -1275,3 +1275,11 @@ at (0, 4) and end at (4, 4). The quadratic control point is (2, 0)
 and the cubic points are (1, 0) and (3, 0). The reference joins four
 equal parameter intervals with Bresenham segments. The second program
 uses centered polynomials and steps along each segment's vertical axis.
+
+Page 1550 draws a red circle centered on (2, 2) with radius 2.
+One routine mirrors an octant as it updates the midpoint decision.
+The other compares squared distances at successive midpoints.
+Page 1752 fills the same outline from (2, 2) using four-neighbor
+connectivity. Green pixels mark the interior. The reference grows
+the fill in place, while the independent version reads the previous
+pass before adding new pixels.
