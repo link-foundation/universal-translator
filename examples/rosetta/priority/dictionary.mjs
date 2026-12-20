@@ -1,3 +1,4 @@
+import { relatedWords } from './related-words.mjs';
 import { orderedResults } from './dictionary-order.mjs';
 import { incremental, incrementalFixture } from './incremental-letters.mjs';
 import { lookups, lookupSources } from './dictionary-lookups.mjs';
@@ -762,6 +763,7 @@ export const dictionaries = [
   allVowels,
   ...lookups,
   ...orderedResults,
+  ...relatedWords,
   incremental,
 ];
 

@@ -391,6 +391,9 @@ The full inventory still counts every priority-only task as incomplete.
 | [7424](7424.json)   | Delete a range of records by filename, first line and count. Reject incomplete ranges without modifying the file. Count empty lines and preserve existing line endings.                     |
 | [13766](13766.json) | Display the five records in reverse order. Preserve indentation and the one-space line. Include empty input and a final line without a separator.                                           |
 | [10608](10608.json) | Return the last period and the ASCII letters and digits that follow it. Reject an empty suffix, punctuation and non-ASCII characters.                                                       |
+| [13289](13289.json) | Select words whose letters all have prime ASCII codes. Include both letter cases in small tests.                                                                                            |
+| [8931](8931.json)   | Count distinct pairs of reversed words, skipping palindromes. Print the first five pairs and the total.                                                                                     |
+| [12469](12469.json) | Print each complete rotation cycle of words longer than two letters, starting with the smallest. Stop at the first return, including for periodic words.                                    |
 
 ### File extensions
 
