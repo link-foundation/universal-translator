@@ -8,6 +8,7 @@ import { almostIntegers } from './almost-integers.mjs';
 import { cubeSums } from './cube-sums.mjs';
 import { heronian } from './heronian.mjs';
 import { loopPrimes } from './loop-primes.mjs';
+import { zigzag } from './zigzag-numbers.mjs';
 import { expandSuffixes } from './expand-suffixes.mjs';
 import { decimalSuffixes } from './decimal-suffixes.mjs';
 import { balancedTrits } from './balanced-trits.mjs';
@@ -883,6 +884,7 @@ export const functions = [
   ...cubeSums,
   heronian,
   loopPrimes,
+  zigzag,
   ...almostIntegers,
   variableReset,
   fileExtension,
