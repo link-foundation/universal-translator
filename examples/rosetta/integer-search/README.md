@@ -1350,3 +1350,16 @@ and returns 0 at exhaustion. Use one to eight blocks and one to nine
 elements so labels and counters fit signed 32-bit integers.
 The independent program chooses the two members of the first block
 and assigns the remaining elements to the third.
+
+## Line and circle intersections
+
+Page 12770 uses the circle of radius 5 at (10, 10). The examples
+include both requested stretch cases, the infinite extension of
+the horizontal segment, a disjoint line and a diagonal segment.
+Input coordinates are shifted by 20 and packed in base 100.
+Each result occupies two rows, with 0 for missing intersections.
+A point packs the shifted coordinates in hundredths in base 10000.
+The reference takes the square root of the discriminant to two
+decimal places. All five examples are exact, with distinct line
+endpoints and integer intersections. The second program checks
+lattice points for collinearity and segment membership.

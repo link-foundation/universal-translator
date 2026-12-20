@@ -1181,3 +1181,23 @@ it('checks integer examples for ordered partitions with different block sizes', 
     expect(stdout.trim().split(/\r?\n/u).map(Number)).toEqual(expected);
   }
 });
+
+it('checks integer examples for line and segment intersections', () => {
+  const points = exampleRows(12770).map((value) =>
+    value === 0
+      ? null
+      : [Math.floor(value / 10000) / 100 - 20, (value % 10000) / 100 - 20]
+  );
+  expect(points).toEqual([
+    [5, 10],
+    null,
+    [5, 10],
+    null,
+    [5, 10],
+    [15, 10],
+    null,
+    null,
+    [6, 7],
+    null,
+  ]);
+});

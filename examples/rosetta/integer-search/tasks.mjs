@@ -1,3 +1,4 @@
+import { lineCircle } from './line-circle.mjs';
 import { orderedPartitions } from './ordered-partitions.mjs';
 import { decimalPlaces, vanDerCorput } from './radix-points.mjs';
 import { chessRank } from './chess-rank.mjs';
@@ -446,6 +447,7 @@ export const integerGroups = {
     line,
     midpoint,
     circumcircle,
+    lineCircle,
     flood,
     bezierQuadratic,
     bezierCubic,
