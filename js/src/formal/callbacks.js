@@ -6,6 +6,60 @@ import { sourceType } from './type-metadata.js';
 import { name, node, rewrite, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
+// A sigil distinguishes Perl and PHP variables from reserved words.
+export function sigiled(token) {
+  return (
+    token.type === 'name' &&
+    !token.quote &&
+    token.rawSpan?.[0] < token.span?.[0]
+  );
+}
+
+function phpBindings(parser) {
+  const ids = new Set();
+  parser.expect('(');
+  while (!parser.is(')')) {
+    if (!sigiled(parser.peek()) || ids.has(parser.peek().value)) {
+      throw new SyntaxError(
+        'Expected distinct PHP variables',
+        parser.peek().line
+      );
+    }
+    ids.add(parser.expectName());
+    if (!parser.accept(',')) {
+      break;
+    }
+  }
+  parser.expect(')');
+  return ids;
+}
+
+// Only read lexical captures by value. Dropping a missing use(...) would
+// silently bind an undefined local to the same name in the outer scope.
+export function phpLambda(parser) {
+  const line = parser.peek().line;
+  const params = phpBindings(parser);
+  const captures = parser.accept('use') ? phpBindings(parser) : new Set();
+  const result = parser.lambdaBlock([...params].map((id) => ({ name: id })));
+  const free = new Set();
+  walk(result.body, (part) => {
+    if (part.kind === 'Name' && !params.has(part.name)) {
+      free.add(part.name);
+    }
+  });
+  if (
+    result.kind !== 'Lambda' ||
+    free.size !== captures.size ||
+    [...free].some((id) => !captures.has(id))
+  ) {
+    throw new SyntaxError(
+      'Expected PHP value captures to match the closure body',
+      line
+    );
+  }
+  return result;
+}
+
 // Named and anonymous Perl subs bind arguments in the first statement.
 export function bodyParameters(body, parameters) {
   return body.statements[0]?.kind === 'Parameters'
@@ -13,7 +67,7 @@ export function bodyParameters(body, parameters) {
     : parameters;
 }
 
-export function callbackPrimary(parser, sigiled) {
+export function callbackPrimary(parser) {
   const { id } = parser.syntax;
   if (id === 'java') {
     return javaReference(parser);
@@ -61,6 +115,48 @@ function rubyMethod(parser) {
   return undefined;
 }
 
+// A stored string may be printed or compared as well as invoked. Only
+// convert a single binding when every read in this scope is a callback.
+function phpStored(body, functions, invoked) {
+  const reads = new Map();
+  const calls = new Map();
+  const writes = new Map();
+  const count = (map, id) => map.set(id, (map.get(id) ?? 0) + 1);
+  walk(body, (part) => {
+    if (part.kind === 'Name') {
+      count(reads, part.name);
+    } else if (part.kind === 'Assignment') {
+      count(writes, part.name);
+    } else if (part.kind === 'Invoke' && part.target.kind === 'Name') {
+      count(calls, part.target.name);
+    } else if (part.kind === 'Call') {
+      const positions = invoked.get(part.callee);
+      part.arguments.forEach((value, i) => {
+        if (positions?.[i] && value.kind === 'Name') {
+          count(calls, value.name);
+        }
+      });
+    }
+  });
+  for (const part of body.statements) {
+    const { name: id, value } = part;
+    if (
+      part.kind === 'Assignment' &&
+      part.operator === '=' &&
+      writes.get(id) === 1 &&
+      calls.has(id) &&
+      calls.get(id) === reads.get(id) &&
+      value.kind === 'Text' &&
+      functions.has(value.value)
+    ) {
+      part.value = inheritOrigin(
+        node('FunctionReference', { name: value.value }),
+        value
+      );
+    }
+  }
+}
+
 // PHP also accepts strings as callable names. Only interpret one in a
 // parameter position invoked as $parameter(...), with a local definition.
 function phpCallbacks(program) {
@@ -80,10 +176,17 @@ function phpCallbacks(program) {
       );
     }
   }
-  if (!invoked.size) {
+  if (!functions.size) {
     return program;
   }
   return rewrite(program, (part) => {
+    if (part.kind === 'Program' || part.kind === 'Function') {
+      phpStored(
+        part.kind === 'Program' ? part.main : part.body,
+        functions,
+        invoked
+      );
+    }
     const positions = part.kind === 'Call' && invoked.get(part.callee);
     if (!positions) {
       return part;

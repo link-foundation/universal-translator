@@ -5,6 +5,57 @@ use crate::meta::{GrammarError, Node, callables::function_type, name, rewrite, w
 use std::collections::{HashMap, HashSet};
 
 impl Parser {
+    fn php_bindings(&mut self) -> Parsed<Vec<String>> {
+        let mut ids = Vec::new();
+        self.expect("(")?;
+        while !self.is(")") {
+            if !self.current().sigiled() || ids.contains(&self.current().value) {
+                return Err(GrammarError::syntax(
+                    "Expected distinct PHP variables",
+                    self.current().line,
+                ));
+            }
+            ids.push(self.expect_name()?);
+            if !self.accept(",") {
+                break;
+            }
+        }
+        self.expect(")")?;
+        Ok(ids)
+    }
+
+    // Only read lexical captures by value and require the complete use list.
+    pub(super) fn php_lambda(&mut self) -> Parsed {
+        let line = self.current().line;
+        let params = self.php_bindings()?;
+        let captures = if self.accept("use") {
+            self.php_bindings()?
+        } else {
+            Vec::new()
+        };
+        let parameters: Vec<_> = params
+            .iter()
+            .map(|id| Node::new("Parameter").with("name", id.clone()))
+            .collect();
+        let result = self.lambda_block(&parameters, None)?;
+        let mut free = HashSet::new();
+        walk(&result, |part| {
+            if part.is("Name")
+                && let Some(id) = part.str("name")
+                && !params.iter().any(|param| param == id)
+            {
+                free.insert(id.to_owned());
+            }
+        });
+        if !result.is("Lambda") || free != captures.into_iter().collect() {
+            return Err(GrammarError::syntax(
+                "Expected PHP value captures to match the closure body",
+                line,
+            ));
+        }
+        Ok(result)
+    }
+
     pub(super) fn callback_primary(&mut self) -> Parsed<Option<Node>> {
         match self.syntax.id {
             "java" => self.java_reference(),
@@ -51,6 +102,69 @@ impl Parser {
     }
 }
 
+// Only convert a single binding if every read in this scope invokes it.
+#[derive(Default)]
+struct PhpUses {
+    reads: usize,
+    calls: usize,
+    writes: usize,
+}
+
+fn php_stored(
+    body: &Node,
+    functions: &HashSet<String>,
+    invoked: &HashMap<String, Vec<bool>>,
+) -> Node {
+    let mut usage: HashMap<String, PhpUses> = HashMap::new();
+    walk(body, |part| {
+        if part.is("Name") || part.is("Assignment") {
+            let item = usage
+                .entry(part.str("name").unwrap_or_default().to_owned())
+                .or_default();
+            if part.is("Name") {
+                item.reads += 1;
+            } else {
+                item.writes += 1;
+            }
+        } else if part.is("Invoke")
+            && let Some(id) = part
+                .node("target")
+                .filter(|target| target.is("Name"))
+                .and_then(|target| target.str("name"))
+        {
+            usage.entry(id.to_owned()).or_default().calls += 1;
+        } else if part.is("Call")
+            && let Some(positions) = part.str("callee").and_then(|id| invoked.get(id))
+        {
+            for (arg, &called) in part.nodes("arguments").into_iter().zip(positions) {
+                if called
+                    && arg.is("Name")
+                    && let Some(id) = arg.str("name")
+                {
+                    usage.entry(id.to_owned()).or_default().calls += 1;
+                }
+            }
+        }
+    });
+    let mut statements = body.node_list("statements");
+    for statement in &mut statements {
+        if statement.is("Assignment")
+            && statement.str("operator") == Some("=")
+            && let Some(item) = statement.str("name").and_then(|id| usage.get(id))
+            && item.writes == 1
+            && item.calls > 0
+            && item.calls == item.reads
+            && let Some(value) = statement.node("value").filter(|v| v.is("Text"))
+            && let Some(id) = value.str("value").filter(|id| functions.contains(*id))
+        {
+            let mut reference = Node::new("FunctionReference").with("name", id);
+            reference.origin = value.origin.clone();
+            statement.set("value", reference);
+        }
+    }
+    body.clone().with("statements", statements)
+}
+
 // A string argument is a named callback only in a position invoked as
 // $parameter(...), with an actual definition in this program.
 fn php_callbacks(program: Node) -> Node {
@@ -84,10 +198,16 @@ fn php_callbacks(program: Node) -> Node {
             invoked.insert(id.to_owned(), positions);
         }
     }
-    if invoked.is_empty() {
+    if functions.is_empty() {
         return program;
     }
-    rewrite(program, |item| {
+    rewrite(program, |mut item| {
+        let field = if item.is("Program") { "main" } else { "body" };
+        if (item.is("Function") || item.is("Program"))
+            && let Some(body) = item.node(field)
+        {
+            item.set(field, php_stored(body, &functions, &invoked));
+        }
         if item.is("Call")
             && let Some(positions) = item.str("callee").and_then(|id| invoked.get(id))
         {

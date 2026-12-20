@@ -69,6 +69,7 @@ describe('callable values', () => {
         'go',
         'rust',
         'perl',
+        'php',
         'cpp',
       ]) {
         const translated = grammar.fromMeta(meta, language);
@@ -279,6 +280,30 @@ describe('callback recognition', () => {
       '<?php function square($x) { return $x * $x; } function show($label) { return $label; } echo show("square");';
     const meta = grammar.toMeta(source, 'php');
     expect(meta.main.statements[0].value.arguments[0].kind).toBe('Text');
+  });
+  it('keeps printed PHP callback names as strings', () => {
+    const source =
+      '<?php function square($x) { return $x * $x; } function apply($f) { return $f(3); } $label = "square"; echo $label; echo apply($label);';
+    expect(grammar.toMeta(source, 'php').main.statements[0].value.kind).toBe(
+      'Text'
+    );
+  });
+  it('requires matching PHP value captures', () => {
+    const source =
+      '<?php function adder($x) { return function ($n) use ($x) { return $x + $n; }; }';
+    expect(grammar.toMeta(source, 'php').functions.length).toBe(1);
+    for (const bad of [
+      '',
+      'use ($y)',
+      'use (&$x)',
+      'use ($x, $x)',
+      'use (x)',
+      'use ($x, $n)',
+    ]) {
+      expect(() =>
+        grammar.toMeta(source.replace('use ($x)', bad), 'php')
+      ).toThrow();
+    }
   });
   it('rejects altered Java forwarding methods', () => {
     const source =

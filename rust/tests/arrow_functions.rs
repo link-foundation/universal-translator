@@ -70,6 +70,7 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "go",
             "rust",
             "perl",
+            "php",
             "cpp",
         ] {
             let translated = translator
@@ -286,6 +287,36 @@ fn rejects_altered_rust_callback_initializers() {
             Translator::new()
                 .to_meta(&code.replace(binding, bad), "rust")
                 .is_err()
+        );
+    }
+}
+
+#[test]
+fn checks_php_closure_captures_and_keeps_mixed_uses_as_text() {
+    let translator = Translator::new();
+    let source = r#"<?php function square($x) { return $x * $x; } function apply($f) { return $f(3); } $label = "square"; echo $label; echo apply($label);"#;
+    let meta = translator.to_meta(source, "php").unwrap();
+    assert!(
+        meta.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .is("Text")
+    );
+    let source = "<?php function adder($x) { return function ($n) use ($x) { return $x + $n; }; }";
+    assert!(translator.to_meta(source, "php").is_ok());
+    for bad in [
+        "",
+        "use ($y)",
+        "use (&$x)",
+        "use ($x, $x)",
+        "use (x)",
+        "use ($x, $n)",
+    ] {
+        assert!(
+            translator
+                .to_meta(&source.replace("use ($x)", bad), "php")
+                .is_err(),
+            "{bad}"
         );
     }
 }

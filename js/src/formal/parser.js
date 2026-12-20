@@ -1,4 +1,4 @@
-import { bodyParameters, callbackPrimary } from './callbacks.js';
+import { bodyParameters, callbackPrimary, sigiled } from './callbacks.js';
 import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
@@ -141,15 +141,6 @@ const controlWords = new Set([
   'catch',
   'throw',
 ]);
-
-// A sigil distinguishes Perl and PHP variables from reserved words.
-function sigiled(token) {
-  return (
-    token.type === 'name' &&
-    !token.quote &&
-    token.rawSpan?.[0] < token.span?.[0]
-  );
-}
 
 const keyword = (token) =>
   token.type === 'name' && !sigiled(token) ? token.value : '';
@@ -1356,7 +1347,7 @@ class BaseParser {
   }
 
   primary() {
-    const callback = callbackPrimary(this, sigiled);
+    const callback = callbackPrimary(this);
     if (callback) {
       return callback;
     }

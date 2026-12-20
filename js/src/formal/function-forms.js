@@ -1,4 +1,4 @@
-import { bodyParameters } from './callbacks.js';
+import { bodyParameters, phpLambda } from './callbacks.js';
 // How the shared parser reads Python type hints on parameters, results and
 // assignments, which tell the meta type where one fits. (Arrow functions
 // are read by the shared parser itself, see arrowFunctionDefinition in parser.js.)
@@ -876,7 +876,14 @@ function ownedClosure(parser) {
   return closure;
 }
 
-function prefixLambda(parser) {
+function scriptLambda(parser) {
+  if (
+    parser.syntax.id === 'php' &&
+    parser.is('(', 1) &&
+    parser.accept('function')
+  ) {
+    return phpLambda(parser);
+  }
   if (
     parser.syntax.id === 'perl' &&
     parser.is('{', 1) &&
@@ -884,6 +891,10 @@ function prefixLambda(parser) {
   ) {
     return parser.lambdaBlock([]);
   }
+  return undefined;
+}
+
+function prefixLambda(parser) {
   if (startsConditionalLambda(parser)) {
     return invokedConditional(parser);
   }
@@ -903,7 +914,7 @@ function prefixLambda(parser) {
     return pythonLambda(parser);
   }
   if (parser.syntax.id !== 'rust') {
-    return undefined;
+    return scriptLambda(parser);
   }
   return parser.is('|') || parser.is('||')
     ? rustLambda(parser)

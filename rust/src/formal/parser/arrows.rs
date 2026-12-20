@@ -22,6 +22,9 @@ impl Parser {
         if self.syntax.id == "rust" {
             return self.owned_closure();
         }
+        if self.syntax.id == "php" && self.is_at("(", 1) && self.accept("function") {
+            return self.php_lambda().map(Some);
+        }
         if self.syntax.id == "perl" && self.is_at("{", 1) && self.accept("sub") {
             return self.lambda_block(&[], None).map(Some);
         }
