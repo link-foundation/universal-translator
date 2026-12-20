@@ -730,3 +730,27 @@ numbered from zero. The first implementation computes a digit sum.
 The second advances the recipient by one for the increment plus
 one for each base-b carry, since losing a digit b − 1 adds one
 modulo b.
+
+## Cliques and matching
+
+Page 20805 constructs a map of neighbor sets from both orientations
+of the edges, then interns a through f as successive bits. Bron–Kerbosch
+uses three packed stacks for the current clique R, candidates P and
+excluded nodes X. In this regular example all vertices have the same
+degree, so the first vertex in P ∪ X is a valid maximum-degree pivot.
+Only a clique of more than two vertices with both P and X empty is
+printed. An independent exhaustive search checks each subset against
+the closed neighborhoods. The output masks 7 and 56 represent a, b, c
+and d, e, f. Pipe them to
+`node examples/rosetta/integer-search/display-values.mjs 20805`
+to display the comma-separated lists.
+
+Page 21136 demonstrates a single blossom on four vertices. Start with
+edge 23 matched inside triangle 123 and an exposed vertex 4 connected
+to vertex 2. Scanning the alternating tree rooted at 1 finds an edge
+between even-level vertices. Contract the triangle, keep the endpoint
+of the outgoing edge, then expand the augmenting path 1–3–2–4.
+The result gives size 2 and edges 13 and 24. This covers the smallest
+odd-cycle contraction with an external endpoint. It does not handle
+nested blossoms. The second program checks every pair of edges, which
+is sufficient because no matching on four vertices can exceed two.

@@ -1,3 +1,5 @@
+import { cliques } from '../../examples/rosetta/integer-search/cliques.mjs';
+import { flower } from '../../examples/rosetta/integer-search/blossom.mjs';
 import { blocks } from '../../examples/rosetta/integer-search/blocks.mjs';
 import { fairTurns } from '../../examples/rosetta/integer-search/fairTurns.mjs';
 import {
@@ -141,4 +143,23 @@ it('balances contiguous divisions and all complete groups of consecutive turns',
       expect(group.splice(0, size).sort((a, b) => a - b)).toEqual(people);
     }
   }
+});
+
+it('formats both maximal cliques and expands either blossom exit', () => {
+  const masks = run(cliques.js);
+  expect(masks).toEqual([7, 56]);
+  const labels = execFileSync(
+    'node',
+    [
+      new URL(
+        '../../examples/rosetta/integer-search/display-values.mjs',
+        import.meta.url
+      ).pathname,
+      '20805',
+    ],
+    { input: masks.join('\n'), encoding: 'utf8' }
+  );
+  expect(labels).toBe('a, b, c\nd, e, f\n');
+  expect(run(flower(2).js)).toEqual([2, 13, 24]);
+  expect(run(flower(3).js)).toEqual([2, 12, 34]);
 });

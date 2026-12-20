@@ -46,6 +46,16 @@ if (
     console.log(prefix.slice(1, depth).join('') + branch + node);
     prefix[depth] = last ? '    ' : '│   ';
   }
+} else if (
+  process.argv[2] === '20805' &&
+  rows.length === 2 &&
+  rows.every((s) => /^\d+$/u.test(s) && Number(s) < 64)
+) {
+  for (const row of rows) {
+    console.log(
+      [...'abcdef'].filter((_, i) => Number(row) & (1 << i)).join(', ')
+    );
+  }
 } else {
-  throw new Error('Expected output rows for 10563, 9907, 18107 or 8914');
+  throw new Error('Expected output rows for 10563, 9907, 18107, 8914 or 20805');
 }

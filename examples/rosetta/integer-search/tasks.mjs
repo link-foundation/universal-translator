@@ -1,3 +1,5 @@
+import { blossom } from './blossom.mjs';
+import { cliques } from './cliques.mjs';
 import { splitList } from './splitList.mjs';
 import { fairTurns } from './fairTurns.mjs';
 import { blocks } from './blocks.mjs';
@@ -569,6 +571,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    blossom,
+    cliques,
     splitList,
     fairTurns,
     blocks,
