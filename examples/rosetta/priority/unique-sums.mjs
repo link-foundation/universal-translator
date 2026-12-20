@@ -1,6 +1,6 @@
 // Distinct positive pairwise differences characterize the same Sidon
-// sets as distinct sums with repetition. For Ulam numbers, use two
-// pointers rather than the programs' sum-frequency table.
+// sets as distinct sums with repetition. For Ulam numbers, check the
+// programs' sum frequencies with two pointers.
 function sidon(n) {
   const distances = new Set();
   const values = [];
