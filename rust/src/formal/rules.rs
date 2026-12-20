@@ -1373,6 +1373,12 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
     })
 }
 
+// Escape the whole range suffix family so Python keeps its built-in
+// range() and Go its keyword without coalescing range and range_.
+fn range_binding(name: &str, language: &str) -> bool {
+    matches!(language, "python" | "go") && name.trim_end_matches('_').eq_ignore_ascii_case("range")
+}
+
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
@@ -1401,6 +1407,13 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         program,
         |identifier, _| {
             let key = &names[identifier];
+            if collisions.contains(key)
+                && range_binding(identifier, language)
+                && !names.contains_key(identifier.trim_end_matches('_'))
+                && let Some(binding) = identifier.strip_suffix('_')
+            {
+                return binding.to_owned();
+            }
             if collisions.contains(key)
                 || (!identifier.is_ascii() && identifier.chars().count() == 1)
             {
@@ -1697,6 +1710,10 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         {
             return format!("{spelled}_");
         }
-        avoid_reserved(ascii_name(spelled, syntax.id, syntax.machine), syntax.id)
+        let name = ascii_name(spelled, syntax.id, syntax.machine);
+        if range_binding(&name, syntax.id) {
+            return format!("{name}_");
+        }
+        avoid_reserved(name, syntax.id)
     })
 }

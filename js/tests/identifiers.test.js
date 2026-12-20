@@ -209,3 +209,27 @@ describe('case-sensitive declarations', () => {
     ).toContain('print(dogCount + dog_count)');
   });
 });
+
+describe('range bindings', () => {
+  for (const to of ['python', 'go']) {
+    it(`keeps user bindings separate from the ${to} counting range`, () => {
+      const translator = createTranslator();
+      for (const local of ['n', 'range_']) {
+        const input = `function total(${local}) { let range = 0; for (let k = 1; k < ${local}; k++) { range += k; } return range; } console.log(total(5));`;
+        const result = checkEquivalence(translator, {
+          source: input,
+          from: 'javascript',
+          to,
+        });
+        expect(result.equivalent).toBe(true);
+        expect(result.translation).toContain('range_ += k');
+        if (local === 'range_') {
+          expect(result.translation).toContain('range__');
+        }
+        if (to === 'python') {
+          expect(result.translation).toContain('for k in range(1, ');
+        }
+      }
+    });
+  }
+});

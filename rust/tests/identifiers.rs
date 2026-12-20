@@ -249,3 +249,32 @@ fn distinguishes_case_sensitive_declarations() {
         assert!(output.contains(fragment), "{output}");
     }
 }
+
+#[test]
+fn separates_range_bindings_from_counting_ranges() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    for to in ["python", "go"] {
+        for local in ["n", "range_"] {
+            let input = format!(
+                "function total({local}) {{ let range = 0; for (let k = 1; k < {local}; k++) {{ range += k; }} return range; }} console.log(total(5));"
+            );
+            let result = check_equivalence(
+                &translator,
+                (&input, "javascript"),
+                (None, to),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(result.equivalent, "{:?}", result.differences);
+            let output = result.translation;
+            assert!(output.contains("range_ += k"), "{output}");
+            if local == "range_" {
+                assert!(output.contains("range__"), "{output}");
+            }
+            if to == "python" {
+                assert!(output.contains("for k in range(1, "), "{output}");
+            }
+        }
+    }
+}

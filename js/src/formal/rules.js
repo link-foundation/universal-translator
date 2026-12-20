@@ -972,6 +972,13 @@ export function integerDivisionCalls(program, { from } = {}) {
   });
 }
 
+// Python needs its built-in range() and Go reserves the keyword. Escape
+// the entire suffix family so range and range_ stay distinct. A Python
+// source that already declares bare range has no writer-added suffix.
+function rangeBinding(identifier, language) {
+  return ['python', 'go'].includes(language) && /^range_*$/iu.test(identifier);
+}
+
 // Fold naming conventions only where a spelling identifies one binding.
 // Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 export function neutralNames(program, { from } = {}) {
@@ -998,6 +1005,14 @@ export function neutralNames(program, { from } = {}) {
     program,
     (identifier) => {
       const key = names.get(identifier);
+      if (
+        collisions.has(key) &&
+        rangeBinding(identifier, language) &&
+        identifier.endsWith('_') &&
+        !names.has(identifier.replace(/_+$/u, ''))
+      ) {
+        return identifier.slice(0, -1);
+      }
       return collisions.has(key) || /^[^\p{ASCII}]$/u.test(identifier)
         ? identifier
         : key;
@@ -1294,14 +1309,15 @@ export function spellNames(program, { from, to, target }) {
   return renameDeclared(
     functionScope(program, from, to),
     (identifier, role) => {
-      const spelling = avoidReserved(
-        asciiName(
-          spellName(identifier, namingConvention(syntax, role)),
-          to,
-          syntax
-        ),
-        to
+      const name = asciiName(
+        spellName(identifier, namingConvention(syntax, role)),
+        to,
+        syntax
       );
+      if (rangeBinding(name, to)) {
+        return `${name}_`;
+      }
+      const spelling = avoidReserved(name, to);
       return target === 'javascript@es5' &&
         ['require', 'utCommon'].includes(spelling)
         ? `${spelling}_`
