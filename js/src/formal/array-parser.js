@@ -264,6 +264,31 @@ function typedArrayConstructor(parser, element) {
   return undefined;
 }
 
+function namedObject(parser) {
+  // A Java constructor can use a fully qualified class name.
+  if (parser.peek(1).type === 'name') {
+    let next = 2;
+    if (parser.syntax.id === 'java') {
+      // Leave anonymous classes to the callback reader.
+      if (parser.is(')', 3) && parser.is('{', 4)) {
+        return undefined;
+      }
+      while (parser.is('.', next) && parser.peek(next + 1).type === 'name') {
+        next += 2;
+      }
+    }
+    if (parser.is('(', next)) {
+      parser.next();
+      let className = parser.next().value;
+      for (let part = 2; part < next; part += 2) {
+        className += parser.next().value + parser.next().value;
+      }
+      return name(`new ${className}`);
+    }
+  }
+  return undefined;
+}
+
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
   class ArrayConstructorParser extends Base {
@@ -301,24 +326,7 @@ const withArrayConstructors = (Base) =>
               : number(0),
         });
       }
-      // A Java constructor can use a fully qualified class name.
-      if (this.peek(1).type === 'name') {
-        let next = 2;
-        if (this.syntax.id === 'java') {
-          while (this.is('.', next) && this.peek(next + 1).type === 'name') {
-            next += 2;
-          }
-        }
-        if (this.is('(', next)) {
-          this.next();
-          let className = this.next().value;
-          for (let part = 2; part < next; part += 2) {
-            className += this.next().value + this.next().value;
-          }
-          return name(`new ${className}`);
-        }
-      }
-      return undefined;
+      return namedObject(this);
     }
 
     // Rust: vec![a, b] and vec![v; n].

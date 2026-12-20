@@ -72,6 +72,7 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "perl",
             "php",
             "ruby",
+            "java",
             "cpp",
         ] {
             let translated = translator
@@ -329,4 +330,29 @@ fn leaves_unrelated_ruby_methods_intact() {
     let statements = meta.node("main").unwrap().nodes("statements");
     assert!(statements[1].node("value").unwrap().is("Invoke"));
     assert!(statements[2].node("value").unwrap().is("Call"));
+}
+
+#[test]
+fn rejects_altered_java_closure_captures() {
+    let source = include_str!("../../examples/programs/callables/function-composition.js");
+    let code = translate(source, "javascript", "java");
+    for (needle, replacement) in [
+        ("closure$0(inner, outer)", "closure$0(outer, inner)"),
+        ("closure$0(inner, outer)", "closure$0(inner)"),
+        ("final Callable$0 inner", "final int inner"),
+        ("final Callable$0 inner", "Callable$0 inner"),
+        (
+            "outer.invoke(inner.invoke(value))",
+            "inner.invoke(inner.invoke(value))",
+        ),
+        ("new Callable$0() {\n", "new Callable$1() {\n"),
+    ] {
+        assert!(code.contains(needle));
+        assert!(
+            Translator::new()
+                .to_meta(&code.replace(needle, replacement), "java")
+                .is_err(),
+            "{replacement}"
+        );
+    }
 }

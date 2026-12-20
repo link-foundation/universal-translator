@@ -332,14 +332,11 @@ export function readCallbacks(program, id) {
 
 // A Java anonymous class can stand for a function reference only when
 // invoke forwards every parameter exactly once, in declaration order.
+const javaInterfaceName = /^Callable\$\d+$/u;
+const javaFactoryName = /^closure\$\d+$/u;
+
 function javaCallbackType(parser) {
-  parser.expect('Callable');
-  parser.expect('$');
-  const index = parser.next();
-  if (index.type !== 'number' || !/^\d+$/u.test(index.value)) {
-    throw new SyntaxError('Expected a callback interface number', index.line);
-  }
-  return `source:Callable $ ${index.value}`;
+  return `source:${parser.expectName()}`;
 }
 
 function javaSignature(parser) {
@@ -357,7 +354,45 @@ function javaSignature(parser) {
   ) {
     throw new SyntaxError('Unsupported callback signature', parser.peek().line);
   }
-  return { signature: functionType(types, returns), names, returns };
+  return { signature: functionType(types, returns), names, returns, params };
+}
+
+// A generated factory constructs just one anonymous object. Require each
+// capture to be final and check the constructor and invocation signatures.
+function javaFactory(parser) {
+  parser.position += 2;
+  const type = javaCallbackType(parser);
+  const id = parser.expectName();
+  parser.expect('(');
+  const captures = [];
+  while (!parser.is(')')) {
+    parser.expect('final');
+    const captureType = sourceType(parser.expectName());
+    const variable = parser.expectName();
+    captures.push({ name: variable, type: captureType });
+    if (!parser.accept(',')) {
+      break;
+    }
+  }
+  parser.expect(')');
+  parser.expect('{');
+  parser.skipLineEnds();
+  parser.expect('return');
+  parser.expect('new');
+  parser.expect(type.slice('source:'.length));
+  parser.expect('(');
+  parser.expect(')');
+  parser.expect('{');
+  parser.skipLineEnds();
+  parser.expect('public');
+  const { signature, params, returns } = javaSignature(parser);
+  const value = parser.lambdaBlock(params, returns);
+  parser.skipLineEnds();
+  parser.expect('}');
+  parser.expect(';');
+  parser.skipLineEnds();
+  parser.expect('}');
+  return node('JavaFactory', { name: id, type, signature, captures, value });
 }
 
 export function javaInterface(parser) {
@@ -365,10 +400,14 @@ export function javaInterface(parser) {
     parser.syntax.id !== 'java' ||
     !parser.classDepth ||
     !parser.is('private') ||
-    !parser.is('interface', 1) ||
-    !parser.is('Callable', 2) ||
-    !parser.is('$', 3)
+    !javaInterfaceName.test(parser.peek(2).value)
   ) {
+    return undefined;
+  }
+  if (parser.is('static', 1) && javaFactoryName.test(parser.peek(3).value)) {
+    return javaFactory(parser);
+  }
+  if (!parser.is('interface', 1)) {
     return undefined;
   }
   parser.position += 2;
@@ -384,8 +423,7 @@ function javaReference(parser) {
   if (
     !parser.classDepth ||
     !parser.is('new') ||
-    !parser.is('Callable', 1) ||
-    !parser.is('$', 2)
+    !javaInterfaceName.test(parser.peek(1).value)
   ) {
     return undefined;
   }
@@ -427,55 +465,133 @@ function methodSignature(item) {
   );
 }
 
-function checkJavaArguments(item, methods, interfaces, owner, line) {
-  const params = methods.get(item.callee)?.parameters;
-  item.arguments.forEach((value, i) => {
-    if (value.kind !== 'JavaCallback') {
-      return;
+function javaCaptures(factory, scope, line) {
+  const { value, captures } = factory;
+  const used = new Set();
+  walk(value.body, (part) => {
+    if (part.kind === 'Name') {
+      used.add(part.name);
+    } else if (part.kind === 'Call' && part.callee.endsWith('.invoke')) {
+      used.add(part.callee.slice(0, -'.invoke'.length));
     }
+  });
+  for (const id of value.parameters) {
+    used.delete(id);
+  }
+  for (const capture of captures) {
+    if (
+      !used.delete(capture.name) ||
+      scope.get(capture.name) !== capture.type
+    ) {
+      throw new SyntaxError('Mismatched Java capture', line);
+    }
+  }
+  if (used.size) {
+    throw new SyntaxError('Missing Java capture', line);
+  }
+}
+
+function javaValue(value, type, context) {
+  const { owner, methods, interfaces, factories, line, scope } = context;
+  if (value?.kind === 'Call' && factories.has(value.callee)) {
+    const factory = factories.get(value.callee);
+    if (
+      type !== factory.type ||
+      interfaces.get(type) !== factory.signature ||
+      factory.captures.length !== value.arguments.length ||
+      factory.captures.some(
+        (p, i) =>
+          value.arguments[i].kind !== 'Name' ||
+          value.arguments[i].name !== p.name
+      )
+    ) {
+      throw new SyntaxError('Mismatched Java factory arguments', line);
+    }
+    javaCaptures(factory, scope, line);
+    factories.delete(value.callee);
+    delete value.callee;
+    delete value.arguments;
+    Object.assign(value, factory.value);
+  } else if (value?.kind === 'JavaCallback') {
     if (
       value.owner !== owner ||
-      value.type !== params?.[i]?.type ||
-      interfaces.get(value.type) !== value.signature ||
+      value.type !== type ||
+      interfaces.get(type) !== value.signature ||
       methodSignature(methods.get(value.name)) !== value.signature
     ) {
       throw new SyntaxError('Mismatched Java callback', line);
     }
-    // Retain the exact node registered by the concrete parser.
     value.kind = 'FunctionReference';
     delete value.type;
     delete value.signature;
     delete value.owner;
+  }
+}
+
+function javaBody(item, context) {
+  const scope = new Map(item.parameters?.map((p) => [p.name, p.type]));
+  const env = { ...context, scope };
+  walk(item, (part) => {
+    if (part.kind === 'Call') {
+      const params = context.methods.get(part.callee)?.parameters;
+      part.arguments.forEach((value, i) =>
+        javaValue(value, params?.[i]?.type, env)
+      );
+    } else if (part.kind === 'Declaration') {
+      javaValue(part.value, part.type, env);
+      scope.set(part.name, part.type);
+    } else if (part.kind === 'Return') {
+      javaValue(part.value, item.returnType, env);
+    }
   });
 }
 
 export function javaClassItems(items, owner, line) {
   const interfaces = new Map();
   const methods = new Map();
+  const factories = new Map();
+  const result = [];
   for (const item of items) {
     if (item.kind === 'JavaCallbackInterface') {
       interfaces.set(item.type, item.signature);
-    } else if (item.kind === 'Function') {
-      methods.set(item.name, item);
+    } else if (item.kind === 'JavaFactory') {
+      if (factories.has(item.name)) {
+        throw new SyntaxError('Duplicate Java factory', line);
+      }
+      factories.set(item.name, item);
+    } else {
+      result.push(item);
+      if (item.kind === 'Function') {
+        methods.set(item.name, item);
+      }
     }
   }
-  if (!interfaces.size) {
+  if (!interfaces.size && !factories.size) {
     return checkedItems(items, line);
   }
-  const result = items.filter((item) => item.kind !== 'JavaCallbackInterface');
+  for (const item of result) {
+    javaBody(item, { interfaces, methods, factories, owner, line });
+  }
+  if (factories.size) {
+    throw new SyntaxError(
+      'Expected a matching Java closure factory call',
+      line
+    );
+  }
   for (const item of result) {
     walk(item, (part) => {
-      if (part.kind === 'Call') {
-        checkJavaArguments(part, methods, interfaces, owner, line);
+      if (interfaces.has(part.type)) {
+        part.type = interfaces.get(part.type);
+      }
+      if (part.kind === 'Function') {
+        for (const param of part.parameters) {
+          param.type = interfaces.get(param.type) ?? param.type;
+        }
+      }
+      if (interfaces.has(part.returnType)) {
+        part.returnType = interfaces.get(part.returnType);
       }
     });
-  }
-  for (const method of methods.values()) {
-    for (const param of method.parameters) {
-      if (interfaces.has(param.type)) {
-        param.type = interfaces.get(param.type);
-      }
-    }
   }
   return checkedItems(result, line);
 }

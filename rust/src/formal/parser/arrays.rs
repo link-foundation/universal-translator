@@ -499,6 +499,10 @@ impl Parser {
         if word == "new" && named {
             let mut next = 2;
             if self.syntax.id == "java" {
+                // Leave anonymous classes to the callback reader.
+                if self.is_at(")", 3) && self.is_at("{", 4) {
+                    return Ok(None);
+                }
                 while self.is_at(".", next) && self.kind(next + 1) == TokenType::Name {
                     next += 2;
                 }

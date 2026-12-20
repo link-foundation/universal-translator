@@ -1374,14 +1374,19 @@ impl<'a> Lexer<'a> {
     /// Names, including Rust macro names such as `println!` (but not `x != y`).
     /// Where `!` starts a comment (Fortran), it never ends a name.
     fn name(&mut self) -> bool {
-        if !self.at(0).is_some_and(is_name_start) {
+        let java = self.syntax.id == "java";
+        if !self
+            .at(0)
+            .is_some_and(|c| is_name_start(c) || (java && c == '$'))
+        {
             return false;
         }
         let mut length = self.source[self.index..]
             .iter()
-            .take_while(|c| is_word(**c))
+            .take_while(|c| is_word(**c) || (java && **c == '$'))
             .count();
-        if self.syntax.line_comment != "!"
+        if !java
+            && self.syntax.line_comment != "!"
             && self.at(length) == Some('!')
             && self.at(length + 1) != Some('=')
         {

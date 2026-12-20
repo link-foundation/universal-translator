@@ -383,31 +383,32 @@ pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
     })
 }
 
+fn generated_name(name: &str, prefix: &str) -> bool {
+    name.strip_prefix(prefix)
+        .is_some_and(|index| !index.is_empty() && index.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+struct JavaSignature {
+    signature: String,
+    parameters: Vec<Node>,
+    returns: String,
+}
+
 // A Java anonymous class can stand for a function reference only when
 // invoke forwards every parameter exactly once, in declaration order.
 impl Parser {
     fn java_callback_type(&mut self) -> Parsed<String> {
-        self.expect("Callable")?;
-        self.expect("$")?;
-        let index = self.next()?;
-        if index.kind != TokenType::Number || !index.value.bytes().all(|byte| byte.is_ascii_digit())
-        {
-            return Err(GrammarError::syntax(
-                "Expected a callback interface number",
-                index.line,
-            ));
-        }
-        Ok(format!("source:Callable $ {}", index.value))
+        Ok(format!("source:{}", self.expect_name()?))
     }
 
-    fn java_signature(&mut self) -> Parsed<(String, Vec<String>, bool)> {
+    fn java_signature(&mut self) -> Parsed<JavaSignature> {
         let returns = super::source_type(&self.expect_name()?).unwrap_or_default();
         self.expect("invoke")?;
         let params = self.parameter_list()?;
         let mut names = Vec::new();
         let mut types = Vec::new();
         let scalar = |kind: &str| matches!(kind, "integer" | "real" | "boolean" | "text");
-        for param in params {
+        for param in &params {
             let id = param.str("name").unwrap_or_default().to_owned();
             let kind = param.str("type").unwrap_or_default();
             if names.contains(&id) || !scalar(kind) {
@@ -425,23 +426,75 @@ impl Parser {
                 self.current().line,
             ));
         }
-        Ok((function_type(&types, &returns), names, returns == "nothing"))
+        Ok(JavaSignature {
+            signature: function_type(&types, &returns),
+            parameters: params,
+            returns,
+        })
+    }
+
+    fn java_factory(&mut self) -> Parsed {
+        self.position += 2;
+        let kind = self.java_callback_type()?;
+        let id = self.expect_name()?;
+        self.expect("(")?;
+        let mut captures = Vec::new();
+        while !self.is(")") {
+            self.expect("final")?;
+            let ty = super::source_type(&self.expect_name()?);
+            captures.push(
+                Node::new("Parameter")
+                    .with("name", self.expect_name()?)
+                    .with_opt("type", ty),
+            );
+            if !self.accept(",") {
+                break;
+            }
+        }
+        self.expect(")")?;
+        self.expect("{")?;
+        self.skip_newlines();
+        self.expect("return")?;
+        self.expect("new")?;
+        self.expect(kind.trim_start_matches("source:"))?;
+        self.expect("(")?;
+        self.expect(")")?;
+        self.expect("{")?;
+        self.skip_newlines();
+        self.expect("public")?;
+        let method = self.java_signature()?;
+        let value = self.lambda_block(&method.parameters, Some(method.returns))?;
+        self.skip_newlines();
+        self.expect("}")?;
+        self.expect(";")?;
+        self.skip_newlines();
+        self.expect("}")?;
+        Ok(Node::new("JavaFactory")
+            .with("name", id)
+            .with("type", kind)
+            .with("signature", method.signature)
+            .with("captures", captures)
+            .with("value", value))
     }
 
     pub(super) fn java_interface(&mut self) -> Parsed<Option<Node>> {
         if self.syntax.id != "java"
             || self.class_depth == 0
             || !self.is("private")
-            || !self.is_at("interface", 1)
-            || !self.is_at("Callable", 2)
-            || !self.is_at("$", 3)
+            || !generated_name(self.value(2), "Callable$")
         {
+            return Ok(None);
+        }
+        if self.is_at("static", 1) && generated_name(self.value(3), "closure$") {
+            return self.java_factory().map(Some);
+        }
+        if !self.is_at("interface", 1) {
             return Ok(None);
         }
         self.position += 2;
         let kind = self.java_callback_type()?;
         self.expect("{")?;
-        let (signature, _, _) = self.java_signature()?;
+        let signature = self.java_signature()?.signature;
         self.expect(";")?;
         self.expect("}")?;
         Ok(Some(
@@ -452,11 +505,7 @@ impl Parser {
     }
 
     fn java_reference(&mut self) -> Parsed<Option<Node>> {
-        if self.class_depth == 0
-            || !self.is("new")
-            || !self.is_at("Callable", 1)
-            || !self.is_at("$", 2)
-        {
+        if self.class_depth == 0 || !self.is("new") || !generated_name(self.value(1), "Callable$") {
             return Ok(None);
         }
         self.position += 1;
@@ -465,20 +514,20 @@ impl Parser {
         self.expect(")")?;
         self.expect("{")?;
         self.expect("public")?;
-        let (signature, names, procedure) = self.java_signature()?;
+        let method = self.java_signature()?;
         self.expect("{")?;
-        if !procedure {
+        if method.returns != "nothing" {
             self.expect("return")?;
         }
         let owner = self.expect_name()?;
         self.expect(".")?;
         let target = self.expect_name()?;
         self.expect("(")?;
-        for (i, id) in names.iter().enumerate() {
+        for (i, param) in method.parameters.iter().enumerate() {
             if i > 0 {
                 self.expect(",")?;
             }
-            self.expect(id)?;
+            self.expect(param.str("name").unwrap_or_default())?;
         }
         self.expect(")")?;
         self.expect(";")?;
@@ -489,7 +538,7 @@ impl Parser {
                 .with("type", kind)
                 .with("name", target)
                 .with("owner", owner)
-                .with("signature", signature),
+                .with("signature", method.signature),
         ))
     }
 }
@@ -503,61 +552,153 @@ fn method_signature(item: &Node) -> String {
     function_type(&params, item.str("returnType").unwrap_or_default())
 }
 
+struct JavaClass<'a> {
+    owner: &'a str,
+    methods: HashMap<&'a str, &'a Node>,
+    interfaces: HashMap<&'a str, &'a str>,
+    factories: HashMap<&'a str, &'a Node>,
+}
+
+fn valid_captures(factory: &Node, args: Vec<&Node>, scope: &HashMap<String, String>) -> bool {
+    let Some(value) = factory.node("value") else {
+        return false;
+    };
+    let mut used = HashSet::new();
+    walk(value, |part| {
+        if part.is("Name")
+            && let Some(id) = part.str("name")
+        {
+            used.insert(id.to_owned());
+        } else if part.is("Call")
+            && let Some(id) = part.str("callee").and_then(|id| id.strip_suffix(".invoke"))
+        {
+            used.insert(id.to_owned());
+        }
+    });
+    for param in value.texts("parameters") {
+        used.remove(&param);
+    }
+    let captures = factory.nodes("captures");
+    captures.len() == args.len()
+        && captures.into_iter().zip(args).all(|(param, arg)| {
+            let id = param.str("name").unwrap_or_default();
+            arg.is_name(id)
+                && used.remove(id)
+                && scope.get(id).map(String::as_str) == param.str("type")
+        })
+        && used.is_empty()
+}
+
+impl JavaClass<'_> {
+    fn value(&mut self, value: &Node, kind: Option<&str>, scope: &HashMap<String, String>) -> Node {
+        if value.is("Call")
+            && let Some(id) = value.str("callee")
+            && let Some(factory) = self.factories.get(id).copied()
+            && let Some(ty) = kind
+            && factory.str("type") == Some(ty)
+            && self.interfaces.get(ty).copied() == factory.str("signature")
+            && valid_captures(factory, value.nodes("arguments"), scope)
+            && let Some(body) = factory.node("value")
+        {
+            self.factories.remove(id);
+            let mut closure = body.clone();
+            closure.origin = value.origin.clone();
+            return closure;
+        }
+        if value.is("JavaCallback")
+            && value.str("owner") == Some(self.owner)
+            && let Some(ty) = kind
+            && value.str("type") == Some(ty)
+            && let Some(signature) = value.str("signature")
+            && self.interfaces.get(ty) == Some(&signature)
+            && let Some(id) = value.str("name")
+            && let Some(target) = self.methods.get(id)
+            && method_signature(target) == signature
+        {
+            let mut reference = Node::new("FunctionReference").with("name", id);
+            reference.origin = value.origin.clone();
+            return reference;
+        }
+        value.clone()
+    }
+
+    fn body(&mut self, item: &Node) -> Node {
+        let mut scope: HashMap<_, _> = item
+            .nodes("parameters")
+            .into_iter()
+            .filter_map(|p| Some((p.str("name")?.to_owned(), p.str("type")?.to_owned())))
+            .collect();
+        rewrite(item.clone(), |mut part| {
+            if part.is("Call")
+                && let Some(method) = part
+                    .str("callee")
+                    .and_then(|id| self.methods.get(id))
+                    .copied()
+            {
+                let mut args = part.node_list("arguments");
+                for (value, param) in args.iter_mut().zip(method.nodes("parameters")) {
+                    *value = self.value(value, param.str("type"), &scope);
+                }
+                part.set("arguments", args);
+            } else if part.is("Declaration") || part.is("Return") {
+                if let Some(value) = part.node("value") {
+                    let ty = if part.is("Return") {
+                        item.str("returnType")
+                    } else {
+                        part.str("type")
+                    };
+                    let value = self.value(value, ty, &scope);
+                    part.set("value", value);
+                }
+                if part.is("Declaration")
+                    && let (Some(id), Some(ty)) = (part.str("name"), part.str("type"))
+                {
+                    scope.insert(id.to_owned(), ty.to_owned());
+                }
+            }
+            for field in ["type", "returnType"] {
+                if let Some(signature) = part.str(field).and_then(|kind| self.interfaces.get(kind))
+                {
+                    part.set(field, *signature);
+                }
+            }
+            part
+        })
+    }
+}
+
 pub(super) fn java_class_items(items: Vec<Node>, owner: &str) -> Parsed<Vec<Node>> {
-    let mut interfaces = HashMap::new();
-    let mut methods = HashMap::new();
+    let mut class = JavaClass {
+        owner,
+        methods: HashMap::new(),
+        interfaces: HashMap::new(),
+        factories: HashMap::new(),
+    };
     for item in &items {
+        let id = item.str("name").unwrap_or_default();
         if item.is("JavaCallbackInterface") {
-            interfaces.insert(
+            class.interfaces.insert(
                 item.str("type").unwrap_or_default(),
                 item.str("signature").unwrap_or_default(),
             );
         } else if item.is("Function") {
-            methods.insert(item.str("name").unwrap_or_default(), item);
+            class.methods.insert(id, item);
+        } else if item.is("JavaFactory") && class.factories.insert(id, item).is_some() {
+            return Err(GrammarError::new("Duplicate Java factory"));
         }
     }
-    if interfaces.is_empty() {
+    if class.interfaces.is_empty() && class.factories.is_empty() {
         return checked_items(items);
     }
-    let mut result = Vec::new();
-    for item in &items {
-        if item.is("JavaCallbackInterface") {
-            continue;
-        }
-        let value = rewrite(item.clone(), |mut part| {
-            if part.is("Call")
-                && let Some(method) = part.str("callee").and_then(|id| methods.get(id))
-            {
-                let mut args = part.node_list("arguments");
-                for (value, param) in args.iter_mut().zip(method.nodes("parameters")) {
-                    if value.is("JavaCallback")
-                        && value.str("owner") == Some(owner)
-                        && let Some(kind) = value.str("type")
-                        && param.str("type") == Some(kind)
-                        && let Some(signature) = value.str("signature")
-                        && interfaces.get(kind) == Some(&signature)
-                        && let Some(id) = value.str("name")
-                        && let Some(target) = methods.get(id)
-                        && method_signature(target) == signature
-                    {
-                        let mut reference = Node::new("FunctionReference").with("name", id);
-                        reference.origin = value.origin.clone();
-                        *value = reference;
-                    }
-                }
-                part.set("arguments", args);
-            } else if part.is("Function") {
-                let mut params = part.node_list("parameters");
-                for p in &mut params {
-                    if let Some(signature) = p.str("type").and_then(|kind| interfaces.get(kind)) {
-                        p.set("type", *signature);
-                    }
-                }
-                part.set("parameters", params);
-            }
-            part
-        });
-        result.push(value);
+    let result = items
+        .iter()
+        .filter(|item| !item.is("JavaCallbackInterface") && !item.is("JavaFactory"))
+        .map(|item| class.body(item))
+        .collect();
+    if !class.factories.is_empty() {
+        return Err(GrammarError::new(
+            "Expected a matching Java closure factory call",
+        ));
     }
     checked_items(result)
 }

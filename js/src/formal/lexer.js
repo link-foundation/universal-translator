@@ -968,9 +968,11 @@ class Lexer {
   // so identifiers can be renamed in place.
   name() {
     const pattern =
-      this.syntax.lineComment === '!'
-        ? /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*/u
-        : /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*!?/u;
+      this.syntax.id === 'java'
+        ? /^[\p{Alphabetic}_$][\p{Alphabetic}\p{N}_$]*/u
+        : this.syntax.lineComment === '!'
+          ? /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*/u
+          : /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*!?/u;
     const name = pattern.exec(this.rest());
     if (!name) {
       return false;

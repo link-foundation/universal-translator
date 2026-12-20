@@ -71,6 +71,7 @@ describe('callable values', () => {
         'perl',
         'php',
         'ruby',
+        'java',
         'cpp',
       ]) {
         const translated = grammar.fromMeta(meta, language);
@@ -311,6 +312,32 @@ describe('callback recognition', () => {
     const meta = grammar.toMeta(source, 'ruby');
     expect(meta.main.statements[1].value.kind).toBe('Invoke');
     expect(meta.main.statements[2].value.kind).toBe('Call');
+  });
+  it('rejects reordered, missing or mistyped Java closure captures', () => {
+    const source = readFileSync(
+      new URL(
+        '../../examples/programs/callables/function-composition.js',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const code = grammar.fromMeta(grammar.toMeta(source, 'javascript'), 'java');
+    for (const [needle, replacement] of [
+      ['closure$0(inner, outer)', 'closure$0(outer, inner)'],
+      ['closure$0(inner, outer)', 'closure$0(inner)'],
+      ['final Callable$0 inner', 'final int inner'],
+      ['final Callable$0 inner', 'Callable$0 inner'],
+      [
+        'outer.invoke(inner.invoke(value))',
+        'inner.invoke(inner.invoke(value))',
+      ],
+      ['new Callable$0() {\n', 'new Callable$1() {\n'],
+    ]) {
+      expect(code).toContain(needle);
+      expect(() =>
+        grammar.toMeta(code.replace(needle, replacement), 'java')
+      ).toThrow();
+    }
   });
   it('rejects altered Java forwarding methods', () => {
     const source =
