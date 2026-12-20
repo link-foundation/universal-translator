@@ -906,7 +906,7 @@ it('lowers bounded append loops to verified fixed integer storage', () => {
   ]) {
     assert.notEqual(edit, result.translation);
     assert.ok(
-      !formatMeta(translator.toMeta(edit, 'c')).includes('ArrayAppend')
+      !formatMeta(translator.toMeta(edit, 'c')).includes('array-append')
     );
     assert.ok(
       !checkEquivalence(translator, {
@@ -1046,4 +1046,59 @@ it('retains empty C arguments even when no length is read', () => {
       translator.toMeta(written, 'c')
     )
   );
+});
+
+it('reserves exactly the slots needed for consecutive integer appends', () => {
+  const source =
+    'const cells = [5]; const a = []; a.push(cells[0]); a.push(42); console.log(a.length);';
+  for (const to of [
+    'c',
+    'java',
+    'csharp',
+    'kotlin',
+    'scala',
+    'd',
+    'dart',
+    'groovy',
+    ...machineTargetIds,
+  ]) {
+    for (const input of [
+      source,
+      source.replace('[]; a.push(cells[0]);', '[cells[0]];'),
+    ]) {
+      const result = checkEquivalence(translator, {
+        source: input,
+        from: 'javascript',
+        to,
+      });
+      assert.ok(result.equivalent, to);
+    }
+  }
+  const output = translate(source, 'javascript', 'c');
+  assert.match(output, /int a\[2\]/u);
+  for (const edit of [
+    output.replace('a[2]', 'a[3]'),
+    output.replace('ut_used_a += 1', 'ut_used_a += 2'),
+    output.replace('printf(', 'ut_used_a = 0; printf('),
+  ]) {
+    assert.notEqual(edit, output);
+    assert.ok(
+      !formatMeta(translator.toMeta(edit, 'c')).includes('array-append')
+    );
+    assert.ok(
+      !checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'c',
+        translation: edit,
+      }).equivalent
+    );
+  }
+  for (const unsafe of ['a[0]', 'a.length', '1.5']) {
+    assert.throws(
+      () =>
+        translator.translate(source.replace('42', unsafe), 'javascript', 'c'),
+      /array-growth/u
+    );
+  }
 });

@@ -2081,17 +2081,17 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
     let sources = [
         (
             "javascript",
-            "const values = [1, 2];\nvalues.push(3);",
+            "const values = [1, 2];\nconsole.log(values.length);\nvalues.push(3);",
             "values.push(3);",
         ),
         (
             "python",
-            "values = [1, 2]\nvalues.append(3)",
+            "values = [1, 2]\nprint(len(values))\nvalues.append(3)",
             "values.append(3)",
         ),
         (
             "rust",
-            "fn main() { let mut values = vec![1, 2]; values.push(3); }",
+            "fn main() { let mut values = vec![1, 2]; println!(\"{}\", values.len()); values.push(3); }",
             "values.push(3);",
         ),
     ];

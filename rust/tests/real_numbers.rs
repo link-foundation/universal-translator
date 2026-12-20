@@ -1041,3 +1041,47 @@ fn retains_empty_c_arguments_even_when_no_length_is_read() {
         &translator.to_meta(&written, "c").unwrap()
     ));
 }
+
+#[test]
+fn reserves_exactly_the_slots_needed_for_consecutive_integer_appends() {
+    let source =
+        "const cells = [5]; const a = []; a.push(cells[0]); a.push(42); console.log(a.length);";
+    let t = Translator::new();
+    for input in [
+        source.to_owned(),
+        source.replace("[]; a.push(cells[0]);", "[cells[0]];"),
+    ] {
+        let original = t.to_meta(&input, "javascript").unwrap();
+        for target in machine_target_ids().into_iter().chain([
+            "c", "java", "csharp", "kotlin", "scala", "d", "dart", "groovy",
+        ]) {
+            let code = translate(&input, "javascript", target);
+            assert!(
+                same_meaning(&original, &t.to_meta(&code, target).unwrap()),
+                "{target}"
+            );
+        }
+    }
+    let output = translate(source, "javascript", "c");
+    assert!(output.contains("int a[2]"), "{output}");
+    let original = t.to_meta(source, "javascript").unwrap();
+    for edit in [
+        output.replace("a[2]", "a[3]"),
+        output.replacen("ut_used_a += 1", "ut_used_a += 2", 1),
+        output.replacen("printf(", "ut_used_a = 0; printf(", 1),
+    ] {
+        assert_ne!(edit, output);
+        assert!(!same_meaning(&original, &t.to_meta(&edit, "c").unwrap()));
+    }
+    for unsafe_value in ["a[0]", "a.length", "1.5"] {
+        let error = t
+            .translate(
+                &source.replace("42", unsafe_value),
+                "javascript",
+                "c",
+                Mode::default(),
+            )
+            .unwrap_err();
+        assert!(error.to_string().contains("array-growth"), "{error}");
+    }
+}

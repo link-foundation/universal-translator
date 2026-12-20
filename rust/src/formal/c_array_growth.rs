@@ -1,4 +1,4 @@
-//! Straight-line appends over a literal range have an exact final length.
+//! Consecutive appends and append loops over literal ranges have an exact final length.
 //! During construction only initialized slots may be read. After the loop
 //! sizeof reflects the actual length, so no count has to escape the loop.
 use super::real_printing::names_of;
@@ -92,8 +92,25 @@ fn capacity(loop_: &Node, array: &str, elements: &[Node], values: &[Node]) -> Op
     (length <= 16_384).then_some(length)
 }
 
+// A straight-line initializer cannot expose unused slots or the cursor.
+// Keep calls, real values and reads of the growing array out of this path.
+fn direct_capacity(array: &str, elements: &[Node], values: &[Node]) -> Option<usize> {
+    let length = elements.len().checked_add(values.len())?;
+    let cursor = format!("ut_used_{array}");
+    let independent = |v: &Node| {
+        natural(v).is_some()
+            || (v.is("Index")
+                && matches!(v.str("type"), None | Some("integer"))
+                && v.node("array")
+                    .is_some_and(|a| a.is("Name") && !a.is_name(array) && !a.is_name(&cursor))
+                && v.node("index").and_then(natural).is_some())
+    };
+    (!values.is_empty() && length <= 16_384 && elements.iter().chain(values).all(independent))
+        .then_some(length)
+}
+
 fn lower(statements: &[Node], used: &HashSet<String>) -> Option<(usize, Vec<Node>)> {
-    let [declaration, loop_, ..] = statements else {
+    let [declaration, next, ..] = statements else {
         return None;
     };
     let array = declaration.str("name")?;
@@ -102,20 +119,31 @@ fn lower(statements: &[Node], used: &HashSet<String>) -> Option<(usize, Vec<Node
     if !declaration.is("Declaration")
         || declaration.str("type") != Some("array")
         || !value.is("ArrayLiteral")
-        || !loop_.is("CountingLoop")
         || used.contains(&id)
     {
         return None;
     }
     let elements = value.node_list("elements");
+    let targets =
+        |s: &Node| s.is("ArrayAppend") && s.node("array").is_some_and(|a| a.is_name(array));
     let mut values = Vec::new();
-    for push in loop_.node("body")?.nodes("statements") {
-        if !push.is("ArrayAppend") || !push.node("array")?.is_name(array) {
-            return None;
+    let (length, count) = if next.is("CountingLoop") {
+        for push in next.node("body")?.nodes("statements") {
+            if !targets(push) {
+                return None;
+            }
+            values.push(push.node("value")?.clone());
         }
-        values.push(push.node("value")?.clone());
-    }
-    let length = capacity(loop_, array, &elements, &values)?;
+        (capacity(next, array, &elements, &values)?, 2)
+    } else {
+        for push in statements[1..].iter().take_while(|s| targets(s)) {
+            values.push(push.node("value")?.clone());
+        }
+        (
+            direct_capacity(array, &elements, &values)?,
+            1 + values.len(),
+        )
+    };
     let store = |value: Node, index: Node| {
         Node::new("IndexAssignment")
             .with("name", array)
@@ -153,8 +181,12 @@ fn lower(statements: &[Node], used: &HashSet<String>) -> Option<(usize, Vec<Node
             .with("mutable", true)
             .with("value", literal(elements.len())),
     );
-    result.push(loop_.clone().with("body", block(writes)));
-    Some((2, result))
+    if next.is("CountingLoop") {
+        result.push(next.clone().with("body", block(writes)));
+    } else {
+        result.extend(writes);
+    }
+    Some((count, result))
 }
 
 fn matches_type(declaration: &Node, expected: &str, untyped: bool) -> bool {
@@ -188,16 +220,22 @@ fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
         i += 1;
     }
     let counter = statements.get(i)?;
-    let loop_ = statements.get(i + 1)?;
+    let next = statements.get(i + 1)?;
     if !counter.is("Declaration")
         || counter.str("name") != Some(id.as_str())
         || !matches_type(counter, "integer", untyped)
         || natural(counter.node("value")?)? != elements.len()
-        || !loop_.is("CountingLoop")
+        || length <= elements.len()
+        || length > 16_384
     {
         return None;
     }
-    let writes = loop_.node("body")?.nodes("statements");
+    let (writes, end) = if next.is("CountingLoop") {
+        (next.node("body")?.nodes("statements"), i + 2)
+    } else {
+        let end = i + 1 + (length - elements.len()) * 2;
+        (statements.get(i + 1..end)?.iter().collect(), end)
+    };
     let mut values = Vec::new();
     for pair in writes.chunks(2) {
         let [store, update] = pair else { return None };
@@ -216,15 +254,19 @@ fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
         }
         values.push(store.node("value")?.clone());
     }
-    let end = i + 2;
-    if capacity(loop_, array, &elements, &values)? != length
+    let expected = if next.is("CountingLoop") {
+        capacity(next, array, &elements, &values)?
+    } else {
+        direct_capacity(array, &elements, &values)?
+    };
+    if expected != length
         || statements[end..]
             .iter()
             .any(|s| names_of(s, str::to_owned).contains(&id))
     {
         return None;
     }
-    let pushes = values
+    let pushes: Vec<_> = values
         .into_iter()
         .map(|v| {
             Node::new("ArrayAppend")
@@ -232,16 +274,16 @@ fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
                 .with("value", v)
         })
         .collect();
-    Some((
-        end,
-        vec![
-            declaration.clone().with(
-                "value",
-                Node::new("ArrayLiteral").with("elements", elements),
-            ),
-            loop_.clone().with("body", block(pushes)),
-        ],
-    ))
+    let mut items = vec![declaration.clone().with(
+        "value",
+        Node::new("ArrayLiteral").with("elements", elements),
+    )];
+    if next.is("CountingLoop") {
+        items.push(next.clone().with("body", block(pushes)));
+    } else {
+        items.extend(pushes);
+    }
+    Some((end, items))
 }
 
 pub(crate) fn uses_fixed_append_storage(language: &str) -> bool {

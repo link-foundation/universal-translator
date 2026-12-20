@@ -1,4 +1,4 @@
-// A straight-line append loop over a literal range has an exact final
+// Consecutive appends and append loops over literal ranges have an exact final
 // length. Allocate that many slots. No code can observe the unused tail
 // while the loop is running, and sizeof is correct after it terminates.
 import { add, block, name, node, number, rewrite, walk } from '../meta/tree.js';
@@ -78,28 +78,58 @@ function capacity(loop, array, elements, values) {
   }
 }
 
-function lower(declaration, loop, used) {
+// A straight-line initializer must not expose the unfinished array or
+// capture the synthetic counter. Reject calls and non-integer elements.
+function directCapacity(array, elements, values) {
+  const size = elements.length + values.length;
+  const independent = (v) =>
+    natural(v) ||
+    (v.kind === 'Index' &&
+      [undefined, 'integer'].includes(v.type) &&
+      v.array.kind === 'Name' &&
+      ![array, cursor(array)].includes(v.array.name) &&
+      natural(v.index));
+  if (
+    values.length &&
+    size <= 16384 &&
+    elements.every(independent) &&
+    values.every(independent)
+  ) {
+    return size;
+  }
+}
+
+function lower(statements, start, used) {
+  const declaration = statements[start];
+  const next = statements[start + 1];
+  const loop = next?.kind === 'CountingLoop' ? next : null;
   const array = declaration.name;
   if (
     declaration.kind !== 'Declaration' ||
     declaration.type !== 'array' ||
     declaration.value?.kind !== 'ArrayLiteral' ||
-    loop?.kind !== 'CountingLoop' ||
     used.has(cursor(array))
   ) {
     return;
   }
-  const pushes = loop.body.statements;
-  if (!pushes.every((s) => s.kind === 'ArrayAppend' && named(s.array, array))) {
+  const targets = (s) => s?.kind === 'ArrayAppend' && named(s.array, array);
+  let end = start + 1;
+  if (loop) {
+    end++;
+  } else {
+    while (targets(statements[end])) {
+      end++;
+    }
+  }
+  const pushes = loop ? loop.body.statements : statements.slice(start + 1, end);
+  if (!pushes.every(targets)) {
     return;
   }
   const { elements } = declaration.value;
-  const length = capacity(
-    loop,
-    array,
-    elements,
-    pushes.map((s) => s.value)
-  );
+  const values = pushes.map((s) => s.value);
+  const length = loop
+    ? capacity(loop, array, elements, values)
+    : directCapacity(array, elements, values);
   if (!length) {
     return;
   }
@@ -114,24 +144,27 @@ function lower(declaration, loop, used) {
       value: integer(add(variable(id), literal(1))),
     }),
   ]);
-  return [
-    {
-      ...declaration,
-      value: node('NewArray', {
-        length: literal(length),
-        fill: literal(0),
-        type: 'array',
+  return {
+    end,
+    items: [
+      {
+        ...declaration,
+        value: node('NewArray', {
+          length: literal(length),
+          fill: literal(0),
+          type: 'array',
+        }),
+      },
+      ...elements.map((v, i) => store(v, literal(i))),
+      node('Declaration', {
+        name: id,
+        type: 'integer',
+        mutable: true,
+        value: literal(elements.length),
       }),
-    },
-    ...elements.map((v, i) => store(v, literal(i))),
-    node('Declaration', {
-      name: id,
-      type: 'integer',
-      mutable: true,
-      value: literal(elements.length),
-    }),
-    { ...loop, body: block(writes) },
-  ];
+      ...(loop ? [{ ...loop, body: block(writes) }] : writes),
+    ],
+  };
 }
 
 function storage(declaration, untyped) {
@@ -148,8 +181,7 @@ function storage(declaration, untyped) {
 
 const stores = (s, array) => s?.kind === 'IndexAssignment' && s.name === array;
 
-function writtenValues(loop, array, id) {
-  const writes = loop.body.statements;
+function writtenValues(writes, array, id) {
   const values = [];
   for (let j = 0; j < writes.length; j += 2) {
     const store = writes[j],
@@ -184,18 +216,17 @@ function readPrefix(statements, start, array, id, untyped) {
     elements.push(value);
   }
   const counter = statements[i++];
-  const loop = statements[i++];
+
   if (
     counter?.kind !== 'Declaration' ||
     counter.name !== id ||
     (counter.type !== 'integer' && !(untyped && counter.type === undefined)) ||
     !natural(counter.value) ||
-    counter.value.value !== elements.length ||
-    loop?.kind !== 'CountingLoop'
+    counter.value.value !== elements.length
   ) {
     return;
   }
-  return { elements, loop, end: i };
+  return { elements, offset: i };
 }
 
 function raise(statements, start, untyped) {
@@ -209,15 +240,25 @@ function raise(statements, start, untyped) {
   if (!prefix) {
     return;
   }
-  const { elements, loop, end: i } = prefix;
-  const values = writtenValues(loop, array, id);
+  const { elements, offset } = prefix;
+  const loop =
+    statements[offset]?.kind === 'CountingLoop' ? statements[offset] : null;
+  const size = declaration.value.length.value;
+  if (size <= elements.length || size > 16384) {
+    return;
+  }
+  const end = loop ? offset + 1 : offset + (size - elements.length) * 2;
+  const writes = loop ? loop.body.statements : statements.slice(offset, end);
+  const values = writtenValues(writes, array, id);
   if (!values) {
     return;
   }
+  const expected = loop
+    ? capacity(loop, array, elements, values)
+    : directCapacity(array, elements, values);
   if (
-    capacity(loop, array, elements, values) !==
-      declaration.value.length.value ||
-    namesOf(block(statements.slice(i)), (s) => s).has(id)
+    expected !== size ||
+    namesOf(block(statements.slice(end)), (s) => s).has(id)
   ) {
     return;
   }
@@ -225,10 +266,10 @@ function raise(statements, start, untyped) {
     node('ArrayAppend', { array: name(array), value })
   );
   return {
-    end: i,
+    end,
     items: [
       { ...declaration, value: node('ArrayLiteral', { elements }) },
-      { ...loop, body: block(pushes) },
+      ...(loop ? [{ ...loop, body: block(pushes) }] : pushes),
     ],
   };
 }
@@ -251,14 +292,12 @@ export function boundedGrowth(program, reading, { untyped = false } = {}) {
     const { statements } = current;
     const result = [];
     for (let i = 0; i < statements.length; ) {
-      const match = reading && raise(statements, i, untyped);
-      const lowered = !reading && lower(statements[i], statements[i + 1], used);
+      const match = reading
+        ? raise(statements, i, untyped)
+        : lower(statements, i, used);
       if (match) {
         result.push(...match.items);
         i = match.end;
-      } else if (lowered) {
-        result.push(...lowered);
-        i += 2;
       } else {
         result.push(statements[i++]);
       }

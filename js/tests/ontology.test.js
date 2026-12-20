@@ -1446,27 +1446,28 @@ console.log(total(), scalar());
     const sources = [
       [
         'javascript',
-        'const values = [1, 2];\nvalues.push(3);',
+        'const values = [1, 2];\nconsole.log(values.length);\nvalues.push(3);',
         'values.push(3);',
       ],
-      ['python', 'values = [1, 2]\nvalues.append(3)', 'values.append(3)'],
+      [
+        'python',
+        'values = [1, 2]\nprint(len(values))\nvalues.append(3)',
+        'values.append(3)',
+      ],
       [
         'rust',
-        'fn main() { let mut values = vec![1, 2]; values.push(3); }',
+        'fn main() { let mut values = vec![1, 2]; println!("{}", values.len()); values.push(3); }',
         'values.push(3);',
       ],
     ];
     for (const [language, program, fragment] of sources) {
       const member = fragment.split('(')[0];
-      expect(
-        termsOf(translator.toMeta(program, language)).has('array-growth')
-      ).toBe(true);
-      expect(translator.translate(program, language, 'python')).toContain(
-        'values.append(3)'
-      );
-      expect(
-        translator.translateFragment(fragment, language, 'rust')
-      ).toContain('values.push(3);');
+      const meta = translator.toMeta(program, language);
+      expect(termsOf(meta).has('array-growth')).toBe(true);
+      const python = translator.translate(program, language, 'python');
+      expect(python).toContain('values.append(3)');
+      const rust = translator.translateFragment(fragment, language, 'rust');
+      expect(rust).toContain('values.push(3);');
       expect(translator.unsupportedConcepts(program, language, 'c')).toEqual([
         {
           concept: 'array-growth',

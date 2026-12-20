@@ -346,3 +346,4 @@ The full inventory still counts every priority-only task as incomplete.
 | [5191](5191.json)   | Load a UTF-8 file into one string and print it. Preserve CRLF, blank lines, a final newline, combining marks, NUL and non-BMP characters.                                                   |
 | [10848](10848.json) | Create a UTF-8 file and replace a longer file with shorter and empty strings. Check the exact bytes, including NUL and CRLF.                                                                |
 | [5351](5351.json)   | Trace both functions for all four pairs of Boolean arguments. Check which calls short-circuit and print both results as bits.                                                               |
+| [2437](2437.json)   | Set and retrieve a value in three slots. Append the saved value and a literal to growable storage, then read both values and the final length.                                              |

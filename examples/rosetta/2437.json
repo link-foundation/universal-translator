@@ -1,0 +1,11 @@
+{
+  "revision": 420360,
+  "scope": "priority",
+  "source": "const slots = new Array(3).fill(0);\nslots[1] = 17;\nconsole.log(slots[1]);\nconst history = [];\nhistory.push(slots[1]);\nhistory.push(42);\nconsole.log(history[0]);\nconsole.log(history[1]);\nconsole.log(history.length);\n",
+  "sources": {
+    "python": "cells = [0] * 3\ncells[1] = 17\nprint(cells[1])\nitems = [cells[1]]\nitems.append(42)\nprint(items[0])\nprint(items[1])\nprint(len(items))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    var scores [3]int\n    scores[1] = 17\n    fmt.Println(scores[1])\n    saved := []int{}\n    saved = append(saved, scores[1])\n    saved = append(saved, 42)\n    fmt.Println(saved[0])\n    fmt.Println(saved[1])\n    fmt.Println(len(saved))\n}\n",
+    "rust": "fn main() {\n    let mut fixed = [0; 3];\n    fixed[1] = 17;\n    println!(\"{}\", fixed[1]);\n    let mut values = vec![fixed[1]];\n    values.push(42);\n    println!(\"{}\", values[0]);\n    println!(\"{}\", values[1]);\n    println!(\"{}\", values.len());\n}\n"
+  },
+  "runs": [{ "stdout": "17\n17\n42\n2\n" }]
+}
