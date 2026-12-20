@@ -323,3 +323,51 @@ describe('Objpak concrete records and scopes', () => {
     assert.equal(kinds(meta, 'SetLiteral').length, 0);
   });
 });
+
+it('preserves the Go program-name boundary when reading process arguments', () => {
+  for (const [offset, expression] of [
+    [1, 'os.Args'],
+    [2, 'os.Args[1:]'],
+  ]) {
+    const source = `const values = process.argv.slice(${offset});
+for (const value of values) {
+  console.log(value);
+}`;
+    const program = t.translate(source, 'javascript', 'go');
+    assert.match(program, /import "os"/u);
+    assert.ok(program.includes(expression));
+    const tree = t.toMeta(program, 'go');
+    assert.deepEqual(
+      kinds(tree, 'ProcessArguments').map((n) => n.includeProgram),
+      [offset === 1]
+    );
+    assert.ok(sameMeaning(t.toMeta(source, 'javascript'), tree));
+  }
+});
+
+it('reads numeric argument offsets without accepting strings or shadowed modules', () => {
+  for (const [language, program] of [
+    ['python', 'import sys\nvalues = sys.argv[1:]'],
+    ['go', 'package main\nimport "os"\nfunc main(){ values := os.Args[1:] }'],
+    [
+      'rust',
+      'fn main(){ let values = std::env::args().skip(1).collect::<Vec<String>>(); }',
+    ],
+  ]) {
+    const meta = t.toMeta(program, language);
+    assert.deepEqual(
+      kinds(meta, 'ProcessArguments').map((n) => n.includeProgram),
+      [false]
+    );
+    assert.throws(() => t.toMeta(program.replace('1', '"1"'), language));
+  }
+  assert.throws(
+    () => t.toMeta('def f(sys):\n    return sys.argv[1:]', 'python'),
+    /unshadowed/u
+  );
+  assert.throws(
+    () =>
+      t.toMeta('package main\nfunc f(os int){ values := os.Args[1:] }', 'go'),
+    /unshadowed/u
+  );
+});

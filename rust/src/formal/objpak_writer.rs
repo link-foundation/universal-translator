@@ -83,6 +83,10 @@ pub(crate) fn expression(e: &mut Emitter, expression: &Node) -> Result<String> {
                     e.uses.insert("sys");
                     if include { "sys.argv" } else { "sys.argv[1:]" }.into()
                 }
+                "go" => {
+                    e.uses.insert("os");
+                    if include { "os.Args" } else { "os.Args[1:]" }.into()
+                }
                 "javascript" => format!("process.argv.slice({})", if include { 1 } else { 2 }),
                 "rust" => format!(
                     "std::env::args(){}.collect::<Vec<String>>()",

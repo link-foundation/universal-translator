@@ -284,6 +284,43 @@ pub(crate) fn concrete<const N: usize>(
 }
 
 impl Parser {
+    // is_at only accepts symbols and names. Match numeric offsets without
+    // accepting a string literal containing the same digit.
+    fn matches_arguments(&self, values: &[&str]) -> bool {
+        values.iter().enumerate().all(|(i, value)| {
+            if *value == "1" {
+                self.kind(i) == TokenType::Number && self.value(i) == "1"
+            } else {
+                self.is_at(value, i)
+            }
+        })
+    }
+
+    fn sliced_arguments(&mut self, owner: &str, member: &str) -> Parsed<Option<Node>> {
+        if !self.is(owner) || !self.is_at(".", 1) || !self.is_at(member, 2) {
+            return Ok(None);
+        }
+        let slice = [owner, ".", member, "[", "1", ":", "]"];
+        let sliced = self.matches_arguments(&slice);
+        if !sliced && (owner == "sys" || self.is_at("[", 3)) {
+            return Ok(None);
+        }
+        if self.tokens.windows(2).enumerate().any(|(i, pair)| {
+            pair[0].kind == TokenType::Name
+                && pair[0].value == owner
+                && (i == 0 || self.tokens[i - 1].value != "import")
+                && pair[1].value != "."
+        }) {
+            return Err(GrammarError::new(format!(
+                "Expected unshadowed {owner}.{member}"
+            )));
+        }
+        self.position += if sliced { slice.len() } else { 3 };
+        Ok(Some(
+            Node::new("ProcessArguments").with("includeProgram", !sliced),
+        ))
+    }
+
     pub(crate) fn objpak_primary(&mut self) -> Parsed<Option<Node>> {
         if self.syntax.id == "python" && self.is("(") && self.is_at(":=", 2) {
             self.position += 1;
@@ -314,16 +351,11 @@ impl Parser {
                     .with("prefix", true),
             ));
         }
-        if self.syntax.id == "python"
-            && ["sys", ".", "argv", "[", "1", ":", "]"]
-                .iter()
-                .enumerate()
-                .all(|(i, value)| self.is_at(value, i))
-        {
-            self.position += 7;
-            return Ok(Some(
-                Node::new("ProcessArguments").with("includeProgram", false),
-            ));
+        if self.syntax.id == "python" {
+            return self.sliced_arguments("sys", "argv");
+        }
+        if self.syntax.id == "go" {
+            return self.sliced_arguments("os", "Args");
         }
         if self.syntax.id != "rust" {
             return Ok(None);
@@ -336,11 +368,7 @@ impl Parser {
             values.extend([
                 ".", "collect", "::", "<", "Vec", "<", "String", ">>", "(", ")",
             ]);
-            if values
-                .iter()
-                .enumerate()
-                .all(|(i, value)| self.is_at(value, i))
-            {
+            if self.matches_arguments(&values) {
                 self.position += values.len();
                 return Ok(Some(
                     Node::new("ProcessArguments").with("includeProgram", include),

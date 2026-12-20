@@ -130,7 +130,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
 
 pub(crate) fn supports_arguments(target: &str) -> bool {
     let (id, _) = split_version(target);
-    id == "objc" || (id != "lua" && supports(id))
+    matches!(id, "objc" | "go") || (id != "lua" && supports(id))
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {

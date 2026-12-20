@@ -391,3 +391,67 @@ fn split_operators_and_hexadecimal_literals_have_no_library_contract() {
         assert!(t.to_meta(&written.replace(before, after), target).is_err());
     }
 }
+
+#[test]
+fn go_program_name_boundary_survives_argument_translation() {
+    let translator = Translator::new();
+    for (offset, expression) in [(1, "os.Args"), (2, "os.Args[1:]")] {
+        let source = format!(
+            "const values = process.argv.slice({offset});\nfor (const value of values) {{\n  console.log(value);\n}}"
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let program = translator
+            .from_meta(&meta, "go", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(
+            program.contains("import \"os\"") && program.contains(expression),
+            "{program}"
+        );
+        let tree = translator.to_meta(&program, "go").unwrap();
+        let args = kinds(&tree, "ProcessArguments");
+        assert_eq!(args.len(), 1);
+        assert_eq!(args[0].flag("includeProgram"), Some(offset == 1));
+        assert!(same_meaning(&meta, &tree));
+    }
+}
+
+#[test]
+fn argument_offsets_require_numbers_and_unshadowed_modules() {
+    let translator = Translator::new();
+    for (language, program) in [
+        ("python", "import sys\nvalues = sys.argv[1:]"),
+        (
+            "go",
+            "package main\nimport \"os\"\nfunc main(){ values := os.Args[1:] }",
+        ),
+        (
+            "rust",
+            "fn main(){ let values = std::env::args().skip(1).collect::<Vec<String>>(); }",
+        ),
+    ] {
+        let meta = translator.to_meta(program, language).unwrap();
+        let args = kinds(&meta, "ProcessArguments");
+        assert_eq!(args.len(), 1);
+        assert_eq!(args[0].flag("includeProgram"), Some(false));
+        assert!(
+            translator
+                .to_meta(&program.replace('1', "\"1\""), language)
+                .is_err()
+        );
+    }
+    for (language, program) in [
+        ("python", "def f(sys):\n    return sys.argv[1:]"),
+        (
+            "go",
+            "package main\nfunc f(os int){ values := os.Args[1:] }",
+        ),
+    ] {
+        assert!(
+            translator
+                .to_meta(program, language)
+                .unwrap_err()
+                .to_string()
+                .contains("unshadowed")
+        );
+    }
+}

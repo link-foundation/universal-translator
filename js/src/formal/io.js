@@ -16,7 +16,7 @@ const targets = new Set([
   'rocq',
   ...machineTargetIds,
 ]);
-const argumentTargets = new Set([...targets, 'objc']);
+const argumentTargets = new Set([...targets, 'objc', 'go']);
 const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );

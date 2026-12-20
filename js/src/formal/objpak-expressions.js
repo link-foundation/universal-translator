@@ -8,6 +8,10 @@ function processArguments(writer, expression) {
     writer.uses.add('objpak-set');
     return `${writer.objpakName}(${writer.objpakNativeCount}, ${writer.objpakNativeArgs}, ${expression.includeProgram ? 1 : 0})`;
   }
+  if (writer.id === 'go') {
+    writer.uses.add('os');
+    return expression.includeProgram ? 'os.Args' : 'os.Args[1:]';
+  }
   const code = {
     python: expression.includeProgram ? 'sys.argv' : 'sys.argv[1:]',
     javascript: `process.argv.slice(${expression.includeProgram ? 1 : 2})`,
