@@ -343,3 +343,42 @@ file I/O job also replays the full file through the Rust translator.
 [Regeneration](data/2026-12-20/reports57-pins.log.gz) passed. The
 [inventory](data/2026-12-20/reports57-inventory.log.gz) still fails
 with 626 populated tasks, 401 partial and 766 absent.
+
+## Regenerating formatted inputs
+
+At 8717610f the [PR run](data/2026-12-20/pipeline-50647237380.log.gz)
+reported the two stale accumulator digests at lines 14643 and 17736.
+The inventory failed independently at line 484. At 321bb944 the
+[direct run](data/2026-12-20/pipeline-50649071325.log.gz) and
+[PR run](data/2026-12-20/pipeline-50649081411.log.gz) stopped at
+lines 866 and 1238 respectively. Both named page 7581, also visible
+at line 331 of the [lint job](data/2026-12-20/job-156286255389.log.gz).
+The earlier comparison parsed JSON before checking equality. Consequently
+it accepted multi-line argument lists even when the formatter would
+collapse them. The pipeline skipped the engine jobs on this revision.
+Inventory failures at lines 472 and 780 still prevent release.
+
+Reproduce with `node_modules/.bin/prettier --check examples/rosetta/7581.json`
+on 321bb944. Run `bun experiments/issue-57-session/build-priority.mjs --check`
+after 6c0ada76. It applies the repository formatter to the generated
+text and checks bytes. The [old file](data/2026-12-20/format59b-red.log.gz)
+failed that check. Only page 7581 changed. All 381 generated inputs
+passed under [Bun](data/2026-12-20/format59b-bun.log.gz) and
+[Node](data/2026-12-20/format59b-check.log.gz).
+
+## Ordered maps and shared records
+
+The [earlier translation](data/2026-12-20/maps58-red.log.gz) could not
+read the I/O module. Its dependency and three ordered maps require two
+different kinds of copying. The [module check](self-translation.md#ordered-maps-from-a-json-import)
+compares both lookup directions with the real exports. A [regression](data/2026-12-20/maps58-shadow-red.log.gz)
+also found that naming the filtered map `key` or `value` hid it inside
+the generated Rust loop. The reader now rejects both collisions.
+[Focused checks](data/2026-12-20/maps58-capture.log.gz),
+[150 related tests](data/2026-12-20/maps58-suite.log.gz),
+[the native probe](data/2026-12-20/maps58-native2.log.gz) and
+[parity inventory](data/2026-12-20/maps58-check2.log.gz) passed.
+The [full audit](data/2026-12-20/maps58-audit.jsonl.gz) added
+`js/src/meta/io.js` without losing any module. It still exits 1 with
+440 unsupported files. The 29 successes include 16 JavaScript modules,
+eight Rust modules and five TypeScript declarations.

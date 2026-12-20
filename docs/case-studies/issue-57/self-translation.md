@@ -234,3 +234,26 @@ The reverse tests also start from a Rust function using unrelated field
 names. The repository has four independently checked-in Rust modules with
 verified round trips. The fifth Rust implementation is generated. Translating
 the WebAssembly callers and their frame types remains open.
+
+## Ordered maps from a JSON import
+
+`js/src/meta/io.js` enumerates the I/O operations once. Its first
+export shares the original records. The other two maps capture strings
+during initialization. Replacing a record in the JSON dependency leaves
+the first map unchanged. Editing a shared record changes the visible
+record, while the two lookup tables retain their original strings.
+
+The nested Links record the import, ordered entries, projection with a
+nonempty text filter and inverse projection. Rust receives the dependency
+from a loader once per instance. The host supplies entries in JavaScript
+`Object.entries` order and shares row handles. A repeated key updates
+its value at its first position. Reversing the projected map must use
+that order, including when several keys map to the same value.
+
+Run `bun test js/tests/map-exports.test.js` for two-way reconstruction,
+renamed bindings, invalid data and altered operations. Run
+`bun experiments/issue-57-session/check-map-exports.mjs` to compile
+the emitted Rust, compare the actual tables and test mutation and repeated
+keys. This profile requires a resolved JSON object of records, text fields
+for the projection and canonical module syntax. General computed values,
+getters and live updates to the derived tables remain outside this profile.

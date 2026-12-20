@@ -18,6 +18,8 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Test pages 9163, 10475, 11872 and 21269, including both dictionaries, historical Java output and a regression for self-addition. Check 1,024 inputs per priority language.
 - [x] Verify the four menu and argument sources, C++ arithmetic interpolation and all 20 manually authored priority cases. Check 1,026 inputs in each of the four languages.
 - [x] Replay 10,000 license events on page 1404 with four independent programs. Verify 1,027 inputs per priority language.
+- [x] Reproduce the page 7581 formatting failure. Verify all 381 generated files under Bun and Node.
+- [x] Verify the I/O module against the 16 actual rows in native Rust. Recheck all 469 modules.
 - [ ] Verify the actual Java 1.4 runtime and both Rust and JavaScript changes in CI.
 - [ ] Check the Rust and historical argument targets on the hosted runner.
 
@@ -35,7 +37,7 @@ record each batch and the differences between input, execution and equivalence c
 - [ ] Cover the remaining 766 missing and 401 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
-- [ ] Extend the module audit beyond 28 of 469 units, preserving dependencies,
+- [ ] Extend the module audit beyond 29 of 469 units, preserving dependencies,
       exports and initialization order. Retest the whole source inventory.
 - [ ] Confirm two-engine conformance for every profile, review all changes and
       check the review queue. Keep the PR in draft while acceptance is incomplete.
