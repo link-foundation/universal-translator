@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { rotationLeaders } from './rotation-leaders.mjs';
 import { truncatedDigits } from './truncated-digits.mjs';
 import { padovanWords } from './padovan-words.mjs';
 import { abundantRanks } from './abundant-ranks.mjs';
@@ -818,4 +819,5 @@ export const functions = [
   ...abundantRanks,
   ...padovanWords,
   ...truncatedDigits,
+  ...rotationLeaders,
 ];
