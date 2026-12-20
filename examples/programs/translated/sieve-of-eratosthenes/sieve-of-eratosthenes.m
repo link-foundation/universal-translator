@@ -1,10 +1,14 @@
+/* Arrays carry their logical lengths. */
+typedef int ut_array_length;
+enum { ut_empty_array = 1 };
+
 /* Sieve of Eratosthenes in Objective-C: the primes up to 100 */
 
 #import <stdio.h>
 
 int main(void) {
     int limit = 100;
-    int isPrime[limit + 1];
+    int isPrime[limit + 1 + ut_empty_array];
     for (int index = 0; index < limit + 1; index++) {
         isPrime[index] = 1;
     }
