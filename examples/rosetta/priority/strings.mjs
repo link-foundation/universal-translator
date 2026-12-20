@@ -9,7 +9,7 @@ const operations = {
   TextSlice: 'ut_scalar_slice',
   TextCompare: 'ut_scalar_compare',
 };
-function withText(task) {
+export function withText(task) {
   for (const language of ['javascript', 'python', 'go', 'rust']) {
     const comment = language === 'python' ? '#' : '//';
     const helpers = Object.entries(operations)
