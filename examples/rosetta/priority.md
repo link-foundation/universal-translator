@@ -305,3 +305,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [10067](10067.json) | Compute left factorials for 0–10 and by tens through 110. Bound decimal lengths by thousands through 10,000 and verify by exact factorial sums.                                             |
 | [13492](13492.json) | Show superfactorials, hyperfactorials and alternating factorials through 9 and exponential factorials through 4. Invert factorials through 10! and reject 119.                              |
 | [13808](13808.json) | Compute steps to 1, peak and first peak index for Juggler sequences starting at 20–39. Use base-100 arithmetic for cubes and verify with exact integer square roots.                        |
+| [13672](13672.json) | Average the zero-digit proportions of factorials through 6, 25, 100, 1000 and 10000. Use four-digit groups and check rounding to eight places.                                              |
+| [14103](14103.json) | Generate the first 20 Cullen and Woodall numbers by doubling the power of two at each step and applying opposite offsets.                                                                   |
+| [12364](12364.json) | Report odd abundant numbers and proper divisor sums for the first 25, the 1000th and the first above one billion.                                                                           |
+| [13458](13458.json) | Compare 64 Padovan terms with a fixed-point floor formula. Show the first ten L-system strings and verify the first 32 lengths.                                                             |
