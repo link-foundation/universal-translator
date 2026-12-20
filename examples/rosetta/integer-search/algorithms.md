@@ -505,3 +505,29 @@ Rows give the input list, rank, recovered list and the lists of ranks zero
 through ten. The mapping extends to arbitrary lengths using more storage.
 These integer profiles pack each element into one decimal digit and keep
 the ranks within signed 32-bit range.
+
+## Packed arrays, automata and directed vectors
+
+Page 10486 models zero-based indices of extents 5 × 4 × 3 × 2. The
+portable integer subset has no multidimensional array syntax, native
+bounds checks or reshape operation. The JavaScript program maps the
+indices to a row-major offset and packs 120 two-bit cells into eight
+integer locals. Bits are consecutive within each block, with no assumption
+of contiguous memory between locals. The Python program stores the
+four writes as a sparse log with column-major keys. Both read after each
+write and recheck the first and last cells after replacing (3, 1, 2, 0).
+
+Page 10035 evolves all three supplied seeds with elementary rule 105.
+The infinite exterior bits complement the nearest cell in the current
+window. Each update expands the window at both ends. One program looks
+up the rule in binary and the other scans triples for even parity.
+For each of nine states the rows give the left exterior, window length,
+bits packed leftmost first from the low end and right exterior. The
+finite run uses up to 19 bits per displayed window.
+
+Page 10563 defines u from (1, 5, 2) to (9, 1, 8) and v from (5, 4, 0)
+to (3, 7, 7). The programs operate on components and directed endpoints,
+respectively. Pipe output to
+`node examples/rosetta/integer-search/display-values.mjs 10563` to print
+each vector with its operation. The same command with page 9907 inserts
+the radix points for the binary and decimal conversion example.

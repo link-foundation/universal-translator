@@ -235,6 +235,8 @@ function displayRows(pageid, input) {
     {
       1058: 'display-rows',
       1558: 'integer-search/display-tiles',
+      10563: 'integer-search/display-values',
+      9907: 'integer-search/display-values',
       9614: 'integer-search/display-tiles',
       1924: 'integer-search/display-tiles',
       11912: 'display-rows',
@@ -1454,4 +1456,13 @@ it('checks integer examples for PPM dimensions, corners and Wu coverage', () => 
     }
   }
   expect(displayRows(1558, '1').status).toBe(1);
+});
+
+it('checks integer examples for ordered vector components and radix points', () => {
+  expect(displayRows(10563, exampleRows(10563).join('\n')).stdout).toBe(
+    'u + v = (6, -1, 13)\nu - v = (10, -7, -1)\nu * 3 = (24, -12, 18)\nu / 2 = (4, -2, 3)\n'
+  );
+  expect(displayRows(9907, exampleRows(9907).join('\n')).stdout).toBe(
+    '23.34375 => 10111.01011\n1011.11101 => 11.90625\n'
+  );
 });

@@ -1,3 +1,6 @@
+import { directedVectors } from './directed-vectors.mjs';
+import { infiniteCells } from './infinite-cells.mjs';
+import { fourIndex } from './four-index.mjs';
 import { separateTiles } from './separate-tiles.mjs';
 import { uniformSpline } from './uniform-spline.mjs';
 import {
@@ -531,6 +534,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    directedVectors,
+    infiniteCells,
+    fourIndex,
     separateTiles,
     uniformSpline,
     monoStripes,
