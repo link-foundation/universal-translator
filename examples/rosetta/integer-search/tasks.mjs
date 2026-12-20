@@ -1,3 +1,6 @@
+import { meanTime } from './mean-time.mjs';
+import { meanAngles } from './angles.mjs';
+import { rungeKutta } from './rk.mjs';
 import { lengthUnits } from './measures.mjs';
 import { medianFilter } from './median-filter.mjs';
 import { leastSquares } from './least-squares.mjs';
@@ -481,6 +484,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    rungeKutta,
+    meanAngles,
+    meanTime,
     leastSquares,
     lengthUnits,
     cubicEigenvalues,

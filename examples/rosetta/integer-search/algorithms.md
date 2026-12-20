@@ -179,3 +179,27 @@ by a positive denominator. One program uses a table in hundred-thousandths
 of a meter and Euclidean reduction. The second starts from 889 units of
 0.05 mm per vershok and applies factors of 16, 3 and 500. It cancels
 all possible common prime factors of those unit scales (2, 3, 5, 7, 127).
+
+## Differential equations and circular means
+
+Page 8572 advances y′ = t√y by classical fourth-order Runge–Kutta
+from 0 to 10 in steps of 0.1. Each output triple gives t, y and
+the signed difference from (4 + t²)²/16, with both ordinates in
+millionths. Intermediate square roots are rounded to thousandths
+using Newton iteration or bisection. The oracle uses the host square
+root and spells out the four stages. Quantization contributes to the
+reported errors along with the numerical integration.
+
+Page 8829 evaluates the three listed samples in order. Directions are
+multiples of 10 degrees, and the two defined means fall on this grid.
+Both programs maximize the dot product with the resultant vector over
+the grid. One uses a quarter-turn table, the other applies successive
+rotations. A zero resultant has no defined direction and emits −1.
+
+Page 8831 uses the four supplied times as signed offsets in seconds
+from midnight. One program approximates sine, cosine and arctangent
+by small-angle series. The other starts with rounded unit vectors
+and bisects half-second boundaries in the half hour before midnight.
+The mean is 85663 seconds after midnight (23 h 47 m 43 s), checked
+against full-precision trigonometry. These approximations are specific
+to the given cluster near midnight.
