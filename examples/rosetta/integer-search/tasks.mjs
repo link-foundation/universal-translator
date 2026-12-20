@@ -1,3 +1,4 @@
+import { colourWheel } from './colour-wheel.mjs';
 import { spongeOne, spongeTwo } from './sponges.mjs';
 import { rotatingCube, houseAndBars, aircraft } from './models.mjs';
 import { riemannSurface, catenoid, sphere, stadium } from './surfaces.mjs';
@@ -498,6 +499,7 @@ export const integerGroups = {
     aircraft,
     spongeOne,
     spongeTwo,
+    colourWheel,
     pythagorasTree,
     chaosGame,
     fern,

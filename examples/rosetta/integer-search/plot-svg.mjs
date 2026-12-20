@@ -1,3 +1,4 @@
+import { wheelSvg } from './colour-wheel.mjs';
 import { voxelSvg } from './voxel-svg.mjs';
 import { meshSvg } from './mesh-svg.mjs';
 import { motionSvg } from './motion-svg.mjs';
@@ -58,15 +59,14 @@ export function renderPlot(task, input) {
         (kind === 'dots' || kind === 'chart' ? points : ''),
     };
   }
-  const { box, body } =
-    kind === 'voxels'
-      ? voxelSvg(task.plot, values)
-      : kind === 'mesh'
-        ? meshSvg(task.plot, values)
-        : ['pendulum', 'rectangles'].includes(kind)
-          ? motionSvg(kind, values)
-          : kind === 'raster'
-            ? raster()
-            : drawing();
+  const renderers = {
+    voxels: () => voxelSvg(task.plot, values),
+    mesh: () => meshSvg(task.plot, values),
+    wheel: () => wheelSvg(values),
+    pendulum: () => motionSvg(kind, values),
+    rectangles: () => motionSvg(kind, values),
+    raster,
+  };
+  const { box, body } = (renderers[kind] ?? drawing)();
   return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="${box}">\n${body}\n</svg>\n`;
 }

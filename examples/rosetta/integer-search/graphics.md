@@ -281,3 +281,10 @@ retains a child if at most one ternary coordinate is a middle cell.
 The independent program maps each base-20 digit to a position in the
 eight, four and eight cells of the three layers. The renderer uses
 depth order and the three visible faces of each cube.
+
+Page 11385 emits packed RGB values for the center of the color
+wheel followed by ten saturation rings with 36 hue samples each.
+A constant HSV value of 240/255 allows exact integer steps. The
+programs use phase-shifted triangular waves or piecewise linear
+ramps in six sectors. The SVG function draws the colored wedges
+from the outside in and caps the center with neutral gray.

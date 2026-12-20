@@ -1312,6 +1312,10 @@ it('checks integer examples for complete SVG rendering', () => {
       expect(stdout.split('<use ').length - 1).toBe(expected.length / 3);
       continue;
     }
+    if (plot.kind === 'wheel') {
+      expect(stdout.split('<path ').length).toBe(expected.length);
+      continue;
+    }
     if (plot.kind === 'raster') {
       const fills = [...stdout.matchAll(/<rect [^>]+fill="([^"]+)"/gu)].map(
         (match) => match[1]
@@ -1435,4 +1439,12 @@ it('checks integer examples for both sponge orders and their cavities', () => {
     }
     expect(cells.size).toBe(count);
   }
+});
+
+it('checks integer examples for neutral center and full saturation HSV primaries', () => {
+  const colors = exampleRows(11385);
+  expect(colors[0]).toBe(0xf0f0f0);
+  expect(colors.slice(-36).filter((_, h) => h % 6 === 0)).toEqual([
+    0xf00000, 0xf0f000, 0x00f000, 0x00f0f0, 0x0000f0, 0xf000f0,
+  ]);
 });
