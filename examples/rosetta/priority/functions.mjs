@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { smoothStreams } from './smooth-streams.mjs';
 import { reverseOrbits } from './reverse-orbits.mjs';
 import { markovRules } from './markov-rules.mjs';
 import { leastExponents } from './least-exponents.mjs';
@@ -850,4 +851,5 @@ export const functions = [
   ...leastExponents,
   ...markovRules,
   ...reverseOrbits,
+  ...smoothStreams,
 ];
