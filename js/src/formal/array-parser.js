@@ -426,6 +426,53 @@ const withArrayConstructors = (Base) =>
     }
   };
 
+const literalSliceBound = (bound) =>
+  bound.kind === 'Number' &&
+  bound.type !== 'real' &&
+  Number.isSafeInteger(bound.value);
+
+function pythonSlice(parser, array, index) {
+  const double = parser.accept('::');
+  if (!double) {
+    parser.expect(':');
+  }
+  const end =
+    double || parser.is(']') || parser.is(':')
+      ? undefined
+      : parser.expression();
+  if ((double || parser.accept(':')) && !parser.is(']')) {
+    if (parser.peek().type !== 'number' || parser.peek().value !== '1') {
+      throw new SyntaxError('Expected a unit slice step', parser.peek().line);
+    }
+    parser.next();
+  }
+  parser.expect(']');
+  for (const bound of [index, end]) {
+    if (bound && !literalSliceBound(bound)) {
+      throw new SyntaxError(
+        'Expected an integer literal slice bound',
+        parser.peek().line
+      );
+    }
+  }
+  // Only type inference can distinguish a string from a list.
+  return node('Index', {
+    array,
+    index,
+    pythonSliceEnd: end ?? node('Length', { array }),
+  });
+}
+
+function zigFullSlice(parser) {
+  return (
+    parser.syntax.id === 'zig' &&
+    parser.peek().type === 'number' &&
+    parser.peek().value === '0' &&
+    parser.is('..', 1) &&
+    parser.is(']', 2)
+  );
+}
+
 // Read the brackets that follow an array name, including Perl references.
 function indexAfterName(parser, expression) {
   if (
@@ -436,23 +483,22 @@ function indexAfterName(parser, expression) {
   ) {
     parser.next();
   }
+  const python = parser.syntax.id === 'python';
   while (
-    expression.kind === 'Name' &&
+    (expression.kind === 'Name' || (python && expression.kind === 'Text')) &&
     parser.is('[') &&
     !parenthesesIndex.has(parser.syntax.id)
   ) {
     parser.next();
-    if (
-      parser.syntax.id === 'zig' &&
-      parser.peek().type === 'number' &&
-      parser.peek().value === '0' &&
-      parser.is('..', 1) &&
-      parser.is(']', 2)
-    ) {
+    if (zigFullSlice(parser)) {
       parser.position += 3;
       continue;
     }
-    const index = parser.expression();
+    const atSlice = () => python && (parser.is(':') || parser.is('::'));
+    const index = atSlice() ? number(0) : parser.expression();
+    if (atSlice()) {
+      return pythonSlice(parser, expression, index);
+    }
     parser.expect(']');
     expression = node('Index', {
       array: expression,

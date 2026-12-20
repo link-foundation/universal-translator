@@ -25,6 +25,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   bun experiments/issue-57-session/100-doors-array-initializers.mjs "$translator"
   bun experiments/issue-57-session/c-array-storage.mjs docs/case-studies/issue-57/data/2026-12-20/round19-priority-3967-red.json.gz "$translator"
   bun experiments/issue-57-session/go-variables.mjs "$translator"
+  bun experiments/issue-57-session/python-text-slices.mjs "$translator"
   bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/lua-brackets.mjs

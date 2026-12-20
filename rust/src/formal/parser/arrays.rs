@@ -163,6 +163,47 @@ impl Parser {
         Ok(Node::new("ArrayLiteral").with("elements", self.element_list(close)?))
     }
 
+    fn python_slice(&mut self, array: Node, index: Node) -> Parsed {
+        let double = self.accept("::");
+        if !double {
+            self.expect(":")?;
+        }
+        let end = if double || self.is("]") || self.is(":") {
+            None
+        } else {
+            Some(self.expression()?)
+        };
+        if (double || self.accept(":")) && !self.is("]") {
+            if self.kind(0) != TokenType::Number || self.value(0) != "1" {
+                return Err(GrammarError::syntax(
+                    "Expected a unit slice step",
+                    self.current().line,
+                ));
+            }
+            self.position += 1;
+        }
+        self.expect("]")?;
+        for bound in std::iter::once(&index).chain(end.iter()) {
+            if !bound.is("Number")
+                || bound.str("type") == Some("real")
+                || !bound
+                    .number("value")
+                    .is_some_and(|n| n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0)
+            {
+                return Err(GrammarError::syntax(
+                    "Expected an integer literal slice bound",
+                    self.current().line,
+                ));
+            }
+        }
+        // Only type inference can distinguish a string from a list.
+        let end = end.unwrap_or_else(|| Node::new("Length").with("array", array.clone()));
+        Ok(Node::new("Index")
+            .with("array", array)
+            .with("index", index)
+            .with("pythonSliceEnd", end))
+    }
+
     pub(crate) fn base_primary(&mut self) -> Parsed {
         if let Some(expression) = self.objpak_primary()? {
             return Ok(expression);
@@ -175,7 +216,10 @@ impl Parser {
             self.accept("->");
         }
         // a[i], counted from 1 in Lua, Julia and R.
-        while expression.is("Name") && self.is("[") && !PARENTHESES_INDEX.contains(&self.syntax.id)
+        let python = self.syntax.id == "python";
+        while (expression.is("Name") || (python && expression.is("Text")))
+            && self.is("[")
+            && !PARENTHESES_INDEX.contains(&self.syntax.id)
         {
             self.position += 1;
             // Zig's full slice views the elements of the original array.
@@ -188,7 +232,14 @@ impl Parser {
                 self.position += 3;
                 continue;
             }
-            let index = self.expression()?;
+            let index = if python && (self.is(":") || self.is("::")) {
+                number(0.0)
+            } else {
+                self.expression()?
+            };
+            if python && (self.is(":") || self.is("::")) {
+                return self.python_slice(expression, index);
+            }
             self.expect("]")?;
             expression = Node::new("Index")
                 .with("array", expression)

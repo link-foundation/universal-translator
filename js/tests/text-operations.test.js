@@ -815,3 +815,42 @@ console.log(first([]));
     expect(meaningDifference(meta, back)).toBe(undefined);
   }
 });
+
+describe('Python scalar slice bounds', () => {
+  it('counts from the end, clips both bounds and keeps unit steps', () => {
+    const source = `word = "a😀é"
+print(word[1:-1])
+print(word[-60:])
+print(word[:-2:1])
+print(word[::1])
+print(word[1::])
+print(word[3:1])
+print(word[-3])
+print("x😀y"[1:-1])
+`;
+    const meta = translator.toMeta(source, 'python');
+    expect(termsOf(meta).has('TextSlice')).toBe(true);
+    const written = translator.translate(source, 'python', 'javascript');
+    expect(native(written)).toBe('😀e\na😀é\na😀\na😀é\n😀é\n\n😀\n😀\n');
+    expect(
+      meaningDifference(meta, translator.toMeta(written, 'javascript'))
+    ).toBe(undefined);
+  });
+
+  it('keeps array indexing distinct and refuses unsupported slice forms', () => {
+    for (const [source, language] of [
+      ['xs = [1,2]\nprint(xs[:])', 'python'],
+      ['print("a"[::0])', 'python'],
+      ['print("a"[::-1])', 'python'],
+      ['print("a"[1.5:])', 'python'],
+      ['print("a"[:f()])', 'python'],
+      ['print("a"[:1])', 'python@2'],
+      ['print("a"[:1]);', 'javascript'],
+    ]) {
+      expect(() => translator.toMeta(source, language)).toThrow();
+    }
+    const meta = translator.toMeta('xs = [1,2]\nprint(xs[1])', 'python');
+    expect(termsOf(meta).has('Index')).toBe(true);
+    expect(termsOf(meta).has('TextItem')).toBe(false);
+  });
+});

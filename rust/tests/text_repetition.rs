@@ -59,3 +59,47 @@ Eval vm_compute in run main.
             .contains("changes type")
     );
 }
+
+#[test]
+fn python_scalar_slice_bounds_and_negative_indices() {
+    let source = r#"word = "a😀é"
+print(word[1:-1])
+print(word[-60:])
+print(word[:-2:1])
+print(word[::1])
+print(word[1::])
+print(word[3:1])
+print(word[-3])
+print("x😀y"[1:-1])
+"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "python").unwrap();
+    let mut slices = 0;
+    universal_translator::meta::walk(&meta, |node| {
+        if node.is("TextSlice") {
+            slices += 1;
+        }
+    });
+    assert_eq!(slices, 7);
+    let written = translator
+        .translate(source, "python", "javascript", Mode::default())
+        .unwrap();
+    let back = translator.to_meta(&written, "javascript").unwrap();
+    assert_eq!(meaning_difference(&meta, &back), None);
+}
+
+#[test]
+fn python_slicing_rejects_non_text_and_unsupported_steps() {
+    let translator = Translator::new();
+    for (source, language) in [
+        ("xs = [1,2]\nprint(xs[:])", "python"),
+        (r#"print("a"[::0])"#, "python"),
+        (r#"print("a"[::-1])"#, "python"),
+        (r#"print("a"[1.5:])"#, "python"),
+        (r#"print("a"[:f()])"#, "python"),
+        (r#"print("a"[:1])"#, "python@2"),
+        (r#"print("a"[:1]);"#, "javascript"),
+    ] {
+        assert!(translator.to_meta(source, language).is_err(), "{source}");
+    }
+}

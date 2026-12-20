@@ -559,6 +559,8 @@ impl Translator {
         let inferred = self.infer_formal(meta, from);
         let inferred = if matches!(syntax.id, "c" | "objc" | "java") {
             crate::formal::wide_accumulators::check_casts(inferred, syntax.id)?
+        } else if syntax.id == "python" {
+            crate::formal::runtime_operations::check_python_slices(inferred, from)?
         } else {
             inferred
         };

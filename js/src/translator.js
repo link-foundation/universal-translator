@@ -10,7 +10,10 @@ import {
   runtimeOperations,
   usesNativeByteText,
 } from './meta/runtime-operations.js';
-import { supportsRuntimeOperation } from './formal/runtime-operations.js';
+import {
+  checkPythonSlices,
+  supportsRuntimeOperation,
+} from './formal/runtime-operations.js';
 // Grammar-based translation pipeline:
 //
 //   source text --parse--> source tree --understanding rules--> meta program
@@ -715,7 +718,10 @@ function typeFormal(infer, meaning, program, from, reading = false) {
     ? { ...program, nativeByteText: true }
     : program;
   const source = reading ? { ...input, memberLanguage: from } : input;
-  const inferred = infer(source);
+  let inferred = infer(source);
+  if (reading && language === 'python') {
+    inferred = checkPythonSlices(inferred, from);
+  }
   const typed =
     reading && ['c', 'objc', 'java'].includes(language)
       ? checkCasts(inferred, language)

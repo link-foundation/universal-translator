@@ -512,6 +512,45 @@ const comparisons = new Set([
   'greaterOrEqual',
 ]);
 
+// Python counts negative literal bounds from the end. The shared scalar
+// slice then clips both normalized positions to the length of the string.
+function pythonBound(array, bound) {
+  if (bound.kind !== 'Number' || bound.type !== 'integer' || bound.value >= 0) {
+    return bound;
+  }
+  return node('Binary', {
+    operator: 'subtract',
+    left: runtimeOperation('TextLength', [array]),
+    right: { ...number(-bound.value), type: 'integer' },
+    type: 'integer',
+  });
+}
+
+export function checkPythonSlices(program, from) {
+  const { version } = splitVersion(from);
+  return rewrite(program, (item) => {
+    if (item.kind !== 'Index') {
+      return item;
+    }
+    const { array, index, pythonSliceEnd } = item;
+    if (array.type !== 'text' || version === '2') {
+      if (pythonSliceEnd || array.kind === 'Text') {
+        throw new TypeError('Expected Python 3 text for scalar slicing');
+      }
+      return item;
+    }
+    const start = pythonBound(array, index);
+    if (pythonSliceEnd) {
+      return runtimeOperation('TextSlice', [
+        array,
+        start,
+        pythonBound(array, pythonSliceEnd),
+      ]);
+    }
+    return start === index ? item : { ...item, index: start };
+  });
+}
+
 export function recognizeTextReceivers(program, { from } = {}) {
   if (from && usesNativeByteText(splitVersion(from).id)) {
     return program;

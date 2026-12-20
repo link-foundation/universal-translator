@@ -511,6 +511,52 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     Ok(call)
 }
 
+// Negative Python bounds count from the end before scalar slice clipping.
+fn python_bound(array: &Node, bound: &Node) -> Node {
+    if bound.is("Number")
+        && bound.str("type") == Some("integer")
+        && let Some(n) = bound.number("value").filter(|n| *n < 0.0)
+    {
+        let length = operation("TextLength")
+            .and_then(|op| op.expression(vec![array.clone()]))
+            .expect("unary TextLength");
+        return crate::meta::binary("subtract", length, number(-n).with("type", "integer"))
+            .with("type", "integer");
+    }
+    bound.clone()
+}
+
+pub(crate) fn check_python_slices(program: Node, from: &str) -> Result<Node, GrammarError> {
+    let python2 = split_version(from).1 == Some("2");
+    let mut invalid = false;
+    let checked = rewrite(program, |node| {
+        if !node.is("Index") {
+            return node;
+        }
+        let (Some(array), Some(index)) = (node.node("array"), node.node("index")) else {
+            return node;
+        };
+        let end = node.node("pythonSliceEnd");
+        if array.str("type") != Some("text") || python2 {
+            invalid |= end.is_some() || array.is("Text");
+            return node;
+        }
+        let start = python_bound(array, index);
+        if let Some(end) = end {
+            return operation("TextSlice")
+                .and_then(|op| op.expression(vec![array.clone(), start, python_bound(array, end)]))
+                .expect("ternary TextSlice");
+        }
+        node.with("index", start)
+    });
+    if invalid {
+        return Err(GrammarError::new(
+            "Expected Python 3 text for scalar slicing",
+        ));
+    }
+    Ok(checked)
+}
+
 pub(super) fn recognize_receivers(program: Node, from: &str) -> Node {
     if uses_native_byte_text(from) {
         return program;
