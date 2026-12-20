@@ -1,3 +1,4 @@
+import { dragon, fibonacciWord } from './folding-curves.mjs';
 import { koch, arrowhead } from './subdivision.mjs';
 import { archimedean, polyspiral, coordinatePairs } from './spirals.mjs';
 import { mandelbrot, juliaSet, voronoi } from './escape-plots.mjs';
@@ -471,6 +472,8 @@ export const integerGroups = {
     juliaSet,
     voronoi,
     koch,
+    dragon,
+    fibonacciWord,
     arrowhead,
     archimedean,
     polyspiral,

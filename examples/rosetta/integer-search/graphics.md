@@ -179,3 +179,11 @@ a 60-degree step rounded to 866. The Koch programs count the turns
 in a base-four address or change heading at a subdivision boundary.
 The arrowhead programs compose three ternary subdivisions in opposite
 orders, reversing the turn sign in the outer thirds.
+
+Page 1132 traces 128 segments of a seven-fold dragon. One program
+tests the odd part of each turn index modulo four. The other reflects
+the index about the center of the fold and reverses the turn.
+Page 9655 follows the 89-character Fibonacci word. A rational slope
+of 144/377 gives the same floor differences as the inverse square of
+the golden ratio over this prefix. The independent program descends
+through the two shorter words that make up each prefix.
