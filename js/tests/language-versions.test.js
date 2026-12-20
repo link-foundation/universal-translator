@@ -195,6 +195,39 @@ describe('versions of popular languages', () => {
   });
 });
 
+it('preserves distinct sigil variables and single numeric text fields', () => {
+  const source = [
+    'function digits(n) { return `${n}`; }',
+    'const dog = 1; const Dog = 2; const DOG = 3; const Δ = 4;',
+    'console.log(digits(dog + Dog + DOG + Δ));',
+  ].join('\n');
+  for (const to of ['php', 'php@5', 'perl']) {
+    const { differences } = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    expect(differences).toEqual([]);
+  }
+});
+
+it('recognizes PHP array_push only for one discarded append', () => {
+  const source = 'const values = [1]; values.push(3); console.log(values[1]);';
+  for (const to of ['php', 'php@5']) {
+    const output = translate(source, 'javascript', to);
+    expect(output).toContain('array_push($values, 3);');
+    expect(translate(output, to, 'javascript')).toContain('values.push(3);');
+  }
+  for (const line of [
+    '$size = array_push($values, 3);',
+    'array_push($values, 3, 4);',
+    '$values = 2; array_push($values, 3);',
+  ]) {
+    const output = translate(`<?php\n${line}\n`, 'php', 'javascript');
+    expect(output).not.toContain('values.push(');
+  }
+});
+
 describe('ECMAScript 5 expressions and array fill counters', () => {
   it('keeps single and adjacent fields in ES5 text expressions', () => {
     const source = [

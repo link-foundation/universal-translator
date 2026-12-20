@@ -118,8 +118,10 @@ impl Emitter {
                     .collect::<Result<Vec<_>>>()?;
                 Ok(format!("paste0({})", pieces.join(", ")))
             }
-            // PHP and Perl interpolate only variables, so computed parts are
-            // concatenated.
+            // A single computed field still converts its value to text.
+            "php" | "perl" if parts.len() == 1 && !parts[0].is("Text") => {
+                Ok(format!("\"\" . {}", self.expression_in(&parts[0], 6.0)?))
+            }
             "php" | "perl" => self.joined(parts, " . "),
             "d" => {
                 self.uses.insert("std.conv");

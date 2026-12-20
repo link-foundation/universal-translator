@@ -139,6 +139,41 @@ fn distinguishes_an_array_element_from_its_numeric_size_before_filling() {
 }
 
 #[test]
+fn preserves_distinct_sigil_variables_and_single_numeric_text_fields() {
+    let source = "function digits(n) { return `${n}`; }\n\
+                  const dog = 1; const Dog = 2; const DOG = 3; const Δ = 4;\n\
+                  console.log(digits(dog + Dog + DOG + Δ));";
+    for to in ["php", "php@5", "perl"] {
+        let output = written(source, to);
+        let check = check_equivalence(
+            &Translator::new(),
+            (source, "javascript"),
+            (Some(&output), to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{to}: {:?}", check.differences);
+    }
+}
+
+#[test]
+fn recognizes_php_array_push_only_for_one_discarded_append() {
+    let source = "const values = [1]; values.push(3); console.log(values[1]);";
+    for to in ["php", "php@5"] {
+        let output = written(source, to);
+        assert!(output.contains("array_push($values, 3);"));
+        assert!(read(&output, to).contains("values.push(3);"));
+    }
+    for line in [
+        "$size = array_push($values, 3);",
+        "array_push($values, 3, 4);",
+        "$values = 2; array_push($values, 3);",
+    ] {
+        assert!(!read(&format!("<?php\n{line}\n"), "php").contains("values.push("));
+    }
+}
+
+#[test]
 fn keeps_single_and_adjacent_fields_in_es5_text_expressions() {
     let source = r#"function digits(n) { return `${n}`; }
 let out = `${3}`;

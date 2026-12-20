@@ -180,6 +180,7 @@ ontology:
     binding: method push javascript typescript ruby rust
     binding: method append python swift
     binding: call append go
+    binding: call array_push php
     binding: method push_back cpp
     binding: method add nim
   library-format-text:

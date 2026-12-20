@@ -8,7 +8,11 @@ fn method(target: &str) -> Option<&'static str> {
     let language = split_version(target).0;
     crate::meta::ontology::library_spellings(
         "library-array-append",
-        if language == "go" { "call" } else { "method" },
+        if matches!(language, "go" | "php") {
+            "call"
+        } else {
+            "method"
+        },
         Some(language),
     )
     .first()
@@ -34,7 +38,8 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
         return program;
     };
     let slice = language == "go";
-    if slice
+    let php = language == "php";
+    if (slice || php)
         && program
             .nodes("functions")
             .iter()
@@ -44,6 +49,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     }
     Reader {
         slice,
+        php,
         rust: language == "rust",
         method,
     }
@@ -56,6 +62,7 @@ fn array_type(kind: &str) -> bool {
 
 struct Reader {
     slice: bool,
+    php: bool,
     rust: bool,
     method: &'static str,
 }
@@ -171,6 +178,25 @@ impl Reader {
         let Some(call) = call.filter(|call| call.is("Call")) else {
             return current;
         };
+        // array_push returns the new count. Only a statement discards it.
+        if self.php {
+            if current.is("Evaluate")
+                && call.str("callee") == Some(self.method)
+                && let [array, value] = call.nodes("arguments").as_slice()
+                && array.is("Name")
+                && let Some(receiver) = array.str("name")
+                && !non_arrays.contains(receiver)
+            {
+                return crate::source_origins::inherit(
+                    Node::new("ArrayAppend")
+                        .with("array", (*array).clone())
+                        .with("value", (*value).clone())
+                        .with("sourceMember", self.method),
+                    &current,
+                );
+            }
+            return current;
+        }
         let Some((receiver, member)) = call
             .str("callee")
             .and_then(|callee| callee.rsplit_once('.'))
@@ -215,6 +241,12 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
     let value = emitter.expression(super::emitter::field(statement, "value")?)?;
     if emitter.id() == "go" {
         return Ok(format!("{receiver} = {method}({receiver}, {value})"));
+    }
+    if emitter.id() == "php" {
+        return Ok(format!(
+            "{method}({receiver}, {value}){}",
+            emitter.terminator()
+        ));
     }
     Ok(format!(
         "{receiver}.{method}({value}){}",

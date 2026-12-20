@@ -29,6 +29,22 @@ export function requiresConcatenation(syntax, parts) {
   });
 }
 
+// A single computed field still converts its value to text. Without the
+// empty literal, a join of one element returns the unconverted expression.
+export function dotConcatenation(emitter, parts) {
+  const fields =
+    parts.length === 1 && parts[0].kind !== 'Text'
+      ? [text(''), ...parts]
+      : parts;
+  return fields
+    .map((part) =>
+      part.kind === 'Text'
+        ? emitter.quote(part.value)
+        : emitter.expression(part, 6)
+    )
+    .join(' . ');
+}
+
 export function nameTextBuilder(program, id) {
   const base = runtimeName(id);
   const names = new Set();

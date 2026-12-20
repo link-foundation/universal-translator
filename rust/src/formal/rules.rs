@@ -1435,6 +1435,8 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
             | "swift"
             | "csharp"
             | "ruby"
+            | "php"
+            | "perl"
     ) {
         return super::names::rename_declared_with_member_spelling(
             program,
@@ -1777,9 +1779,8 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     };
     let program = super::function_scope::adapt(program, settings);
     rename_declared(program, |identifier, role| {
-        // Preserve single mathematical letters, which would otherwise
-        // collide with their ASCII transliterations in C and C++.
-        if matches!(syntax.id, "c" | "cpp")
+        // Transliterating a mathematical letter could merge Δ with D or δ with d.
+        if matches!(syntax.id, "c" | "cpp" | "perl")
             && !identifier.is_ascii()
             && identifier.chars().count() == 1
         {

@@ -38,6 +38,7 @@ import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { cppFileItems, nativeImportKey } from './cpp-library.js';
+import { declaredNames } from './names.js';
 import { groupLengthCast, withArrays } from './array-spellings.js';
 import {
   declarers,
@@ -55,6 +56,7 @@ import { withSqlValueWriter } from './sql-values.js';
 import {
   cTextInterpolation,
   cTextPrelude,
+  dotConcatenation,
   prepareCText,
   requiresConcatenation,
 } from './text-building.js';
@@ -605,15 +607,7 @@ class BaseEmitter {
         return `paste0(${parts.map((part) => this.expression(part)).join(', ')})`;
       case 'php':
       case 'perl':
-        // PHP and Perl interpolate only variables, so computed parts are
-        // concatenated.
-        return parts
-          .map((part) =>
-            part.kind === 'Text'
-              ? this.quote(part.value)
-              : this.expression(part, 6)
-          )
-          .join(' . ');
+        return dotConcatenation(this, parts);
       case 'd':
         this.uses.add('std.conv');
         return `text(${parts.map((part) => this.expression(part)).join(', ')})`;
@@ -1376,6 +1370,12 @@ class BaseEmitter {
       lines.push('package main', '');
     }
     lines.push(...(this.syntax.prelude ?? []));
+    if (
+      this.id === 'perl' &&
+      [...declaredNames(program)].some((id) => /[^\p{ASCII}]/u.test(id))
+    ) {
+      lines.push('use utf8;', 'use open qw(:std :encoding(UTF-8));');
+    }
     const used = (headers) =>
       headers.filter(([use]) => this.uses.has(use)).map(([, line]) => line);
     const library = program.libraryImports ?? [];

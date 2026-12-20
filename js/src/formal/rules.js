@@ -1045,6 +1045,8 @@ export function neutralNames(program, { from } = {}) {
       'swift',
       'csharp',
       'ruby',
+      'php',
+      'perl',
     ].includes(language)
   ) {
     return renameDeclared(program, neutral, Boolean(language));
@@ -1394,9 +1396,11 @@ export function spellNames(program, { from, to, target }) {
   return renameDeclared(
     functionScope(program, from, to),
     (identifier, role) => {
-      // A mathematical letter is a complete C identifier. Transliterating
-      // it could merge Δ with D or δ with d.
-      if ((to === 'c' || to === 'cpp') && /^[^\p{ASCII}]$/u.test(identifier)) {
+      // Transliterating a mathematical letter could merge Δ with D or δ with d.
+      if (
+        ['c', 'cpp', 'perl'].includes(to) &&
+        /^[^\p{ASCII}]$/u.test(identifier)
+      ) {
         return identifier;
       }
       const spelled = spellName(identifier, namingConvention(syntax, role));

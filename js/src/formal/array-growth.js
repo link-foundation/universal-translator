@@ -8,7 +8,7 @@ import { librarySpellings } from '../meta/ontology.js';
 const methodOf = (language) =>
   librarySpellings(
     'library-array-append',
-    language === 'go' ? 'call' : 'method',
+    ['go', 'php'].includes(language) ? 'call' : 'method',
     language
   )[0];
 
@@ -54,6 +54,21 @@ function recognizeSlice(current, method, nonArrays) {
   return current;
 }
 
+// array_push returns the new count. Only a statement discards it.
+function recognizePush(current, call, method, nonArrays) {
+  const [array, value] = call.arguments;
+  if (
+    current.kind === 'Evaluate' &&
+    call.callee === method &&
+    call.arguments.length === 2 &&
+    array.kind === 'Name' &&
+    !nonArrays.has(array.name)
+  ) {
+    return node('ArrayAppend', { array, value, sourceMember: method });
+  }
+  return current;
+}
+
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   if (language === 'c' || language === 'java') {
@@ -65,7 +80,8 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   }
   const rust = language === 'rust';
   const slice = language === 'go';
-  if (slice && program.functions?.some((fn) => fn.name === method)) {
+  const php = language === 'php';
+  if ((slice || php) && program.functions?.some((fn) => fn.name === method)) {
     return program;
   }
   // Follow statement order and isolate lexical bindings. An undeclared
@@ -118,11 +134,13 @@ export function recognizeArrayGrowth(program, { from } = {}) {
         : current.kind === 'Return' && current.implicit
           ? current.value
           : undefined;
-    if (
-      call?.kind !== 'Call' ||
-      call.arguments.length !== 1 ||
-      !call.callee.endsWith(`.${method}`)
-    ) {
+    if (call?.kind !== 'Call') {
+      return current;
+    }
+    if (php) {
+      return recognizePush(current, call, method, nonArrays);
+    }
+    if (call.arguments.length !== 1 || !call.callee.endsWith(`.${method}`)) {
       return current;
     }
     const receiver = call.callee.slice(0, -method.length - 1);
@@ -146,6 +164,9 @@ export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
   if (emitter.id === 'go') {
     return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${emitter.expression(value)})`;
+  }
+  if (emitter.id === 'php') {
+    return `${methodOf(emitter.id)}(${receiver}, ${emitter.expression(value)})${emitter.terminator()}`;
   }
   return `${receiver}.${methodOf(emitter.id)}(${emitter.expression(value)})${emitter.terminator()}`;
 }
