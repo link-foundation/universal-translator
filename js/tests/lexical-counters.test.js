@@ -111,6 +111,14 @@ it('reevaluates a classic loop bound that reads its counter or another updated v
       '0\n1\n2\n',
     ],
     ['for (let k = 0; k < 5; k++) { console.log(k); k++; }', '0\n2\n4\n'],
+    [
+      'const values = [1]; for (let i = 0; i < values.length; i++) { if (i === 0) { values.push(2); } console.log(values[i]); }',
+      '1\n2\n',
+    ],
+    [
+      'const bounds = [3]; for (let j = 0; j < bounds[0]; j++) { console.log(j); bounds[0] = 1; }',
+      '0\n',
+    ],
   ]) {
     for (const target of ['python', 'rust']) {
       const out = checkedTranslation(engine, source, 'javascript', target);

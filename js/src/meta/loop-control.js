@@ -15,9 +15,18 @@ const scopes = new Set(['Function', 'Lambda', 'Method', 'Class']);
 // within the body, and the bound must not refer to the counter.
 export function stableLoopBound(variable, bound, statements) {
   const names = new Set();
+  const indexed = new Set();
   walk(bound, (item) => {
+    // At parse time values.length is one name. Lifting sees a Length
+    // node with a Name child after array operations have been resolved.
     if (item.kind === 'Name') {
-      names.add(item.name);
+      names.add(item.name.split('.')[0]);
+    }
+    if (item.kind === 'Call' && item.callee.includes('.')) {
+      names.add(item.callee.split('.')[0]);
+    }
+    if (item.kind === 'Index') {
+      indexed.add(item.array.name);
     }
   });
   if (names.has(variable)) {
@@ -26,11 +35,29 @@ export function stableLoopBound(variable, bound, statements) {
   names.add(variable);
   let stable = true;
   walk(statements, (item) => {
-    if (item.kind === 'Assignment' && names.has(item.name)) {
+    if (changesBound(item, names, indexed)) {
       stable = false;
     }
   });
   return stable;
+}
+
+function changesBound(item, names, indexed) {
+  switch (item.kind) {
+    case 'Assignment':
+      return names.has(item.name);
+    case 'IndexAssignment':
+      return indexed.has(item.name);
+    case 'ArrayAppend':
+      return names.has(item.array.name);
+    case 'Call': {
+      // A receiver method may mutate the array before the next test.
+      const [receiver, method] = item.callee.split('.');
+      return method && names.has(receiver);
+    }
+    default:
+      return false;
+  }
 }
 
 function visitLoopScope(value, insideLoop, onControl) {

@@ -9,11 +9,28 @@ pub(crate) fn stable_loop_bound<'a>(
     statements: impl IntoIterator<Item = &'a Node>,
 ) -> bool {
     let mut names = std::collections::HashSet::new();
+    let mut indexed = std::collections::HashSet::new();
     super::walk(bound, |item| {
         if item.is("Name")
             && let Some(name) = item.str("name")
         {
-            names.insert(name.to_owned());
+            // Parse-time names such as values.length become a Length
+            // node with a Name child before lifting.
+            names.insert(
+                name.split_once('.')
+                    .map_or(name, |(root, _)| root)
+                    .to_owned(),
+            );
+        }
+        if item.is("Call")
+            && let Some((receiver, _)) = item.str("callee").and_then(|call| call.split_once('.'))
+        {
+            names.insert(receiver.to_owned());
+        }
+        if item.is("Index")
+            && let Some(name) = item.node("array").and_then(|array| array.str("name"))
+        {
+            indexed.insert(name.to_owned());
         }
     });
     if !names.insert(variable.to_owned()) {
@@ -22,8 +39,17 @@ pub(crate) fn stable_loop_bound<'a>(
     for statement in statements {
         let mut assigned = false;
         super::walk(statement, |item| {
-            assigned |=
-                item.is("Assignment") && item.str("name").is_some_and(|name| names.contains(name));
+            let changed = match item.kind.as_str() {
+                "Assignment" => item.str("name"),
+                "IndexAssignment" => item.str("name").filter(|name| indexed.contains(*name)),
+                "ArrayAppend" => item.node("array").and_then(|array| array.str("name")),
+                "Call" => item
+                    .str("callee")
+                    .and_then(|call| call.split_once('.'))
+                    .map(|(root, _)| root),
+                _ => None,
+            };
+            assigned |= changed.is_some_and(|name| names.contains(name));
         });
         if assigned {
             return false;

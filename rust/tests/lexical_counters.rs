@@ -130,6 +130,8 @@ fn reevaluates_changed_classic_loop_bounds_and_counters() {
         "const n = 25; for (let d = 2; d <= Math.trunc(n / d); d++) { console.log(d); }",
         "let limit = 5; for (let j = 0; j < limit; j++) { console.log(j); limit--; }",
         "for (let k = 0; k < 5; k++) { console.log(k); k++; }",
+        "const values = [1]; for (let i = 0; i < values.length; i++) { if (i === 0) { values.push(2); } console.log(values[i]); }",
+        "const bounds = [3]; for (let j = 0; j < bounds[0]; j++) { console.log(j); bounds[0] = 1; }",
     ] {
         for target in ["python", "rust"] {
             let out = check_equivalence(
