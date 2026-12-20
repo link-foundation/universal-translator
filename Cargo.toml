@@ -160,6 +160,10 @@ name = "detect_goldens"
 path = "rust/tests/detect_goldens.rs"
 
 [[test]]
+name = "array_growth"
+path = "rust/tests/array_growth.rs"
+
+[[test]]
 name = "arrow_functions"
 path = "rust/tests/arrow_functions.rs"
 
