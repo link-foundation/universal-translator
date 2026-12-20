@@ -497,3 +497,22 @@ it('retains the conversion to text when a single computed value is formatted', (
     ).toBeUndefined();
   }
 });
+
+it('translates shared Rust slices and vector references to typed Go parameters', () => {
+  for (const [type, element] of [
+    ['i64', 'int'],
+    ['String', 'string'],
+    ['f64', 'float64'],
+  ]) {
+    for (const spelling of [`&[${type}]`, `&Vec<${type}>`]) {
+      const source = `fn count(items: ${spelling}) -> i64 { return items.len() as i64; }
+fn main() {}`;
+      const meta = translator.toMeta(source, 'rust');
+      const output = translator.fromMeta(meta, 'go');
+      expect(output).toContain(`func count(items []${element}) int`);
+      expect(
+        meaningDifference(meta, translator.toMeta(output, 'go'))
+      ).toBeUndefined();
+    }
+  }
+});

@@ -3,8 +3,29 @@
 // annotation expressions as calls in the body.
 import { systemMetaTypes } from '../meta/io.js';
 
+// Only shared borrows. Match before removing qualifiers so a mutable
+// borrow cannot be mistaken for a vector passed by value.
+const sharedArrays = new Map([
+  ['&[i64]', 'array'],
+  ['&Vec<i64>', 'array'],
+  ['&[String]', 'array<text>'],
+  ['&Vec<String>', 'array<text>'],
+  ['&[f64]', 'array<real>'],
+  ['&Vec<f64>', 'array<real>'],
+]);
+
 // Map a source type spelling to a meta type.
 export function sourceType(spelling) {
+  if (spelling.trimStart().startsWith('&')) {
+    const borrow = sharedArrays.get(spelling.replace(/\s+/gu, ''));
+    if (borrow) {
+      return borrow;
+    }
+  }
+  return valueType(spelling);
+}
+
+function valueType(spelling) {
   // Rust's 'static lifetime is part of the type, unlike static storage.
   const words = spelling
     .replace(/^\s*&\s*'static\s+str\s*$/u, '&str')

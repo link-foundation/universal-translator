@@ -146,7 +146,7 @@ func kolakoski(items []int, n int) string {
     result := matches(values)
     return fmt.Sprintf("%v %v", output, result)
 }`,
-  rust: `fn cyclic(items: Vec<i64>, i: i64) -> i64 {
+  rust: `fn cyclic(items: &[i64], i: i64) -> i64 {
     let count = items.len() as i64;
     return items[(i % count) as usize];
 }
@@ -175,7 +175,7 @@ fn kolakoski(items: Vec<i64>, n: i64) -> String {
     let mut run = 0;
     let mut pos = 0;
     while pos < n {
-        let item = cyclic(items.clone(), run);
+        let item = cyclic(&items, run);
         values[pos as usize] = item;
         let mut left = values[run as usize];
         while left > 0 && pos < n {

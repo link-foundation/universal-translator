@@ -7,6 +7,16 @@ use std::sync::OnceLock;
 /// nothing, `source:<spelling>` for other types, or `None` when the source
 /// leaves the type to inference.
 pub fn source_type(spelling: &str) -> Option<String> {
+    // Recognize shared borrows before removing qualifiers so a mutable
+    // borrow cannot be mistaken for a vector passed by value.
+    if spelling.trim_start().starts_with('&') {
+        match spelling.split_whitespace().collect::<String>().as_str() {
+            "&[i64]" | "&Vec<i64>" => return Some("array".into()),
+            "&[String]" | "&Vec<String>" => return Some("array<text>".into()),
+            "&[f64]" | "&Vec<f64>" => return Some("array<real>".into()),
+            _ => {}
+        }
+    }
     // Rust's 'static lifetime is part of the type, unlike static storage.
     if let Some(borrowed) = spelling.trim_start().strip_prefix('&')
         && borrowed.split_whitespace().eq(["'static", "str"])

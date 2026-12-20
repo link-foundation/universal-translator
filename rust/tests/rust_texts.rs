@@ -642,3 +642,31 @@ fn formats_one_computed_value_as_text() {
         );
     }
 }
+
+#[test]
+fn translates_shared_slices_and_vector_references_to_typed_go_parameters() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    for (kind, element) in [("i64", "int"), ("String", "string"), ("f64", "float64")] {
+        for spelling in [format!("&[{kind}]"), format!("&Vec<{kind}>")] {
+            let source = format!(
+                "fn count(items: {spelling}) -> i64 {{ return items.len() as i64; }}\nfn main() {{}}"
+            );
+            let report = check_equivalence(
+                &translator,
+                (&source, "rust"),
+                (None, "go"),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(report.equivalent, "{:?}", report.differences);
+            assert!(
+                report
+                    .translation
+                    .contains(&format!("func count(items []{element}) int")),
+                "{}",
+                report.translation
+            );
+        }
+    }
+}
