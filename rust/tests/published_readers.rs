@@ -419,3 +419,48 @@ fn python_enumeration_rejects_uncertain_bindings_and_unsupported_iteration_forms
         assert!(translator.to_meta(source, "python").is_err(), "{source}");
     }
 }
+
+#[test]
+fn javascript_array_keys_enumerate_holes_in_order_and_preserve_empty_results() {
+    let translator = Translator::new();
+    for language in ["javascript", "typescript"] {
+        for (source, expected) in [
+            (
+                "const a=[...Array(4).keys()]; console.log(a[2]);",
+                "a = [0, 1, 2, 3]\nprint(a[2])\n",
+            ),
+            ("const a=[...Array(0).keys()];", "a = []\n"),
+            (
+                "const a=[...Array(4).keys()].map(x=>x+1);",
+                "a = [x + 1 for x in [0, 1, 2, 3]]\n",
+            ),
+        ] {
+            assert_eq!(
+                translator
+                    .translate(source, language, "python", Mode::default())
+                    .unwrap(),
+                expected
+            );
+        }
+    }
+}
+
+#[test]
+fn javascript_index_spreads_reject_uncertain_constructors_lengths_and_methods() {
+    let translator = Translator::new();
+    for source in [
+        "const Array = custom; const a=[...Array(4).keys()];",
+        "const a=[...Array(-1).keys()];",
+        "const a=[...Array(1.5).keys()];",
+        "const a=[...Array(1025).keys()];",
+        "const a=[...Array(600).keys()]; const b=[...Array(600).keys()];",
+        "const a=[...Array(read()).keys()];",
+        "const a=[...Array(3).values()];",
+        "const a=[...Array(3,4).keys()];",
+    ] {
+        assert!(
+            translator.to_meta(source, "javascript").is_err(),
+            "{source}"
+        );
+    }
+}

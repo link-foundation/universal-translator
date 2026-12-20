@@ -97,6 +97,7 @@ pub(crate) struct Parser {
     binding_source_names: Option<HashSet<String>>,
     go_first_uses: Option<HashMap<String, usize>>,
     literal_constants: HashMap<String, usize>,
+    expanded_indices: usize,
     has_rust_characters: bool,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
@@ -170,6 +171,7 @@ impl Parser {
             binding_source_names: None,
             go_first_uses: None,
             literal_constants: HashMap::new(),
+            expanded_indices: 0,
             productions: Vec::new(),
             source: None,
         }

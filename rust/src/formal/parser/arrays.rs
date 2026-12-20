@@ -227,6 +227,9 @@ impl Parser {
     /// [a, b], Go's []int{a, b} and []int, Swift's [Int](repeating:count:).
     fn bracket_primary(&mut self) -> Parsed {
         self.position += 1;
+        if matches!(self.syntax.id, "javascript" | "typescript") && self.accept("...") {
+            return self.spread_indices();
+        }
         if self.syntax.id == "rust" {
             return self.rust_array(false);
         }
@@ -753,5 +756,39 @@ impl Parser {
             .with("name", variable)
             .with("index", index)
             .with("value", value))
+    }
+}
+
+impl Parser {
+    // Array(n) has holes, but keys() visits every index. Bound the total
+    // expansion so a short source cannot force allocation of a large tree.
+    fn spread_indices(&mut self) -> Parsed {
+        let line = self.current().line;
+        self.expect("Array")?;
+        self.expect("(")?;
+        let size = self.next()?;
+        for token in [")", ".", "keys", "(", ")", "]"] {
+            self.expect(token)?;
+        }
+        let count = size.value.parse::<usize>().ok().filter(|n| {
+            size.kind == TokenType::Number
+                && n.to_string() == size.value
+                && *n <= 1024 - self.expanded_indices
+        });
+        let shadowed = self.tokens.iter().enumerate().any(|(i, token)| {
+            token.kind == TokenType::Name
+                && token.value == "Array"
+                && (self.tokens.get(i + 1).is_none_or(|t| t.value != "(")
+                    || (i > 0 && self.tokens[i - 1].value == "function"))
+        });
+        let Some(count) = count.filter(|_| !shadowed) else {
+            return Err(GrammarError::syntax(
+                "Expected unshadowed Array with a bounded literal length",
+                line,
+            ));
+        };
+        self.expanded_indices += count;
+        let elements = (0..count).map(|i| number(i as f64)).collect::<Vec<_>>();
+        Ok(Node::new("ArrayLiteral").with("elements", elements))
     }
 }

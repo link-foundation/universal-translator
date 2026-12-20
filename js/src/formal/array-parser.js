@@ -501,6 +501,12 @@ const withArrayExpressions = (Base) =>
     // [a, b], Go's []int{a, b} and []int, Swift's [Int](repeating:count:).
     bracketPrimary() {
       this.next();
+      if (
+        ['javascript', 'typescript'].includes(this.syntax.id) &&
+        this.accept('...')
+      ) {
+        return spreadIndices(this);
+      }
       if (this.syntax.id === 'rust') {
         return this.rustArray(false);
       }
@@ -729,4 +735,38 @@ function rustCharacterCast(value, type, line) {
       }
       throw new SyntaxError('Unsupported Rust character conversion', line);
   }
+}
+
+// Array(n) has holes, but keys() visits every index. Bound literal expansion
+// so a short source cannot force allocation of an arbitrarily large tree.
+function spreadIndices(parser) {
+  const { line } = parser.expect('Array');
+  parser.expect('(');
+  const size = parser.next();
+  for (const token of [')', '.', 'keys', '(', ')', ']']) {
+    parser.expect(token);
+  }
+  if (
+    size.type !== 'number' ||
+    !/^(?:0|[1-9][0-9]*)$/u.test(size.value) ||
+    Number(size.value) + (parser.expandedIndices ?? 0) > 1024 ||
+    parser.tokens.some(
+      (token, i) =>
+        token.type === 'name' &&
+        token.value === 'Array' &&
+        (parser.tokens[i + 1]?.value !== '(' ||
+          parser.tokens[i - 1]?.value === 'function')
+    )
+  ) {
+    throw new SyntaxError(
+      'Expected unshadowed Array with a bounded literal length',
+      line
+    );
+  }
+  parser.expandedIndices = (parser.expandedIndices ?? 0) + Number(size.value);
+  return node('ArrayLiteral', {
+    elements: Array.from({ length: Number(size.value) }, (_, index) =>
+      number(index)
+    ),
+  });
 }

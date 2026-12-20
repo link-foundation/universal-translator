@@ -360,3 +360,46 @@ describe('Python enumeration', () => {
     }
   });
 });
+
+describe('JavaScript array index spreads', () => {
+  it('enumerates holes in order and preserves an empty result', () => {
+    for (const language of ['javascript', 'typescript']) {
+      expect(
+        translator.translate(
+          'const a=[...Array(4).keys()]; console.log(a[2]);',
+          language,
+          'python'
+        )
+      ).toBe('a = [0, 1, 2, 3]\nprint(a[2])\n');
+      expect(
+        translator.translate(
+          'const a=[...Array(0).keys()];',
+          language,
+          'python'
+        )
+      ).toBe('a = []\n');
+      expect(
+        translator.translate(
+          'const a=[...Array(4).keys()].map(x=>x+1);',
+          language,
+          'python'
+        )
+      ).toBe('a = [x + 1 for x in [0, 1, 2, 3]]\n');
+    }
+  });
+
+  it('rejects uncertain constructors, lengths and iterator methods', () => {
+    for (const source of [
+      'const Array = custom; const a=[...Array(4).keys()];',
+      'const a=[...Array(-1).keys()];',
+      'const a=[...Array(1.5).keys()];',
+      'const a=[...Array(1025).keys()];',
+      'const a=[...Array(600).keys()]; const b=[...Array(600).keys()];',
+      'const a=[...Array(read()).keys()];',
+      'const a=[...Array(3).values()];',
+      'const a=[...Array(3,4).keys()];',
+    ]) {
+      expect(() => translator.toMeta(source, 'javascript')).toThrow();
+    }
+  });
+});
