@@ -1274,3 +1274,21 @@ it('checks integer examples for closed contour segments', () => {
   expect(counts.size).toBe(8);
   expect([...counts.values()]).toEqual(Array(8).fill(2));
 });
+
+it('checks integer examples for regression, fractal size and minimum radius', () => {
+  const [a, b, c] = exampleRows(803);
+  expect(Array.from({ length: 11 }, (_, x) => a * x * x + b * x + c)).toEqual([
+    1, 6, 17, 34, 57, 86, 121, 162, 209, 262, 321,
+  ]);
+  expect(exampleRows(6957).filter((pixel) => pixel === 7).length).toBe(27);
+  const [x, y, z, r] = exampleRows(13107);
+  expect(r).toBe(Math.hypot(4, 4, 2));
+  for (const [u, v, w] of [
+    [2, 3, 2],
+    [0, 0, 0],
+    [4, 2, 2],
+    [4, 4, 2],
+  ]) {
+    expect(Math.hypot(2 * u - x, 2 * v - y, 2 * w - z) <= r).toBe(true);
+  }
+});

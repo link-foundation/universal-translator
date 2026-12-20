@@ -1439,3 +1439,23 @@ rows 0000, 0110, 0100 and 0000. Each four outputs give x and y for
 two endpoints, measured in half-cell units from the top left.
 The programs compare neighboring corners or look up the cell mask.
 The example contains no ambiguous diagonal cells.
+
+## Regression, triangle and enclosing sphere
+
+Page 803 fits the supplied quadratic data. One program centers x at 5
+and projects onto three orthogonal polynomials. The other eliminates
+the intercept in the normal equations. Both print the coefficients
+in descending order. The divisions are exact for these observations.
+
+Page 6957 prints an order-three right Sierpiński triangle. One program
+removes subtriangles at each binary level and the second uses Pascal
+triangle parity. Use the same portable pixmap command as for 8145.
+
+Page 13107 uses the points (2,3,2), (0,0,0), (4,2,2) and (4,4,2).
+The output gives twice the center coordinates and twice the radius.
+The reference checks whether a sphere on the farthest pair covers
+the set. The pair proves the radius is minimal in this example.
+The independent program minimizes the largest distance over the
+integer bounding box. The example has an integer center and radius.
+The approach applies to sets with a diameter pair and an integral
+solution.

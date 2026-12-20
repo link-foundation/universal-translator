@@ -1,4 +1,4 @@
-// Read the 64 color indices produced by page 8145 in any profile.
+// Read the 64 color indices produced by page 8145 or 6957 in any profile.
 import { readFileSync } from 'node:fs';
 const indices = readFileSync(0, 'utf8').trim().split(/\s+/u);
 if (

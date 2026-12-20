@@ -1,3 +1,6 @@
+import { enclosingSphere } from './enclosing-sphere.mjs';
+import { sierpinski } from './sierpinski.mjs';
+import { regression } from './regression.mjs';
 import { marchingSquares } from './marching-squares.mjs';
 import { faulhaber } from './faulhaber.mjs';
 import { bogosort, cardShuffles } from './random-sorts.mjs';
@@ -438,6 +441,7 @@ export const integerGroups = {
     differences,
     pascal,
     faulhaber,
+    regression,
     pascalMatrices,
     walsh,
     fft,
@@ -459,11 +463,13 @@ export const integerGroups = {
     grayscale,
     convolution,
     marchingSquares,
+    sierpinski,
     bitmapDifference,
     munchingSquares,
     line,
     midpoint,
     circumcircle,
+    enclosingSphere,
     lineCircle,
     flood,
     bezierQuadratic,
