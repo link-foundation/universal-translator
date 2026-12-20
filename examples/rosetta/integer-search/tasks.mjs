@@ -1,3 +1,5 @@
+import { realOperations } from './real-operations.mjs';
+import { periodRatio } from './period-ratio.mjs';
 import { directedVectors } from './directed-vectors.mjs';
 import { infiniteCells } from './infinite-cells.mjs';
 import { fourIndex } from './four-index.mjs';
@@ -534,6 +536,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    realOperations,
+    periodRatio,
     directedVectors,
     infiniteCells,
     fourIndex,

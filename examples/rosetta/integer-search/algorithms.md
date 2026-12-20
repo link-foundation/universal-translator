@@ -531,3 +531,22 @@ respectively. Pipe output to
 `node examples/rosetta/integer-search/display-values.mjs 10563` to print
 each vector with its operation. The same command with page 9907 inserts
 the radix points for the binary and decimal conversion example.
+
+## Real arithmetic in the integer subset
+
+Page 11915 estimates the Feigenbaum period-doubling constant using
+superstable cycles of periods 16, 32 and 64. One program iterates
+1 − ax² starting at zero. The other iterates ax(1 − x) starting
+at one half. Bisection in the supplied parameter brackets finds a
+return to each critical point after the specified period. The ratio
+of successive parameter gaps is reported in hundredths. Products of
+values scaled by 100 million are split into four-digit parts before
+multiplication to keep intermediates in signed 32-bit range.
+
+Page 1200 emulates real operations with fixed-point arithmetic because
+the common integer subset has no real-valued math library. Results
+in thousandths are e, π, √2, log₂(32), exp(2), then absolute value,
+floor and ceiling of −2.75 and finally 1.5³. The programs use ascending
+and descending exponential series, a truncated Machin formula and
+355/113 for π, Newton iteration and bisection for the square root,
+and exact integer powers of two for the logarithm.
