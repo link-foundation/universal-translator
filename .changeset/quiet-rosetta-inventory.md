@@ -421,3 +421,5 @@ Exercise seventh-line extraction, letter frequencies, amicable pairs and CUSIP v
 Respect custom Perl Boolean spellings and verify signed Rice codes, prime spirals and grayscale dithering.
 
 Read individual UTF-8 scalars without losing buffered input. Check alternate word reversal, large prime sums, radicals and byte stuffing in four source languages.
+
+Check redirected UTF-8 input files, unknown-length streams and signed console integers.

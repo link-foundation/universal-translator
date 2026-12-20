@@ -1130,3 +1130,41 @@ separate verification.
   owned strings. Both published examples, a one-letter input and mixed
   case with punctuation [pass](data/2026-12-20/odd29-extra.log.gz).
   Recursion depth grows with the length of the longest reversed word.
+
+## Redirected input and 979 priority cases
+
+The [complete abac87ba checks](data/2026-12-20/manual-50627370883.log.gz)
+show the stale standard-input expectations on lines 12543–12678 and
+30516–30525, the Perl spelling on line 14530 and the inventory failure
+on line 40154. The 0972d1e4 changes above address both test failures.
+The inventory remains open.
+
+The earlier example called readFileLines, which splits the entire file
+in memory. This cannot demonstrate reading one line at a time. The
+[native runner regression](data/2026-12-20/stream30-red.log.gz) also
+shows that a program received an empty stream when given a file for
+redirection. Each run now opens the declared file as standard input
+and closes it on return, including when a compiled program is reused.
+Run `bun test js/tests/rosetta-conformance.test.js -t 'redirects a declared'`
+to check that the child receives a regular file, sees the exact bytes
+and rejects ambiguous or invalid requests. The [12 runner tests](data/2026-12-20/stream30-fixtures.log.gz)
+also cover arguments, output files and isolation.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 955 9350 6833 2323`.
+The [68 checks](data/2026-12-20/stream30-first.log.gz) and
+[reconstruction tests](data/2026-12-20/stream30-tests.log.gz) passed.
+Each linked log covers seven additional targets.
+
+- [955](data/2026-12-20/stream30-955.log.gz) reads words until EOF,
+  including a final word without trailing whitespace.
+- [9350](data/2026-12-20/stream30-9350.log.gz) reads a redirected file
+  one scalar at a time, keeping NUL distinct from EOF.
+- [6833](data/2026-12-20/stream30-6833.log.gz) measures one line per call.
+  A blank line contributes zero. A final unterminated line keeps a bare CR.
+- [2323](data/2026-12-20/stream30-2323.log.gz) preserves the input string
+  and parses the next line as a decimal integer. A signed value with
+  leading zeros rules out a simple echo.
+
+The [inventory](data/2026-12-20/inventory30.log.gz) has 626 populated
+contracts, 353 partial and 814 absent. These additions verify four source
+languages. They do not establish coverage for all target profiles.
