@@ -4,10 +4,13 @@ import { createHash } from 'node:crypto';
 import { createTranslator } from '../../js/src/index.js';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import { publishedExamples } from '../../scripts/rosetta-code.mjs';
+import { draftEvidence, draftQueue } from './draft-queue.mjs';
+import { priorityLanguages } from '../../scripts/rosetta-coverage.mjs';
 import { cachedRevision } from './cache-pinned-revisions.mjs';
 
 const translator = createTranslator();
-const languages = new Set(['python', 'javascript', 'rust', 'go']);
+const languages = new Set(priorityLanguages);
+const queue = process.argv.includes('--queue') ? await draftQueue() : undefined;
 const digest = createHash('sha256');
 const report = {};
 const tasks = await readCatalog();
@@ -62,15 +65,16 @@ function collect(info, source, id, key, sample) {
   if (error) {
     info.errors[error] = (info.errors[error] ?? 0) + 1;
   }
-  return stage === 'read';
+  return error;
 }
 
 for (const [index, task] of tasks.entries()) {
-  const { wikitext } = await cachedRevision(task);
+  const page = await cachedRevision(task);
+  const evidence = queue && draftEvidence();
   const seen = new Set();
   const read = new Set();
   let block = 0;
-  for (const { id, source, stdout } of publishedExamples(wikitext, {
+  for (const { id, source, stdout } of publishedExamples(page.wikitext, {
     includeUnpaired: true,
   })) {
     if (!languages.has(id)) {
@@ -92,11 +96,20 @@ for (const [index, task] of tasks.entries()) {
     // Also reproduce the original 710-page probe with its two size caps.
     const sample =
       index < 710 && source.length <= 32768 && source.split('\n').length <= 400;
-    if (
-      collect(info, source, id, [task.pageid, task.revision, block++], sample)
-    ) {
+    const error = collect(
+      info,
+      source,
+      id,
+      [task.pageid, task.revision, block++],
+      sample
+    );
+    evidence?.record(id, error, stdout);
+    if (!error) {
       read.add(id);
     }
+  }
+  if (queue) {
+    await queue.add(page, evidence);
   }
   for (const id of seen) {
     report[id].pages += 1;
@@ -110,16 +123,22 @@ for (const info of Object.values(report)) {
     Object.entries(info.errors).sort((a, b) => b[1] - a[1])
   );
 }
-console.log(
-  JSON.stringify(
-    {
-      engine: 'javascript',
-      stage: 'toMeta',
-      pages: tasks.length,
-      sha256: digest.digest('hex'),
-      report,
-    },
-    null,
-    2
-  )
-);
+if (queue) {
+  for (const row of queue.rows()) {
+    console.log(JSON.stringify(row));
+  }
+} else {
+  console.log(
+    JSON.stringify(
+      {
+        engine: 'javascript',
+        stage: 'toMeta',
+        pages: tasks.length,
+        sha256: digest.digest('hex'),
+        report,
+      },
+      null,
+      2
+    )
+  );
+}

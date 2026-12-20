@@ -1,3 +1,7 @@
+import {
+  draftEvidence,
+  topics,
+} from '../../experiments/issue-57-session/draft-queue.mjs';
 import { inspectDrafts } from '../../experiments/issue-57-session/published-directions.mjs';
 import {
   draftContracts,
@@ -199,4 +203,52 @@ it('ranks matching outputs only after all three translations preserve the observ
   expect(groups[1].programs[1].stage).toBe('different');
   expect(groups[2].programs[0].stage).toBe('unpaired');
   expect(JSON.stringify(groups).includes('print(')).toBe(false);
+});
+
+describe('reviewing related pinned tasks in bulk', () => {
+  it('uses explicit metadata before solutions and ignores commented or displayed examples', () => {
+    const page = [
+      '<!--\n=={{header|Python}}==\n-->',
+      '{{draft task|String manipulation}}',
+      '[[Category:String_manipulation]] [[Category:Sorting|Key]]',
+      '<!-- [[Category:Not active]] -->',
+      '<pre>[[Category:Example]]</pre>',
+      '{{task|date=2026}}',
+      '=={{header|Python}}==',
+      '[[Category:Unrelated]]',
+    ].join('\n');
+    expect(topics(page)).toEqual(['sorting', 'string manipulation']);
+    expect(topics('{{task}}')).toEqual([]);
+    expect(topics('{{task|missing} [[Category:missing]')).toEqual([]);
+  });
+
+  it('separates missing inputs and read failures from independently labeled outputs', () => {
+    const page = {
+      pageid: 42,
+      revision: 99,
+      sha1: 'abc',
+      wikitext: '{{task}}',
+    };
+    const evidence = draftEvidence();
+    evidence.record('python', undefined, '5\n');
+    evidence.record('python', undefined, '5\n');
+    evidence.record('go', 'Expected', '5\n');
+    evidence.record('rust', undefined, '5');
+    evidence.record('javascript', undefined, undefined);
+    expect(evidence.finish(page).samePublishedOutput).toEqual([]);
+    evidence.record('javascript', undefined, '5\n');
+    const row = evidence.finish(page);
+    expect(row.inputs).toBe('absent');
+    expect(row.readable).toBe(3);
+    expect(row.samePublishedOutput).toEqual(['javascript', 'python']);
+    expect(row.languages.go).toEqual({
+      blocks: 1,
+      read: 0,
+      pairedRead: 0,
+      errors: { Expected: 1 },
+    });
+    expect(evidence.finish(page, { revision: 98 }).inputs).toBe('stale');
+    expect(evidence.finish(page, { revision: 99 }).inputs).toBe('incomplete');
+    expect(JSON.stringify(row)).not.toContain('5\\n');
+  });
 });
