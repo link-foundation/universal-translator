@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { squareSplits } from './square-splits.mjs';
 import { changedDigits } from './changed-digits.mjs';
 import { rotationLeaders } from './rotation-leaders.mjs';
 import { truncatedDigits } from './truncated-digits.mjs';
@@ -822,4 +823,5 @@ export const functions = [
   ...truncatedDigits,
   ...rotationLeaders,
   ...changedDigits,
+  ...squareSplits,
 ];
