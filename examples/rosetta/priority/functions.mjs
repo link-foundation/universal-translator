@@ -1,3 +1,4 @@
+import { xmlOutput } from './xml-output.mjs';
 import { topswops } from './topswops.mjs';
 import { legendre } from './legendre.mjs';
 import { primeNeighbors } from './prime-neighbors.mjs';
@@ -929,6 +930,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  xmlOutput,
   topswops,
   upc,
   exponentialSums,
