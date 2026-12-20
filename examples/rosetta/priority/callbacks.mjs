@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+
 // The same caller receives two functions, so neither the name nor the
 // operation can be inlined into the definition of twice.
 export const callbacks = [
   {
     pageid: 245,
+    stdout: '81\n5\n16\n0\n',
     revision: 420265,
     javascript: `function square(n) {
   return n * n;
@@ -65,14 +68,144 @@ fn main() {
 }
 `,
   },
+  {
+    pageid: 1917,
+    revision: 420341,
+    stdout: '25\n17\n36\n',
+    javascript: readFileSync(
+      new URL(
+        '../../programs/callables/function-composition.js',
+        import.meta.url
+      ),
+      'utf8'
+    ),
+    python: `def square(value):
+    return value * value
+def add_one(value):
+    return value + 1
+def compose(outer, inner):
+    return lambda value: outer(inner(value))
+
+square_after_add = compose(square, add_one)
+add_after_square = compose(add_one, square)
+print(square_after_add(4))
+print(add_after_square(4))
+print(compose(square_after_add, add_after_square)(2))
+`,
+    go: `package main
+import "fmt"
+
+func square(value int) int {
+    return value * value
+}
+func addOne(value int) int {
+    return value + 1
+}
+func compose(outer func(int) int, inner func(int) int) func(int) int {
+    return func(value int) int {
+        return outer(inner(value))
+    }
+}
+func main() {
+    squareAfterAdd := compose(square, addOne)
+    addAfterSquare := compose(addOne, square)
+    fmt.Println(squareAfterAdd(4))
+    fmt.Println(addAfterSquare(4))
+    fmt.Println(compose(squareAfterAdd, addAfterSquare)(2))
+}
+`,
+    rust: `fn square(value: i64) -> i64 {
+    return value * value;
+}
+fn add_one(value: i64) -> i64 {
+    return value + 1;
+}
+fn compose(outer: std::rc::Rc<dyn Fn(i64) -> i64>, inner: std::rc::Rc<dyn Fn(i64) -> i64>) -> std::rc::Rc<dyn Fn(i64) -> i64> {
+    return std::rc::Rc::new(move |value: i64| -> i64 {
+        return outer(inner(value));
+    });
+}
+fn main() {
+    let square_after_add = compose(std::rc::Rc::new(square), std::rc::Rc::new(add_one));
+    let add_after_square = compose(std::rc::Rc::new(add_one), std::rc::Rc::new(square));
+    println!("{}", square_after_add(4));
+    println!("{}", add_after_square(4));
+    println!("{}", compose(square_after_add, add_after_square)(2));
+}
+`,
+  },
+  {
+    pageid: 10163,
+    revision: 417980,
+    stdout: 'ping\nping\nping\npong\n',
+    javascript: readFileSync(
+      new URL('./repeat-callback.js', import.meta.url),
+      'utf8'
+    ),
+    python: `def ping():
+    print("ping")
+def pong():
+    print("pong")
+def repeat_action(action, count):
+    index = 0
+    while index < count:
+        action()
+        index += 1
+repeat_action(ping, 3)
+repeat_action(pong, 1)
+`,
+    go: `package main
+import "fmt"
+func ping() {
+    fmt.Println("ping")
+}
+func pong() {
+    fmt.Println("pong")
+}
+func repeatAction(action func(), count int) {
+    for index := 0; index < count; index++ {
+        action()
+    }
+}
+func main() {
+    repeatAction(ping, 3)
+    repeatAction(pong, 1)
+}
+`,
+    rust: `fn ping() {
+    println!("ping");
+}
+fn pong() {
+    println!("pong");
+}
+fn repeat_action(action: std::rc::Rc<dyn Fn() -> ()>, count: i64) {
+    let mut index = 0;
+    while index < count {
+        action();
+        index += 1;
+    }
+}
+fn main() {
+    repeat_action(std::rc::Rc::new(ping), 3);
+    repeat_action(std::rc::Rc::new(pong), 1);
+}
+`,
+  },
 ];
 
-export function callbackFixture({ revision, javascript, python, go, rust }) {
+export function callbackFixture({
+  revision,
+  javascript,
+  python,
+  go,
+  rust,
+  stdout,
+}) {
   return {
     revision,
     scope: 'priority',
     source: javascript,
     sources: { python, go, rust },
-    runs: [{ input: '', stdout: '81\n5\n16\n0\n' }],
+    runs: [{ input: '', stdout }],
   };
 }
