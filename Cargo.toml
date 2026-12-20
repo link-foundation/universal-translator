@@ -352,3 +352,7 @@ path = "rust/tests/natural_definitions.rs"
 [[test]]
 name = "python_assignments"
 path = "rust/tests/python_assignments.rs"
+
+[[test]]
+name = "lexical_counters"
+path = "rust/tests/lexical_counters.rs"
