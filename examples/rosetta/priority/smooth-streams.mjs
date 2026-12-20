@@ -1,16 +1,23 @@
 // Enumerate products by unique prime exponent vectors. Increase the
 // bound until the requested order statistic is inside the sorted list.
 const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
+const small = primes.slice();
+for (let n = 30; n <= 521; n++) {
+  if (primes.every((p) => n % p !== 0)) {
+    primes.push(n);
+  }
+}
 const inputs = [
-  ...primes.map((p) => [p, 1, 25]),
-  ...primes.slice(1).map((p) => [p, 3000, 3]),
+  ...small.map((p) => [p, 1, 25]),
+  ...small.slice(1).map((p) => [p, 3000, 3]),
+  ...primes.filter((p) => p >= 503).map((p) => [p, 30000, 20]),
 ];
 function expected([n, start, count]) {
   const factors = primes.filter((p) => p <= n).map((p) => BigInt(p));
-  for (let limit = 100n; ; limit *= 100n) {
+  for (let limit = n >= 503 ? 65536n : 100n; ; limit *= 100n) {
     const values = [];
     function visit(i, value) {
-      if (i === factors.length) {
+      if (i === factors.length || value * factors[i] > limit) {
         values.push(value);
         return;
       }
@@ -22,6 +29,9 @@ function expected([n, start, count]) {
     if (values.length >= start + count - 1) {
       values.sort((a, b) => (a < b ? -1 : Number(a > b)));
       const result = values.slice(start - 1, start - 1 + count);
+      if (n >= 503 && result.at(-1) > 65536n) {
+        throw new Error('Smooth sieve too short');
+      }
       if (result.at(-1) * BigInt(n) >= 10n ** 36n) {
         throw new Error('Smooth stream exceeds limb capacity');
       }
@@ -31,7 +41,9 @@ function expected([n, start, count]) {
 }
 // Merge one sorted multiplication stream per prime using four base-10^9
 // limbs. Advance all tied streams to emit each smooth number once.
-// Covers both required ranges. The optional 503..521 run is omitted.
+// The optional 503..521 ranges fit within 65536 (checked by the oracle).
+// Here a forward sieve extends the smooth set by all powers of each
+// unmarked prime, with bases visited in increasing order.
 const task = {
   pageid: 12513,
   revision: 418669,
@@ -40,6 +52,36 @@ const task = {
   name: `smooth`,
   javascript: `function smooth(n, start, count) {
   let out = "";
+  if (n >= 503) {
+    const marked = new Array(65537).fill(0);
+    marked[1] = 1;
+    for (let p = 2; p < n + 1; p++) {
+      if (marked[p] === 0) {
+        let j = 1;
+        while (j * p <= 65536) {
+          if (marked[j] === 1) {
+            marked[j * p] = 1;
+          }
+          j += 1;
+        }
+      }
+    }
+    let seen = 0;
+    let v = 1;
+    while (seen < start + count - 1) {
+      if (marked[v] === 1) {
+        seen += 1;
+        if (seen > start) {
+          out += " ";
+        }
+        if (seen >= start) {
+          out = \`\${out}\${v}\`;
+        }
+      }
+      v += 1;
+    }
+    return out;
+  }
   const primes = new Array(n).fill(0);
   const pointers = new Array(n).fill(0);
   const heads = new Array(n * 4).fill(0);
@@ -117,6 +159,27 @@ const task = {
 }`,
   python: `def smooth(n, start, count):
     out = ""
+    if n >= 503:
+        marked = [0] * (65537)
+        marked[1] = 1
+        for p in range(2, n + 1):
+            if marked[p] == 0:
+                j = 1
+                while j * p <= 65536:
+                    if marked[j] == 1:
+                        marked[j * p] = 1
+                    j += 1
+        seen = 0
+        v = 1
+        while seen < start + count - 1:
+            if marked[v] == 1:
+                seen += 1
+                if seen > start:
+                    out += " "
+                if seen >= start:
+                    out = f"{out}{v}"
+            v += 1
+        return out
     primes = [0] * (n)
     pointers = [0] * (n)
     heads = [0] * (n * 4)
@@ -175,6 +238,36 @@ const task = {
     return out`,
   go: `func smooth(n int, start int, count int) string {
   out := ""
+  if n >= 503 {
+    marked := make([]int, 65537)
+    marked[1] = 1
+    for p := 2; p < n + 1; p++ {
+      if marked[p] == 0 {
+        j := 1
+        for j * p <= 65536 {
+          if marked[j] == 1 {
+            marked[j * p] = 1
+          }
+          j += 1
+        }
+      }
+    }
+    seen := 0
+    v := 1
+    for seen < start + count - 1 {
+      if marked[v] == 1 {
+        seen += 1
+        if seen > start {
+          out += " "
+        }
+        if seen >= start {
+          out = fmt.Sprintf("%v%v", out, v)
+        }
+      }
+      v += 1
+    }
+    return out
+  }
   primes := make([]int, n)
   pointers := make([]int, n)
   heads := make([]int, n * 4)
@@ -252,6 +345,36 @@ const task = {
 }`,
   rust: `fn smooth(n: i64, start: i64, count: i64) -> String {
   let mut out = String::new();
+  if n >= 503 {
+    let mut marked = vec![0; (65537) as usize];
+    marked[(1) as usize] = 1;
+    for p in 2..n + 1 {
+      if marked[(p) as usize] == 0 {
+        let mut j = 1;
+        while j * p <= 65536 {
+          if marked[(j) as usize] == 1 {
+            marked[(j * p) as usize] = 1;
+          }
+          j += 1;
+        }
+      }
+    }
+    let mut seen = 0;
+    let mut v = 1;
+    while seen < start + count - 1 {
+      if marked[(v) as usize] == 1 {
+        seen += 1;
+        if seen > start {
+          out.push_str(" ");
+        }
+        if seen >= start {
+          out = format!("{}{}", out, v);
+        }
+      }
+      v += 1;
+    }
+    return out;
+  }
   let mut primes = vec![0; (n) as usize];
   let mut pointers = vec![0; (n) as usize];
   let mut heads = vec![0; (n * 4) as usize];
