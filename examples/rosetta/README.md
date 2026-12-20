@@ -1439,6 +1439,21 @@ The complete inventory reports all these four-language files as incomplete.
 | [9571](9571.json)   | Read English number names.                                                                                                                                                                  |
 | [8196](8196.json)   | Convert postfix expressions to infix notation.                                                                                                                                              |
 | [8194](8194.json)   | Trace operators and output in the shunting-yard algorithm.                                                                                                                                  |
+| [1396](1396.json)   | Spell English cardinal numbers, including negative values.                                                                                                                                  |
+| [11743](11743.json) | Convert cardinal values into English ordinal names.                                                                                                                                         |
+| [11767](11767.json) | Follow the letter counts in Four is magic.                                                                                                                                                  |
+| [401](401.json)     | Convert ASCII letters between upper and lower case.                                                                                                                                         |
+| [117](117.json)     | Recognize signed decimal numerals under a shared grammar.                                                                                                                                   |
+| [8971](8971.json)   | Substitute gendered English words from a finite lexicon with a possessive heuristic.                                                                                                        |
+| [9814](9814.json)   | Rank five-card hands across card spellings and up to two jokers.                                                                                                                            |
+| [12027](12027.json) | Transform and restore text with the Burrows–Wheeler transform, reserving `$` for termination.                                                                                               |
+| [14299](14299.json) | Look up periodic table positions by atomic number.                                                                                                                                          |
+| [12606](12606.json) | Calculate table spans for an outline with four-space indentation.                                                                                                                           |
+| [13386](13386.json) | Count sample values in intervals with supplied boundaries.                                                                                                                                  |
+| [6636](6636.json)   | Apply every column of the printer troubleshooting decision table.                                                                                                                           |
+| [21012](21012.json) | Evaluate lunar sums, products, factorials, even numbers and squares through the first decrease.                                                                                             |
+| [18606](18606.json) | Group anagrams of English cardinal numbers from 0 to 1,000.                                                                                                                                 |
+| [7713](7713.json)   | Find disjoint pairs of rearranged labels in each of the two supplied lists.                                                                                                                 |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order

@@ -1119,3 +1119,78 @@ The [tenth manual run](data/2026-12-20/manual-50590728987.log.gz)
 finished at 07:08 UTC. Its final job lists only the inventory at
 line 275. The three priority groups and all scheduled native groups
 passed. Full native conformance still requires a complete inventory.
+
+## Twelfth hosted run and 617 priority inputs
+
+At dfe6f89d the [PR run](data/2026-12-20/pipeline-50594956205.log.gz)
+recorded the incomplete inventory at lines 263–264, all 6,972 direct
+comparisons passing at lines 477–494 and a generated sieve mismatch
+in js/tests/grammar.test.js at lines 10749–10756. Lines 14508–14510
+record 4,171 tests passing and one failing. The
+[Rust job](data/2026-12-20/job-156118021396.log.gz) failed **before
+compilation** at lines 749–751. The extra slot for variable length
+arrays changed the generated C and Objective-C sources. Regenerate
+both with `bun examples/programs/write-translations.mjs`, repeat with
+`--check` and run the [two golden tests](data/2026-12-20/sieve14-tests.log.gz).
+The [link check](data/2026-12-20/checks-50594956114.log.gz) still reports
+31 Cloudflare challenges at lines 706–708. Live verification remains open.
+
+### Reading, comparison and native output
+
+Rust literal and decimal support gained [36 reads](data/2026-12-20/round14-reader-diff.log.gz).
+Python line joining and string literals gained
+[23 more](data/2026-12-20/round15-reader-diff.log.gz). No earlier
+success was lost. Of 8,665 pinned blocks, Python now reads 635,
+JavaScript 605, Go 370 and Rust 223. These 1,833 successful reads do
+not establish behavioral equivalence. Python byte strings, raw
+formatted strings and named Unicode escapes remain outside this reader.
+
+The C reader and writer now carry text array lengths across calls,
+including empty compound literals. The [26 affected outputs](data/2026-12-20/compound14-native.log.gz)
+ran successfully. Case-sensitive names and single mathematical
+letters now survive six more targets. [C, C++ and Java](data/2026-12-20/symbol14-native.log.gz)
+produced the expected results on both identifier cases.
+A [broader native sweep](data/2026-12-20/round14-c-native.log.gz)
+passed 151 of the 154 priority programs present during the sweep.
+Page 10451 needs array growth. Page 13386 passes an array returned
+from another function, which requires storage with sufficient lifetime
+and a logical length. Page 9408 passed structural comparison but
+[overflowed](data/2026-12-20/round14-9408-before.log.gz) at line 2
+when multiplying 99,876,454 by 100. Small digits can accumulate to a
+large integer. Recognize such folds over integer arrays and promote
+the C scalars together. The [sanitized rerun](data/2026-12-20/round14-fold-native.log.gz)
+returned 998764543431 and 6054854654 as required. The recurrence
+job now includes 9408 in both engines.
+
+### An independent check for an apparently correct plot
+
+[Sixteen graphics inputs](../../../examples/rosetta/integer-search/graphics.md)
+and [five more geometry and motion inputs](data/2026-12-20/round15-audit1.log.gz)
+passed the JavaScript engine audits across textual profiles and both
+binary formats. The [first](data/2026-12-20/round14-audit1.log.gz)
+and [second](data/2026-12-20/round14-audit2.log.gz) groups included an
+incorrect order-three arrowhead. Both programs and their reference
+assumed that a child exits at its entry heading. The browser rendering
+revealed repeated segments in the upper right.
+
+![Plots before correcting the turn](rosetta-plots-before.png)
+
+At ac7b4a35, pipe the output of the JavaScript source in 12767.json
+to `node examples/rosetta/integer-search/render-plot.mjs 12767`.
+The [new regression](data/2026-12-20/round14-arrow-before.log.gz) checks
+28 distinct vertices inside the bounding triangle and an endpoint
+8,000 units from the start. The reference now accumulates relative
+turns, while the programs compose centered ternary offsets in opposing
+directions. The [geometry test](data/2026-12-20/round14-arrow-after.log.gz)
+and [repeated audit](data/2026-12-20/round14-audit4.log.gz) passed.
+Add independent invariants when several implementations share a
+mathematical assumption.
+
+![Plots after correcting the turn](rosetta-plots.png)
+
+The [15 new four-language programs](data/2026-12-20/round14-priority-summary.log.gz)
+passed all 255 probes. The [focused tests](data/2026-12-20/parity14-tests.log.gz)
+passed 357 cases. At 106f8867 the [inventory](data/2026-12-20/fourteenth-inventory.log.gz)
+and [per-profile summary](data/2026-12-20/fourteenthsummary.md.gz) record
+460 populated, 157 partial, 1,176 absent and zero stale contracts.
+Shared [parity](data/2026-12-20/parity14.log.gz) records 33 known gaps.

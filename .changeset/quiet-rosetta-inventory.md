@@ -387,3 +387,5 @@ Read scoped Rust closures in both translators. Capture range bounds before a loo
 Read Go scalar declarations and scoped initializers, indexed increments, and Python assignments after loops. Keep C floor division helpers recognizable in JavaScript and TypeScript. Preserve C text array elements and nested Ruby string interpolation. Cover additional calendar, geometry, ranking and enumeration programs.
 
 Read Go fixed array literals and tagged switches in both engines. Support empty C arrays with dynamic sizes and widen C scalar arguments, products and formatted output together for large integer examples. Exercise additional raster, statistical, record, text and expression programs.
+
+Read Rust multiline and raw strings, Python raw and adjacent literals, explicit line continuations and decimal separators in both engines. Preserve distinct mathematical identifiers in six more languages. Pass text arrays through C calls and widen integer folds over digits. Exercise additional geometry, text, English number and table programs and render numerical output as SVG.
