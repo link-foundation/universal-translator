@@ -1461,6 +1461,27 @@ fn rocq_round_trips_host_actions_across_branches_loops_and_calls() {
 }
 
 #[test]
+fn machine_targets_round_trip_text_array_parameters() {
+    let translator = Translator::new();
+    let source = r#"
+function first(words) {
+  if (words.length === 0) { return "-"; }
+  return words[0];
+}
+console.log(first(["😀", "a"]));
+console.log(first([]));
+"#;
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for target in ["wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm"] {
+        let written = translator
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap_or_else(|error| panic!("{target}: {error}"));
+        let back = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+    }
+}
+
+#[test]
 fn machine_targets_round_trip_equality_of_host_io_text() {
     let translator = Translator::new();
     let source = include_str!("../../experiments/rocq-io-flow.js");

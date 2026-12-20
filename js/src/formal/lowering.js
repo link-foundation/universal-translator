@@ -96,7 +96,8 @@ function unsupported(what) {
   return new Error(`Machine targets cannot lower ${what}`);
 }
 
-const isNumericArrayType = (type) => type === 'array' || type === 'array<real>';
+const isMachineArrayType = (type) =>
+  ['array', 'array<real>', 'array<text>'].includes(type);
 
 class FunctionLowering {
   constructor(name, parameters, returns, functions, target, body) {
@@ -555,7 +556,7 @@ class FunctionLowering {
     if (supportsMachineArrayParameters(this.target)) {
       callee.parameters.forEach(({ type }, index) => {
         const argument = argumentsToLower[index];
-        if (!isNumericArrayType(type) || argument?.type === type) {
+        if (!isMachineArrayType(type) || argument?.type === type) {
           return;
         }
         if (
@@ -730,7 +731,7 @@ export function lowerProgram(program, { target } = {}) {
         !supported.includes(parameter.type) &&
         !(
           supportsMachineArrayParameters(target) &&
-          isNumericArrayType(parameter.type)
+          isMachineArrayType(parameter.type)
         )
       ) {
         throw unsupported(

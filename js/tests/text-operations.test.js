@@ -798,3 +798,20 @@ it('escapes Swift terminal controls while preserving literal backslashes', () =>
     ).toBe(undefined);
   }
 });
+
+it('recovers text arrays passed through machine parameters', () => {
+  const source = `
+function first(words) {
+  if (words.length === 0) { return "-"; }
+  return words[0];
+}
+console.log(first(["😀", "a"]));
+console.log(first([]));
+`;
+  const meta = translator.toMeta(source, 'javascript');
+  for (const target of machineTargetIds) {
+    const written = translator.fromMeta(meta, target, { from: 'javascript' });
+    const back = translator.toMeta(written, target);
+    expect(meaningDifference(meta, back)).toBe(undefined);
+  }
+});

@@ -51,11 +51,22 @@ const runs = [
   },
 ];
 assertBehavior(observeProgram, source, 'javascript', runs);
+const words = `
+function first(words) {
+  if (words.length === 0) { return "-"; }
+  return words[0];
+}
+console.log(first(["😀", "a"]));
+console.log(first([]));
+`;
+const wordRuns = [{ stdout: '😀\n-\n' }];
+assertBehavior(observeProgram, words, 'javascript', wordRuns);
 for (const target of targets) {
   for (const engine of engines) {
     verifyPair({ source, runs }, target, engine);
+    verifyPair({ source: words, runs: wordRuns }, target, engine);
     console.log(
-      `PASS ${engine.name} machine Unicode scalar indexing, slicing and comparison / ${target}`
+      `PASS ${engine.name} machine Unicode scalar indexing, slicing, comparison and array parameters / ${target}`
     );
   }
 }

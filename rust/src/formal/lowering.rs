@@ -222,8 +222,8 @@ struct FunctionLowering<'a> {
     max_depth: i64,
 }
 
-fn is_numeric_array_type(kind: &str) -> bool {
-    matches!(kind, "array" | "array<real>")
+fn is_machine_array_type(kind: &str) -> bool {
+    matches!(kind, "array" | "array<real>" | "array<text>")
 }
 
 impl<'a> FunctionLowering<'a> {
@@ -775,7 +775,7 @@ impl<'a> FunctionLowering<'a> {
                 let arguments = node.nodes("arguments");
                 if supports_machine_array_parameters(self.target) {
                     for (index, kind) in signature.parameters.iter().enumerate() {
-                        if is_numeric_array_type(kind)
+                        if is_machine_array_type(kind)
                             && arguments.get(index).is_none_or(|argument| {
                                 argument.str("type") != Some(kind.as_str())
                                     && !(argument.is("ArrayLiteral")
@@ -1038,7 +1038,7 @@ pub(super) fn lower_for_target(program: &Node, target: &str) -> Result<LoweredPr
                 && !kind.is_empty()
                 && !matches!(kind, "integer" | "real")
                 && !(host_io && kind == "text")
-                && !(supports_machine_array_parameters(target) && is_numeric_array_type(kind))
+                && !(supports_machine_array_parameters(target) && is_machine_array_type(kind))
             {
                 return Err(unsupported(&format!(
                     "the {kind} parameter \"{}\"",
