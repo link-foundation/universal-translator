@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { divisorSieves } from './divisor-sieves.mjs';
 import { neighborFactors } from './neighbor-factors.mjs';
 import { estheticRanges } from './esthetic-ranges.mjs';
 import { magicPrefixes } from './magic-prefixes.mjs';
@@ -724,4 +725,5 @@ export const functions = [
   ...magicPrefixes,
   ...estheticRanges,
   ...neighborFactors,
+  ...divisorSieves,
 ];
