@@ -1,0 +1,54 @@
+{
+  "revision": 417581,
+  "scope": "priority",
+  "source": "import { readFile } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nfunction seventh(text) {\n  const size = ut_scalar_length(text);\n  let start = 0;\n  let line = 1;\n  for (let i = 0; i < size; i++) {\n    if (ut_scalar_at(text, i) === \"\\n\" && line < 7) {\n      start = i + 1;\n      line++;\n    }\n  }\n  if (line < 7 || start === size) {\n    return \"missing line\";\n  }\n  let end = start;\n  while (end < size && ut_scalar_at(text, end) !== \"\\n\") {\n    end++;\n  }\n  if (end < size && end > start && ut_scalar_at(text, end - 1) === \"\\r\") {\n    end--;\n  }\n  if (end === start) {\n    return \"empty line\";\n  }\n  if (end - start > 16) {\n    return \"line too long\";\n  }\n  const value = ut_scalar_slice(text, start, end);\n  return value;\n}\n\nconst input = readFile(\"input.txt\");\nconsole.log(seventh(input));\n",
+  "sources": {
+    "python": "from common_library import read_file\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\ndef seventh(data):\n    size = ut_scalar_length(data)\n    pos = 0\n    for i in range(0, 6):\n        while pos < size and ut_scalar_at(data, pos) != \"\\n\":\n            pos += 1\n        pos += 1\n    if pos >= size:\n        return \"missing line\"\n    count = 0\n    while pos + count < size and ut_scalar_at(data, pos + count) != \"\\n\":\n        count += 1\n    if pos + count < size and count > 0 and ut_scalar_at(data, pos + count - 1) == \"\\r\":\n        count -= 1\n    if count > 16:\n        return \"line too long\"\n    if count == 0:\n        return \"empty line\"\n    line = ut_scalar_slice(data, pos, pos + count)\n    return line\n\ncontents = read_file(\"input.txt\")\nprint(seventh(contents))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc seventh(contents string) string {\n    length := ut_scalar_length(contents)\n    skipped := 0\n    index := 0\n    for index < length && skipped < 6 {\n        if ut_scalar_at(contents, index) == \"\\n\" {\n            skipped++\n        }\n        index++\n    }\n    if index == length {\n        return \"missing line\"\n    }\n    first := index\n    for index < length && ut_scalar_at(contents, index) != \"\\n\" {\n        index++\n    }\n    if index > first && index < length && ut_scalar_at(contents, index - 1) == \"\\r\" {\n        index--\n    }\n    if index == first {\n        return \"empty line\"\n    }\n    if index > first + 16 {\n        return \"line too long\"\n    }\n    selected := ut_scalar_slice(contents, first, index)\n    return selected\n}\n\nfunc main() {\n    text := utReadFile(\"input.txt\")\n    fmt.Println(seventh(text))\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn seventh(input: &str) -> String {\n    let n = ut_scalar_length(input);\n    let mut remaining = 6;\n    let mut left: i64 = 0;\n    while remaining > 0 && left < n {\n        if ut_scalar_at(input, left) == \"\\n\" {\n            remaining -= 1;\n        }\n        left += 1;\n    }\n    if left >= n {\n        return String::from(\"missing line\");\n    }\n    let mut right = left;\n    while right < n && ut_scalar_at(input, right) != \"\\n\" {\n        right += 1;\n    }\n    if right < n && left < right && ut_scalar_at(input, right - 1) == \"\\r\" {\n        right -= 1;\n    }\n    if right - left > 16 {\n        return String::from(\"line too long\");\n    }\n    if right == left {\n        return String::from(\"empty line\");\n    }\n    let selected = ut_scalar_slice(input, left, right);\n    return selected;\n}\n\nfn main() {\n    let source = read_file(\"input.txt\");\n    println!(\"{}\", seventh(&source));\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "input.txt": ""
+      },
+      "stdout": "missing line\n"
+    },
+    {
+      "files": {
+        "input.txt": "a\n\nc\nd\n\nf\n"
+      },
+      "stdout": "missing line\n"
+    },
+    {
+      "files": {
+        "input.txt": "a\n\nc\nd\n\nf\n\nnext"
+      },
+      "stdout": "empty line\n"
+    },
+    {
+      "files": {
+        "input.txt": "a\n\nc\nd\n\nf\nlast"
+      },
+      "stdout": "last\n"
+    },
+    {
+      "files": {
+        "input.txt": "a\n\nc\nd\n\nf\n🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏\nnext"
+      },
+      "stdout": "🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏🍏\n"
+    },
+    {
+      "files": {
+        "input.txt": "a\n\nc\nd\n\nf\nxxxxxxxxxxxxxxxxx"
+      },
+      "stdout": "line too long\n"
+    },
+    {
+      "files": {
+        "input.txt": "a\r\n\r\nc\r\nd\r\n\r\nf\r\n  é 🍏  \r\n8"
+      },
+      "stdout": "  é 🍏  \n"
+    }
+  ]
+}

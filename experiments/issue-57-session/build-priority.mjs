@@ -10,11 +10,16 @@ import {
   lineTasks,
   lineFixture,
 } from '../../examples/rosetta/priority/line-input.mjs';
+import {
+  fileTasks,
+  fileFixture,
+} from '../../examples/rosetta/priority/file-input.mjs';
 
 const catalog = await readCatalog();
 for (const [tasks, build] of [
   [functions, functionFixture],
   [lineTasks, lineFixture],
+  [fileTasks, fileFixture],
 ]) {
   for (const task of tasks) {
     const page = catalog.find(({ pageid }) => pageid === task.pageid);

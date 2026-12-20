@@ -1,0 +1,36 @@
+{
+  "revision": 420036,
+  "scope": "priority",
+  "source": "import { readFile } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\nfunction letters(text) {\n  const counts = new Array(26).fill(0);\n  for (let i = 0; i < ut_scalar_length(text); i++) {\n    const symbol = ut_scalar_at(text, i);\n    for (let k = 0; k < 26; k++) {\n      if (symbol === ut_scalar_at(\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\", k) || symbol === ut_scalar_at(\"abcdefghijklmnopqrstuvwxyz\", k)) {\n        counts[k]++;\n      }\n    }\n  }\n  let row = \"\";\n  for (let j = 0; j < 26; j++) {\n    if (j > 0) {\n      row += \" \";\n    }\n    row = `${row}${counts[j]}`;\n  }\n  return row;\n}\n\nconst input = readFile(\"input.txt\");\nconsole.log(letters(input));\n",
+  "sources": {
+    "python": "from common_library import read_file\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\ndef letters(source):\n    answer = \"\"\n    for i in range(0, 26):\n        lo = ut_scalar_at(\"abcdefghijklmnopqrstuvwxyz\", i)\n        hi = ut_scalar_at(\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\", i)\n        total = 0\n        for pos in range(0, ut_scalar_length(source)):\n            symbol = ut_scalar_at(source, pos)\n            if symbol == lo or symbol == hi:\n                total += 1\n        if i > 0:\n            answer += \" \"\n        answer = f\"{answer}{total}\"\n    return answer\n\ncontents = read_file(\"input.txt\")\nprint(letters(contents))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\nfunc letters(input string) string {\n    table := make([]int, 26)\n    for pos := 0; pos < ut_scalar_length(input); pos++ {\n        ch := ut_scalar_at(input, pos)\n        index := 0\n        for index < 52 && ut_scalar_at(\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz\", index) != ch {\n            index++\n        }\n        if index < 52 {\n            table[index % 26] += 1\n        }\n    }\n    result := \"\"\n    for j := 0; j < 26; j++ {\n        result = fmt.Sprintf(\"%v%v\", result, table[j])\n        if j != 25 {\n            result += \" \"\n        }\n    }\n    return result\n}\n\nfunc main() {\n    text := utReadFile(\"input.txt\")\n    fmt.Println(letters(text))\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\nfn letters(data: &str) -> String {\n    let mut result = String::new();\n    let mut k: i64 = 0;\n    while k < 26 {\n        let mut count = 0;\n        let mut end = ut_scalar_length(data);\n        while end > 0 {\n            end -= 1;\n            let value = ut_scalar_at(data, end);\n            if value == ut_scalar_at(\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\", k) || value == ut_scalar_at(\"abcdefghijklmnopqrstuvwxyz\", k) {\n                count += 1;\n            }\n        }\n        if k != 0 {\n            result.push_str(\" \");\n        }\n        result = format!(\"{}{}\", result, count);\n        k += 1;\n    }\n    return result;\n}\n\nfn main() {\n    let source = read_file(\"input.txt\");\n    println!(\"{}\", letters(&source));\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "input.txt": ""
+      },
+      "stdout": "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n"
+    },
+    {
+      "files": {
+        "input.txt": "a A b! A.\r\nZz 🍏 Ωäßſ"
+      },
+      "stdout": "3 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2\n"
+    },
+    {
+      "files": {
+        "input.txt": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+      },
+      "stdout": "2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2\n"
+    },
+    {
+      "files": {
+        "input.txt": "Rosetta Code\n"
+      },
+      "stdout": "1 0 1 1 2 0 0 0 0 0 0 0 0 0 2 0 0 1 1 2 0 0 0 0 0 0\n"
+    }
+  ]
+}

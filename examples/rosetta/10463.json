@@ -1,0 +1,15 @@
+{
+  "revision": 419025,
+  "scope": "priority",
+  "source": "function amicable(limit) {\n  const sums = new Array(limit).fill(0);\n  for (let divisor = 1; divisor < limit; divisor++) {\n    let multiple = divisor + divisor;\n    while (multiple < limit) {\n      sums[multiple] += divisor;\n      multiple += divisor;\n    }\n  }\n  let pairs = \"\";\n  for (let a = 2; a < limit; a++) {\n    const b = sums[a];\n    if (a < b && b < limit && sums[b] === a) {\n      pairs = `${pairs}(${a},${b})`;\n    }\n  }\n  return pairs;\n}\n\nconsole.log(amicable(7));\nconsole.log(amicable(284));\nconsole.log(amicable(285));\nconsole.log(amicable(20000));\n",
+  "sources": {
+    "python": "def amicable(bound):\n    totals = [0] * bound\n    for n in range(2, bound):\n        divisor = 1\n        while divisor * divisor <= n:\n            if n % divisor == 0:\n                totals[n] += divisor\n                partner = n // divisor\n                if divisor > 1 and partner != divisor:\n                    totals[n] += partner\n            divisor += 1\n    result = \"\"\n    for low in range(2, bound):\n        high = totals[low]\n        if low < high and high < bound and totals[high] == low:\n            result = f\"{result}({low},{high})\"\n    return result\n\nprint(amicable(7))\nprint(amicable(284))\nprint(amicable(285))\nprint(amicable(20000))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc amicable(end int) string {\n    divisors := make([]int, end)\n    d := end / 2\n    for d > 0 {\n        n := 2 * d\n        for n < end {\n            divisors[n] += d\n            n += d\n        }\n        d--\n    }\n    result := \"\"\n    for first := 2; first < end; first++ {\n        other := divisors[first]\n        if other > first && other < end && divisors[other] == first {\n            result = fmt.Sprintf(\"%v(%v,%v)\", result, first, other)\n        }\n    }\n    return result\n}\n\nfunc main() {\n    fmt.Println(amicable(7))\n    fmt.Println(amicable(284))\n    fmt.Println(amicable(285))\n    fmt.Println(amicable(20000))\n}\n",
+    "rust": "fn amicable(bound: i64) -> String {\n    let mut sums = vec![0; bound as usize];\n    let mut output = String::new();\n    for small in 1..bound {\n        let mut factor = 2;\n        while factor * small < bound {\n            sums[(factor * small) as usize] += small;\n            factor += 1;\n        }\n    }\n    let mut index: i64 = 2;\n    while index < bound {\n        let mate = sums[index as usize];\n        if mate > index && mate < bound && sums[mate as usize] == index {\n            output = format!(\"{}({},{})\", output, index, mate);\n        }\n        index += 1;\n    }\n    return output;\n}\n\nfn main() {\n    println!(\"{}\", amicable(7));\n    println!(\"{}\", amicable(284));\n    println!(\"{}\", amicable(285));\n    println!(\"{}\", amicable(20000));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "\n\n(220,284)\n(220,284)(1184,1210)(2620,2924)(5020,5564)(6232,6368)(10744,10856)(12285,14595)(17296,18416)\n"
+    }
+  ]
+}

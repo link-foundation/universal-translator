@@ -9,6 +9,10 @@ import {
   lineTasks,
   lineFixture,
 } from '../../examples/rosetta/priority/line-input.mjs';
+import {
+  fileTasks,
+  fileFixture,
+} from '../../examples/rosetta/priority/file-input.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import { createDirectionTranslator } from '../src/translator.js';
 import {
@@ -396,6 +400,7 @@ describe('independent programs and expected observations', () => {
   for (const [tasks, build] of [
     [functions, functionFixture],
     [lineTasks, lineFixture],
+    [fileTasks, fileFixture],
   ]) {
     for (const task of tasks) {
       it(`reproduces all four sources for page ${task.pageid}`, async () => {

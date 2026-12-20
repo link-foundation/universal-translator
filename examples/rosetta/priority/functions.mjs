@@ -1,3 +1,5 @@
+import { amicable } from './amicable.mjs';
+import { cusip } from './cusip.mjs';
 import { strings } from './strings.mjs';
 import { almostIntegers } from './almost-integers.mjs';
 import { cubeSums } from './cube-sums.mjs';
@@ -876,4 +878,6 @@ export const functions = [
   ...cubeSums,
   ...almostIntegers,
   variableReset,
+  amicable,
+  cusip,
 ];

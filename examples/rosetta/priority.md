@@ -347,3 +347,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [10848](10848.json) | Create a UTF-8 file and replace a longer file with shorter and empty strings. Check the exact bytes, including NUL and CRLF.                                                                |
 | [5351](5351.json)   | Trace both functions for all four pairs of Boolean arguments. Check which calls short-circuit and print both results as bits.                                                               |
 | [2437](2437.json)   | Set and retrieve a value in three slots. Append the saved value and a literal to growable storage, then read both values and the final length.                                              |
+| [10463](10463.json) | All eight amicable pairs below 20,000, in increasing order. Exclude perfect numbers and pairs for which the higher member reaches the exclusive bound.                                      |
+| [11585](11585.json) | Check all six supplied CUSIPs, plus correct and incorrect codes containing the special symbols and a zero check digit.                                                                      |
+| [7423](7423.json)   | Read and store line seven, counting blank lines. Report missing, empty and oversized lines separately. Store at most 16 Unicode scalars, excluding the LF or CRLF terminator.               |
+| [7826](7826.json)   | Count occurrences of each ASCII letter in a UTF-8 file. Combine uppercase and lowercase, then print all 26 counts in alphabetical order.                                                    |
