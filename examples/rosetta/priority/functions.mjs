@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { nameBoundaries } from './name-boundaries.mjs';
 import { csvRecords } from './csv-records.mjs';
 import { gstrans } from './gstrans.mjs';
 import { phoneWords } from './phone-words.mjs';
@@ -778,4 +779,5 @@ export const functions = [
   ...phoneWords,
   ...gstrans,
   ...csvRecords,
+  ...nameBoundaries,
 ];
