@@ -1098,3 +1098,18 @@ The output stores the target, count, then the terms or a single zero
 for impossibility. Pipe it to
 `node examples/rosetta/integer-search/display-values.mjs 11599`
 to show the plus-separated partitions and the unsuccessful case.
+
+### Quad-power and penta-power prime seeds (14399 and 14400)
+
+Both pinned tasks allow the number of terms to reflect the language's
+arithmetic capacity. The shared signed 32-bit profiles fit n^4 + n + 1
+through n = 215, and n = 216 would overflow. The complete search of
+this interval yields six quad-power seeds and three penta-power seeds.
+The nominal 50 and 30 terms and the optional larger thresholds exceed
+this interval. The programs only multiply through the fourth power.
+
+The first stream advances each power by multiplication while the second
+recomputes each power and checks divisors with an integer quotient bound.
+An independent sieve supplies primes for verification in descending
+exponent order. The quad case starts at exponent one. The penta case
+also requires n^0 + n + 1 = n + 2 to be prime.

@@ -1,3 +1,7 @@
+import {
+  quadSeeds,
+  pentaSeeds,
+} from '../../examples/rosetta/integer-search/quadSeeds.mjs';
 import { primePartitions } from '../../examples/rosetta/integer-search/primePartitions.mjs';
 import { cubefree } from '../../examples/rosetta/integer-search/cubefree.mjs';
 import { zsigmondy } from '../../examples/rosetta/integer-search/zsigmondy.mjs';
@@ -623,4 +627,13 @@ it('displays the lowest prime partitions and rejects four distinct primes summin
     '22699 = 2+3+43+22651',
     '40355 = 3+139+40213',
   ]);
+});
+
+it('searches the signed fourth-power range and applies the additional exponent-zero test', () => {
+  const limit = 2147483647;
+  expect(215 ** 4 + 215 + 1 <= limit).toBe(true);
+  expect(216 ** 4 + 216 + 1 > limit).toBe(true);
+  expect(run(quadSeeds.js)).toEqual([1, 2, 5, 6, 69, 131]);
+  // The extra expression n + 2 excludes 2, 6 and 131 (133 = 7·19).
+  expect(run(pentaSeeds.js)).toEqual([1, 5, 69]);
 });

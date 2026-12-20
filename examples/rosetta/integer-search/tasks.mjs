@@ -1,3 +1,4 @@
+import { quadSeeds, pentaSeeds } from './quadSeeds.mjs';
 import { primePartitions } from './primePartitions.mjs';
 import { cubefree } from './cubefree.mjs';
 import { zsigmondy } from './zsigmondy.mjs';
@@ -835,6 +836,8 @@ export const integerGroups = {
     zsigmondy,
     sieve,
     wilson,
+    quadSeeds,
+    pentaSeeds,
     hamming,
     change,
     fourIndex,
