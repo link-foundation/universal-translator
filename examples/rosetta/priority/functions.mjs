@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { exactCents } from './exact-cents.mjs';
 import { crossedDigits } from './crossed-digits.mjs';
 import { signedDigits } from './signed-digits.mjs';
 import { adjacentSums } from './adjacent-sums.mjs';
@@ -836,4 +837,5 @@ export const functions = [
   ...adjacentSums,
   ...signedDigits,
   ...crossedDigits,
+  ...exactCents,
 ];
