@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { wordJoins } from './word-joins.mjs';
 import { expressionTables } from './expression-tables.mjs';
 import { collectionOrder } from './collection-order.mjs';
 import { recordGroups } from './record-groups.mjs';
@@ -596,4 +597,5 @@ export const functions = [
   ...recordGroups,
   ...collectionOrder,
   ...expressionTables,
+  ...wordJoins,
 ];
