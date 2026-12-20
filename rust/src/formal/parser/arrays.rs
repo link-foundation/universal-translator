@@ -457,6 +457,15 @@ impl Parser {
                 Node::new("CUnsignedCharCast").with("operand", self.unary()?),
             ));
         }
+        if self.syntax.id == "c"
+            && ["(", "long", "long", ")", "("]
+                .iter()
+                .enumerate()
+                .all(|(offset, word)| self.is_at(word, offset))
+        {
+            self.position += 4;
+            return Ok(Some(self.unary()?.with("cWideCast", true)));
+        }
         if self.is("(")
             && (CAST_TYPES.contains(&cast_type) || cpp_char)
             && self.is_at(")", 2)

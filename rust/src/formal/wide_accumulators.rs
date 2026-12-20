@@ -2,7 +2,8 @@
 //! direct bindings used for comparisons or printing qualify. In particular,
 //! never silently change the type of an index or a runtime argument.
 
-use crate::meta::{Node, rewrite, walk};
+use super::languages::Syntax;
+use crate::meta::{GrammarError, Node, rewrite, walk};
 use std::collections::HashSet;
 
 fn width(id: &str) -> Option<&'static str> {
@@ -144,6 +145,60 @@ fn mark(body: &Node, names: &HashSet<String>) -> Node {
         }
         n
     })
+}
+
+// Scalar parameters, products and arithmetic helpers must agree on width.
+// 46340 is the largest integer whose square fits a signed 32-bit int.
+pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
+    if syntax.id != "c" {
+        return syntax;
+    }
+    let mut magnitude = 0.0_f64;
+    let mut multiplies = false;
+    walk(program, |item| {
+        if item.is("Number") && item.str("type") != Some("real") {
+            magnitude = magnitude.max(item.number("value").map_or(f64::INFINITY, f64::abs));
+        }
+        multiplies |=
+            item.str("operator") == Some("multiply") && item.str("type") == Some("integer");
+    });
+    if magnitude > f64::from(i32::MAX) || (multiplies && magnitude > 46_340.0) {
+        syntax.number_suffix = Some("LL");
+        if let Some(types) = &mut syntax.types {
+            types.integer = "long long";
+        }
+    }
+    syntax
+}
+
+pub(super) fn wide_argument(syntax: &Syntax, part: &Node) -> bool {
+    syntax.id == "c" && syntax.number_suffix == Some("LL") && part.str("type") == Some("integer")
+}
+
+// Array elements and lengths can still have type int. Convert them for %lld.
+pub(super) fn variadic_value(syntax: &Syntax, part: &Node, value: String) -> String {
+    if wide_argument(syntax, part) {
+        format!("(long long) ({value})")
+    } else {
+        value
+    }
+}
+
+// Removing a cast on a real value would lose the truncation.
+pub(crate) fn check_casts(program: Node) -> Result<Node, GrammarError> {
+    let mut invalid = false;
+    let checked = rewrite(program, |mut item| {
+        if item.remove("cWideCast").is_some() && item.str("type") != Some("integer") {
+            invalid = true;
+        }
+        item
+    });
+    if invalid {
+        return Err(GrammarError::new(
+            "A long long cast needs an integer operand",
+        ));
+    }
+    Ok(checked)
 }
 
 pub(super) fn widen(program: &Node, id: &str) -> Option<Node> {

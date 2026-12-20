@@ -123,6 +123,32 @@ fn keeps_generated_floor_helpers_recognizable_when_translating_c_integer_zero() 
 }
 
 #[test]
+fn preserves_wide_c_scalar_arguments_intermediate_products_and_formatted_results() {
+    let source = "function combine(first, second) { let total = first * second; return Math.floor(total / 3); } console.log(combine(176214841, 13)); console.log(combine(9007199254740991, 1));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    let invalid =
+        r#"int main(void) { double a = 0.1; printf("%lld\n", (long long) (a)); return 0; }"#;
+    assert!(
+        t.to_meta(invalid, "c")
+            .unwrap_err()
+            .to_string()
+            .contains("needs an integer operand")
+    );
+    let output = result.translation;
+    for part in [
+        "long long combine(long long first, long long second)",
+        "long long total = first * second",
+        "long long ut_integer_floor_divide",
+        "%lld",
+    ] {
+        assert!(output.contains(part), "{output}");
+    }
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
 fn c_family_normalizes_integer_zero_and_preserves_real_negative_zero() {
     let t = Translator::new();
     let source = r#"int main(void) {

@@ -210,6 +210,35 @@ describe('integer arithmetic rounding', () => {
   });
 });
 
+it('preserves wide C scalar arguments, intermediate products and formatted results', () => {
+  const source =
+    'function combine(first, second) { let total = first * second; return Math.floor(total / 3); } console.log(combine(176214841, 13)); console.log(combine(9007199254740991, 1));';
+  const output = translator.translate(source, 'javascript', 'c');
+  assert.throws(
+    () =>
+      translator.toMeta(
+        'int main(void) { double a = 0.1; printf("%lld\\n", (long long) (a)); return 0; }',
+        'c'
+      ),
+    /needs an integer operand/u
+  );
+  assert.match(
+    output,
+    /long long combine\(long long first, long long second\)/u
+  );
+  assert.match(output, /long long total = first \* second/u);
+  assert.match(output, /long long ut_integer_floor_divide/u);
+  assert.match(output, /%lld/u);
+  assert.ok(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'c',
+      translation: output,
+    }).equivalent
+  );
+});
+
 it('normalizes integer zero and preserves real negative zero from the C family', () => {
   const source = `int main(void) {
     printf("%d\\n", -1 / 3);

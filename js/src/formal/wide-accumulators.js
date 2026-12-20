@@ -121,6 +121,52 @@ function mark(body, names) {
   );
 }
 
+// A wide parameter also needs wide callers, intermediate products and helper
+// results. Select a consistent scalar width for the C translation unit.
+// 46340 is the largest integer whose square fits a signed 32-bit int.
+export function scalarSyntax(program, syntax) {
+  if (syntax.id !== 'c') {
+    return syntax;
+  }
+  let magnitude = 0;
+  let multiplies = false;
+  walk(program, (item) => {
+    if (item.kind === 'Number' && item.type !== 'real') {
+      magnitude = Math.max(magnitude, Math.abs(item.value));
+    }
+    multiplies ||= item.operator === 'multiply' && item.type === 'integer';
+  });
+  return magnitude > 2147483647 || (multiplies && magnitude > 46340)
+    ? {
+        ...syntax,
+        numberSuffix: 'LL',
+        types: { ...syntax.types, integer: widths.c },
+      }
+    : syntax;
+}
+
+export const wideArgument = (syntax, part) =>
+  syntax.id === 'c' && syntax.numberSuffix === 'LL' && part.type === 'integer';
+
+// Array elements and lengths can still have type int. Convert them for %lld.
+export const variadicValue = (syntax, part, value) =>
+  wideArgument(syntax, part) ? `(long long) (${value})` : value;
+
+// Removing a cast on a real value would lose the truncation.
+export function checkCasts(program) {
+  return rewrite(program, (item) => {
+    if (!item.cWideCast) {
+      return item;
+    }
+    if (item.type !== 'integer') {
+      throw new TypeError('A long long cast needs an integer operand');
+    }
+    const value = { ...item };
+    delete value.cWideCast;
+    return value;
+  });
+}
+
 export function widen(program, id) {
   const wideType = widths[id];
   if (!wideType) {

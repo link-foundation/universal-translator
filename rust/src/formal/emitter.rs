@@ -1232,7 +1232,8 @@ impl Emitter {
             format!("for ({keyword} {identifier} = {from}; {identifier} < {to}; {identifier}++)")
         };
         let header = match self.id() {
-            "c" | "cpp" | "csharp" | "java" => c_style("int"),
+            "c" => c_style(self.syntax.types.map_or("int", |t| t.integer)),
+            "cpp" | "csharp" | "java" => c_style("int"),
             "javascript" | "typescript" => {
                 c_style(self.syntax.declaration_keyword.unwrap_or("let"))
             }
@@ -1813,6 +1814,7 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     let (program, prelude) = carried
         .as_ref()
         .map_or((program, ""), |(tree, prelude)| (tree, prelude.as_str()));
+    let syntax = super::wide_accumulators::scalar_syntax(program, syntax);
     let files = super::c_array_lengths::prepare_file_bytes(program, &syntax)?;
     let program = files.as_ref().unwrap_or(program);
     let widened = super::wide_accumulators::widen(program, syntax.id);

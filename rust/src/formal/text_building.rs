@@ -125,6 +125,10 @@ pub(super) fn c_interpolation(e: &mut Emitter, parts: &[Node]) -> Result<String>
         format.push_str(
             if is_real(part) || matches!(kind, Some("text" | "boolean")) {
                 "%s"
+            } else if super::wide_accumulators::wide_argument(&e.syntax, part)
+                || part.flag("wideAccumulator") == Some(true)
+            {
+                "%lld"
             } else {
                 "%d"
             },
@@ -133,7 +137,7 @@ pub(super) fn c_interpolation(e: &mut Emitter, parts: &[Node]) -> Result<String>
         values.push(if kind == Some("boolean") {
             format!("{}_bool({value})", e.text_builder)
         } else {
-            value
+            super::wide_accumulators::variadic_value(&e.syntax, part, value)
         });
     }
     values.insert(0, format!("\"{format}\""));

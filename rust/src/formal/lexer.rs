@@ -1179,6 +1179,16 @@ impl<'a> Lexer<'a> {
         }
         self.push(TokenType::Number, &value);
         self.index += length;
+        if self.syntax.id == "c"
+            && value.bytes().all(|b| b.is_ascii_digit())
+            && (self.starts_with("LL", self.index) || self.starts_with("ll", self.index))
+            && !self
+                .at(2)
+                .is_some_and(|next| next == '_' || next.is_alphanumeric())
+        {
+            self.index += 2;
+            return true;
+        }
         let rust_suffix = self.rust_integer_suffix(&value);
         if let Some(token) = self.tokens.last_mut() {
             token.rust_integer_suffix = rust_suffix;

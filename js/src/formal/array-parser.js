@@ -23,6 +23,19 @@ const parenthesesIndex = new Set(['scala', 'matlab', 'fortran', 'vb', 'ada']);
 // Type words a C cast may name: (int) value.
 const castTypes = new Set(['int', 'long', 'size_t']);
 
+function compoundCast(parser, family) {
+  const starts = (...tokens) => tokens.every((token, i) => parser.is(token, i));
+  if (['c', 'objc'].includes(family) && starts('(', 'unsigned', 'char', ')')) {
+    parser.position += 4;
+    return node('CUnsignedCharCast', { operand: parser.unary() });
+  }
+  if (parser.syntax.id === 'c' && starts('(', 'long', 'long', ')', '(')) {
+    parser.position += 4;
+    return { ...parser.unary(), cWideCast: true };
+  }
+  return undefined;
+}
+
 // IndexAssignment expands updates to a load and a store. Only duplicate
 // indices whose evaluation cannot mutate state or invoke user code.
 const postfixLanguages = new Set([
@@ -299,15 +312,9 @@ const withArrayConstructors = (Base) =>
       const castType = this.peek(1).value;
       const cppChar = this.syntax.id === 'cpp' && castType === 'char';
       const family = this.syntax.family ?? this.syntax.id;
-      if (
-        ['c', 'objc'].includes(family) &&
-        this.is('(') &&
-        castType === 'unsigned' &&
-        this.is('char', 2) &&
-        this.is(')', 3)
-      ) {
-        this.position += 4;
-        return node('CUnsignedCharCast', { operand: this.unary() });
+      const compound = compoundCast(this, family);
+      if (compound) {
+        return compound;
       }
       if (
         this.is('(') &&

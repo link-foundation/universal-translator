@@ -8,29 +8,42 @@ import { join } from 'node:path';
 import {
   checkedTranslation,
   javascriptEngine,
+  rustEngine,
 } from '../../scripts/check-rosetta.mjs';
 
-const engine = javascriptEngine();
+const args = process.argv.slice(2);
+const engines = [javascriptEngine()];
+if (args.at(-2) === '--rust') {
+  engines.push(rustEngine(args.pop()));
+  args.pop();
+}
 const directory = mkdtempSync(join(tmpdir(), 'rosetta-int-'));
 try {
   const program = join(directory, 'program');
-  for (const id of process.argv.slice(2)) {
+  for (const id of args) {
     assert.match(id, /^\d+$/u);
     const fixture = new URL(
       `../../examples/rosetta/${id}.json`,
       import.meta.url
     );
-    const { source, sources, runs } = JSON.parse(readFileSync(fixture, 'utf8'));
+    const { source, sources, runs, scope } = JSON.parse(
+      readFileSync(fixture, 'utf8')
+    );
     assert.equal(runs.length, 1);
-    const translated = checkedTranslation(engine, source, 'javascript', 'c');
     for (const [label, input] of [
-      ['independent', sources.c],
-      ['translated', translated],
+      ...(scope === 'priority' ? [] : [['independent', sources.c]]),
+      ...engines.map((engine) => [
+        engine.name,
+        checkedTranslation(engine, source, 'javascript', 'c'),
+      ]),
     ]) {
       console.log(id, label);
       execFileSync(
         'cc',
         [
+          '-std=c11',
+          '-Wall',
+          '-Werror',
           '-fsanitize=undefined',
           '-fno-sanitize-recover=all',
           '-x',

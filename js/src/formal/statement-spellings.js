@@ -1,3 +1,4 @@
+import { wideArgument, variadicValue } from './wide-accumulators.js';
 import { callableType } from './callable-writer.js';
 import { isReal } from './numbers.js';
 
@@ -30,7 +31,7 @@ export function formatArguments(emitter, parts, style) {
       if (style === 'braces') {
         return '{}';
       }
-      if (c && part.wideAccumulator) {
+      if (wideArgument(emitter.syntax, part) || (c && part.wideAccumulator)) {
         return '%lld';
       }
       return c && isReal(part) ? '%s' : (placeholders[part.type] ?? '%d');
@@ -38,7 +39,10 @@ export function formatArguments(emitter, parts, style) {
     .join('');
   const values = parts
     .filter((part) => part.kind !== 'Text')
-    .map((part) => (c ? emitter.printed(part) : emitter.expression(part)));
+    .map((part) => {
+      const value = c ? emitter.printed(part) : emitter.expression(part);
+      return variadicValue(emitter.syntax, part, value);
+    });
   return [`"${format}"`, ...values].join(', ');
 }
 

@@ -556,7 +556,13 @@ impl Translator {
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
         let meta = meta.with("memberLanguage", from);
-        let typed = apply_rules(self.infer_formal(meta, from), &self.meaning, &settings);
+        let inferred = self.infer_formal(meta, from);
+        let inferred = if syntax.id == "c" {
+            crate::formal::wide_accumulators::check_casts(inferred)?
+        } else {
+            inferred
+        };
+        let typed = apply_rules(inferred, &self.meaning, &settings);
         self.report("typed", &typed);
         Ok(typed)
     }

@@ -816,6 +816,14 @@ class Lexer {
         ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
         : undefined;
     this.push('number', number[0].replace(/d/i, 'e'), { rustSuffix });
+    if (
+      this.syntax.id === 'c' &&
+      /^\d+$/u.test(number[0]) &&
+      /^(?:LL|ll)(?![\p{Alphabetic}\p{N}_])/u.test(this.rest())
+    ) {
+      this.index += 2;
+      return true;
+    }
     // R writes integers as 1L and Scala long ones.
     const suffix =
       rustSuffix ?? this.syntax.numberSuffix ?? this.syntax.longSuffix;

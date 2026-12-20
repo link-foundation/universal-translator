@@ -193,7 +193,9 @@ impl Emitter {
             }
             if style == Format::Braces {
                 format.push_str("{}");
-            } else if self.id() == "c" && part.flag("wideAccumulator") == Some(true) {
+            } else if super::wide_accumulators::wide_argument(&self.syntax, part)
+                || (self.id() == "c" && part.flag("wideAccumulator") == Some(true))
+            {
                 format.push_str("%lld");
             } else if self.id() == "c" && is_real(part) {
                 format.push_str("%s");
@@ -208,7 +210,8 @@ impl Emitter {
         }
         for part in parts.iter().filter(|part| !part.is("Text")) {
             values.push(if self.id() == "c" {
-                super::real_printing::printed(self, part, 0.0)?
+                let value = super::real_printing::printed(self, part, 0.0)?;
+                super::wide_accumulators::variadic_value(&self.syntax, part, value)
             } else {
                 self.expression(part)?
             });

@@ -48,6 +48,7 @@ import {
   raiseEvaluationOrder,
 } from './meta/evaluation-order.js';
 import { emitProgram } from './formal/emitter.js';
+import { checkCasts } from './formal/wide-accumulators.js';
 import { supportsObjects } from './formal/objects.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
@@ -698,7 +699,9 @@ function typeFormal(infer, meaning, program, from, reading = false) {
     ? { ...program, nativeByteText: true }
     : program;
   const source = reading ? { ...input, memberLanguage: from } : input;
-  return applyRules(infer(source), meaning, { from });
+  const inferred = infer(source);
+  const typed = reading && language === 'c' ? checkCasts(inferred) : inferred;
+  return applyRules(typed, meaning, { from });
 }
 
 export function createGrammarTranslator(settings = {}) {

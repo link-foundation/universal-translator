@@ -1,3 +1,4 @@
+import { wideArgument, variadicValue } from './wide-accumulators.js';
 import { node, rewrite, text, walk } from '../meta/tree.js';
 import { splitVersion } from './versions.js';
 import { libraryEnd, topLevel } from './objpak-reader.js';
@@ -326,14 +327,18 @@ export function cTextInterpolation(emitter, parts) {
         ? emitter.escape(part.value, { format: 'percent' })
         : isReal(part)
           ? '%s'
-          : (placeholders[part.type] ?? '%d')
+          : wideArgument(emitter.syntax, part) || part.wideAccumulator
+            ? '%lld'
+            : (placeholders[part.type] ?? '%d')
     )
     .join('');
   const values = parts
     .filter((part) => part.kind !== 'Text')
     .map((part) => {
       const value = emitter.printed(part);
-      return part.type === 'boolean' ? `${helper}_bool(${value})` : value;
+      return part.type === 'boolean'
+        ? `${helper}_bool(${value})`
+        : variadicValue(emitter.syntax, part, value);
     });
   return `${helper}(${[`"${format}"`, ...values].join(', ')})`;
 }

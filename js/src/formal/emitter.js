@@ -1005,7 +1005,7 @@ class BaseEmitter {
     const to = this.expression(end, 5);
     const target = this.variable(identifier);
     const headers = {
-      c: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      c: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       cpp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       csharp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       java: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
@@ -1467,9 +1467,9 @@ export function emitProgram(program, languageId) {
   const carried = carryCArrayLengths(program, syntax);
   return (
     carried.prelude +
-    mappedEmitter(new LanguageEmitter(syntax)).program(
-      wide.widen(prepareFileBytes(carried.program, syntax), syntax.id)
-    )
+    mappedEmitter(
+      new LanguageEmitter(wide.scalarSyntax(carried.program, syntax))
+    ).program(wide.widen(prepareFileBytes(carried.program, syntax), syntax.id))
   );
 }
 
