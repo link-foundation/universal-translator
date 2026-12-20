@@ -455,8 +455,7 @@ binary formats. Generated targets count only as execution evidence.
   failed inventory and three native jobs. The quarter-square and post-test
   fixtures differed in the WebAssembly output. See the [quarter-square
   assertion](data/2026-12-20/job-156163313077.log.gz) at line 2151 and
-  [post-test assertion](data/2026-12-20/job-156163312865.log.gz) at line
-  2174. The regeneration in `5c0eb7f0` addresses these two failures.
+  [post-test assertion](data/2026-12-20/job-156163312865.log.gz) at line 2174. The regeneration in `5c0eb7f0` addresses these two failures.
 - In the [algebra job](data/2026-12-20/job-156163312703.log.gz), lines
   2257–2259 show 102 of 117 cases completed before exit 124 at 1,380
   seconds. Subsequent additions had brought this group to 144. A
