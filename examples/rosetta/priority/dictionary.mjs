@@ -1,3 +1,4 @@
+import { wheel } from './word-wheel.mjs';
 import { ladder } from './word-ladder.mjs';
 import { anagramTasks } from './word-anagrams.mjs';
 import { relatedWords } from './related-words.mjs';
@@ -768,6 +769,7 @@ export const dictionaries = [
   ...relatedWords,
   ...anagramTasks,
   ladder,
+  wheel,
   incremental,
 ];
 

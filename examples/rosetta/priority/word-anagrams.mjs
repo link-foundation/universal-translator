@@ -144,7 +144,7 @@ fn bucket(key: &str, capacity: i64) -> i64 {
 
 // One-based links reserve zero for the end of a chain, even for an empty
 // dictionary. Traversal visits candidate words in input order.
-function indexed(body) {
+export function indexed(body) {
   return {
     helpers,
     javascript: `const capacity = 2 * size + 1;
