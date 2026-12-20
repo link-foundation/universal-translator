@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { verseLines } from './verse-lines.mjs';
 import { seriesRows } from './series-rows.mjs';
 import { orderedItems } from './ordered-items.mjs';
 import { runCycles } from './run-cycles.mjs';
@@ -568,4 +569,5 @@ export const functions = [
   ...runCycles,
   ...orderedItems,
   ...seriesRows,
+  ...verseLines,
 ];
