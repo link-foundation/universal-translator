@@ -78,6 +78,11 @@ in C, C++ and Perl, `CommonLibrary.writeFile` in Java or `utCommon.writeFile`
 in ES5. The ontology checks whole-file reads and writes (`file-io`)
 separately from loading an array of lines (`file-lines`).
 
+Go exposes `utReadFileLines(path)` as a slice of UTF-8 strings. Each LF
+ends one line. Remove the CR of a CRLF pair, keep a bare final CR and
+preserve blank lines. An empty file yields no lines and a final LF adds
+no extra line.
+
 ## File bytes
 
 JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,

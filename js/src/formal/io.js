@@ -12,11 +12,12 @@ const targets = new Set([
   'python',
   'ruby',
   'rust',
+  'go',
   'lean',
   'rocq',
   ...machineTargetIds,
 ]);
-const argumentTargets = new Set([...targets, 'objc', 'go']);
+const argumentTargets = new Set([...targets, 'objc']);
 const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
@@ -48,8 +49,8 @@ function supportsLinkedIo(target) {
 }
 
 export function linkedIoName(kind, id) {
-  if (id === 'go' && kind === 'ReadCharacter') {
-    return 'utReadCharacter';
+  if (id === 'go' && ['ReadCharacter', 'ReadFileLines'].includes(kind)) {
+    return `ut${kind}`;
   }
   if (id === 'go' && kind === 'WriteFile') {
     return 'utWriteFile';
@@ -115,7 +116,7 @@ export function supportsTextFiles(target) {
   return (
     supportsIo(target) ||
     target === 'javascript@es5' ||
-    ['go', 'c', 'cpp', 'php', 'perl', 'java'].includes(splitVersion(target).id)
+    ['c', 'cpp', 'php', 'perl', 'java'].includes(splitVersion(target).id)
   );
 }
 
@@ -305,6 +306,7 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
   if (
     id === 'go' &&
     (callee === 'utReadFile' ||
+      callee === 'utReadFileLines' ||
       callee === 'utWriteFile' ||
       callee === 'utReadCharacter')
   ) {

@@ -1428,7 +1428,7 @@ fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
         assert!(terms_of(&meta).contains(capability), "{task}");
         for language in [
             "lean", "rocq", "wat", "nasm", "gas", "arm64", "llvm", "cil", "jvm", "english",
-            "japanese", "spanish",
+            "japanese", "spanish", "go",
         ] {
             let written = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -1478,12 +1478,13 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
             .unwrap();
         let back = translator.to_meta(&written, language).unwrap();
         assert_eq!(meaning_difference(&copy, &back), None, "{language}");
-        assert!(
-            translator
-                .from_meta(&lines, language, Some("javascript"), Mode::default())
-                .is_err(),
-            "{language}"
-        );
+        let lines_result =
+            translator.from_meta(&lines, language, Some("javascript"), Mode::default());
+        if language == "go" {
+            assert!(lines_result.unwrap().contains("utReadFileLines("));
+        } else {
+            assert!(lines_result.is_err(), "{language}");
+        }
     }
 }
 

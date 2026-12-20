@@ -63,6 +63,20 @@ func utReadFile(path string) string {
 	return string(utFileContents(path))
 }
 
+// Only discard CR when it is immediately followed by LF. The final split
+// segment has no terminator, so a bare final CR belongs to the last line.
+func utReadFileLines(path string) []string {
+	lines := strings.Split(utReadFile(path), "\n")
+	last := len(lines) - 1
+	for i := 0; i < last; i++ {
+		lines[i] = strings.TrimSuffix(lines[i], "\r")
+	}
+	if lines[last] == "" {
+		return lines[:last]
+	}
+	return lines
+}
+
 func utReadFileBytes(path string) []int {
 	data := utFileContents(path)
 	values := make([]int, len(data))

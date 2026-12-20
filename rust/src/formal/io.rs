@@ -19,7 +19,15 @@ pub(crate) fn supports(target: &str) -> bool {
     (super::machine_io::supports(id)
         || matches!(
             id,
-            "javascript" | "typescript" | "python" | "ruby" | "rust" | "lean" | "rocq" | "lua"
+            "javascript"
+                | "typescript"
+                | "python"
+                | "ruby"
+                | "rust"
+                | "lean"
+                | "rocq"
+                | "lua"
+                | "go"
         ))
         && !matches!(version, Some("es5" | "2"))
 }
@@ -87,7 +95,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || target == "javascript@es5"
         || matches!(
             split_version(target).0,
-            "go" | "c" | "cpp" | "php" | "perl" | "java"
+            "c" | "cpp" | "php" | "perl" | "java"
         )
 }
 
@@ -369,7 +377,14 @@ pub(crate) fn recognize(
                     | "writeFileBytes"
             )
         ),
-        ("go", _) if matches!(callee, "utReadCharacter" | "utReadFile" | "utWriteFile") => true,
+        ("go", _)
+            if matches!(
+                callee,
+                "utReadCharacter" | "utReadFile" | "utReadFileLines" | "utWriteFile"
+            ) =>
+        {
+            true
+        }
         ("go" | "kotlin" | "swift", _) => matches!(
             callee,
             "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"

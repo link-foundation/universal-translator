@@ -613,8 +613,11 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
                     let callee = format!("ut{}", current.kind);
                     return current.with("callee", callee);
                 }
-                if current.is("ReadCharacter") && settings.to == "go" {
-                    return current.with("callee", "utReadCharacter");
+                if matches!(current.kind.as_str(), "ReadCharacter" | "ReadFileLines")
+                    && settings.to == "go"
+                {
+                    let callee = format!("ut{}", current.kind);
+                    return current.with("callee", callee);
                 }
                 if current.is("WriteFile") && settings.to == "go" {
                     return current.with("callee", "utWriteFile");

@@ -227,3 +227,18 @@ describe('reading a single Unicode scalar', () => {
     );
   });
 });
+
+it('preserves the file-lines operation through the Go package helper', () => {
+  const program = `import { readFileLines } from './common-library.mjs';
+const lines = readFileLines("input.txt");
+for (const line of lines) {
+  console.log(line);
+}
+`;
+  const meta = translator.toMeta(program, 'javascript');
+  const output = translator.translate(program, 'javascript', 'go');
+  expect(output).toContain('utReadFileLines("input.txt")');
+  const back = translator.toMeta(output, 'go');
+  expect(termsOf(back).has('file-lines')).toBe(true);
+  expect(meaningDifference(meta, back)).toBe(undefined);
+});
