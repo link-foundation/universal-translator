@@ -172,3 +172,180 @@ export const q = {
     return declines;
 }`,
 };
+
+// Generate both complementary sequences without a fixed table. observe(1000)
+// checks every multiplicity, so matching only the sums would be insufficient.
+export const figure = {
+  pageid: 7959,
+  revision: 419333,
+  name: 'observe',
+  inputs: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 1000].map((n) => [n]),
+  expected: [1, 3, 7, 12, 18, 26, 35, 45, 56, 69, 1000],
+  javascript: `function figure(n, which) {
+  const values = new Array(n + 1).fill(0);
+  values[1] = 1;
+  let next = 2;
+  let pos = 2;
+  for (let i = 2; i <= n; i++) {
+    values[i] = values[i - 1] + next;
+    next++;
+    if (values[pos] === next) {
+      next++;
+      pos++;
+    }
+  }
+  if (which === 1) {
+    return values[n];
+  }
+  return next;
+}
+
+function ffr(n) {
+  return figure(n, 1);
+}
+
+function ffs(n) {
+  return figure(n, 2);
+}
+
+function observe(n) {
+  if (n <= 10) {
+    return ffr(n);
+  }
+  const counts = new Array(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    let value = 0;
+    if (i <= 40) {
+      value = ffr(i);
+    } else {
+      value = ffs(i - 40);
+    }
+    counts[value] = counts[value] + 1;
+  }
+  let unique = 0;
+  for (let i = 1; i <= n; i++) {
+    if (counts[i] === 1) {
+      unique++;
+    }
+  }
+  return unique;
+}`,
+  python: `def ffr(n):
+    terms = [1] * n
+    gap = 2
+    skip = 1
+    for i in range(1, n):
+        terms[i] = terms[i - 1] + gap
+        gap += 1
+        if gap == terms[skip]:
+            skip += 1
+            gap += 1
+    return terms[n - 1]
+
+def ffs(n):
+    return ffr(n + 1) - ffr(n)
+
+def observe(size):
+    if size < 11:
+        return ffr(size)
+    occurrences = [0] * (size + 1)
+    for i in range(1, 41):
+        index = ffr(i)
+        occurrences[index] += 1
+    for j in range(1, size - 39):
+        rank = ffs(j)
+        occurrences[rank] += 1
+    for k in range(1, size + 1):
+        if occurrences[k] != 1:
+            return 0
+    return size`,
+  go: `func ffr(n int) int {
+    terms := make([]int, n + 1)
+    terms[1] = 1
+    used := 1
+    for i := 1; i < n; i++ {
+        terms[i + 1] = terms[i] + i + used
+        if i + used + 1 == terms[used + 1] {
+            used++
+        }
+    }
+    return terms[n]
+}
+
+func ffs(n int) int {
+    return ffr(n + 1) - ffr(n)
+}
+
+func observe(size int) int {
+    if size <= 10 {
+        return ffr(size)
+    }
+    seen := make([]int, size + 1)
+    for i := 1; i <= 40; i++ {
+        slot := ffr(i)
+        seen[slot] = seen[slot] + 1
+    }
+    for j := 1; j <= size - 40; j++ {
+        index := ffs(j)
+        seen[index] = seen[index] + 1
+    }
+    missing := 0
+    for k := 1; k <= size; k++ {
+        if seen[k] != 1 {
+            missing++
+        }
+    }
+    return size - missing
+}`,
+  rust: `fn figure(n: i64, complement: i64) -> i64 {
+    let mut r = vec![1; n as usize];
+    let mut s = 2;
+    let mut skipped = 1;
+    let mut i = 1;
+    while i < n {
+        r[i as usize] = s + r[(i - 1) as usize];
+        s += 1;
+        if s == r[skipped as usize] {
+            skipped += 1;
+            s += 1;
+        }
+        i += 1;
+    }
+    if complement > 0 {
+        return s;
+    }
+    return r[(n - 1) as usize];
+}
+
+fn ffr(n: i64) -> i64 {
+    return figure(n, 0);
+}
+
+fn ffs(n: i64) -> i64 {
+    return figure(n, 1);
+}
+
+fn observe(limit: i64) -> i64 {
+    if limit <= 10 {
+        return ffr(limit);
+    }
+    let mut counts = vec![0; (limit + 1) as usize];
+    let mut i = 1;
+    while i <= limit - 40 {
+        let value = ffs(i);
+        counts[value as usize] += 1;
+        if i <= 40 {
+            let other = ffr(i);
+            counts[other as usize] += 1;
+        }
+        i += 1;
+    }
+    let mut total = 0;
+    for k in 1..=limit {
+        if counts[k as usize] == 1 {
+            total += 1;
+        }
+    }
+    return total;
+}`,
+};

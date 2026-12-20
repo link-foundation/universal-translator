@@ -1,4 +1,4 @@
-import { path, q } from './sequences.mjs';
+import { path, q, figure } from './sequences.mjs';
 // Functions are written separately. Only the test cases and stdout driver
 // are shared, so the four readers see native collection and call syntax.
 function sample(value, language) {
@@ -489,6 +489,7 @@ export const functions = [
   maximum,
   mutual,
   trial,
+  figure,
   path,
   q,
 ];
