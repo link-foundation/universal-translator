@@ -1,0 +1,80 @@
+{
+  "revision": 417307,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree"],
+      "stdout": "0 2\n1 3\n2 1\n3 1\n4 1\n"
+    },
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree/nested"],
+      "stdout": "1 1\n2 1\n"
+    },
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree/empty"],
+      "stdout": ""
+    },
+    {
+      "files": {
+        "folder/only": "",
+        "folder/sub/marker": ""
+      },
+      "args": ["folder"],
+      "stdout": "0 2\n"
+    }
+  ],
+  "source": "import { listDirectory, isSymlink, isDirectory, isFile, fileSize } from './common-library.mjs';\n\nfunction sizes(folder) {\n  const counts = new Array(20).fill(0);\n  const names = listDirectory(folder);\n  for (const name of names) {\n    const path = folder + \"/\" + name;\n    if (!isSymlink(path)) {\n      if (isDirectory(path)) {\n        const child = sizes(path);\n        for (let i = 0; i < 20; i++) {\n          counts[i] += child[i];\n        }\n      }\n      if (isFile(path)) {\n        let bytes = fileSize(path);\n        let digits = 0;\n        while (bytes > 0) {\n          digits++;\n          bytes = Math.floor(bytes / 10);\n        }\n        counts[digits]++;\n      }\n    }\n  }\n  return counts;\n}\n\nconst args = process.argv.slice(2);\nconst totals = sizes(args[0]);\nfor (let i = 0; i < 20; i++) {\n  if (totals[i] > 0) {\n    console.log(`${i} ${totals[i]}`);\n  }\n}\n",
+  "sources": {
+    "python": "import sys\nfrom common_library import list_directory, is_symlink, is_directory, is_file, file_size\n\ndef sizes(parent):\n    counts = [0] * 20\n    entries = list_directory(parent)\n    for entry in entries:\n        path = parent + \"/\" + entry\n        if not is_symlink(path):\n            if is_file(path):\n                remaining = file_size(path)\n                bucket = 0\n                while remaining > 0:\n                    remaining = remaining // 10\n                    bucket += 1\n                counts[bucket] += 1\n            if is_directory(path):\n                sub = sizes(path)\n                for k in range(20):\n                    counts[k] += sub[k]\n    return counts\n\npaths = sys.argv[1:]\nhistogram = sizes(paths[0])\nfor i in range(20):\n    if histogram[i] > 0:\n        print(f\"{i} {histogram[i]}\")\n",
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\nfunc sizes(parent string) []int {\n    counts := make([]int, 20)\n    entries := utListDirectory(parent)\n    for _, item := range entries {\n        path := parent + \"/\" + item\n        if !utIsSymlink(path) {\n            if utIsDirectory(path) {\n                nested := sizes(path)\n                for i := 0; i < 20; i++ {\n                    counts[i] += nested[i]\n                }\n            }\n            if utIsFile(path) {\n                length := utFileSize(path)\n                index := 0\n                for length > 0 {\n                    index++\n                    length = length / 10\n                }\n                counts[index]++\n            }\n        }\n    }\n    return counts\n}\n\nfunc main() {\n    paths := os.Args[1:]\n    result := sizes(paths[0])\n    for i := 0; i < 20; i++ {\n        if result[i] > 0 {\n            fmt.Println(fmt.Sprintf(\"%v %v\", i, result[i]))\n        }\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::{list_directory, is_symlink, is_directory, is_file, file_size};\n\nfn sizes(folder: &str) -> Vec<i64> {\n    let mut counts = vec![0; 20];\n    let entries = list_directory(folder);\n    for entry in &entries {\n        let file = format!(\"{}/{}\", folder, entry);\n        if !is_symlink(&file) {\n            if is_file(&file) {\n                let mut n = file_size(&file);\n                let mut place: i64 = 0;\n                while n > 0 {\n                    place += 1;\n                    n = n / 10;\n                }\n                counts[place as usize] += 1;\n            }\n            if is_directory(&file) {\n                let lower = sizes(&file);\n                for i in 0..20 {\n                    counts[i as usize] += lower[i as usize];\n                }\n            }\n        }\n    }\n    return counts;\n}\n\nfn main() {\n    let args = std::env::args().skip(1).collect::<Vec<String>>();\n    let table = sizes(&args[0]);\n    for i in 0..20 {\n        if table[i as usize] > 0 {\n            println!(\"{} {}\", i, table[i as usize]);\n        }\n    }\n}\n"
+  }
+}

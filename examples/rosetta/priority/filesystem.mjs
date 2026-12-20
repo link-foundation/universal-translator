@@ -1,3 +1,4 @@
+import { walks } from './tree-walk.mjs';
 import { directoryTasks } from './directories.mjs';
 import { withText } from './strings.mjs';
 
@@ -430,6 +431,7 @@ const parents = {
 };
 
 export const filesystem = [
+  ...walks,
   ...directoryTasks,
   exists,
   create,

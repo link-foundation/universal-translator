@@ -1,0 +1,112 @@
+{
+  "revision": 416108,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree", ".txt"],
+      "stdout": ".note.txt\nfile.txt\n"
+    },
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree/nested", "α.txt"],
+      "stdout": ""
+    },
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree", "entirely absent"],
+      "stdout": ""
+    },
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree/empty", ""],
+      "stdout": ""
+    },
+    {
+      "files": {
+        "tree/file.txt": "123456789",
+        "tree/nested/sub/α.txt": "1234567890",
+        "tree/nested/other.go": "💡",
+        "tree/.note.txt": "",
+        "tree/short": "text",
+        "tree/else.txt/b.txt": "",
+        "tree/read.txt.bak": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tree/ignore.TXT": "àààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààààà"
+      },
+      "symlinks": {
+        "tree/alias.txt": "file.txt",
+        "tree/duplicate": "nested",
+        "tree/broken": "missing"
+      },
+      "directories": ["tree/empty"],
+      "args": ["tree/nested", ""],
+      "stdout": "other.go\n"
+    }
+  ],
+  "source": "import { listDirectory, isSymlink, isFile } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nfunction walk(folder, suffix) {\n  const names = listDirectory(folder);\n  const size = ut_scalar_length(suffix);\n  for (const name of names) {\n    const path = folder + \"/\" + name;\n    if (!isSymlink(path)) {\n      if (isFile(path)) {\n        const end = ut_scalar_length(name);\n        if (end >= size && ut_scalar_slice(name, end - size, end) === suffix) {\n          console.log(name);\n        }\n      }\n    }\n  }\n}\n\nconst args = process.argv.slice(2);\nwalk(args[0], args[1]);\n",
+  "sources": {
+    "python": "import sys\nfrom common_library import list_directory, is_symlink, is_file\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\ndef walk(parent, ending):\n    entries = list_directory(parent)\n    for entry in entries:\n        path = parent + \"/\" + entry\n        if not is_symlink(path):\n            if is_file(path):\n                end = ut_scalar_length(entry)\n                start = end - ut_scalar_length(ending)\n                if start >= 0 and ut_scalar_slice(entry, start, end) == ending:\n                    print(entry)\n\nparams = sys.argv[1:]\nwalk(params[0], params[1])\n",
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc walk(directory string, suffix string) {\n    entries := utListDirectory(directory)\n    for _, item := range entries {\n        child := directory + \"/\" + item\n        if !utIsSymlink(child) {\n            if utIsFile(child) {\n                n := ut_scalar_length(item)\n                k := ut_scalar_length(suffix)\n                if k <= n && ut_scalar_slice(item, n-k, n) == suffix {\n                    fmt.Println(item)\n                }\n            }\n        }\n    }\n}\n\nfunc main() {\n    paths := os.Args[1:]\n    walk(paths[0], paths[1])\n}\n",
+    "rust": "mod common_library;\nuse common_library::{list_directory, is_symlink, is_file};\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn walk(folder: &str, suffix: &str) {\n    let names = list_directory(folder);\n    let count = ut_scalar_length(suffix);\n    for name in &names {\n        let path = format!(\"{}/{}\", folder, name);\n        if !is_symlink(&path) {\n            if is_file(&path) {\n                let length = ut_scalar_length(name);\n                if length >= count && ut_scalar_slice(name, length - count, length) == suffix {\n                    println!(\"{}\", name);\n                }\n            }\n        }\n    }\n}\n\nfn main() {\n    let args = std::env::args().skip(1).collect::<Vec<String>>();\n    walk(&args[0], &args[1]);\n}\n"
+  }
+}
