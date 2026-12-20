@@ -40,7 +40,8 @@ record each batch and the differences between input, execution and equivalence c
 - [ ] Verify C composition and both loop readers on hosted runners.
 - [x] [Verify file inclusion, address parsing, UTC arithmetic and JSON escapes](../../docs/case-studies/issue-57/december-20-files.md). Reproduce the import failure, check 45 tests and compare 1,113 inputs per language.
 - [ ] Verify both import readers and the five new four-language cases on hosted runners.
-- [ ] Address 483 partial and 680 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Compare cycle entry, checksum filters and UPC-A scans](../../docs/case-studies/issue-57/december-20-files.md#periods-decimal-checks-and-upc). Verify two 123-profile audits, 20 integer and 24 barcode comparisons. Confirm array growth and nested radix checks on hosted Rust.
+- [ ] Address 484 partial and 677 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

@@ -487,3 +487,5 @@ Grow owned arrays in C and Java, widen integer products before remainder, extend
 Translate immutable unary integer closures to C, preserve loop scope and exercise dictionary word searches and Bulls and Cows.
 
 Distinguish local assignments from imports. Verify inclusion, addresses, UTC date calculations and JSON unescaping in four languages.
+
+Check Brent cycle detection and decimal and hexadecimal checksum filters across the integer profiles. Decode UPC-A scans in both directions.

@@ -49,3 +49,41 @@ The 5,073 passing Bun tests at line 149,472 did not detect the native
 failures. [Run 50686777868](data/2026-12-20/pipeline-50686777868.log.gz)
 recorded 688 absent and 475 partial inputs on line 306. Cancellation
 superseded that run before all checks finished.
+
+## Periods, decimal checks and UPC
+
+On December 20, the [hosted Rust run at 654e8781](data/2026-12-20/job-156408433015.log.gz)
+ran the array growth regression at line 11,635 and passed the nested radix
+adapter test at line 12,041. This verifies the earlier reader changes.
+The following comparisons ran locally with the JavaScript engine.
+
+- Page 10941 prints 40 iterates of the quadratic map starting at 3.
+  Brent's constant-space method finds period 6 and entry index 2.
+  A table of first occurrences provides the expected results.
+  [SQLite rejected the helper function](data/2026-12-20/batch90-brent-trace.log.gz).
+  Inlining its pure expression preserves the closed integer operations required by this profile.
+  See the [123-profile audit](data/2026-12-20/batch90-cycle-parity.log.gz)
+  and [ten native comparisons](data/2026-12-20/batch90-cycle-native-10941.log.gz).
+- Page 8787 checks the decimal and hexadecimal filters for Kaprekar
+  numbers from 1 through 100. The first [unit test](data/2026-12-20/batch90-nines-unit.log.gz)
+  failed at line 13 because the split loop skipped 1. Including the
+  endpoint fixed that case. In the [next run](data/2026-12-20/batch90-ninefix-native-8787.log.gz),
+  lines 3 and 8 exposed overflow in C and incorrect JVM output when
+  squaring 318682. The source now uses groups of three decimal digits
+  and carries. The independent program reduces the two halves of the known
+  square. [All 123 profiles](data/2026-12-20/batch90-limbs-parity.log.gz)
+  and [ten native checks](data/2026-12-20/batch90-limbs-native-8787.log.gz)
+  passed. The two integer tasks include WebAssembly and JVM class inputs.
+- Page 12646 decodes UPC-A in both directions. Check ten supplied scans,
+  including the timing error, and nine edge cases for quiet zones, check
+  digits, guard bars, input length and invalid characters.
+  [All 17 comparisons](data/2026-12-20/batch90-upc-native.log.gz)
+  and [seven additional targets](data/2026-12-20/batch90-upc-more.log.gz)
+  passed. This remains a four-source task.
+
+Rebuild the integer examples with `bun experiments/issue-57-session/build-integer-search.mjs 10941 8787`
+and filter `js/tests/rosetta-integer-search.test.js` by page.
+Run `bun experiments/issue-57-session/priority-probes.mjs - 12646`
+for the UPC checks. The [inventory](data/2026-12-20/batch90-inventory.log.gz)
+reports 632 populated, 484 incomplete and 677 absent tasks, with
+1,116 inputs for each priority language.
