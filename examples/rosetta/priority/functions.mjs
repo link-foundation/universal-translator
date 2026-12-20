@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { gstrans } from './gstrans.mjs';
 import { phoneWords } from './phone-words.mjs';
 import { pangramAlphabets } from './pangram-alphabets.mjs';
 import { comparisonFlags } from './comparison-flags.mjs';
@@ -774,4 +775,5 @@ export const functions = [
   ...comparisonFlags,
   ...pangramAlphabets,
   ...phoneWords,
+  ...gstrans,
 ];
