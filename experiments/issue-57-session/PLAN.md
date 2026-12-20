@@ -20,8 +20,8 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Replay 10,000 license events on page 1404 with four independent programs. Verify 1,027 inputs per priority language.
 - [x] Reproduce the page 7581 formatting failure. Verify all 381 generated files under Bun and Node.
 - [x] Verify the I/O module against the 16 actual rows in native Rust. Recheck all 469 modules.
-- [ ] Verify the actual Java 1.4 runtime and both Rust and JavaScript changes in CI.
-- [ ] Check the Rust and historical argument targets on the hosted runner.
+- [x] Verify the actual Java 1.4 runtime and both Rust and JavaScript changes in CI.
+- [x] Check the Rust and historical argument targets on the hosted runner at 3dafb9b8.
 
 - [x] Recheck recovery, comments, CI timestamps, fixture roots and the two
       checkout tests. Archive the five initial failures and subsequent runs.
@@ -32,17 +32,19 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Compare five more dictionary searches with all 25,104 entries. Check
       exact file edits, reverse display and suffix rules. These nine pages
       bring each of the four languages to 1,014 inputs at dd37716a.
-- [ ] Check the six shards in the hosted environment. Inspect errors per engine
+- [x] Check the six shards in the hosted environment at 3dafb9b8. Inspect errors per engine
       and profile, reproduce each failure and add regressions to both implementations.
 - [x] Verify four more file tasks, reproduce the append failure and check the Rust output natively. Recheck all 385 generated files and 1,031 inputs per priority language.
 - [x] Check all six hosted priority groups at 65de3281. Diagnose the scalar timeout and verify the full dictionary partition.
-- [ ] Verify the new dictionary jobs, Rust append test, Java 1.4 arithmetic and remaining hosted translation checks at the current commit.
+- [x] Verify both dictionary jobs at 3dafb9b8, Rust append tests at 8af9db8c and Java 1.4 arithmetic on the hosted runner.
+- [ ] Inspect all remaining translation jobs and record the logs.
 - [x] Test append and seven filesystem tasks, including absolute paths under a disposable root. Check 1,039 inputs per priority language and all 25 I/O rows.
 - [x] Check three sequence problems, 396 generated files and 1,042 inputs per priority language. Test all 38 public runtime names.
 - [x] Check own keys in all frequency lookups. Reconstruct both complete frequency modules through identical Links.
 - [x] Add nine sampling, binary and checksum tasks. Reproduce the Rust string method error and cover it in both engines. Check 405 generated cases and 1,051 inputs per priority language.
-- [ ] Verify directory operations against temporary trees and cover path resolution, links and Unicode names.
-- [ ] Cover the remaining 742 missing and 425 partial tasks. Reuse shared
+- [x] Verify directory operations against temporary trees and cover path resolution, links and Unicode names. Check 411 generated cases and 1,057 inputs per priority language.
+- [ ] Verify the six new directory tasks in the Rust engine and expand all-profile coverage.
+- [ ] Cover the remaining 736 missing and 431 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
 - [ ] Extend the module audit beyond 31 of 469 units, preserving dependencies,

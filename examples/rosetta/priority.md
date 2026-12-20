@@ -636,6 +636,16 @@ for errors. A failed operation must leave the existing fixture unchanged.
 An absent input must remain absent. Page 10265 implements parent creation
 by walking the slash-separated path and making each prefix in turn.
 
+Pages 8307 and 10192 count hidden names and dangling links as directory
+entries. The listing uses Unicode code point order. Page 8068 resolves
+the existing file before making its backup. The fixtures start with no
+`.backup` file and verify that every intermediate link survives.
+
+Pages 252 and 326 select regular files by literal, case-sensitive suffix.
+The walks skip symbolic links to avoid revisiting directories. Page 11404
+uses the same traversal policy. Its first bin counts empty files and each
+subsequent bin counts files with that many decimal digits in their byte size.
+
 ## Sequence checks
 
 - [Prime numbers of measurement](21050.json) searches contiguous intervals with

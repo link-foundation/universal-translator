@@ -13,6 +13,14 @@ absolute paths, `rootArgument: true` creates a temporary `root/` in this
 run and prepends its absolute path with a trailing separator to the program
 arguments. This keeps file mutations inside the test directory.
 
+Use `symlinks` to create relative symbolic links after the input files and
+directories are in place. For example, `{"original":"sub/file"}` makes
+`original` point to `sub/file`. Each target is relative to the link's
+parent directory. Paths can contain hidden names such as `.hidden`.
+Absolute paths and the components `.` and `..` are rejected. The runner
+checks that the links still point to the same targets after execution.
+Use `written` to check the contents at the resolved path.
+
 For a program that reads a redirected file, set `stdinFile` to a path declared in `files` and omit `input`. Each execution starts at the beginning of a regular file, as in `program < samples/input.txt`.
 
 Run `node experiments/issue-57-session/native-runner-io.mjs` to check stdin, arguments and relative files in the Bash, PHP, Java, C, C++, Go, Perl, R, Fortran, Swift and Kotlin runners.

@@ -574,3 +574,36 @@ passed. [405 generated files](data/2026-12-20/bytes70-check.log.gz) matched.
 checked 4,571 parity entries with 33 known gaps. The [inventory](data/2026-12-20/bytes70-inventory.log.gz)
 counts 1,051 inputs per priority language. 626 tasks have complete input
 sets, 425 are partial, 742 are absent and none are stale.
+
+## Directory traversal and symbolic links
+
+On [3dafb9b8](https://github.com/link-foundation/universal-translator/actions/runs/50651775384),
+both dictionary jobs and all six priority groups passed, including
+the Rust and historical Java argument examples.
+
+The [reader failure](data/2026-12-20/dir71-red.log.gz) at line 11 shows
+`listDirectory` losing its capital D in a round trip. Both translators
+now read the directory, link and path operations from the common I/O
+vocabulary. [114 tests](data/2026-12-20/dir71-standard.log.gz) passed
+with `bun test js/tests/{standard-input,translation,rust-texts}.test.js`.
+[All 28 I/O rows](data/2026-12-20/dir71-map.log.gz) survived self-translation.
+[Node](data/2026-12-20/dir71-parity-node.log.gz) and [Bun](data/2026-12-20/dir71-parity.log.gz)
+checked 4,571 parity entries with 33 known gaps.
+
+The [fixture failures](data/2026-12-20/dir71-link-red.log.gz) on lines
+12 and 30 exposed a rejection of hidden names and a missing check of link
+targets. The [regression tests](data/2026-12-20/dir71-link-green2.log.gz)
+also replace a link with a regular file. Run
+`bun test js/tests/rosetta-conformance.test.js -t 'Rosetta Code filesystem observations'`.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 8307 10192 8068 252 326 11404`
+to compare four source programs and their translations through the JavaScript engine.
+[Directory entries and backups](data/2026-12-20/dir71a-run.log.gz) passed
+51 checks, [suffix filtering](data/2026-12-20/dir71c-run.log.gz) passed 34
+and the [size distribution](data/2026-12-20/dir71d-run.log.gz) passed 17.
+See the [path assumptions](../../../examples/rosetta/priority.md#testing-paths).
+The [index and six pages](data/2026-12-20/dir71-all.log.gz) passed,
+[411 files](data/2026-12-20/dir71-check.log.gz) regenerated exactly and
+the [inventory](data/2026-12-20/dir71-inventory.log.gz) counts 1,057 inputs
+per priority language, 626 complete sets, 431 partial and 736 absent.
+The hosted Rust translations for these six pages still need verification.

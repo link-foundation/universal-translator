@@ -457,3 +457,5 @@ Model append, filesystem queries, path changes and checked truncation. Verify fi
 Use only stored keys for corpus frequencies. Verify both lookup modules, the public filesystem exports and three number sequences.
 
 Read Rust to_string on text and integers. Check sampling, bit streams, Base64, SEDOL and CRC-32 in four languages.
+
+List directory entries in Unicode order, identify symbolic links and resolve paths. Check six filesystem tasks with isolated fixture trees.
