@@ -213,40 +213,48 @@ export function normalizeNumericTests(program, language) {
 
 // Perl stores both bits and predicates in scalars. Double negation makes
 // the Boolean intent explicit without turning ordinary counters into flags.
+function mapBindings(current, transform) {
+  if (current.kind === 'Call') {
+    current.arguments = current.arguments.map(transform);
+  } else if (
+    ['Declaration', 'Assignment'].includes(current.kind) &&
+    current.value
+  ) {
+    current.value = transform(current.value);
+  }
+  return current;
+}
+
 export function spellTruthBindings(program, { to }) {
   if (to !== 'perl') {
     return program;
   }
   const negate = (operand) => node('Unary', { operator: 'not', operand });
-  return rewrite(program, (current) => {
-    const { value } = current;
-    if (
-      ['Declaration', 'Assignment'].includes(current.kind) &&
-      value?.kind === 'Boolean'
-    ) {
-      current.value = inheritOrigin(
-        negate(negate(number(Number(value.value)))),
-        value
-      );
-    }
-    return current;
-  });
+  function spell(value) {
+    return value.kind === 'Boolean'
+      ? inheritOrigin(negate(negate(number(Number(value.value)))), value)
+      : value;
+  }
+  return rewrite(program, (current) => mapBindings(current, spell));
 }
 
-export function readTruthBinding(current) {
-  const { value } = current;
-  const negation = (v) => v?.kind === 'Unary' && v.operator === 'not';
+const negation = (v) => v?.kind === 'Unary' && v.operator === 'not';
+
+function readPredicate(value) {
   if (
-    ['Declaration', 'Assignment'].includes(current.kind) &&
     negation(value) &&
     negation(value.operand) &&
     value.operand.operand.kind === 'Number' &&
     [0, 1].includes(value.operand.operand.value)
   ) {
-    current.value = inheritOrigin(
+    return inheritOrigin(
       node('Boolean', { value: value.operand.operand.value === 1 }),
       value
     );
   }
-  return current;
+  return value;
+}
+
+export function readTruthBinding(current) {
+  return mapBindings(current, readPredicate);
 }

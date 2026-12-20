@@ -527,12 +527,15 @@ it('distinguishes stored Perl truth values from numeric counters', () => {
     'found = true;',
     'count = 1;',
     'if (found) { console.log(count); }',
+    'function show(bit, n) { if (bit) { console.log(n); } } show(false, 1); show(true, 0);',
   ].join('\n');
   const output = translate(source, 'javascript', 'perl');
   expect(output).toContain('my $found = !(!0);');
   expect(output).toContain('$found = !(!1);');
   expect(output).toContain('my $count = 0;');
   expect(output).toContain('$count = 1;');
+  expect(output).toContain('show(!(!0), 1);');
+  expect(output).toContain('show(!(!1), 0);');
   expect(
     checkEquivalence(translator, {
       source,

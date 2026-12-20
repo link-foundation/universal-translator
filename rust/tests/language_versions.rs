@@ -575,12 +575,14 @@ fn appends_one_value_to_a_perl_array_reference_only_for_discarded_push_results()
 
 #[test]
 fn distinguishes_stored_perl_truth_values_from_numeric_counters() {
-    let source = "let found = false; let count = 0; found = true; count = 1; if (found) { console.log(count); }";
+    let source = "let found = false; let count = 0; found = true; count = 1; if (found) { console.log(count); } function show(bit, n) { if (bit) { console.log(n); } } show(false, 1); show(true, 0);";
     let output = written(source, "perl");
     assert!(output.contains("my $found = !(!0);"));
     assert!(output.contains("$found = !(!1);"));
     assert!(output.contains("my $count = 0;"));
     assert!(output.contains("$count = 1;"));
+    assert!(output.contains("show(!(!0), 1);"));
+    assert!(output.contains("show(!(!1), 0);"));
     let check = check_equivalence(
         &Translator::new(),
         (source, "javascript"),

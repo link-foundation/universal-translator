@@ -1,0 +1,13 @@
+{
+  "revision": 419232,
+  "scope": "priority",
+  "source": "function a(value) {\n  console.log('a');\n  return value;\n}\n\nfunction b(value) {\n  console.log('b');\n  return value;\n}\n\nfunction trial(i, j) {\n  const x = a(i) && b(j);\n  const y = a(i) || b(j);\n  if (x) { console.log(1); } else { console.log(0); }\n  if (y) { console.log(1); } else { console.log(0); }\n}\n\ntrial(false, false);\ntrial(false, true);\ntrial(true, false);\ntrial(true, true);\n",
+  "sources": {
+    "python": "def a(flag):\n    print('a')\n    return flag\n\ndef b(flag):\n    print('b')\n    return flag\n\ndef check(left, right):\n    both = a(left) and b(right)\n    either = a(left) or b(right)\n    if both:\n        print(1)\n    else:\n        print(0)\n    if either:\n        print(1)\n    else:\n        print(0)\n\ncheck(False, False)\ncheck(False, True)\ncheck(True, False)\ncheck(True, True)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc a(v bool) bool {\n    fmt.Println(\"a\")\n    return v\n}\n\nfunc b(v bool) bool {\n    fmt.Println(\"b\")\n    return v\n}\n\nfunc compare(i bool, j bool) {\n    x := a(i) && b(j)\n    y := a(i) || b(j)\n    if x { fmt.Println(1) } else { fmt.Println(0) }\n    if y { fmt.Println(1) } else { fmt.Println(0) }\n}\n\nfunc main() {\n    compare(false, false)\n    compare(false, true)\n    compare(true, false)\n    compare(true, true)\n}\n",
+    "rust": "fn a(bit: bool) -> bool {\n    println!(\"a\");\n    return bit;\n}\n\nfn b(bit: bool) -> bool {\n    println!(\"b\");\n    return bit;\n}\n\nfn evaluate(i: bool, j: bool) {\n    let x = a(i) && b(j);\n    let y = a(i) || b(j);\n    if x { println!(\"1\"); } else { println!(\"0\"); }\n    if y { println!(\"1\"); } else { println!(\"0\"); }\n}\n\nfn main() {\n    evaluate(false, false);\n    evaluate(false, true);\n    evaluate(true, false);\n    evaluate(true, true);\n}\n"
+  },
+  "runs": [
+    { "stdout": "a\na\nb\n0\n0\na\na\nb\n0\n1\na\nb\na\n0\n1\na\nb\na\n1\n1\n" }
+  ]
+}

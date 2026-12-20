@@ -266,43 +266,62 @@ pub(crate) fn normalize_numeric_tests(program: Node, language: &str) -> Node {
 }
 
 // Double negation distinguishes stored Perl predicates from ordinary counters.
+fn map_bindings(mut current: Node, transform: fn(&mut Node)) -> Node {
+    match current.kind.as_str() {
+        "Call" => {
+            if let Some(Value::List(arguments)) = current.fields.get_mut("arguments") {
+                for arg in arguments {
+                    if let Value::Node(value) = arg {
+                        transform(value);
+                    }
+                }
+            }
+        }
+        "Declaration" | "Assignment" => {
+            if let Some(Value::Node(value)) = current.fields.get_mut("value") {
+                transform(value);
+            }
+        }
+        _ => {}
+    }
+    current
+}
+
 pub(crate) fn spell_truth_bindings(program: Node, settings: &super::Settings) -> Node {
     if settings.to != "perl" {
         return program;
     }
-    let negate = |operand: Node| {
-        Node::new("Unary")
-            .with("operator", "not")
-            .with("operand", operand)
-    };
-    rewrite(program, |mut current| {
-        if matches!(current.kind.as_str(), "Declaration" | "Assignment")
-            && let Some(value) = current.node("value").filter(|v| v.is("Boolean"))
-        {
+    fn spell(value: &mut Node) {
+        if value.is("Boolean") {
+            let negate = |operand: Node| {
+                Node::new("Unary")
+                    .with("operator", "not")
+                    .with("operand", operand)
+            };
             let bit = number(if value.flag("value") == Some(true) {
                 1.0
             } else {
                 0.0
             });
-            current.set(
-                "value",
-                crate::source_origins::inherit(negate(negate(bit)), value),
-            );
+            *value = crate::source_origins::inherit(negate(negate(bit)), value);
         }
-        current
-    })
+    }
+    rewrite(program, |current| map_bindings(current, spell))
 }
 
-pub(crate) fn read_truth_binding(mut current: Node) -> Node {
-    let negation = |v: &&Node| v.is("Unary") && v.str("operator") == Some("not");
-    if matches!(current.kind.as_str(), "Declaration" | "Assignment")
-        && let Some(value) = current.node("value").filter(negation)
-        && let Some(inner) = value.node("operand").filter(negation)
-        && let Some(bit) = inner.node("operand")
-        && (bit.is_number(0.0) || bit.is_number(1.0))
-    {
-        let predicate = Node::new("Boolean").with("value", bit.is_number(1.0));
-        current.set("value", crate::source_origins::inherit(predicate, value));
+pub(crate) fn read_truth_binding(current: Node) -> Node {
+    fn read_predicate(value: &mut Node) {
+        if value.is("Unary")
+            && value.str("operator") == Some("not")
+            && let Some(inner) = value.node("operand")
+            && inner.is("Unary")
+            && inner.str("operator") == Some("not")
+            && let Some(bit) = inner.node("operand")
+            && (bit.is_number(0.0) || bit.is_number(1.0))
+        {
+            let predicate = Node::new("Boolean").with("value", bit.is_number(1.0));
+            *value = crate::source_origins::inherit(predicate, value);
+        }
     }
-    current
+    map_bindings(current, read_predicate)
 }
