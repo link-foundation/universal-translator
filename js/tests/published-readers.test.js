@@ -647,3 +647,44 @@ describe('published decimal literals', () => {
     }
   });
 });
+
+describe('Python logical lines and text', () => {
+  it('decodes each adjacent literal according to its own prefix', () => {
+    for (const [literal, expected] of [
+      ['r"\\n" "\\x21" u"\\u03c0\\U0001f980"', '\\n!π🦀'],
+      ['R"""a\\t\r\nb"""', 'a\\t\nb'],
+      ['r"a\\"b"', 'a\\"b'],
+      ['("\\1"\n  "23" "\\041" "\\d")', '\x0123!\\d'],
+      ['"a\\\r\nb" \\\n   r"c\\\nd"', 'abc\\\nd'],
+      ['"\\a\\b\\f\\v\\t\\n\\r"', '\x07\b\f\v\t\n\r'],
+    ]) {
+      const program = translator.toMeta(`x = ${literal}`, 'python');
+      expect(program.main.statements[0].value.value).toBe(expected);
+    }
+  });
+
+  it('retains the first physical line indentation and the next suite boundary', () => {
+    const source = 'if True:\n    x = 1 + \\\r\n 2\n    print(x)\nprint(0)\n';
+    expect(translator.translate(source, 'python', 'python')).toBe(
+      'if True:\n    x = 1 + 2\n    print(x)\nprint(0)\n'
+    );
+    const program = translator.toMeta('x = "a"\n"b"\n', 'python');
+    expect(program.main.statements.length).toBe(2);
+  });
+
+  it('rejects broken continuations and unsupported text forms', () => {
+    for (const source of [
+      'x = 2 \\\n',
+      'x = 1 + \\ \n2',
+      'x = r"abc\\"',
+      'x = "\\x1" "2"',
+      'x = "\\uD800"',
+      'x = "\\U00110000"',
+      'x = "\\N{SPACE}"',
+      'x = b"bytes"',
+      'x = rf"{x}"',
+    ]) {
+      expect(() => translator.toMeta(source, 'python')).toThrow();
+    }
+  });
+});

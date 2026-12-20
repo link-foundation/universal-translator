@@ -9,6 +9,8 @@ use crate::meta::GrammarError;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex, PoisonError};
 
+mod python;
+
 const SYMBOLS: [&str; 55] = [
     "...", "..<", "..=", "===", "!==", "**", "//=", "//", "<<", ">>", "::", "->", "=>", ":=", "==",
     "!=", "~=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=", "/=", "%=", "..", "{", "}",
@@ -256,9 +258,10 @@ fn read_quoted(
     quote: char,
     line: usize,
     doubled: bool,
-    triple: bool,
+    python: bool,
     multiline: bool,
 ) -> Result<(String, usize), GrammarError> {
+    let triple = python && source[start..].starts_with(&[quote; 3]);
     let width = if triple { 3 } else { 1 };
     let mut index = start + width;
     let mut raw = String::new();
@@ -273,10 +276,15 @@ fn read_quoted(
             raw.push(quote);
             index += 2;
         } else if source[index] == '\\' && !doubled {
-            raw.extend(&source[index..(index + 2).min(source.len())]);
-            index += 2;
+            let escaped = if python && source[index..].starts_with(&['\\', '\r', '\n']) {
+                3
+            } else {
+                2
+            };
+            raw.extend(&source[index..(index + escaped).min(source.len())]);
+            index += escaped;
         } else {
-            if source[index] == '\n' && !multiline {
+            if source[index] == '\n' && !triple && !multiline {
                 return Err(GrammarError::syntax("Unterminated text literal", line));
             }
             raw.push(source[index]);
@@ -801,6 +809,19 @@ impl<'a> Lexer<'a> {
     }
 
     fn newline(&mut self) -> Result<bool, GrammarError> {
+        // Continue the same logical line without reconsidering indentation.
+        if self.syntax.id == "python" && self.at(0) == Some('\\') {
+            let width = 2 + usize::from(self.at(1) == Some('\r'));
+            if self.at(width - 1) != Some('\n') || self.at(width).is_none() {
+                return Err(GrammarError::syntax(
+                    "Invalid Python line continuation",
+                    self.line,
+                ));
+            }
+            self.index += width;
+            self.line += 1;
+            return Ok(true);
+        }
         if self.syntax.id == "fortran" && self.at(0) == Some('&') {
             let mut end = self.index + 1;
             while matches!(self.source.get(end), Some(' ' | '\t' | '\r')) {
@@ -1107,6 +1128,9 @@ impl<'a> Lexer<'a> {
     }
 
     fn text(&mut self) -> Result<bool, GrammarError> {
+        if self.syntax.id == "python" && self.python_literal()? {
+            return Ok(true);
+        }
         if self.syntax.id == "rust"
             && self.starts_with("'static", self.index)
             && self
@@ -1159,12 +1183,7 @@ impl<'a> Lexer<'a> {
         let start = self.index + prefix.map_or(0, |prefix| prefix.chars().count());
         let quote = self.source[start];
         let doubled = self.syntax.doubled_quotes;
-        let triple = self.syntax.id == "python"
-            && self
-                .source
-                .get(start..start + 3)
-                .is_some_and(|part| part.iter().all(|c| *c == quote));
-        let multiline = triple || quote == '`' || matches!(self.syntax.id, "rocq" | "sql");
+        let multiline = quote == '`' || matches!(self.syntax.id, "rocq" | "sql");
         let raw_gml = self.syntax.id == "gml" && prefix.is_none();
         let (raw, end) = if self.syntax.id == "ruby" && quote == '"' {
             let end = ruby_delimiter_end(&self.source, start + 1, quote)
@@ -1192,7 +1211,7 @@ impl<'a> Lexer<'a> {
                 quote,
                 self.line,
                 doubled,
-                triple,
+                self.syntax.id == "python",
                 multiline,
             )?
         };

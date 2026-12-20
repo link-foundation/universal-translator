@@ -7,6 +7,7 @@ import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
 import { SyntaxError } from '../translation/source-syntax.js';
+import { pythonLiteral } from './lexer/python.js';
 import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
 export { SyntaxError };
@@ -213,7 +214,7 @@ function readQuoted(
   start,
   quote,
   line,
-  { doubled, triple, multiline }
+  { doubled, triple, multiline, python }
 ) {
   const delimiter = triple ? quote.repeat(3) : quote;
   let index = start + delimiter.length;
@@ -226,8 +227,9 @@ function readQuoted(
       raw += quote;
       index += 2;
     } else if (source[index] === '\\' && !doubled) {
-      raw += source.slice(index, index + 2);
-      index += 2;
+      const width = python && source.startsWith('\\\r\n', index) ? 3 : 2;
+      raw += source.slice(index, index + width);
+      index += width;
     } else {
       if (source[index] === '\n' && !multiline) {
         throw new SyntaxError('Unterminated text literal', line);
@@ -491,6 +493,20 @@ class Lexer {
   }
 
   newline() {
+    // Join only an immediate backslash-newline outside literals and comments.
+    // Keep the first physical line's indentation for the logical statement.
+    if (this.syntax.id === 'python' && this.source[this.index] === '\\') {
+      const continuation = /^\\\r?\n/u.exec(this.rest());
+      if (
+        !continuation ||
+        this.index + continuation[0].length === this.source.length
+      ) {
+        throw new SyntaxError('Invalid Python line continuation', this.line);
+      }
+      this.index += continuation[0].length;
+      this.line += 1;
+      return true;
+    }
     if (this.syntax.id === 'fortran' && this.source[this.index] === '&') {
       const continuation = /^&[ \t]*\r?\n[ \t]*&?/u.exec(this.rest());
       if (continuation) {
@@ -770,6 +786,9 @@ class Lexer {
   }
 
   text() {
+    if (this.syntax.id === 'python' && pythonLiteral(this, readQuoted)) {
+      return true;
+    }
     const character = this.source[this.index];
     // A prefix such as Python's f or Nim's fmt marks an interpolated literal.
     const prefixed = (this.syntax.interpolation ?? []).find(
@@ -827,6 +846,7 @@ class Lexer {
     return readQuoted(this.source, start, quote, this.line, {
       doubled,
       triple,
+      python: this.syntax.id === 'python',
       multiline:
         triple || quote === '`' || ['rocq', 'sql'].includes(this.syntax.id),
     });

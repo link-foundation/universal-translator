@@ -736,3 +736,57 @@ fn decimal_literals_reject_invalid_fractions_separators_octal_and_lossy_integers
         assert!(translator.to_meta(source, language).is_err());
     }
 }
+
+#[test]
+fn python_adjacent_literals_decode_each_prefix_separately() {
+    let translator = Translator::new();
+    for (literal, expected) in [
+        (r#"r"\n" "\x21" u"\u03c0\U0001f980""#, "\\n!π🦀"),
+        ("R\"\"\"a\\t\r\nb\"\"\"", "a\\t\nb"),
+        (r#"r"a\"b""#, "a\\\"b"),
+        ("(\"\\1\"\n  \"23\" \"\\041\" \"\\d\")", "\x0123!\\d"),
+        ("\"a\\\r\nb\" \\\n   r\"c\\\nd\"", "abc\\\nd"),
+        (r#""\a\b\f\v\t\n\r""#, "\x07\x08\x0c\x0b\t\n\r"),
+    ] {
+        let program = translator
+            .to_meta(&format!("x = {literal}"), "python")
+            .unwrap();
+        let assignment = &program.node("main").unwrap().nodes("statements")[0];
+        assert_eq!(
+            assignment.node("value").unwrap().str("value"),
+            Some(expected)
+        );
+    }
+}
+
+#[test]
+fn python_continuations_keep_the_suite_boundary() {
+    let translator = Translator::new();
+    let source = "if True:\n    x = 1 + \\\r\n 2\n    print(x)\nprint(0)\n";
+    assert_eq!(
+        translator
+            .translate(source, "python", "python", Mode::default())
+            .unwrap(),
+        "if True:\n    x = 1 + 2\n    print(x)\nprint(0)\n"
+    );
+    let program = translator.to_meta("x = \"a\"\n\"b\"\n", "python").unwrap();
+    assert_eq!(program.node("main").unwrap().nodes("statements").len(), 2);
+}
+
+#[test]
+fn python_text_rejects_broken_continuations_and_unsupported_forms() {
+    let translator = Translator::new();
+    for source in [
+        "x = 2 \\\n",
+        "x = 1 + \\ \n2",
+        r#"x = r"abc\""#,
+        r#"x = "\x1" "2""#,
+        r#"x = "\uD800""#,
+        r#"x = "\U00110000""#,
+        r#"x = "\N{SPACE}""#,
+        r#"x = b"bytes""#,
+        r#"x = rf"{x}""#,
+    ] {
+        assert!(translator.to_meta(source, "python").is_err(), "{source}");
+    }
+}
