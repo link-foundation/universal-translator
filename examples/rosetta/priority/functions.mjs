@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { leastExponents } from './least-exponents.mjs';
 import { pierpontValues } from './pierpont-values.mjs';
 import { tokenFrequency } from './token-frequency.mjs';
 import { rpnTraces } from './rpn-traces.mjs';
@@ -844,4 +845,5 @@ export const functions = [
   ...rpnTraces,
   ...tokenFrequency,
   ...pierpontValues,
+  ...leastExponents,
 ];
