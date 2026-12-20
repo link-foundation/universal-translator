@@ -1,0 +1,96 @@
+{
+  "revision": 419296,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nfunction repack(words, width, bits, total) {\n  const size = Math.floor((total + bits - 1) / bits);\n  const out = new Array(size).fill(0);\n  let pos = 0;\n  let scale = 1;\n  for (let i = 1; i < width; i++) scale *= 2;\n  let divisor = scale;\n  for (let j = 0; j < size; j++) {\n    let value = 0;\n    for (let k = 0; k < bits; k++) {\n      value *= 2;\n      if (pos < total) {\n        const word = words[Math.floor(pos / width)];\n        value += Math.floor(word / divisor) % 2;\n        pos++;\n        if (divisor === 1) {\n          divisor = scale;\n        } else {\n          divisor = Math.floor(divisor / 2);\n        }\n      }\n    }\n    out[j] = value;\n  }\n  return out;\n}\n\nfunction stream(input, packed, decoded, width) {\n  const original = readFileBytes(input);\n  const total = original.length * width;\n  const bytes = repack(original, width, 8, total);\n  writeFileBytes(packed, bytes);\n  const contents = readFileBytes(packed);\n  const output = repack(contents, 8, width, total);\n  writeFileBytes(decoded, output);\n}\n\nstream(\"bits\", \"packed\", \"unpacked\", 1);\nstream(\"ascii\", \"compressed\", \"expanded\", 7);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ndef repack(words, width, bits, total):\n    size = (total + bits - 1) // bits\n    out = [0] * size\n    scale = 1\n    for i in range(1, width):\n        scale *= 2\n    for j in range(total):\n        divisor = scale\n        for k in range(j % width):\n            divisor = divisor // 2\n        item = words[j // width] // divisor % 2\n        slot = j // bits\n        out[slot] = 2 * out[slot] + item\n    for offset in range(total, size * bits):\n        out[size - 1] *= 2\n    return out\n\ndef stream(path, packed, decoded, width):\n    data = read_file_bytes(path)\n    count = len(data) * width\n    packet = repack(data, width, 8, count)\n    write_file_bytes(packed, packet)\n    encoded = read_file_bytes(packed)\n    recovered = repack(encoded, 8, width, count)\n    write_file_bytes(decoded, recovered)\n\nstream(\"bits\", \"packed\", \"unpacked\", 1)\nstream(\"ascii\", \"compressed\", \"expanded\", 7)\n",
+    "go": "package main\n\nfunc repack(words []int, width int, bits int, total int) []int {\n  count := (total + bits - 1) / bits\n  result := make([]int, count)\n  scale := 1\n  for i := 1; i < width; i++ {\n    scale *= 2\n  }\n  mask := scale\n  for j := 0; j < count * bits; j++ {\n    place := j / bits\n    result[place] *= 2\n    if j < total {\n      result[place] += words[j / width] / mask % 2\n      mask = mask / 2\n      if mask == 0 {\n        mask = scale\n      }\n    }\n  }\n  return result\n}\n\nfunc stream(path string, packed string, decoded string, width int) {\n  data := utReadFileBytes(path)\n  size := len(data) * width\n  packet := repack(data, width, 8, size)\n  utWriteFileBytes(packed, packet)\n  encoded := utReadFileBytes(packed)\n  restored := repack(encoded, 8, width, size)\n  utWriteFileBytes(decoded, restored)\n}\n\nfunc main() {\n  stream(\"bits\", \"packed\", \"unpacked\", 1)\n  stream(\"ascii\", \"compressed\", \"expanded\", 7)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn repack(words: Vec<i64>, width: i64, bits: i64, total: i64) -> Vec<i64> {\n  let count = (total + bits - 1) / bits;\n  let mut result = vec![0; count as usize];\n  let mut scale = 1;\n  for i in 1..width {\n    scale *= 2;\n  }\n  let mut divisor = scale;\n  for j in 0..count {\n    let mut value = 0;\n    for k in 0..bits {\n      let pos = j * bits + k;\n      value *= 2;\n      if pos < total {\n        value += words[(pos / width) as usize] / divisor % 2;\n        divisor = divisor / 2;\n        if divisor == 0 {\n          divisor = scale;\n        }\n      }\n    }\n    result[j as usize] = value;\n  }\n  return result;\n}\n\nfn stream(path: &str, packed: &str, decoded: &str, width: i64) {\n  let data = read_file_bytes(path);\n  let total = data.len() as i64 * width;\n  let packet = repack(data, width, 8, total);\n  write_file_bytes(packed, &packet);\n  let encoded = read_file_bytes(packed);\n  let restored = repack(encoded, 8, width, total);\n  write_file_bytes(decoded, &restored);\n}\n\nfn main() {\n  stream(\"bits\", \"packed\", \"unpacked\", 1);\n  stream(\"ascii\", \"compressed\", \"expanded\", 7);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "bits": {
+          "base64": "AAEAAQABAQEAAQABAA=="
+        },
+        "ascii": "STRING!!"
+      },
+      "written": {
+        "packed": {
+          "base64": "V1A="
+        },
+        "unpacked": {
+          "base64": "AAEAAQABAQEAAQABAA=="
+        },
+        "compressed": {
+          "base64": "p1KUmdHQoQ=="
+        },
+        "expanded": "STRING!!"
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "bits": {
+          "base64": "AQEBAQEBAQE="
+        },
+        "ascii": "Az\u0000"
+      },
+      "written": {
+        "packed": {
+          "base64": "/w=="
+        },
+        "unpacked": {
+          "base64": "AQEBAQEBAQE="
+        },
+        "compressed": {
+          "base64": "g+gH8A=="
+        },
+        "expanded": "Az\u0000"
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "bits": {
+          "base64": "AQ=="
+        },
+        "ascii": "A"
+      },
+      "written": {
+        "packed": {
+          "base64": "gA=="
+        },
+        "unpacked": {
+          "base64": "AQ=="
+        },
+        "compressed": {
+          "base64": "gg=="
+        },
+        "expanded": "A"
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "bits": {
+          "base64": ""
+        },
+        "ascii": ""
+      },
+      "written": {
+        "packed": {
+          "base64": ""
+        },
+        "unpacked": {
+          "base64": ""
+        },
+        "compressed": {
+          "base64": ""
+        },
+        "expanded": ""
+      },
+      "stdout": ""
+    }
+  ]
+}

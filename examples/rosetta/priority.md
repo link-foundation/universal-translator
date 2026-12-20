@@ -426,6 +426,9 @@ The full inventory still counts every priority-only task as incomplete.
 | [2502](2502.json)   | Check histograms for five- and seven-sided generator objects. Compare the same rolls with a permissive and an exact tolerance on the maximum minus the minimum count.                       |
 | [7760](7760.json)   | Choose a line with one-pass reservoir sampling. Check 1,000,000 ten-line trials and shorter one- and three-line cases.                                                                      |
 | [6715](6715.json)   | For each N from 3 to 6, count zeroes and ones in 24 biased and 24 debiased samples. Discard equal pairs and keep the first bit of each unequal pair.                                        |
+| [1598](1598.json)   | Pack the specified 13 bits as 57 50 hexadecimal and read them back. Compress seven-bit ASCII and verify the restored data, including zero and partial bytes.                                |
+| [9701](9701.json)   | Encode the pinned Rosetta Code icon in Base64, plus all byte values, an empty file and both padding lengths. Compare output files byte for byte.                                            |
+| [12173](12173.json) | Decode each canonical Base64 file from page 9701 and check the complete original bytes, including 15,086 bytes in the icon.                                                                 |
 
 ### File extensions
 
