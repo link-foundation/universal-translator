@@ -1,3 +1,9 @@
+import { blocks } from '../../examples/rosetta/integer-search/blocks.mjs';
+import { fairTurns } from '../../examples/rosetta/integer-search/fairTurns.mjs';
+import {
+  splitList,
+  divideList,
+} from '../../examples/rosetta/integer-search/splitList.mjs';
 import {
   playingCards,
   pairedCards,
@@ -107,5 +113,32 @@ it('deals every card exactly once and swaps equal unseen bunches', () => {
     expect(a + b).toBe(26);
     expect(n <= Math.min(a, b)).toBe(true);
     expect(warm).toBe(cool);
+  }
+});
+
+it('crosses VList blocks while preserving the original head', () => {
+  const rows = run(blocks.js);
+  const list = [9, 5, 1, 4, 1, 3];
+  for (const index of [0, 1, 3]) {
+    expect(rows.shift()).toBe(list.length - index);
+    expect(rows.splice(0, list.length - index)).toEqual(list.slice(index));
+  }
+  expect(rows).toEqual([6, 9]);
+});
+
+it('balances contiguous divisions and all complete groups of consecutive turns', () => {
+  expect(divideList([], 0)).toEqual([]);
+  expect(() => divideList([1], 2)).toThrow();
+  expect(() => divideList([1], 0)).toThrow();
+  expect(run(splitList.js).slice(0, 11)).toEqual([
+    3, 3, 1, 4, 3, 1, 5, 9, 2, 2, 6,
+  ]);
+  const turns = run(fairTurns.js);
+  for (const size of [2, 3, 5, 11]) {
+    const group = turns.splice(0, 25);
+    const people = Array.from({ length: size }, (_, i) => i);
+    while (group.length >= size) {
+      expect(group.splice(0, size).sort((a, b) => a - b)).toEqual(people);
+    }
   }
 });

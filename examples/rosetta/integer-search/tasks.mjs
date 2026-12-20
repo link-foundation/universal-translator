@@ -1,3 +1,6 @@
+import { splitList } from './splitList.mjs';
+import { fairTurns } from './fairTurns.mjs';
+import { blocks } from './blocks.mjs';
 import { cards } from './cards.mjs';
 import { copyCycle } from './copyCycle.mjs';
 import { phraseCodes } from './phraseCodes.mjs';
@@ -566,6 +569,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    splitList,
+    fairTurns,
+    blocks,
     ...cards,
     copyCycle,
     phraseCodes,

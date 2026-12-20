@@ -705,3 +705,28 @@ cards first when assigning ranks, matching the count-based sampler.
 Output gives red and black pile sizes (14, 12), exchanged count (4),
 then the red cards in the red pile and black cards in the black
 pile (5 each).
+
+## Persistent lists and distribution
+
+Page 6628 prepends 3, 1, 4, 1, 5 and 9 into blocks of capacities
+1, 2 and 4. Each packed decimal block stores one small value per
+digit. One implementation follows successively smaller blocks and
+the other indexes from the oldest element. Full older blocks contain
+one fewer value in total than the head capacity. The outputs give
+length and indexed contents for the original list and its tails
+after one and three removals. The final length and first element
+verify that retaining the original header preserved the original
+list. This bounded example has room for seven values.
+
+Page 21902 divides eight elements into 3, 4, 8 and 1 parts.
+Each part starts with its length. Surplus items go to the earliest
+parts. The final cases request 9 and 0 parts. The example treats
+division of a nonempty list into zero parts as an error. The list
+helper throws a RangeError and the portable programs report either
+error as −1. The empty list can be divided into zero parts.
+
+Page 12718 prints 25 turns for each group of 2, 3, 5 and 11 people,
+numbered from zero. The first implementation computes a digit sum.
+The second advances the recipient by one for the increment plus
+one for each base-b carry, since losing a digit b − 1 adds one
+modulo b.
