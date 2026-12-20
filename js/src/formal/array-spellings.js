@@ -22,6 +22,9 @@ const sharedNumber = new Set([
 ]);
 
 function arrayValue(emitter, value, type) {
+  if (type === 'array<text>' && emitter.id === 'rust') {
+    return emitter.expression(emitter.owned(value));
+  }
   if (
     type === realArray &&
     value.kind === 'Number' &&
@@ -342,7 +345,12 @@ function filledArrayDeclaration(emitter, name, value, type) {
 function arrayDeclaration(emitter, statement) {
   const { name, value } = statement;
   const real = statement.type === realArray;
-  const type = real ? realArray : 'array';
+  const type =
+    statement.type === 'array<text>'
+      ? statement.type
+      : real
+        ? realArray
+        : 'array';
   if (value.kind === 'NewArray') {
     const filled = filledArrayDeclaration(emitter, name, value, type);
     if (filled) {
@@ -429,6 +437,9 @@ export const withArrays = (Base) =>
     }
 
     arrayLiteral(elements, type) {
+      if (type === 'array<text>' && this.id === 'go') {
+        return `[]string{${elements.map((element) => this.expression(element)).join(', ')}}`;
+      }
       const literal =
         (type === realArray && realLiterals[this.id]) ||
         this.spelling().literal;
@@ -510,7 +521,7 @@ export const withArrays = (Base) =>
 
     indexAssignment({ name, index, value, type }) {
       const operator = this.syntax.assignment ?? '=';
-      return `${this.element(name, index)} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : undefined)}${this.terminator()}`;
+      return `${this.element(name, index)} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
     }
 
     arrayDeclaration(statement) {

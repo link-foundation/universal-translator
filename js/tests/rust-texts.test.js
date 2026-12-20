@@ -296,3 +296,29 @@ describe('Rust character literals', () => {
     }
   });
 });
+
+it('retains the element type of a text literal and its replacements', () => {
+  const source =
+    'const words = ["apple", "orange"]; words[1] = "pear"; words[0] = words[1]; const first = words[0]; console.log(first); console.log(words.length); console.log(words[1]);';
+  const meta = translator.toMeta(source, 'javascript');
+  expect(meta.main.statements[0].type).toBe('array<text>');
+  for (const [to, literal, update] of [
+    [
+      'rust',
+      'Vec<String> = vec![String::from("apple"), String::from("orange")]',
+      ' = String::from("pear");',
+    ],
+    ['go', '[]string{"apple", "orange"}', ' = "pear"'],
+  ]) {
+    const output = translator.fromMeta(meta, to);
+    expect(output).toContain(literal);
+    expect(output).toContain(update);
+    if (to === 'rust') {
+      expect(output).toContain('words[0] = words[1].clone();');
+      expect(output).toContain('first = words[0].clone();');
+    }
+    expect(
+      meaningDifference(meta, translator.toMeta(output, to))
+    ).toBeUndefined();
+  }
+});

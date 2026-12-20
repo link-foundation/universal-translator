@@ -383,3 +383,41 @@ fn invalid_rust_character_literals_and_unsupported_casts() {
         );
     }
 }
+
+#[test]
+fn retains_text_array_element_types() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = r#"const words = ["apple", "orange"]; words[1] = "pear"; words[0] = words[1]; const first = words[0]; console.log(first); console.log(words.length); console.log(words[1]);"#;
+    for (to, literal, update) in [
+        (
+            "rust",
+            r#"Vec<String> = vec![String::from("apple"), String::from("orange")]"#,
+            r#" = String::from("pear");"#,
+        ),
+        ("go", r#"[]string{"apple", "orange"}"#, r#" = "pear""#),
+    ] {
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert!(
+            report.translation.contains(literal),
+            "{}",
+            report.translation
+        );
+        assert!(
+            report.translation.contains(update),
+            "{}",
+            report.translation
+        );
+        if to == "rust" {
+            assert!(report.translation.contains("words[0] = words[1].clone();"));
+            assert!(report.translation.contains("first = words[0].clone();"));
+        }
+    }
+}

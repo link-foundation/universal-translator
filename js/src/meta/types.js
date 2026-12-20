@@ -89,13 +89,24 @@ function binaryType(expression, scope, signatures) {
 }
 
 const dependentTypes = {
-  ArrayLiteral: (expression, scope, signatures) =>
-    expression.type === 'array<real>' ||
-    expression.elements.some(
-      (item) => expressionType(item, scope, signatures) === 'real'
-    )
-      ? 'array<real>'
-      : 'array',
+  ArrayLiteral(expression, scope, signatures) {
+    const { elements, type } = expression;
+    if (
+      type === 'array<real>' ||
+      elements.some(
+        (item) => expressionType(item, scope, signatures) === 'real'
+      )
+    ) {
+      return 'array<real>';
+    }
+    return type === 'array<text>' ||
+      (elements.length > 0 &&
+        elements.every(
+          (item) => expressionType(item, scope, signatures) === 'text'
+        ))
+      ? 'array<text>'
+      : 'array';
+  },
   NewArray: (expression, scope, signatures) =>
     expression.type === 'array<real>' ||
     expressionType(expression.fill, scope, signatures) === 'real'
@@ -333,7 +344,8 @@ const statementTypers = {
   Declaration(statement, context) {
     const value = context.typed(statement.value);
     const type =
-      statement.type === 'array' && value?.type === 'array<real>'
+      statement.type === 'array' &&
+      ['array<real>', 'array<text>'].includes(value?.type)
         ? value.type
         : (known(statement.type) ?? value?.type ?? 'integer');
     const promoted = context.reals.declared.has(statement.name)
@@ -361,6 +373,7 @@ const statementTypers = {
     return {
       ...statement,
       ...(real ? { type: 'real' } : {}),
+      ...(type === 'array<text>' ? { type: 'text' } : {}),
       index: context.typed(statement.index),
       value: stored(value, real ? 'real' : undefined),
     };

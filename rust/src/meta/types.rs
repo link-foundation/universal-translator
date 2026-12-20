@@ -208,19 +208,26 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                 Some(result.clone())
             }
         }
-        "ArrayLiteral" => Some(
-            if expression.str("type") == Some("array<real>")
-                || expression
-                    .nodes("elements")
+        "ArrayLiteral" => {
+            let elements = expression.nodes("elements");
+            let kind = if expression.str("type") == Some("array<real>")
+                || elements
                     .iter()
                     .any(|item| expression_type(item, scope, signatures).as_deref() == Some("real"))
             {
                 "array<real>"
+            } else if expression.str("type") == Some("array<text>")
+                || (!elements.is_empty()
+                    && elements.iter().all(|item| {
+                        expression_type(item, scope, signatures).as_deref() == Some("text")
+                    }))
+            {
+                "array<text>"
             } else {
                 "array"
-            }
-            .into(),
-        ),
+            };
+            Some(kind.into())
+        }
         "NewArray" => Some(
             if expression.str("type") == Some("array<real>")
                 || expression
@@ -570,7 +577,9 @@ impl Context<'_> {
                 self.typed(&mut statement, "value", scope);
                 let value_type = statement.node("value").and_then(|value| value.str("type"));
                 let declared = statement.str("type");
-                let kind = if declared == Some("array") && value_type == Some("array<real>") {
+                let kind = if declared == Some("array")
+                    && matches!(value_type, Some("array<real>" | "array<text>"))
+                {
                     known(value_type)
                 } else {
                     known(declared).or_else(|| known(value_type))
@@ -617,7 +626,9 @@ impl Context<'_> {
                     .str("name")
                     .and_then(|name| scope.get(name))
                     .map(String::as_str);
-                if kind == Some("array<real>") {
+                if kind == Some("array<text>") {
+                    statement.set("type", "text");
+                } else if kind == Some("array<real>") {
                     statement.set("type", "real");
                     promote_literal(&mut statement, "value");
                 } else if kind == Some("array")

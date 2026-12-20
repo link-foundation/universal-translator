@@ -9,6 +9,7 @@
 //! adjust to pointers, so the caller supplies the count separately.
 
 use super::arrays::offset;
+use super::dialects::rust::array_text;
 use super::emitter::{Emitter, Result, field};
 use super::numbers::{real_number_text, real_value};
 use crate::meta::{GrammarError, Node};
@@ -274,14 +275,33 @@ impl Emitter {
         self.expression(converted.as_ref().unwrap_or(value))
     }
 
+    fn stored_element(&mut self, element: &Node, kind: Option<&str>) -> Result<String> {
+        if self.id() == "rust" && kind == Some("text") {
+            let value = array_text(self, element);
+            return self.expression(&value);
+        }
+        self.array_value(element, kind == Some("real"))
+    }
+
     fn array_literal(&mut self, expression: &Node) -> Result<String> {
         let real = expression.str("type") == Some("array<real>");
+        let text = expression.str("type") == Some("array<text>");
+        let element_type = if text {
+            Some("text")
+        } else if real {
+            Some("real")
+        } else {
+            None
+        };
         let written = expression
             .nodes("elements")
             .iter()
-            .map(|element| self.array_value(element, real))
+            .map(|element| self.stored_element(element, element_type))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
+        if text && self.id() == "go" {
+            return Ok(format!("[]string{{{written}}}"));
+        }
         literal(self.array_id(), self.syntax.version, &written, real).ok_or_else(|| {
             GrammarError::new(format!("{} cannot write an array literal", self.syntax.id))
         })
@@ -401,10 +421,7 @@ impl Emitter {
             statement.str("name").unwrap_or_default(),
             field(statement, "index")?,
         )?;
-        let value = self.array_value(
-            field(statement, "value")?,
-            statement.str("type") == Some("real"),
-        )?;
+        let value = self.stored_element(field(statement, "value")?, statement.str("type"))?;
         Ok(format!("{element} {operator} {value}{}", self.terminator()))
     }
 
@@ -413,7 +430,10 @@ impl Emitter {
         let value = field(statement, "value")?;
         let created = value.is("NewArray");
         let real = statement.str("type") == Some("array<real>");
-        let kind = if real { "array<real>" } else { "array" };
+        let kind = match statement.str("type") {
+            Some(kind @ ("array<text>" | "array<real>")) => kind,
+            _ => "array",
+        };
         let element = if real {
             self.type_name("real")
         } else {

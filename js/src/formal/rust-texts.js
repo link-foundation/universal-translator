@@ -103,6 +103,8 @@ function isBuiltText(value, variables, returning) {
     case 'TextItem':
     case 'TextSlice':
       return true;
+    case 'Index':
+      return value.array.type === 'array<text>';
     case 'Name':
       return variables?.has(value.name) ?? false;
     case 'Call':
@@ -167,7 +169,9 @@ export const withOwnedTexts = (Base) =>
       if (parameter || !this.isBuilt(value)) {
         return call('String::from', [value]);
       }
-      return value.kind === 'Name' && !given ? call('.clone', [value]) : value;
+      return value.kind === 'Index' || (value.kind === 'Name' && !given)
+        ? call('.clone', [value])
+        : value;
     }
 
     // The value where a `&str` is expected.

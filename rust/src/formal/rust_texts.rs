@@ -42,6 +42,9 @@ impl BuiltTexts {
             "Interpolation" | "ReadLine" | "ReadFile" | "TcpReceive" | "TextItem" | "TextSlice" => {
                 true
             }
+            "Index" => {
+                value.node("array").and_then(|array| array.str("type")) == Some("array<text>")
+            }
             "Name" => value
                 .str("name")
                 .is_some_and(|identifier| self.is_variable(scope, identifier)),
