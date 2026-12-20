@@ -8,13 +8,18 @@
 #include <stdlib.h>
 
 /* Keep declarations at the start of blocks for the Portable Object Compiler.
- * Numeric arrays use int elements. Keep a file's logical extent even for
- * empty files, and retain every live buffer across subsequent reads. */
-typedef int *ut_file_bytes;
+ * Store one integer per byte, using the same width as local arrays so
+ * callers can modify elements and pass buffers to numeric functions. */
+#ifdef UT_WIDE_FILE_BYTES
+typedef long long ut_file_element;
+#else
+typedef int ut_file_element;
+#endif
+typedef ut_file_element *ut_file_bytes;
 
 struct ut_file_storage {
     struct ut_file_storage *next;
-    int *data;
+    ut_file_bytes data;
     int length;
 };
 
@@ -31,10 +36,10 @@ static inline void ut_file_cleanup(void) {
 
 static inline struct ut_file_storage *ut_file_allocate(size_t count) {
     struct ut_file_storage *file;
-    if (count > INT_MAX || count > SIZE_MAX / sizeof(int)) exit(EXIT_FAILURE);
+    if (count > INT_MAX || count > SIZE_MAX / sizeof(ut_file_element)) exit(EXIT_FAILURE);
     file = malloc(sizeof(*file));
     if (file == NULL || (ut_files == NULL && atexit(ut_file_cleanup) != 0)) exit(EXIT_FAILURE);
-    file->data = malloc((count ? count : 1) * sizeof(int));
+    file->data = malloc((count ? count : 1) * sizeof(ut_file_element));
     if (file->data == NULL) exit(EXIT_FAILURE);
     file->length = (int)count;
     file->next = ut_files;
@@ -42,7 +47,7 @@ static inline struct ut_file_storage *ut_file_allocate(size_t count) {
     return file;
 }
 
-static inline int ut_file_length(const int *values) {
+static inline int ut_file_length(const ut_file_element *values) {
     struct ut_file_storage *file;
     for (file = ut_files; file; file = file->next)
         if (file->data == values) return file->length;
@@ -62,11 +67,11 @@ static inline ut_file_bytes read_file_bytes(const char *path) {
     file = ut_file_allocate(0);
     while ((byte = fgetc(stream)) != EOF) {
         if ((size_t)file->length == capacity) {
-            int *grown;
+            ut_file_bytes grown;
             if (capacity >= INT_MAX) exit(EXIT_FAILURE);
             capacity = capacity > INT_MAX / 2 ? INT_MAX : capacity * 2;
-            if (capacity > SIZE_MAX / sizeof(int)) exit(EXIT_FAILURE);
-            grown = realloc(file->data, capacity * sizeof(int));
+            if (capacity > SIZE_MAX / sizeof(ut_file_element)) exit(EXIT_FAILURE);
+            grown = realloc(file->data, capacity * sizeof(ut_file_element));
             if (grown == NULL) exit(EXIT_FAILURE);
             file->data = grown;
         }
@@ -76,7 +81,7 @@ static inline ut_file_bytes read_file_bytes(const char *path) {
     return file->data;
 }
 
-static inline void ut_write_bytes(const char *path, const int *values, size_t count) {
+static inline void ut_write_bytes(const char *path, const ut_file_element *values, size_t count) {
     FILE *stream;
     size_t i;
     for (i = 0; i < count; ++i)
@@ -84,14 +89,14 @@ static inline void ut_write_bytes(const char *path, const int *values, size_t co
     stream = fopen(path, "wb");
     if (stream == NULL) exit(EXIT_FAILURE);
     for (i = 0; i < count; ++i)
-        if (fputc(values[i], stream) == EOF) exit(EXIT_FAILURE);
+        if (fputc((int)values[i], stream) == EOF) exit(EXIT_FAILURE);
     if (fclose(stream) != 0) exit(EXIT_FAILURE);
 }
 
-/* Used only for a local array or an int[] compound literal. */
+/* Used only for a local array or a numeric compound literal. */
 #define ut_write_array(path, array) ut_write_bytes((path), (array), sizeof(array) / sizeof((array)[0]))
 
-static inline void write_file_bytes(const char *path, const int *values) {
+static inline void write_file_bytes(const char *path, const ut_file_element *values) {
     ut_write_bytes(path, values, (size_t)ut_file_length(values));
 }
 

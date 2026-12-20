@@ -5,6 +5,7 @@ import { add, name, node, number, rewrite, text, walk } from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 const base = 'ut_heap';
+const wideBytes = '#define UT_WIDE_FILE_BYTES 1';
 const routine = (prefix) => lines.join('\n').replaceAll('$HEAP$', prefix);
 const invalid = () => {
   throw new Error('Invalid C array storage');
@@ -23,17 +24,19 @@ const allocate = (item) => {
 };
 const call = (callee, args) => node('Call', { callee, arguments: args });
 
-export function storeCArrays(program, syntax) {
+export function storeCArrays(program, syntax, files) {
   const unchanged = { program, prelude: '' };
   if (!['c', 'objc'].includes(syntax.id)) {
     return unchanged;
   }
+  const bytes =
+    files && syntax.types.integer === 'long long' ? `${wideBytes}\n` : '';
   let needed = false;
   walk(program, (item) => {
     needed ||= allocate(item);
   });
   if (!needed) {
-    return unchanged;
+    return { program, prelude: bytes };
   }
   const used = [...namesOf(program, (id) => id)];
   let prefix = base;
@@ -96,7 +99,7 @@ export function storeCArrays(program, syntax) {
         fn.body ? { ...fn, body: write(fn.body) } : fn
       ),
     },
-    prelude: `${routine(prefix)}\n\n`,
+    prelude: `${bytes}${routine(prefix)}\n\n`,
   };
 }
 
@@ -105,9 +108,18 @@ export function heapSource(source, syntax, start) {
   if (!['c', 'objc'].includes(syntax.id)) {
     return;
   }
-  const tail = source.slice(start).trimStart();
+  let tail = source.slice(start).trimStart();
+  let bytes;
+  if (tail.startsWith(wideBytes)) {
+    tail = tail.slice(wideBytes.length);
+    if (!/^\r?\n/u.test(tail)) {
+      return invalid();
+    }
+    bytes = { end: source.length - tail.length };
+    tail = tail.trimStart();
+  }
   if (!tail.startsWith(lines[0])) {
-    return;
+    return bytes;
   }
   const prefix = /struct (ut_heap[0-9]*)_buffer/u.exec(tail)?.[1];
   if (!prefix) {

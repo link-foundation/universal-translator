@@ -7,6 +7,7 @@ use crate::meta::{GrammarError, Node, add, binary, name, number, rewrite, text, 
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
+const WIDE_BYTES: &str = "#define UT_WIDE_FILE_BYTES 1";
 const BASE: &str = "ut_heap";
 const MARKER: &str = "/* Checked storage for local arrays. */";
 static ROUTINE: LazyLock<String> = LazyLock::new(|| {
@@ -99,7 +100,7 @@ fn write_body(body: &Node, prefix: &str, integer: &str) -> Node {
     })
 }
 
-pub(super) fn store(program: &Node, syntax: &Syntax) -> Option<(Node, String)> {
+pub(super) fn store(program: &Node, syntax: &Syntax, files: bool) -> Option<(Node, String)> {
     if !matches!(syntax.id, "c" | "objc") {
         return None;
     }
@@ -107,8 +108,14 @@ pub(super) fn store(program: &Node, syntax: &Syntax) -> Option<(Node, String)> {
     walk(program, |item| {
         needed |= allocation(item).is_some();
     });
+    let wide = syntax.types.is_some_and(|t| t.integer == "long long");
+    let bytes = if files && wide {
+        format!("{WIDE_BYTES}\n")
+    } else {
+        String::new()
+    };
     if !needed {
-        return None;
+        return (!bytes.is_empty()).then(|| (program.clone(), bytes));
     }
     let used = names_of(program, str::to_owned);
     let mut prefix = BASE.to_owned();
@@ -118,11 +125,7 @@ pub(super) fn store(program: &Node, syntax: &Syntax) -> Option<(Node, String)> {
         }
         prefix = format!("{BASE}{suffix}");
     }
-    let integer = if syntax.types.is_some_and(|t| t.integer == "long long") {
-        "i64"
-    } else {
-        "i32"
-    };
+    let integer = if wide { "i64" } else { "i32" };
     let functions = program
         .nodes("functions")
         .into_iter()
@@ -135,7 +138,7 @@ pub(super) fn store(program: &Node, syntax: &Syntax) -> Option<(Node, String)> {
         })
         .collect::<Vec<_>>();
     let main = write_body(program.node("main")?, &prefix, integer);
-    let header = ROUTINE.replace("$HEAP$", &prefix) + "\n\n";
+    let header = bytes + &ROUTINE.replace("$HEAP$", &prefix) + "\n\n";
     Some((
         program
             .clone()
@@ -149,7 +152,15 @@ pub(super) fn store(program: &Node, syntax: &Syntax) -> Option<(Node, String)> {
 // definitions together including the continuation characters.
 pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
     let start = library.definitions.last().map_or(0, |pair| pair.1);
-    let tail = source[start..].trim_start();
+    let mut tail = source[start..].trim_start();
+    if let Some(after) = tail.strip_prefix(WIDE_BYTES) {
+        if !after.starts_with('\n') && !after.starts_with("\r\n") {
+            return Err(invalid());
+        }
+        library.definitions.clear();
+        library.definitions.push((0, source.len() - after.len()));
+        tail = after.trim_start();
+    }
     if !tail.starts_with(MARKER) {
         return Ok(());
     }

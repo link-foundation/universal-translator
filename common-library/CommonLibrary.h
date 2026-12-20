@@ -5,7 +5,7 @@ static inline ut_file_bytes readFileBytes(const char *path) {
     return read_file_bytes(path);
 }
 
-static inline void writeFileBytes(const char *path, const int *values) {
+static inline void writeFileBytes(const char *path, const ut_file_element *values) {
     write_file_bytes(path, values);
 }
 

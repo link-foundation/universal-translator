@@ -343,6 +343,10 @@ it('checks C array allocation, ownership and widths before restoring bounds', ()
         'ut_heap_write("out", a)',
       ],
       [
+        'import {writeFileBytes} from "./common-library.mjs";\nconst a = [65, 66]; console.log(4294967297); writeFileBytes("out", a);',
+        '#define UT_WIDE_FILE_BYTES 1',
+      ],
+      [
         'const a = new Array(1048577).fill(1); console.log(a.length);',
         'ut_heap_i32(a, 1048577, 0)',
       ],

@@ -61,6 +61,32 @@ writeFileBytes("out", bytes);`;
         console.log(target, length, 'bytes', bytes.length);
         assert.deepEqual(bytes, expected);
       }
+      // Exercise all three local forms and the managed file buffer. The
+      // high bits of a modified file element must survive a function call.
+      writeFileSync(join(cwd, 'input'), Buffer.from([8, 9]));
+      const wide = `import {readFileBytes, writeFileBytes} from "./common-library.mjs";
+function first(a) { return a[0]; }
+const input = readFileBytes("input");
+input[0] = 4294967297;
+console.log(first(input));
+input[0] = 7;
+writeFileBytes("copy", input);
+const n = 2;
+const bytes = new Array(n).fill(65);
+writeFileBytes("dynamic", bytes);
+const pair = [0, 255];
+writeFileBytes("local", pair);
+writeFileBytes("literal", [128, 1]);`;
+      assert.equal(run(engine, wide, target), '4294967297\n');
+      for (const [file, expected] of Object.entries({
+        copy: [7, 9],
+        dynamic: [65, 65],
+        local: [0, 255],
+        literal: [128, 1],
+      })) {
+        assert.deepEqual([...readFileSync(join(cwd, file))], expected);
+      }
+      console.log(target, 'wide file elements and four exact byte arrays');
       const result = run(engine, fixture.source, target);
       assert.equal(result, fixture.runs[0].stdout);
       console.log(target, '3967, 1048577 elements, exact stdout');

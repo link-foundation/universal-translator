@@ -1469,7 +1469,8 @@ export function emitProgram(program, languageId) {
   const scalar = wide.scalarSyntax(program, syntax);
   const carried = carryCArrayLengths(program, scalar);
   const files = prepareFileBytes(carried.program, syntax);
-  const stored = storeCArrays(wide.widen(files, scalar), scalar);
+  const widened = wide.widen(files, scalar);
+  const stored = storeCArrays(widened, scalar, files !== carried.program);
   const writer = mappedEmitter(new LanguageEmitter(scalar));
   return carried.prelude + stored.prelude + writer.program(stored.program);
 }
