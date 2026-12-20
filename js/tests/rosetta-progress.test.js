@@ -4,6 +4,7 @@ import {
   checkDirections,
   javascriptEngine,
   priorityGroups,
+  prepareChecked,
   inventoryProblems,
   inventoryReport,
   remainingTasks,
@@ -382,4 +383,78 @@ it('reproduces independent function programs and expected observations', async (
       verifySource(contract, id, engine);
     }
   }
+});
+
+it('uses two passes per task and keeps errors on independent, generated and direct inputs separate', () => {
+  const calls = [];
+  const failures = [];
+  const observed = [];
+  const engine = {
+    name: 'batched',
+    translateBatch(requests) {
+      calls.push(requests.length);
+      return requests.map(({ source, from, to }) => {
+        if (source === 'go' && to === 'javascript') {
+          return { error: 'bad independent program' };
+        }
+        if (source === 'js-python') {
+          return { error: 'bad generated program' };
+        }
+        if (from === 'rust' && to === 'go') {
+          return { error: 'direct mismatch' };
+        }
+        return { translation: `${source}-${to}` };
+      });
+    },
+  };
+  verifyContract(
+    contract,
+    first,
+    [engine],
+    (problem) => failures.push(problem),
+    priorityLanguages,
+    {
+      formats: [],
+      direct: true,
+      observe: (text) => {
+        observed.push(text);
+        return { stdout: 'ok', files: [] };
+      },
+    }
+  );
+  expect(calls).toEqual([4, 13]);
+  expect(failures.length).toBe(3);
+  expect(failures.join('\n')).toContain('batched / rust → go: direct mismatch');
+  expect(failures.join('\n')).toContain(
+    'batched ← independent go source: bad independent program'
+  );
+  expect(failures.join('\n')).toContain(
+    'batched → python: bad generated program'
+  );
+  expect(observed).toContain('js-go-javascript');
+  expect(observed).toContain('go-rust');
+  for (const rows of [[], [{}], [{ translation: '', error: 'failed' }]]) {
+    expect(() =>
+      prepareChecked({ translateBatch: () => rows }, contract, ['python'])
+    ).toThrow();
+  }
+});
+
+it('limits CLI batches and checks repeated text once in each direction per task', () => {
+  const calls = [];
+  const targets = Array.from({ length: 40 }, (_, i) => String(i));
+  const engine = {
+    translateBatch(rows) {
+      calls.push(rows.length);
+      return rows.map(({ source }) => ({ translation: source }));
+    },
+  };
+  const same = {
+    source: '',
+    sources: Object.fromEntries(targets.map((id) => [id, ''])),
+  };
+  const checked = prepareChecked(engine, same, targets);
+  expect(calls).toEqual([16, 16, 8, 16, 16, 8]);
+  expect(checked.translateChecked('', 'javascript', '1')).toBe('');
+  expect(() => checked.translateChecked('other', 'javascript', '1')).toThrow();
 });

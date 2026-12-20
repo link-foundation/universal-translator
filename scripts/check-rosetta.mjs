@@ -485,6 +485,14 @@ export function rustEngine(path) {
     );
   return {
     name: 'Rust',
+    translateBatch: (requests) =>
+      JSON.parse(
+        command(
+          binary,
+          ['translate-checked-batch', '-'],
+          JSON.stringify(requests)
+        )
+      ),
     translate,
     translateChecked: (source, from, to) =>
       translate(source, from, to, '--check-equivalence'),
@@ -508,6 +516,80 @@ export function rustEngine(path) {
       }
     },
     binary: (source, from, to = 'javascript') => translate(source, from, to),
+  };
+}
+
+// Keep each batch below the per-command budget and discard all results at
+// the end of the task. Binary inputs still use the byte-preserving CLI.
+export function prepareChecked(engine, test, targets, direct = false) {
+  if (!engine.translateBatch) {
+    return engine;
+  }
+  const results = new Map();
+  const key = ({ source, from, to }) => JSON.stringify([from, to, source]);
+  function batch(inputs) {
+    // When the generated code and the independent program are byte-for-byte
+    // identical, both observations must use the same checked result.
+    const distinct = new Map(inputs.map((request) => [key(request), request]));
+    const requests = [...distinct.values()].filter(
+      (item) => !results.has(key(item))
+    );
+    for (let i = 0; i < requests.length; i += 16) {
+      const chunk = requests.slice(i, i + 16);
+      const rows = engine.translateBatch(chunk);
+      if (!Array.isArray(rows) || rows.length !== chunk.length) {
+        throw new Error('Checked batch returned the wrong number of results');
+      }
+      for (const [index, row] of rows.entries()) {
+        if (isString(row?.translation) === isString(row?.error)) {
+          throw new Error(
+            'Expected exactly one translation or error per result'
+          );
+        }
+        results.set(key(chunk[index]), row);
+      }
+    }
+  }
+  const forward = targets.map((to) => ({
+    source: test.source,
+    from: 'javascript',
+    to,
+  }));
+  batch(forward);
+  const reverse = [];
+  for (const request of forward) {
+    const { translation } = results.get(key(request));
+    const from = request.to;
+    if (isString(translation)) {
+      reverse.push({ source: translation, from, to: 'javascript' });
+    }
+    const source = sourceFor(test, from);
+    if (from !== 'javascript' && isString(source)) {
+      reverse.push({ source, from, to: 'javascript' });
+      if (direct && priorityLanguages.includes(from)) {
+        for (const to of priorityLanguages) {
+          if (to !== 'javascript' && to !== from && targets.includes(to)) {
+            reverse.push({ source, from, to });
+          }
+        }
+      }
+    }
+  }
+  batch(reverse);
+  return {
+    ...engine,
+    translateChecked(source, from, to) {
+      if (!isString(source)) {
+        return checkedTranslation(engine, source, from, to);
+      }
+      const row = results.get(key({ source, from, to }));
+      if (!row || isString(row.error)) {
+        throw new Error(
+          row?.error ?? `Missing checked translation ${from} → ${to}`
+        );
+      }
+      return row.translation;
+    },
   };
 }
 
@@ -637,7 +719,8 @@ export function verifyContract(
     check,
     record,
   });
-  for (const engine of engines) {
+  for (const original of engines) {
+    const engine = prepareChecked(original, test, targets, direct);
     if (direct) {
       verifyDirect(test, targets, engine, check, observe);
     }

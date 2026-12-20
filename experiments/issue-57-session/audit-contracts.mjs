@@ -7,6 +7,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { observeProgram } from '../../examples/programs/verify-native.mjs';
 import {
   checkedTranslation,
+  prepareChecked,
   javascriptEngine,
   rustEngine,
   rosettaTargets,
@@ -116,7 +117,9 @@ for (const task of catalog) {
   if (task.revision !== test.revision) {
     throw new Error(`Stale task ${task.pageid}`);
   }
-  const checks = engines.map((engine) => checkTask(test, engine));
+  const checks = engines.map((engine) =>
+    checkTask(test, prepareChecked(engine, test, rosettaTargets))
+  );
   console.log(
     JSON.stringify({
       ...task,
