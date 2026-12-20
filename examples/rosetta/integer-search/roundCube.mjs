@@ -34,11 +34,11 @@ export const roundCube = {
   plot: { kind: 'mesh', model: 'quads' },
   expected: quads(),
   js: `let radius = 36;
-let face = Math.floor((radius + radius + radius + radius) / 4);
-let average = Math.floor(face / 3);
-let midpoint = Math.floor(2 * radius / 3);
-let corner = Math.floor((average + midpoint * 2) / 3);
-let edge = Math.floor((2 * radius + face) / 4);
+let face = Math.trunc((radius + radius + radius + radius) / 4);
+let average = Math.trunc(face / 3);
+let midpoint = Math.trunc(2 * radius / 3);
+let corner = Math.trunc((average + midpoint * 2) / 3);
+let edge = Math.trunc((2 * radius + face) / 4);
 for (let normal = 0; normal < 3; normal++) {
   for (let vertex = 0; vertex < 8; vertex++) {
     for (let point = 0; point < 4; point++) {
@@ -66,7 +66,7 @@ for (let normal = 0; normal < 3; normal++) {
         if (bits % 2 === 0) {
           value = 0 - value;
         }
-        bits = Math.floor(bits / 2);
+        bits = Math.trunc(bits / 2);
         console.log(value);
       }
     }

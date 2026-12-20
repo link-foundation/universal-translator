@@ -16,7 +16,7 @@ ${
   seed
     ? `let index = (${seed} * 1663 + 7919) % (width * height);
 let x = index % width;
-let y = Math.floor(index / width);`
+let y = Math.trunc(index / width);`
     : `let x = 100;
 let y = 100;`
 }
@@ -69,7 +69,7 @@ let palette = ${pack(colours, 8)};
 console.log(size);
 console.log(palette);
 for (let width = 1; width <= 11; width++) {
-  let count = Math.floor(611 / width) + 1;
+  let count = Math.trunc(611 / width) + 1;
   let last = 611 % width + 1;
   console.log(count);
   console.log(last);

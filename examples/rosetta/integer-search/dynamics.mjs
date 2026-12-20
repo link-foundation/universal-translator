@@ -24,7 +24,7 @@ for (let drop = 0; drop < 320; drop++) {
     state = (state * 109 + 1021) % 65536;
   }
   let x = state % 101;
-  let y = Math.floor(state / 101) % 51 + 100;
+  let y = Math.trunc(state / 101) % 51 + 100;
   let motion = (x * 1000 + y) * 1000 + state % 997;
   console.log(motion);
 }`,
@@ -64,7 +64,7 @@ const galton = {
 let heights = 0;
 for (let ball = 0; ball < 12; ball++) {
   state = (state * 109 + 1021) % 65536;
-  let route = Math.floor(state / 2048);
+  let route = Math.trunc(state / 2048);
   let bits = route;
   let bin = 0;
   let power = 1;
@@ -73,9 +73,9 @@ for (let ball = 0; ball < 12; ball++) {
       bin = bin + 1;
       power = power * 16;
     }
-    bits = Math.floor(bits / 2);
+    bits = Math.trunc(bits / 2);
   }
-  let level = Math.floor(heights / power) % 16;
+  let level = Math.trunc(heights / power) % 16;
   heights = heights + power;
   let path = route * 1000 + bin * 100 + level;
   console.log(path);

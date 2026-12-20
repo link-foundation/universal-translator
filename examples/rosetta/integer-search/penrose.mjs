@@ -52,11 +52,11 @@ export const penrose = {
     let valid = 1;
     let power = 27;
     while (power > 0) {
-      let branch = Math.floor(index / power) % 3;
+      let branch = Math.trunc(index / power) % 3;
       let old = kind;
       let saved = a;
       if (old === 0) {
-        let p = Math.floor((382 * a + 618 * b + 500) / 1000);
+        let p = Math.trunc((382 * a + 618 * b + 500) / 1000);
         if (branch === 0) {
           a = c;
           c = b;
@@ -73,8 +73,8 @@ export const penrose = {
         }
       }
       if (old === 1) {
-        let q = Math.floor((382 * b + 618 * a + 500) / 1000);
-        let r = Math.floor((382 * b + 618 * c + 500) / 1000);
+        let q = Math.trunc((382 * b + 618 * a + 500) / 1000);
+        let r = Math.trunc((382 * b + 618 * c + 500) / 1000);
         if (branch === 0) {
           a = r;
           b = c;
@@ -92,7 +92,7 @@ export const penrose = {
           kind = 0;
         }
       }
-      power = Math.floor(power / 3);
+      power = Math.trunc(power / 3);
     }
     if (valid === 1) {
       console.log(a);

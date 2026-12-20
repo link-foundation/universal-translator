@@ -43,8 +43,8 @@ export const hough = {
     let count = 0;
     for (let point = 0; point < 25; point++) {
       let x = point % 5 - 2;
-      let y = Math.floor(point / 5) - 2;
-      let r = Math.floor((x * c + y * s + 350) / 100);
+      let y = Math.trunc(point / 5) - 2;
+      let r = Math.trunc((x * c + y * s + 350) / 100);
       if (r === row) {
         count = count + 1;
         if (x * x === y * y) {
@@ -54,7 +54,7 @@ export const hough = {
     }
     let mean = 0;
     if (count > 0) {
-      mean = Math.floor(sum / count);
+      mean = Math.trunc(sum / count);
     }
     console.log(mean);
   }

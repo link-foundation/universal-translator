@@ -18,10 +18,10 @@ const mayan = {
     power = power * 20;
   }
   while (power > 0) {
-    let glyph = Math.floor(packed / power);
+    let glyph = Math.trunc(packed / power);
     console.log(glyph);
     packed = packed % power;
-    power = Math.floor(power / 20);
+    power = Math.trunc(power / 20);
   }
 }`,
   python: `row = 0
@@ -77,7 +77,7 @@ const cistercian = {
       strokes = digit + 10;
     }
     console.log(strokes);
-    packed = Math.floor(packed / 10);
+    packed = Math.trunc(packed / 10);
   }
 }`,
   python: `row = 0
@@ -130,8 +130,8 @@ for (let frame = 0; frame < 13; frame++) {
   console.log(forward);
   console.log(backward);
   let tail = right % 10;
-  right = Math.floor(right / 10) + left % 10 * 1000000;
-  left = Math.floor(left / 10) + tail * 100000;
+  right = Math.trunc(right / 10) + left % 10 * 1000000;
+  left = Math.trunc(left / 10) + tail * 100000;
 }`,
   python: `frame = 0
 while frame < 13:
