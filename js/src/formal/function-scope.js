@@ -2,8 +2,9 @@ import { splitVersion } from './versions.js';
 // An implicit assignment first seen in a branch can define a variable
 // read after that branch. Keep each initializer in place and use the JS
 // function scope only for bindings which cross a block boundary.
-import { mapOrigins } from '../translation/source-origins.js';
-import { neutralName } from '../meta/names.js';
+import { inheritOrigin, mapOrigins } from '../translation/source-origins.js';
+import { declaredNames, neutralName } from '../meta/names.js';
+import { stableLoopBound } from '../meta/loop-control.js';
 import { inferTypes } from '../meta/types.js';
 import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineTargets } from './machine-targets.js';
@@ -263,4 +264,58 @@ export function lexicalReadBack(program, to) {
     })),
     main: separate(program.main, program.mainParameters ?? []),
   };
+}
+
+// A range evaluates its arguments once, in source order. Hoist changing
+// ends before emitting a classic for loop, whose comparison runs repeatedly.
+// A classic loop with the same writes has already been read as a While.
+function changingRange(item) {
+  return (
+    item.kind === 'CountingLoop' &&
+    !item.step &&
+    item.end.kind !== 'Number' &&
+    !stableLoopBound(item.variable, item.end, item.body.statements)
+  );
+}
+
+export function captureRangeBounds(program) {
+  let needed = false;
+  walk(program, (item) => {
+    needed ||= changingRange(item);
+  });
+  if (!needed) {
+    return program;
+  }
+  const used = new Set([...declaredNames(program)].map(neutralName));
+  function capture(value, base, statements) {
+    if (value.kind === 'Number') {
+      return value;
+    }
+    let id = base;
+    let suffix = 2;
+    while (used.has(neutralName(id))) {
+      id = `${base}${suffix++}`;
+    }
+    used.add(neutralName(id));
+    statements.push(
+      inheritOrigin(node('Declaration', { name: id, value }), value)
+    );
+    return inheritOrigin(node('Name', { name: id }), value);
+  }
+  return rewrite(program, (item) => {
+    if (item.kind !== 'Block') {
+      return item;
+    }
+    const statements = [];
+    for (const statement of item.statements) {
+      if (changingRange(statement)) {
+        const start = capture(statement.start, 'range_start', statements);
+        const end = capture(statement.end, 'range_end', statements);
+        statements.push(inheritOrigin({ ...statement, start, end }, statement));
+      } else {
+        statements.push(statement);
+      }
+    }
+    return { ...item, statements };
+  });
 }

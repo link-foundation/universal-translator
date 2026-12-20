@@ -22,7 +22,11 @@ import {
   spellCommonLibrary,
 } from './common-library.js';
 import { lowerSocketParameters } from './io.js';
-import { functionScope, counterBindings } from './function-scope.js';
+import {
+  functionScope,
+  counterBindings,
+  captureRangeBounds,
+} from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
 import { normalizeNumericTests, raiseTruthFunctions } from '../meta/truth.js';
@@ -1105,6 +1109,7 @@ export const understandingRules = [
   recognizeObjects,
   recognizeRecordInstances,
   recognizeArrayGrowth,
+  captureRangeBounds,
   inferMutability,
   dropSourceDetails,
   neutralNames,

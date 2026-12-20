@@ -183,3 +183,27 @@ it('uses unconditional Go and Rust loops only for a literal true guard', () => {
     }
   }
 });
+
+it('captures Python range bounds before writes to their sources', () => {
+  const cases = [
+    [
+      'values = [3]\nfor i in range(values[0]):\n    print(i)\n    values[0] = 1',
+      '0\n1\n2\n',
+    ],
+    [
+      'range_end = 42\nstart = 1\nlimit = 4\nfor i in range(start, limit):\n    limit = 0\n    print(i)\nprint(range_end)',
+      '1\n2\n3\n42\n',
+    ],
+    [
+      'items = [5, 6]\nfor i in range(len(items)):\n    print(i)\n    if i < 2:\n        items.append(7)\nprint(len(items))',
+      '0\n1\n4\n',
+    ],
+  ];
+  for (const [source, stdout] of cases) {
+    for (const target of ['go', 'javascript', 'rust']) {
+      const out = checkedTranslation(engine, source, 'python', target);
+      const back = checkedTranslation(engine, out, target, 'javascript');
+      assertBehavior(observeProgram, back, 'javascript', [{ stdout }]);
+    }
+  }
+});

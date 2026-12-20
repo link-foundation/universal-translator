@@ -319,3 +319,76 @@ pub(crate) fn lexical_read_back(mut program: Node, to: &str) -> Node {
     program.set("functions", functions);
     program
 }
+
+// A range captures its arguments in source order. A classic loop with
+// a changing bound was read as While and must keep testing the expression.
+fn changing_range(item: &Node) -> bool {
+    if !item.is("CountingLoop") || item.node("step").is_some() {
+        return false;
+    }
+    let (Some(variable), Some(end), Some(body)) =
+        (item.str("variable"), item.node("end"), item.node("body"))
+    else {
+        return false;
+    };
+    !end.is("Number")
+        && !crate::meta::loop_control::stable_loop_bound(variable, end, body.nodes("statements"))
+}
+
+fn capture_bound(
+    value: &Node,
+    base: &str,
+    used: &mut HashSet<String>,
+    statements: &mut Vec<Node>,
+) -> Node {
+    if value.is("Number") {
+        return value.clone();
+    }
+    let mut id = base.to_owned();
+    let mut suffix = 2;
+    while !used.insert(neutral_name(&id)) {
+        id = format!("{base}{suffix}");
+        suffix += 1;
+    }
+    let mut declaration = Node::new("Declaration")
+        .with("name", id.clone())
+        .with("value", value.clone());
+    declaration.origin = value.origin.clone();
+    statements.push(declaration);
+    let mut reference = crate::meta::name(id);
+    reference.origin = value.origin.clone();
+    reference
+}
+
+pub(super) fn capture_range_bounds(program: Node) -> Node {
+    let mut needed = false;
+    walk(&program, |item| {
+        needed = needed || changing_range(item);
+    });
+    if !needed {
+        return program;
+    }
+    let mut used = super::names::declared_names(&program)
+        .iter()
+        .map(|name| neutral_name(name))
+        .collect::<HashSet<_>>();
+    rewrite(program, |mut item| {
+        if !item.is("Block") {
+            return item;
+        }
+        let mut statements = Vec::new();
+        for mut statement in item.node_list("statements") {
+            if changing_range(&statement) {
+                for (field, base) in [("start", "range_start"), ("end", "range_end")] {
+                    if let Some(value) = statement.node(field) {
+                        let captured = capture_bound(value, base, &mut used, &mut statements);
+                        statement.set(field, captured);
+                    }
+                }
+            }
+            statements.push(statement);
+        }
+        item.set("statements", statements);
+        item
+    })
+}

@@ -99,8 +99,7 @@ def kolakoski(items, n):
     while written < n:
         letter = cyclic(items, i)
         values[written] = letter
-        amount = values[i]
-        for j in range(amount):
+        for j in range(values[i]):
             if written < n:
                 values[written] = letter
                 output = f"{output}{letter}"

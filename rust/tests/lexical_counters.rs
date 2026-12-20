@@ -209,3 +209,37 @@ fn unconditional_go_and_rust_loops_require_a_literal_true_guard() {
         }
     }
 }
+
+#[test]
+fn captures_python_range_bounds_before_writes_to_their_sources() {
+    let translator = Translator::new();
+    for source in [
+        "values = [3]\nfor i in range(values[0]):\n    print(i)\n    values[0] = 1",
+        "range_end = 42\nstart = 1\nlimit = 4\nfor i in range(start, limit):\n    limit = 0\n    print(i)\nprint(range_end)",
+        "items = [5, 6]\nfor i in range(len(items)):\n    print(i)\n    if i < 2:\n        items.append(7)\nprint(len(items))",
+    ] {
+        for target in ["go", "javascript", "rust"] {
+            let out = check_equivalence(
+                &translator,
+                (source, "python"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(out.equivalent, "{:?}", out.differences);
+            let back = check_equivalence(
+                &translator,
+                (&out.translation, target),
+                (None, "javascript"),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(back.equivalent, "{:?}", back.differences);
+            assert!(
+                back.translation.contains("rangeEnd"),
+                "{}",
+                back.translation
+            );
+        }
+    }
+}
