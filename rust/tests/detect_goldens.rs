@@ -116,3 +116,28 @@ fn reads_perl_argument_lists_as_natural_text_without_hanging() {
         assert_eq!(reading.coverage, 0.0, "{text}");
     }
 }
+
+// Compare both private lookups with js/tests/frequency-exports.test.js.
+#[path = "../src/corpus_frequencies.rs"]
+mod corpus_frequencies;
+
+#[test]
+fn frequency_lookups_use_only_the_corpus_keys() {
+    use corpus_frequencies::{code_task_frequency, reading_counts};
+
+    for id in ["constructor", "__proto__", "toString", "unknown"] {
+        assert_eq!(code_task_frequency(id), 0);
+        assert_eq!(reading_counts(id, "мир", []), None);
+        assert_eq!(reading_counts("russian", "мир", [id]), None);
+    }
+    let world = "concept:world";
+    let peace = "concept:peace";
+    assert_eq!(code_task_frequency("javascript"), 1093);
+    assert_eq!(
+        reading_counts("russian", "мира", [peace, world, peace]),
+        Some(vec![10, 119, 10])
+    );
+    assert_eq!(reading_counts("russian", "мир", []), Some(vec![]));
+    assert_eq!(reading_counts("russian", "мир", [world, "unknown"]), None);
+    assert_eq!(reading_counts("russian", "unknown", [peace]), None);
+}
