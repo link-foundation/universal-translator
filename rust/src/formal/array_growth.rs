@@ -31,7 +31,10 @@ fn empty_rust_vec(value: &Node) -> bool {
 
 pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let language = split_version(&settings.from).0;
-    if matches!(language, "c" | "java") {
+    if language == "kotlin" {
+        return super::c_array_growth::raise_inferred(program);
+    }
+    if super::c_array_growth::uses_fixed_append_storage(language) {
         return super::c_array_growth::bounded_growth(program, true);
     }
     let Some(method) = method(language) else {

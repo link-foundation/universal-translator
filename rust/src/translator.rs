@@ -499,7 +499,7 @@ impl Translator {
         settings: &Settings,
     ) -> Result<Node, GrammarError> {
         let raw = meta::for_each::raise_for_each((self.stages.lift)(machine)?);
-        let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_machine(raw));
+        let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
         if let Some(source) = source {
             self.report(
                 "parsed",
@@ -738,7 +738,7 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if matches!(settings.to.as_str(), "c" | "java") {
+        let adapted = if crate::formal::c_array_growth::uses_fixed_append_storage(&settings.to) {
             crate::formal::c_array_growth::bounded_growth(adapted, false)
         } else if settings.to == "sql" {
             crate::meta::sql_values::lower_output(adapted)

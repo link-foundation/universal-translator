@@ -1,4 +1,4 @@
-import { boundedGrowth } from './c-array-growth.js';
+import { boundedGrowth, usesFixedAppendStorage } from './c-array-growth.js';
 import { name, node } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
@@ -72,8 +72,9 @@ function recognizePush(current, call, method, nonArrays, language) {
 
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  if (language === 'c' || language === 'java') {
-    return boundedGrowth(program, true);
+  if (usesFixedAppendStorage(language)) {
+    // Kotlin val/var declarations can omit both types before inference.
+    return boundedGrowth(program, true, { untyped: language === 'kotlin' });
   }
   const method = language && methodOf(language);
   if (!method) {

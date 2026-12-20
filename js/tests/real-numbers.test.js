@@ -869,7 +869,13 @@ it('lowers bounded append loops to verified fixed integer storage', () => {
     from: 'javascript',
     to: 'c',
   });
-  for (const to of ['java', ...machineTargetIds]) {
+  for (const to of [
+    'java',
+    'csharp',
+    'csharp@5',
+    'kotlin',
+    ...machineTargetIds,
+  ]) {
     const checked = checkEquivalence(translator, {
       source,
       from: 'javascript',

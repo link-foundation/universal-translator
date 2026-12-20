@@ -244,12 +244,16 @@ fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
     ))
 }
 
+pub(crate) fn uses_fixed_append_storage(language: &str) -> bool {
+    matches!(language, "c" | "java" | "csharp" | "kotlin")
+}
+
 pub(crate) fn bounded_growth(program: Node, reading: bool) -> Node {
     adapt(program, reading, false)
 }
 
-// Lifted declarations have no type annotations before inference.
-pub(crate) fn raise_machine(program: Node) -> Node {
+// Machine declarations and Kotlin val/var bindings can omit their types.
+pub(crate) fn raise_inferred(program: Node) -> Node {
     adapt(program, true, true)
 }
 
