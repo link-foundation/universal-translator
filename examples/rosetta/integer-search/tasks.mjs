@@ -1,3 +1,5 @@
+import { decimalCounting } from './decimalCounting.mjs';
+import { rotationBlocks } from './rotationBlocks.mjs';
 import { compensated } from './compensated.mjs';
 import { iterators } from './iterators.mjs';
 import { nimbers } from './nimbers.mjs';
@@ -582,6 +584,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    decimalCounting,
+    rotationBlocks,
     compensated,
     iterators,
     nimbers,

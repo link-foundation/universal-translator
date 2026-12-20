@@ -1,3 +1,5 @@
+import { decimalCounting } from '../../examples/rosetta/integer-search/decimalCounting.mjs';
+import { rotationBlocks } from '../../examples/rosetta/integer-search/rotationBlocks.mjs';
 import { iterators } from '../../examples/rosetta/integer-search/iterators.mjs';
 import { compensated } from '../../examples/rosetta/integer-search/compensated.mjs';
 import { harmonicTerms } from '../../examples/rosetta/integer-search/harmonicTerms.mjs';
@@ -316,4 +318,57 @@ it('carries decimal rounding error and agrees at exact tenths', () => {
   expect(
     run(compensated.js.replace('314159', '310000').replace('271828', '270000'))
   ).toEqual([100058, 100058]);
+});
+
+it('expands rotation blocks and covers every permutation through seven symbols', () => {
+  const rows = run(rotationBlocks.js);
+  let index = 0;
+  let count = 1;
+  for (let n = 1; n <= 7; n++) {
+    const [size, baseline, length] = rows.slice(index, index + 3);
+    index += 3;
+    expect(size).toBe(n);
+    const group = rows.slice(index, index + count);
+    index += count;
+    const word = group.map((x) => (n === 1 ? '1' : `${x}${n}${x}`)).join('');
+    expect(word.length).toBe(length);
+    count *= n;
+    expect(baseline).toBe(count * n);
+    expect(length <= baseline).toBe(true);
+    const all = new Set();
+    const symbols = '1234567'.slice(0, n);
+    for (let i = 0; i <= length - n; i++) {
+      const part = word.slice(i, i + n);
+      if ([...part].sort().join('') === symbols) {
+        all.add(part);
+      }
+    }
+    expect(all.size).toBe(count);
+  }
+  expect(index).toBe(rows.length);
+});
+
+it('bounds decimal error by checking exact falling factorials before rounding', () => {
+  const rows = run(decimalCounting.js);
+  expect(rows.length).toBe(34 * 5);
+  for (let i = 0; i < rows.length; i += 5) {
+    const [kind, n, k, value, exp] = rows.slice(i, i + 5);
+    let exact = 1n;
+    let divisor = 1n;
+    for (let j = 1; j <= k; j++) {
+      exact *= BigInt(n + 1 - j);
+      divisor *= BigInt(j);
+    }
+    if (kind % 2 === 1) {
+      exact /= divisor;
+    }
+    const approx = BigInt(value) * 10n ** BigInt(exp);
+    if (kind < 2) {
+      expect(approx).toBe(exact);
+    }
+    if (kind >= 2) {
+      expect(approx <= exact).toBe(true);
+      expect((exact - approx) * 250n < exact).toBe(true);
+    }
+  }
 });

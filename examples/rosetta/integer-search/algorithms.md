@@ -883,3 +883,31 @@ to the nearest tenth. The correction and corrected small terms fit
 the working precision exactly. The plain sum gives 10005.8 and the
 compensated sum gives 10005.9. The programs emit tenths, readable with
 `node examples/rosetta/integer-search/display-values.mjs 10459`.
+
+### Rotation blocks and counting
+
+Page 10413 compares concatenating all permutations with grouping
+them by rotation. For alphabet size n, each output group starts with
+n, the length of naive concatenation and the length of the rotation
+construction. The following (n − 1)! integers are block prefixes p.
+Read a zero as empty and expand each block as p followed by n and
+then p again. Every permutation can be rotated to end with n, so it
+occurs in exactly one such rotation class. Successive suffix rotations
+generate the blocks in one version. The other decodes the index of
+each block independently.
+
+At n = 7 this uses 9360 characters instead of 35280. The rotation
+construction ties direct concatenation at n = 1 and wins at all other
+sizes tested. This compares only these two constructions. The tests
+expand every group and check all contiguous windows for completeness.
+
+Page 9448 emits groups of five integers. The first is a mode (0 for
+permutations, 1 for combinations, 2 and 3 for their approximate
+versions). Next come n, k, the coefficient and a decimal exponent.
+Multiply the coefficient by ten raised to that exponent. The samples
+use k = min(n, 4), including the requested endpoints. Exact rows use
+integer products and divisions. Approximate rows implement decimal
+floating point in software, truncating to four significant digits
+after each recurrence step. The largest product before normalization
+is bounded by 9999 × 15000. Tests compare all samples against exact
+integer factorial ratios, bounding relative error below 0.4 percent.
