@@ -1,9 +1,10 @@
 //! Runtime-sized and large local C arrays. Keep the physical count separate
 //! from the logical length used for byte buffers and verify both on input.
+use super::c_array_lengths::rewrite_checked;
 use super::{
     emitter::Result, languages::Syntax, objpak_reader::LibrarySource, real_printing::names_of,
 };
-use crate::meta::{GrammarError, Node, add, binary, name, number, rewrite, text, walk};
+use crate::meta::{GrammarError, Node, add, binary, name, number, text, walk};
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
@@ -15,6 +16,17 @@ static ROUTINE: LazyLock<String> = LazyLock::new(|| {
         .expect("C array storage runtime")
         .join("\n")
 });
+static RESULTS: LazyLock<String> = LazyLock::new(|| {
+    serde_json::from_str::<Vec<String>>(include_str!("../../../data/runtime/c-array-results.json"))
+        .expect("C array result runtime")
+        .join("\n")
+});
+
+fn result_routine(prefix: &str, integer: &str) -> String {
+    RESULTS
+        .replace("$HEAP$", prefix)
+        .replace("$INTEGER$", integer)
+}
 
 fn invalid() -> GrammarError {
     GrammarError::new("Invalid C array storage")
@@ -45,17 +57,80 @@ fn call(callee: String, arguments: Vec<Node>) -> Node {
         .with("arguments", arguments)
 }
 
-fn write_body(body: &Node, prefix: &str, integer: &str) -> Node {
+fn takes(item: &Node, producers: &HashSet<&str>) -> bool {
+    item.is("Declaration")
+        && item.node("value").is_some_and(|v| {
+            v.is("Call") && v.str("callee").is_some_and(|id| producers.contains(id))
+        })
+}
+
+fn local_array(item: &Node) -> bool {
+    item.is("Declaration")
+        && item
+            .node("value")
+            .is_some_and(|v| v.is("ArrayLiteral") || v.is("NewArray"))
+}
+
+// Copy the logical elements before the producing stack frame is cleaned up.
+fn returned(
+    value: &Node,
+    prefix: &str,
+    arrays: &HashSet<String>,
+    locals: &HashSet<String>,
+) -> Result<Node> {
+    if value.is("ArrayLiteral") {
+        let args = value.node_list("elements");
+        let operation = if args.is_empty() { "empty" } else { "literal" };
+        return Ok(call(format!("{prefix}_{operation}"), args));
+    }
+    if value.is("Name")
+        && let Some(id) = value.str("name").filter(|id| locals.contains(*id))
+    {
+        let source = if arrays.contains(id) { "heap" } else { "array" };
+        return Ok(call(format!("{prefix}_from_{source}"), vec![value.clone()]));
+    }
+    Err(GrammarError::new("Invalid C array result"))
+}
+
+fn write_body(
+    body: &Node,
+    prefix: &str,
+    integer: &str,
+    producers: &HashSet<&str>,
+    producer: bool,
+) -> Result<Node> {
     let mut arrays = HashSet::new();
+    let mut locals = HashSet::new();
     walk(body, |item| {
-        if allocation(item).is_some()
-            && let Some(id) = item.str("name")
-        {
-            arrays.insert(id.to_owned());
+        if let Some(id) = item.str("name") {
+            if allocation(item).is_some() || takes(item, producers) {
+                arrays.insert(id.to_owned());
+                locals.insert(id.to_owned());
+            } else if local_array(item) {
+                locals.insert(id.to_owned());
+            }
         }
     });
-    rewrite(body.clone(), |mut item| {
-        if let Some(bound) = allocation(&item) {
+    rewrite_checked(body, |item| {
+        if takes(item, producers) {
+            let args = vec![
+                name(item.str("name").ok_or_else(invalid)?),
+                item.node("value").ok_or_else(invalid)?.clone(),
+            ];
+            *item = Node::new("Evaluate").with("expression", call(format!("{prefix}_take"), args));
+            return Ok(());
+        }
+        if producer && item.is("Return") {
+            let value = returned(
+                item.node("value").ok_or_else(invalid)?,
+                prefix,
+                &arrays,
+                &locals,
+            )?;
+            item.set("value", value);
+            return Ok(());
+        }
+        if let Some(bound) = allocation(item) {
             let kind = match item.str("type") {
                 Some("array<text>") => "text",
                 Some("array<real>") => "real",
@@ -70,8 +145,9 @@ fn write_body(body: &Node, prefix: &str, integer: &str) -> Node {
                 )
             };
             let args = vec![name(item.str("name").unwrap_or_default()), length, padding];
-            return Node::new("Evaluate")
-                .with("expression", call(format!("{prefix}_{kind}"), args));
+            *item =
+                Node::new("Evaluate").with("expression", call(format!("{prefix}_{kind}"), args));
+            return Ok(());
         }
         if item.is("Index")
             && let Some(array) = item.node("array")
@@ -85,7 +161,8 @@ fn write_body(body: &Node, prefix: &str, integer: &str) -> Node {
             && let Some(array) = item.node("array")
             && array.str("name").is_some_and(|id| arrays.contains(id))
         {
-            return call(format!("{prefix}_size"), vec![array.clone()]).with("type", "integer");
+            *item = call(format!("{prefix}_size"), vec![array.clone()]).with("type", "integer");
+            return Ok(());
         }
         if item.is("WriteFileBytes")
             && item
@@ -96,15 +173,27 @@ fn write_body(body: &Node, prefix: &str, integer: &str) -> Node {
         {
             item.set("heapWriter", format!("{prefix}_write"));
         }
-        item
+        Ok(())
     })
 }
 
-pub(super) fn store(program: &Node, syntax: &Syntax, files: bool) -> Option<(Node, String)> {
+pub(super) fn store(
+    program: &Node,
+    syntax: &Syntax,
+    files: bool,
+) -> Result<Option<(Node, String)>> {
     if !matches!(syntax.id, "c" | "objc") {
-        return None;
+        return Ok(None);
     }
-    let mut needed = false;
+    let producers: HashSet<_> = program
+        .nodes("functions")
+        .into_iter()
+        .filter(|f| {
+            syntax.id == "c" && f.node("body").is_some() && f.str("returnType") == Some("array")
+        })
+        .filter_map(|f| f.str("name"))
+        .collect();
+    let mut needed = !producers.is_empty();
     walk(program, |item| {
         needed |= allocation(item).is_some();
     });
@@ -115,7 +204,7 @@ pub(super) fn store(program: &Node, syntax: &Syntax, files: bool) -> Option<(Nod
         String::new()
     };
     if !needed {
-        return (!bytes.is_empty()).then(|| (program.clone(), bytes));
+        return Ok((!bytes.is_empty()).then(|| (program.clone(), bytes)));
     }
     let used = names_of(program, str::to_owned);
     let mut prefix = BASE.to_owned();
@@ -131,21 +220,43 @@ pub(super) fn store(program: &Node, syntax: &Syntax, files: bool) -> Option<(Nod
         .into_iter()
         .map(|f| {
             if let Some(body) = f.node("body") {
-                f.clone().with("body", write_body(body, &prefix, integer))
+                let producer = f.str("name").is_some_and(|id| producers.contains(id));
+                let mut function = f.clone().with(
+                    "body",
+                    write_body(body, &prefix, integer, &producers, producer)?,
+                );
+                if producer {
+                    function.set("returnType", format!("source:{prefix}_result"));
+                }
+                Ok(function)
             } else {
-                f.clone()
+                Ok(f.clone())
             }
         })
-        .collect::<Vec<_>>();
-    let main = write_body(program.node("main")?, &prefix, integer);
-    let header = bytes + &ROUTINE.replace("$HEAP$", &prefix) + "\n\n";
-    Some((
+        .collect::<Result<Vec<_>>>()?;
+    let main = write_body(
+        program.node("main").ok_or_else(invalid)?,
+        &prefix,
+        integer,
+        &producers,
+        false,
+    )?;
+    let mut header = bytes + &ROUTINE.replace("$HEAP$", &prefix);
+    if !producers.is_empty() {
+        header.push('\n');
+        header.push_str(&result_routine(
+            &prefix,
+            if wide { "long long" } else { "int" },
+        ));
+    }
+    header.push_str("\n\n");
+    Ok(Some((
         program
             .clone()
             .with("functions", functions)
             .with("main", main),
         header,
-    ))
+    )))
 }
 
 // A preprocessor line break can change a macro's meaning. Compare all
@@ -171,13 +282,28 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
     if tail.contains("\r\n") {
         header = header.replace('\n', "\r\n");
     }
+    let mut binding = prefix.clone();
+    for integer in ["int", "long long"] {
+        let mut extension = format!("\n{}", result_routine(&prefix, integer));
+        if tail.contains("\r\n") {
+            extension = extension.replace('\n', "\r\n");
+        }
+        if tail
+            .strip_prefix(&header)
+            .is_some_and(|s| s.starts_with(&extension))
+        {
+            header.push_str(&extension);
+            binding.push_str("-results");
+            break;
+        }
+    }
     if !tail
         .strip_prefix(&header)
         .is_some_and(|s| s.starts_with('\n') || s.starts_with("\r\n"))
     {
         return Err(invalid());
     }
-    library.bindings.push(prefix);
+    library.bindings.push(binding);
     library.definitions.clear();
     library
         .definitions
@@ -193,10 +319,66 @@ fn measured(array: &Node) -> Node {
     binary("divide", size(array.clone()), size(index))
 }
 
-fn read_body(body: &Node, prefix: &str, storage: Option<&str>, found: &mut bool) -> Result<Node> {
+fn restore_result(
+    value: &Node,
+    base: &str,
+    arrays: &HashSet<String>,
+    locals: &HashSet<String>,
+) -> Result<Node> {
+    let op = value
+        .str("callee")
+        .filter(|_| value.is("Call"))
+        .and_then(|id| id.strip_prefix(base))
+        .ok_or_else(invalid)?;
+    let args = value.node_list("arguments");
+    if op == if args.is_empty() { "empty" } else { "literal" } {
+        return Ok(Node::new("ArrayLiteral").with("elements", args));
+    }
+    let [array] = args.as_slice() else {
+        return Err(invalid());
+    };
+    let id = array
+        .str("name")
+        .filter(|id| array.is("Name") && locals.contains(*id))
+        .ok_or_else(invalid)?;
+    let expected = if arrays.contains(id) {
+        "from_heap"
+    } else {
+        "from_array"
+    };
+    if op != expected {
+        return Err(invalid());
+    }
+    Ok(array.clone())
+}
+
+fn read_body(
+    body: &Node,
+    prefix: &str,
+    storage: Option<&str>,
+    found: &mut bool,
+    producers: &HashSet<&str>,
+    producer: bool,
+) -> Result<Node> {
     let mut arrays = HashSet::new();
+    let mut locals = HashSet::new();
     let base = format!("{prefix}_");
-    let declared = super::c_array_lengths::rewrite_checked(body, |item| {
+    let declared = rewrite_checked(body, |item| {
+        if local_array(item)
+            && let Some(id) = item.str("name")
+        {
+            locals.insert(id.to_owned());
+        }
+        if producer && item.is("Return") {
+            let value = restore_result(
+                item.node("value").ok_or_else(invalid)?,
+                &base,
+                &arrays,
+                &locals,
+            )?;
+            item.set("value", value);
+            return Ok(());
+        }
         if !item.is("Evaluate") {
             return Ok(());
         }
@@ -204,6 +386,31 @@ fn read_body(body: &Node, prefix: &str, storage: Option<&str>, found: &mut bool)
             return Ok(());
         };
         let kind = match expr.str("callee").and_then(|id| id.strip_prefix(&base)) {
+            Some("take") => {
+                let args = expr.nodes("arguments");
+                let [array, value] = args.as_slice() else {
+                    return Err(invalid());
+                };
+                let id = array
+                    .str("name")
+                    .filter(|_| array.is("Name"))
+                    .ok_or_else(invalid)?;
+                if locals.contains(id)
+                    || !arrays.insert(id.to_owned())
+                    || !value.is("Call")
+                    || !value
+                        .str("callee")
+                        .is_some_and(|callee| producers.contains(callee))
+                {
+                    return Err(invalid());
+                }
+                locals.insert(id.to_owned());
+                *item = Node::new("Declaration")
+                    .with("name", id.to_owned())
+                    .with("type", "array")
+                    .with("value", (*value).clone());
+                return Ok(());
+            }
             Some("i32" | "i64") => "array",
             Some("text") => "array<text>",
             Some("real") => "array<real>",
@@ -217,9 +424,10 @@ fn read_body(body: &Node, prefix: &str, storage: Option<&str>, found: &mut bool)
             .str("name")
             .filter(|_| array.is("Name"))
             .ok_or_else(invalid)?;
-        if !arrays.insert(id.to_owned()) {
+        if locals.contains(id) || !arrays.insert(id.to_owned()) {
             return Err(invalid());
         }
+        locals.insert(id.to_owned());
         let bound = if pad.is_number(0.0)
             && length.is("Number")
             && length.number("value").unwrap_or(f64::INFINITY) > 16384.0
@@ -246,7 +454,7 @@ fn read_body(body: &Node, prefix: &str, storage: Option<&str>, found: &mut bool)
         Ok(())
     })?;
     let local = |n: &Node| n.is("Name") && n.str("name").is_some_and(|id| arrays.contains(id));
-    super::c_array_lengths::rewrite_checked(&declared, |item| {
+    rewrite_checked(&declared, |item| {
         if item.is("SizeOf") && item.node("operand").is_some_and(local) {
             return Err(invalid());
         }
@@ -272,7 +480,19 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     let Some((prefix, rest)) = bindings.split_last().filter(|(id, _)| id.starts_with(BASE)) else {
         return Ok((tree, bindings));
     };
-    let mut found = false;
+    let owned = prefix.ends_with("-results");
+    let prefix = prefix.strip_suffix("-results").unwrap_or(prefix);
+    let result_type = format!("source:{prefix}_result");
+    let producers: HashSet<_> = tree
+        .nodes("items")
+        .into_iter()
+        .filter(|item| item.is("Function") && item.str("returnType") == Some(result_type.as_str()))
+        .filter_map(|item| item.str("name"))
+        .collect();
+    if owned == producers.is_empty() {
+        return Err(invalid());
+    }
+    let mut found = owned;
     let storage = rest.get(1).map(String::as_str);
     let mut items = Vec::new();
     for item in tree.nodes("items") {
@@ -280,10 +500,17 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
             if item.is("Function")
                 && let Some(body) = item.node("body")
             {
-                item.clone()
-                    .with("body", read_body(body, prefix, storage, &mut found)?)
+                let producer = item.str("name").is_some_and(|id| producers.contains(id));
+                let mut function = item.clone().with(
+                    "body",
+                    read_body(body, prefix, storage, &mut found, &producers, producer)?,
+                );
+                if producer {
+                    function.set("returnType", "array");
+                }
+                function
             } else {
-                read_body(item, prefix, storage, &mut found)?
+                read_body(item, prefix, storage, &mut found, &producers, false)?
             },
         );
     }

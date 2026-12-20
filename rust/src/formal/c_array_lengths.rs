@@ -324,13 +324,27 @@ fn write_empty_storage(body: Node, local: &Bindings, storage: &str) -> Result<No
     if empty.is_empty() {
         return Ok(body);
     }
+    // A caller copying an empty result needs the logical zero as well.
+    let mut returned = HashSet::new();
+    walk(&body, |item| {
+        if item.is("Return")
+            && let Some(id) = item
+                .node("value")
+                .filter(|v| v.is("Name"))
+                .and_then(|v| v.str("name"))
+        {
+            returned.insert(id.to_owned());
+        }
+    });
     Ok(rewrite(body, |mut node| {
         if empty_storage(&node, may_be_empty) {
             let bound = node
                 .node("value")
                 .and_then(|v| v.node("length"))
                 .expect("array bound");
-            let padded = if bound.is_number(0.0) {
+            let padded = if bound.is_number(0.0)
+                && !node.str("name").is_some_and(|id| returned.contains(id))
+            {
                 name(storage)
             } else {
                 Node::new("Binary")
@@ -513,7 +527,10 @@ fn prepare_buffers(body: &Node, owner: &Node, parameters: &str) -> Result<Node> 
         {
             if file_buffer(value, &managed) {
                 managed.insert(name.to_owned());
-            } else if value.is("ArrayLiteral") || value.is("NewArray") {
+            } else if value.is("ArrayLiteral")
+                || value.is("NewArray")
+                || (item.str("type") == Some("array") && value.is("Call"))
+            {
                 local.insert(name.to_owned());
             }
         }
@@ -854,12 +871,18 @@ struct Scope<'a> {
     counts: Counts,
     parameters: HashSet<&'a str>,
     empty: HashSet<String>,
+    buffers: HashSet<String>,
 }
 
 impl Scope<'_> {
     fn reads_count(&self, count: &Node, array: &str) -> bool {
         if let Some(hidden) = self.counts.get(array) {
             return count.is_name(hidden);
+        }
+        if self.buffers.contains(array) {
+            return count.is("Call")
+                && count.str("callee") == Some("ut_file_length")
+                && matches!(count.nodes("arguments").as_slice(), [arg] if arg.is_name(array));
         }
         if self.empty.contains(array) {
             return count.is("Length")
@@ -958,11 +981,31 @@ impl Reader<'_> {
             local.insert(id.clone(), "array".into());
             counts.insert(id.clone(), counts[input].clone());
         }
+        let mut buffers = HashSet::new();
+        walk(&body, |item| {
+            if item.is("Declaration")
+                && let Some(id) = item.str("name")
+                && let Some(value) = item.node("value").filter(|v| v.is("Call"))
+                && matches!(
+                    value.str("callee"),
+                    Some(
+                        "read_file_bytes"
+                            | "read_file_lines"
+                            | "list_directory"
+                            | "process_arguments"
+                            | "ut_empty_bytes"
+                    )
+                )
+            {
+                buffers.insert(id.to_owned());
+            }
+        });
         let scope = Scope {
             local,
             counts,
             parameters,
             empty,
+            buffers,
         };
         let mut arrays: HashMap<_, _> = scope
             .counts

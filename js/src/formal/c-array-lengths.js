@@ -197,12 +197,21 @@ function writeEmptyStorage(body, local, storage) {
   if (!empty.size) {
     return body;
   }
+  // Keep the logical zero alongside the sentinel when a caller owns a copy.
+  const returned = new Set();
+  walk(body, (item) => {
+    if (item.kind === 'Return' && item.value?.kind === 'Name') {
+      returned.add(item.value.name);
+    }
+  });
   return rewrite(body, (current) => {
     if (emptyStorage(current, mayBeEmpty)) {
       const bound = current.value.length;
       return withBound(
         current,
-        zero(bound) ? name(storage) : add(bound, name(storage))
+        zero(bound) && !returned.has(current.name)
+          ? name(storage)
+          : add(bound, name(storage))
       );
     }
     if (current.kind === 'Length' && empty.has(current.array.name)) {
@@ -255,7 +264,10 @@ function prepareBuffers(body, parameters) {
     if (item.kind === 'Declaration') {
       if (buffer(item.value)) {
         managed.add(item.name);
-      } else if (['ArrayLiteral', 'NewArray'].includes(item.value?.kind)) {
+      } else if (
+        ['ArrayLiteral', 'NewArray'].includes(item.value?.kind) ||
+        (item.type === 'array' && item.value?.kind === 'Call')
+      ) {
         local.add(item.name);
       }
     }
@@ -466,7 +478,7 @@ export function cArrayLengthSource(source, syntax) {
     source: source.slice(0, end).replace(/[^\r\n]/gu, ' ') + source.slice(end),
     alias: match ? `source:${match[1]}` : undefined,
     storage: match?.[2],
-    heap: heap?.prefix,
+    heap,
     definitions: [[0, end]],
   };
 }
@@ -590,6 +602,14 @@ function readSizedArgument(actual, count, type, scope) {
 }
 
 function readsLocalLength(count, actual, scope) {
+  if (scope.buffers.has(actual.name)) {
+    return (
+      count?.kind === 'Call' &&
+      count.callee === 'ut_file_length' &&
+      count.arguments.length === 1 &&
+      refersTo(count.arguments[0], actual.name)
+    );
+  }
   if (scope.empty.has(actual.name)) {
     return count?.kind === 'Length' && refersTo(count.array, actual.name);
   }
@@ -645,7 +665,23 @@ export function readCArrayLengths(parsed, { alias, storage, heap }) {
       ? emptyBindings(body, local, (bound) => markedBound(bound, storage))
       : new Set();
     seenEmpty ||= empty.size > 0;
-    const scope = { local, counts, parameterNames, empty };
+    const buffers = new Set();
+    walk(body, (item) => {
+      if (
+        item.kind === 'Declaration' &&
+        item.value?.kind === 'Call' &&
+        [
+          'read_file_bytes',
+          'read_file_lines',
+          'list_directory',
+          'process_arguments',
+          'ut_empty_bytes',
+        ].includes(item.value.callee)
+      ) {
+        buffers.add(item.name);
+      }
+    });
+    const scope = { local, counts, parameterNames, empty, buffers };
     for (const [array, count] of counts) {
       if (!storedArray(local.get(array)) || local.get(count) !== alias) {
         invalid('an array parameter or its length is shadowed or reassigned');

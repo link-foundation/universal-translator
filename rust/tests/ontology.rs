@@ -2864,3 +2864,55 @@ console.log(pair[0] + 4294967295);"#;
         assert_eq!(meaning_difference(&meta, &back), None, "{written}");
     }
 }
+
+#[test]
+fn c_owns_array_results_and_checks_the_length_of_file_arguments() {
+    let translator = Translator::new();
+    for (source, expected, invalid) in [
+        (
+            "function pair(n) { return [n, n + 1]; } const a = pair(3); console.log(a[0]);",
+            "ut_heap_take(a, pair(3))",
+            "ut_heap_take(a, other(3))",
+        ),
+        (
+            "function make(n) { const data = new Array(n).fill(0); return data; } const a = make(3); console.log(a.length);",
+            "ut_heap_from_heap(data)",
+            "ut_heap_from_array(data)",
+        ),
+        (
+            "function make(n) { const data = new Array(0).fill(0); return data; } const a = make(3); console.log(a.length);",
+            "ut_heap_i32(data, 0, ut_empty_array)",
+            "ut_heap_i32(data, 1, 0)",
+        ),
+        (
+            "function make(n) { const data = new Array(3).fill(0); return data; } const a = make(3); console.log(a.length);",
+            "ut_heap_from_array(data)",
+            "ut_heap_from_heap(data)",
+        ),
+        (
+            r#"import {readFileBytes} from "./common-library.mjs";
+function count(bytes) { return bytes.length; } const data = readFileBytes("in"); console.log(count(data));"#,
+            "count(data, ut_file_length(data))",
+            "count(data, ut_file_length(other))",
+        ),
+        (
+            r#"import {writeFileBytes} from "./common-library.mjs";
+function make(n) { const data = new Array(n).fill(1); return data; } const a = make(0); writeFileBytes("out", a);"#,
+            "ut_heap_write(\"out\", a)",
+            "ut_heap_write(\"out\", data)",
+        ),
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .from_meta(&meta, "c", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(written.contains(expected), "{written}");
+        let back = translator.to_meta(&written, "c").unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{written}");
+        assert!(
+            translator
+                .to_meta(&written.replace(expected, invalid), "c")
+                .is_err()
+        );
+    }
+}

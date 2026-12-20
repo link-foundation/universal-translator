@@ -418,6 +418,7 @@
 {"id":"rule-set:data/ontology/concepts.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/concepts.lino","sha256":"17d8e7ab56832a0e0023188a67829ef27d0467b9b53be191669c59c94ec28f69"}]}}
 {"id":"rule-set:data/ontology/natural-syntax.lino","kind":"rule-set","files":{"shared":[{"path":"data/ontology/natural-syntax.lino","sha256":"4cfbee9ac88e3a2747da4baf867f651788f6f1e12279810a76cdfb4309b2ed95"}]}}
 {"id":"rule-set:data/real-reductions.json","kind":"rule-set","files":{"shared":[{"path":"data/real-reductions.json","sha256":"3a7bdad468c2de98c8b6dee08e1f295c14efb9a9b9e5215dde821e2e8a1b5082"}]}}
+{"id":"rule-set:data/runtime/c-array-results.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-array-results.json","sha256":"c62ff7368a5f1ebed2e3c5601219cc5a1f647af6fa39dd66832960a9ece8b90b"}]}}
 {"id":"rule-set:data/runtime/c-array.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/c-array.json","sha256":"9c3632d1ad67929527b63c43b2636d388f8b506f0b7acf23bd4e1f15f1383586"}]}}
 {"id":"rule-set:data/runtime/cil-words.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/cil-words.json","sha256":"8f67bc7c7342d27e8791f798dcd83378bb88523a27033b89aaf75bd662b43db0"}]}}
 {"id":"rule-set:data/runtime/managed-real-printing.json","kind":"rule-set","files":{"shared":[{"path":"data/runtime/managed-real-printing.json","sha256":"b7f674f605fd9b9bec8832fd542b6c79b08aa120a3a83dc3fc338597fc47756a"}]}}

@@ -1,12 +1,15 @@
 // Allocate run-time bounds and large constants outside the C call stack.
 // Preserve the physical count separately from the logical byte-buffer length.
 import lines from '../../../data/runtime/c-array.json' with { type: 'json' };
+import results from '../../../data/runtime/c-array-results.json' with { type: 'json' };
 import { add, name, node, number, rewrite, text, walk } from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 const base = 'ut_heap';
 const wideBytes = '#define UT_WIDE_FILE_BYTES 1';
 const routine = (prefix) => lines.join('\n').replaceAll('$HEAP$', prefix);
+const resultRoutine = (prefix, type) =>
+  results.join('\n').replaceAll('$HEAP$', prefix).replaceAll('$INTEGER$', type);
 const invalid = () => {
   throw new Error('Invalid C array storage');
 };
@@ -23,6 +26,24 @@ const allocate = (item) => {
         bound.right.kind === 'Name';
 };
 const call = (callee, args) => node('Call', { callee, arguments: args });
+const takes = (item, producers) =>
+  item.kind === 'Declaration' &&
+  item.value?.kind === 'Call' &&
+  producers.has(item.value.callee);
+
+// A local result must outlive the stack frame. Copy just the logical
+// elements before the producing function's cleanup runs.
+function returnArray(value, prefix, arrays, locals) {
+  if (value.kind === 'ArrayLiteral') {
+    const operation = value.elements.length ? 'literal' : 'empty';
+    return call(`${prefix}_${operation}`, value.elements);
+  }
+  if (value.kind === 'Name' && locals.has(value.name)) {
+    const source = arrays.has(value.name) ? 'heap' : 'array';
+    return call(`${prefix}_from_${source}`, [value]);
+  }
+  throw new Error('Invalid C array result');
+}
 
 export function storeCArrays(program, syntax, files) {
   const unchanged = { program, prelude: '' };
@@ -31,7 +52,12 @@ export function storeCArrays(program, syntax, files) {
   }
   const bytes =
     files && syntax.types.integer === 'long long' ? `${wideBytes}\n` : '';
-  let needed = false;
+  const producers = new Set(
+    program.functions
+      .filter((fn) => syntax.id === 'c' && fn.body && fn.returnType === 'array')
+      .map((fn) => fn.name)
+  );
+  let needed = producers.size > 0;
   walk(program, (item) => {
     needed ||= allocate(item);
   });
@@ -44,17 +70,35 @@ export function storeCArrays(program, syntax, files) {
     prefix = base + i;
   }
   const integer = syntax.types.integer === 'long long' ? 'i64' : 'i32';
-  const write = (body) => {
+  const write = (body, producer = false) => {
     const arrays = new Set();
+    const locals = new Set();
     walk(body, (item) => {
-      if (allocate(item)) {
+      if (allocate(item) || takes(item, producers)) {
         arrays.add(item.name);
+        locals.add(item.name);
+      } else if (
+        item.kind === 'Declaration' &&
+        ['NewArray', 'ArrayLiteral'].includes(item.value?.kind)
+      ) {
+        locals.add(item.name);
       }
     });
-    if (!arrays.size) {
+    if (!arrays.size && !producer) {
       return body;
     }
     return rewrite(body, (item) => {
+      if (takes(item, producers)) {
+        return node('Evaluate', {
+          expression: call(`${prefix}_take`, [name(item.name), item.value]),
+        });
+      }
+      if (producer && item.kind === 'Return') {
+        return {
+          ...item,
+          value: returnArray(item.value, prefix, arrays, locals),
+        };
+      }
       if (allocate(item)) {
         const bound = item.value.length;
         const type =
@@ -96,10 +140,18 @@ export function storeCArrays(program, syntax, files) {
       ...program,
       main: write(program.main),
       functions: program.functions.map((fn) =>
-        fn.body ? { ...fn, body: write(fn.body) } : fn
+        fn.body
+          ? {
+              ...fn,
+              body: write(fn.body, producers.has(fn.name)),
+              ...(producers.has(fn.name)
+                ? { returnType: `source:${prefix}_result` }
+                : {}),
+            }
+          : fn
       ),
     },
-    prelude: `${bytes}${routine(prefix)}\n\n`,
+    prelude: `${bytes}${routine(prefix)}${producers.size ? `\n${resultRoutine(prefix, syntax.types.integer)}` : ''}\n\n`,
   };
 }
 
@@ -125,14 +177,22 @@ export function heapSource(source, syntax, start) {
   if (!prefix) {
     return invalid();
   }
-  const header = routine(prefix).replaceAll(
-    '\n',
-    tail.includes('\r\n') ? '\r\n' : '\n'
-  );
+  const newline = tail.includes('\r\n') ? '\r\n' : '\n';
+  let header = routine(prefix).replaceAll('\n', newline);
+  let owned = false;
+  for (const type of ['int', 'long long']) {
+    const extended =
+      header + newline + resultRoutine(prefix, type).replaceAll('\n', newline);
+    if (tail.startsWith(extended)) {
+      header = extended;
+      owned = true;
+      break;
+    }
+  }
   if (!tail.startsWith(header) || !/^\r?\n/u.test(tail.slice(header.length))) {
     return invalid();
   }
-  return { prefix, end: source.length - tail.length + header.length };
+  return { prefix, owned, end: source.length - tail.length + header.length };
 }
 
 function measured(array) {
@@ -144,22 +204,107 @@ function measured(array) {
   });
 }
 
+function takeResult(args, producers, arrays, locals) {
+  const [array, value] = args;
+  if (
+    args.length !== 2 ||
+    array.kind !== 'Name' ||
+    locals.has(array.name) ||
+    value.kind !== 'Call' ||
+    !producers.has(value.callee)
+  ) {
+    return invalid();
+  }
+  locals.add(array.name);
+  arrays.add(array.name);
+  return node('Declaration', { name: array.name, type: 'array', value });
+}
+
+function allocateLocal(args, type, storage, arrays, locals) {
+  const [array, length, pad] = args;
+  if (args.length !== 3 || array.kind !== 'Name' || locals.has(array.name)) {
+    return invalid();
+  }
+  const constant = pad.kind === 'Number' && pad.value === 0;
+  if (
+    constant
+      ? length.kind !== 'Number' || length.value <= 16384
+      : pad.kind !== 'Name' || pad.name !== storage
+  ) {
+    return invalid();
+  }
+  arrays.add(array.name);
+  locals.add(array.name);
+  return node('Declaration', {
+    name: array.name,
+    type,
+    value: node('NewArray', {
+      length: constant ? length : add(length, pad),
+      fill: type === 'array<text>' ? text('') : number(0),
+    }),
+  });
+}
+
+function restored(value, prefix, arrays, locals) {
+  if (value?.kind !== 'Call') {
+    return invalid();
+  }
+  const args = value.arguments;
+  if (value.callee === prefix + (args.length ? '_literal' : '_empty')) {
+    return node('ArrayLiteral', { elements: args });
+  }
+  const [array] = args;
+  if (
+    args.length !== 1 ||
+    array.kind !== 'Name' ||
+    !locals.has(array.name) ||
+    value.callee !==
+      prefix + (arrays.has(array.name) ? '_from_heap' : '_from_array')
+  ) {
+    return invalid();
+  }
+  return array;
+}
+
 // Restore only references to arrays declared in this function. The existing
 // array-length reader can then verify the padding and companion arguments.
-export function readHeapArrays(tree, prefix, storage) {
-  if (!prefix) {
+export function readHeapArrays(tree, heap, storage) {
+  if (!heap?.prefix) {
     return tree;
   }
-  let found = false;
+  const { prefix, owned } = heap;
+  const producers = new Set(
+    tree.items
+      .filter(
+        (item) =>
+          item.kind === 'Function' &&
+          item.returnType === `source:${prefix}_result`
+      )
+      .map((item) => item.name)
+  );
+  if (owned !== Boolean(producers.size)) {
+    return invalid();
+  }
+  let found = owned;
   const types = new Map([
     ['i32', 'array'],
     ['i64', 'array'],
     ['real', 'array<real>'],
     ['text', 'array<text>'],
   ]);
-  const read = (body) => {
+  const read = (body, producer = false) => {
     const arrays = new Set();
+    const locals = new Set();
     const declared = rewrite(body, (item) => {
+      if (
+        item.kind === 'Declaration' &&
+        ['NewArray', 'ArrayLiteral'].includes(item.value?.kind)
+      ) {
+        locals.add(item.name);
+      }
+      if (producer && item.kind === 'Return') {
+        return { ...item, value: restored(item.value, prefix, arrays, locals) };
+      }
       const expr = item.expression;
       if (
         item.kind !== 'Evaluate' ||
@@ -168,36 +313,22 @@ export function readHeapArrays(tree, prefix, storage) {
       ) {
         return item;
       }
+      if (expr.callee === `${prefix}_take`) {
+        return takeResult(expr.arguments, producers, arrays, locals);
+      }
       const type = types.get(expr.callee.slice(prefix.length + 1));
       if (!type) {
         return item;
       }
-      const [array, length, pad] = expr.arguments;
-      if (
-        expr.arguments.length !== 3 ||
-        array.kind !== 'Name' ||
-        arrays.has(array.name)
-      ) {
-        return invalid();
-      }
-      const constant = pad.kind === 'Number' && pad.value === 0;
-      if (
-        constant
-          ? length.kind !== 'Number' || length.value <= 16384
-          : pad.kind !== 'Name' || pad.name !== storage
-      ) {
-        return invalid();
-      }
-      arrays.add(array.name);
-      found = true;
-      return node('Declaration', {
-        name: array.name,
+      const declaration = allocateLocal(
+        expr.arguments,
         type,
-        value: node('NewArray', {
-          length: constant ? length : add(length, pad),
-          fill: type === 'array<text>' ? text('') : number(0),
-        }),
-      });
+        storage,
+        arrays,
+        locals
+      );
+      found = true;
+      return declaration;
     });
     const local = (array) => array.kind === 'Name' && arrays.has(array.name);
     return rewrite(declared, (item) => {
@@ -232,7 +363,13 @@ export function readHeapArrays(tree, prefix, storage) {
     });
   };
   const items = tree.items.map((item) =>
-    item.kind === 'Function' ? { ...item, body: read(item.body) } : read(item)
+    item.kind === 'Function'
+      ? {
+          ...item,
+          body: read(item.body, producers.has(item.name)),
+          ...(producers.has(item.name) ? { returnType: 'array' } : {}),
+        }
+      : read(item)
   );
   if (!found) {
     return invalid();

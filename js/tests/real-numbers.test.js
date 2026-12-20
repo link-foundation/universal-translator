@@ -1102,3 +1102,52 @@ it('reserves exactly the slots needed for consecutive integer appends', () => {
     );
   }
 });
+
+it('owns C array results and checks the length of file arguments', () => {
+  for (const [source, expected, invalid] of [
+    [
+      'function pair(n) { return [n, n + 1]; } const a = pair(3); console.log(a[0]);',
+      'ut_heap_take(a, pair(3))',
+      'ut_heap_take(a, other(3))',
+    ],
+    [
+      'function make(n) { const data = new Array(n).fill(0); return data; } const a = make(3); console.log(a.length);',
+      'ut_heap_from_heap(data)',
+      'ut_heap_from_array(data)',
+    ],
+    [
+      'function make(n) { const data = new Array(0).fill(0); return data; } const a = make(3); console.log(a.length);',
+      'ut_heap_i32(data, 0, ut_empty_array)',
+      'ut_heap_i32(data, 1, 0)',
+    ],
+    [
+      'function make(n) { const data = new Array(3).fill(0); return data; } const a = make(3); console.log(a.length);',
+      'ut_heap_from_array(data)',
+      'ut_heap_from_heap(data)',
+    ],
+    [
+      'import {readFileBytes} from "./common-library.mjs";\nfunction count(bytes) { return bytes.length; } const data = readFileBytes("in"); console.log(count(data));',
+      'count(data, ut_file_length(data))',
+      'count(data, ut_file_length(other))',
+    ],
+    [
+      'import {writeFileBytes} from "./common-library.mjs";\nfunction make(n) { const data = new Array(n).fill(1); return data; } const a = make(0); writeFileBytes("out", a);',
+      'ut_heap_write("out", a)',
+      'ut_heap_write("out", data)',
+    ],
+  ]) {
+    const written = translate(source, 'javascript', 'c');
+    assert.ok(written.includes(expected), written);
+    assert.ok(
+      sameMeaning(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(written, 'c')
+      ),
+      written
+    );
+    assert.throws(
+      () => translator.toMeta(written.replace(expected, invalid), 'c'),
+      /Invalid C array/u
+    );
+  }
+});
