@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { textStreams } from './text-streams.mjs';
 import { numerals } from './numerals.mjs';
 import { textFields } from './text-fields.mjs';
 import { characterRuns } from './character-runs.mjs';
@@ -544,4 +545,5 @@ export const functions = [
   ...characterRuns,
   ...textFields,
   ...numerals,
+  ...textStreams,
 ];
