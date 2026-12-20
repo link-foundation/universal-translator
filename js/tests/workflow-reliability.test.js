@@ -605,6 +605,7 @@ const translationGroups = [
   'group: controlled-loop-continue',
   'group: controlled-loop-break',
   'group: file-io-sources',
+  'group: file-io-streams',
   'group: file-io-binaries',
   'group: portable',
 ];
@@ -710,6 +711,10 @@ describe('translation checks', () => {
       'if [[ "$phase" == all || "$phase" == controlled-loop-control || "$phase" == controlled-loop-break ]]',
       'bun scripts/check-rosetta.mjs probe-text 2206 "$profiles" "$translator"',
       'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" sources',
+      '"$phase" == file-io-streams',
+      'bun experiments/issue-57-session/character-input.mjs "$translator"',
+      'bun experiments/issue-57-session/standard-input.mjs "$translator" --stream-only',
+      '"$phase" == file-io-binaries',
       'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries',
       '"$phase" == rosetta-file-io',
       'ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"',

@@ -425,6 +425,7 @@ const crossLanguageGroups = [
   'controlled-loop-continue',
   'controlled-loop-break',
   'file-io-sources',
+  'file-io-streams',
   'file-io-binaries',
   'portable',
 ];

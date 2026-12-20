@@ -154,6 +154,8 @@ jobs:
             budget: 660
           - group: file-io-sources
             budget: 1200
+          - group: file-io-streams
+            budget: 660
           - group: file-io-binaries
             budget: 1200
           - group: portable
