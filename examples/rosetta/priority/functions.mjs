@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { collectionOrder } from './collection-order.mjs';
 import { recordGroups } from './record-groups.mjs';
 import { rankedTables } from './ranked-tables.mjs';
 import { decimalWindows } from './decimal-windows.mjs';
@@ -592,4 +593,5 @@ export const functions = [
   ...decimalWindows,
   ...rankedTables,
   ...recordGroups,
+  ...collectionOrder,
 ];
