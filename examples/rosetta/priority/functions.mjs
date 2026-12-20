@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { wordRules } from './word-rules.mjs';
 import { wordJoins } from './word-joins.mjs';
 import { expressionTables } from './expression-tables.mjs';
 import { collectionOrder } from './collection-order.mjs';
@@ -69,7 +70,16 @@ export function functionFixture(task) {
     const names = Array.isArray(name) ? name : [name];
     const rows = inputs.flatMap((args) => {
       const values = args
-        .map((arg) => sample(arg, language, task.textLists))
+        // Tasks mixing integer and string arrays identify the text argument positions.
+        .map((arg, index) =>
+          sample(
+            arg,
+            language,
+            Array.isArray(task.textLists)
+              ? task.textLists.includes(index)
+              : task.textLists
+          )
+        )
         .join(', ');
       return names.map((callee) => `${callee}(${values})`);
     });
@@ -598,4 +608,5 @@ export const functions = [
   ...collectionOrder,
   ...expressionTables,
   ...wordJoins,
+  ...wordRules,
 ];
