@@ -1,3 +1,4 @@
+import { numberedDeal } from './numberedDeal.mjs';
 import { runningStats } from './runningStats.mjs';
 import { groupStage } from './groupStage.mjs';
 import { blossom } from './blossom.mjs';
@@ -573,6 +574,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    numberedDeal,
     runningStats,
     groupStage,
     blossom,

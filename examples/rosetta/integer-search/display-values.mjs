@@ -56,6 +56,20 @@ if (
       [...'abcdef'].filter((_, i) => Number(row) & (1 << i)).join(', ')
     );
   }
+} else if (
+  process.argv[2] === '7827' &&
+  rows.length === 52 &&
+  new Set(rows).size === 52 &&
+  rows.every((s) => /^(?:[1-9]|1[0-3])[1-4]$/u.test(s))
+) {
+  const cards = rows
+    .map(Number)
+    .map((n) => '_A23456789TJQK'[Math.floor(n / 10)] + '_CDHS'[n % 10]);
+  for (let i = 0; i < 52; i += 8) {
+    console.log(cards.slice(i, i + 8).join(' '));
+  }
 } else {
-  throw new Error('Expected output rows for 10563, 9907, 18107, 8914 or 20805');
+  throw new Error(
+    'Expected output rows for 10563, 9907, 18107, 8914, 20805 or 7827'
+  );
 }

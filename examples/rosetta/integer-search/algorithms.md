@@ -779,3 +779,18 @@ when k² × (n / 100) ≤ Q − ceil(S² / n). Here n is divisible by 100.
 The two versions use different centers and linear and binary searches.
 Only running moments, counters and a generator state are needed for
 streaming, though larger inputs would need wider accumulators.
+
+### Numbered deals
+
+Page 7827 takes the deal number at generation time, from 1 through 1000000. The fixture uses 617. Each output card is ten times the
+rank (ace 1 through king 13) plus suit (clubs 1, diamonds 2, hearts
+3, spades 4). Pipe the output through
+`node examples/rosetta/integer-search/display-values.mjs 7827`
+to see the eight columns.
+
+The programs split the generator state at bit 16 so products fit
+signed 32-bit words. One walks backward through the swap history for
+each draw. The other replays earlier draws to find the last replacement
+of each slot. This trades time for constant storage on a fixed deck.
+The reference shuffles an actual array. Tests also compare both
+published deals, 1 and 617, card by card.
