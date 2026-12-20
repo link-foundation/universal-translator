@@ -149,3 +149,21 @@ fn finally_runs_before_a_function_returns() {
         assert_eq!(String::from_utf8_lossy(&result.stdout), "1\n8\n");
     }
 }
+
+#[test]
+fn separates_entry_returns_from_returns_in_a_nested_callable() {
+    let translator = Translator::new();
+    let local = "const n = (() => {if(flag){return 1;}else{return 3;}})(); console.log(n);";
+    let main = "int main(){if(1>0){return 8;}}";
+    for to in ["javascript", "typescript"] {
+        let nested = translator
+            .translate(local, "javascript", to, Mode::default())
+            .unwrap();
+        assert!(!nested.contains("process.exit("));
+        assert!(nested.contains("return 3;"));
+        let entry = translator
+            .translate(main, "cpp", to, Mode::default())
+            .unwrap();
+        assert!(entry.contains("process.exit("));
+    }
+}

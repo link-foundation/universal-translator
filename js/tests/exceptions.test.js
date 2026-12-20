@@ -154,3 +154,15 @@ console.log(result());`;
     expect(result.text.includes('SystemExit')).toBe(false);
   });
 });
+
+it('separates entry returns from returns in a nested callable', () => {
+  const local =
+    'const n = (() => {if(flag){return 1;}else{return 3;}})(); console.log(n);';
+  const main = 'int main(){if(1>0){return 8;}}';
+  for (const to of ['javascript', 'typescript']) {
+    const nested = translator.translate(local, 'javascript', to);
+    expect(nested.includes('process.exit(')).toBe(false);
+    expect(nested).toContain('return 3;');
+    expect(translator.translate(main, 'cpp', to)).toContain('process.exit(');
+  }
+});

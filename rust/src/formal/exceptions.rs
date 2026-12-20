@@ -2,10 +2,26 @@
 use super::emitter::{Emitter, Result, field};
 use super::languages::EntryPoint;
 use super::{c_exceptions::CExceptionTarget, names::declared_names};
-use crate::meta::{GrammarError, Node, walk};
+use crate::meta::{GrammarError, Node, Value, walk};
 use std::collections::HashSet;
 
 pub(super) const MARKER: &str = "universal-translator:throw";
+
+// Stop at callable boundaries when checking for returns from the entry point.
+fn returns_from_entry(item: &Node) -> bool {
+    fn contains_return(value: &Value) -> bool {
+        match value {
+            Value::Node(node) => returns_from_entry(node),
+            Value::List(items) => items.iter().any(contains_return),
+            _ => false,
+        }
+    }
+    match item.kind.as_str() {
+        "Function" | "Lambda" | "BlockLambda" | "Closure" => false,
+        "Return" => true,
+        _ => item.fields.values().any(contains_return),
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct ExceptionState {
@@ -253,13 +269,7 @@ impl Emitter {
 
     pub(crate) fn exception_main(&mut self, program: &Node) -> Result<bool> {
         let main = field(program, "main")?;
-        let mut returns = false;
-        walk(main, |item| {
-            if item.is("Return") {
-                returns = true;
-            }
-        });
-        if !returns || self.syntax.entry_point != EntryPoint::TopLevel {
+        if self.syntax.entry_point != EntryPoint::TopLevel || !returns_from_entry(main) {
             return Ok(false);
         }
         if !["python", "javascript", "typescript"].contains(&self.id()) {
