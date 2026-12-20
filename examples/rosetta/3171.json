@@ -1,0 +1,15 @@
+{
+  "revision": 416065,
+  "scope": "priority",
+  "source": "function rhyme(word) {\n  return `Mary had a ${word} lamb`;\n}\n\nconsole.log(rhyme(\"little\"));\nconsole.log(rhyme(\"big\"));\nconsole.log(rhyme(\"🌿\"));\nconsole.log(rhyme(\"white and fluffy\"));\n",
+  "sources": {
+    "python": "def rhyme(word):\n    return f\"Mary had a {word} lamb\"\n\nprint(rhyme(\"little\"))\nprint(rhyme(\"big\"))\nprint(rhyme(\"🌿\"))\nprint(rhyme(\"white and fluffy\"))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc rhyme(word string) string {\n    return fmt.Sprintf(\"Mary had a %v lamb\", word)\n}\n\nfunc main() {\n    fmt.Println(rhyme(\"little\"))\n    fmt.Println(rhyme(\"big\"))\n    fmt.Println(rhyme(\"🌿\"))\n    fmt.Println(rhyme(\"white and fluffy\"))\n}\n",
+    "rust": "fn rhyme(word: &str) -> String {\n    return format!(\"Mary had a {} lamb\", word);\n}\n\nfn main() {\n    println!(\"{}\", rhyme(\"little\"));\n    println!(\"{}\", rhyme(\"big\"));\n    println!(\"{}\", rhyme(\"🌿\"));\n    println!(\"{}\", rhyme(\"white and fluffy\"));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "Mary had a little lamb\nMary had a big lamb\nMary had a 🌿 lamb\nMary had a white and fluffy lamb\n"
+    }
+  ]
+}
