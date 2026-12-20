@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { letterGroups } from './letter-groups.mjs';
 import { factorialProducts } from './factorial-products.mjs';
 import { factorialDigits } from './factorial-digits.mjs';
 import { primeSubtotals } from './prime-subtotals.mjs';
@@ -764,4 +765,5 @@ export const functions = [
   ...primeSubtotals,
   ...factorialDigits,
   ...factorialProducts,
+  ...letterGroups,
 ];
