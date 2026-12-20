@@ -163,6 +163,24 @@ function rustCharacter(raw) {
   return undefined;
 }
 
+// A Rust line continuation drops the following ASCII indentation, including
+// blank lines. Consume escapes in order so an escaped backslash stays literal.
+function rustString(raw, line) {
+  return raw.replace(
+    /\\(?:\n[ \t\n]*|x[\da-fA-F]{2}|u\{[\da-fA-F_]*\}|.)/gsu,
+    (escape) => {
+      if (escape[1] === '\n') {
+        return '';
+      }
+      const value = rustCharacter(escape);
+      if (value === undefined) {
+        throw new SyntaxError('Invalid Rust text escape', line);
+      }
+      return value;
+    }
+  );
+}
+
 // A Go rune is an integer code point. Octal and two-digit hexadecimal
 // escapes in rune literals denote individual bytes, even outside ASCII.
 function goRune(raw) {
@@ -683,7 +701,13 @@ class Lexer {
 
   rustLiteral() {
     const character = this.source[this.index];
-    if (this.syntax.id !== 'rust' || character !== "'") {
+    if (this.syntax.id !== 'rust') {
+      return false;
+    }
+    if (character === 'r' || character === '"') {
+      return this.rustText(character === 'r');
+    }
+    if (character !== "'") {
       return false;
     }
     if (
@@ -706,6 +730,41 @@ class Lexer {
       throw new SyntaxError('Invalid Rust character literal', this.line);
     }
     this.push('text', value, { quote: character, decoded: true });
+    this.index = end;
+    return true;
+  }
+
+  rustText(verbatim) {
+    let raw;
+    let end;
+    if (verbatim) {
+      const marker = /^r(#*)"/u.exec(this.source.slice(this.index));
+      if (!marker) {
+        return false;
+      }
+      if (marker[1].length > 255) {
+        throw new SyntaxError('Invalid Rust raw string delimiter', this.line);
+      }
+      const start = this.index + marker[0].length;
+      const closing = `"${marker[1]}`;
+      const stop = this.source.indexOf(closing, start);
+      if (stop < 0) {
+        throw new SyntaxError('Unterminated Rust raw string', this.line);
+      }
+      raw = this.source.slice(start, stop);
+      end = stop + closing.length;
+    } else {
+      ({ raw, end } = readQuoted(this.source, this.index, '"', this.line, {
+        multiline: true,
+      }));
+    }
+    raw = raw.replaceAll('\r\n', '\n');
+    if (raw.includes('\r')) {
+      throw new SyntaxError('Bare carriage return in Rust text', this.line);
+    }
+    const value = verbatim ? raw : rustString(raw, this.line);
+    this.push('text', value, { quote: '"', decoded: true });
+    this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;
   }

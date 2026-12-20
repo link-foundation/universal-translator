@@ -151,6 +151,39 @@ pub(crate) fn bash_delimiter_end(
     None
 }
 
+/// Decode escapes in order so an escaped backslash before a newline remains
+/// literal. A continuation skips ASCII indentation and blank lines.
+fn rust_string(raw: &str) -> Option<String> {
+    let mut chars = raw.chars().peekable();
+    let mut value = String::new();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            value.push(c);
+            continue;
+        }
+        let next = chars.next()?;
+        if next == '\n' {
+            while chars.next_if(|c| matches!(c, ' ' | '\t' | '\n')).is_some() {}
+            continue;
+        }
+        let mut escape = String::from("\\");
+        escape.push(next);
+        match next {
+            'x' => escape.extend(chars.by_ref().take(2)),
+            'u' => loop {
+                let digit = chars.next()?;
+                escape.push(digit);
+                if digit == '}' {
+                    break;
+                }
+            },
+            _ => {}
+        }
+        value.push(rust_character(&escape)?);
+    }
+    Some(value)
+}
+
 /// Rust characters contain one Unicode scalar. Hex byte escapes are ASCII.
 fn rust_character(raw: &str) -> Option<char> {
     let Some(escape) = raw.strip_prefix('\\') else {
@@ -1023,6 +1056,56 @@ impl<'a> Lexer<'a> {
         Ok(true)
     }
 
+    fn rust_text(&mut self, verbatim: bool) -> Result<bool, GrammarError> {
+        let (raw, end) = if verbatim {
+            let hashes = self.source[self.index + 1..]
+                .iter()
+                .take_while(|c| **c == '#')
+                .count();
+            if self.at(hashes + 1) != Some('"') {
+                return Ok(false);
+            }
+            if hashes > 255 {
+                return Err(GrammarError::syntax(
+                    "Invalid Rust raw string delimiter",
+                    self.line,
+                ));
+            }
+            let start = self.index + hashes + 2;
+            let width = self.source[start..]
+                .windows(hashes + 1)
+                .position(|part| part[0] == '"' && part[1..].iter().all(|c| *c == '#'))
+                .ok_or_else(|| GrammarError::syntax("Unterminated Rust raw string", self.line))?;
+            (self.slice(start, start + width), start + width + hashes + 1)
+        } else {
+            read_quoted(&self.source, self.index, '"', self.line, false, false, true)?
+        };
+        let raw = raw.replace("\r\n", "\n");
+        if raw.contains('\r') {
+            return Err(GrammarError::syntax(
+                "Bare carriage return in Rust text",
+                self.line,
+            ));
+        }
+        let lines = raw.matches('\n').count();
+        let value = if verbatim {
+            raw
+        } else {
+            rust_string(&raw)
+                .ok_or_else(|| GrammarError::syntax("Invalid Rust text escape", self.line))?
+        };
+        self.push_text(
+            TokenType::Text,
+            &value,
+            Some('"'),
+            InterpolationStyle::Plain,
+        );
+        self.tokens.last_mut().expect("pushed").decoded = true;
+        self.line += lines;
+        self.index = end;
+        Ok(true)
+    }
+
     fn text(&mut self) -> Result<bool, GrammarError> {
         if self.syntax.id == "rust"
             && self.starts_with("'static", self.index)
@@ -1037,6 +1120,9 @@ impl<'a> Lexer<'a> {
         let Some(character) = self.at(0) else {
             return Ok(false);
         };
+        if self.syntax.id == "rust" && matches!(character, 'r' | '"') {
+            return self.rust_text(character == 'r');
+        }
         if self.syntax.id == "rust" && character == '\'' {
             let (raw, end) = read_quoted(
                 &self.source,

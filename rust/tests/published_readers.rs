@@ -659,3 +659,39 @@ fn go_tagged_switch_rejects_initializers_breaks_and_fallthrough() {
         assert!(translator.to_meta(&source, "go").is_err(), "{body}");
     }
 }
+
+#[test]
+fn rust_text_delimiters_and_line_continuations() {
+    let translator = Translator::new();
+    for (literal, expected) in [
+        ("r\"\\n\"", "print(\"\\\\n\")\n"),
+        ("r##\"t\\n\"#\r\nabc\"##", "print(\"t\\\\n\\\"#\\nabc\")\n"),
+        ("\"a\\\r\n \t\n b\\x21\\u{1_f980}\"", "print(\"ab!🦀\")\n"),
+        ("\"ab\\\\\n cd\"", "print(\"ab\\\\\\n cd\")\n"),
+    ] {
+        let source = format!("fn main(){{println!(\"{{}}\",{literal});}}");
+        assert_eq!(
+            translator
+                .translate(&source, "rust", "python", Mode::default())
+                .unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn rust_text_rejects_bad_delimiters_and_escapes() {
+    let translator = Translator::new();
+    let hashes = "#".repeat(256);
+    for literal in [
+        "r##\"abc\"#",
+        &format!("r{hashes}\"x\"{hashes}"),
+        "\"a\rb\"",
+        "\"\\x80\"",
+        "\"\\u{d800}\"",
+        "\"\\q\"",
+    ] {
+        let source = format!("fn main(){{let s = {literal};}}");
+        assert!(translator.to_meta(&source, "rust").is_err());
+    }
+}

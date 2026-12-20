@@ -583,3 +583,34 @@ describe('Go tagged switches', () => {
     }
   });
 });
+
+describe('Rust text literals', () => {
+  it('distinguishes raw delimiters, newlines and escaped continuations', () => {
+    for (const [literal, expected] of [
+      ['r"\\n"', '\\n'],
+      ['r##"t\\n"#\r\nabc"##', 't\\n"#\nabc'],
+      ['"a\\\r\n \t\n b\\x21\\u{1_f980}"', 'ab!🦀'],
+      ['"ab\\\\\n cd"', 'ab\\\n cd'],
+    ]) {
+      const source = `fn main(){println!("{}",${literal});}`;
+      expect(translator.translate(source, 'rust', 'python')).toBe(
+        `print(${JSON.stringify(expected)})\n`
+      );
+    }
+  });
+
+  it('rejects unmatched raw delimiters and invalid cooked text', () => {
+    for (const literal of [
+      'r##"abc"#',
+      `r${'#'.repeat(256)}"x"${'#'.repeat(256)}`,
+      '"a\rb"',
+      '"\\x80"',
+      '"\\u{d800}"',
+      '"\\q"',
+    ]) {
+      expect(() =>
+        translator.toMeta(`fn main(){let s = ${literal};}`, 'rust')
+      ).toThrow();
+    }
+  });
+});
