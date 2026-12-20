@@ -4,10 +4,6 @@ import { path, q, figure, stern } from './sequences.mjs';
 // are shared, so the four readers see native collection and call syntax.
 function sample(value, language, textLists) {
   if (textLists) {
-    // An untyped [] would be inferred as []int by the Go writer.
-    if (!value.length) {
-      return 'ut_scalar_characters("")';
-    }
     const cells = value.map((s) => JSON.stringify(s));
     if (language === 'rust') {
       return `vec![${cells.map((s) => `String::from(${s})`).join(', ')}]`;

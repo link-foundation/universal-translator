@@ -467,3 +467,52 @@ fn repeated_calls_preserve_the_callers_text_vector() {
     assert!(report.equivalent, "{:?}", report.differences);
     assert_eq!(report.translation.matches("size(items.clone())").count(), 2);
 }
+
+#[test]
+fn forwards_text_and_text_arrays_through_untyped_wrappers() {
+    let source = r#"function search(text, entries) {
+  if (entries[0] === text) { return 1; }
+  return 0;
+}
+function forward(value, names) {
+  return search(value, names);
+}
+console.log(forward("plum", ["plum", "apple"]));"#;
+    let translator = Translator::new();
+    for (target, signature) in [
+        ("go", "search(text string, entries []string)"),
+        ("rust", "search(text: &str, entries: Vec<String>)"),
+    ] {
+        let report = universal_translator::check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert!(
+            report.translation.contains(signature),
+            "{}",
+            report.translation
+        );
+    }
+}
+
+#[test]
+fn empty_slice_argument_uses_the_later_text_list_type() {
+    let source = r#"function size(words) { return words.length; } console.log(size([])); console.log(size(["apple"]));"#;
+    let report = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "go"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(
+        report.translation.contains("size([]string{})"),
+        "{}",
+        report.translation
+    );
+}

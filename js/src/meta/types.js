@@ -218,7 +218,7 @@ function refineArrayArguments(current, signatures) {
   if (current.kind === 'Call' && signatures.has(current.callee)) {
     const { parameters } = signatures.get(current.callee);
     current.arguments = current.arguments.map((argument, index) =>
-      parameters[index] === 'array<real>'
+      ['array<real>', 'array<text>'].includes(parameters[index])
         ? stored(argument, parameters[index])
         : argument
     );
@@ -313,6 +313,13 @@ function typeBlock(body, scope, signatures, returns) {
 function stored(value, type) {
   if (type === 'real' && value?.kind === 'Number' && value.type === 'integer') {
     return inheritOrigin({ ...value, type: 'real' }, value);
+  }
+  if (
+    type === 'array<text>' &&
+    value?.kind === 'ArrayLiteral' &&
+    !value.elements.length
+  ) {
+    return inheritOrigin({ ...value, type }, value);
   }
   if (type === 'array<real>' && value?.kind === 'ArrayLiteral') {
     return inheritOrigin(
@@ -527,14 +534,13 @@ function known(type) {
   return type || undefined;
 }
 
-// An empty or all-integer literal can precede a real vector at another call.
+// A wrapper may initially forward provisional integer parameters before
+// its own caller supplies text or a vector. Empty literals start as arrays.
 // Explicit parameter declarations still take precedence over this inference.
 const mergeArgumentType = (previous, next) =>
-  (previous === 'array' && next === 'array<real>') ||
+  (previous === 'array' && ['array<real>', 'array<text>'].includes(next)) ||
   (previous === 'integer' &&
-    (next === 'real' ||
-      next === 'array' ||
-      next === 'array<real>' ||
+    (['real', 'text', 'array', 'array<real>', 'array<text>'].includes(next) ||
       systemRustTypes.has(next)))
     ? next
     : (previous ?? next);

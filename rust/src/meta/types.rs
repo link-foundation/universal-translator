@@ -410,19 +410,25 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
         && signature
             .parameters
             .iter()
-            .any(|kind| kind.as_deref() == Some("array<real>"))
+            .any(|kind| matches!(kind.as_deref(), Some("array<real>" | "array<text>")))
     {
         let arguments = expression
             .node_list("arguments")
             .into_iter()
             .enumerate()
             .map(|(index, argument)| {
-                if signature.parameters.get(index).and_then(Option::as_deref) == Some("array<real>")
-                    && matches!(argument.kind.as_str(), "ArrayLiteral" | "NewArray")
-                {
-                    real_array(argument)
-                } else {
-                    argument
+                match signature.parameters.get(index).and_then(Option::as_deref) {
+                    Some("array<real>")
+                        if matches!(argument.kind.as_str(), "ArrayLiteral" | "NewArray") =>
+                    {
+                        real_array(argument)
+                    }
+                    Some("array<text>")
+                        if argument.is("ArrayLiteral") && argument.nodes("elements").is_empty() =>
+                    {
+                        argument.with("type", "array<text>")
+                    }
+                    _ => argument,
                 }
             })
             .collect::<Vec<_>>();
@@ -486,6 +492,13 @@ fn promote_literal(statement: &mut Node, field: &str) {
 fn stored(statement: &mut Node, kind: Option<&str>) {
     if kind == Some("real") {
         promote_literal(statement, "value");
+    } else if kind == Some("array<text>")
+        && statement
+            .node("value")
+            .is_some_and(|value| value.is("ArrayLiteral") && value.nodes("elements").is_empty())
+        && let Some(Value::Node(value)) = statement.fields.remove("value")
+    {
+        statement.set("value", value.with("type", "array<text>"));
     } else if kind == Some("array<real>")
         && statement
             .node("value")
@@ -819,14 +832,17 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// Later call sites refine a provisional integer to a real, array or system handle.
+/// A wrapper can forward provisional integer parameters before its own
+/// caller supplies text, a real, an array or a system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
     if slot.is_none()
-        || (slot.as_deref() == Some("array") && next == Some("array<real>"))
+        || (slot.as_deref() == Some("array") && matches!(next, Some("array<real>" | "array<text>")))
         || (slot.as_deref() == Some("integer")
             && next.is_some_and(|kind| {
-                matches!(kind, "real" | "array" | "array<real>")
-                    || super::io::rust_type(kind).is_some()
+                matches!(
+                    kind,
+                    "real" | "text" | "array" | "array<real>" | "array<text>"
+                ) || super::io::rust_type(kind).is_some()
             }))
     {
         *slot = known(next);

@@ -13,11 +13,7 @@ function withText(task) {
   for (const language of ['javascript', 'python', 'go', 'rust']) {
     const comment = language === 'python' ? '#' : '//';
     const helpers = Object.entries(operations)
-      .filter(
-        ([, name]) =>
-          task[language].includes(name) ||
-          (task.textLists && name === 'ut_scalar_characters')
-      )
+      .filter(([, name]) => task[language].includes(name))
       .map(
         ([op, name]) =>
           `${comment} Universal Translator Unicode scalar operation: ${name}\n${runtime[language][op].replaceAll('@NAME@', name)}`
@@ -130,19 +126,25 @@ const matches = withText({
       text.endsWith(pattern),
     ].map(Number)
   ),
-  javascript: `function prefix(text, part) {
-  const size = ut_scalar_length(part);
-  if (ut_scalar_compare(ut_scalar_slice(text, 0, size), part) === 0) {
+  javascript: `function matches(text, part, pos) {
+  const end = pos + ut_scalar_length(part);
+  if (pos < 0 || end > ut_scalar_length(text)) {
+    return 0;
+  }
+  if (ut_scalar_compare(ut_scalar_slice(text, pos, end), part) === 0) {
     return 1;
   }
   return 0;
 }
 
+function prefix(text, part) {
+  return matches(text, part, 0);
+}
+
 function contains(text, part) {
-  const size = ut_scalar_length(part);
-  const last = ut_scalar_length(text) - size;
+  const last = ut_scalar_length(text) - ut_scalar_length(part);
   for (let pos = 0; pos <= last; pos++) {
-    if (ut_scalar_compare(ut_scalar_slice(text, pos, pos + size), part) === 0) {
+    if (matches(text, part, pos) === 1) {
       return 1;
     }
   }
@@ -150,12 +152,7 @@ function contains(text, part) {
 }
 
 function suffix(text, part) {
-  const length = ut_scalar_length(text);
-  const pos = length - ut_scalar_length(part);
-  if (ut_scalar_compare(ut_scalar_slice(text, pos, length), part) === 0) {
-    return 1;
-  }
-  return 0;
+  return matches(text, part, ut_scalar_length(text) - ut_scalar_length(part));
 }`,
   python: `def prefix(word, piece):
     front = ut_scalar_slice(word, 0, ut_scalar_length(piece))

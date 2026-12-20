@@ -354,3 +354,38 @@ it('keeps named text vectors usable by the next call', () => {
     meaningDifference(program, translator.toMeta(output, 'rust'))
   ).toBeUndefined();
 });
+
+it('propagates text and text arrays through calls from untyped wrappers', () => {
+  const source = `function search(text, entries) {
+  if (entries[0] === text) { return 1; }
+  return 0;
+}
+function forward(value, names) {
+  return search(value, names);
+}
+console.log(forward("plum", ["plum", "apple"]));`;
+  const meta = translator.toMeta(source, 'javascript');
+  expect(meta.functions[0].parameters.map((item) => item.type)).toEqual([
+    'text',
+    'array<text>',
+  ]);
+  for (const [to, signature] of [
+    ['go', 'search(text string, entries []string)'],
+    ['rust', 'search(text: &str, entries: Vec<String>)'],
+  ]) {
+    const out = translator.fromMeta(meta, to);
+    expect(out).toContain(signature);
+    expect(meaningDifference(meta, translator.toMeta(out, to))).toBeUndefined();
+  }
+});
+
+it('uses a later text list to type an empty slice argument in Go', () => {
+  const source =
+    'function size(words) { return words.length; } console.log(size([])); console.log(size(["apple"]));';
+  const program = translator.toMeta(source, 'javascript');
+  const output = translator.fromMeta(program, 'go');
+  expect(output).toContain('size([]string{})');
+  expect(
+    meaningDifference(program, translator.toMeta(output, 'go'))
+  ).toBeUndefined();
+});
