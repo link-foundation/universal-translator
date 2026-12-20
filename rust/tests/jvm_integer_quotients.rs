@@ -22,12 +22,25 @@ fn omits_the_trap_for_provably_safe_signed_division() {
 fn lifts_variable_i32_division_with_wrapping_and_a_runtime_trap() {
     for bytes in [QUOTIENTS, ZERO] {
         let machine = read_jvm_class(bytes).unwrap();
-        let quotient = machine.functions.iter().find(|f| f.name == "jvm_method1").unwrap();
+        let quotient = machine
+            .functions
+            .iter()
+            .find(|f| f.name == "jvm_method1")
+            .unwrap();
         assert!(quotient.code.iter().any(|instruction| {
             matches!(instruction, Instruction::Call(binding, 2) if binding == "jvm_i32_divide")
         }));
-        let helper = machine.functions.iter().find(|f| f.name == "jvm_i32_divide").unwrap();
-        assert!(helper.code.iter().any(|instruction| matches!(instruction, Instruction::Trap)));
+        let helper = machine
+            .functions
+            .iter()
+            .find(|f| f.name == "jvm_i32_divide")
+            .unwrap();
+        assert!(
+            helper
+                .code
+                .iter()
+                .any(|instruction| matches!(instruction, Instruction::Trap))
+        );
         assert!(helper.code.iter().any(|instruction| {
             matches!(instruction, Instruction::Call(binding, 2) if binding == "jvm_i32_subtract")
         }));
