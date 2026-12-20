@@ -536,7 +536,15 @@ export function prepareChecked(engine, test, targets, direct = false) {
     );
     for (let i = 0; i < requests.length; i += 16) {
       const chunk = requests.slice(i, i + 16);
-      const rows = engine.translateBatch(chunk);
+      let rows;
+      try {
+        rows = engine.translateBatch(chunk);
+      } catch (failure) {
+        // A process failure gives no reliable result for any request in
+        // this chunk. Keep the remaining chunks and engines observable.
+        const detail = failure.stderr?.toString().trim() || failure.message;
+        rows = chunk.map(() => ({ error: `Checked batch failed: ${detail}` }));
+      }
       if (!Array.isArray(rows) || rows.length !== chunk.length) {
         throw new Error('Checked batch returned the wrong number of results');
       }

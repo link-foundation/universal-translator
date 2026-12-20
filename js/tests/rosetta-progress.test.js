@@ -446,6 +446,52 @@ it('uses two passes per task and keeps errors on independent, generated and dire
   }
 });
 
+it('reports a failed CLI process for its entire chunk and still checks later translations', () => {
+  let batch = 0;
+  const targets = Array.from({ length: 17 }, (_, i) => String(i));
+  const engine = {
+    name: 'CLI',
+    translateBatch(rows) {
+      if (++batch === 1) {
+        throw Object.assign(new Error('command failed'), {
+          stderr: 'translator exited\n',
+        });
+      }
+      return rows.map(({ source }) => ({ translation: source }));
+    },
+  };
+  const failures = [];
+  const verified = [];
+  verifyContract(
+    {
+      ...contract,
+      sources: Object.fromEntries(targets.map((id) => [id, 'ok'])),
+    },
+    first,
+    [engine],
+    (problem) => failures.push(problem),
+    targets,
+    {
+      formats: [],
+      observe: () => ({ stdout: 'ok', files: [] }),
+      record: (id, label, passed) => {
+        if (passed && label.startsWith('CLI')) {
+          verified.push(id);
+        }
+      },
+    }
+  );
+  expect(failures).toEqual(
+    targets
+      .slice(0, 16)
+      .map(
+        (id) => `First / CLI → ${id}: Checked batch failed: translator exited`
+      )
+  );
+  expect(verified).toEqual([...targets, '16']);
+  expect(batch).toBe(4);
+});
+
 it('limits CLI batches and checks repeated text once in each direction per task', () => {
   const calls = [];
   const targets = Array.from({ length: 40 }, (_, i) => String(i));
