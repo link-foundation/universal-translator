@@ -1,3 +1,4 @@
+import { addressesTask } from './addresses.mjs';
 import { radixInput, radixOutput } from './radices.mjs';
 import { quadruples } from './quadruples.mjs';
 import { isin } from './isin.mjs';
@@ -913,6 +914,7 @@ export const functions = [
   zigzag,
   quadruples,
   isin,
+  addressesTask,
   radixInput,
   radixOutput,
   verhoeff,
