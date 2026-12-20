@@ -16,6 +16,7 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import { translateTextExports } from './text-exports.mjs';
 import { derivedModules } from '../issue-32/module-paths.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
@@ -336,11 +337,15 @@ export function translateTextModule(source, language, path, load = readSource) {
     !languages.has(language) ||
     !source.isWellFormed() ||
     /[\r\u2028\u2029]/u.test(source) ||
-    !/^(?:\/\/|pub fn |pub\(crate\) |export function |export const |export \{ )/u.test(
+    !/^(?:\/\/|pub fn |pub\(crate\) |export function |export const |export default |export \{ )/u.test(
       source
     )
   ) {
     return undefined;
+  }
+  const constants = translateTextExports(source, language);
+  if (constants) {
+    return constants;
   }
   const meta = read(source, language);
   if (!meta) {

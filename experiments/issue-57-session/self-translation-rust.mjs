@@ -1,8 +1,10 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createGrammarTranslator } from '../../js/src/translator.js';
+import vocabulary from '../../js/src/natural/sources-vocabulary.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
 import { translateTextModule } from './text-functions.mjs';
 import { questionKey, answerKey } from '../../js/src/meta/questions.js';
@@ -31,6 +33,13 @@ const keyModule = translateTextModule(
   readFileSync(new URL(`../../${keys}`, import.meta.url), 'utf8'),
   'javascript',
   keys
+);
+const vocabularyModule = translateTextModule(
+  readFileSync(
+    new URL('../../js/src/natural/sources-vocabulary.js', import.meta.url),
+    'utf8'
+  ),
+  'javascript'
 );
 const samples = ['', 'python', '@', '@2', 'python@', 'a@@b', '語🌿@Д@5'];
 const scanner = translateTextModule(
@@ -70,6 +79,8 @@ function searchAssertion(input) {
 const scalarSlice = (text) =>
   `&${JSON.stringify(text)}.chars().collect::<Vec<_>>()`;
 const program = [
+  `mod vocabulary {
+${vocabularyModule.output}}`,
   `mod search {
 ${search.output}}`,
   `mod scan {
@@ -84,6 +95,7 @@ ${keyModule.output}}
 use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
   ...functions.map(({ rust }) => rust),
   'fn main() {',
+  'print!("{}", vocabulary::DEFAULT);',
   ...searchCases.map(searchAssertion),
   ...scanInputs.map(([prefix, input, open, close, nested, strings]) => {
     const text = prefix + input;
@@ -122,9 +134,9 @@ try {
   execFileSync('rustc', ['--edition=2021', '-', '-o', executable], {
     input: program,
   });
-  execFileSync(executable);
+  assert.deepEqual(execFileSync(executable), Buffer.from(vocabulary));
   console.log(
-    'Rust matches the JavaScript suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    'Rust matches the JavaScript vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

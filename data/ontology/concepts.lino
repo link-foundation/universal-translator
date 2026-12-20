@@ -1924,6 +1924,10 @@ ontology:
     is: node
     surface: javascript
     gloss: 'a module export whose value is an immutable array of text literals'
+  static-text-export:
+    is: module-export
+    means: EcmaModuleExport Text
+    gloss: 'a module binding initialized with an immutable text literal'
   static-text-array-export:
     is: source-capability
     means: EcmaStaticTextArrayExport
