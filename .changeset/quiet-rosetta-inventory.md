@@ -467,3 +467,5 @@ Keep Go slice operations distinct from user bindings and update Perl UTF-8 file 
 Keep Python byte I/O usable on Python 2.7 and test interactive prefix reversals.
 
 Read C++ decimal conversions of integer calls in both engines and check four calendar conversions across leap days and calendar reforms.
+
+Pass named scalar callbacks to C and read generated callbacks in Go, Rust, Java, PHP, Ruby and Perl. Verify higher-order functions, a segmented sieve and five games.

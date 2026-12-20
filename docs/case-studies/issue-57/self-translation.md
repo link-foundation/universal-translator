@@ -314,3 +314,9 @@ and imports. The [focused tests](data/2026-12-20/tags78-tests.log.gz) and
 reconstruction of 18 JavaScript files, 10 Rust files and 5 declarations.
 The remaining 436 files still need support. The tree implementation itself
 is a dependency and does not count as a translated file.
+
+The [audit after adding the two callback readers](data/2026-12-20/callback81c-audit.jsonl.gz)
+checks 471 complete modules. The 33 previously reconstructed files still
+round-trip. The remaining 438 include the new JavaScript and Rust readers.
+Run `bun experiments/issue-57-session/audit-self-translation.mjs` for
+per-file obligations and failed stages.

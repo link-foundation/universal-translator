@@ -891,3 +891,70 @@ inventory failure. After the four calendar additions the
 [inventory](data/2026-12-20/dates79-inventory.log.gz) still rejects 445
 partial and 720 absent contracts. It counts 1,073 inputs in each of the
 four priority languages.
+
+## Named callbacks, sieves and games
+
+At 2eeadcae all six [priority groups](https://github.com/link-foundation/universal-translator/actions/runs/50665438074)
+passed, including the previous failures in argument handling and Python file
+operations. The [Rust tests at ea507d36](https://github.com/link-foundation/universal-translator/actions/runs/50668839457/job/156352563888)
+also passed the C++ decimal regression. Neither result establishes full
+catalog coverage.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 13786 12312 12055 10323 8934 8935 245`.
+Each of the seven pages passed 17 local checks using the JavaScript engine.
+The fixtures include sources in Python, JavaScript, Go and Rust. The six
+extra native targets are C, C++, Java, PHP, Ruby and Perl. Each also passed
+an ES5 readback and output check under Bun. Keep these observations separate
+from the still missing independent sources in other languages.
+
+- The [segmented Sundaram sieve](data/2026-12-20/sun80-run.log.gz)
+  counts odd primes starting at three. The [independent sieve](data/2026-12-20/sun80-confirm.log.gz)
+  in `node examples/rosetta/sundaram.mjs` confirms all first hundred values
+  and the millionth odd prime, 15,485,867.
+- [Nim and 21](data/2026-12-20/take80-run.log.gz) alternate legal moves
+  with a human player. The [game tests](data/2026-12-20/gametest80b-test.log.gz)
+  traverse every legal input sequence. They verify that Nim leaves 8, 4 and
+  0 objects and that the second player reaches 21. For
+  [Penney’s game](data/2026-12-20/coin80-run.log.gz) they bound the probability
+  of unresolved play after 128 tosses and compare all eight replies.
+  Run `bun test js/tests/rosetta-games.test.js`.
+- [Pig](data/2026-12-20/pig80-run.log.gz) covers a human game and six games
+  per simulation with alternating starters. A turn-based oracle tracks
+  scores independently of the programs. Players hold at 15 or 20 and both
+  hold on reaching a winning total. Seeds 73 and 311 require exactly 481
+  and 415 die draws respectively. The checks include invalid commands and
+  end of input.
+- [Higher-order functions](data/2026-12-20/callback245-run.log.gz)
+  passes two different functions to the same caller and applies each twice.
+  Compare [all six extra native targets](data/2026-12-20/callback81d-extra.log.gz)
+  with the [ES5 replay](data/2026-12-20/callback245-es5.log.gz).
+
+### Why the callback failed
+
+The [initial run](data/2026-12-20/callback80-red.log.gz) at lines 11, 38
+and 49 shows three separate problems with the same expression. Go stopped
+at the inner parameter list. Rust retained the allocation around the
+function as a call. C required an environment even for a named function
+without captures. Read only scalar function signatures in these forms.
+Recognize Rust's ownership wrapper when a known function is passed to a
+callback parameter. C permits matching named arguments and retains the
+rejection of stored functions and closures with captures.
+
+The [translation trace](data/2026-12-20/callable80a.log.gz) also exposed
+four missing readbacks. PHP uses a string where the recipient invokes a
+variable. Perl uses a code reference, Ruby binds a method and Java introduces
+an interface. The Java reader checks the declaration, owner, signature,
+argument position and forwarding order. Altering the owner, order, target
+or multiplicity must fail. Run `ROSETTA_VERBOSE=tokens bun experiments/issue-57-session/trace-function-pointers.mjs`
+for the lexer spans and parsed items, or omit the environment setting
+for the [ten comparisons](data/2026-12-20/callback81d-trace.log.gz).
+Run `bun test js/tests/arrow-functions.test.js` and
+`cargo test -j 1 --test arrow_functions` for the two implementations.
+The local [28 callback tests](data/2026-12-20/callback81d-test.log.gz)
+and [73 related checks](data/2026-12-20/callback81d-other.log.gz) passed.
+The parity manifest covers 4,573 entries with 33 known gaps.
+
+The [inventory](data/2026-12-20/games80-inventory.log.gz) still fails
+with 628 populated, 452 partial, 713 absent and zero stale contracts.
+There are 1,080 inputs in each priority language. Page 245 alone still
+needs 119 independent textual inputs and both binary inputs.

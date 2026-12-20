@@ -11,7 +11,7 @@ record each batch and the differences between input, execution and equivalence c
 
 - [x] [Verify six direct translation cases](../../docs/case-studies/issue-57/december-20-words.md#array-lengths-subset-witnesses-and-independent-searches) and a 123-profile Collatz search. Check all seven self-contained numbers and three ten-term nonprime sequences independently.
 - [x] Reproduce the Go length collision and stale Perl UTF-8 examples, then rerun the regression cases. Check 1,065 inputs per priority language.
-- [ ] Verify the hosted Rust build after the Perl golden update and recheck all six priority groups. Compare actual file changes and stream output.
+- [x] Verify the hosted Rust build after the Perl golden update and recheck all six priority groups at 2eeadcae. Compare actual file changes and stream output.
 - [x] Compare two complete number reversal games and early EOF. Check 1,066 inputs in each priority language.
 - [x] Regenerate the parity inventory after correcting both Perl examples. Isolate byte I/O from pathlib and check import failure and recovery.
 - [x] Verify file byte operations on hosted Python 2.7 at 2eeadcae.
@@ -19,8 +19,12 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Preserve empty text annotations. [Reconstruct both complete annotation modules](../../docs/case-studies/issue-57/self-translation.md#numeric-annotations) and check 187 tests.
 - [x] [Compare every day in three calendar intervals and all Easter years 400–2101](../../docs/case-studies/issue-57/december-20-words.md#calendar-conversions-and-c-decimal-formatting). Correct the July boundary. Check all four programs and 1,073 inputs per priority language.
 - [x] Reproduce the C++ integer call mismatch. Check name, arity, return type and overloads in both readers and refresh parity.
-- [ ] Verify the four programs and Rust decimal regression on hosted runners.
-- [ ] At 813ce6c3, address 445 partial and 720 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] Verify the Rust decimal regression on the hosted runner at ea507d36.
+- [ ] Verify the four new calendars on hosted priority runners at ea507d36.
+- [x] [Check the millionth odd prime, five interactive and simulated games and named callbacks](../../docs/case-studies/issue-57/december-20-words.md#named-callbacks-sieves-and-games) and confirm 1,080 inputs per priority language.
+- [x] Reproduce seven callback failures, test direct and nested calls, guard function captures and Java argument order. Refresh both module inventories.
+- [ ] Verify the Rust callback regression and the seven new fixtures on hosted runners.
+- [ ] At 68c52bcd, address 452 partial and 713 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
@@ -60,7 +64,7 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Count right triangles through 100 million and test the 1,058th priority input.
 - [x] Reproduce the five filesystem group failures. Verify owned C results and file counts on seven cases. Split the stream checks after a 903-second package download.
 - [ ] Verify Rust and legacy targets and both I/O groups on the updated branch.
-- [ ] Extend the module audit beyond 33 of 469 units, preserving dependencies,
+- [ ] Extend the module audit beyond 33 of 471 units, preserving dependencies,
       exports and initialization order. Retest the whole source inventory.
 - [ ] Confirm two-engine conformance for every profile, review all changes and
       check the review queue. Keep the PR in draft while acceptance is incomplete.
