@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { wordCompletions } from './word-completions.mjs';
 import { letterGroups } from './letter-groups.mjs';
 import { factorialProducts } from './factorial-products.mjs';
 import { factorialDigits } from './factorial-digits.mjs';
@@ -766,4 +767,5 @@ export const functions = [
   ...factorialDigits,
   ...factorialProducts,
   ...letterGroups,
+  ...wordCompletions,
 ];
