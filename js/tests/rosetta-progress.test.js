@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import {
+  functions,
+  functionFixture,
+} from '../../examples/rosetta/priority/functions.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import {
   checkDirections,
@@ -370,20 +374,20 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
   expect(assigned.sort((a, b) => a - b)).toEqual(pages);
 });
 
-it('reproduces independent function programs and expected observations', async () => {
-  const { functions, functionFixture } =
-    await import('../../examples/rosetta/priority/functions.mjs');
+describe('independent function programs and expected observations', () => {
   const engine = javascriptEngine();
   for (const task of functions) {
-    const file = new URL(
-      `../../examples/rosetta/${task.pageid}.json`,
-      import.meta.url
-    );
-    const contract = JSON.parse(await readFile(file, 'utf8'));
-    expect(contract).toEqual(functionFixture(task));
-    for (const id of priorityLanguages) {
-      verifySource(contract, id, engine);
-    }
+    it(`reproduces all four sources for page ${task.pageid}`, async () => {
+      const file = new URL(
+        `../../examples/rosetta/${task.pageid}.json`,
+        import.meta.url
+      );
+      const contract = JSON.parse(await readFile(file, 'utf8'));
+      expect(contract).toEqual(functionFixture(task));
+      for (const id of priorityLanguages) {
+        verifySource(contract, id, engine);
+      }
+    });
   }
 });
 
