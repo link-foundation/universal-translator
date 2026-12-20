@@ -713,3 +713,4 @@ a digit-cycle search respectively.
 | [1194](1194.json) | Execute Core SNUSP on ASCII rectangles with space padding. Test both entry positions, mirrors, skips, a countdown loop and binary streams. Use a circular tape of 30,000 byte cells and read zero at EOF. |
 | [11603](11603.json) | Encode a scalar as UTF-8 and independently decode a sequence to a character in UTF-32BE. Reject non-scalars, overlong forms, truncation, extra bytes and bad continuations with an empty result. |
 | [20594](20594.json) | Unescape a UTF-8 JSON string body, including UTF-16 pairs. Show bytes in before.bin and after.bin. A single FF byte signals malformed input, distinct from any UTF-8 result. |
+| [7194](7194.json) | Import the common library in JavaScript and Python, declare a Rust module and compile two files in one Go package. Invoke both file operations and check the exact bytes copied. |

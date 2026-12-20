@@ -1,0 +1,51 @@
+{
+  "revision": 417383,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nconst message = readFileBytes(\"message.bin\");\nwriteFileBytes(\"copy.bin\", message);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ncontents = read_file_bytes(\"message.bin\")\nwrite_file_bytes(\"copy.bin\", contents)\n",
+    "go": "package main\n\nfunc main() {\n    original := utReadFileBytes(\"message.bin\")\n    utWriteFileBytes(\"copy.bin\", original)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn main() {\n    let source = read_file_bytes(\"message.bin\");\n    write_file_bytes(\"copy.bin\", &source);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "message.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "copy.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "message.bin": {
+          "base64": "AAoNGoD/"
+        }
+      },
+      "written": {
+        "copy.bin": {
+          "base64": "AAoNGoD/"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "message.bin": {
+          "base64": "8J+SoSBoZWxsbw=="
+        }
+      },
+      "written": {
+        "copy.bin": {
+          "base64": "8J+SoSBoZWxsbw=="
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}
