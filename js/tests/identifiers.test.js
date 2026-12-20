@@ -342,3 +342,22 @@ it('keeps Go slice builtins separate from user bindings and suffixes', () => {
   expect(result.translation).toContain('make([]int, make_)');
   expect(result.translation).toContain('len(cells) + len_ + len__');
 });
+
+it('keeps import words used as local variables', () => {
+  const translator = createTranslator();
+  for (const [from, source] of [
+    [
+      'go',
+      'package main\nimport "fmt"\nfunc main(){\nuse := 1\nuse++\nfmt.Println(use)\n}\n',
+    ],
+    ['python', 'using = 1\nusing += 1\nprint(using)\n'],
+    [
+      'javascript',
+      'let require = [1]; require[0] = 2; console.log(require[0]);',
+    ],
+  ]) {
+    const result = checkEquivalence(translator, { source, from, to: 'rust' });
+    expect(result.equivalent).toBe(true);
+    expect(result.translation).toContain('println!');
+  }
+});

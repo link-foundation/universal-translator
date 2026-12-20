@@ -412,3 +412,32 @@ fn separates_go_slice_builtins_from_bindings_and_suffixes() {
     assert!(output.contains("make([]int, make_)"), "{output}");
     assert!(output.contains("len(cells) + len_ + len__"), "{output}");
 }
+
+#[test]
+fn keeps_import_words_used_as_local_variables() {
+    for (from, source) in [
+        (
+            "go",
+            "package main\nimport \"fmt\"\nfunc main(){\nuse := 1\nuse++\nfmt.Println(use)\n}\n",
+        ),
+        ("python", "using = 1\nusing += 1\nprint(using)\n"),
+        (
+            "javascript",
+            "let require = [1]; require[0] = 2; console.log(require[0]);",
+        ),
+    ] {
+        let result = universal_translator::check_equivalence(
+            &Translator::new(),
+            (source, from),
+            (None, "rust"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(
+            result.translation.contains("println!"),
+            "{}",
+            result.translation
+        );
+    }
+}

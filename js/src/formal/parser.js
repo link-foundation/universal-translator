@@ -343,6 +343,12 @@ class BaseParser {
     return this.statement();
   }
 
+  assignmentFollows() {
+    return [...assignmentSymbols, this.syntax.assignment].some(
+      (symbol) => symbol && this.is(symbol, 1)
+    );
+  }
+
   // Import lines: `import`, `using`, `package`, `use`, `require`,
   // `require_once`, Rust `mod name;` and Python `from module import a`.
   isImportStart(token) {
@@ -366,15 +372,19 @@ class BaseParser {
     if (token.value === 'mod') {
       return this.peek(1).type === 'name' && this.is(';', 2);
     }
-    return [
-      'import',
-      'using',
-      'package',
-      'use',
-      'require',
-      'require_once',
-      'require_relative',
-    ].includes(token.value);
+    return (
+      [
+        'import',
+        'using',
+        'package',
+        'use',
+        'require',
+        'require_once',
+        'require_relative',
+      ].includes(token.value) &&
+      !this.assignmentFollows() &&
+      ![':=', ',', '['].some((symbol) => this.is(symbol, 1))
+    );
   }
 
   // Newlines inside parentheses are implicit in the token stream. Go
@@ -1056,12 +1066,7 @@ class BaseParser {
     if ((this.is('++') || this.is('--')) && this.peek(1).type === 'name') {
       return this.prefixStep();
     }
-    if (
-      this.peek().type === 'name' &&
-      [...assignmentSymbols, this.syntax.assignment].some(
-        (symbol) => symbol && this.is(symbol, 1)
-      )
-    ) {
+    if (this.peek().type === 'name' && this.assignmentFollows()) {
       return this.assignment();
     }
     const command = this.readCommandCall();

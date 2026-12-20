@@ -187,6 +187,14 @@ impl Parser {
 
     // ---- token helpers ----
 
+    fn assignment_follows(&self) -> bool {
+        ASSIGNMENT_SYMBOLS
+            .iter()
+            .copied()
+            .chain(self.syntax.assignment)
+            .any(|symbol| self.is_at(symbol, 1))
+    }
+
     /// Import lines: `import`, `using`, `package`, `use`, `require`,
     /// `require_once`, Rust `mod name;` and Python `from module import a`.
     pub(crate) fn is_import_start(&self, token: &Token) -> bool {
@@ -202,16 +210,20 @@ impl Parser {
                     && self.peek(3).line == token.line
             }
             "mod" => self.peek(1).kind == TokenType::Name && self.is_at(";", 2),
-            other => [
-                "import",
-                "using",
-                "package",
-                "use",
-                "require",
-                "require_once",
-                "require_relative",
-            ]
-            .contains(&other),
+            other => {
+                [
+                    "import",
+                    "using",
+                    "package",
+                    "use",
+                    "require",
+                    "require_once",
+                    "require_relative",
+                ]
+                .contains(&other)
+                    && !self.assignment_follows()
+                    && ![":=", ",", "["].iter().any(|symbol| self.is_at(symbol, 1))
+            }
         }
     }
 
@@ -1215,13 +1227,7 @@ impl Parser {
         if (self.is("++") || self.is("--")) && self.kind(1) == TokenType::Name {
             return self.prefix_step();
         }
-        if starts_with_name
-            && ASSIGNMENT_SYMBOLS
-                .iter()
-                .copied()
-                .chain(self.syntax.assignment)
-                .any(|symbol| self.is_at(symbol, 1))
-        {
+        if starts_with_name && self.assignment_follows() {
             return self.assignment();
         }
         if self.syntax.id == "nim"
