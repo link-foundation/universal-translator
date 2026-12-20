@@ -25,6 +25,7 @@ include = [
     "/examples/rosetta/1541.json",
     "/examples/rosetta/1623.json",
     "/examples/rosetta/19.json",
+    "/examples/rosetta/21902.json",
     "/examples/rosetta/469.json",
     "/examples/rosetta/564.json",
     "/examples/rosetta/780.json",
@@ -164,6 +165,10 @@ path = "rust/tests/arrow_functions.rs"
 [[test]]
 name = "machine_dialects"
 path = "rust/tests/machine_dialects.rs"
+
+[[test]]
+name = "jvm_integer_products"
+path = "rust/tests/jvm_integer_products.rs"
 
 [[test]]
 name = "rosetta_fizzbuzz"

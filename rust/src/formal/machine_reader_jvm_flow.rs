@@ -20,11 +20,12 @@ pub(super) struct Loop {
     pub(super) condition: usize,
     pub(super) backedge: usize,
     pub(super) exit: usize,
-    tail: Option<(usize, usize)>,
+    tail: Option<usize>,
 }
 
 pub(super) struct ControlFlow {
     pub(super) loops: BTreeMap<usize, Loop>,
+    tails: Vec<Loop>,
     pub(super) forward_jumps: BTreeMap<usize, usize>,
     infer_types: bool,
     local_writes: Vec<(usize, usize)>,
@@ -201,7 +202,9 @@ pub(super) fn read(
             headers.push((header, backward));
         }
     }
-    if !infer_types {
+    let tails = if infer_types {
+        Vec::new()
+    } else {
         match_tail_loops(
             &mut loops,
             &branches,
@@ -209,10 +212,11 @@ pub(super) fn read(
             &starts,
             has_header_frame,
             &headers,
-        );
-    }
+        )
+    };
     Ok(ControlFlow {
         loops,
+        tails,
         forward_jumps,
         infer_types,
         local_writes,
@@ -230,7 +234,8 @@ fn match_tail_loops(
     starts: &BTreeSet<usize>,
     has_frame: impl Fn(usize) -> bool,
     headers: &[(usize, &[usize])],
-) {
+) -> Vec<Loop> {
+    let mut tails = Vec::new();
     for &(inner, jump) in backedges {
         let exit = jump + 3;
         let Some(&[condition]) = branches.get(&exit).map(Vec::as_slice) else {
@@ -243,28 +248,62 @@ fn match_tail_loops(
         {
             continue;
         }
-        let mut candidates = headers.iter().filter_map(|&(header, incoming)| {
-            let (&test, guards) = incoming.split_last()?;
-            (header <= condition
-                && condition < incoming[0]
-                && guards.last().is_none_or(|&guard| guard < inner)
-                && (inner..jump).contains(&test)
-                && loops.get(&header).is_none_or(|cycle| cycle.tail.is_none()))
-            .then_some((header, test))
-        });
-        if let (Some((header, test)), None) = (candidates.next(), candidates.next()) {
-            loops.insert(
-                header,
-                Loop {
-                    header,
-                    condition,
-                    backedge: exit,
-                    exit,
-                    tail: Some((inner, test)),
-                },
-            );
+        let start = tails.len();
+        if let Some(cycle) = tail_chain(loops, headers, condition, inner, jump, &mut tails) {
+            loops.insert(cycle.header, cycle);
+        } else {
+            tails.truncate(start);
         }
     }
+    tails
+}
+
+// Work outwards from the final goto. Each exit test must jump to a
+// unique earlier framed header. Any additional guards for that header
+// must precede the child, and the parent's own test must precede them.
+fn tail_chain(
+    loops: &BTreeMap<usize, Loop>,
+    headers: &[(usize, &[usize])],
+    condition: usize,
+    mut child: usize,
+    jump: usize,
+    tails: &mut Vec<Loop>,
+) -> Option<Loop> {
+    let exit = jump + 3;
+    let mut tail = None;
+    let mut limit = jump;
+    while child > condition {
+        let mut candidates = headers.iter().filter_map(|&(header, incoming)| {
+            let (&test, guards) = incoming.split_last()?;
+            (header < child
+                && condition < incoming[0]
+                && guards.last().is_none_or(|&guard| guard < child)
+                && (child..limit).contains(&test)
+                && loops.get(&header).is_none_or(|cycle| cycle.tail.is_none()))
+            .then_some((header, test, incoming[0]))
+        });
+        let (header, test, first) = candidates.next()?;
+        if candidates.next().is_some() {
+            return None;
+        }
+        tails.push(Loop {
+            header: child,
+            condition: test,
+            backedge: if tail.is_some() { exit } else { jump },
+            exit,
+            tail,
+        });
+        tail = Some(tails.len() - 1);
+        child = header;
+        limit = first;
+    }
+    Some(Loop {
+        header: child,
+        condition,
+        backedge: exit,
+        exit,
+        tail,
+    })
 }
 
 fn validate_legacy_backedge(reader: &Reader<'_>, entry: &[Local], actual: &[Local]) -> Result<()> {
@@ -496,23 +535,14 @@ impl MainBody<'_, '_, '_> {
 
     // Lift a threaded tail inside the arm that actually reaches it.
     pub(super) fn lift_tail(&mut self, cycle: Loop, limit: usize) -> Result<bool> {
-        let Some((header, condition)) = cycle.tail else {
+        let Some(index) = cycle.tail else {
             return Ok(false);
         };
-        if self.reader.offset != header {
+        let child = self.flow.tails[index];
+        if self.reader.offset != child.header {
             return Ok(false);
         }
-        self.lift_cycle(
-            Loop {
-                header,
-                condition,
-                backedge: cycle.exit - 3,
-                exit: cycle.exit,
-                tail: None,
-            },
-            limit,
-            true,
-        )?;
+        self.lift_cycle(child, limit, true)?;
         Ok(true)
     }
 

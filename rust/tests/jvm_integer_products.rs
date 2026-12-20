@@ -88,3 +88,52 @@ fn joins_both_tests_of_a_guarded_tail_loop_only_at_the_outer_header() {
         assert!(read_jvm_class(&broken).is_err());
     }
 }
+
+// This fixture embeds the class in the task's JSON instead of a separate file.
+fn list_division_class() -> Vec<u8> {
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/21902.json")).unwrap();
+    let encoded = task["binaries"]["jvm-class"][0].as_str().unwrap();
+    let alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut bytes = Vec::new();
+    let (mut value, mut bits) = (0u16, 0);
+    for ch in encoded.trim_end_matches('=').bytes() {
+        let digit = alphabet.iter().position(|&x| x == ch).unwrap();
+        value = (value << 6) | digit as u16;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push((value >> bits) as u8);
+        }
+    }
+    bytes
+}
+
+#[test]
+fn lifts_a_chain_of_three_javac_loops_sharing_a_single_final_goto() {
+    let source = list_division_class();
+    let machine = read_jvm_class(&source).unwrap();
+    let loops = machine
+        .main
+        .code
+        .iter()
+        .filter(|op| matches!(op,Instruction::Label(name) if name.starts_with("jvm_loop_top")))
+        .count();
+    assert_eq!(loops, 3);
+    // Move each loop exit and the final goto one byte past its target.
+    for branch in [
+        [0x9e, 0, 0x87],
+        [0x9e, 0xff, 0xcb],
+        [0x9e, 0xff, 0xd5],
+        [0xa7, 0xff, 0xd8],
+    ] {
+        let mut broken = source.clone();
+        let position = source.windows(3).position(|code| code == branch).unwrap();
+        broken[position + 2] += 1;
+        let error = read_jvm_class(&broken).unwrap_err().to_string();
+        assert!(
+            error.contains("outside the enclosing forward region"),
+            "{error}"
+        );
+    }
+}

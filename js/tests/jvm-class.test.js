@@ -1115,3 +1115,34 @@ it('keeps the guard on a conditional tail loop threaded by javac', () => {
     expect(() => readJvmClass(broken)).toThrow();
   }
 });
+
+it('lifts a chain of three javac loops sharing a single final goto', () => {
+  const task = JSON.parse(
+    readFileSync(new URL('../../examples/rosetta/21902.json', import.meta.url))
+  );
+  const source = Buffer.from(task.binaries['jvm-class'][0], 'base64');
+  const js = createTranslator().translateJvmClass(source, 'javascript');
+  expect(
+    execFileSync(process.execPath, ['-'], {
+      input: js,
+      encoding: 'utf8',
+      timeout: 5000,
+    })
+  ).toBe(task.runs[0].stdout);
+  // Move each loop exit and the final goto one byte past its target.
+  for (const branch of [
+    [0x9e, 0, 0x87],
+    [0x9e, 0xff, 0xcb],
+    [0x9e, 0xff, 0xd5],
+    [0xa7, 0xff, 0xd8],
+  ]) {
+    const broken = replaceBytes(
+      branch,
+      [branch[0], branch[1], branch[2] + 1],
+      source
+    );
+    expect(() => readJvmClass(broken)).toThrow(
+      'outside the enclosing forward region'
+    );
+  }
+});

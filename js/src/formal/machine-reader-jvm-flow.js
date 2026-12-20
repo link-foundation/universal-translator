@@ -187,35 +187,48 @@ function matchTailLoops(loops, branches, backedges, starts, hasFrame, headers) {
     ) {
       continue;
     }
-    const [condition] = guards;
+    const cycle = tailChain(loops, headers, guards[0], inner, jump);
+    if (cycle) {
+      loops.set(cycle.header, cycle);
+    }
+  }
+}
+
+// Work outwards from the final goto. Each exit test must jump to a
+// unique earlier framed header. Any additional guards for that header
+// must precede the child, and the parent's own test must precede them.
+function tailChain(loops, headers, condition, inner, jump) {
+  const exit = jump + 3;
+  let tail;
+  let limit = jump;
+  let child = inner;
+  while (child > condition) {
     const candidates = headers.filter(([header, incoming]) => {
       const test = incoming.at(-1);
       return (
-        header <= condition &&
+        header < child &&
         condition < incoming[0] &&
-        (incoming.length === 1 || incoming.at(-2) < inner) &&
-        inner <= test &&
-        test < jump &&
+        (incoming.length === 1 || incoming.at(-2) < child) &&
+        child <= test &&
+        test < limit &&
         !loops.get(header)?.tail
       );
     });
-    if (candidates.length === 1) {
-      const [[header, incoming]] = candidates;
-      const tail = {
-        header: inner,
-        condition: incoming.at(-1),
-        backedge: jump,
-        exit,
-      };
-      loops.set(header, {
-        header,
-        condition,
-        backedge: exit,
-        exit,
-        tail,
-      });
+    if (candidates.length !== 1) {
+      return undefined;
     }
+    const [[header, incoming]] = candidates;
+    tail = {
+      header: child,
+      condition: incoming.at(-1),
+      backedge: tail ? exit : jump,
+      exit,
+      tail,
+    };
+    child = header;
+    limit = incoming[0];
   }
+  return { header: child, condition, backedge: exit, exit, tail };
 }
 
 // javac can give both arms of a nested conditional its enclosing join.
