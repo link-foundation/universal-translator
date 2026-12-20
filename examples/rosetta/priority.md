@@ -399,6 +399,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [14324](14324.json) | Generate one two-word phrase per solvable seed. Maximize the shorter word, allow repeated words and break ties in file order.                                                               |
 | [13666](13666.json) | Find the shortest single-letter ladders from boy to man, girl to lady, john to jane and child to adult. Check disconnected endpoints and missing words.                                     |
 | [14308](14308.json) | Find case-sensitive anadromes longer than six characters in words.txt. Compare the 17 distinct pairs in file order.                                                                         |
+| [9163](9163.json)   | Test both spelling rules on unixdict and weight each feature by word frequency in the British National Corpus.                                                                              |
 | [12953](12953.json) | Solve the K-centered word wheel. Find all best nine-letter grids, counting each anagram and respecting tile multiplicity. Print sorted tiles, center and score for each tie.                |
 
 ### File extensions
@@ -506,6 +507,8 @@ Each program reads a dictionary of nonempty lowercase entries. The five vowels a
 
 Pages 13269, 13292, 13402, 13385 and 13294 read all lines from the sorted file. The first four use binary search for membership. The last compares pairs of the same length after filtering by length. The verifier uses a set for membership and compares the complete ordered output, so two words yielding the same result still produce two rows. Append page numbers to the command below to check a subset.
 
+Page 9163 tests “I before E except after C” twice. It counts words in unixdict, then weights the three-field rows of the British National Corpus by their integer frequency. The verifier checks the original file before converting Latin-1 to UTF-8. Each word contributes once per feature, even if it matches several times. The first two output lines per file show supporting and opposing counts and a flag for support strictly greater than twice the opposition. The third flag requires both clauses to pass.
+
 Page 14308 reads the unsorted, case-sensitive words.txt file from dwyl/english-words. Report each pair in the order its second spelling first appears. Skip repeated entries, palindromes and words with six or fewer characters.
 
 Page 20589 also uses [words_alpha.txt](https://github.com/dwyl/english-words/blob/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words_alpha.txt). Each of the six output lines contains all matches in file order or the literal `<none>`. In each file the queries use abc, the and cio, respectively. Their minimum counts are 1, 1, 2 in unixdict and 2, 2, 3 in words_alpha.
@@ -515,8 +518,10 @@ For the full check, use unixdict.txt from the [pinned Semordnilap task](https://
 ```sh
 curl -fsSL https://raw.githubusercontent.com/thundergnat/rc-run/b055b009fc6329aeef77c71b37b4385279d3fc05/rc/resources/unixdict.txt -o .cache/unixdict.txt --create-dirs
 export UT_WORDS_ALPHA=.cache/words_alpha.txt
+export UT_BNC=.cache/bnc.txt
 export UT_WORDS=.cache/words.txt
 curl -fsSL https://raw.githubusercontent.com/dwyl/english-words/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words_alpha.txt -o "$UT_WORDS_ALPHA"
 curl -fsSL https://raw.githubusercontent.com/dwyl/english-words/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words.txt -o "$UT_WORDS"
+curl -fsSL https://ucrel.lancs.ac.uk/bncfreq/lists/1_2_all_freq.txt -o "$UT_BNC"
 bun experiments/issue-57-session/dictionary.mjs target/debug/universal-translator .cache/unixdict.txt
 ```

@@ -70,9 +70,11 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-text-scalars
     trap 'rm -rf "$directory"' EXIT
     dictionary="$directory/unixdict.txt"
     export UT_WORDS_ALPHA="$directory/words_alpha.txt"
+    export UT_BNC="$directory/bnc.txt"
     export UT_WORDS="$directory/words.txt"
     curl -fsSL --retry 3 'https://raw.githubusercontent.com/dwyl/english-words/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words_alpha.txt' -o "$UT_WORDS_ALPHA"
     curl -fsSL --retry 3 'https://raw.githubusercontent.com/dwyl/english-words/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words.txt' -o "$UT_WORDS"
+    curl -fsSL --retry 3 'https://ucrel.lancs.ac.uk/bncfreq/lists/1_2_all_freq.txt' -o "$UT_BNC"
     curl -fsSL --retry 3 'https://raw.githubusercontent.com/thundergnat/rc-run/b055b009fc6329aeef77c71b37b4385279d3fc05/rc/resources/unixdict.txt' -o "$dictionary"
     bun experiments/issue-57-session/dictionary.mjs "$translator" "$dictionary"
   )

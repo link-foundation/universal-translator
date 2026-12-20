@@ -1,4 +1,5 @@
 import { anadromes } from './anadromes.mjs';
+import { spellingRule, spellingFixture } from './spelling-rule.mjs';
 import { wheel } from './word-wheel.mjs';
 import { ladder } from './word-ladder.mjs';
 import { anagramTasks } from './word-anagrams.mjs';
@@ -773,6 +774,7 @@ export const dictionaries = [
   wheel,
   anadromes,
   incremental,
+  spellingRule,
 ];
 
 export function dictionaryRun(task, contents) {
@@ -858,6 +860,9 @@ fn main() {
 }
 
 export function dictionaryFixture(task) {
+  if (task === spellingRule) {
+    return spellingFixture();
+  }
   if (task === incremental) {
     return incrementalFixture();
   }

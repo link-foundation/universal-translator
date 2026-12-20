@@ -33,6 +33,11 @@ for (const page of pages) {
 }
 
 const inputs = {
+  'bnc.txt': [
+    process.env.UT_BNC,
+    '26ec909da36d7d1590f91991075015d2e0357523261544e9ec7d8a41ea381044',
+    'latin1',
+  ],
   'unixdict.txt': [
     file,
     'c3c2872e59c307d7e429a6a90c6d3be90746a36bee03389058d0214aa38973bc',
@@ -47,7 +52,7 @@ const inputs = {
   ],
 };
 async function checkedFile(name) {
-  const [path, digest] = inputs[name];
+  const [path, digest, encoding = 'utf8'] = inputs[name];
   assert(
     path,
     `Provide the pinned ${name} as described in examples/rosetta/priority.md`
@@ -58,7 +63,7 @@ async function checkedFile(name) {
     digest,
     `Unexpected contents for ${name}`
   );
-  return bytes.toString('utf8');
+  return bytes.toString(encoding);
 }
 const contents = await checkedFile('unixdict.txt');
 const engines = [javascriptEngine()];
