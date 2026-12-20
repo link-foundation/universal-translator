@@ -32,7 +32,7 @@ record each batch and the differences between input, execution and equivalence c
 - [ ] Verify hosted execution of the four new prime programs.
 - [x] [Compare normal samples, decimal checksums, integer literals, radix conversions and signed arithmetic](../../docs/case-studies/issue-57/december-20-words.md#signed-arithmetic-integer-radices-and-decimal-checks). Compare 14,350 signed cases with BigInt. Verify 1,096 inputs in each priority language.
 - [x] [Verify tape programs, P6 files and binary strings](../../docs/case-studies/issue-57/december-20-words.md#tape-programs-ppm-and-binary-strings). Reproduce unresolved growth in both readers and check 1,100 inputs per priority language.
-- [ ] Verify the Rust literal and radix checks in CI and measure the nine priority groups.
+- [x] Verify the Rust literal and radix checks in CI at 654e8781 (job 156408433015, lines 12037–12041).
 - [x] [Check Rust vector copies and two station tasks](../../docs/case-studies/issue-57/december-20-words.md#vector-copies-and-station-measurements). Reproduce aliasing and missing Cargo registration. Verify all 71 suite paths. Replay all 5,471 records through four native sources and their translations with the JavaScript engine.
 - [ ] Verify the Rust vector copy suite and station measurements on hosted runners.
 - [x] [Verify SNUSP, HQ9+, UTF-8, radix operations, Wilson orders and growing arrays](../../docs/case-studies/issue-57/december-20-words.md#interpreters-utf-8-and-numeric-boundaries). Check 1,105 inputs in each priority language and 3,800 round trips.
@@ -45,7 +45,9 @@ record each batch and the differences between input, execution and equivalence c
 - [ ] Verify mixed C and Java array growth and the three new four-language programs with both hosted translators.
 - [x] [Restore four C callback examples](../../docs/case-studies/issue-57/december-20-files.md#missing-c-examples-and-parity) and check 4,583 parity entries. Reproduce the PHP allocation failure and test the packed sieve, all seven new pages and 1,126 inputs per priority language.
 - [ ] Verify the callback files, Wireworld, endpoints, GB example and prime counts with both hosted translators.
-- [ ] Address 494 partial and 667 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Verify Legendre counts, Topswops, XML, arithmetic, compass headings and Brilliant numbers](../../docs/case-studies/issue-57/december-20-files.md#quotient-tables-expression-trees-and-sqlite-bounds). Check both SQLite instruction boundaries and 1,132 inputs per priority language.
+- [ ] Verify the SQLite regression and six new tasks on hosted Rust.
+- [ ] Address 499 partial and 661 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

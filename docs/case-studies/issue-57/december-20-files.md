@@ -203,3 +203,72 @@ inputs for those seven languages.
 The [inventory](data/2026-12-20/batch92-inventory.log.gz) reports 1,126
 inputs in each priority language, 632 populated contracts, 494 partial
 and 667 absent. The strict gate still fails on 1,161 tasks.
+
+## Quotient tables, expression trees and SQLite bounds
+
+Run `bun experiments/issue-57-session/build-priority.mjs --check 13774 9105 1606 783 6821`
+to reproduce the five sets of source programs. The selector checks all IDs
+before writing. Omitting IDs still processes every priority task.
+Run `bun experiments/issue-57-session/priority-probes.mjs - 13774 9105 1606 783 6821`
+for the four native languages, JavaScript output and twelve direct translations.
+Each page passed all 17 checks and seven further target checks using the
+JavaScript engine.
+
+- [Legendre's formula](data/2026-12-20/batch93-leg-native.log.gz) stores counts only for
+  floor quotients and small integers. The 20 inputs include prime squares,
+  their neighbors and powers of ten through a billion.
+- [Topswops](data/2026-12-20/batch93-top-native.log.gz) assigns cards when
+  they first reach the front. Running `node --max-old-space-size=64 experiments/issue-57-session/topswops.mjs --check`
+  instead visits [all 4,037,913 permutations](data/2026-12-20/batch93-tops-final.log.gz)
+  for decks of sizes one through ten. The maximum for ten is 38.
+- Run `python3 experiments/issue-57-session/xml-output.py` to
+  [recover all seven pairs](data/2026-12-20/batch93-xml-check.log.gz)
+  and an empty collection from four XML documents. The parser normalizes
+  literal attribute whitespace, so the writer uses numeric character references.
+- The four [arithmetic parsers](data/2026-12-20/batch93-ast-native.log.gz)
+  build trees before evaluating rational values. Tests use well-formed
+  binary operations on unsigned decimal literals with nonzero divisors.
+  Run `bun --smol experiments/issue-57-session/arithmetic-tree.mjs` to
+  [compare 63 expressions](data/2026-12-20/batch93-ast-exp2.log.gz)
+  with Python fractions. The reference strips leading zeroes before Python
+  parses the decimal tokens.
+- [Box the compass](data/2026-12-20/batch93-compass-native.log.gz)
+  uses the [32 compass abbreviations](https://en.wikipedia.org/wiki/Points_of_the_compass).
+  The 33 headings use integer hundredths. The last heading, 354.38°, wraps
+  to index one immediately beyond the sector boundary at 354.375°.
+
+The [first Brilliant numbers run](data/2026-12-20/batch93-brilliant-native.log.gz)
+included 1,111 (11 × 101) and skipped 10 (2 × 5) at the first power of ten.
+The factors must have equal digit counts and the lower bound is inclusive.
+Run `node --max-old-space-size=96 experiments/issue-57-session/brilliant.mjs`
+to compare the first hundred products and eight thresholds with ranks against
+[sorted prime pairs](data/2026-12-20/batch93-oracle.log.gz).
+
+Two independent SQLite limits surfaced. Skipping even divisors brought the
+execution within the existing transition budget. The [trace](data/2026-12-20/batch93-br3-trace.log.gz)
+still showed 128 distinct instructions in the independent SQL program.
+The [new regression](data/2026-12-20/batch93-flow-red.log.gz) failed
+at the old limit of 96. Both engines now permit 128 instructions and
+reject 129. The limits on columns, executed rows and transitions are unchanged.
+Initialize the prefix before the loop to keep the value in scope. The
+[final trace](data/2026-12-20/batch93-br5-trace.log.gz) shows 94 and 127
+instructions. Run `bun test js/tests/sqlite-flow.test.js` for the
+[41 tests](data/2026-12-20/batch93-sql-suite.log.gz). The [ten native targets](data/2026-12-20/batch93-br6-native.log.gz)
+and [123-profile audit](data/2026-12-20/batch93-br6-parity.log.gz) passed
+with the JavaScript engine. Hosted Rust verification remains open.
+
+The [earlier run at 654e8781](https://github.com/link-foundation/universal-translator/actions/runs/50683155892)
+reported the same failures as the [integer and closure investigation](december-20-words.md#interpreters-utf-8-and-numeric-boundaries).
+
+| Hosted failure in both engines                                                                                                                                          | Current JavaScript engine rerun                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| [PPM lines 2,215–2,219](data/2026-12-20/job-156416920042.log.gz) refused array growth                                                                                   | [C and Java](data/2026-12-20/batch93-1557-after.log.gz)                                                                         |
+| [Formatting lines 2,221–2,233](data/2026-12-20/job-156416920050.log.gz) and [parsing lines 2,198–2,210](data/2026-12-20/job-156416920034.log.gz) rejected radix helpers | [Output](data/2026-12-20/batch93-1658-check-more.log.gz) and [input](data/2026-12-20/batch93-2221-check-more.log.gz)            |
+| [Group seven](data/2026-12-20/job-156416920142.log.gz) rejected C captures at lines 2,197–2,199 and lost Wilson orders to integer overflow at 2,237–2,261               | [Composition](data/2026-12-20/batch93-compose-after.log.gz) and [widened products](data/2026-12-20/batch93-wilson-after.log.gz) |
+
+The [completed run at 2bd9edb1](data/2026-12-20/manual-50688958485.log.gz)
+records the four missing C files at lines 19,400–19,403. See [the repair](#missing-c-examples-and-parity).
+[Draft run 50692587745](data/2026-12-20/batch93-cancelled.log.gz) was cancelled.
+The [local inventory](data/2026-12-20/batch93-final-inventory.log.gz)
+counts 633 populated, 499 incomplete and 661 absent contracts. Each
+priority language has 1,132 inputs. The gate fails on 1,160 tasks.
