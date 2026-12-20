@@ -238,6 +238,8 @@ it('requires current inputs in every selected language while retaining all full 
   expect(partial.tasks).toEqual([first]);
   expect(partial.problems).toEqual([]);
   expect(partial.formats).toEqual([]);
+  expect(partial.generatedTargets).toEqual(['c', 'ruby']);
+  expect(regular.generatedTargets).toEqual([]);
   expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([
     'missing independent source coverage (119/122 non-reference language identifiers)',
     'missing wasm source fixtures',
@@ -390,6 +392,45 @@ describe('independent function programs and expected observations', () => {
       }
     });
   }
+});
+
+it('checks generated outputs and readbacks without crediting them as independent inputs', () => {
+  const failures = [];
+  const observed = [];
+  const calls = [];
+  const engine = {
+    name: 'batch',
+    translateBatch(requests) {
+      calls.push(requests.length);
+      return requests.map(({ source, to }) => ({
+        translation: `${source}-${to}`,
+      }));
+    },
+  };
+  verifyContract(
+    contract,
+    first,
+    [engine],
+    (problem) => failures.push(problem),
+    priorityLanguages,
+    {
+      formats: [],
+      direct: true,
+      generatedTargets: ['c', 'ruby', 'go'],
+      observe: (text, target) => {
+        observed.push(`${text}/${target}`);
+        return { stdout: text === 'js-c' ? 'wrong' : 'ok', files: [] };
+      },
+    }
+  );
+  expect(calls).toEqual([6, 15]);
+  for (const id of ['c', 'ruby']) {
+    expect(observed).toContain(`js-${id}/${id}`);
+    expect(observed).toContain(`js-${id}-javascript/javascript`);
+  }
+  expect(failures.length).toBe(1);
+  expect(failures[0]).toContain('batch → c');
+  expect(observed).toContain('go-javascript/javascript');
 });
 
 it('uses two passes per task and keeps errors on independent, generated and direct inputs separate', () => {

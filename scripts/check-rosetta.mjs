@@ -677,6 +677,17 @@ function verifyDirect(test, targets, engine, check, observe) {
   }
 }
 
+function verifyReferences(test, targets, check, observe) {
+  for (const target of targets) {
+    const source = sourceFor(test, target);
+    if (target !== 'javascript' && !natural.has(target) && isString(source)) {
+      check(target, `independent ${target} reference behavior`, () =>
+        assertBehavior(observe, source, target, test.runs)
+      );
+    }
+  }
+}
+
 export function verifyContract(
   test,
   { title },
@@ -688,6 +699,7 @@ export function verifyContract(
     formats = binaryFormats,
     record = () => {},
     direct = false,
+    generatedTargets = [],
   } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
@@ -710,14 +722,7 @@ export function verifyContract(
   check('javascript', 'reference behavior', () =>
     assertBehavior(observe, test.source, 'javascript', test.runs)
   );
-  for (const target of targets) {
-    const source = sourceFor(test, target);
-    if (target !== 'javascript' && !natural.has(target) && isString(source)) {
-      check(target, `independent ${target} reference behavior`, () =>
-        assertBehavior(observe, source, target, test.runs)
-      );
-    }
-  }
+  verifyReferences(test, targets, check, observe);
   verifyBinaryFixtures(test, {
     title,
     engines,
@@ -727,19 +732,22 @@ export function verifyContract(
     check,
     record,
   });
+  // A generated output gets both execution and readback. Only the
+  // independently supplied sources can exercise verifySource.
+  const outputs = [...new Set([...targets, ...generatedTargets])];
   for (const original of engines) {
-    const engine = prepareChecked(original, test, targets, direct);
+    const engine = prepareChecked(original, test, outputs, direct);
     if (direct) {
       verifyDirect(test, targets, engine, check, observe);
     }
-    for (const target of targets) {
+    for (const target of outputs) {
       check(
         target,
         `${engine.name} → ${target}`,
         () => verifyPair(test, target, engine, observe),
         direction(engine, 'javascript', target)
       );
-      if (target !== 'javascript') {
+      if (target !== 'javascript' && targets.includes(target)) {
         check(
           target,
           `${engine.name} ← independent ${target} source`,
@@ -837,7 +845,7 @@ async function verifyTasks(
   binary,
   title,
   targets = rosettaTargets,
-  formats = binaryFormats
+  { formats = binaryFormats, generatedTargets = [] } = {}
 ) {
   const engines = [javascriptEngine(), rustEngine(binary)];
   const interactive =
@@ -856,7 +864,7 @@ async function verifyTasks(
         engines,
         report,
         targets,
-        { record, direct: true, formats }
+        { record, direct: true, formats, generatedTargets }
       ),
     (message) => {
       clear();
@@ -869,7 +877,7 @@ async function verifyTasks(
         console.error(`${line} ${result}`);
       }
     },
-    targets,
+    [...new Set([...targets, ...generatedTargets])],
     formats
   );
   clear();
@@ -1030,7 +1038,8 @@ export function priorityGroups(remaining, contracts) {
       );
       return issues.length ? [{ ...task, problems: issues }] : [];
     });
-    return { tasks, formats, problems };
+    const generatedTargets = draft ? ['c', 'ruby'] : [];
+    return { tasks, formats, problems, generatedTargets };
   });
 }
 
@@ -1058,9 +1067,9 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts (text only)${scope}`,
+          : `Rosetta Code four-language drafts with native C and Ruby output${scope}`,
         priorityLanguages,
-        group.formats
+        group
       );
     }
     return;
