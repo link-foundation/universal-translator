@@ -1194,3 +1194,85 @@ passed 357 cases. At 106f8867 the [inventory](data/2026-12-20/fourteenth-invento
 and [per-profile summary](data/2026-12-20/fourteenthsummary.md.gz) record
 460 populated, 157 partial, 1,176 absent and zero stale contracts.
 Shared [parity](data/2026-12-20/parity14.log.gz) records 33 known gaps.
+
+## Thirteenth hosted run and 685 priority inputs
+
+On December 20 the [eleventh manual run](data/2026-12-20/manual-50593314648.log.gz)
+finished with only the inventory failing (line 275). The [twelfth](data/2026-12-20/manual-50594948539.log.gz)
+also caught the obsolete Sieve translations in the previous section (lines
+11,543 and 16,070–16,072). At 04c2b709 the [pull request log](data/2026-12-20/pipeline-50596483370.log.gz)
+records 4,230 Bun passes without a failure (14,667–14,669) and the missing
+contracts as the remaining failure (478 and 14,983). Both the [pull request](data/2026-12-20/job-156121589636.log.gz)
+and [manual inventory](data/2026-12-20/job-156121571407.log.gz) ran 7,404
+direct comparisons successfully with 1,176 absent and 157 incomplete tasks.
+The [link check](data/2026-12-20/checks-50596483364.log.gz) passed.
+The [manual run](https://github.com/link-foundation/universal-translator/actions/runs/50596476738)
+validated Rust, all three native priority groups and the recurrence probes.
+
+### Distinguishing C array lifetimes and widths
+
+Run `bun experiments/issue-57-session/check-c-arithmetic.mjs 10451 13386 10580 21012 3859`
+before and after the changes below. The probe checks native output and
+fails on compiler diagnostics and undefined arithmetic. The same
+[combined checks](data/2026-12-20/round16-all-ubsan.log.gz) run in the
+recurrence job for both translators.
+
+- [10451](data/2026-12-20/grow15-before.log.gz) appends two terms at a time.
+  The loop has a fixed trip count. Track the number of initialized elements
+  separately from capacity and verify every write on readback. The
+  [tests](data/2026-12-20/grow15-tests.log.gz) include changed bounds.
+- [13386](data/2026-12-20/return15-before.log.gz) passes a fresh array result
+  directly to a consumer. C needs storage that outlives the producer.
+  Allocate at the call site for proven shapes and pass an output parameter.
+  [10580](data/2026-12-20/round16-shuffle-before.log.gz) replaces private
+  array storage after a shuffle. Preserve all original reads before copying
+  the new values back. Require a matching [copy loop](data/2026-12-20/round16-shuffle-tests.log.gz)
+  on the return trip.
+- The [first broader pass](data/2026-12-20/round15-c-native.log.gz) identified
+  two independent narrowing errors. On [21012](data/2026-12-20/round15-21012-before.log.gz)
+  line 2, multiplying 1,000,000,000 by 10 overflows a signed integer.
+  On [3859](data/2026-12-20/round15-3859-before.log.gz) lines 12–19, storing
+  a wide gain in a narrow array silently changes the knapsack selection.
+  Carry the integer width through compound literals, parameters and storage,
+  and widen repeated place-value multiplication. Both [reproductions](data/2026-12-20/round15-products-before.log.gz)
+  and [native results](data/2026-12-20/round15-products-native2.log.gz) are recorded.
+- The [next native sweep](data/2026-12-20/round16-final-c-native.log.gz) passed
+  187 of 188 four-language inputs. Page 18610 at line 115 returns its input
+  after changing it. Preserving that alias calls for a different check than
+  verifying a fresh allocation.
+
+### Program and reader evidence
+
+The [reader comparison](data/2026-12-20/round16-reader-diff.log.gz) and
+[next scan](data/2026-12-20/round17-reader-final.json.gz) added 62 published
+blocks without losses. Of 8,665 blocks, 651 Python, 645 JavaScript, 370 Go
+and 229 Rust reach the shared representation. Check both lazy branches and
+keep a return inside a nested callable local to it. Reading 1,895 blocks
+does not establish that each runs or translates.
+For SQLite, the [complex arithmetic input](data/2026-12-20/round16-integer-1043-original.txt.gz)
+revealed that [separate helpers](data/2026-12-20/round16-sql-before.log.gz)
+were rejected. Inline bounded pure integer expressions only with safe
+arguments and keep the [negative cases](data/2026-12-20/round16-sql-suite.log.gz).
+
+The [first](data/2026-12-20/round15-priority-summary.log.gz) and
+[second](data/2026-12-20/round16-priority-summary.log.gz) groups added 33
+four-language tasks and an eight-puzzle case to A\*. All 578 probes passed.
+The [local chess check](data/2026-12-20/round16-priority-chess.log.gz)
+exhausts 65,536 seeds in each JavaScript generator. Native programs use a
+sample. See the [catalog](../../../examples/rosetta/priority.md) for inputs.
+The 35 additional all-profile inputs include [rendered motion](data/2026-12-20/round15-audit2.log.gz),
+[numerical algorithms](data/2026-12-20/round16-audit1.log.gz),
+[complex and quaternion arithmetic](data/2026-12-20/round17-audit1.log.gz),
+[filters and polynomials](data/2026-12-20/round17-audit2.log.gz) and
+[time and angle calculations](data/2026-12-20/round17-audit3.log.gz).
+The JavaScript translator checked 123 textual profiles and both binary
+formats. Use the plots to inspect behavior in addition to comparing output.
+
+![Geometry and motion from executable programs](rosetta-motion.png)
+
+At fe62abeb the [inventory](data/2026-12-20/fifteenth-inventory.log.gz)
+and [profile counts](data/2026-12-20/fifteenthsummary.md.gz) show 495
+populated, 190 partial, 1,108 absent and zero stale contracts. The
+[focused run](data/2026-12-20/parity15-tests.log.gz) passed 460 tests
+including the complete query suite. The [parity check](data/2026-12-20/parity15.log.gz)
+still lists 33 known gaps.

@@ -193,3 +193,6 @@ The full inventory still counts every priority-only task as incomplete.
 | [10805](10805.json) | Read the length of a string array.                                                                                                                                                          |
 | [6667](6667.json)   | Distinguish three dog names stored under case-sensitive identifiers.                                                                                                                        |
 | [7361](7361.json)   | Read and update Greek identifiers with distinct case.                                                                                                                                       |
+| [10143](10143.json) | Generate Chess960 starting ranks from eleven seeds. Independently check all 960 ranks can be reached.                                                                                       |
+| [10882](10882.json) | Generate seeded chess positions in FEN placement notation. Check the rules for placing pieces and reachability of counts from 2 through 32.                                                 |
+| [10359](10359.json) | Search a triangular board for peg jumps between selected starting and ending holes. Replay every move against the occupied holes.                                                           |

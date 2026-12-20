@@ -389,3 +389,5 @@ Read Go scalar declarations and scoped initializers, indexed increments, and Pyt
 Read Go fixed array literals and tagged switches in both engines. Support empty C arrays with dynamic sizes and widen C scalar arguments, products and formatted output together for large integer examples. Exercise additional raster, statistical, record, text and expression programs.
 
 Read Rust multiline and raw strings, Python raw and adjacent literals, explicit line continuations and decimal separators in both engines. Preserve distinct mathematical identifiers in six more languages. Pass text arrays through C calls and widen integer folds over digits. Exercise additional geometry, text, English number and table programs and render numerical output as SVG.
+
+Read lazy conditionals and separate returns in nested functions from program exits. Preserve C integer widths in array operations and handle bounded append loops, array output parameters and private same-length replacement. Translate several independent integer helpers into SQLite. Exercise additional graphs, puzzles, graphics, simulations, transforms and numerical methods.
