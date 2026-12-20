@@ -385,3 +385,36 @@ fn lifts_llvm_array_literals_in_call_argument_order() {
     assert!(lifted.contains("total(20, [3, 5], 4, [7])"), "{lifted}");
     assert_eq!(translate(&lifted, "javascript", "llvm"), machine);
 }
+
+#[test]
+fn recovers_sibling_counting_loops_that_reuse_one_machine_slot() {
+    let source = "let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+n += 3;
+for (let i = 1; i < 4; i++) { n += i; }
+console.log(n);";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        assert_eq!(lifted.matches("for (").count(), 2, "{lifted}");
+        assert_same_program(&lifted, source);
+    }
+}
+
+#[test]
+fn keeps_the_counter_when_its_previous_or_final_value_is_read() {
+    for (restart, output) in [("i + 1", "n"), ("0", "i")] {
+        let source = format!(
+            "let n = 0;
+let i = 0;
+while (i < 2) {{ n += i; i++; }}
+i = {restart};
+while (i < 4) {{ n += i; i++; }}
+console.log({output});"
+        );
+        let machine = translate(&source, "javascript", "wat");
+        let lifted = translate(&machine, "wat", "javascript");
+        assert_eq!(lifted.matches("while (").count(), 2, "{lifted}");
+        assert_same_program(&lifted, &source);
+    }
+}

@@ -240,3 +240,35 @@ it('lifts LLVM array literals in call argument order', () => {
   expect(run(lifted)).toBe('36\n');
   expect(translator.translate(lifted, 'javascript', 'llvm')).toBe(machine);
 });
+
+it('recovers sibling counting loops that reuse one machine slot', () => {
+  const input = `let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+n += 3;
+for (let i = 1; i < 4; i++) { n += i; }
+console.log(n);`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted.split('for (').length).toBe(3);
+    expect(run(lifted)).toBe('10\n');
+  }
+});
+
+it('keeps the counter when its previous or final value is read', () => {
+  for (const [restart, output] of [
+    ['i + 1', 'n'],
+    ['0', 'i'],
+  ]) {
+    const input = `let n = 0;
+let i = 0;
+while (i < 2) { n += i; i++; }
+i = ${restart};
+while (i < 4) { n += i; i++; }
+console.log(${output});`;
+    const machine = translator.translate(input, 'javascript', 'wat');
+    const lifted = translator.translate(machine, 'wat', 'javascript');
+    expect(lifted.split('while (').length).toBe(3);
+    expect(run(lifted)).toBe('4\n');
+  }
+});

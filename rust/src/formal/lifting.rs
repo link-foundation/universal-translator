@@ -1262,9 +1262,9 @@ fn is_bound(lifted: Option<&Node>, variable: &str) -> bool {
 
 /// "i = start; while (i < end) { ...; i = i + 1 }" is a counting loop when
 /// the loop body does not change i otherwise and i is not used afterwards.
-fn is_counting_loop(start: &Node, lifted: Option<&Node>, after: &[Node]) -> bool {
+fn is_counting_loop(start: &Node, lifted: Option<&Node>) -> bool {
     let variable = start.str("name").unwrap_or_default();
-    if !start.is("Declaration") || !is_bound(lifted, variable) {
+    if !is_bound(lifted, variable) {
         return false;
     }
     let body = lifted
@@ -1281,20 +1281,48 @@ fn is_counting_loop(start: &Node, lifted: Option<&Node>, after: &[Node]) -> bool
         .and_then(|lifted| lifted.node("condition"))
         .and_then(|condition| condition.node("right"))
         .is_some_and(|bound| stable_loop_bound(variable, bound, before, &[]))
-        && !mentions(after, variable)
         && !before
             .iter()
             .any(|statement| current_loop_continue(statement).is_some())
 }
 
+/// Machine targets may reuse a slot for non-overlapping counters. Every
+/// subsequent use has to start an independent loop before we raise any.
+fn counter_group(statements: &[Node], first: usize) -> Vec<usize> {
+    let start = &statements[first];
+    if !start.is("Declaration") || !is_counting_loop(start, statements.get(first + 1)) {
+        return Vec::new();
+    }
+    let variable = start.str("name").unwrap_or_default();
+    let mut group = vec![first];
+    let mut index = first + 2;
+    while let Some(next) = statements.get(index) {
+        if mentions([next], variable) {
+            if !next.is("Assignment")
+                || next.str("name") != Some(variable)
+                || next.str("operator") != Some("=")
+                || mentions(next.node("value"), variable)
+                || !is_counting_loop(next, statements.get(index + 1))
+            {
+                return Vec::new();
+            }
+            group.push(index);
+            index += 1;
+        }
+        index += 1;
+    }
+    group
+}
+
 pub(crate) fn counting_loops(statements: Vec<Node>) -> Vec<Node> {
+    let mut counters = HashSet::new();
     let mut result = Vec::new();
     let mut index = 0;
     while index < statements.len() {
         let start = &statements[index];
         let lifted = statements.get(index + 1);
-        let after = statements.get(index + 2..).unwrap_or_default();
-        if !is_counting_loop(start, lifted, after) {
+        counters.extend(counter_group(&statements, index));
+        if !counters.contains(&index) {
             result.push(start.clone());
             index += 1;
             continue;

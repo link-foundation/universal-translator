@@ -991,10 +991,9 @@ const isBound = (loop, variable) =>
   loop.condition.operator === 'less' &&
   isName(loop.condition.left, variable);
 
-function isCountingLoop(start, loop, after) {
+function isCountingLoop(start, loop) {
   const variable = start.name;
   if (
-    start.kind !== 'Declaration' ||
     !isBound(loop, variable) ||
     !isStep(loop.body.statements.at(-1), variable)
   ) {
@@ -1005,18 +1004,51 @@ function isCountingLoop(start, loop, after) {
       variable,
       loop.condition.right,
       loop.body.statements.slice(0, -1)
-    ) &&
-    !mentions(after, variable) &&
-    !currentLoopContinue(loop.body.statements)
+    ) && !currentLoopContinue(loop.body.statements)
   );
+}
+
+// Machine targets may reuse one slot for several non-overlapping counters.
+// Raise the whole group only if every later use starts an independent loop.
+function counterGroup(statements, first) {
+  const start = statements[first];
+  if (
+    start.kind !== 'Declaration' ||
+    !isCountingLoop(start, statements[first + 1])
+  ) {
+    return [];
+  }
+  const group = [first];
+  for (let index = first + 2; index < statements.length; index += 1) {
+    const next = statements[index];
+    if (!mentions(next, start.name)) {
+      continue;
+    }
+    if (
+      next.kind !== 'Assignment' ||
+      next.name !== start.name ||
+      next.operator !== '=' ||
+      mentions(next.value, start.name) ||
+      !isCountingLoop(next, statements[index + 1])
+    ) {
+      return [];
+    }
+    group.push(index);
+    index += 1;
+  }
+  return group;
 }
 
 export function countingLoops(statements) {
   const result = [];
+  const counters = new Set();
   for (let index = 0; index < statements.length; index += 1) {
     const start = statements[index];
     const loop = statements[index + 1];
-    if (!isCountingLoop(start, loop, statements.slice(index + 2))) {
+    for (const member of counterGroup(statements, index)) {
+      counters.add(member);
+    }
+    if (!counters.has(index)) {
       result.push(start);
       continue;
     }
