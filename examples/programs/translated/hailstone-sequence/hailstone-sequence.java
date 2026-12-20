@@ -1,21 +1,21 @@
 // Hailstone sequence in Java: count the steps to reach 1
 
 class Main {
-    static int hailstoneSteps(int number) {
-        int steps = 0;
-        while (number != 1) {
-            if (number % 2 == 0) {
-                number /= 2;
+    static long hailstoneSteps(long number) {
+        long steps = 0L;
+        while (number != 1L) {
+            if (number % 2L == 0L) {
+                number /= 2L;
             } else {
-                number = 3 * number + 1;
+                number = 3L * number + 1L;
             }
-            steps += 1;
+            steps += 1L;
         }
         return steps;
     }
 
     public static void main(String[] args) {
-        for (int number = 1; number < 11; number++) {
+        for (long number = 1L; number < 11L; number++) {
             System.out.println("" + number + " takes " + hailstoneSteps(number) + " steps");
         }
     }

@@ -121,6 +121,39 @@ function mark(body, names) {
   );
 }
 
+// A local positional fold can exceed int without a large literal or
+// return value. Text parsers have their own caller and index analysis.
+function localFold(program) {
+  let found = false;
+  function detect(item) {
+    if (
+      item.kind !== 'Assignment' ||
+      item.value?.type !== 'integer' ||
+      !['add', 'subtract'].includes(item.value.operator)
+    ) {
+      return;
+    }
+    const { left, right } = item.value;
+    found ||= [left, right].some(
+      (product) =>
+        product.operator === 'multiply' &&
+        multiplied(product, item.name) &&
+        [product.left, product.right].some(
+          (factor) => factor.kind === 'Number' && Math.abs(factor.value) >= 2
+        )
+    );
+  }
+  if (program.main) {
+    walk(program.main, detect);
+  }
+  for (const fn of program.functions ?? []) {
+    if (fn.body && !accumulator(fn, 'text')) {
+      walk(fn.body, detect);
+    }
+  }
+  return found;
+}
+
 // A wide parameter also needs wide callers, intermediate products and helper
 // results. Select a consistent scalar width for the C translation unit.
 // 46340 is the largest integer whose square fits a signed 32-bit int.
@@ -155,6 +188,7 @@ export function scalarSyntax(program, syntax) {
   const arrayFold = program.functions?.some((fn) => accumulator(fn, 'array'));
   return scales ||
     arrayFold ||
+    localFold(program) ||
     magnitude > 2147483647 ||
     (multiplies && magnitude > 46340)
     ? {
@@ -322,7 +356,8 @@ function nativeSyntax(program, syntax) {
     !scale &&
     magnitude <= 2147483647 &&
     (products <= bounded || magnitude <= 46340) &&
-    !program.functions.some((f) => accumulator(f, 'array'))
+    !program.functions.some((f) => accumulator(f, 'array')) &&
+    !localFold(program)
   ) {
     return syntax;
   }

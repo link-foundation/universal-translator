@@ -394,3 +394,23 @@ fn widens_integer_place_values_updated_by_a_constant_factor_in_c() {
     assert!(result.translation.contains("%lld"));
     assert!(result.equivalent, "{:?}", result.differences);
 }
+
+#[test]
+fn widens_local_multiply_adds_that_build_a_number_from_small_digits() {
+    let source = "let value = 0; for (let i = 0; i < 10; i++) { value = value * 10 + 3; } console.log(value);";
+    let t = Translator::new();
+    for (to, ty) in [
+        ("c", "long long"),
+        ("cpp", "std::int64_t"),
+        ("java", "long"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(&format!("{ty} value")),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}

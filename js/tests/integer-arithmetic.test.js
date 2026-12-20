@@ -363,3 +363,21 @@ it('widens integer place values updated by a constant factor in C', () => {
   assert.match(result.translation, /%lld/u);
   assert.ok(result.equivalent);
 });
+
+it('widens local multiply-adds that build a number from small digits', () => {
+  const source =
+    'let value = 0; for (let i = 0; i < 10; i++) { value = value * 10 + 3; } console.log(value);';
+  for (const [to, type] of [
+    ['c', 'long long'],
+    ['cpp', 'std::int64_t'],
+    ['java', 'long'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.translation.includes(`${type} value`), result.translation);
+    assert.ok(result.equivalent, result.translation);
+  }
+});

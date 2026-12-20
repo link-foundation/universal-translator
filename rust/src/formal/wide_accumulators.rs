@@ -147,6 +147,45 @@ fn mark(body: &Node, names: &HashSet<String>) -> Node {
     })
 }
 
+// A local positional fold may overflow even though all literals fit.
+// Text parsers have separate caller and index analysis.
+fn local_fold(program: &Node) -> bool {
+    let mut found = false;
+    let mut detect = |item: &Node| {
+        if item.is("Assignment")
+            && let (Some(value), Some(name)) = (item.node("value"), item.str("name"))
+            && value.str("type") == Some("integer")
+            && matches!(value.str("operator"), Some("add" | "subtract"))
+        {
+            found |= ["left", "right"]
+                .iter()
+                .filter_map(|side| value.node(side))
+                .any(|product| {
+                    product.str("operator") == Some("multiply")
+                        && multiplied(product, name)
+                        && ["left", "right"]
+                            .iter()
+                            .filter_map(|side| product.node(side))
+                            .any(|factor| {
+                                factor.is("Number")
+                                    && factor.number("value").is_some_and(|n| n.abs() >= 2.0)
+                            })
+                });
+        }
+    };
+    if let Some(main) = program.node("main") {
+        walk(main, &mut detect);
+    }
+    for f in program.nodes("functions") {
+        if accumulator(f, "text").is_none()
+            && let Some(body) = f.node("body")
+        {
+            walk(body, &mut detect);
+        }
+    }
+    found
+}
+
 // Scalar parameters, products and arithmetic helpers must agree on width.
 // 46340 is the largest integer whose square fits a signed 32-bit int.
 pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
@@ -186,6 +225,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         .any(|f| accumulator(f, "array").is_some());
     if scales
         || array_fold
+        || local_fold(program)
         || magnitude > f64::from(i32::MAX)
         || (multiplies && magnitude > 46_340.0)
     {
@@ -381,6 +421,7 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         && magnitude <= f64::from(i32::MAX)
         && (products <= bounded || magnitude <= 46_340.0)
         && !array_fold
+        && !local_fold(program)
     {
         return syntax;
     }
