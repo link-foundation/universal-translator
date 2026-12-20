@@ -1,3 +1,4 @@
+import { ramsey } from './ramsey.mjs';
 import { cubicEigenvalues } from './cubic-roots.mjs';
 import { baselSum } from './finite-sum.mjs';
 import { christofides } from './christofides.mjs';
@@ -675,6 +676,7 @@ export const integerGroups = {
     eulerCircuit,
     banker,
     colouring,
+    ramsey,
     doubleList,
     hourglasses,
     twelve,

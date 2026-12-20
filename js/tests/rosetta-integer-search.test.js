@@ -1467,3 +1467,27 @@ it('checks integer examples for unit-circle and imaginary-axis boundaries', () =
     Math.round(-0.917843918645 * 0.16666667 * 1e5)
   );
 });
+
+it('checks integer examples for all 2380 four-vertex subgraphs', () => {
+  const edges = exampleRows(8329);
+  const edge = (a, b) => edges[b - a - 1];
+  let checked = 0;
+  for (let a = 0; a < 14; a++) {
+    for (let b = a + 1; b < 15; b++) {
+      for (let c = b + 1; c < 16; c++) {
+        for (let d = c + 1; d < 17; d++) {
+          const n =
+            edge(a, b) +
+            edge(a, c) +
+            edge(a, d) +
+            edge(b, c) +
+            edge(b, d) +
+            edge(c, d);
+          expect(n > 0 && n < 6).toBe(true);
+          checked++;
+        }
+      }
+    }
+  }
+  expect(checked).toBe(2380);
+});

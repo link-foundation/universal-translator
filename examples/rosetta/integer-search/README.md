@@ -1446,3 +1446,12 @@ integer roots between −3 and 3. Exact evaluation and factorization
 establish zero error here, including at the repeated root. One
 program uses derivatives to determine multiplicity and the other
 uses repeated synthetic division.
+
+Page 8329 specifies a circulant graph on vertices 0 through 16 by
+the sixteen nonzero offsets from vertex zero. The final bit flags
+any monochromatic four-set. Circular distances 1, 2, 4 and 8 give
+the edges. Equivalently, d⁸ modulo 17 is one for those eight signed
+offsets and sixteen for the others. Translation sends one vertex to
+zero. Repeated doubling permutes each color class transitively, so
+the second program need only check sets containing (0,1) or (0,3).
+The regression independently checks all 2380 sets.
