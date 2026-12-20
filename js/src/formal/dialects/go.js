@@ -2,6 +2,7 @@ import { SyntaxError } from '../lexer.js';
 import { block, node, walk } from '../../meta/tree.js';
 import { neutralName, reservedWords } from '../names.js';
 import { rejectSwitchBreak } from '../loop-control.js';
+import { defaultValues } from './shared.js';
 
 const caseStart = ['case', 'default', '}'];
 
@@ -83,10 +84,91 @@ function initializedIf(parser) {
   });
 }
 
+const scalarTypes = new Map([
+  ['int', 'integer'],
+  ['float64', 'real'],
+  ['bool', 'boolean'],
+  ['string', 'text'],
+]);
+
+function singleZeroVariable(variable, type) {
+  return (
+    ['text', 'boolean'].includes(type) &&
+    key(variable) &&
+    !reservedWords.go.has(variable.toLowerCase())
+  );
+}
+
+// Recognize only a complete zero-valued VarSpec. Explicit initializers
+// and compound types belong to the ordinary declaration reader.
+function zeroVariableType(parser) {
+  let offset = 2;
+  while (parser.is(',', offset)) {
+    offset += 2;
+  }
+  const type = scalarTypes.get(parser.peek(offset).value);
+  if (!type || parser.peek(offset).type !== 'name') {
+    return undefined;
+  }
+  const after = offset + 1;
+  if (
+    !parser.is(';', after) &&
+    !parser.is('}', after) &&
+    !['newline', 'end'].includes(parser.peek(after).type) &&
+    !parser.peek(after).trailing
+  ) {
+    return undefined;
+  }
+  // Existing numeric declarations already get their zero from the writer.
+  // Leave single special names to that same declaration path.
+  if (offset === 2 && !singleZeroVariable(parser.peek(1).value, type)) {
+    return undefined;
+  }
+  return type;
+}
+
+function zeroVariables(parser) {
+  const type = zeroVariableType(parser);
+  if (!type) {
+    return undefined;
+  }
+  parser.expect('var');
+  const statements = [];
+  const seen = new Set();
+  do {
+    const { line } = parser.peek();
+    const variable = parser.expectName();
+    const target = key(variable);
+    if (
+      !target ||
+      seen.has(target) ||
+      reservedWords.go.has(variable.toLowerCase())
+    ) {
+      throw new SyntaxError('Expected distinct Go variable names', line);
+    }
+    seen.add(target);
+    const value =
+      type === 'real'
+        ? node('Number', { value: 0, type })
+        : { ...defaultValues[type] };
+    statements.push(
+      node('Declaration', { name: variable, type, value, mutable: true })
+    );
+  } while (parser.accept(','));
+  parser.expectName();
+  parser.endStatement();
+  return statements.length === 1
+    ? statements[0]
+    : node('Statements', { statements });
+}
+
 const parser = (Base) =>
   class GoParser extends Base {
     statement() {
       const current = this.peek();
+      if (this.is('var')) {
+        return zeroVariables(this) ?? super.statement();
+      }
       if (this.is('if') && this.is(':=', 2)) {
         return initializedIf(this);
       }

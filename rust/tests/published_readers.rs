@@ -538,3 +538,39 @@ fn go_if_initializers_reject_invalid_escaping_and_shadowed_bindings() {
         assert!(translator.to_meta(&source, "go").is_err(), "{body}");
     }
 }
+
+#[test]
+fn go_scalar_variables_get_independent_zero_values() {
+    let source = "package main\nfunc main(){var a, b int; var ok bool; var message string; var x,y float64; a+=1; fmt.Println(a);fmt.Println(b);fmt.Println(ok);fmt.Println(message);fmt.Println(x);fmt.Println(y)}";
+    assert_eq!(
+        Translator::new()
+            .translate(source, "go", "python", Mode::default())
+            .unwrap(),
+        "a = 0\nb = 0\nok = False\nmessage = \"\"\nx = 0.0\ny = 0.0\na += 1\nprint(a)\nprint(b)\nprint(ok)\nprint(message)\nprint(x)\nprint(y)\n"
+    );
+}
+
+#[test]
+fn go_scalar_declarations_preserve_initializers_and_reject_ambiguous_lists() {
+    let translator = Translator::new();
+    assert_eq!(
+        translator
+            .translate(
+                "func main(){var x bool = true;fmt.Println(x)}",
+                "go",
+                "python",
+                Mode::default()
+            )
+            .unwrap(),
+        "x = True\nprint(x)\n"
+    );
+    for body in [
+        "var a, a int",
+        "var x1, x_1 int",
+        "var a, b int = 1",
+        "var a, b",
+    ] {
+        let source = format!("func main(){{{body}}}");
+        assert!(translator.to_meta(&source, "go").is_err(), "{body}");
+    }
+}

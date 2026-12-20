@@ -470,3 +470,31 @@ describe('Go if initializers', () => {
     }
   });
 });
+
+describe('Go zero values', () => {
+  it('initializes each name independently with the declared scalar type', () => {
+    const source =
+      'package main\nfunc main(){var a, b int; var ok bool; var message string; var x,y float64; a+=1; fmt.Println(a);fmt.Println(b);fmt.Println(ok);fmt.Println(message);fmt.Println(x);fmt.Println(y)}';
+    expect(translator.translate(source, 'go', 'python')).toBe(
+      'a = 0\nb = 0\nok = False\nmessage = ""\nx = 0.0\ny = 0.0\na += 1\nprint(a)\nprint(b)\nprint(ok)\nprint(message)\nprint(x)\nprint(y)\n'
+    );
+  });
+
+  it('keeps explicit initializers and rejects ambiguous or incomplete lists', () => {
+    expect(
+      translator.translate(
+        'func main(){var x bool = true;fmt.Println(x)}',
+        'go',
+        'python'
+      )
+    ).toBe('x = True\nprint(x)\n');
+    for (const body of [
+      'var a, a int',
+      'var x1, x_1 int',
+      'var a, b int = 1',
+      'var a, b',
+    ]) {
+      expect(() => translator.toMeta(`func main(){${body}}`, 'go')).toThrow();
+    }
+  });
+});

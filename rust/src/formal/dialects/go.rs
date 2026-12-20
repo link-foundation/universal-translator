@@ -1,16 +1,23 @@
 //! Go conditional initializers and expressionless switches.
 
 use super::ParserDialect;
+use super::shared::default_value;
 use crate::formal::lexer::TokenType;
 use crate::formal::loop_control::reject_switch_break;
 use crate::formal::names::{avoid_reserved, neutral_name};
 use crate::formal::parser::{Parsed, Parser};
 use crate::meta::{GrammarError, Node, binary, block, walk};
+use std::collections::HashSet;
 
 pub(crate) struct Go;
 
 impl ParserDialect for Go {
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("var")
+            && let Some(declaration) = zero_variables(p)?
+        {
+            return Ok(declaration);
+        }
         if p.is("if") && p.is_at(":=", 2) {
             return initialized_if(p);
         }
@@ -109,6 +116,87 @@ fn initialized_if(p: &mut Parser) -> Parsed {
         .with("value", value)
         .with("mutable", true);
     Ok(Node::new("Statements").with("statements", vec![initial, branch]))
+}
+
+// Recognize a complete zero-valued VarSpec. Leave explicit initializers
+// and compound types to the ordinary declaration reader.
+fn zero_variable_type(p: &Parser) -> Option<&'static str> {
+    let mut offset = 2;
+    while p.is_at(",", offset) {
+        offset += 2;
+    }
+    if p.kind(offset) != TokenType::Name {
+        return None;
+    }
+    let kind = match p.value(offset) {
+        "int" => "integer",
+        "float64" => "real",
+        "string" => "text",
+        "bool" => "boolean",
+        _ => return None,
+    };
+    let after = offset + 1;
+    if !p.is_at(";", after)
+        && !p.is_at("}", after)
+        && !matches!(p.kind(after), TokenType::Newline | TokenType::End)
+        && p.peek(after).trailing.is_none()
+    {
+        return None;
+    }
+    // Existing numeric declarations already get their zero from the writer.
+    if offset == 2
+        && (!matches!(kind, "text" | "boolean")
+            || neutral_name(p.value(1)).is_empty()
+            || avoid_reserved(p.value(1).to_owned(), "go") != p.value(1))
+    {
+        return None;
+    }
+    Some(kind)
+}
+
+fn zero_variables(p: &mut Parser) -> Parsed<Option<Node>> {
+    let Some(kind) = zero_variable_type(p) else {
+        return Ok(None);
+    };
+    p.expect("var")?;
+    let mut seen = HashSet::new();
+    let mut statements = Vec::new();
+    loop {
+        let line = p.current().line;
+        let variable = p.expect_name()?;
+        let target = neutral_name(&variable).replace('-', "");
+        if target.is_empty()
+            || !seen.insert(target)
+            || avoid_reserved(variable.clone(), "go") != variable
+        {
+            return Err(GrammarError::syntax(
+                "Expected distinct Go variable names",
+                line,
+            ));
+        }
+        let value = if kind == "real" {
+            default_value(kind).with("type", kind)
+        } else {
+            default_value(kind)
+        };
+        statements.push(
+            Node::new("Declaration")
+                .with("name", variable)
+                .with("type", kind)
+                .with("value", value)
+                .with("mutable", true),
+        );
+        if !p.accept(",") {
+            break;
+        }
+    }
+    p.expect_name()?;
+    p.end_statement()?;
+    Ok(Some(if statements.len() == 1 {
+        statements.remove(0)
+    } else {
+        Node::new("Statements").with("statements", statements)
+    }))
 }
 
 fn switch_statement(p: &mut Parser) -> Parsed {
