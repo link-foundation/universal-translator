@@ -1014,5 +1014,6 @@ to display ten terms per line followed by the two milestones. Term
 1000 is 990 with highest prime 2273. Term 10000 is 24975 with highest
 prime 30713. The task allows smaller runs for constrained targets.
 The common example stops at 10000 because the 100000 and 1000000
-runs exceed the SQLite flow budget. At this bound, even the squared
-early-exit divisor (at most 30719 squared) fits a signed 32-bit word.
+runs exceed the SQLite flow budget. The update after the last output
+visits one more prime (30727). Even the squared early-exit divisor
+(below 31000 squared) fits a signed 32-bit word.
