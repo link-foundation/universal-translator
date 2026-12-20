@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { comparisonFlags } from './comparison-flags.mjs';
 import { wordCompletions } from './word-completions.mjs';
 import { letterGroups } from './letter-groups.mjs';
 import { factorialProducts } from './factorial-products.mjs';
@@ -768,4 +769,5 @@ export const functions = [
   ...factorialProducts,
   ...letterGroups,
   ...wordCompletions,
+  ...comparisonFlags,
 ];
