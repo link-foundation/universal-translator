@@ -3,6 +3,7 @@ import { appendRecord } from './append-record.mjs';
 import { updateConfig } from './update-config.mjs';
 import { traceback } from './traceback.mjs';
 import { csv } from './csv.mjs';
+import { readings } from './readings.mjs';
 import { config } from './config.mjs';
 import { licenseLog } from './license-log.mjs';
 import { withText } from './strings.mjs';
@@ -303,6 +304,7 @@ export const fileEdits = [
   appendRecord,
   ...filesystem,
   csv,
+  ...readings,
   traceback,
 ];
 

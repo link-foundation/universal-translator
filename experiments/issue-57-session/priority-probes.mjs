@@ -55,6 +55,22 @@ for (const page of pages) {
     });
     console.log('Checking 10,000 license events alongside the short cases');
   }
+  if ([1440, 1447].includes(task.pageid) && process.env.UT_READINGS) {
+    const bytes = await readFile(process.env.UT_READINGS);
+    assert.equal(
+      createHash('sha256').update(bytes).digest('hex'),
+      'd93bd3e82631827fadf0d3a5d16eaa5ddf99900873720d3f9599772d3026b72a',
+      'Unexpected station readings'
+    );
+    const { readingsRun } =
+      await import('../../examples/rosetta/priority/readings.mjs');
+    const run = readingsRun(task.pageid, bytes.toString('utf8'));
+    fixture.runs.push(run);
+    console.log(
+      'Checking 5,471 station records',
+      run.stdout.trim().split('\n').slice(-5)
+    );
+  }
   if (task.pageid === 14165 && process.env.UT_TRACEBACK_SAMPLE === '1') {
     const { cachedRevision } = await import('./cache-pinned-revisions.mjs');
     const { sha1, wikitext } = await cachedRevision(task);

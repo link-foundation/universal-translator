@@ -700,3 +700,5 @@ a digit-cycle search respectively.
 | [1548](1548.json) | Write RGB rasters as binary P6 with a decimal header. Use one byte per sample for maxima through 255 and two bytes in big-endian order for larger maxima. |
 | [1557](1557.json) | Read one valid binary P6 image, apply the grayscale weights from page 1556 and reuse the page 1548 writer. Exercise comments, header whitespace, raster whitespace and 16-bit samples. |
 | [1982](1982.json) | Compare unsigned byte strings, test emptiness, append and change a copy, extract the interior, expand or delete every NUL, and join. Verify the untouched original separately. |
+| [1440](1440.json) | Report YYYYMMDD, valid count, sum and exact mean in thousandths per record and for the file. Count consecutive invalid measurements across records. Report NA for empty means. |
+| [1447](1447.json) | Check YYYY-MM-DD fields and 24 signed measurement/flag pairs separated by spaces or tabs. Accept up to three fractional places. Print each duplicate date once and count malformed and fully working records. |
