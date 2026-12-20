@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { alternatingDigits } from './alternating-digits.mjs';
 import { groupDigits } from './group-digits.mjs';
 import { digitSets } from './digit-sets.mjs';
 import { wordForms } from './word-forms.mjs';
@@ -578,4 +579,5 @@ export const functions = [
   ...wordForms,
   ...digitSets,
   ...groupDigits,
+  ...alternatingDigits,
 ];
