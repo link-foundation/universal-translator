@@ -1,3 +1,6 @@
+import { pentaflake } from './pentaflake.mjs';
+import { superellipse } from './superellipse.mjs';
+import { regularStar } from './regular-star.mjs';
 import { heapPortrait } from './heap-portrait.mjs';
 import { rangeErrors } from './range-errors.mjs';
 import { arenaCells } from './arena-cells.mjs';
@@ -544,6 +547,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    pentaflake,
+    superellipse,
+    regularStar,
     heapPortrait,
     rangeErrors,
     arenaCells,

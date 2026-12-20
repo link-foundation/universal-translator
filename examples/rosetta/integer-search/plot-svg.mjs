@@ -26,7 +26,36 @@ ${tiles.join('\n')}
 </svg>\n`;
 }
 
-export function renderPlot(task, input) {
+function pentagons(values, order) {
+  if (!Number.isInteger(order) || order < 1 || order > 5) {
+    throw new Error('Expected pentagon order 1 through 5');
+  }
+  const points = Array.from({ length: 5 }, (_, i) => {
+    let x = 0;
+    let y = 0;
+    for (let j = order; j <= 5; j++) {
+      x += values[j * 10 + 2 * i];
+      y -= values[j * 10 + 2 * i + 1];
+    }
+    return `${x},${y}`;
+  });
+  const groups = [
+    `<polygon id="level${order}" points="${points.join(' ')}" fill="#115972"/>`,
+  ];
+  for (let level = order - 1; level >= 0; level--) {
+    const copies = Array.from({ length: 5 }, (_, i) => {
+      const offset = 10 * level + 2 * i;
+      return `<use href="#level${level + 1}" x="${values[offset]}" y="${-values[offset + 1]}"/>`;
+    });
+    groups.push(`<g id="level${level}">${copies.join('\n')}</g>`);
+  }
+  return {
+    box: '-10000 -10500 20000 20000',
+    body: `<defs>${groups.join('\n')}</defs><use href="#level0"/>`,
+  };
+}
+
+export function renderPlot(task, input, order = 5) {
   const values = input.trim().split(/\s+/u).map(Number);
   if (
     values.length !== task.expected.length ||
@@ -91,6 +120,15 @@ export function renderPlot(task, input) {
           `${i === 0 || (kind === 'segments' && i % 2 === 0) || (kind === 'squares' && i % 5 === 0) ? 'M' : 'L'}${x} ${ys[i]}`
       )
       .join(' ');
+    if (kind === 'star') {
+      const backdrop = `<rect x="${left - 5 * unit}" y="${top - 5 * unit}" width="${w + 10 * unit}" height="${h + 10 * unit}" fill="#f3f5eb"/>`;
+      return {
+        box,
+        body: `${
+          backdrop
+        }<path id="trace" d="${path}" fill="#eab641" fill-rule="nonzero" stroke="${ink}" stroke-width="${2 * unit}" stroke-linejoin="round"/>`,
+      };
+    }
     const axes =
       kind === 'chart'
         ? `<path d="M0 0 H${left + w} M0 0 V${top}" fill="none" stroke="#9caec0" stroke-width="4"/>`
@@ -106,6 +144,7 @@ export function renderPlot(task, input) {
     };
   }
   const renderers = {
+    pentaflake: () => pentagons(values, order),
     voxels: () => voxelSvg(task.plot, values),
     mesh: () => meshSvg(task.plot, values),
     wheel: () => wheelSvg(values),

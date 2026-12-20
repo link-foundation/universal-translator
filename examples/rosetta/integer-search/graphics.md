@@ -319,3 +319,22 @@ is an RGB index 4R + 2G + B. RGB layers show emitted light on black,
 while the other layers show ink on white. The CMYK conversion replaces
 the common component of cyan, magenta and yellow with black ink.
 The renderer lays out the ten images in three labelled rows.
+
+## Star polygons and superellipses
+
+Page 10586 follows the five points of a regular pentagram using a
+144-degree rotation and an independent two-point recurrence. A nonzero
+winding fill includes the center. Page 10845 traces the order-2.5
+superellipse with both radii 200. Testing half-pixel thresholds for
+the second coordinate rounds each point to the nearest pixel. The
+programs use bisection and a descending scan with Newton square roots.
+Eight reflections complete the outline.
+
+Page 10843 uses a five-way recursive drawing. At each level, output gives
+the five translations of a smaller pentagon. The last five vertex pairs
+define the common leaf. The scale factor 0.382 approximates the inverse
+square of the golden ratio. Instancing in SVG draws all 3,125 leaves
+without repeating their coordinates. The render-plot command above defaults
+to order five. To display a lower order, pass it after the page number,
+for example `node examples/rosetta/integer-search/render-plot.mjs 10843 3`.
+The renderer sums unused offsets back into the larger leaf vertices.

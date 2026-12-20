@@ -11,6 +11,18 @@ it('checks integer examples for complete SVG rendering', () => {
     const { expected, plot } = task;
     const stdout = renderPlot(task, expected.join('\n'));
     expect(stdout.includes('NaN')).toBe(false);
+    if (plot.kind === 'pentaflake') {
+      for (let order = 1; order <= 5; order++) {
+        const svg = renderPlot(task, expected.join('\n'), order);
+        expect(svg.split('<use ').length - 1).toBe(5 * order + 1);
+        expect(svg.includes(`id="level${order}"`)).toBe(true);
+      }
+      continue;
+    }
+    if (plot.kind === 'star') {
+      expect(stdout.includes('fill-rule="nonzero"')).toBe(true);
+      expect(expected.slice(-2)).toEqual(expected.slice(0, 2));
+    }
     if (plot.kind === 'rectangles' || plot.kind === 'pendulum') {
       expect(stdout.includes('repeatCount="indefinite"')).toBe(true);
       continue;
