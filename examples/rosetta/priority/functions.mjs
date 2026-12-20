@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { formattedStrings } from './formatted-strings.mjs';
 import { characterOrder } from './character-order.mjs';
 import { textBoundaries } from './text-boundaries.mjs';
 import { numberText } from './number-text.mjs';
@@ -556,4 +557,5 @@ export const functions = [
   ...numberText,
   ...textBoundaries,
   ...characterOrder,
+  ...formattedStrings,
 ];
