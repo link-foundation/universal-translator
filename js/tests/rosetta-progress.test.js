@@ -1,7 +1,9 @@
+import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'test-anywhere';
 import {
   checkDirections,
+  checkDirectionSources,
   javascriptEngine,
   priorityGroups,
   prepareChecked,
@@ -457,4 +459,37 @@ it('limits CLI batches and checks repeated text once in each direction per task'
   expect(calls).toEqual([16, 16, 8, 16, 16, 8]);
   expect(checked.translateChecked('', 'javascript', '1')).toBe('');
   expect(() => checked.translateChecked('other', 'javascript', '1')).toThrow();
+});
+
+it('partitions all twelve directions and collects every failing worker', async () => {
+  const seen = [];
+  const contracts = new Map([[1, contract]]);
+  const run = async (source) => {
+    await Promise.resolve();
+    checkDirections(
+      tasks,
+      contracts,
+      {
+        name: 'test',
+        translate: (text) => text,
+        assertMeaning: (_text, _output, from, to) =>
+          seen.push(`${from} → ${to}`),
+      },
+      (failure) => {
+        throw new Error(failure);
+      },
+      priorityLanguages,
+      [source]
+    );
+    if (source !== 'go') {
+      throw new Error(source);
+    }
+  };
+  await assert.rejects(
+    checkDirectionSources(run),
+    /3 source languages failed/u
+  );
+  expect(seen.length).toBe(12);
+  expect(new Set(seen).size).toBe(12);
+  await assert.rejects(run('unknown'), /Unknown source language/u);
 });

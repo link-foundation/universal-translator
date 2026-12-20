@@ -370,7 +370,7 @@ jobs:
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
       - name: Check direct Python, JavaScript, Rust and Go translations
         if: ${{ !cancelled() }}
-        run: bash scripts/run-with-budget-warning.sh 150 "Rosetta Code direct translations" bun scripts/check-rosetta.mjs directions
+        run: bash scripts/run-with-budget-warning.sh 150 "Rosetta Code direct translations" bun scripts/check-rosetta.mjs directions --parallel
       - name: Check both upstream task categories for inventory drift
         if: ${{ !cancelled() }}
         env:

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { appendFile, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -906,7 +906,8 @@ export function checkDirections(
   contracts,
   engine,
   fail,
-  languages = priorityLanguages
+  languages = priorityLanguages,
+  sources = languages
 ) {
   const results = [];
   const rows = [];
@@ -914,7 +915,10 @@ export function checkDirections(
   if (!available.length) {
     throw new Error('No Rosetta Code contracts to compare');
   }
-  for (const from of languages) {
+  for (const from of sources) {
+    if (!languages.includes(from)) {
+      throw new Error(`Unknown source language ${from}`);
+    }
     for (const to of languages) {
       if (from === to) {
         continue;
@@ -953,8 +957,39 @@ export function checkDirections(
   };
 }
 
+// Hosted runners can check each source independently. Keep the local default
+// serial and consume every child's result even if the first one fails.
+function runDirectionSource(from) {
+  return new Promise((resolveChild, reject) => {
+    const child = spawn(
+      process.execPath,
+      [fileURLToPath(import.meta.url), 'directions', '--from', from],
+      { stdio: 'inherit' }
+    );
+    child.once('error', reject);
+    child.once('close', (code, signal) => {
+      if (code === 0) {
+        resolveChild();
+      } else {
+        reject(new Error(`${from} translations failed (${signal ?? code})`));
+      }
+    });
+  });
+}
+
+export async function checkDirectionSources(run = runDirectionSource) {
+  const results = await Promise.allSettled(priorityLanguages.map(run));
+  const failures = results.filter(({ status }) => status === 'rejected');
+  if (failures.length) {
+    throw new AggregateError(
+      failures.map(({ reason }) => reason),
+      `${failures.length} source languages failed`
+    );
+  }
+}
+
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
-       node scripts/check-rosetta.mjs directions [Rust translator]
+       node scripts/check-rosetta.mjs directions [Rust translator | --parallel | --from LANGUAGE]
        node scripts/check-rosetta.mjs probe-priority <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs probe-integers <group> <Rust translator>
@@ -1051,11 +1086,36 @@ async function probeGroup(mode, tasks, contracts, args) {
   );
 }
 
+async function reportDirections(args) {
+  if (args[0] === '--parallel' && args.length === 1) {
+    return checkDirectionSources();
+  }
+  const tasks = await readCatalog();
+  const contracts = await loadContracts(tasks);
+  const single = args[0] === '--from';
+  if (single !== (args.length === 2)) {
+    throw new Error(usage);
+  }
+  const engine = !single && args[0] ? rustEngine(args[0]) : javascriptEngine();
+  const sources = single ? [args[1]] : priorityLanguages;
+  await printReport(
+    `Rosetta Code direct translations${single ? ` from ${args[1]}` : ''}`,
+    checkDirections(
+      tasks,
+      contracts,
+      engine,
+      reportFailure,
+      priorityLanguages,
+      sources
+    )
+  );
+}
+
 async function main(mode, ...args) {
   const isProbe = mode === 'probe' || mode === 'probe-text';
   const arities = new Map([
     ['inventory', [0]],
-    ['directions', [0, 1]],
+    ['directions', [0, 1, 2]],
     ['probe-priority', [1, 2]],
     ['verify', [1, 2]],
     ['probe-integers', [2]],
@@ -1065,17 +1125,12 @@ async function main(mode, ...args) {
   if (!arities.get(mode)?.includes(args.length)) {
     throw new Error(usage);
   }
+  if (mode === 'directions') {
+    return reportDirections(args);
+  }
   const tasks = await readCatalog();
   const selected = mode === 'verify' ? selectTaskShard(tasks, args[1]) : tasks;
   const contracts = await loadContracts(tasks);
-  if (mode === 'directions') {
-    const engine = args[0] ? rustEngine(args[0]) : javascriptEngine();
-    await printReport(
-      'Rosetta Code direct translations',
-      checkDirections(tasks, contracts, engine, reportFailure)
-    );
-    return;
-  }
   if (mode === 'probe-priority' || mode === 'probe-integers') {
     await probeGroup(mode, tasks, contracts, args);
     return;
