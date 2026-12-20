@@ -2110,11 +2110,23 @@ fn uses_the_same_array_growth_in_programs_and_fragments_with_declared_refusals()
                 .unwrap()
                 .contains("values.push(3);")
         );
+        assert!(
+            translator
+                .unsupported_concepts(program, language, "c", Options::default())
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            translator
+                .translate(program, language, "c", Mode::default())
+                .unwrap()
+                .contains("ut_heap_push(values, 3)")
+        );
         let reported = translator
-            .unsupported_concepts(program, language, "c", Options::default())
+            .unsupported_concepts(program, language, "nasm", Options::default())
             .unwrap();
         let reason =
-            unsupported_reason("array-growth", "c", support_groups(), Route::default()).unwrap();
+            unsupported_reason("array-growth", "nasm", support_groups(), Route::default()).unwrap();
         assert_eq!(
             reported,
             [("array-growth".to_owned(), format!("{reason}: \"{member}\""))]

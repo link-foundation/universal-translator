@@ -1442,46 +1442,6 @@ console.log(total(), scalar());
     ).toThrow('python does not support unknown-member');
   });
 
-  it('uses the same array growth in programs and fragments with declared target refusals', () => {
-    const sources = [
-      [
-        'javascript',
-        'const values = [1, 2];\nconsole.log(values.length);\nvalues.push(3);',
-        'values.push(3);',
-      ],
-      [
-        'python',
-        'values = [1, 2]\nprint(len(values))\nvalues.append(3)',
-        'values.append(3)',
-      ],
-      [
-        'rust',
-        'fn main() { let mut values = vec![1, 2]; println!("{}", values.len()); values.push(3); }',
-        'values.push(3);',
-      ],
-    ];
-    for (const [language, program, fragment] of sources) {
-      const member = fragment.split('(')[0];
-      const meta = translator.toMeta(program, language);
-      expect(termsOf(meta).has('array-growth')).toBe(true);
-      const python = translator.translate(program, language, 'python');
-      expect(python).toContain('values.append(3)');
-      const rust = translator.translateFragment(fragment, language, 'rust');
-      expect(rust).toContain('values.push(3);');
-      expect(translator.unsupportedConcepts(program, language, 'c')).toEqual([
-        {
-          concept: 'array-growth',
-          reason: `${unsupportedReason('array-growth', 'c')}: "${member}"`,
-        },
-      ]);
-      for (const target of ['c', 'nasm']) {
-        expect(() =>
-          translator.translateFragment(fragment, language, target)
-        ).toThrow(`"${member}"`);
-      }
-    }
-  });
-
   it('reports the declared collection capability even on the common library route', () => {
     const source = readFileSync('examples/programs/stack.js', 'utf8');
     const options = { commonLibrary: true };

@@ -129,3 +129,43 @@ fn copies_empty_text_and_real_vectors_without_shadowing_a_local() {
         }
     }
 }
+
+const DYNAMIC: &str = "function build(n) { const a = [7]; a.push(9); while (n > 0) { if (n % 2 === 0) a.push(n); n -= 1; } return a; } const b = build(12); b.push(0); console.log(b.length);";
+#[test]
+fn grows_owned_c_arrays_with_logical_lengths() {
+    let translator = Translator::new();
+    let meta = translator.to_meta(DYNAMIC, "javascript").unwrap();
+    let output = translator
+        .translate(DYNAMIC, "javascript", "c", Mode::default())
+        .unwrap();
+    assert!(output.contains("ut_heap_push(a, n)"));
+    assert!(output.contains("ut_heap_length(b)"));
+    for program in [&output, &output.replace('\n', "\r\n")] {
+        let read = translator.to_meta(program, "c").unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &read),
+            None
+        );
+    }
+    for (from, to) in [
+        ("length(b)", "size(b)"),
+        ("push(a, n)", "push(b, n)"),
+        ("item->length++", "item->length"),
+    ] {
+        let edit = output.replacen(from, to, 1);
+        assert_ne!(edit, output);
+        assert!(translator.to_meta(&edit, "c").is_err());
+    }
+}
+
+#[test]
+fn rejects_aliases_and_reassignments_in_resizable_storage() {
+    let translator = Translator::new();
+    for edit in ["const other = a;", "a = [3];"] {
+        let source = format!("let a = []; {edit} if (true) a.push(2); console.log(a.length);");
+        let err = translator
+            .translate(&source, "javascript", "c", Mode::default())
+            .unwrap_err();
+        assert!(err.to_string().contains("array-growth"), "{err}");
+    }
+}

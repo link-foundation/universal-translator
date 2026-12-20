@@ -1,6 +1,7 @@
 import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
   boundedGrowth,
+  localGrowth,
   usesFixedAppendStorage,
 } from './formal/c-array-growth.js';
 import {
@@ -616,7 +617,7 @@ function sequenceProgram(program, settings) {
 function adaptProgram(program, settings) {
   const native = adaptNativeCProgram(program, settings);
   return usesFixedAppendStorage(settings.to)
-    ? boundedGrowth(native, false)
+    ? localGrowth(boundedGrowth(native, false), settings.to)
     : lowerSqlOutput(native, settings.to);
 }
 

@@ -144,6 +144,13 @@ fn lower(statements: &[Node], used: &HashSet<String>) -> Option<(usize, Vec<Node
             1 + values.len(),
         )
     };
+    let mut more = false;
+    for statement in &statements[count..] {
+        walk(statement, |n| more |= targets(n));
+    }
+    if more {
+        return None;
+    }
     let store = |value: Node, index: Node| {
         Node::new("IndexAssignment")
             .with("name", array)
@@ -337,4 +344,162 @@ fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
         }
         current.with("statements", result)
     })
+}
+
+// An append can invalidate every pointer to the old allocation. Accept
+// only independent results, never a borrowed parameter or an alias of it.
+fn owned_result(function: &Node) -> bool {
+    let Some(body) = function
+        .node("body")
+        .filter(|_| function.str("returnType") == Some("array"))
+    else {
+        return false;
+    };
+    let mut forbidden: HashSet<_> = function
+        .nodes("parameters")
+        .into_iter()
+        .filter_map(|p| p.str("name").map(str::to_owned))
+        .collect();
+    let mut fresh = HashSet::new();
+    let mut returns = Vec::new();
+    walk(body, |n| {
+        if let Some(id) = n.str("name") {
+            if n.is("Assignment") || (n.is("Declaration") && fresh.contains(id)) {
+                forbidden.insert(id.to_owned());
+            }
+            if n.is("Declaration")
+                && n.node("value")
+                    .is_some_and(|v| v.is("ArrayLiteral") || v.is("NewArray"))
+            {
+                fresh.insert(id.to_owned());
+            }
+        }
+        if n.is("Return") {
+            returns.push(n.node("value").cloned());
+        }
+    });
+    !returns.is_empty()
+        && returns.iter().all(|v| {
+            v.as_ref().is_some_and(|v| {
+                v.is("ArrayLiteral")
+                    || (v.is("Name")
+                        && v.str("name")
+                            .is_some_and(|id| fresh.contains(id) && !forbidden.contains(id)))
+            })
+        })
+}
+
+fn growable_locals(
+    body: &Node,
+    parameters: Vec<&Node>,
+    producers: &HashSet<&str>,
+) -> HashSet<String> {
+    let mut declared: HashSet<_> = parameters
+        .into_iter()
+        .filter_map(|p| p.str("name").map(str::to_owned))
+        .collect();
+    let mut excluded = HashSet::new();
+    let mut local = HashSet::new();
+    let mut appended = HashSet::new();
+    let produces =
+        |n: &Node| n.is("Call") && n.str("callee").is_some_and(|id| producers.contains(id));
+    let binding = |n: &Node| n.str("name").filter(|_| n.is("Name")).map(str::to_owned);
+    walk(body, |n| {
+        if let Some(var) = n.str("variable") {
+            excluded.insert(var.to_owned());
+        }
+        if n.is("ForEach")
+            && let Some(id) = n.node("array").and_then(binding)
+        {
+            excluded.insert(id);
+        }
+        if n.is("Call") && n.str("type") == Some("array") && !produces(n) {
+            excluded.extend(n.nodes("arguments").into_iter().filter_map(binding));
+        }
+        if (n.is("Assignment") || n.is("Declaration"))
+            && let Some(id) = n.str("name")
+        {
+            if !declared.insert(id.to_owned()) || n.is("Assignment") {
+                excluded.insert(id.to_owned());
+            }
+            if let Some(value) = n.node("value") {
+                if let Some(alias) = binding(value) {
+                    excluded.insert(alias);
+                }
+                if n.str("type") == Some("array") && (value.is("ArrayLiteral") || produces(value)) {
+                    local.insert(id.to_owned());
+                }
+            }
+        }
+        if n.is("ArrayAppend")
+            && let Some(id) = n.node("array").and_then(binding)
+            && let Some(value) = n.node("value")
+        {
+            if value.str("type") != Some("integer") || names_of(value, str::to_owned).contains(&id)
+            {
+                excluded.insert(id.clone());
+            }
+            appended.insert(id);
+        }
+    });
+    appended.retain(|id| local.contains(id) && !excluded.contains(id));
+    appended
+}
+
+pub(crate) fn local_growth(program: Node, target: &str) -> Node {
+    if target != "c" {
+        return program;
+    }
+    let mut needed = false;
+    walk(&program, |n| needed |= n.is("ArrayAppend"));
+    if !needed {
+        return program;
+    }
+    let producers: HashSet<_> = program
+        .nodes("functions")
+        .into_iter()
+        .filter(|f| owned_result(f))
+        .filter_map(|f| f.str("name"))
+        .collect();
+    let adapt = |body: &Node, parameters: Vec<&Node>| {
+        let locals = growable_locals(body, parameters, &producers);
+        if locals.is_empty() {
+            return body.clone();
+        }
+        rewrite(body.clone(), |n| {
+            if n.is("Declaration") && n.str("name").is_some_and(|id| locals.contains(id)) {
+                return n.with("growing", true);
+            }
+            if n.is("ArrayAppend")
+                && let Some(array) = n.node("array")
+                && array.str("name").is_some_and(|id| locals.contains(id))
+                && let Some(value) = n.node("value")
+            {
+                return Node::new("Evaluate").with(
+                    "expression",
+                    Node::new("Call")
+                        .with("callee", "$append")
+                        .with("localAppend", true)
+                        .with("arguments", vec![array.clone(), value.clone()]),
+                );
+            }
+            n
+        })
+    };
+    let main = adapt(
+        program.node("main").expect("program body"),
+        program.nodes("mainParameters"),
+    );
+    let functions = program
+        .nodes("functions")
+        .into_iter()
+        .map(|f| {
+            if let Some(body) = f.node("body") {
+                f.clone().with("body", adapt(body, f.nodes("parameters")))
+            } else {
+                f.clone()
+            }
+        })
+        .collect::<Vec<_>>();
+    program.with("main", main).with("functions", functions)
 }

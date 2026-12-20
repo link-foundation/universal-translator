@@ -262,7 +262,7 @@ function prepareBuffers(body, parameters) {
     (value?.kind === 'Name' && managed.has(value.name));
   walk(body, (item) => {
     if (item.kind === 'Declaration') {
-      if (buffer(item.value)) {
+      if (!item.growing && buffer(item.value)) {
         managed.add(item.name);
       } else if (
         ['ArrayLiteral', 'NewArray'].includes(item.value?.kind) ||

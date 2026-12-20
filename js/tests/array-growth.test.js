@@ -1,3 +1,4 @@
+import { termsOf, unsupportedReason } from '../src/meta/ontology.js';
 import { meaningDifference } from '../src/meta/tree.js';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator } from '../src/index.js';
@@ -106,6 +107,81 @@ it('preserves empty, text and real vector storage without shadowing a local', ()
       expect(
         meaningDifference(meta, translator.toMeta(output, to))
       ).toBeUndefined();
+    }
+  }
+});
+
+const dynamic =
+  'function build(n) { const a = [7]; a.push(9); while (n > 0) { if (n % 2 === 0) a.push(n); n -= 1; } return a; } const b = build(12); b.push(0); console.log(b.length);';
+it('grows owned C arrays while retaining the logical length', () => {
+  const meta = translator.toMeta(dynamic, 'javascript');
+  const output = translator.fromMeta(meta, 'c');
+  expect(output).toContain('ut_heap_push(a, n)');
+  expect(output).toContain('ut_heap_length(b)');
+  for (const program of [output, output.replaceAll('\n', '\r\n')]) {
+    expect(
+      meaningDifference(meta, translator.toMeta(program, 'c'))
+    ).toBeUndefined();
+  }
+  for (const [from, to] of [
+    ['length(b)', 'size(b)'],
+    ['push(a, n)', 'push(b, n)'],
+    ['item->length++', 'item->length'],
+  ]) {
+    const edit = output.replace(from, to);
+    expect(edit).not.toEqual(output);
+    expect(() => translator.toMeta(edit, 'c')).toThrow();
+  }
+});
+it('keeps aliases and reassigned arrays out of resizable storage', () => {
+  for (const edit of ['const other = a;', 'a = [3];']) {
+    const source = `let a = []; ${edit} if (true) a.push(2); console.log(a.length);`;
+    expect(() => translator.translate(source, 'javascript', 'c')).toThrow(
+      'array-growth'
+    );
+  }
+});
+
+it('uses the same array growth in programs and fragments with declared target refusals', () => {
+  const sources = [
+    [
+      'javascript',
+      'const values = [1, 2];\nconsole.log(values.length);\nvalues.push(3);',
+      'values.push(3);',
+    ],
+    [
+      'python',
+      'values = [1, 2]\nprint(len(values))\nvalues.append(3)',
+      'values.append(3)',
+    ],
+    [
+      'rust',
+      'fn main() { let mut values = vec![1, 2]; println!("{}", values.len()); values.push(3); }',
+      'values.push(3);',
+    ],
+  ];
+  for (const [language, program, fragment] of sources) {
+    const member = fragment.split('(')[0];
+    const meta = translator.toMeta(program, language);
+    expect(termsOf(meta).has('array-growth')).toBe(true);
+    const python = translator.translate(program, language, 'python');
+    expect(python).toContain('values.append(3)');
+    const rust = translator.translateFragment(fragment, language, 'rust');
+    expect(rust).toContain('values.push(3);');
+    expect(translator.unsupportedConcepts(program, language, 'c')).toEqual([]);
+    expect(translator.translate(program, language, 'c')).toContain(
+      'ut_heap_push(values, 3)'
+    );
+    expect(translator.unsupportedConcepts(program, language, 'nasm')).toEqual([
+      {
+        concept: 'array-growth',
+        reason: `${unsupportedReason('array-growth', 'nasm')}: "${member}"`,
+      },
+    ]);
+    for (const target of ['c', 'nasm']) {
+      expect(() =>
+        translator.translateFragment(fragment, language, target)
+      ).toThrow(`"${member}"`);
     }
   }
 });

@@ -2,12 +2,15 @@
 // Preserve the physical count separately from the logical byte-buffer length.
 import lines from '../../../data/runtime/c-array.json' with { type: 'json' };
 import results from '../../../data/runtime/c-array-results.json' with { type: 'json' };
+import append from '../../../data/runtime/c-array-append.json' with { type: 'json' };
 import { add, name, node, number, rewrite, text, walk } from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 const base = 'ut_heap';
 const wideBytes = '#define UT_WIDE_FILE_BYTES 1';
 const routine = (prefix) => lines.join('\n').replaceAll('$HEAP$', prefix);
+const appendRoutine = (prefix) =>
+  append.join('\n').replaceAll('$HEAP$', prefix);
 const resultRoutine = (prefix, type) =>
   results.join('\n').replaceAll('$HEAP$', prefix).replaceAll('$INTEGER$', type);
 const invalid = () => {
@@ -58,10 +61,12 @@ export function storeCArrays(program, syntax, files) {
       .map((fn) => fn.name)
   );
   let needed = producers.size > 0;
+  let growth = false;
   walk(program, (item) => {
     needed ||= allocate(item);
+    growth ||= item.growing === true;
   });
-  if (!needed) {
+  if (!needed && !growth) {
     return { program, prelude: bytes };
   }
   const used = [...namesOf(program, (id) => id)];
@@ -72,9 +77,13 @@ export function storeCArrays(program, syntax, files) {
   const integer = syntax.types.integer === 'long long' ? 'i64' : 'i32';
   const write = (body, producer = false) => {
     const arrays = new Set();
+    const results = new Set();
     const locals = new Set();
     walk(body, (item) => {
-      if (allocate(item) || takes(item, producers)) {
+      if (item.growing || takes(item, producers)) {
+        results.add(item.name);
+      }
+      if (allocate(item) || results.has(item.name)) {
         arrays.add(item.name);
         locals.add(item.name);
       } else if (
@@ -88,16 +97,16 @@ export function storeCArrays(program, syntax, files) {
       return body;
     }
     return rewrite(body, (item) => {
-      if (takes(item, producers)) {
-        return node('Evaluate', {
-          expression: call(`${prefix}_take`, [name(item.name), item.value]),
-        });
-      }
-      if (producer && item.kind === 'Return') {
-        return {
-          ...item,
-          value: returnArray(item.value, prefix, arrays, locals),
-        };
+      const result = writeResult(
+        item,
+        prefix,
+        producers,
+        producer,
+        arrays,
+        locals
+      );
+      if (result) {
+        return result;
       }
       if (allocate(item)) {
         const bound = item.value.length;
@@ -124,7 +133,12 @@ export function storeCArrays(program, syntax, files) {
         return { ...item, array: name(item.array.name) };
       }
       if (item.kind === 'Length' && arrays.has(item.array.name)) {
-        return { ...call(`${prefix}_size`, [item.array]), type: 'integer' };
+        const operation =
+          growth && results.has(item.array.name) ? 'length' : 'size';
+        return {
+          ...call(`${prefix}_${operation}`, [item.array]),
+          type: 'integer',
+        };
       }
       if (
         item.kind === 'WriteFileBytes' &&
@@ -151,7 +165,7 @@ export function storeCArrays(program, syntax, files) {
           : fn
       ),
     },
-    prelude: `${bytes}${routine(prefix)}${producers.size ? `\n${resultRoutine(prefix, syntax.types.integer)}` : ''}\n\n`,
+    prelude: `${bytes}${routine(prefix)}${producers.size || growth ? `\n${resultRoutine(prefix, syntax.types.integer)}` : ''}${growth ? `\n${appendRoutine(prefix)}` : ''}\n\n`,
   };
 }
 
@@ -189,10 +203,20 @@ export function heapSource(source, syntax, start) {
       break;
     }
   }
+  const extension = newline + appendRoutine(prefix).replaceAll('\n', newline);
+  const growth = owned && tail.startsWith(extension, header.length);
+  if (growth) {
+    header += extension;
+  }
   if (!tail.startsWith(header) || !/^\r?\n/u.test(tail.slice(header.length))) {
     return invalid();
   }
-  return { prefix, owned, end: source.length - tail.length + header.length };
+  return {
+    prefix,
+    owned,
+    growth,
+    end: source.length - tail.length + header.length,
+  };
 }
 
 function measured(array) {
@@ -204,20 +228,33 @@ function measured(array) {
   });
 }
 
-function takeResult(args, producers, arrays, locals) {
+function takeResult(args, producers, arrays, locals, heap) {
   const [array, value] = args;
   if (
     args.length !== 2 ||
     array.kind !== 'Name' ||
     locals.has(array.name) ||
-    value.kind !== 'Call' ||
-    !producers.has(value.callee)
+    value.kind !== 'Call'
   ) {
     return invalid();
   }
+  let initial = value;
+  if (!producers.has(value.callee)) {
+    if (!heap.growth) {
+      return invalid();
+    }
+    initial = restored(value, heap.prefix, arrays, locals);
+    if (initial.kind !== 'ArrayLiteral') {
+      return invalid();
+    }
+  }
   locals.add(array.name);
   arrays.add(array.name);
-  return node('Declaration', { name: array.name, type: 'array', value });
+  return node('Declaration', {
+    name: array.name,
+    type: 'array',
+    value: initial,
+  });
 }
 
 function allocateLocal(args, type, storage, arrays, locals) {
@@ -272,7 +309,7 @@ export function readHeapArrays(tree, heap, storage) {
   if (!heap?.prefix) {
     return tree;
   }
-  const { prefix, owned } = heap;
+  const { prefix, owned, growth } = heap;
   const producers = new Set(
     tree.items
       .filter(
@@ -282,10 +319,11 @@ export function readHeapArrays(tree, heap, storage) {
       )
       .map((item) => item.name)
   );
-  if (owned !== Boolean(producers.size)) {
+  if (owned !== Boolean(producers.size || growth)) {
     return invalid();
   }
   let found = owned;
+  let pushed = false;
   const types = new Map([
     ['i32', 'array'],
     ['i64', 'array'],
@@ -294,6 +332,7 @@ export function readHeapArrays(tree, heap, storage) {
   ]);
   const read = (body, producer = false) => {
     const arrays = new Set();
+    const results = new Set();
     const locals = new Set();
     const declared = rewrite(body, (item) => {
       if (
@@ -314,7 +353,19 @@ export function readHeapArrays(tree, heap, storage) {
         return item;
       }
       if (expr.callee === `${prefix}_take`) {
-        return takeResult(expr.arguments, producers, arrays, locals);
+        const result = takeResult(
+          expr.arguments,
+          producers,
+          arrays,
+          locals,
+          heap
+        );
+        results.add(result.name);
+        return result;
+      }
+      if (growth && expr.callee === `${prefix}_push`) {
+        pushed = true;
+        return readAppend(expr.arguments, results);
       }
       const type = types.get(expr.callee.slice(prefix.length + 1));
       if (!type) {
@@ -331,6 +382,8 @@ export function readHeapArrays(tree, heap, storage) {
       return declaration;
     });
     const local = (array) => array.kind === 'Name' && arrays.has(array.name);
+    const sizeOf = (array) =>
+      prefix + (growth && results.has(array.name) ? '_length' : '_size');
     return rewrite(declared, (item) => {
       if (item.kind === 'SizeOf' && arrays.has(item.operand.name)) {
         return invalid();
@@ -340,9 +393,9 @@ export function readHeapArrays(tree, heap, storage) {
       }
       const args = item.arguments;
       if (
-        item.callee === `${prefix}_size` &&
         args.length === 1 &&
-        local(args[0])
+        local(args[0]) &&
+        item.callee === sizeOf(args[0])
       ) {
         return measured(args[0]);
       }
@@ -371,8 +424,37 @@ export function readHeapArrays(tree, heap, storage) {
         }
       : read(item)
   );
-  if (!found) {
+  if (!found || (growth && !pushed)) {
     return invalid();
   }
   return { ...tree, items };
+}
+
+function writeResult(item, prefix, producers, producer, arrays, locals) {
+  if (item.localAppend) {
+    return call(`${prefix}_push`, item.arguments);
+  }
+  if (item.growing || takes(item, producers)) {
+    const value =
+      item.value.kind === 'ArrayLiteral'
+        ? returnArray(item.value, prefix, arrays, locals)
+        : item.value;
+    return node('Evaluate', {
+      expression: call(`${prefix}_take`, [name(item.name), value]),
+    });
+  }
+  if (producer && item.kind === 'Return') {
+    return {
+      ...item,
+      value: returnArray(item.value, prefix, arrays, locals),
+    };
+  }
+}
+
+function readAppend(args, results) {
+  const [array, value] = args;
+  if (args.length !== 2 || array.kind !== 'Name' || !results.has(array.name)) {
+    return invalid();
+  }
+  return node('ArrayAppend', { array, value });
 }

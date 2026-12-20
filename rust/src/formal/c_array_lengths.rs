@@ -525,7 +525,7 @@ fn prepare_buffers(body: &Node, owner: &Node, parameters: &str) -> Result<Node> 
         if item.is("Declaration")
             && let (Some(name), Some(value)) = (item.str("name"), item.node("value"))
         {
-            if file_buffer(value, &managed) {
+            if item.flag("growing") != Some(true) && file_buffer(value, &managed) {
                 managed.insert(name.to_owned());
             } else if value.is("ArrayLiteral")
                 || value.is("NewArray")

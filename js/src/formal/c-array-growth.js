@@ -99,10 +99,12 @@ function directCapacity(array, elements, values) {
   }
 }
 
+const countingLoop = (s) => (s?.kind === 'CountingLoop' ? s : null);
+
 function lower(statements, start, used) {
   const declaration = statements[start];
   const next = statements[start + 1];
-  const loop = next?.kind === 'CountingLoop' ? next : null;
+  const loop = countingLoop(next);
   const array = declaration.name;
   if (
     declaration.kind !== 'Declaration' ||
@@ -131,6 +133,13 @@ function lower(statements, start, used) {
     ? capacity(loop, array, elements, values)
     : directCapacity(array, elements, values);
   if (!length) {
+    return;
+  }
+  let more = false;
+  walk(block(statements.slice(end)), (n) => {
+    more ||= targets(n);
+  });
+  if (more) {
     return;
   }
   const id = cursor(array);
@@ -241,8 +250,7 @@ function raise(statements, start, untyped) {
     return;
   }
   const { elements, offset } = prefix;
-  const loop =
-    statements[offset]?.kind === 'CountingLoop' ? statements[offset] : null;
+  const loop = countingLoop(statements[offset]);
   const size = declaration.value.length.value;
   if (size <= elements.length || size > 16384) {
     return;
@@ -304,4 +312,137 @@ export function boundedGrowth(program, reading, { untyped = false } = {}) {
     }
     return { ...current, statements: result };
   });
+}
+
+// A resize can move the backing store. Only grow a local that owns its
+// storage. An argument or alias may still point at the old allocation.
+function ownedResult(fn) {
+  if (fn.returnType !== 'array' || !fn.body) {
+    return false;
+  }
+  const fresh = new Set();
+  const forbidden = new Set(fn.parameters.map((p) => p.name));
+  const returns = [];
+  walk(fn.body, (n) => {
+    if (
+      n.kind === 'Assignment' ||
+      (n.kind === 'Declaration' && fresh.has(n.name))
+    ) {
+      forbidden.add(n.name);
+    }
+    if (
+      n.kind === 'Declaration' &&
+      ['ArrayLiteral', 'NewArray'].includes(n.value?.kind)
+    ) {
+      fresh.add(n.name);
+    }
+    if (n.kind === 'Return') {
+      returns.push(n.value);
+    }
+  });
+  return (
+    returns.length &&
+    returns.every(
+      (v) =>
+        v?.kind === 'ArrayLiteral' ||
+        (v?.kind === 'Name' && fresh.has(v.name) && !forbidden.has(v.name))
+    )
+  );
+}
+
+function excludeReferences(n, excluded, producers) {
+  if (n.variable) {
+    excluded.add(n.variable);
+  }
+  if (n.kind === 'ForEach' && n.array?.kind === 'Name') {
+    excluded.add(n.array.name);
+  }
+  if (n.kind === 'Call' && n.type === 'array' && !producers.has(n.callee)) {
+    for (const arg of n.arguments) {
+      if (arg.kind === 'Name') {
+        excluded.add(arg.name);
+      }
+    }
+  }
+}
+
+const ownsArray = (n, producers) =>
+  n.type === 'array' &&
+  (n.value?.kind === 'ArrayLiteral' ||
+    (n.value?.kind === 'Call' && producers.has(n.value.callee)));
+
+function growableLocals(body, parameters, producers) {
+  const declared = new Set(parameters.map((p) => p.name));
+  const excluded = new Set();
+  const local = new Set();
+  const appended = new Set();
+  walk(body, (n) => {
+    excludeReferences(n, excluded, producers);
+    if (n.kind === 'Assignment' || n.kind === 'Declaration') {
+      if (n.kind === 'Assignment' || declared.has(n.name)) {
+        excluded.add(n.name);
+      }
+      declared.add(n.name);
+      if (n.value?.kind === 'Name') {
+        excluded.add(n.value.name);
+      }
+      if (ownsArray(n, producers)) {
+        local.add(n.name);
+      }
+    }
+    if (n.kind === 'ArrayAppend' && n.array.kind === 'Name') {
+      const id = n.array.name;
+      appended.add(id);
+      if (n.value.type !== 'integer' || namesOf(n.value, (s) => s).has(id)) {
+        excluded.add(id);
+      }
+    }
+  });
+  return new Set(
+    [...appended].filter((id) => local.has(id) && !excluded.has(id))
+  );
+}
+
+export function localGrowth(program, target) {
+  if (target !== 'c') {
+    return program;
+  }
+  let needed = false;
+  walk(program, (n) => {
+    needed ||= n.kind === 'ArrayAppend';
+  });
+  if (!needed) {
+    return program;
+  }
+  const producers = new Set(
+    program.functions.filter(ownedResult).map((f) => f.name)
+  );
+  function adapt(body, parameters = []) {
+    const locals = growableLocals(body, parameters, producers);
+    if (!locals.size) {
+      return body;
+    }
+    return rewrite(body, (n) => {
+      if (n.kind === 'Declaration' && locals.has(n.name)) {
+        return { ...n, growing: true };
+      }
+      if (n.kind === 'ArrayAppend' && locals.has(n.array.name)) {
+        return node('Evaluate', {
+          expression: node('Call', {
+            callee: '$append',
+            localAppend: true,
+            arguments: [n.array, n.value],
+          }),
+        });
+      }
+      return n;
+    });
+  }
+  return {
+    ...program,
+    main: adapt(program.main, program.mainParameters),
+    functions: program.functions.map((f) =>
+      f.body ? { ...f, body: adapt(f.body, f.parameters) } : f
+    ),
+  };
 }

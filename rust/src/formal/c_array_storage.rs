@@ -22,6 +22,12 @@ static RESULTS: LazyLock<String> = LazyLock::new(|| {
         .join("\n")
 });
 
+static APPEND: LazyLock<String> = LazyLock::new(|| {
+    serde_json::from_str::<Vec<String>>(include_str!("../../../data/runtime/c-array-append.json"))
+        .expect("C array append runtime")
+        .join("\n")
+});
+
 fn result_routine(prefix: &str, integer: &str) -> String {
     RESULTS
         .replace("$HEAP$", prefix)
@@ -98,12 +104,17 @@ fn write_body(
     integer: &str,
     producers: &HashSet<&str>,
     producer: bool,
+    growth: bool,
 ) -> Result<Node> {
+    let mut results = HashSet::new();
     let mut arrays = HashSet::new();
     let mut locals = HashSet::new();
     walk(body, |item| {
         if let Some(id) = item.str("name") {
-            if allocation(item).is_some() || takes(item, producers) {
+            if item.flag("growing") == Some(true) || takes(item, producers) {
+                results.insert(id.to_owned());
+            }
+            if allocation(item).is_some() || results.contains(id) {
                 arrays.insert(id.to_owned());
                 locals.insert(id.to_owned());
             } else if local_array(item) {
@@ -112,11 +123,18 @@ fn write_body(
         }
     });
     rewrite_checked(body, |item| {
-        if takes(item, producers) {
-            let args = vec![
-                name(item.str("name").ok_or_else(invalid)?),
-                item.node("value").ok_or_else(invalid)?.clone(),
-            ];
+        if item.flag("localAppend") == Some(true) {
+            *item = call(format!("{prefix}_push"), item.node_list("arguments"));
+            return Ok(());
+        }
+        if item.flag("growing") == Some(true) || takes(item, producers) {
+            let value = item.node("value").ok_or_else(invalid)?;
+            let initial = if value.is("ArrayLiteral") {
+                returned(value, prefix, &arrays, &locals)?
+            } else {
+                value.clone()
+            };
+            let args = vec![name(item.str("name").ok_or_else(invalid)?), initial];
             *item = Node::new("Evaluate").with("expression", call(format!("{prefix}_take"), args));
             return Ok(());
         }
@@ -161,7 +179,13 @@ fn write_body(
             && let Some(array) = item.node("array")
             && array.str("name").is_some_and(|id| arrays.contains(id))
         {
-            *item = call(format!("{prefix}_size"), vec![array.clone()]).with("type", "integer");
+            let operation = if growth && array.str("name").is_some_and(|id| results.contains(id)) {
+                "length"
+            } else {
+                "size"
+            };
+            *item =
+                call(format!("{prefix}_{operation}"), vec![array.clone()]).with("type", "integer");
             return Ok(());
         }
         if item.is("WriteFileBytes")
@@ -194,8 +218,10 @@ pub(super) fn store(
         .filter_map(|f| f.str("name"))
         .collect();
     let mut needed = !producers.is_empty();
+    let mut growth = false;
     walk(program, |item| {
         needed |= allocation(item).is_some();
+        growth |= item.flag("growing") == Some(true);
     });
     let wide = syntax.types.is_some_and(|t| t.integer == "long long");
     let bytes = if files && wide {
@@ -203,7 +229,7 @@ pub(super) fn store(
     } else {
         String::new()
     };
-    if !needed {
+    if !needed && !growth {
         return Ok((!bytes.is_empty()).then(|| (program.clone(), bytes)));
     }
     let used = names_of(program, str::to_owned);
@@ -223,7 +249,7 @@ pub(super) fn store(
                 let producer = f.str("name").is_some_and(|id| producers.contains(id));
                 let mut function = f.clone().with(
                     "body",
-                    write_body(body, &prefix, integer, &producers, producer)?,
+                    write_body(body, &prefix, integer, &producers, producer, growth)?,
                 );
                 if producer {
                     function.set("returnType", format!("source:{prefix}_result"));
@@ -240,14 +266,19 @@ pub(super) fn store(
         integer,
         &producers,
         false,
+        growth,
     )?;
     let mut header = bytes + &ROUTINE.replace("$HEAP$", &prefix);
-    if !producers.is_empty() {
+    if growth || !producers.is_empty() {
         header.push('\n');
         header.push_str(&result_routine(
             &prefix,
             if wide { "long long" } else { "int" },
         ));
+    }
+    if growth {
+        header.push('\n');
+        header.push_str(&APPEND.replace("$HEAP$", &prefix));
     }
     header.push_str("\n\n");
     Ok(Some((
@@ -294,6 +325,14 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
         {
             header.push_str(&extension);
             binding.push_str("-results");
+            let mut append = format!("\n{}", APPEND.replace("$HEAP$", &prefix));
+            if tail.contains("\r\n") {
+                append = append.replace('\n', "\r\n");
+            }
+            if tail[header.len()..].starts_with(&append) {
+                header.push_str(&append);
+                binding.push_str("-grow");
+            }
             break;
         }
     }
@@ -352,16 +391,23 @@ fn restore_result(
     Ok(array.clone())
 }
 
+struct Storage {
+    found: bool,
+    growth: bool,
+    pushed: bool,
+}
+
 fn read_body(
     body: &Node,
     prefix: &str,
     storage: Option<&str>,
-    found: &mut bool,
+    state: &mut Storage,
     producers: &HashSet<&str>,
     producer: bool,
 ) -> Result<Node> {
     let mut arrays = HashSet::new();
     let mut locals = HashSet::new();
+    let mut results = HashSet::new();
     let base = format!("{prefix}_");
     let declared = rewrite_checked(body, |item| {
         if local_array(item)
@@ -395,19 +441,42 @@ fn read_body(
                     .str("name")
                     .filter(|_| array.is("Name"))
                     .ok_or_else(invalid)?;
-                if locals.contains(id)
-                    || !arrays.insert(id.to_owned())
-                    || !value.is("Call")
-                    || !value
-                        .str("callee")
-                        .is_some_and(|callee| producers.contains(callee))
-                {
+                if locals.contains(id) || !arrays.insert(id.to_owned()) || !value.is("Call") {
                     return Err(invalid());
                 }
+                let initial = if value
+                    .str("callee")
+                    .is_some_and(|callee| producers.contains(callee))
+                {
+                    (*value).clone()
+                } else if state.growth {
+                    let literal = restore_result(value, &base, &arrays, &locals)?;
+                    if !literal.is("ArrayLiteral") {
+                        return Err(invalid());
+                    }
+                    literal
+                } else {
+                    return Err(invalid());
+                };
+                results.insert(id.to_owned());
                 locals.insert(id.to_owned());
                 *item = Node::new("Declaration")
                     .with("name", id.to_owned())
                     .with("type", "array")
+                    .with("value", initial);
+                return Ok(());
+            }
+            Some("push") if state.growth => {
+                let args = expr.nodes("arguments");
+                let [array, value] = args.as_slice() else {
+                    return Err(invalid());
+                };
+                if !array.is("Name") || !array.str("name").is_some_and(|id| results.contains(id)) {
+                    return Err(invalid());
+                }
+                state.pushed = true;
+                *item = Node::new("ArrayAppend")
+                    .with("array", (*array).clone())
                     .with("value", (*value).clone());
                 return Ok(());
             }
@@ -450,7 +519,7 @@ fn read_body(
             .with("name", id.to_owned())
             .with("type", kind)
             .with("value", value);
-        *found = true;
+        state.found = true;
         Ok(())
     })?;
     let local = |n: &Node| n.is("Name") && n.str("name").is_some_and(|id| arrays.contains(id));
@@ -464,7 +533,14 @@ fn read_body(
         let args = item.nodes("arguments");
         let callee = item.str("callee").unwrap_or_default();
         match (callee.strip_prefix(&base), args.as_slice()) {
-            (Some("size"), [array]) if local(array) => *item = measured(array),
+            (Some(op @ ("size" | "length")), [array]) if local(array) => {
+                let logical =
+                    state.growth && array.str("name").is_some_and(|id| results.contains(id));
+                if logical != (op == "length") {
+                    return Err(invalid());
+                }
+                *item = measured(array);
+            }
             (Some("write"), [_, array]) if local(array) => item.set("callee", "ut_write_array"),
             (Some(_), _) => return Err(invalid()),
             (None, [_, array]) if callee == "ut_write_array" && local(array) => {
@@ -480,6 +556,8 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     let Some((prefix, rest)) = bindings.split_last().filter(|(id, _)| id.starts_with(BASE)) else {
         return Ok((tree, bindings));
     };
+    let growth = prefix.ends_with("-grow");
+    let prefix = prefix.strip_suffix("-grow").unwrap_or(prefix);
     let owned = prefix.ends_with("-results");
     let prefix = prefix.strip_suffix("-results").unwrap_or(prefix);
     let result_type = format!("source:{prefix}_result");
@@ -489,10 +567,14 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
         .filter(|item| item.is("Function") && item.str("returnType") == Some(result_type.as_str()))
         .filter_map(|item| item.str("name"))
         .collect();
-    if owned == producers.is_empty() {
+    if owned != (growth || !producers.is_empty()) {
         return Err(invalid());
     }
-    let mut found = owned;
+    let mut state = Storage {
+        found: owned,
+        growth,
+        pushed: false,
+    };
     let storage = rest.get(1).map(String::as_str);
     let mut items = Vec::new();
     for item in tree.nodes("items") {
@@ -503,18 +585,18 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
                 let producer = item.str("name").is_some_and(|id| producers.contains(id));
                 let mut function = item.clone().with(
                     "body",
-                    read_body(body, prefix, storage, &mut found, &producers, producer)?,
+                    read_body(body, prefix, storage, &mut state, &producers, producer)?,
                 );
                 if producer {
                     function.set("returnType", "array");
                 }
                 function
             } else {
-                read_body(item, prefix, storage, &mut found, &producers, false)?
+                read_body(item, prefix, storage, &mut state, &producers, false)?
             },
         );
     }
-    if !found {
+    if !state.found || (growth && !state.pushed) {
         return Err(invalid());
     }
     Ok((tree.with("items", items), rest))
