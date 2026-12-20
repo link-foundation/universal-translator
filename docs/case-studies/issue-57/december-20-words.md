@@ -1170,3 +1170,58 @@ repeated the same large calculation for byte-identical translations.
 - Run `ROSETTA_VERBOSE=1 bun experiments/issue-57-session/priority-probes.mjs - 13749`.
   [Wilson orders](data/2026-12-20/budget83-native.log.gz) reused six
   observations and passed all 17 checks. Hosted times still need comparison.
+
+## Signed arithmetic, integer radices and decimal checks
+
+Before 1f74d035, both readers validated the entire alphanumeric tail of a
+Rust literal as digits. [Lines 12–13](data/2026-12-20/batch84-literals-before.log.gz)
+show the rejection of a valid suffixed literal at lexer.js line 871.
+Separate Rust i64 and usize suffixes first. Retain the original token for
+type checking and allow Rust's consecutive and trailing underscores. Keep
+the other readers' digit and separator rules. Run
+`bun test js/tests/integer-literals.test.js` and
+`cargo test -j 1 --test integer_literals`. [The first regression](data/2026-12-20/batch84-literals-after.log.gz)
+includes invalid suffixes, empty digits and out-of-base digits.
+
+Integer input and output need runtime operations when the base varies.
+Parse an optional sign and ASCII digits, and recognize 0b, 0o and 0x
+prefixes in base zero. Plain 010 means decimal ten in that mode. Return
+zero for invalid input or a magnitude above 9,007,199,254,740,991.
+Format signed integers in bases 2 through 36, returning empty text for an
+invalid base. Match the entire adapter before reading back an operation.
+Check the nested call through Links, refuse a changed bound and report
+targets without the operation. [The four-language probes](data/2026-12-20/batch84-radix-native.log.gz)
+passed 34 checks. Compare the JavaScript adapter to BigInt with
+`node experiments/issue-57-session/radix-bounds.mjs` and repeat in Bun.
+Both [Node](data/2026-12-20/batch84-radix-edge.log.gz) and
+[Bun](data/2026-12-20/batch84-bun-edge.log.gz) passed 14,350 pairs.
+[Parity](data/2026-12-20/batch84-radix-parity.log.gz) still has 33 gaps.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 504 1667 1658 2221 13823`.
+In the [first arithmetic run](data/2026-12-20/batch84-arithmetic-native.log.gz),
+lines 6 and 35 show negative zero for 2 divided by −4 and the remainder
+of −12 divided by 2. Line 14 shows Go lacks an absolute value binding.
+Use integer magnitude branches and subtract from zero to restore signs.
+The [eleven pairs](data/2026-12-20/batch84-arithmetic-pass.log.gz) include
+both signs, exact division and reciprocal powers. Compare division and
+remainder to BigInt. The divmod output shows both components computed
+from the same operands. The task assumes nonzero divisors and powers
+whose intermediate values fit the shared exact integer range.
+
+[Verhoeff](data/2026-12-20/verhoeff84-native.log.gz) treats each digit as
+text to preserve leading zeroes. The [mutation test](data/2026-12-20/verhoeff84-unit.log.gz)
+covers single-digit changes and adjacent unequal transpositions. For
+page 473, [compare the distribution](data/2026-12-20/normal84-dist-pass.log.gz)
+in addition to [native output](data/2026-12-20/normal84-native.log.gz).
+The 1,000 fixed-point samples have mean 1.0088 and population deviation
+0.4926 for targets 1 and 0.5. The distribution test also checks the
+empirical cumulative probabilities. The [inventory](data/2026-12-20/batch84-inventory.log.gz)
+counts 630 populated, 466 incomplete and 697 missing tasks at 469aea72.
+Each of the four languages has 1,096 inputs.
+
+The complete [ea507d36 log](data/2026-12-20/manual-50668839457.log.gz)
+records the priority timeout at lines 111868–111869 and inventory at
+171941. The [f3bae470 log](data/2026-12-20/manual-50675397490.log.gz)
+records the three Java failures at 11956–11989, native readback at 16349,
+Objpak at 24813–25034 and inventory at 38195. The rerun on 969a509c
+passed Rust translation and parity and the manual Bun job.

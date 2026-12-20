@@ -29,8 +29,10 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Reproduce the Rust block and Java callback failures and the priority timeout](../../docs/case-studies/issue-57/december-20-words.md#distinguishing-blocks-callbacks-and-repeated-executions). Recheck the 57 local tests and all nine shard assignments.
 - [ ] Verify both readers, the new priority tasks and the nine job durations in CI.
 - [x] [Recover and render page 14374](../../docs/case-studies/issue-57/december-20-words.md#gaussian-primes-and-three-prime-searches). Verify all plotted points and both binary inputs. Test 51 observations for long primes, Ormiston pairs and Wilson orders. Verify 1,090 inputs per priority language.
-- [ ] Verify hosted execution of the four new prime programs. Add normal samples and arbitrary-length decimal checksums using independently checked observations.
-- [ ] Address 461 partial and 703 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [ ] Verify hosted execution of the four new prime programs.
+- [x] [Compare normal samples, decimal checksums, integer literals, radix conversions and signed arithmetic](../../docs/case-studies/issue-57/december-20-words.md#signed-arithmetic-integer-radices-and-decimal-checks). Compare 14,350 signed cases with BigInt. Verify 1,096 inputs in each priority language.
+- [ ] Verify the Rust literal and radix checks in CI and measure the nine priority groups.
+- [ ] Address 466 partial and 697 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

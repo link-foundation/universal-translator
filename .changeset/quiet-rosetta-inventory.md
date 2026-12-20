@@ -475,3 +475,5 @@ Read Go and Rust closures, preserve procedure signatures and show directory erro
 Recover scalar closures and calls through returned functions in C++, Perl, PHP, Ruby and Java. Validate Java and PHP capture lists in both readers.
 
 Plot Gaussian primes and verify long primes, Ormiston pairs and Wilson orders in four languages.
+
+Read suffixed Rust integer literals. Translate signed radix operations and check integer arithmetic, decimal checksums and normal samples.
