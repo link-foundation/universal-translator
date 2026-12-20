@@ -1088,6 +1088,7 @@ impl Parser {
                 || self.syntax.id == "typescript"
         };
         let writable = keyword != "const" && mutable;
+        let start = self.position;
         let first = self.declarator(writable)?;
         if !matches!(self.syntax.id, "javascript" | "typescript") || !self.is(",") {
             self.end_statement()?;
@@ -1095,10 +1096,11 @@ impl Parser {
         }
         let mut names =
             std::collections::HashSet::from([first.str("name").unwrap_or_default().to_owned()]);
-        let mut statements = vec![first];
+        // Only a list assigns separate ranges to its individual declarators.
+        let mut statements = vec![self.locate_rule("declarator", start, first)];
         while self.accept(",") {
             self.skip_newlines();
-            let next = self.declarator(writable)?;
+            let next = self.concrete_rule("declarator", |parser| parser.declarator(writable))?;
             if keyword != "var" && !names.insert(next.str("name").unwrap_or_default().to_owned()) {
                 return Err(GrammarError::syntax(
                     "Duplicate lexical declaration",

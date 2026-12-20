@@ -81,6 +81,18 @@ fn separates_statements_and_repeated_names_on_the_same_line() {
 }
 
 #[test]
+fn maps_each_declarator_separately_when_the_keyword_is_shared() {
+    let source = "const first = 1, second = 2;";
+    let result = translate(source, "javascript");
+    assert!(result.complete);
+    for text in ["first = 1", "second = 2"] {
+        let pairs = matching(&result.region_map, source, text);
+        assert_eq!(pairs.len(), 1);
+        assert_eq!(spelling(&result.text, pairs[0].target), text);
+    }
+}
+
+#[test]
 fn preserves_utf8_ranges_indentation_and_crlf_in_wrapped_fragments() {
     let source = "\r\n\treturn \"Привет 🌍\";\r\n";
     let result = translate(source, "c");

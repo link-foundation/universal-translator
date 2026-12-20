@@ -35,7 +35,11 @@ impl Parser {
         parse: impl FnOnce(&mut Self) -> Parsed,
     ) -> Parsed {
         let start = self.position;
-        let mut result = parse(self)?;
+        let result = parse(self)?;
+        Ok(self.locate_rule(rule, start, result))
+    }
+
+    pub(super) fn locate_rule(&mut self, rule: &str, start: usize, mut result: Node) -> Node {
         let consumed = &self.tokens[start..self.position];
         let first = consumed.iter().find_map(|token| token.raw_span);
         let last = consumed.iter().rev().find_map(|token| token.raw_span);
@@ -51,7 +55,7 @@ impl Parser {
                     .with("end", end as f64),
             );
         }
-        Ok(result)
+        result
     }
 }
 

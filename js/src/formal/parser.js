@@ -1001,7 +1001,9 @@ class BaseParser {
     const first = this.declarator(writable);
     if (!arrowLanguages.has(this.syntax.id) || !this.is(',')) {
       this.endStatement();
-      return first;
+      // A single declaration owns the keyword and statement terminator.
+      // Return a fresh node so the concrete parser records the entire rule.
+      return { ...first };
     }
     const statements = [first];
     const names = new Set([first.name]);
