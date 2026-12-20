@@ -1,4 +1,5 @@
 import { quadruples } from './quadruples.mjs';
+import { primorial } from './primorial.mjs';
 import { rhonda } from './rhonda.mjs';
 import { pancakes } from './pancakes.mjs';
 import { noPrimeSums } from './no-prime-sums.mjs';
@@ -898,6 +899,7 @@ export const functions = [
   loopPrimes,
   zigzag,
   quadruples,
+  primorial,
   rhonda,
   pancakes,
   noPrimeSums,
