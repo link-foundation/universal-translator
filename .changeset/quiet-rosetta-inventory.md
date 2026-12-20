@@ -423,3 +423,5 @@ Respect custom Perl Boolean spellings and verify signed Rice codes, prime spiral
 Read individual UTF-8 scalars without losing buffered input. Check alternate word reversal, large prime sums, radicals and byte stuffing in four source languages.
 
 Check redirected UTF-8 input files, unknown-length streams and signed console integers.
+
+Read UTF-8 characters on machine targets and recover those reads from JVM and WebAssembly binaries.

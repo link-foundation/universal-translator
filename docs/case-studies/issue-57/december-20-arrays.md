@@ -1168,3 +1168,27 @@ Each linked log covers seven additional targets.
 The [inventory](data/2026-12-20/inventory30.log.gz) has 626 populated
 contracts, 353 partial and 814 absent. These additions verify four source
 languages. They do not establish coverage for all target profiles.
+
+## Machine character input
+
+Adding a scalar read to the source runtimes exposed a second gap. All
+[seven machine targets rejected the operation](data/2026-12-20/machine30-red.log.gz).
+The hosts now return an interned text handle for one UTF-8 scalar, including
+NUL, or the empty string at EOF. They use the same stream as line input.
+The JVM and WebAssembly readers also recover the operation from binaries.
+
+Run `bun experiments/issue-57-session/character-input.mjs - arm64,llvm,wat,jvm`.
+The [native and binary checks](data/2026-12-20/machine30-final.log.gz)
+exercise a supplementary character split across the 4096-byte read boundary,
+combining marks, CRLF and repeated EOF. The JavaScript engine passed these
+checks, [59 focused tests](data/2026-12-20/machine30-tests.log.gz) and
+[the parity inventory](data/2026-12-20/machine30-check.log.gz).
+[Local x86-64 assembly and linking](data/2026-12-20/machine30-first.log.gz)
+failed on ARM64. The file I/O CI job runs the same script with the Rust CLI
+path in place of `-` and the default list of targets, including GAS, NASM
+and CIL.
+
+The [previous draft run](data/2026-12-20/pipeline-50628969570.log.gz)
+at `0972d1e4` recorded 4,800 passing Bun tests, two skipped and zero
+failures (lines 19780–19784). Lines 482–484 and 20096 show the remaining
+inventory failure. Of 1,793 tasks, 1,167 still lacked full inputs.
