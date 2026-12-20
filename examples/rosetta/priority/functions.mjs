@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { armstrongSums } from './armstrong-sums.mjs';
 import { powerFragments } from './power-fragments.mjs';
 import { partitionTriangles } from './partition-triangles.mjs';
 import { clusterDensity } from './cluster-density.mjs';
@@ -702,4 +703,5 @@ export const functions = [
   ...clusterDensity,
   ...partitionTriangles,
   ...powerFragments,
+  ...armstrongSums,
 ];
