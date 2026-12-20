@@ -205,7 +205,7 @@ fn local_fold(program: &Node) -> bool {
 // Scalar parameters, products and arithmetic helpers must agree on width.
 // 46340 is the largest integer whose square fits a signed 32-bit int.
 pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
-    if matches!(syntax.id, "cpp" | "java") && syntax.version.is_none() {
+    if syntax.id == "java" || (syntax.id == "cpp" && syntax.version.is_none()) {
         return native_syntax(program, syntax);
     }
     if !matches!(syntax.id, "c" | "objc") {
@@ -281,7 +281,7 @@ pub(crate) fn check_casts(program: Node, id: &str) -> Result<Node, GrammarError>
             return (**value).clone();
         }
         if id == "java" {
-            return index_conversion(item, false);
+            return index_conversion(item, false, None);
         }
         if item.remove("cWideCast").is_some() && item.str("type") != Some("integer") {
             invalid = true;
@@ -300,7 +300,7 @@ pub(super) fn widen(program: &Node, syntax: &Syntax) -> Option<Node> {
     let id = syntax.id;
     if id == "java" && syntax.types.is_some_and(|t| t.integer == "long") {
         return Some(rewrite(program.clone(), |item| {
-            index_conversion(item, true)
+            index_conversion(item, true, syntax.version)
         }));
     }
     if id == "cpp" && syntax.types.is_some_and(|t| t.integer == "std::int64_t") {
@@ -452,13 +452,35 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
 }
 
 // Java array positions are int even when their elements are long.
-fn index_conversion(mut item: Node, writing: bool) -> Node {
+fn index_conversion(mut item: Node, writing: bool, version: Option<&str>) -> Node {
     let convert = |value: &Node| {
         if writing {
+            // Before Math.toIntExact, the signed decimal parser provides
+            // a checked conversion without wrapping an oversized index.
+            if matches!(version, Some("1.4" | "5")) {
+                let decimal = Node::new("Call")
+                    .with("callee", "Long.toString")
+                    .with("arguments", vec![value.clone()])
+                    .with("type", "text");
+                return Node::new("Call")
+                    .with("callee", "Integer.parseInt")
+                    .with("arguments", vec![decimal])
+                    .with("type", "integer");
+            }
             return Node::new("Call")
                 .with("callee", "Math.toIntExact")
                 .with("arguments", vec![value.clone()])
                 .with("type", "integer");
+        }
+        if value.is("Call")
+            && value.str("callee") == Some("Integer.parseInt")
+            && let [text] = value.nodes("arguments").as_slice()
+            && text.is("Call")
+            && text.str("callee") == Some("Long.toString")
+            && let [arg] = text.nodes("arguments").as_slice()
+            && arg.str("type") == Some("integer")
+        {
+            return (**arg).clone();
         }
         if value.is("Call")
             && value.str("callee") == Some("Math.toIntExact")

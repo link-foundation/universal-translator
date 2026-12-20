@@ -69,6 +69,18 @@ console.log('PASS Java 1.4 edition, class version, stdin, arguments and files');
 
 const [binary] = process.argv.slice(2);
 const engines = [javascriptEngine(), ...(binary ? [rustEngine(binary)] : [])];
+for (const engine of engines) {
+  const source =
+    'const table = [3000000000]; let i = 0; table[i] += 1; console.log(table[i]);';
+  verifyPair({ source, runs: [{ stdout: '3000000001\n' }] }, target, engine);
+  const primes = JSON.parse(
+    readFileSync('examples/rosetta/11872.json', 'utf8')
+  );
+  verifyPair(primes, target, engine);
+  console.log(
+    `PASS ${engine.name} ${target} wide array positions and prime jumps`
+  );
+}
 for (const [task, stdout] of [
   ['reverse-a-string', '\u0301e😀a\n'],
   ['substring', '😀e\u0301\na😀\n\n'],

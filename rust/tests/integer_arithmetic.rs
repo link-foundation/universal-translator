@@ -425,6 +425,7 @@ fn widens_self_addition_across_calls_with_small_literals() {
         ("objc", "long long"),
         ("cpp", "std::int64_t"),
         ("java", "long"),
+        ("java@1.4", "long"),
     ] {
         let result =
             check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
@@ -456,4 +457,25 @@ fn widens_integer_array_products_accumulated_into_a_slot() {
         );
         assert!(result.equivalent, "{:?}", result.differences);
     }
+}
+
+#[test]
+fn checks_wide_array_positions_using_java_14_apis() {
+    let source = "const table = [3000000000]; let i = 0; table[i] += 1; console.log(table[i]);";
+    let t = Translator::new();
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "java@1.4"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.translation.contains("long[] table"));
+    assert!(
+        result
+            .translation
+            .contains("Integer.parseInt(Long.toString(i))")
+    );
+    assert!(!result.translation.contains("toIntExact"));
+    assert!(result.equivalent, "{:?}", result.differences);
 }

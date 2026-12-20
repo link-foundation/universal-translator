@@ -172,7 +172,7 @@ function localFold(program) {
 // results. Select a consistent scalar width for the C translation unit.
 // 46340 is the largest integer whose square fits a signed 32-bit int.
 export function scalarSyntax(program, syntax) {
-  if (['cpp', 'java'].includes(syntax.id) && !syntax.version) {
+  if (syntax.id === 'java' || (syntax.id === 'cpp' && !syntax.version)) {
     return nativeSyntax(program, syntax);
   }
   if (!['c', 'objc'].includes(syntax.id)) {
@@ -252,7 +252,9 @@ export function checkCasts(program, id) {
 export function widen(program, syntax) {
   const { id } = syntax;
   if (id === 'java' && syntax.types.integer === 'long') {
-    return rewrite(program, (item) => indexConversion(item, true));
+    return rewrite(program, (item) =>
+      indexConversion(item, true, syntax.version)
+    );
   }
   if (id === 'cpp' && syntax.types.integer === 'std::int64_t') {
     return program;
@@ -385,11 +387,36 @@ function nativeSyntax(program, syntax) {
   };
 }
 
+function unaryArgument(value, callee) {
+  return value?.kind === 'Call' &&
+    value.callee === callee &&
+    value.arguments.length === 1
+    ? value.arguments[0]
+    : undefined;
+}
+
 // A Java array is indexed by int even when its elements are long. Check the
 // conversion so that oversized positions cannot wrap to an unrelated slot.
-function indexConversion(item, writing) {
+function indexConversion(item, writing, version) {
   const convert = (value) => {
     if (writing) {
+      // Java 1.4 has no Math.toIntExact. Parsing the signed decimal
+      // representation rejects values outside the range of an int.
+      if (version === '1.4' || version === '5') {
+        return {
+          kind: 'Call',
+          callee: 'Integer.parseInt',
+          arguments: [
+            {
+              kind: 'Call',
+              callee: 'Long.toString',
+              arguments: [value],
+              type: 'text',
+            },
+          ],
+          type: 'integer',
+        };
+      }
       return {
         kind: 'Call',
         callee: 'Math.toIntExact',
@@ -397,12 +424,11 @@ function indexConversion(item, writing) {
         type: 'integer',
       };
     }
-    return value?.kind === 'Call' &&
-      value.callee === 'Math.toIntExact' &&
-      value.arguments.length === 1 &&
-      value.arguments[0].type === 'integer'
-      ? value.arguments[0]
-      : value;
+    const decimal = unaryArgument(value, 'Integer.parseInt');
+    const arg =
+      unaryArgument(decimal, 'Long.toString') ??
+      unaryArgument(value, 'Math.toIntExact');
+    return arg?.type === 'integer' ? arg : value;
   };
   if (item.kind === 'Index' || item.kind === 'IndexAssignment') {
     return { ...item, index: convert(item.index) };

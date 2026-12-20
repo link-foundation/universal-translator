@@ -391,6 +391,7 @@ it('widens self-addition across calls even when all literals fit in 32 bits', ()
     ['objc', 'long long'],
     ['cpp', 'std::int64_t'],
     ['java', 'long'],
+    ['java@1.4', 'long'],
   ]) {
     const result = checkEquivalence(translator, {
       source,
@@ -420,4 +421,17 @@ it('widens integer array products accumulated into a slot', () => {
     assert.ok(result.translation.includes(storage), result.translation);
     assert.ok(result.equivalent, result.translation);
   }
+});
+
+it('checks wide Java 1.4 array positions using the APIs of that edition', () => {
+  const result = checkEquivalence(translator, {
+    source:
+      'const table = [3000000000]; let i = 0; table[i] += 1; console.log(table[i]);',
+    from: 'javascript',
+    to: 'java@1.4',
+  });
+  assert.match(result.translation, /long\[\] table/u);
+  assert.match(result.translation, /Integer\.parseInt\(Long\.toString\(i\)\)/u);
+  assert.doesNotMatch(result.translation, /toIntExact/u);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
 });
