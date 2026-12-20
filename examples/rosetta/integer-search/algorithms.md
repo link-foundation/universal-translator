@@ -794,3 +794,32 @@ each draw. The other replays earlier draws to find the last replacement
 of each slot. This trades time for constant storage on a fixed deck.
 The reference shuffles an actual array. Tests also compare both
 published deals, 1 and 617, card by card.
+
+### Four-digit expressions
+
+Page 2735 uses a seeded generator in JavaScript. Python takes the same
+two hands as input. Each solution prints the hand, the leaves in
+evaluation order and an operator code. Zero in place of the four
+leaves indicates no solution. Operator digits in base six, least
+significant first, are add, multiply, subtract, divide, reverse
+subtract and reverse divide. Adding 216 pairs the last two leaves
+before the final operation. Otherwise evaluation folds from the left.
+Reversing operands covers reflections of these two tree shapes.
+The search rotates suffixes to enumerate all 24 permutations and
+cross-multiplies fractions, discarding zero denominators.
+
+The first solution (2559, 2559, 1) gives ((2 × 5) + 5) + 9 = 24.
+The second (1736, 1736, 10) gives ((7 − 1) × 3) + 6 = 24.
+
+### Three-node Fibonacci heap
+
+Page 11676 exercises two initially empty heaps sharing three slots.
+Distinct positive single-digit keys identify nodes. Commands insert
+7 and 4 in one heap and 2 in the other, then unite the root lists.
+The first four outputs show minima after those operations. Extracting
+2 links two degree-zero roots, printing the extracted key, the child
+7 and the parent 4. Decreasing 7 to 1 cuts the child. Deleting 4 via
+a zero sentinel leaves the same minimum, 1. The final extraction
+prints 1 and leaves an empty heap (0). With three slots, consolidation
+after extraction can link at most one pair. This bounded example
+does not exercise cascading cuts or multiple trees with children.

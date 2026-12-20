@@ -1,3 +1,5 @@
+import { tinyHeap } from './tinyHeap.mjs';
+import { solveTwentyFour } from './solveTwentyFour.mjs';
 import { numberedDeal } from './numberedDeal.mjs';
 import { runningStats } from './runningStats.mjs';
 import { groupStage } from './groupStage.mjs';
@@ -574,6 +576,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    tinyHeap,
+    solveTwentyFour,
     numberedDeal,
     runningStats,
     groupStage,

@@ -1,3 +1,5 @@
+import { solveTwentyFour } from '../../examples/rosetta/integer-search/solveTwentyFour.mjs';
+import { tinyHeap } from '../../examples/rosetta/integer-search/tinyHeap.mjs';
 import { dealNumber } from '../../examples/rosetta/integer-search/numberedDeal.mjs';
 import { groupStage } from '../../examples/rosetta/integer-search/groupStage.mjs';
 import { runningStats } from '../../examples/rosetta/integer-search/runningStats.mjs';
@@ -212,4 +214,26 @@ it('matches both published card orders, including the last four cards', () => {
     ).toEqual([8, 8, 8, 8, 8, 8, 4]);
     expect(printed.trim().replaceAll('\n', ' ')).toBe(order);
   }
+});
+
+it('searches both expression trees with exact divisions and rejects unsolvable hands', () => {
+  const solve = (hand) =>
+    run(
+      solveTwentyFour.js
+        .replace('hand < 2', 'hand < 1')
+        .replace(
+          'console.log(digits);',
+          `digits = ${hand}; console.log(digits);`
+        )
+    );
+  // (2 + 2) * (3 + 3), then 8 / (3 - 8 / 3).
+  expect(solve(2233)).toEqual([2233, 2233, 216 + 36]);
+  expect(solve(3388)).toEqual([3388, 3838, 5 + 4 * 6 + 5 * 36]);
+  expect(solve(1111)).toEqual([1111, 0]);
+});
+
+it('links the larger key as child regardless of insert order before cutting it', () => {
+  expect(run(tinyHeap.js.replace('247;', '274;'))).toEqual([
+    4, 4, 2, 2, 2, 7, 4, 1, 1, 1, 0,
+  ]);
 });
