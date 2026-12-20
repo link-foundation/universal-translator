@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { anagramClasses } from './anagram-classes.mjs';
 import { lunarProducts } from './lunar-products.mjs';
 import { decisionRows } from './decision-rows.mjs';
 import { tableLayouts } from './table-layouts.mjs';
@@ -629,4 +630,5 @@ export const functions = [
   ...tableLayouts,
   ...decisionRows,
   ...lunarProducts,
+  ...anagramClasses,
 ];

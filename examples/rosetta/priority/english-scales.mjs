@@ -13,7 +13,7 @@ const ranks =
 const dictionary = [...words, ...ranks];
 const items = dictionary.map((w) => JSON.stringify(w)).join(', ');
 const rustItems = dictionary.map((w) => `String::from("${w}")`).join(', ');
-const spelling = {
+export const spelling = {
   javascript: `function spell(number, ordinal) {
   const names = [${items}];
   let out = "";
@@ -244,7 +244,7 @@ const ordinal = {
   ],
 };
 
-function nameOf(n) {
+export function nameOf(n) {
   if (n < 20) {
     return words[n];
   }
