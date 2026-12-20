@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { divisorRuns } from './divisor-runs.mjs';
 import { factorTotals } from './factor-totals.mjs';
 import { latticeNorms } from './lattice-norms.mjs';
 import { primeCrossings } from './prime-crossings.mjs';
@@ -756,4 +757,5 @@ export const functions = [
   ...primeCrossings,
   ...latticeNorms,
   ...factorTotals,
+  ...divisorRuns,
 ];
