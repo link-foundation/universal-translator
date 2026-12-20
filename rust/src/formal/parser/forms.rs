@@ -176,11 +176,7 @@ impl Parser {
             self.expect(")")?;
             return Ok(inner);
         }
-        let first = if python {
-            self.expression()?
-        } else {
-            self.concrete_rule("expression", |p| p.value_expression(true))?
-        };
+        let first = self.concrete_rule("expression", |p| p.value_expression(true))?;
         if !self.accept(if python { "if" } else { "?" }) {
             return Ok(Node::new("Return").with("value", first));
         }
@@ -191,7 +187,13 @@ impl Parser {
         let python = self.syntax.id == "python";
         self.check_conditional_value()?;
         let (condition, result) = if python {
-            (self.expression()?, Node::new("Return").with("value", first))
+            let result = crate::meta::callables::conditional_invocation(&first)
+                .cloned()
+                .unwrap_or_else(|| Node::new("Return").with("value", first));
+            (
+                self.concrete_rule("expression", |p| p.value_expression(true))?,
+                result,
+            )
         } else {
             (first, self.conditional_return(depth + 1)?)
         };
@@ -208,18 +210,92 @@ impl Parser {
             .with("otherwise", otherwise))
     }
 
+    fn go_conditional(&mut self) -> Parsed {
+        let line = self.current().line;
+        self.expect("(")?;
+        self.expect(")")?;
+        let spelling = self.expect_name()?;
+        if !matches!(spelling.as_str(), "int" | "float64" | "bool" | "string") {
+            return Err(GrammarError::syntax("Unsupported Go function result", line));
+        }
+        let closure = Node::new("BlockLambda")
+            .with("parameters", Vec::<String>::new())
+            .with_opt("returnType", super::types::source_type(&spelling))
+            .with("body", self.block()?);
+        if crate::meta::callables::conditional_body(&closure).is_none()
+            || !self.is(")")
+            || !self.is_at("(", 1)
+            || !self.is_at(")", 2)
+        {
+            return Err(GrammarError::syntax(
+                "Expected an immediately invoked Go conditional",
+                line,
+            ));
+        }
+        Ok(closure)
+    }
+
+    fn rust_conditional_arm(&mut self, depth: usize) -> Parsed {
+        self.expect("{")?;
+        let result = if self.is("if") {
+            self.rust_conditional(depth + 1)?
+        } else {
+            Node::new("Return").with("value", self.expression()?)
+        };
+        self.expect("}")?;
+        Ok(block(vec![result]))
+    }
+
+    fn rust_conditional(&mut self, depth: usize) -> Parsed {
+        if depth > 32 {
+            return Err(GrammarError::syntax(
+                "Conditional expression is nested too deeply",
+                self.current().line,
+            ));
+        }
+        self.expect("if")?;
+        let condition = self.expression()?;
+        let then = self.rust_conditional_arm(depth)?;
+        self.expect("else")?;
+        let otherwise = if self.is("if") {
+            self.rust_conditional(depth + 1)?
+        } else {
+            self.rust_conditional_arm(depth)?
+        };
+        Ok(Node::new("If")
+            .with("condition", condition)
+            .with("then", then)
+            .with("otherwise", otherwise))
+    }
+
     pub(super) fn value_expression(&mut self, operand: bool) -> Parsed {
         let start = self.position;
+        if self.syntax.id == "go" && self.accept("func") {
+            return self.go_conditional();
+        }
+        if self.syntax.id == "rust" && self.is("if") {
+            let branch = self.rust_conditional(0)?;
+            return self.conditional_value(start, branch);
+        }
         if let Some(lambda) = self.lambda_expression()? {
             return Ok(lambda);
         }
         let value = self.binary(0)?;
-        if operand || !matches!(self.syntax.id, "javascript" | "typescript") || !self.accept("?") {
+        let marker = match self.syntax.id {
+            "python" => "if",
+            "javascript" | "typescript" => "?",
+            _ => return self.assignment_expression(value),
+        };
+        if operand || !self.accept(marker) {
             return self.assignment_expression(value);
         }
         // A nested expression must run at its original evaluation point.
         // A zero-argument block preserves order without evaluating both arms.
         let branch = self.conditional_branches(value, 0)?;
+        self.conditional_value(start, branch)
+    }
+
+    fn conditional_value(&self, start: usize, branch: Node) -> Parsed {
         let mut unsupported = false;
         walk(&branch, |item| {
             let reference = if item.is("Name") {
@@ -229,6 +305,8 @@ impl Parser {
             };
             if let Some(head) = reference.and_then(|name| name.split(['.', ' ']).next()) {
                 unsupported |= matches!(head, "eval" | "arguments")
+                    || (self.syntax.id == "python"
+                        && matches!(head, "locals" | "vars" | "super" | "exec" | "None"))
                     || (head.bytes().all(|c| c.is_ascii_lowercase())
                         && avoid_reserved(head.to_owned(), self.syntax.id) != head);
             }

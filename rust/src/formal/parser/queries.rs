@@ -129,7 +129,7 @@ impl Parser {
                 self.expect("for")?;
                 let variable = self.expect_name()?;
                 self.expect("in")?;
-                let source = self.expression()?;
+                let source = self.concrete_rule("expression", |p| p.value_expression(true))?;
                 let condition = if self.accept("if") {
                     Some(self.expression()?)
                 } else {

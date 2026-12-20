@@ -1024,11 +1024,14 @@ pub fn unsupported_concepts(
     present
         .into_iter()
         .filter_map(|term| {
-            if (reduction
-                && matches!(
-                    (target, term.as_str()),
-                    ("bash", "real-number") | ("sql", "non-query-program")
-                ))
+            if (target == "python"
+                && term == "statement-closure"
+                && super::callables::only_conditional_closures(meta))
+                || (reduction
+                    && matches!(
+                        (target, term.as_str()),
+                        ("bash", "real-number") | ("sql", "non-query-program")
+                    ))
                 || (sqlite_recurrence
                     && matches!(term.as_str(), "non-query-program" | "absolute-value"))
                 || (sqlite_stream

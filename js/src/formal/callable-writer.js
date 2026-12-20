@@ -1,4 +1,4 @@
-import { functionSignature } from '../meta/callables.js';
+import { conditionalInvocation, functionSignature } from '../meta/callables.js';
 import { walk } from '../meta/tree.js';
 
 export function prepareCallableWriter(emitter, program) {
@@ -119,7 +119,65 @@ export function writeFunctionReference(emitter, expression) {
   }
 }
 
+function writeChoice(emitter, branch) {
+  if (branch.kind === 'Block') {
+    return writeChoice(emitter, branch.statements[0]);
+  }
+  if (branch.kind === 'Return') {
+    return emitter.expression(branch.value);
+  }
+  const test = emitter.expression(branch.condition);
+  const yes = writeChoice(emitter, branch.then);
+  const no = writeChoice(emitter, branch.otherwise);
+  if (emitter.id === 'python') {
+    return `(${yes} if ${test} else ${no})`;
+  }
+  const other = branch.otherwise.kind === 'If' ? no : `{ ${no} }`;
+  return `if ${test} { ${yes} } else ${other}`;
+}
+
+function fitsChoiceType(branch, type, target) {
+  if (branch.kind === 'Block') {
+    return fitsChoiceType(branch.statements[0], type, target);
+  }
+  if (branch.kind === 'Return') {
+    const { value } = branch;
+    return (
+      !value.type ||
+      value.type === type ||
+      (target === 'go' && type === 'real' && value.kind === 'Number')
+    );
+  }
+  return (
+    fitsChoiceType(branch.then, type, target) &&
+    fitsChoiceType(branch.otherwise, type, target)
+  );
+}
+
+function writeConditional(emitter, expression) {
+  const branch = conditionalInvocation(expression);
+  if (!branch) {
+    return undefined;
+  }
+  if (
+    ['go', 'rust'].includes(emitter.id) &&
+    expression.type &&
+    !fitsChoiceType(branch, expression.type, emitter.id)
+  ) {
+    throw new Error('Conditional branches require a common result type');
+  }
+  if (['python', 'rust'].includes(emitter.id)) {
+    const value = writeChoice(emitter, branch);
+    return emitter.id === 'rust' ? `(${value})` : value;
+  }
+  return undefined;
+}
+
 export function writeInvocation(emitter, expression) {
+  const choice = writeConditional(emitter, expression);
+  if (choice) {
+    return choice;
+  }
   const { target } = expression;
   if (['lean', 'rocq'].includes(emitter.id)) {
     return emitter.application(

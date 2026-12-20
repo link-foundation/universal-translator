@@ -643,3 +643,50 @@ export function inferCallables(program) {
   };
   return annotate(prepared);
 }
+
+// An immediately invoked, parameterless choice can stay an expression in
+// languages with lazy conditional values. No statements may be lost.
+function returnsValue(item) {
+  switch (item?.kind) {
+    case 'Block':
+      return item.statements.length === 1 && returnsValue(item.statements[0]);
+    case 'If':
+      return (
+        Boolean(item.condition) &&
+        returnsValue(item.then) &&
+        returnsValue(item.otherwise)
+      );
+    case 'Return':
+      return Boolean(item.value) && item.value.kind !== 'Lambda';
+    default:
+      return false;
+  }
+}
+
+export function conditionalBody(target) {
+  if (target?.kind !== 'BlockLambda' || target.parameters.length) {
+    return undefined;
+  }
+  const [branch] = target.body.statements;
+  return branch?.kind === 'If' && returnsValue(target.body)
+    ? branch
+    : undefined;
+}
+
+export function conditionalInvocation(item) {
+  return item.kind === 'Invoke' && !item.arguments.length
+    ? conditionalBody(item.target)
+    : undefined;
+}
+
+export function onlyConditionalClosures(program) {
+  let remaining = 0;
+  walk(program, (item) => {
+    if (item.kind === 'BlockLambda') {
+      remaining += 1;
+    } else if (conditionalInvocation(item)) {
+      remaining -= 1;
+    }
+  });
+  return remaining === 0;
+}

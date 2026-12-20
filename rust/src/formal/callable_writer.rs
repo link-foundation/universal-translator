@@ -183,7 +183,64 @@ pub(super) fn function_reference(e: &mut Emitter, expression: &Node) -> String {
     }
 }
 
+fn write_choice(e: &mut Emitter, branch: &Node) -> Result<String> {
+    if branch.is("Block") {
+        return write_choice(e, branch.nodes("statements")[0]);
+    }
+    if branch.is("Return") {
+        return e.expression(field(branch, "value")?);
+    }
+    let test = e.expression(field(branch, "condition")?)?;
+    let yes = write_choice(e, field(branch, "then")?)?;
+    let otherwise = field(branch, "otherwise")?;
+    let no = write_choice(e, otherwise)?;
+    if e.id() == "python" {
+        return Ok(format!("({yes} if {test} else {no})"));
+    }
+    let other = if otherwise.is("If") {
+        no
+    } else {
+        format!("{{ {no} }}")
+    };
+    Ok(format!("if {test} {{ {yes} }} else {other}"))
+}
+
+fn fits_choice_type(branch: &Node, kind: &str, target: &str) -> bool {
+    if branch.is("Block") {
+        return fits_choice_type(branch.nodes("statements")[0], kind, target);
+    }
+    if branch.is("Return") {
+        return branch.node("value").is_some_and(|value| {
+            value.str("type").is_none_or(|ty| ty == kind)
+                || (target == "go" && kind == "real" && value.is("Number"))
+        });
+    }
+    ["then", "otherwise"].iter().all(|key| {
+        branch
+            .node(key)
+            .is_some_and(|arm| fits_choice_type(arm, kind, target))
+    })
+}
+
 pub(super) fn invocation(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if let Some(branch) = crate::meta::callables::conditional_invocation(expression) {
+        if matches!(e.id(), "go" | "rust")
+            && let Some(kind) = expression.str("type")
+            && !fits_choice_type(branch, kind, e.id())
+        {
+            return Err(GrammarError::new(
+                "Conditional branches require a common result type",
+            ));
+        }
+        if matches!(e.id(), "python" | "rust") {
+            let value = write_choice(e, branch)?;
+            return Ok(if e.id() == "rust" {
+                format!("({value})")
+            } else {
+                value
+            });
+        }
+    }
     let target = field(expression, "target")?;
     if matches!(e.id(), "lean" | "rocq") {
         let subject = e.expression_in(target, 8.0)?;

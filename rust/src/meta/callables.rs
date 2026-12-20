@@ -876,3 +876,48 @@ pub(crate) fn infer_callables(program: Node) -> Node {
     types.prepare(&prepared);
     types.annotate(&prepared)
 }
+
+// An immediately invoked, parameterless choice can stay an expression in
+// languages with lazy conditional values. No statements may be lost.
+fn returns_value(item: &Node) -> bool {
+    match item.kind.as_str() {
+        "Block" => {
+            matches!(item.nodes("statements").as_slice(), [statement] if returns_value(statement))
+        }
+        "If" => {
+            item.node("condition").is_some()
+                && item.node("then").is_some_and(returns_value)
+                && item.node("otherwise").is_some_and(returns_value)
+        }
+        "Return" => item.node("value").is_some_and(|value| !value.is("Lambda")),
+        _ => false,
+    }
+}
+
+pub(crate) fn conditional_body(target: &Node) -> Option<&Node> {
+    if !target.is("BlockLambda") || !target.texts("parameters").is_empty() {
+        return None;
+    }
+    let body = target.node("body")?;
+    let branch = body.nodes("statements").into_iter().next()?;
+    (branch.is("If") && returns_value(body)).then_some(branch)
+}
+
+pub(crate) fn conditional_invocation(item: &Node) -> Option<&Node> {
+    if !item.is("Invoke") || !item.nodes("arguments").is_empty() {
+        return None;
+    }
+    conditional_body(item.node("target")?)
+}
+
+pub(crate) fn only_conditional_closures(program: &Node) -> bool {
+    let mut remaining = 0;
+    walk(program, |item| {
+        if item.is("BlockLambda") {
+            remaining += 1;
+        } else if conditional_invocation(item).is_some() {
+            remaining -= 1;
+        }
+    });
+    remaining == 0
+}

@@ -1,6 +1,6 @@
 import { planLookup } from './sqlite-lookup.js';
 import { planReduction } from './real-reductions.js';
-import { functionSignature } from './callables.js';
+import { functionSignature, onlyConditionalClosures } from './callables.js';
 // The ontology of the meta language, described as data in data/ontology/.
 //
 // concepts.lino defines every term the meta language uses: node kinds and
@@ -858,6 +858,13 @@ export function unsupportedConcepts(meta, target, route = {}) {
     planReduction(meta)
   ) {
     supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
+  }
+  if (
+    target === 'python' &&
+    present.has('statement-closure') &&
+    onlyConditionalClosures(meta)
+  ) {
+    supported.push('statement-closure');
   }
   for (const term of present) {
     if (supported.includes(term)) {

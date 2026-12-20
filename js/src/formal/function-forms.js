@@ -7,7 +7,11 @@ import { neutralName, reservedWords } from './names.js';
 import { block, name, node, walk } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 import { sourceType } from './type-metadata.js';
-import { functionType } from '../meta/callables.js';
+import {
+  conditionalBody,
+  conditionalInvocation,
+  functionType,
+} from '../meta/callables.js';
 
 // Built-in hints use shared types; application types retain their spelling.
 const hintTypes = new Map([
@@ -98,7 +102,12 @@ export const withFunctionForms = (Base) =>
         return prefix;
       }
       const value = super.expression();
-      if (!jsArrow || operand || !this.accept('?')) {
+      const python = this.syntax.id === 'python';
+      if (
+        operand ||
+        !(python || jsArrow) ||
+        !this.accept(python ? 'if' : '?')
+      ) {
         return value;
       }
       const branch = conditionalBranches(this, value, 0);
@@ -415,7 +424,7 @@ function conditionalReturn(parser, depth) {
     parser.expect(')');
     return inner;
   }
-  const first = parser.expression(!python);
+  const first = parser.expression(true);
   if (!parser.accept(python ? 'if' : '?')) {
     return node('Return', { value: first });
   }
@@ -425,9 +434,9 @@ function conditionalReturn(parser, depth) {
 function conditionalBranches(parser, first, depth) {
   const python = parser.syntax.id === 'python';
   checkConditionalValue(parser);
-  const condition = python ? parser.expression() : first;
+  const condition = python ? parser.expression(true) : first;
   const result = python
-    ? node('Return', { value: first })
+    ? (conditionalInvocation(first) ?? node('Return', { value: first }))
     : conditionalReturn(parser, depth + 1);
   parser.expect(python ? 'else' : ':');
   const other = conditionalReturn(parser, depth + 1);
@@ -451,6 +460,8 @@ function conditionalValue(parser, start, branch) {
     if (
       head === 'eval' ||
       head === 'arguments' ||
+      (parser.syntax.id === 'python' &&
+        ['locals', 'vars', 'super', 'exec', 'None'].includes(head)) ||
       reservedWords[parser.syntax.id].has(head)
     ) {
       throw new SyntaxError(
@@ -592,7 +603,65 @@ function integerLiteralType(value, go, spelling) {
     : undefined;
 }
 
+function goConditional(parser) {
+  const { line } = parser.peek();
+  parser.expect('(');
+  parser.expect(')');
+  const spelling = parser.expectName();
+  if (!['int', 'float64', 'bool', 'string'].includes(spelling)) {
+    throw new SyntaxError('Unsupported Go function result', line);
+  }
+  const closure = parser.lambdaBlock([], sourceType(spelling));
+  if (
+    !conditionalBody(closure) ||
+    !parser.is(')') ||
+    !parser.is('(', 1) ||
+    !parser.is(')', 2)
+  ) {
+    throw new SyntaxError(
+      'Expected an immediately invoked Go conditional',
+      line
+    );
+  }
+  return closure;
+}
+
+function rustConditional(parser, depth) {
+  if (depth > 32) {
+    throw new SyntaxError(
+      'Conditional expression is nested too deeply',
+      parser.peek().line
+    );
+  }
+  parser.expect('if');
+  const condition = parser.expression();
+  const arm = () => {
+    parser.expect('{');
+    const result = parser.is('if')
+      ? rustConditional(parser, depth + 1)
+      : node('Return', { value: parser.expression() });
+    parser.expect('}');
+    return block([result]);
+  };
+  const then = arm();
+  parser.expect('else');
+  const otherwise = parser.is('if')
+    ? rustConditional(parser, depth + 1)
+    : arm();
+  return node('If', { condition, then, otherwise });
+}
+
 function prefixLambda(parser) {
+  if (parser.syntax.id === 'go' && parser.accept('func')) {
+    return goConditional(parser);
+  }
+  if (parser.syntax.id === 'rust' && parser.is('if')) {
+    return conditionalValue(
+      parser,
+      parser.position,
+      rustConditional(parser, 0)
+    );
+  }
   if (parser.syntax.id === 'python' && parser.accept('lambda')) {
     return pythonLambda(parser);
   }

@@ -854,3 +854,110 @@ fn conditional_values_reject_empty_arms_and_scope_sensitive_operands() {
         );
     }
 }
+
+#[test]
+fn nested_conditional_values_work_in_every_direction() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let input = "function pick(n){return 1 + (n > 0 ? n < 3 ? 2 : 3 : n < -1 ? 4 : 5);} console.log(pick(7));";
+    let languages = ["javascript", "python", "go", "rust"];
+    for from in languages {
+        let source = if from == "javascript" {
+            input.to_owned()
+        } else {
+            translator
+                .translate(input, "javascript", from, Mode::default())
+                .unwrap()
+        };
+        for to in languages {
+            let check = |translation: Option<&str>| {
+                check_equivalence(
+                    &translator,
+                    (&source, from),
+                    (translation, to),
+                    Options::default(),
+                )
+                .unwrap()
+            };
+            let report = check(None);
+            assert!(
+                report.equivalent,
+                "{from} to {to}: {:?}",
+                report.differences
+            );
+            let changed = report.translation.replacen('5', "6", 1);
+            assert!(!check(Some(&changed)).equivalent, "{from} to {to}");
+        }
+    }
+}
+
+#[test]
+fn lazy_branches_stay_at_the_original_call_argument() {
+    let translator = Translator::new();
+    let source = "const x = combine(first(), check() ? left() : right(), last());";
+    let write = |target| {
+        translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap()
+    };
+    assert!(write("python").contains("combine(first(), (left() if check() else right()), last())"));
+    assert!(
+        write("rust")
+            .contains("combine(first(), (if check() { left() } else { right() }), last())")
+    );
+}
+
+#[test]
+fn python_still_rejects_general_statement_closures() {
+    let translator = Translator::new();
+    for expression in [
+        "(() => {if (x) {return 1;}})()",
+        "(() => {if (x) {log();return 1;} else {return 2;}})()",
+        "((x) => {if (x) {return 1;} else {return 2;}})(true)",
+        "consume(() => {if (x) {return 1;} else {return 2;}})",
+    ] {
+        let source = format!("const a = x ? 1 : 2; const b = {expression};");
+        let error = translator
+            .translate(&source, "javascript", "python", Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("statement-closure"), "{error}");
+    }
+}
+
+#[test]
+fn conditional_values_reject_partial_malformed_and_scope_sensitive_choices() {
+    let translator = Translator::new();
+    for (language, source) in [
+        ("python", "x = a if else b"),
+        ("python", "x = a if b if c else d else e"),
+        ("python", "x = locals() if a else b"),
+        ("rust", "fn main(){ let x = if true { 1 }; }"),
+        ("rust", "fn main(){ let x = if true { 1; } else { 2 }; }"),
+        (
+            "go",
+            "func main(){ x := (func() int { if true {return 1} })() }",
+        ),
+        (
+            "go",
+            "func main(){ x := (func() int { if true {return 1} else {return 0} })(5) }",
+        ),
+    ] {
+        assert!(translator.to_meta(source, language).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn go_and_rust_choices_require_a_common_result_type() {
+    let source = r#"const x = true ? 1 : "no";"#;
+    let translator = Translator::new();
+    for to in ["go", "rust"] {
+        let error = translator
+            .translate(source, "javascript", to, Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("common result type"), "{error}");
+    }
+    let python = translator
+        .translate(source, "javascript", "python", Mode::default())
+        .unwrap();
+    assert!(python.contains(r#"1 if True else "no""#));
+}

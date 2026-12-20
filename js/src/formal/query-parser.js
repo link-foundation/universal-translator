@@ -147,7 +147,7 @@ function comprehension(parser, closing, eager) {
   parser.expect('for');
   const variable = parser.expectName();
   parser.expect('in');
-  const source = parser.expression();
+  const source = parser.expression(true);
   const condition = parser.accept('if') ? parser.expression() : undefined;
   parser.expect(closing);
   return query(

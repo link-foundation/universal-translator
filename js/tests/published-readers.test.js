@@ -742,3 +742,83 @@ describe('JavaScript conditional values', () => {
     }
   });
 });
+
+describe('conditional values across languages', () => {
+  const input =
+    'function pick(n){return 1 + (n > 0 ? n < 3 ? 2 : 3 : n < -1 ? 4 : 5);} console.log(pick(7));';
+  const languages = ['javascript', 'python', 'go', 'rust'];
+
+  it('preserves both nested choices in every direction', () => {
+    for (const from of languages) {
+      const source =
+        from === 'javascript'
+          ? input
+          : translator.translate(input, 'javascript', from);
+      for (const to of languages) {
+        const report = checkEquivalence(translator, { source, from, to });
+        expect(report.equivalent).toBe(true);
+        const translation = report.translation.replace('5', '6');
+        expect(
+          checkEquivalence(translator, { source, from, to, translation })
+            .equivalent
+        ).toBe(false);
+      }
+    }
+  });
+
+  it('writes lazy branches at the original call argument', () => {
+    const source =
+      'const x = combine(first(), check() ? left() : right(), last());';
+    const write = (target) =>
+      translator.translate(source, 'javascript', target);
+    expect(write('python')).toContain(
+      'combine(first(), (left() if check() else right()), last())'
+    );
+    expect(write('rust')).toContain(
+      'combine(first(), (if check() { left() } else { right() }), last())'
+    );
+  });
+
+  it('requires a common result type in Go and Rust', () => {
+    const source = 'const x = true ? 1 : "no";';
+    for (const to of ['go', 'rust']) {
+      expect(() => translator.translate(source, 'javascript', to)).toThrow(
+        /common result type/u
+      );
+    }
+    expect(translator.translate(source, 'javascript', 'python')).toContain(
+      '1 if True else "no"'
+    );
+  });
+
+  it('keeps general statement closures unsupported in Python', () => {
+    for (const expression of [
+      '(() => {if (x) {return 1;}})()',
+      '(() => {if (x) {log();return 1;} else {return 2;}})()',
+      '((x) => {if (x) {return 1;} else {return 2;}})(true)',
+      'consume(() => {if (x) {return 1;} else {return 2;}})',
+    ]) {
+      const source = `const a = x ? 1 : 2; const b = ${expression};`;
+      expect(() =>
+        translator.translate(source, 'javascript', 'python')
+      ).toThrow(/statement-closure/u);
+    }
+  });
+
+  it('rejects partial, malformed and scope-sensitive choices', () => {
+    for (const [language, source] of [
+      ['python', 'x = a if else b'],
+      ['python', 'x = a if b if c else d else e'],
+      ['python', 'x = locals() if a else b'],
+      ['rust', 'fn main(){ let x = if true { 1 }; }'],
+      ['rust', 'fn main(){ let x = if true { 1; } else { 2 }; }'],
+      ['go', 'func main(){ x := (func() int { if true {return 1} })() }'],
+      [
+        'go',
+        'func main(){ x := (func() int { if true {return 1} else {return 0} })(5) }',
+      ],
+    ]) {
+      expect(() => translator.toMeta(source, language)).toThrow();
+    }
+  });
+});
