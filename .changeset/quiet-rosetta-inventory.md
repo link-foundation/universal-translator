@@ -489,3 +489,5 @@ Translate immutable unary integer closures to C, preserve loop scope and exercis
 Distinguish local assignments from imports. Verify inclusion, addresses, UTC date calculations and JSON unescaping in four languages.
 
 Check Brent cycle detection and decimal and hexadecimal checksum filters across the integer profiles. Decode UPC-A scans in both directions.
+
+Preserve text and real array growth in C and Java. Check Mad Libs, exponential digit sums and factor widths.

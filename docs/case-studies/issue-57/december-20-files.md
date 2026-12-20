@@ -87,3 +87,54 @@ Run `bun experiments/issue-57-session/priority-probes.mjs - 12646`
 for the UPC checks. The [inventory](data/2026-12-20/batch90-inventory.log.gz)
 reports 632 populated, 484 incomplete and 677 absent tasks, with
 1,116 inputs for each priority language.
+
+## Variable widths and interactive stories
+
+At `654e8781` the [second group](data/2026-12-20/job-156416920049.log.gz)
+(lines 2192–2203) rejected appending to the tape output and station dates.
+The [eighth group](data/2026-12-20/job-156416920039.log.gz) (lines 2191–2195)
+rejected appending to PPM bytes and raster data. This run preceded the C
+and Java integer array changes. The JavaScript translator now passes both
+targets for [722](data/2026-12-20/batch91-722-after.log.gz),
+[1447](data/2026-12-20/batch91-1447-after.log.gz) and
+[1548](data/2026-12-20/batch91-1548-after.log.gz).
+The [draft check](data/2026-12-20/pipeline-50688967917.log.gz)
+at `2bd9edb1` still had 1,163 incomplete contracts on line 782.
+
+Page 8047 reads a story up to a blank line. Six transcripts test
+repeated placeholders, adjacent fields, Unicode, literal substitutions,
+empty fields and unmatched delimiters. All [17 priority checks](data/2026-12-20/batch91-mad-native.log.gz)
+passed. The [additional targets](data/2026-12-20/batch91-mad-more.log.gz)
+failed on lines 1 and 3. Both writers limited growth to integer arrays,
+even though prompts and answers are owned text arrays. In C, using the
+integer width for a pointer could have underallocated storage. The new
+runtime derives the width from the element and checks capacity before
+reallocation. The Java writer carries the array type through the copy.
+
+Reproduce with `bun test js/tests/array-growth.test.js` and
+`bun experiments/issue-57-session/probe-rosetta-targets.mjs 8047 c,java`.
+Compare the [minimal failure](data/2026-12-20/batch91-grow-fail.log.gz)
+at line 11 with [18 passing tests](data/2026-12-20/batch91-grow-unit.log.gz),
+[legacy C readback](data/2026-12-20/batch91-grow-legacy.log.gz),
+[native output for three element types](data/2026-12-20/batch91-grow-refs.log.gz)
+and [seven passing targets](data/2026-12-20/batch91-madfix-more.log.gz).
+The corresponding Rust integration test is in `rust/tests/array_growth.rs`.
+
+Two numerical tasks use independent reference calculations.
+
+- Page 19223 compares digit sums of powers for exponents 2 through 100.
+  The four programs use decimal groups of different sizes. Extending the
+  [BigInt search](data/2026-12-20/batch91-reference.log.gz) through exponent
+  300 preserves the first 20 bases and the first ten with at least three
+  solutions. This finite check gives no bound on arbitrary higher powers.
+- Page 14351 compares factor widths, including exponent digits, for numbers
+  below one million in bases 10 and 11. [Independent string counts](data/2026-12-20/batch91-width-check.log.gz)
+  verify each category and rank. A small base-two range exercises the
+  exponent threshold at two.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 19223 14351 8047`
+and check the [power](data/2026-12-20/batch91-sums-native.log.gz)
+and [factor](data/2026-12-20/batch91-width-native.log.gz) results.
+The [inventory](data/2026-12-20/batch91-inventory.log.gz) now has 1,119
+programs in each priority language, 632 populated contracts, 487 partial
+and 674 absent. The full gate still fails.
