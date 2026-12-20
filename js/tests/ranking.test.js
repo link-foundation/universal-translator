@@ -204,6 +204,30 @@ describe('imprecision', () => {
     expect(text).toContain('number 12345678901234567890 (type integer)\n');
   });
 
+  it('preserves existing text annotations while marking nested integers', () => {
+    const number = { kind: 'Number', type: 'integer', value: 1.5 };
+    const source = {
+      kind: 'ArrayLiteral',
+      items: [
+        { ...number, imprecision: '' },
+        { ...number, imprecision: 'ambiguous' },
+        number,
+        { ...number, value: -Number.MAX_SAFE_INTEGER },
+        { ...number, value: -Number.MAX_SAFE_INTEGER - 1 },
+        { ...number, value: '9007199254740993' },
+      ],
+    };
+    expect(markImprecision(source).items.map((n) => n.imprecision)).toEqual([
+      '',
+      'ambiguous',
+      'truncated',
+      undefined,
+      'rounded',
+      undefined,
+    ]);
+    expect(number.imprecision).toBeUndefined();
+  });
+
   it('marks a number with a fraction typed as an integer', () => {
     const marked = markImprecision({
       kind: 'Number',

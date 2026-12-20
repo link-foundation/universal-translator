@@ -1,23 +1,11 @@
-// The imprecision of a meta program: where reading a source lost something
-// a translation cannot bring back. A node read imprecisely carries
-//
-//   (imprecision kind)   what was lost
-//   (alternatives n)     how many readings it had, when it had several
-//   (probability p)      the probability of the reading kept
-//
-// Emitters write a program from its other fields and ignore these. The
-// kinds:
-//
-//   ambiguous     a word of prose that may mean several things
-//                 (natural/prose-reading.js)
-//   untranslated  a word of prose no meaning is known for
-//                 (natural/prose-reading.js)
-//   truncated     a number with a fraction typed as an integer: a
-//                 language whose integers are integers drops the fraction
-//   rounded       an integer beyond 2^53 - 1, the largest one a double
-//                 keeps exactly: its digits past the 16th are lost
-//
-// The Rust twin is rust/src/meta/imprecision.rs.
+// A source reading can lose information that a translation cannot recover.
+// The imprecision field describes the loss. For prose, ambiguous means
+// several readings and untranslated means no known reading. Alternatives
+// counts those readings and probability gives the weight of the chosen one.
+// For numbers typed as integers, truncated marks a fractional or nonfinite
+// value and rounded marks an integer outside the safe range of binary64.
+// Exact integers represented as decimal text need neither mark.
+// Emitters ignore these annotations. A later pass keeps an existing text tag.
 
 import { rewrite } from './tree.js';
 
@@ -32,10 +20,10 @@ function numberImprecision({ value, type }) {
   return Number.isSafeInteger(value) ? undefined : 'rounded';
 }
 
-// The program with the imprecision of each of its numbers recorded.
+// Record numeric losses throughout a program.
 export function markImprecision(meta) {
   return rewrite(meta, (current) => {
-    if (current.kind !== 'Number' || current.imprecision) {
+    if (current.kind !== 'Number' || typeof current.imprecision === 'string') {
       return current;
     }
     const imprecision = numberImprecision(current);
