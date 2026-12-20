@@ -1,3 +1,4 @@
+import { wireworld } from './wireworld.mjs';
 import { fileEdits, editFixture } from './file-edits.mjs';
 import { withText } from './strings.mjs';
 
@@ -217,7 +218,7 @@ const letters = withText({
 }`,
 });
 
-export const fileTasks = [seventh, letters, ...fileEdits];
+export const fileTasks = [seventh, letters, wireworld, ...fileEdits];
 
 export function fileFixture(task) {
   if (fileEdits.includes(task)) {
