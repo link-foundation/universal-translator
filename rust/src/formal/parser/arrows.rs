@@ -104,28 +104,38 @@ impl Parser {
     fn owned_closure(&mut self) -> Parsed<Option<Node>> {
         let prefix = ["std", "::", "rc", "::", "Rc", "::", "new", "(", "move"];
         let nested = self.is("{");
-        if !nested
-            && !prefix
-                .iter()
-                .enumerate()
-                .all(|(i, token)| self.is_at(token, i))
+        // A block with a let may also be a postfix update. Commit to
+        // reading a closure only after the Rc constructor matches.
+        let mut offset = usize::from(nested);
+        if nested {
+            loop {
+                while self.kind(offset) == TokenType::Newline || self.is_at(";", offset) {
+                    offset += 1;
+                }
+                if !self.is_at("let", offset) {
+                    break;
+                }
+                let identifier = self.value(offset + 1);
+                let clone = ["=", identifier, ".", "clone", "(", ")", ";"];
+                if self.kind(offset + 1) != TokenType::Name
+                    || !clone
+                        .iter()
+                        .enumerate()
+                        .all(|(i, token)| self.is_at(token, offset + 2 + i))
+                {
+                    return Ok(None);
+                }
+                offset += 2 + clone.len();
+            }
+        }
+        if !prefix
+            .iter()
+            .enumerate()
+            .all(|(i, token)| self.is_at(token, offset + i))
         {
             return Ok(None);
         }
-        if nested {
-            self.position += 1;
-            self.skip_separators();
-            while self.accept("let") {
-                let identifier = self.expect_name()?;
-                for token in ["=", identifier.as_str(), ".", "clone", "(", ")", ";"] {
-                    self.expect(token)?;
-                }
-                self.skip_separators();
-            }
-        }
-        for token in prefix {
-            self.expect(token)?;
-        }
+        self.position += offset + prefix.len();
         let closure = self.rust_closure()?;
         self.expect(")")?;
         if nested {

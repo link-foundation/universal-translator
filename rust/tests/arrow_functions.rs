@@ -356,3 +356,19 @@ fn rejects_altered_java_closure_captures() {
         );
     }
 }
+
+#[test]
+fn rust_update_blocks_in_call_arguments_are_not_owned_closures() {
+    let translator = Translator::new();
+    let updates = translator
+        .to_meta(
+            r#"int value = 2; printf("%d\n", ++value); printf("%d\n", value--);"#,
+            "objc",
+        )
+        .unwrap();
+    let code = translator
+        .from_meta(&updates, "rust", None, Mode::default())
+        .unwrap();
+    let recovered = translator.to_meta(&code, "rust").unwrap();
+    assert!(meaning_difference(&updates, &recovered).is_none());
+}

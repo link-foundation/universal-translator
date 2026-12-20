@@ -377,3 +377,15 @@ it('rejects different initializers in a captured Rust callback', () => {
     expect(() => grammar.toMeta(code.replace(binding, bad), 'rust')).toThrow();
   }
 });
+
+it('leaves Rust update blocks inside call arguments to the update reader', () => {
+  const grammar = createGrammarTranslator();
+  const updates = grammar.toMeta(
+    'int value = 2; printf("%d\\n", ++value); printf("%d\\n", value--);',
+    'objc'
+  );
+  const code = grammar.fromMeta(updates, 'rust');
+  expect(
+    meaningDifference(updates, grammar.toMeta(code, 'rust'))
+  ).toBeUndefined();
+});

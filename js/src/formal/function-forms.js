@@ -848,23 +848,33 @@ function startsConditionalLambda(parser) {
 function ownedClosure(parser) {
   const prefix = ['std', '::', 'rc', '::', 'Rc', '::', 'new', '(', 'move'];
   const nested = parser.is('{');
-  if (!nested && !prefix.every((token, i) => parser.is(token, i))) {
-    return undefined;
-  }
+  // Prefix and postfix updates also use blocks, sometimes with a let.
+  // Leave the cursor untouched until the entire Rc prefix matches.
+  let offset = 0;
   if (nested) {
-    parser.next();
-    parser.skipSeparators();
-    while (parser.accept('let')) {
-      const identifier = parser.expectName();
-      for (const token of ['=', identifier, '.', 'clone', '(', ')', ';']) {
-        parser.expect(token);
+    offset++;
+    for (;;) {
+      while (parser.peek(offset).type === 'newline' || parser.is(';', offset)) {
+        offset++;
       }
-      parser.skipSeparators();
+      if (!parser.is('let', offset)) {
+        break;
+      }
+      const identifier = parser.peek(offset + 1);
+      const clone = ['=', identifier.value, '.', 'clone', '(', ')', ';'];
+      if (
+        identifier.type !== 'name' ||
+        !clone.every((token, i) => parser.is(token, offset + 2 + i))
+      ) {
+        return undefined;
+      }
+      offset += 2 + clone.length;
     }
   }
-  for (const token of prefix) {
-    parser.expect(token);
+  if (!prefix.every((token, i) => parser.is(token, offset + i))) {
+    return undefined;
   }
+  parser.position += offset + prefix.length;
   const closure = rustLambda(parser);
   parser.expect(')');
   if (nested) {
