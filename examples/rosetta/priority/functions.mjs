@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { wordLists } from './word-lists.mjs';
 import { textValues } from './text-values.mjs';
 import { textSearch } from './text-search.mjs';
 import { textPatterns } from './text-patterns.mjs';
@@ -7,7 +8,7 @@ import { path, q, figure, stern } from './sequences.mjs';
 // Functions are written separately. Only the test cases and stdout driver
 // are shared, so the four readers see native collection and call syntax.
 function sample(value, language, textLists) {
-  if (textLists) {
+  if (textLists && Array.isArray(value)) {
     const cells = value.map((s) => JSON.stringify(s));
     if (language === 'rust') {
       return `vec![${cells.map((s) => `String::from(${s})`).join(', ')}]`;
@@ -536,4 +537,5 @@ export const functions = [
   ...textPatterns,
   ...textOperations,
   ...textValues,
+  ...wordLists,
 ];
