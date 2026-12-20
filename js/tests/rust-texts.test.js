@@ -467,3 +467,33 @@ it('does not turn a single text-producing call into a call per slot in Go', () =
   );
   expect(() => translator.fromMeta(input, 'go')).toThrow();
 });
+
+it('retains the conversion to text when a single computed value is formatted', () => {
+  const sources = [
+    [
+      'go',
+      'package main\nimport "fmt"\nfunc main() { width := 3; result := fmt.Sprintf("%v", width); fmt.Println(result) }',
+    ],
+    [
+      'r',
+      'width <- 3L\nresult <- paste0(width)\ncat(result, "\\n", sep = "")\n',
+    ],
+    [
+      'd',
+      'import std.stdio; import std.conv; void main() { auto width = 3; auto result = text(width); writeln(result); }',
+    ],
+    [
+      'php',
+      '<?php\n$width = 3;\n$result = "" . $width;\necho $result, "\\n";\n',
+    ],
+  ];
+  for (const [from, source] of sources) {
+    const input = translator.toMeta(source, from);
+    expect(input.main.statements[1].value.kind).toBe('Interpolation');
+    const output = translator.fromMeta(input, 'rust');
+    expect(output).toContain('format!("{}", width)');
+    expect(
+      meaningDifference(input, translator.toMeta(output, 'rust'))
+    ).toBeUndefined();
+  }
+});

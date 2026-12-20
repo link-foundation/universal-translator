@@ -120,7 +120,7 @@ export function textBuildingSource(source, syntax) {
 }
 
 // A single computed part is still text. A lone literal keeps its usual form.
-function constructedText(parts) {
+export function constructedText(parts) {
   const merged = [];
   for (const part of parts.flatMap((part) =>
     part.kind === 'Interpolation' ? part.parts : [part]

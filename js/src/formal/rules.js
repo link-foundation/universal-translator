@@ -34,6 +34,7 @@ import { recognizeDocumentation } from './documentation.js';
 import { normalizeObjectiveCConditions, recognizeObjpak } from './objpak.js';
 import { recognizeSqlValues } from './sql-values.js';
 import {
+  constructedText,
   finishNativeText,
   recognizeBuiltTextCalls,
   recognizeNativeText,
@@ -856,14 +857,7 @@ export function concatenationOperator(program, { from } = {}) {
                 current.arguments.slice(1)
               )
             : undefined;
-    if (!joined) {
-      return current;
-    }
-    return partsToValue(
-      joined.flatMap((part) =>
-        part.kind === 'Interpolation' ? part.parts : [part]
-      )
-    );
+    return joined ? constructedText(joined) : current;
   });
 }
 

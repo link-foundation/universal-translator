@@ -607,3 +607,38 @@ fn does_not_repeat_a_single_text_producing_call_in_go() {
             .is_err()
     );
 }
+
+#[test]
+fn formats_one_computed_value_as_text() {
+    let translator = Translator::new();
+    for (from, source) in [
+        (
+            "go",
+            "package main\nimport \"fmt\"\nfunc main() { width := 3; result := fmt.Sprintf(\"%v\", width); fmt.Println(result) }",
+        ),
+        (
+            "r",
+            "width <- 3L\nresult <- paste0(width)\ncat(result, \"\\n\", sep = \"\")\n",
+        ),
+        (
+            "d",
+            "import std.stdio; import std.conv; void main() { auto width = 3; auto result = text(width); writeln(result); }",
+        ),
+        (
+            "php",
+            "<?php\n$width = 3;\n$result = \"\" . $width;\necho $result, \"\\n\";\n",
+        ),
+    ] {
+        let input = translator.to_meta(source, from).unwrap();
+        let output = rust(source, from);
+        assert!(
+            output.contains(r#"format!("{}", width)"#),
+            "{from}: {output}"
+        );
+        let after = translator.to_meta(&output, "rust").unwrap();
+        assert!(
+            meaning_difference(&input, &after).is_none(),
+            "{from}: {output}"
+        );
+    }
+}

@@ -1221,6 +1221,7 @@ fn flatten_parts(parts: &[Option<&Node>]) -> Vec<Node> {
 /// PHP's "." operator, R's `paste0(...)` and Go's `fmt.Sprintf(...)` join
 /// text: the same concept as an interpolation.
 pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
+    use super::text_building::constructed_text;
     let syntax = language_syntax(&settings.from).ok();
     let call = syntax.as_ref().and_then(|syntax| syntax.concatenate_call);
     let format = syntax.as_ref().and_then(|syntax| syntax.format_call);
@@ -1232,20 +1233,16 @@ pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
             {
                 let values: Vec<Node> = values.iter().map(|value| (*value).clone()).collect();
                 if let Some(parts) = read_percent_format(format, &values) {
-                    return parts_to_value(parts);
+                    return constructed_text(parts);
                 }
             }
         }
         if current.is("Binary") && current.str("operator") == Some("concatenate") {
-            return parts_to_value(flatten_parts(&[
-                current.node("left"),
-                current.node("right"),
-            ]));
+            let parts = [current.node("left"), current.node("right")];
+            return constructed_text(parts.into_iter().flatten().cloned().collect());
         }
         if current.is("Call") && call.is_some() && current.str("callee") == call {
-            let arguments = current.nodes("arguments");
-            let parts: Vec<Option<&Node>> = arguments.into_iter().map(Some).collect();
-            return parts_to_value(flatten_parts(&parts));
+            return constructed_text(current.node_list("arguments"));
         }
         current
     })

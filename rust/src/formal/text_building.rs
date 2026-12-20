@@ -140,7 +140,7 @@ pub(super) fn c_interpolation(e: &mut Emitter, parts: &[Node]) -> Result<String>
     Ok(format!("{}({})", e.text_builder, values.join(", ")))
 }
 
-fn constructed_text(parts: Vec<Node>) -> Node {
+pub(super) fn constructed_text(parts: Vec<Node>) -> Node {
     let parts = parts.into_iter().flat_map(|part| {
         if part.is("Interpolation") {
             part.node_list("parts")
