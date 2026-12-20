@@ -216,3 +216,34 @@ it('does not capture a length for a nested read-only length call', () => {
   expect(back).not.toContain('rangeEnd');
   assertBehavior(observeProgram, back, 'javascript', [{ stdout: '3\n5\n6\n' }]);
 });
+
+it('declares a later Python write after a fresh loop binding has expired in the target', () => {
+  for (const iterable of ['range(len(values))', 'values']) {
+    const source = `values = [1, 2]
+for i in ${iterable}:
+    print(i)
+for step in range(2):
+    i = step + 3
+    while i > 0:
+        print(i)
+        i -= 1
+`;
+    for (const [target, declaration] of [
+      ['go', 'i := step'],
+      ['rust', 'let mut i'],
+      ['javascript', 'let i = step'],
+    ]) {
+      const out = checkedTranslation(engine, source, 'python', target);
+      expect(out).toContain(declaration);
+      if (target === 'javascript') {
+        assertBehavior(observeProgram, out, 'javascript', [
+          {
+            stdout: `${
+              iterable === 'values' ? '1\n2\n' : '0\n1\n'
+            }3\n2\n1\n4\n3\n2\n1\n`,
+          },
+        ]);
+      }
+    }
+  }
+});

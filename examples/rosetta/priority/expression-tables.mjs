@@ -319,8 +319,8 @@ const ranges = {
     n = len(bounds)
     capacity = n + 2 * len(operations)
     edges = [0] * capacity
-    for index in range(n):
-        edges[index] = bounds[index] + index % 2
+    for i in range(n):
+        edges[i] = bounds[i] + i % 2
     result = ""
     for step in range(len(operations)):
         value = operations[step]

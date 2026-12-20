@@ -630,6 +630,23 @@ export function declareOnFirstAssignment(program, { from } = {}) {
       }
       return { ...current, statements };
     };
+    const visitLoop = (statement) => {
+      const { variable, start, end, step, array } = statement;
+      addReadNames([start, end, step, array], read);
+      // A later simple assignment can introduce a new target binding
+      // after a Python loop. Keep outer bindings and preceding reads.
+      const fresh =
+        id === 'python' && !scope.has(variable) && !read.has(variable);
+      scope.add(variable);
+      const loop = { ...statement, body: visitBlock(statement.body) };
+      if (fresh) {
+        scope.delete(variable);
+        read.delete(variable);
+      }
+      return counter && statement.kind === 'CountingLoop'
+        ? counter(loop)
+        : loop;
+    };
     const visitStatement = (statement) => {
       if (statement.kind === 'If') {
         addReadNames(statement.condition, read);
@@ -647,16 +664,8 @@ export function declareOnFirstAssignment(program, { from } = {}) {
         addReadNames(statement.condition, read);
         return { ...statement, body: visitBlock(statement.body) };
       }
-      if (statement.kind === 'CountingLoop') {
-        addReadNames([statement.start, statement.end, statement.step], read);
-        scope.add(statement.variable);
-        const loop = { ...statement, body: visitBlock(statement.body) };
-        return counter ? counter(loop) : loop;
-      }
-      if (statement.kind === 'ForEach') {
-        addReadNames(statement.array, read);
-        scope.add(statement.variable);
-        return { ...statement, body: visitBlock(statement.body) };
+      if (statement.kind === 'CountingLoop' || statement.kind === 'ForEach') {
+        return visitLoop(statement);
       }
       // The value is read before the variable is assigned.
       addReadNames(statement, read);

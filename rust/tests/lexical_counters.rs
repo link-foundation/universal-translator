@@ -256,3 +256,28 @@ fn does_not_capture_a_length_for_a_nested_read_only_length_call() {
     .unwrap();
     assert!(out.equivalent, "{:?}", out.differences);
 }
+
+#[test]
+fn declares_later_writes_after_fresh_python_loop_bindings() {
+    let translator = Translator::new();
+    for iterable in ["range(len(values))", "values"] {
+        let source = format!(
+            "values = [1, 2]\nfor i in {iterable}:\n    print(i)\nfor step in range(2):\n    i = step + 3\n    while i > 0:\n        print(i)\n        i -= 1\n"
+        );
+        for (target, declaration) in [
+            ("go", "i := step"),
+            ("rust", "let mut i"),
+            ("javascript", "let i = step"),
+        ] {
+            let out = check_equivalence(
+                &translator,
+                (&source, "python"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(out.equivalent, "{:?}", out.differences);
+            assert!(out.translation.contains(declaration), "{}", out.translation);
+        }
+    }
+}
