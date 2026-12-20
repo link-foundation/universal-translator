@@ -849,3 +849,52 @@ at 64639e6e reached 119 of 140 tasks at lines 2283–2285 before its
 1380-second limit. Commit f66900f5 already redistributed the group.
 The current algebra group has 45 tasks and the scheduling regression
 requires every integer contract to run exactly once.
+
+## Unicode slices and nested quotes
+
+The previous survey separated 52 failures on Scala 2.9 into three causes.
+The [five failing assertions](data/2026-12-20/scalar24-red.log.gz) reproduce
+all three with small inputs. The fix shares the scalar slicing operation
+between the engines on 16 further profiles, preserves distinct case-sensitive
+variables and extends the existing bounded integer append rule. Bash has
+to save the scalar result before another call overwrites REPLY.
+
+Use `bun experiments/issue-57-session/scalar-slice-targets.mjs - bash,fortran,vb,lean,rocq`
+to check slices across an emoji, a combining mark, excessive bounds and empty
+strings. See the [Bash](data/2026-12-20/scalar24-bash.log.gz),
+[Fortran](data/2026-12-20/scalar24-fortran.log.gz),
+[Visual Basic](data/2026-12-20/scalar24-vb.log.gz),
+[Lean](data/2026-12-20/scalar24-lean.log.gz) and
+[Rocq](data/2026-12-20/scalar24-rocq.log.gz) local runs. Hosted checks
+exercise both engines on all 16 profiles.
+
+Modern Scala still rejected 22 programs in the
+[first rerun](data/2026-12-20/readback24.jsonl.gz). In
+[page 402](data/2026-12-20/scala24-402.scala.gz) the scanner treated a
+quote in an interpolation field as the outer delimiter. Run
+`bun test js/tests/language-versions.test.js -t 'nested quote'` to see the
+[original failure](data/2026-12-20/quotes24-red.log.gz). Track field
+depth independently for Scala, Groovy and both Dart delimiters. Preserve
+ordinary strings and Scala's doubled dollar escape.
+
+The [next comparison](data/2026-12-20/readback24b.jsonl.gz) exposed
+bounded append failures on three more targets and a separate name collision.
+Dart reduced Δ and D to one spelling. The
+[regression](data/2026-12-20/dart24-red.log.gz) exercises reversible
+ASCII escaping and changes one use deliberately to require the checker to
+detect the wrong binding. The [final survey](data/2026-12-20/readback24c.jsonl.gz)
+recovers 333 of 333 programs on each of Scala, Scala 2.9, Groovy, D and Dart
+in the JavaScript engine. Pages 402, 6667, 7361 and 10451 exercise those
+targets in native CI. The [635 focused tests](data/2026-12-20/arrays24-tests.log.gz)
+and [parity inventory](data/2026-12-20/parity24.log.gz) leave 34 known engine
+gaps. Structural results alone cannot promote a priority example.
+
+The [manual run](data/2026-12-20/manual-50619425933.log.gz) and
+[superseded pipeline](data/2026-12-20/pipeline-50619435281.log.gz) at
+12f24962 preserve the stale context assertions discussed above.
+At 9aff97a6, [Bun completed](data/2026-12-20/pipeline-50622059004.log.gz)
+at line 16112. Lines 281–282 and 16425 report the remaining inventory
+failure. The [Rust job](data/2026-12-20/job-156204093412.log.gz) at
+lines 11367–11377 caught an unused tokenize import after field scanning
+moved. Commit 0c6a4345 removes the import. Recheck both the Rust build
+and native executions before relying on the wider survey.
