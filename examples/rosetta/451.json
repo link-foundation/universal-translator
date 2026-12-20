@@ -1,0 +1,15 @@
+{
+  "revision": 420470,
+  "scope": "priority",
+  "source": "// console.log(\"skipped\");\n/* Two lines\n   console.log(\"skipped\"); */\nconsole.log(\"kept\"); // console.log(\"skipped\");\n",
+  "sources": {
+    "python": "# print(\"skipped\")\nprint(\"kept\")  # print(\"skipped\")\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// fmt.Println(\"skipped\")\n/* Two lines\n   fmt.Println(\"skipped\") */\nfunc main() {\n    fmt.Println(\"kept\") // fmt.Println(\"skipped\")\n}\n",
+    "rust": "// println!(\"skipped\");\n/* Outer /* Nested */ end */\nfn main() {\n    println!(\"kept\"); // println!(\"skipped\");\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "kept\n"
+    }
+  ]
+}

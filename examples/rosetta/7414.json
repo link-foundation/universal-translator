@@ -1,0 +1,15 @@
+{
+  "revision": 419902,
+  "scope": "priority",
+  "source": "function main() {\n  console.log(\"started\");\n}\n\nmain();\n",
+  "sources": {
+    "python": "def main():\n    print(\"started\")\n\nmain()\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(\"started\")\n}\n",
+    "rust": "fn main() {\n    println!(\"started\");\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "started\n"
+    }
+  ]
+}

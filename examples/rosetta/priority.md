@@ -364,6 +364,38 @@ The full inventory still counts every priority-only task as incomplete.
 | [2330](2330.json)   | Print both Boolean values and their negations as bits. [Conditions](#conditions)                                                                                                            |
 | [634](634.json)     | Show a scalar, a quoted word, literal backslashes, two lines and a substituted value. [String literals](#string-literals)                                                                   |
 | [403](403.json)     | List process arguments, excluding the program name. Check no arguments, a quoted multiword value, an empty argument, Unicode, punctuation and option-like arguments after `--`.             |
+| [451](451.json)     | Ignore apparent print calls inside leading, trailing and multiline comments. [Comment forms](#comment-forms)                                                                                |
+| [7032](7032.json)   | Preserve indentation and blank lines in a text block. [Multiline text](#multiline-text)                                                                                                     |
+| [7414](7414.json)   | Start a console program by running a main procedure. [Starting a program](#starting-a-program)                                                                                              |
+| [12142](12142.json) | Copy UTF-8 input to standard output one scalar at a time, including NUL, blank lines, bare CR and no final newline.                                                                         |
+
+### Comment forms
+
+JavaScript, Go and Rust accept `//` through the end of the line and
+`/* ... */` across lines. Rust permits nested block comments. Python uses
+`#` through the end of the line. A Python docstring is a string expression
+and can be read through `__doc__`. Rust documentation comments and Go
+compiler directives also carry information. The programs use ordinary
+comments containing print calls so that any accidental execution changes
+the output.
+
+### Multiline text
+
+These four languages can express the task's multiline text directly with
+delimiters. JavaScript uses backtick templates and evaluates substitutions.
+Python uses triple quotes. Go uses backticks for raw strings and Rust can
+use `r#"..."#`. The examples preserve two leading spaces, a blank line and
+the absence of a line break before the closing delimiter. Printing adds
+the final line break. None requires a shell or a separate delimiter word.
+
+### Starting a program
+
+Run a script in the console with `node program.js` or `python3 program.py`.
+Both examples define a function called `main` and call it at file scope.
+Neither runtime invokes a function based on its name alone. Go starts
+`func main()` in `package main` when you run `go run program.go`.
+Rust starts `fn main()` in a binary crate. Run `rustc program.rs`, then
+`./program` on Unix. Each program prints `started` once and exits.
 
 ### Conditional forms
 
