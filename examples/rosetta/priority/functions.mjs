@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { csvRecords } from './csv-records.mjs';
 import { gstrans } from './gstrans.mjs';
 import { phoneWords } from './phone-words.mjs';
 import { pangramAlphabets } from './pangram-alphabets.mjs';
@@ -776,4 +777,5 @@ export const functions = [
   ...pangramAlphabets,
   ...phoneWords,
   ...gstrans,
+  ...csvRecords,
 ];
