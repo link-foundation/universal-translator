@@ -1,6 +1,7 @@
 import { strings } from './strings.mjs';
 import { textSearch } from './text-search.mjs';
 import { textPatterns } from './text-patterns.mjs';
+import { textOperations } from './text-operations.mjs';
 import { path, q, figure, stern } from './sequences.mjs';
 // Functions are written separately. Only the test cases and stdout driver
 // are shared, so the four readers see native collection and call syntax.
@@ -532,4 +533,5 @@ export const functions = [
   ...strings,
   ...textSearch,
   ...textPatterns,
+  ...textOperations,
 ];
