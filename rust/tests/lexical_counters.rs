@@ -281,3 +281,35 @@ fn declares_later_writes_after_fresh_python_loop_bindings() {
         }
     }
 }
+
+#[test]
+fn scala_lowers_conditional_restarts_after_allocating_array_storage() {
+    let source = "const numbers = [];
+numbers.push(3);
+numbers.push(4);
+for (let i = 0; i < 2; i++) {
+    if (i === 0) {
+        continue;
+    }
+    console.log(numbers[i]);
+}";
+    let translator = Translator::new();
+    for target in ["scala", "scala@2.9"] {
+        let out = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{target} {:?}", out.differences);
+        let back = check_equivalence(
+            &translator,
+            (&out.translation, target),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(back.equivalent, "{target} {:?}", back.differences);
+    }
+}

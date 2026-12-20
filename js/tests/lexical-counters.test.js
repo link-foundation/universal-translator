@@ -247,3 +247,20 @@ for step in range(2):
     }
   }
 });
+
+it('lowers conditional restarts after allocating Scala array storage', () => {
+  const source = `const numbers = [];
+numbers.push(3);
+numbers.push(4);
+for (let i = 0; i < 2; i++) {
+    if (i === 0) {
+        continue;
+    }
+    console.log(numbers[i]);
+}`;
+  for (const target of ['scala', 'scala@2.9']) {
+    const scala = checkedTranslation(engine, source, 'javascript', target);
+    const back = checkedTranslation(engine, scala, target, 'javascript');
+    assertBehavior(observeProgram, back, 'javascript', [{ stdout: '4\n' }]);
+  }
+});
