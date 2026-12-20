@@ -47,7 +47,7 @@ for (const engine of [
   javascriptEngine(),
   ...(rust ? [rustEngine(rust)] : []),
 ]) {
-  for (const target of ['javascript', 'rust', 'go', 'cpp', 'python']) {
+  for (const target of ['javascript', 'rust', 'go', 'cpp', 'c', 'python']) {
     const written = checkedTranslation(engine, dynamic, 'python', target);
     assertBehavior(observeProgram, written, target, namedBounds);
     console.log(`${engine.name} preserved named Python bounds in ${target}`);

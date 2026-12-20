@@ -404,7 +404,7 @@ impl Parser {
         let value = self.binary(0)?;
         let marker = match self.syntax.id {
             "python" => "if",
-            "javascript" | "typescript" => "?",
+            "javascript" | "typescript" | "c" | "objc" => "?",
             _ => return self.assignment_expression(value),
         };
         if operand || !self.accept(marker) {

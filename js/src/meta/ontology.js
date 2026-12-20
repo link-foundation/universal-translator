@@ -1,6 +1,10 @@
 import { planLookup } from './sqlite-lookup.js';
 import { planReduction } from './real-reductions.js';
-import { functionSignature, onlyConditionalClosures } from './callables.js';
+import {
+  functionSignature,
+  onlyConditionalClosures,
+  onlyConditionalValues,
+} from './callables.js';
 // The ontology of the meta language, described as data in data/ontology/.
 //
 // concepts.lino defines every term the meta language uses: node kinds and
@@ -846,6 +850,24 @@ function sqliteScriptCapabilities(meta, target, route, present) {
   return recurrence ? ['non-query-program', 'absolute-value'] : [];
 }
 
+function conditionalCapabilities(meta, target, present) {
+  if (
+    ['c', 'objc'].includes(target) &&
+    present.has('function-value') &&
+    onlyConditionalValues(meta)
+  ) {
+    return ['function-value'];
+  }
+  if (
+    target === 'python' &&
+    present.has('statement-closure') &&
+    onlyConditionalClosures(meta)
+  ) {
+    return ['statement-closure'];
+  }
+  return [];
+}
+
 // The capabilities a program needs that a translation does not support, by
 // name, so both engines refuse with the same first one.
 export function unsupportedConcepts(meta, target, route = {}) {
@@ -859,13 +881,7 @@ export function unsupportedConcepts(meta, target, route = {}) {
   ) {
     supported.push(target === 'sql' ? 'non-query-program' : 'real-number');
   }
-  if (
-    target === 'python' &&
-    present.has('statement-closure') &&
-    onlyConditionalClosures(meta)
-  ) {
-    supported.push('statement-closure');
-  }
+  supported.push(...conditionalCapabilities(meta, target, present));
   for (const term of present) {
     if (supported.includes(term)) {
       continue;

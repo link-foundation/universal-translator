@@ -847,7 +847,15 @@ print(section("a😀é", -9, 20))
 print(section("a😀é", 3, 0))
 `;
     const meta = translator.toMeta(source, 'python');
-    for (const target of ['javascript', 'rust', 'go', 'python', 'cpp']) {
+    for (const target of [
+      'javascript',
+      'rust',
+      'go',
+      'python',
+      'cpp',
+      'c',
+      'objc',
+    ]) {
       const written = translator.translate(source, 'python', target);
       if (target === 'javascript') {
         expect(native(written)).toBe('😀e\né\na😀é\n\n');

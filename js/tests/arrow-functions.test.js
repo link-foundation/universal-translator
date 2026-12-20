@@ -103,6 +103,29 @@ describe('callable values', () => {
     }
   });
 
+  it('keeps function values distinct from lazy C choices', () => {
+    const choice = 'const n = 2; const r = n < 0 ? 8 % (n - 2) : n;';
+    for (const target of ['c', 'objc']) {
+      const source = `${choice} console.log(r);`;
+      const written = translator.translate(source, 'typescript', target);
+      expect(written).toContain('(n < 0 ? 8 % (n - 2) : n)');
+      expect(
+        meaningDifference(
+          translator.toMeta(source, 'typescript'),
+          translator.toMeta(written, target)
+        )
+      ).toBe(undefined);
+      for (const mixed of [
+        `${choice} const f = () => n; console.log(f());`,
+        `function foo(f: (a: number) => number) { return 1; } ${source}`,
+      ]) {
+        expect(() => translator.translate(mixed, 'typescript', target)).toThrow(
+          /function-value/u
+        );
+      }
+    }
+  });
+
   it('distinguishes a reassigned captured binding from a shadowed parameter', () => {
     const source = `function factory(start) {
       let total = start;

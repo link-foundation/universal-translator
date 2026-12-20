@@ -132,6 +132,9 @@ function writeChoice(emitter, branch) {
   if (emitter.id === 'python') {
     return `(${yes} if ${test} else ${no})`;
   }
+  if (['c', 'objc'].includes(emitter.id)) {
+    return `(${test} ? ${yes} : ${no})`;
+  }
   const other = branch.otherwise.kind === 'If' ? no : `{ ${no} }`;
   return `if ${test} { ${yes} } else ${other}`;
 }
@@ -160,13 +163,13 @@ function writeConditional(emitter, expression) {
     return undefined;
   }
   if (
-    ['go', 'rust'].includes(emitter.id) &&
+    ['go', 'rust', 'c', 'objc'].includes(emitter.id) &&
     expression.type &&
     !fitsChoiceType(branch, expression.type, emitter.id)
   ) {
     throw new Error('Conditional branches require a common result type');
   }
-  if (['python', 'rust'].includes(emitter.id)) {
+  if (['python', 'rust', 'c', 'objc'].includes(emitter.id)) {
     const value = writeChoice(emitter, branch);
     return emitter.id === 'rust' ? `(${value})` : value;
   }

@@ -111,6 +111,29 @@ fn records_nested_signatures_captures_and_support_reasons() {
 }
 
 #[test]
+fn keeps_function_values_distinct_from_lazy_c_choices() {
+    let translator = Translator::new();
+    let choice = "const n = 2; const r = n < 0 ? 8 % (n - 2) : n;";
+    let source = format!("{choice} console.log(r);");
+    let meta = translator.to_meta(&source, "typescript").unwrap();
+    for target in ["c", "objc"] {
+        let written = translate(&source, "typescript", target);
+        assert!(written.contains("(n < 0 ? 8 % (n - 2) : n)"));
+        let back = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+        for mixed in [
+            format!("{choice} const f = () => n; console.log(f());"),
+            format!("function foo(f: (a: number) => number) {{ return 1; }} {source}"),
+        ] {
+            let declines = translator
+                .unsupported_concepts(&mixed, "typescript", target, Options::default())
+                .unwrap();
+            assert_eq!(declines[0].0, "function-value", "{target}");
+        }
+    }
+}
+
+#[test]
 fn reads_classic_function_expressions_and_types_reassignable_callables() {
     let translator = Translator::new();
     let source = "function add(n) { return n + 1; }\n\

@@ -100,7 +100,7 @@ print(section("a😀é", 3, 0))
 "#;
     let translator = Translator::new();
     let meta = translator.to_meta(source, "python").unwrap();
-    for target in ["javascript", "rust", "go", "python", "cpp"] {
+    for target in ["javascript", "rust", "go", "python", "cpp", "c", "objc"] {
         let written = translator
             .translate(source, "python", target, Mode::default())
             .unwrap();

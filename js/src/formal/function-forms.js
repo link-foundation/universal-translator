@@ -106,7 +106,7 @@ export const withFunctionForms = (Base) =>
       const python = this.syntax.id === 'python';
       if (
         operand ||
-        !(python || jsArrow) ||
+        !(python || jsArrow || ['c', 'objc'].includes(this.syntax.id)) ||
         !this.accept(python ? 'if' : '?')
       ) {
         return value;

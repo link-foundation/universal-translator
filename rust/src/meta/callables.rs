@@ -921,3 +921,32 @@ pub(crate) fn only_conditional_closures(program: &Node) -> bool {
     });
     remaining == 0
 }
+
+// An immediate choice needs no stored function value. A named function
+// may itself have a signature, but its parameters and result must be data.
+pub(crate) fn only_conditional_values(program: &Node) -> bool {
+    let typed = |node: &Node, field| node.str(field).and_then(function_signature).is_some();
+    let mut choices = 0;
+    let mut other = false;
+    walk(program, |item| match item.kind.as_str() {
+        "Invoke" => {
+            choices += 1;
+            other |= conditional_invocation(item).is_none()
+                || !matches!(
+                    item.str("type"),
+                    Some("integer" | "real" | "boolean" | "text")
+                );
+        }
+        "Function" => {
+            other |= typed(item, "returnType")
+                || item
+                    .nodes("parameters")
+                    .iter()
+                    .any(|item| typed(item, "type"));
+        }
+        "BlockLambda" => {}
+        "Lambda" | "FunctionReference" => other = true,
+        _ => other |= typed(item, "type") || typed(item, "castType"),
+    });
+    choices > 0 && !other && only_conditional_closures(program)
+}

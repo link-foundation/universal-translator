@@ -1027,6 +1027,9 @@ pub fn unsupported_concepts(
             if (target == "python"
                 && term == "statement-closure"
                 && super::callables::only_conditional_closures(meta))
+                || (matches!(target, "c" | "objc")
+                    && term == "function-value"
+                    && super::callables::only_conditional_values(meta))
                 || (reduction
                     && matches!(
                         (target, term.as_str()),

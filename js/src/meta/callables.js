@@ -690,3 +690,29 @@ export function onlyConditionalClosures(program) {
   });
   return remaining === 0;
 }
+
+// C can evaluate a lazy choice in place, but cannot keep a closure as a
+// value. Inference also annotates ordinary top-level functions with their
+// signature, so inspect their parameters and result separately.
+export function onlyConditionalValues(program) {
+  let choices = 0;
+  let other = false;
+  walk(program, (item) => {
+    if (item.kind === 'Invoke') {
+      choices += 1;
+      other ||=
+        !conditionalInvocation(item) ||
+        !['integer', 'real', 'boolean', 'text'].includes(item.type);
+    } else if (item.kind === 'Function') {
+      other ||=
+        !!functionSignature(item.returnType) ||
+        item.parameters.some(({ type }) => functionSignature(type));
+    } else if (item.kind !== 'BlockLambda') {
+      other ||=
+        ['Lambda', 'FunctionReference'].includes(item.kind) ||
+        !!functionSignature(item.type) ||
+        !!functionSignature(item.castType);
+    }
+  });
+  return choices > 0 && !other && onlyConditionalClosures(program);
+}

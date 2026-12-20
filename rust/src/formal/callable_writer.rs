@@ -197,6 +197,9 @@ fn write_choice(e: &mut Emitter, branch: &Node) -> Result<String> {
     if e.id() == "python" {
         return Ok(format!("({yes} if {test} else {no})"));
     }
+    if matches!(e.id(), "c" | "objc") {
+        return Ok(format!("({test} ? {yes} : {no})"));
+    }
     let other = if otherwise.is("If") {
         no
     } else {
@@ -224,7 +227,7 @@ fn fits_choice_type(branch: &Node, kind: &str, target: &str) -> bool {
 
 pub(super) fn invocation(e: &mut Emitter, expression: &Node) -> Result<String> {
     if let Some(branch) = crate::meta::callables::conditional_invocation(expression) {
-        if matches!(e.id(), "go" | "rust")
+        if matches!(e.id(), "go" | "rust" | "c" | "objc")
             && let Some(kind) = expression.str("type")
             && !fits_choice_type(branch, kind, e.id())
         {
@@ -232,7 +235,7 @@ pub(super) fn invocation(e: &mut Emitter, expression: &Node) -> Result<String> {
                 "Conditional branches require a common result type",
             ));
         }
-        if matches!(e.id(), "python" | "rust") {
+        if matches!(e.id(), "python" | "rust" | "c" | "objc") {
             let value = write_choice(e, branch)?;
             return Ok(if e.id() == "rust" {
                 format!("({value})")
