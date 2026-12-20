@@ -377,6 +377,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [7414](7414.json)   | Start a console program by running a main procedure. [Starting a program](#starting-a-program)                                                                                              |
 | [12142](12142.json) | Copy UTF-8 input to standard output one scalar at a time, including NUL, blank lines, bare CR and no final newline.                                                                         |
 | [10203](10203.json) | Separate the last digit-led house number from the street with a bar. Keep an attached rd or zw and its unit together. Assume an empty number for Laan ’40-’45. |
+| [2051](2051.json) | Advance a valid English EST timestamp by 12 hours and report UTC. Check every month, noon and midnight, year rollover and the Gregorian leap-year rules. |
 | [2023](2023.json)   | Select uniformly among 3,024 permutations of four distinct nonzero digits. Print bulls and cows for each valid guess, reject malformed lines, and stop on a win or EOF.                     |
 | [5090](5090.json)   | Guess the first remaining permutation. Accept a line containing bulls and cows separated by a space. Filter all later guesses by the complete score history and report inconsistent scores. |
 | [6102](6102.json)   | Replay a single draw from 1 through 10 and prompt until success, including retries, EOF and both endpoints.                                                                                 |

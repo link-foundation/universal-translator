@@ -1,3 +1,4 @@
+import { dateManipulation } from './date-manipulation.mjs';
 import { addressesTask } from './addresses.mjs';
 import { radixInput, radixOutput } from './radices.mjs';
 import { quadruples } from './quadruples.mjs';
@@ -915,6 +916,7 @@ export const functions = [
   quadruples,
   isin,
   addressesTask,
+  dateManipulation,
   radixInput,
   radixOutput,
   verhoeff,
