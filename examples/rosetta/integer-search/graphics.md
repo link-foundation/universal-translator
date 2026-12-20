@@ -172,3 +172,10 @@ turns. Page 11016 shows a single polyspiral frame of 150 segments
 with a 150-degree turn, starting at length 5 and adding 3 per step.
 The programs use unit directions in thousandths. One updates the
 angle incrementally and the other evaluates it by segment number.
+
+Pages 11914 and 12767 draw order-three Koch and Sierpiński arrowhead
+curves. Each segment has length 1000 with the vertical projection of
+a 60-degree step rounded to 866. The Koch programs count the turns
+in a base-four address or change heading at a subdivision boundary.
+The arrowhead programs compose three ternary subdivisions in opposite
+orders, reversing the turn sign in the outer thirds.

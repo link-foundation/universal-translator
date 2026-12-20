@@ -1,3 +1,4 @@
+import { renderPlot } from '../../examples/rosetta/integer-search/plot-svg.mjs';
 import { sortingExamples } from '../../examples/rosetta/integer-search/sorts.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -1294,19 +1295,9 @@ it('checks integer examples for regression, fractal size and minimum radius', ()
 });
 
 it('checks integer examples for complete SVG rendering', () => {
-  const script = fileURLToPath(
-    new URL(
-      '../../examples/rosetta/integer-search/render-plot.mjs',
-      import.meta.url
-    )
-  );
-  for (const { pageid, expected, plot } of tasks.filter((task) => task.plot)) {
-    const { status, stdout } = spawnSync(
-      process.execPath,
-      [script, String(pageid)],
-      { encoding: 'utf8', input: expected.join('\n') }
-    );
-    expect(status).toBe(0);
+  for (const task of tasks.filter((entry) => entry.plot)) {
+    const { expected, plot } = task;
+    const stdout = renderPlot(task, expected.join('\n'));
     expect(stdout.includes('NaN')).toBe(false);
     if (plot.kind === 'raster') {
       const fills = [...stdout.matchAll(/<rect [^>]+fill="([^"]+)"/gu)].map(
@@ -1316,7 +1307,8 @@ it('checks integer examples for complete SVG rendering', () => {
     } else if (plot.kind === 'dots') {
       expect(stdout.match(/<circle /gu).length).toBe(expected.length / 2);
     } else {
-      const points = [...stdout.matchAll(/[ML](-?\d+) (-?\d+)/gu)].flatMap(
+      const trace = stdout.match(/id="trace" d="([^"]+)"/u)[1];
+      const points = [...trace.matchAll(/[ML](-?\d+) (-?\d+)/gu)].flatMap(
         ([, x, y]) => [Number(x), -Number(y) || 0]
       );
       expect(points).toEqual(expected);

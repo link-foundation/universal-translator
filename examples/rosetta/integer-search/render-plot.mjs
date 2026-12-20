@@ -1,3 +1,4 @@
+import { renderPlot } from './plot-svg.mjs';
 // Read numerical output from any profile. Only the format and expected
 // number of rows come from the registry.
 import { readFileSync } from 'node:fs';
@@ -7,63 +8,4 @@ const task = tasks.find(({ pageid }) => pageid === Number(process.argv[2]));
 if (!task?.plot) {
   throw new Error('Supply a registered plot page ID');
 }
-const values = readFileSync(0, 'utf8').trim().split(/\s+/u).map(Number);
-if (
-  values.length !== task.expected.length ||
-  !values.every(Number.isSafeInteger)
-) {
-  throw new Error(`Expected ${task.expected.length} integer rows`);
-}
-const { kind, width, palette } = task.plot;
-const ink = '#184d74';
-function raster() {
-  const cells = values.map((value, i) => {
-    const fill = palette[value];
-    if (!fill) {
-      throw new Error('Invalid palette index');
-    }
-    return `<rect x="${i % width}" y="${Math.floor(i / width)}" width="1" height="1" fill="${fill}"/>`;
-  });
-  return {
-    box: `0 0 ${width} ${values.length / width}`,
-    body: `<g shape-rendering="crispEdges">${cells.join('\n')}</g>`,
-  };
-}
-function drawing() {
-  const xs = values.filter((_, i) => i % 2 === 0);
-  const ys = values.filter((_, i) => i % 2 === 1).map((y) => -y);
-  const left = Math.min(...xs);
-  const top = Math.min(...ys);
-  const w = Math.max(...xs) - left;
-  const h = Math.max(...ys) - top;
-  const unit = Math.max(w, h) / 240;
-  const box = [
-    left - 5 * unit,
-    top - 5 * unit,
-    w + 10 * unit,
-    h + 10 * unit,
-  ].join(' ');
-  const path = xs
-    .map(
-      (x, i) =>
-        `${i === 0 || (kind === 'segments' && i % 2 === 0) ? 'M' : 'L'}${x} ${ys[i]}`
-    )
-    .join(' ');
-  const axes =
-    kind === 'chart'
-      ? `<path d="M0 0 H${left + w} M0 0 V${top}" fill="none" stroke="#9caec0" stroke-width="4"/>`
-      : '';
-  const lines = `<path d="${path}" stroke="${ink}" stroke-width="${unit}" fill="none" stroke-linejoin="round"/>`;
-  const points = `<g fill="${ink}" transform="scale(${unit})">${xs.map((x, i) => `<circle cx="${x / unit}" cy="${ys[i] / unit}" r="${kind === 'chart' ? 2 : 1.2}"/>`).join('\n')}</g>`;
-  return {
-    box,
-    body:
-      axes +
-      (kind === 'dots' ? '' : lines) +
-      (kind === 'dots' || kind === 'chart' ? points : ''),
-  };
-}
-const { box, body } = kind === 'raster' ? raster() : drawing();
-process.stdout.write(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="${box}">\n${body}\n</svg>\n`
-);
+process.stdout.write(renderPlot(task, readFileSync(0, 'utf8')));

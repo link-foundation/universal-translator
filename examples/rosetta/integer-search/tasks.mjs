@@ -1,3 +1,4 @@
+import { koch, arrowhead } from './subdivision.mjs';
 import { archimedean, polyspiral, coordinatePairs } from './spirals.mjs';
 import { mandelbrot, juliaSet, voronoi } from './escape-plots.mjs';
 import { enclosingSphere } from './enclosing-sphere.mjs';
@@ -469,6 +470,8 @@ export const integerGroups = {
     mandelbrot,
     juliaSet,
     voronoi,
+    koch,
+    arrowhead,
     archimedean,
     polyspiral,
     coordinatePairs,
