@@ -176,3 +176,76 @@ describe('Go multiple assignment', () => {
     }
   });
 });
+
+describe('JavaScript conditional returns', () => {
+  for (const language of ['javascript', 'typescript']) {
+    it(`evaluates one arm per level in ${language} returns and arrows`, () => {
+      const expected = translator.translate(
+        'function pick(x){if(x>0){if(x>1){return first();}else{return second();}}else if(x<0){return -1;}else{return 0;}}',
+        language,
+        'python'
+      );
+      for (const expression of [
+        'x > 0 ? x > 1 ? first() : second() : x < 0 ? -1 : 0',
+        '(x > 0 ? (x > 1 ? first() : second()) : (x < 0 ? -1 : 0))',
+      ]) {
+        for (const source of [
+          `function pick(x){return ${expression}}`,
+          `const pick = (x) => ${expression};`,
+        ]) {
+          expect(translator.translate(source, language, 'python')).toBe(
+            expected
+          );
+        }
+      }
+    });
+  }
+
+  it('keeps test calls lazy and respects arrow function boundaries', () => {
+    const source = 'function pick(){return check() ? first() : second();}';
+    expect(translator.translate(source, 'javascript', 'python')).toBe(
+      'def pick():\n    if check():\n        return first()\n    else:\n        return second()\n'
+    );
+    const fn = translator.toMeta(
+      'function pick(){return x => x > 1 ? 1 : 0;}',
+      'javascript'
+    ).functions[0];
+    const returned = fn.body.statements[0];
+    expect(returned.kind).toBe('Return');
+    expect(returned.value.kind).toBe('BlockLambda');
+    expect(returned.value.body.statements[0].kind).toBe('If');
+  });
+
+  it('rejects empty arms and cannot consume the next statement', () => {
+    for (const body of [
+      'x ? 1',
+      'x ? : 2',
+      'x ? 1 :',
+      'x ? 1; : 2',
+      '? 1 : 2',
+    ]) {
+      expect(() =>
+        translator.toMeta(`function f(x){return ${body};}`, 'javascript')
+      ).toThrow();
+    }
+  });
+
+  it('detects an altered negative arm after translation', () => {
+    const source =
+      'const sign = x => x > 0 ? 1 : x < 0 ? -1 : 0; console.log(sign(7));';
+    for (const to of ['python', 'go', 'rust']) {
+      const check = (translation) =>
+        checkEquivalence(translator, {
+          source,
+          from: 'javascript',
+          to,
+          translation,
+        });
+      const report = check();
+      expect(report.equivalent).toBe(true);
+      expect(
+        check(report.translation.replace('return -1', 'return -2')).equivalent
+      ).toBe(false);
+    }
+  });
+});

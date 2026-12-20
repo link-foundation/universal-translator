@@ -982,7 +982,7 @@ impl Parser {
 
     pub(crate) fn return_statement(&mut self) -> Parsed {
         self.position += 1;
-        if self.syntax.id == "python" && self.has_conditional_return() {
+        if self.has_conditional_return() {
             let result = self.conditional_return(0)?;
             self.end_statement()?;
             return Ok(result);

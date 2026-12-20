@@ -226,3 +226,74 @@ fn go_rejects_uncertain_bindings_and_non_scalar_targets() {
         assert!(translator.to_meta(&source, "go").is_err(), "{statement}");
     }
 }
+
+#[test]
+fn javascript_ternary_returns_and_arrows_only_evaluate_the_selected_arm() {
+    let translator = Translator::new();
+    for language in ["javascript", "typescript"] {
+        let translate = |source: &str| {
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap()
+        };
+        let explicit = translate(
+            "function pick(x){if(x>0){if(x>1){return first();}else{return second();}}else if(x<0){return -1;}else{return 0;}}",
+        );
+        for expression in [
+            "x > 0 ? x > 1 ? first() : second() : x < 0 ? -1 : 0",
+            "(x > 0 ? (x > 1 ? first() : second()) : (x < 0 ? -1 : 0))",
+        ] {
+            for source in [
+                format!("function pick(x){{return {expression}}}"),
+                format!("const pick = (x) => {expression};"),
+            ] {
+                assert_eq!(translate(&source), explicit);
+            }
+        }
+        assert_eq!(
+            translate("function pick(){return check() ? first() : second();}"),
+            "def pick():\n    if check():\n        return first()\n    else:\n        return second()\n"
+        );
+        for body in ["x ? 1", "x ? : 2", "x ? 1 :", "x ? 1; : 2", "? 1 : 2"] {
+            let source = format!("function f(x){{return {body};}}");
+            assert!(translator.to_meta(&source, language).is_err(), "{source}");
+        }
+    }
+}
+
+#[test]
+fn ternary_in_a_returned_arrow_belongs_to_the_lambda() {
+    let meta = Translator::new()
+        .to_meta("function pick(){return x => x > 1 ? 1 : 0;}", "javascript")
+        .unwrap();
+    let result = meta.nodes("functions")[0]
+        .node("body")
+        .unwrap()
+        .nodes("statements")[0];
+    assert!(result.is("Return"));
+    let lambda = result.node("value").unwrap();
+    assert!(lambda.is("BlockLambda"));
+    assert!(lambda.node("body").unwrap().nodes("statements")[0].is("If"));
+}
+
+#[test]
+fn ternary_compares_all_arms_even_when_the_example_calls_one() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "const sign = x => x > 0 ? 1 : x < 0 ? -1 : 0; console.log(sign(7));";
+    for to in ["go", "rust", "python"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{:?}", report.differences);
+        let changed = report.translation.replace("return -1", "return -2");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}

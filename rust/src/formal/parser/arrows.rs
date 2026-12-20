@@ -59,19 +59,30 @@ impl Parser {
         if self.reads_arrows() && self.is("{") {
             return self.lambda_block(&parameters, None).map(Some);
         }
+        if self.has_conditional_return() {
+            let result = self.conditional_return(0)?;
+            return Ok(Some(Self::lambda_body(
+                &parameters,
+                block(vec![result]),
+                None,
+            )));
+        }
         let body = self.expression()?;
         Ok(Some(Self::lambda("Lambda", &parameters, body, None)))
     }
 
     fn lambda_block(&mut self, parameters: &[Node], result: Option<String>) -> Parsed {
-        let body = self.block()?;
+        Ok(Self::lambda_body(parameters, self.block()?, result))
+    }
+
+    fn lambda_body(parameters: &[Node], body: Node, result: Option<String>) -> Node {
         if let [statement] = body.nodes("statements").as_slice()
             && statement.is("Return")
             && let Some(value) = statement.node("value")
         {
-            return Ok(Self::lambda("Lambda", parameters, value.clone(), result));
+            return Self::lambda("Lambda", parameters, value.clone(), result);
         }
-        Ok(Self::lambda("BlockLambda", parameters, body, result))
+        Self::lambda("BlockLambda", parameters, body, result)
     }
 
     fn lambda(kind: &str, parameters: &[Node], body: Node, result: Option<String>) -> Node {
@@ -181,15 +192,20 @@ impl Parser {
             None
         };
         self.expect("=>")?;
-        let statement_body = self.is("{");
+        let mut statement_body = self.is("{");
         let body = if statement_body {
             let body = self.block()?;
             self.accept(";");
             body
         } else {
-            let value = self.expression()?;
+            let result = if self.has_conditional_return() {
+                self.conditional_return(0)?
+            } else {
+                Node::new("Return").with("value", self.expression()?)
+            };
+            statement_body = !result.is("Return");
             self.end_statement()?;
-            block(vec![Node::new("Return").with("value", value)])
+            block(vec![result])
         };
         Ok(Node::new("Function")
             .with(

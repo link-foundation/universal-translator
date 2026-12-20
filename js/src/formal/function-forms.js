@@ -113,13 +113,19 @@ export const withFunctionForms = (Base) =>
     }
 
     returnStatement() {
-      if (this.syntax.id !== 'python' || !hasConditionalReturn(this)) {
+      if (!hasConditionalReturn(this, 1)) {
         return super.returnStatement();
       }
       this.next();
       const result = conditionalReturn(this, 0);
       this.endStatement();
       return result;
+    }
+
+    arrowReturn() {
+      return hasConditionalReturn(this, 0)
+        ? conditionalReturn(this, 0)
+        : node('Return', { value: this.expression() });
     }
 
     arrowLambda(wrapped, allowsBlock) {
@@ -130,7 +136,10 @@ export const withFunctionForms = (Base) =>
       if (allowsBlock && this.is('{')) {
         return this.lambdaBlock(parameters);
       }
-      return this.lambda('Lambda', parameters, this.expression());
+      const result = this.arrowReturn();
+      return result.kind === 'If'
+        ? lambda('BlockLambda', parameters, block([result]))
+        : lambda('Lambda', parameters, result.value);
     }
 
     lambdaBlock(parameters, returnType) {
@@ -139,18 +148,8 @@ export const withFunctionForms = (Base) =>
       return body.statements.length === 1 &&
         statement.kind === 'Return' &&
         statement.value
-        ? this.lambda('Lambda', parameters, statement.value, returnType)
-        : this.lambda('BlockLambda', parameters, body, returnType);
-    }
-
-    lambda(kind, parameters, body, returnType) {
-      const hints = parameters.map(({ type }) => type ?? '');
-      return node(kind, {
-        parameters: parameters.map(({ name }) => name),
-        ...(hints.some(Boolean) ? { parameterTypes: hints } : {}),
-        ...(returnType ? { returnType } : {}),
-        body,
-      });
+        ? lambda('Lambda', parameters, statement.value, returnType)
+        : lambda('BlockLambda', parameters, body, returnType);
     }
 
     simpleStatement() {
@@ -320,6 +319,16 @@ function multipleAssignment(parser) {
   return node('Statements', { statements: [...captures, ...writes] });
 }
 
+function lambda(kind, parameters, body, returnType) {
+  const hints = parameters.map(({ type }) => type ?? '');
+  return node(kind, {
+    parameters: parameters.map(({ name }) => name),
+    ...(hints.some(Boolean) ? { parameterTypes: hints } : {}),
+    ...(returnType ? { returnType } : {}),
+    body,
+  });
+}
+
 function pythonLambda(parser) {
   const parameters = [];
   while (!parser.is(':')) {
@@ -336,13 +345,19 @@ function returnBoundary(parser, offset) {
   return (
     ['newline', 'end', 'dedent', 'comment'].includes(
       parser.peek(offset).type
-    ) || parser.is(';', offset)
+    ) ||
+    parser.is(';', offset) ||
+    parser.is('}', offset)
   );
 }
 
-function hasConditionalReturn(parser) {
-  for (let offset = 1; !returnBoundary(parser, offset); offset += 1) {
-    if (parser.is('if', offset)) {
+function hasConditionalReturn(parser, start) {
+  if (!['javascript', 'typescript', 'python'].includes(parser.syntax.id)) {
+    return false;
+  }
+  const marker = parser.syntax.id === 'python' ? 'if' : '?';
+  for (let offset = start; !returnBoundary(parser, offset); offset += 1) {
+    if (parser.is(marker, offset)) {
       return true;
     }
   }
@@ -350,7 +365,11 @@ function hasConditionalReturn(parser) {
 }
 
 function checkConditionalValue(parser) {
-  if (parser.is('lambda') || parser.is('if') || parser.is('else')) {
+  if (
+    (parser.syntax.id === 'python' && parser.is('lambda')) ||
+    parser.is('if') ||
+    parser.is('else')
+  ) {
     throw new SyntaxError(
       'Expected a conditional expression operand',
       parser.peek().line
@@ -369,22 +388,28 @@ function conditionalReturn(parser, depth) {
   }
   checkConditionalValue(parser);
   const closing = parser.closingParenthesis(0);
+  const python = parser.syntax.id === 'python';
   if (
     closing !== undefined &&
-    (returnBoundary(parser, closing + 1) || parser.is(')', closing + 1))
+    (returnBoundary(parser, closing + 1) ||
+      parser.is(')', closing + 1) ||
+      (!python && parser.is(':', closing + 1)))
   ) {
     parser.expect('(');
     const inner = conditionalReturn(parser, depth + 1);
     parser.expect(')');
     return inner;
   }
-  const result = node('Return', { value: parser.expression() });
-  if (!parser.accept('if')) {
-    return result;
+  const first = parser.expression();
+  if (!parser.accept(python ? 'if' : '?')) {
+    return node('Return', { value: first });
   }
   checkConditionalValue(parser);
-  const condition = parser.expression();
-  parser.expect('else');
+  const condition = python ? parser.expression() : first;
+  const result = python
+    ? node('Return', { value: first })
+    : conditionalReturn(parser, depth + 1);
+  parser.expect(python ? 'else' : ':');
   const other = conditionalReturn(parser, depth + 1);
   return node('If', {
     condition,

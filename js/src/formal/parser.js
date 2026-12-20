@@ -541,14 +541,14 @@ class BaseParser {
         body,
       });
     }
-    const value = this.expression();
+    const result = this.arrowReturn();
     this.endStatement();
     return node('Function', {
-      arrow: 'expression',
+      arrow: result.kind === 'Return' ? 'expression' : 'block',
       name: functionName,
       parameters,
       returnType,
-      body: block([node('Return', { value })]),
+      body: block([result]),
     });
   }
 

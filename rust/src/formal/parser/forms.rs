@@ -37,16 +37,22 @@ impl Parser {
             self.kind(offset),
             TokenType::Newline | TokenType::End | TokenType::Dedent | TokenType::Comment
         ) || self.is_at(";", offset)
+            || self.is_at("}", offset)
     }
 
     pub(super) fn has_conditional_return(&self) -> bool {
+        let marker = match self.syntax.id {
+            "python" => "if",
+            "javascript" | "typescript" => "?",
+            _ => return false,
+        };
         (0..)
             .take_while(|&offset| !self.return_boundary(offset))
-            .any(|offset| self.is_at("if", offset))
+            .any(|offset| self.is_at(marker, offset))
     }
 
     fn check_conditional_value(&self) -> Parsed<()> {
-        if self.is("lambda") || self.is("if") || self.is("else") {
+        if (self.syntax.id == "python" && self.is("lambda")) || self.is("if") || self.is("else") {
             return Err(GrammarError::syntax(
                 "Expected a conditional expression operand",
                 self.current().line,
@@ -65,21 +71,28 @@ impl Parser {
             ));
         }
         self.check_conditional_value()?;
+        let python = self.syntax.id == "python";
         if self.closing_parenthesis(0).is_some_and(|closing| {
-            self.return_boundary(closing + 1) || self.is_at(")", closing + 1)
+            self.return_boundary(closing + 1)
+                || self.is_at(")", closing + 1)
+                || (!python && self.is_at(":", closing + 1))
         }) {
             self.expect("(")?;
             let inner = self.conditional_return(depth + 1)?;
             self.expect(")")?;
             return Ok(inner);
         }
-        let result = Node::new("Return").with("value", self.expression()?);
-        if !self.accept("if") {
-            return Ok(result);
+        let first = self.expression()?;
+        if !self.accept(if python { "if" } else { "?" }) {
+            return Ok(Node::new("Return").with("value", first));
         }
         self.check_conditional_value()?;
-        let condition = self.expression()?;
-        self.expect("else")?;
+        let (condition, result) = if python {
+            (self.expression()?, Node::new("Return").with("value", first))
+        } else {
+            (first, self.conditional_return(depth + 1)?)
+        };
+        self.expect(if python { "else" } else { ":" })?;
         let other = self.conditional_return(depth + 1)?;
         let otherwise = if other.is("If") {
             other
