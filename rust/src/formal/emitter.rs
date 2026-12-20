@@ -1177,8 +1177,13 @@ impl Emitter {
     }
 
     pub(crate) fn base_while_statement(&mut self, statement: &Node) -> Result<()> {
-        let condition = self.condition(field(statement, "condition")?)?;
+        let test = field(statement, "condition")?;
+        // Only the unconditional forms can satisfy a function's return check.
+        let forever = test.is("Boolean") && test.flag("value") == Some(true);
+        let condition = self.condition(test)?;
         let header = match self.id() {
+            "go" if forever => "for".to_owned(),
+            "rust" if forever => "loop".to_owned(),
             "go" => format!("for {condition}"),
             "lua" => format!("while {condition} do"),
             _ => format!("while {condition}"),

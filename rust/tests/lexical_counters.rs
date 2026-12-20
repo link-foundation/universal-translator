@@ -168,3 +168,43 @@ fn growing_slice_and_grouped_rust_length_guard() {
         assert!(out.translation.contains(spelling), "{}", out.translation);
     }
 }
+
+#[test]
+fn unconditional_go_and_rust_loops_require_a_literal_true_guard() {
+    let translator = Translator::new();
+    let countdown = "def down(n):\n    while True:\n        if n == 0:\n            return n\n        n -= 1\n\nprint(down(4))";
+    for (source, go, rust) in [
+        (countdown, "for {", "loop {"),
+        ("while True:\n    print(9)\n    break", "for {", "loop {"),
+        (
+            "while False:\n    print(1)\nprint(0)",
+            "for false {",
+            "while false {",
+        ),
+        (
+            "flag = True\nwhile flag:\n    print(8)\n    flag = False",
+            "for flag {",
+            "while flag {",
+        ),
+    ] {
+        for (target, header) in [("go", go), ("rust", rust)] {
+            let out = check_equivalence(
+                &translator,
+                (source, "python"),
+                (None, target),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(out.equivalent, "{:?}", out.differences);
+            assert!(out.translation.contains(header), "{}", out.translation);
+            let back = check_equivalence(
+                &translator,
+                (&out.translation, target),
+                (None, "javascript"),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(back.equivalent, "{:?}", back.differences);
+        }
+    }
+}

@@ -967,16 +967,17 @@ class BaseEmitter {
     return `${this.syntax.elseIf} ${condition}`;
   }
 
-  whileStatement(statement) {
-    const condition = this.condition(statement.condition);
-    const header =
-      this.id === 'go'
-        ? `for ${condition}`
-        : this.id === 'lua'
-          ? `while ${condition} do`
-          : `while ${condition}`;
-    this.openBlock(header);
-    this.body(statement.body);
+  whileStatement({ condition: test, body }) {
+    // Only the unconditional forms can satisfy a function's return check.
+    const forever = test.kind === 'Boolean' && test.value === true;
+    const condition = this.condition(test);
+    const header = {
+      go: forever ? 'for' : `for ${condition}`,
+      rust: forever ? 'loop' : `while ${condition}`,
+      lua: `while ${condition} do`,
+    }[this.id];
+    this.openBlock(header ?? `while ${condition}`);
+    this.body(body);
     this.closeBlock();
   }
 

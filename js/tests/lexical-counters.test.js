@@ -148,3 +148,34 @@ it('rechecks a native growing slice and groups the Rust length cast', () => {
     assertBehavior(observeProgram, back, 'javascript', [{ stdout: '4\n' }]);
   }
 });
+
+it('uses unconditional Go and Rust loops only for a literal true guard', () => {
+  const countdown =
+    'def down(n):\n    while True:\n        if n == 0:\n            return n\n        n -= 1\n\nprint(down(4))';
+  for (const [source, go, rust, stdout] of [
+    [countdown, 'for {', 'loop {', '0\n'],
+    ['while True:\n    print(9)\n    break', 'for {', 'loop {', '9\n'],
+    [
+      'while False:\n    print(1)\nprint(0)',
+      'for false {',
+      'while false {',
+      '0\n',
+    ],
+    [
+      'flag = True\nwhile flag:\n    print(8)\n    flag = False',
+      'for flag {',
+      'while flag {',
+      '8\n',
+    ],
+  ]) {
+    for (const [target, header] of [
+      ['go', go],
+      ['rust', rust],
+    ]) {
+      const out = checkedTranslation(engine, source, 'python', target);
+      expect(out).toContain(header);
+      const back = checkedTranslation(engine, out, target, 'javascript');
+      assertBehavior(observeProgram, back, 'javascript', [{ stdout }]);
+    }
+  }
+});
