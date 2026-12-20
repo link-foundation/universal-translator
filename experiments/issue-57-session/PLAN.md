@@ -40,7 +40,9 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Test append and seven filesystem tasks, including absolute paths under a disposable root. Check 1,039 inputs per priority language and all 25 I/O rows.
 - [x] Check three sequence problems, 396 generated files and 1,042 inputs per priority language. Test all 38 public runtime names.
 - [x] Check own keys in all frequency lookups. Reconstruct both complete frequency modules through identical Links.
-- [ ] Cover the remaining 751 missing and 416 partial tasks. Reuse shared
+- [x] Add nine sampling, binary and checksum tasks. Reproduce the Rust string method error and cover it in both engines. Check 405 generated cases and 1,051 inputs per priority language.
+- [ ] Verify directory operations against temporary trees and cover path resolution, links and Unicode names.
+- [ ] Cover the remaining 742 missing and 425 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
 - [ ] Extend the module audit beyond 31 of 469 units, preserving dependencies,

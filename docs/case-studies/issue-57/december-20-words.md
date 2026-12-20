@@ -545,3 +545,32 @@ The [combined scalar job at ee8eecf8](data/2026-12-20/job-156292777194.log.gz)
 completed all 26 dictionary cases at lines 2234–2240. The job reached
 14 of 23 other cases before the 1,380 second limit at lines 2279–2281.
 This run predates the separate dictionary jobs in e075ea87.
+
+## Random draws, binary streams and checksums
+
+At 942627a9 the [PR run](data/2026-12-20/pipeline-50655732727.log.gz)
+reported 751 absent at line 794. The index assertion failed at lines
+18919–18926. The [manual Bun run](data/2026-12-20/job-156308484990.log.gz)
+agrees at lines 8194–8201. Three four-language examples had been
+added without corresponding entries in the index. Reproduce with
+`bun test js/tests/rosetta-progress.test.js -t 'documents every four-language'`.
+Commit 5a23510e supplies the missing entries.
+The earlier [complete run at ee8eecf8](data/2026-12-20/manual-50650001387.log.gz)
+records the scalar timeout at lines 71309–71310, 4,934 passing tests at
+142482 and 766 absent tasks at 165125.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 2501 2502 6715 7760 1598 9701 12173 1304 8170`.
+Each page has 17 comparisons through the JavaScript engine. The hosted
+jobs exercise the Rust translator as well.
+
+- [Dice](data/2026-12-20/prob69a-run.log.gz) reject the unused generator state and four of 25 possible pairs. With seed 247665088 the first state hits the rejection boundary. Accepting it changes the first two rolls from 2 and 4 to 2 and 2. [Replay](data/2026-12-20/prob69d-run.log.gz) also checks strict and loose spread limits.
+- [Coin extraction and line selection](data/2026-12-20/prob69b-run.log.gz) use recorded platform draws. Compare all four coin biases, and one, three and ten line reservoirs, including a million trials. Run `node experiments/issue-57-session/sampling-reference.mjs` to [verify counts](data/2026-12-20/prob69d-values.log.gz) with a dice table, BigInt generator and independent replacement comparisons.
+- [Bit streams and Base64](data/2026-12-20/bytes70b-run.log.gz) use most significant bit first, a partially used final byte and exact binary comparisons. The two Base64 directions cover empty input, both padding lengths, all byte values and the [site icon](https://rosettacode.org/favicon.ico). The stored compressed input and SHA-256 check let the suite run offline.
+- [CRC-32 and SEDOL](data/2026-12-20/bytes70d-run.log.gz) check empty and binary files against [zlib](data/2026-12-20/bytes70-crc-reference.log.gz), and eleven supplied codes and twelve invalid identifiers. Before 0a560725, [three paths](data/2026-12-20/bytes70c-run.log.gz) rejected Rust input at lines 2–5. The member reader lacked a zero-argument `.to_string()` operation. The two readers now preserve text and interpolate known integers. Unknown receivers and arguments retain their original calls. Compare [line 11](data/2026-12-20/bytes70-owned-red.log.gz) with [37 passing tests](data/2026-12-20/bytes70-owned-test.log.gz) from `bun test js/tests/rust-texts.test.js`. The Rust regression is in `rust/tests/rust_texts.rs`.
+
+The [index and nine case tests](data/2026-12-20/bytes70-all-test.log.gz)
+passed. [405 generated files](data/2026-12-20/bytes70-check.log.gz) matched.
+[Node](data/2026-12-20/bytes70-node.log.gz) and [Bun](data/2026-12-20/bytes70-bun.log.gz)
+checked 4,571 parity entries with 33 known gaps. The [inventory](data/2026-12-20/bytes70-inventory.log.gz)
+counts 1,051 inputs per priority language. 626 tasks have complete input
+sets, 425 are partial, 742 are absent and none are stale.

@@ -455,3 +455,5 @@ Support appending text to file lines. Test configuration updates, CSV sums and p
 Model append, filesystem queries, path changes and checked truncation. Verify file contents, empty directories and missing entries in eight programs.
 
 Use only stored keys for corpus frequencies. Verify both lookup modules, the public filesystem exports and three number sequences.
+
+Read Rust to_string on text and integers. Check sampling, bit streams, Base64, SEDOL and CRC-32 in four languages.
