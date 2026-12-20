@@ -241,7 +241,7 @@ export const withAnnotations = (Base) =>
 // parameter list. Empty parentheses in pre-C23 C are not a prototype.
 function functionPointer(words, line) {
   const match =
-    /^(int|long long|bool|double) \( \* ([A-Za-z_]\w*) \) \( (void|(?:int|long long|bool|double)(?: , (?:int|long long|bool|double))*) \)$/u.exec(
+    /^(void|int|long long|bool|double) \( \* ([A-Za-z_]\w*) \) \( (void|(?:int|long long|bool|double)(?: , (?:int|long long|bool|double))*) \)$/u.exec(
       words.join(' ')
     );
   if (!match) {

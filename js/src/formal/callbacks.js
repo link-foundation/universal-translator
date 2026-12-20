@@ -163,15 +163,16 @@ function javaSignature(parser) {
   const params = parser.parameterList();
   const names = params.map(({ name: id }) => id);
   const types = params.map(({ type }) => type);
+  const scalar = (type) =>
+    ['integer', 'real', 'boolean', 'text'].includes(type);
   if (
     new Set(names).size !== names.length ||
-    ![returns, ...types].every((type) =>
-      ['integer', 'real', 'boolean', 'text'].includes(type)
-    )
+    (returns !== 'nothing' && !scalar(returns)) ||
+    !types.every(scalar)
   ) {
     throw new SyntaxError('Unsupported callback signature', parser.peek().line);
   }
-  return { signature: functionType(types, returns), names };
+  return { signature: functionType(types, returns), names, returns };
 }
 
 export function javaInterface(parser) {
@@ -209,9 +210,11 @@ function javaReference(parser) {
   parser.expect(')');
   parser.expect('{');
   parser.expect('public');
-  const { signature, names } = javaSignature(parser);
+  const { signature, names, returns } = javaSignature(parser);
   parser.expect('{');
-  parser.expect('return');
+  if (returns !== 'nothing') {
+    parser.expect('return');
+  }
   const owner = parser.expectName();
   parser.expect('.');
   const target = parser.expectName();

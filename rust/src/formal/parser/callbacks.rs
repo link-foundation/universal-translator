@@ -190,7 +190,7 @@ impl Parser {
         Ok(format!("source:Callable $ {}", index.value))
     }
 
-    fn java_signature(&mut self) -> Parsed<(String, Vec<String>)> {
+    fn java_signature(&mut self) -> Parsed<(String, Vec<String>, bool)> {
         let returns = super::source_type(&self.expect_name()?).unwrap_or_default();
         self.expect("invoke")?;
         let params = self.parameter_list()?;
@@ -209,13 +209,13 @@ impl Parser {
             names.push(id);
             types.push(kind.to_owned());
         }
-        if !scalar(&returns) {
+        if returns != "nothing" && !scalar(&returns) {
             return Err(GrammarError::syntax(
                 "Unsupported callback signature",
                 self.current().line,
             ));
         }
-        Ok((function_type(&types, &returns), names))
+        Ok((function_type(&types, &returns), names, returns == "nothing"))
     }
 
     pub(super) fn java_interface(&mut self) -> Parsed<Option<Node>> {
@@ -231,7 +231,7 @@ impl Parser {
         self.position += 2;
         let kind = self.java_callback_type()?;
         self.expect("{")?;
-        let (signature, _) = self.java_signature()?;
+        let (signature, _, _) = self.java_signature()?;
         self.expect(";")?;
         self.expect("}")?;
         Ok(Some(
@@ -255,9 +255,11 @@ impl Parser {
         self.expect(")")?;
         self.expect("{")?;
         self.expect("public")?;
-        let (signature, names) = self.java_signature()?;
+        let (signature, names, procedure) = self.java_signature()?;
         self.expect("{")?;
-        self.expect("return")?;
+        if !procedure {
+            self.expect("return")?;
+        }
         let owner = self.expect_name()?;
         self.expect(".")?;
         let target = self.expect_name()?;

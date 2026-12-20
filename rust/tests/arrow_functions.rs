@@ -201,6 +201,7 @@ console.log(twice(square, 3));";
 fn scalar_callback_boundaries() {
     let translator = Translator::new();
     for source in [
+        "function show(n) { console.log(n); } function apply(f) { f(42); } apply(show);",
         "function constant() { return 7; } function apply(f) { return f(); } console.log(apply(constant));",
         "function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));",
     ] {

@@ -727,7 +727,7 @@ export function onlyFunctionArguments(program) {
     const signature = functionSignature(type);
     return (
       !!signature &&
-      scalar(signature.result) &&
+      (scalar(signature.result) || signature.result === 'nothing') &&
       signature.parameters.every(scalar)
     );
   }

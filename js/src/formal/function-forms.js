@@ -1009,13 +1009,29 @@ function callbackType(parser) {
   if (!parser.is(')', index++)) {
     return undefined;
   }
+  return callbackResult(parser, args, index, scalar, rust);
+}
+
+// Go omits the result of a procedure, Rust writes the unit type.
+function callbackResult(parser, args, position, scalar, rust) {
+  let index = position;
   if (rust && !parser.is('->', index++)) {
     return undefined;
   }
-  if (!scalar(index)) {
+  let result;
+  if (scalar(index)) {
+    result = sourceType(parser.peek(index++).value);
+  } else if (rust && parser.is('(', index) && parser.is(')', index + 1)) {
+    result = 'nothing';
+    index += 2;
+  } else if (
+    !rust &&
+    [',', ')', '{', '='].some((token) => parser.is(token, index))
+  ) {
+    result = 'nothing';
+  } else {
     return undefined;
   }
-  const result = sourceType(parser.peek(index++).value);
   if (rust && !parser.is('>', index++)) {
     return undefined;
   }

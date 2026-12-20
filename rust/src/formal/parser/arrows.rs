@@ -451,11 +451,21 @@ impl Parser {
             }
             i += 1;
         }
-        if !scalar(i) {
+        let result = if scalar(i) {
+            i += 1;
+            super::source_type(self.value(i - 1))?
+        } else if rust && self.is_at("(", i) && self.is_at(")", i + 1) {
+            i += 2;
+            "nothing".to_owned()
+        } else if !rust
+            && [",", ")", "{", "="]
+                .iter()
+                .any(|token| self.is_at(token, i))
+        {
+            "nothing".to_owned()
+        } else {
             return None;
-        }
-        let result = super::source_type(self.value(i))?;
-        i += 1;
+        };
         if rust {
             if !self.is_at(">", i) {
                 return None;

@@ -274,6 +274,11 @@ fn function_pointer(words: &[String]) -> Option<Node> {
             .map(scalar)
             .collect::<Option<Vec<_>>>()?
     };
-    let kind = crate::meta::callables::function_type(&params, &scalar(result)?);
+    let result = if result == "void" {
+        "nothing".to_owned()
+    } else {
+        scalar(result)?
+    };
+    let kind = crate::meta::callables::function_type(&params, &result);
     Some(Node::new("Parameter").with("name", id).with("type", kind))
 }

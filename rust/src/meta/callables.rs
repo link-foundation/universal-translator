@@ -963,7 +963,9 @@ pub(crate) fn only_function_arguments(program: &Node) -> bool {
     let simple = |item: &Node| {
         item.str("type")
             .and_then(function_signature)
-            .is_some_and(|(params, result)| scalar(result) && params.into_iter().all(scalar))
+            .is_some_and(|(params, result)| {
+                (result == "nothing" || scalar(result)) && params.into_iter().all(scalar)
+            })
     };
     let typed = |item: &Node| item.str("type").and_then(function_signature).is_some();
     let mut references = 0;
