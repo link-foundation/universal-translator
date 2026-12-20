@@ -56,6 +56,20 @@ fn requires_matching_aarch64_page_and_offset_symbols_for_printed_text() {
 }
 
 #[test]
+fn loads_llvm_local_stack_addr_separately_from_numbered_spills() {
+    let source = "let stack = 2; stack = stack + 3; console.log(stack);";
+    let report = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "llvm"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.translation.contains("ptr %stack.addr"));
+    assert!(report.equivalent, "{:?}", report.differences);
+}
+
+#[test]
 fn keeps_a_loop_counter_copied_into_a_mutable_local() {
     let source = r#"for (let index = 1; index < 4; index++) {
   let rest = index;

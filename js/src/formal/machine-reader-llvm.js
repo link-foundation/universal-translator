@@ -69,6 +69,7 @@ const llvmArithmetic = {
   sdiv: 'divide',
   srem: 'remainder',
 };
+const spillSlot = /^%stack\.(?:(?:ptr|double)\.)?(\d+)$/;
 const localName = '%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\\d+)';
 const localReference = new RegExp(localName, 'g');
 const localDefinition = new RegExp(`^${localName} = `);
@@ -483,7 +484,7 @@ class LlvmBody {
   }
 
   load(name, address) {
-    if (/^%stack\./.test(address)) {
+    if (spillSlot.test(address)) {
       return this.define(name, { kind: 'onstack' });
     }
     const target = this.defs.get(address);
@@ -504,7 +505,7 @@ class LlvmBody {
     if (this.parameters.has(value)) {
       return;
     }
-    const spill = address.match(/^%stack\.(?:(?:ptr|double)\.)?(\d+)$/);
+    const spill = address.match(spillSlot);
     if (spill) {
       this.spills.push({
         index: Number(spill[1]),

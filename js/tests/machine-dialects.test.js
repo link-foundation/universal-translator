@@ -71,6 +71,17 @@ console.log(dot(2, 3, 5, 7, 11, 13));`;
   ).toBe(true);
 });
 
+it('loads the LLVM local %stack.addr separately from numbered spills', () => {
+  const source = 'let stack = 2; stack = stack + 3; console.log(stack);';
+  const report = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'llvm',
+  });
+  expect(report.translation).toContain('ptr %stack.addr');
+  expect(report.equivalent).toBe(true);
+});
+
 it('requires matching AArch64 page and offset symbols for printed text', () => {
   const arm = translator.translate(
     "console.log('first'); console.log('second');",

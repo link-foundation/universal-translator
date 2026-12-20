@@ -143,6 +143,7 @@ impl LlvmConstants {
     }
 }
 
+const SPILL_SLOT: &str = r"^%stack\.(?:(?:ptr|double)\.)?([0-9]+)$";
 const LOCAL_NAME: &str = r"%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\d+)";
 const BLOCK_LABEL: &str = r"^([-A-Za-z0-9$._]+):(?:\s*;.*)?$";
 const JUMP: &str = r"^br label %([-A-Za-z0-9$._]+)$";
@@ -674,7 +675,7 @@ impl<'a> LlvmBody<'a> {
     }
 
     fn load(&mut self, name: &str, address: &str) -> Result<()> {
-        if address.starts_with("%stack.") {
+        if pattern_regex(SPILL_SLOT).is_match(address) {
             return self.define(name, Node::OnStack);
         }
         let node = match self.defs.get(address) {
@@ -689,7 +690,7 @@ impl<'a> LlvmBody<'a> {
         if self.parameters.contains(value) {
             return Ok(());
         }
-        let spill = pattern_regex(r"^%stack\.(?:(?:ptr|double)\.)?(\d+)$");
+        let spill = pattern_regex(SPILL_SLOT);
         if let Some(found) = spill.captures(address) {
             let index = group(&found, 1).parse::<usize>().unwrap_or(0);
             let node = self.operand(value)?;
