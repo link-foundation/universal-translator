@@ -545,3 +545,105 @@ passed in Bun. The [ES5 syntax check](data/2026-12-20/es520-parse.log.gz)
 used Espree with ecmaVersion 5. The native priority jobs now run the
 pinned Node 0.10 executable and Bun with both translators. The syntax
 check alone cannot establish runtime behavior.
+
+## 928 tasks with four source languages
+
+The [inventory](data/2026-12-20/inventory21.log.gz) found 612 populated
+sets, 316 incomplete, 865 absent and none stale. The last two batches
+added nine all-profile sets and 13 four-language drafts. The release
+check still requires every page. Native verification in both engines
+remains separate from these counts.
+
+### Shared exits in JVM bytecode
+
+The [first four](data/2026-12-20/audit21.jsonl.gz) and [next five](data/2026-12-20/audit21b.jsonl.gz)
+cases include bounded octal output, stair recovery, Pell and Motzkin
+sequences, assignment histories, three-column iteration, red-black
+trees, K-means++ and the Sisyphus sequence. The [first](data/2026-12-20/round27-contract-final.gz)
+and [second](data/2026-12-20/round28-contract-final.gz) regeneration
+checks passed. The Sisyphus case uses the statement's reduced milestone
+allowance through 10,000. The tree rebuilds from membership bits.
+Clustering uses four points and one or two clusters. Motzkin terms stop
+within signed 32-bit arithmetic. These choices constrain the examples.
+
+The [audit failure](data/2026-12-20/audit21b.log.gz) at class byte 489
+only appeared on the binary path. Run
+`bun experiments/issue-57-session/audit-contracts.mjs - 18741`
+with `ROSETTA_VERBOSE=1`. In the [disassembly](data/2026-12-20/sisyphus21.txt.gz)
+the conditional at 131 and the loop test at 143 both target 236.
+Requiring a unique test hid the loop at 140. The two readers now select
+the last test only when all earlier tests are outside the reconstructed
+cycle. The [new test before the change](data/2026-12-20/jvm21-red.log.gz)
+failed. All [47 JVM tests](data/2026-12-20/jvm21-tests.log.gz) passed
+afterwards, including rejection of five moved targets. The [repeat audit](data/2026-12-20/audit21c.jsonl.gz)
+passed in the JavaScript engine across 123 textual profiles and both
+binary inputs. The paired Rust test checks three reconstructed loops.
+
+### Priority programs and generated output
+
+The [first five](data/2026-12-20/round27-priority-summary.log.gz) cover
+45 inputs, including truncations and aliquot paths. The [next eight](data/2026-12-20/round28-priority-summary.log.gz)
+cover 39 inputs, including billing, decimal expression enumeration,
+RPN evaluation and token frequency. Each program passed 17 native
+comparisons using the JavaScript translator. The additional C++ and
+Java [first](data/2026-12-20/cpp-java21a-native.log.gz) and [second](data/2026-12-20/cpp-java21b-native.log.gz)
+checks also include two earlier regressions. Circular primes cover 19
+rotation classes. Token counts use ASCII identifiers without comments or
+string literals. RPN expressions use unsigned literals, nonzero divisors
+and nonnegative integer exponents.
+
+In run 50611015597 the [first shard](data/2026-12-20/job-156171743434.log.gz)
+lines 2255–2287 and [third shard](data/2026-12-20/job-156171743337.log.gz)
+lines 2279–2311 lost the counting loop on pages 9746 and 13943.
+Run `bun experiments/issue-57-session/trace-cpp-counting.mjs`.
+The [trace](data/2026-12-20/cpp21-trace.log.gz) shows a potentially
+mutating call before type inference. Indexing alone cannot distinguish
+a C++ string from a vector. Register C++ parameters before examining
+undeclared names and retry loop recognition once size resolves to
+length. A mutation of the bound still prevents conversion. Compare
+the [regression](data/2026-12-20/cpp21-test-red.log.gz) and
+[117 passing checks](data/2026-12-20/cpp21-tests.log.gz).
+The [algebra job](data/2026-12-20/job-156171743340.log.gz) passed
+134 cases at line 2278.
+
+Run `bun experiments/issue-57-session/priority-readback.mjs php cpp perl`.
+The [original survey](data/2026-12-20/readback26.err.gz) found nine
+PHP gaps among 299 drafts. Case-sensitive variables, a single computed
+text field and a discarded array*push result now survive translation.
+The [316 focused tests](data/2026-12-20/php21-green.log.gz) include
+scalar receivers and used return values. Native PHP then rejected
+[eight redeclarations](data/2026-12-20/php21-native.log.gz), including
+pack and shuffle. Reproduce the [collision](data/2026-12-20/builtin21-red.log.gz)
+with `bun test js/tests/identifiers.test.js`. The two engines share a
+list of PHP core and standard functions. Regenerate it with
+`php experiments/issue-57-session/php-functions.php`. Escaping a whole
+suffix family preserves a distinct user function named pack*.
+
+The [new survey](data/2026-12-20/php21-after.jsonl.gz) passed PHP and
+C++ for all 316 drafts. Four Perl cases still failed on array growth
+and Boolean literals. The [PHP rerun](data/2026-12-20/php21-native-after.log.gz)
+covered 315 drafts and [page 8009](data/2026-12-20/round28-priority-8009-pair.log.gz)
+passed separately. PHP now runs in the hosted priority jobs. A
+[progress test](data/2026-12-20/php21-progress.log.gz) keeps generated
+targets separate from independent source coverage.
+
+### Module audit and CI
+
+The [whole-file audit](data/2026-12-20/self-audit32.jsonl.gz) recovers
+14 JavaScript, eight Rust and three TypeScript files out of 467.
+The Rust levels table preserves ordered lookup, enum tags and missing
+keys. A [native comparison](data/2026-12-20/round31-reader-native.log.gz)
+matched nine records and 125 lookups. The JavaScript version also
+preserves shared mutable references and snapshots of initial indexes.
+An [independent check](data/2026-12-20/round32-reader-native.log.gz)
+matched 100 rows and entries before and after updates. The current
+translation models a module per thread with dense typed arrays and
+nonnumeric own keys. Getters and prototype behavior remain open.
+
+At ee850564 [the automatic workflow](data/2026-12-20/pipeline-50615791611.log.gz)
+failed inventory at line 783, formatting at 1239–1241 and status at 7082. The [manual run](data/2026-12-20/manual-50615783013.log.gz)
+reported the Markdown formatting error at 4675–4677 and the inventory
+failure at 6598. Prettier interpreted a wrapped page number as the
+start of an ordered list. The [format check](data/2026-12-20/format21.log.gz)
+now passes. The skipped hosted tests for that revision provide no
+evidence of success. Recheck both engines on the updated revision.

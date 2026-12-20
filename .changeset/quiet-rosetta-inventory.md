@@ -403,3 +403,5 @@ Read Go variable groups, fixed arrays and explicit integer bases. Preserve Pytho
 Read named Python text slice bounds and immediately invoked C++ integer conditionals. Reuse typed sources in direct Rosetta comparisons, traverse shared expressions by role and exercise additional heap, tuple and numeral programs.
 
 Preserve ES5 array sizes, shadowed constructors and interpolated text. Translate immediate scalar choices to C and Objective-C. Check generated TypeScript and ES5 alongside the four primary Rosetta source languages.
+
+Preserve PHP and Perl names and text fields, recognize PHP array growth, and avoid PHP library function collisions. Recover C++ vector counting loops and JVM cycles with a shared exit. Exercise native PHP on four-language Rosetta programs.
