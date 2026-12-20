@@ -1,3 +1,4 @@
+import { path, q } from './sequences.mjs';
 // Functions are written separately. Only the test cases and stdout driver
 // are shared, so the four readers see native collection and call syntax.
 function sample(value, language) {
@@ -481,4 +482,13 @@ fn indicator(n: i64) -> i64 {
 }`,
 };
 
-export const functions = [sudan, towers, ackermann, maximum, mutual, trial];
+export const functions = [
+  sudan,
+  towers,
+  ackermann,
+  maximum,
+  mutual,
+  trial,
+  path,
+  q,
+];
