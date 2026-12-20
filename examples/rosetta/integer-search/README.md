@@ -1029,3 +1029,21 @@ Page 1484 solves x² − Bx + C with (B, C) equal to (10⁹, 1), (5, 6),
 numerator, imaginary numerator and positive denominator. The first
 case rounds the large root to 10⁹ and computes the small one from
 their product to avoid cancellation. The other cases are exact.
+
+## Convergence and triangles
+
+Page 11917 evaluates e in millionths by a nested series and by reciprocal
+factorials. Page 18720 gives the numerator and denominator of the first
+golden ratio approximation meeting the specified tolerance, the iteration
+count, and the signed error in ten-millionths. A digit extraction of √5
+and a later Fibonacci ratio provide separate error checks.
+
+Page 2446 computes the square and cube roots of 2, the fourth root of 81,
+the fifth root of 32, the cube root of 15.625 and the fourth root of 2.
+Each pair gives a truncated numerator and its decimal scale. The
+reference uses Newton iteration and the other program uses bisection.
+
+Page 12086 prints each angle in degrees, the triangles in order and
+their count. Each triple lists adjacent sides in ascending order and
+then the opposite side. All sides are between 1 and 13 inclusive.
+The oracle checks each unordered multiset of three lengths once.

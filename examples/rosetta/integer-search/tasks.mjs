@@ -1,3 +1,6 @@
+import { cosineTriples } from './cosine-triples.mjs';
+import { nthRoot } from './nth-root.mjs';
+import { eulerNumber, golden } from './constants.mjs';
 import { quadratic } from './quadratic.mjs';
 import { median } from './median.mjs';
 import { rationalTerms } from './rational-terms.mjs';
@@ -361,6 +364,7 @@ export const integerGroups = {
     horner,
     cubicRoots,
     rootDigits,
+    nthRoot,
     lagrange,
     quadratic,
     synthetic,
@@ -380,6 +384,7 @@ export const integerGroups = {
     lines,
     simplify,
     ray,
+    cosineTriples,
     ...overlaps,
     hull,
     centroid,
@@ -465,6 +470,8 @@ export const integerGroups = {
     ...products,
     ...rows,
     lookAndSay,
+    eulerNumber,
+    golden,
     dice,
   ],
   'rosetta-constrained': [
