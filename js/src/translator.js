@@ -717,7 +717,7 @@ function typeFormal(infer, meaning, program, from, reading = false) {
   const source = reading ? { ...input, memberLanguage: from } : input;
   const inferred = infer(source);
   const typed =
-    reading && ['c', 'java'].includes(language)
+    reading && ['c', 'objc', 'java'].includes(language)
       ? checkCasts(inferred, language)
       : inferred;
   return applyRules(typed, meaning, { from });

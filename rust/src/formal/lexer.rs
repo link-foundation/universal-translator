@@ -1318,7 +1318,7 @@ impl<'a> Lexer<'a> {
             self.index += 1;
             return true;
         }
-        if matches!(self.syntax.id, "c" | "cpp")
+        if matches!(self.syntax.id, "c" | "cpp" | "objc")
             && value.bytes().all(|b| b.is_ascii_digit())
             && (self.starts_with("LL", self.index) || self.starts_with("ll", self.index))
             && !self

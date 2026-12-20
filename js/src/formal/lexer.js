@@ -917,7 +917,7 @@ class Lexer {
     if (this.syntax.id === 'java') {
       return /^[Ll](?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
-    if (['c', 'cpp'].includes(this.syntax.id)) {
+    if (['c', 'cpp', 'objc'].includes(this.syntax.id)) {
       return /^(?:LL|ll)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
   }

@@ -401,6 +401,7 @@ fn widens_local_multiply_adds_that_build_a_number_from_small_digits() {
     let t = Translator::new();
     for (to, ty) in [
         ("c", "long long"),
+        ("objc", "long long"),
         ("cpp", "std::int64_t"),
         ("java", "long"),
     ] {

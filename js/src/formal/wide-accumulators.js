@@ -161,7 +161,7 @@ export function scalarSyntax(program, syntax) {
   if (['cpp', 'java'].includes(syntax.id) && !syntax.version) {
     return nativeSyntax(program, syntax);
   }
-  if (syntax.id !== 'c') {
+  if (!['c', 'objc'].includes(syntax.id)) {
     return syntax;
   }
   let magnitude = 0;
@@ -200,7 +200,9 @@ export function scalarSyntax(program, syntax) {
 }
 
 export const wideArgument = (syntax, part) =>
-  syntax.id === 'c' && syntax.numberSuffix === 'LL' && part.type === 'integer';
+  ['c', 'objc'].includes(syntax.id) &&
+  syntax.numberSuffix === 'LL' &&
+  part.type === 'integer';
 
 // Array lengths can still have type int. Convert them for %lld.
 export const variadicValue = (syntax, part, value) =>

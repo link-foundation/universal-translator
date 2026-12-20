@@ -369,6 +369,7 @@ it('widens local multiply-adds that build a number from small digits', () => {
     'let value = 0; for (let i = 0; i < 10; i++) { value = value * 10 + 3; } console.log(value);';
   for (const [to, type] of [
     ['c', 'long long'],
+    ['objc', 'long long'],
     ['cpp', 'std::int64_t'],
     ['java', 'long'],
   ]) {

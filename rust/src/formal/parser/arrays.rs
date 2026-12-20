@@ -495,7 +495,8 @@ impl Parser {
                     .with("type", "array<text>"),
             ));
         }
-        let wide = self.syntax.id == "c" && cast_type == "long" && self.is_at("long", 2);
+        let wide =
+            matches!(self.syntax.id, "c" | "objc") && cast_type == "long" && self.is_at("long", 2);
         let bracket = if wide { 3 } else { 2 };
         if self.family() == "c"
             && self.is("(")
@@ -518,7 +519,7 @@ impl Parser {
                 Node::new("CUnsignedCharCast").with("operand", self.unary()?),
             ));
         }
-        if self.syntax.id == "c"
+        if matches!(self.syntax.id, "c" | "objc")
             && ["(", "long", "long", ")", "("]
                 .iter()
                 .enumerate()
@@ -716,7 +717,7 @@ impl Parser {
         {
             return Some(ArrayStart::Text);
         }
-        if self.syntax.id == "c"
+        if matches!(self.syntax.id, "c" | "objc")
             && self.is("long")
             && self.is_at("long", 1)
             && self.kind(2) == TokenType::Name

@@ -557,7 +557,7 @@ impl Translator {
         self.report("understood", &meta);
         let meta = meta.with("memberLanguage", from);
         let inferred = self.infer_formal(meta, from);
-        let inferred = if matches!(syntax.id, "c" | "java") {
+        let inferred = if matches!(syntax.id, "c" | "objc" | "java") {
             crate::formal::wide_accumulators::check_casts(inferred, syntax.id)?
         } else {
             inferred

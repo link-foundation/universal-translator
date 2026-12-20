@@ -192,7 +192,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     if matches!(syntax.id, "cpp" | "java") && syntax.version.is_none() {
         return native_syntax(program, syntax);
     }
-    if syntax.id != "c" {
+    if !matches!(syntax.id, "c" | "objc") {
         return syntax;
     }
     let mut magnitude = 0.0_f64;
@@ -238,7 +238,9 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
 }
 
 pub(super) fn wide_argument(syntax: &Syntax, part: &Node) -> bool {
-    syntax.id == "c" && syntax.number_suffix == Some("LL") && part.str("type") == Some("integer")
+    matches!(syntax.id, "c" | "objc")
+        && syntax.number_suffix == Some("LL")
+        && part.str("type") == Some("integer")
 }
 
 // Array elements and lengths can still have type int. Convert them for %lld.

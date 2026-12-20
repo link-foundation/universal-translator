@@ -30,7 +30,10 @@ function compoundCast(parser, family) {
     parser.position += 4;
     return node('CUnsignedCharCast', { operand: parser.unary() });
   }
-  if (parser.syntax.id === 'c' && starts('(', 'long', 'long', ')', '(')) {
+  if (
+    ['c', 'objc'].includes(parser.syntax.id) &&
+    starts('(', 'long', 'long', ')', '(')
+  ) {
     parser.position += 4;
     return { ...parser.unary(), cWideCast: true };
   }
@@ -173,7 +176,9 @@ function readCCompoundArray(parser) {
 function readCNumericArray(parser) {
   const castType = parser.peek(1).value;
   const wide =
-    parser.syntax.id === 'c' && castType === 'long' && parser.is('long', 2);
+    ['c', 'objc'].includes(parser.syntax.id) &&
+    castType === 'long' &&
+    parser.is('long', 2);
   const words = wide ? ['long', 'long'] : [castType];
   if (
     (parser.syntax.family ?? parser.syntax.id) !== 'c' ||
@@ -698,7 +703,7 @@ function cArrayStart(parser) {
     return 'text';
   }
   if (
-    parser.syntax.id === 'c' &&
+    ['c', 'objc'].includes(parser.syntax.id) &&
     parser.is('long') &&
     parser.is('long', 1) &&
     followedByArray(2)
