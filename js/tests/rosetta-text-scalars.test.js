@@ -19,6 +19,13 @@ import {
   decodeUrls,
 } from '../../examples/rosetta/integer-search/text-urls.mjs';
 
+import {
+  countLetters,
+  removeVowels,
+  replaceOccurrences,
+  splitRuns,
+} from '../../examples/rosetta/integer-search/text-edits.mjs';
+
 const engine = javascriptEngine();
 function display(input, ...args) {
   return spawnSync(
@@ -33,13 +40,17 @@ function display(input, ...args) {
   );
 }
 
-function check({ js, python, expected }, output, ...args) {
+function execute({ js, python, expected }) {
   const stdout = [...expected, ''].join('\n');
   const fixture = { source: js, sources: { python }, runs: [{ stdout }] };
   for (const from of ['javascript', 'python']) {
     verifySource(fixture, from, engine);
   }
-  const result = display(stdout, ...args);
+  return stdout;
+}
+
+function check(task, output, ...args) {
+  const result = display(execute(task), ...args);
   expect(result.status).toBe(0);
   expect(result.stdout).toBe(output);
 }
@@ -94,4 +105,20 @@ it('decodes one level, preserving plus signs, embedded LF and empty records', ()
   }
   expect(() => decodeUrls(['broken%'])).toThrow();
   expect(() => decodeUrls(['one\ntwo'])).toThrow();
+});
+
+it('classifies ASCII letters in either case without miscounting punctuation', () => {
+  expect(execute(countLetters('AaEeIiOoUu yY.1Kſ'))).toBe('10\n2\n');
+  expect(execute(countLetters(''))).toBe('0\n0\n');
+  check(removeVowels('AaEeIiOoUu yY.1Kſ'), ' yY.1Kſ\n');
+});
+
+it('preserves separators as data and flushes the last run', () => {
+  check(splitRuns('\0\0,,  🌿🌿'), '\0\0, ,,,   , 🌿🌿\n');
+  check(splitRuns(''), '\n');
+});
+
+it('replaces by occurrence number, leaving unmatched occurrences alone', () => {
+  check(replaceOccurrences('abracadabra'), 'AErBcadCbFD\n');
+  check(replaceOccurrences('aaaaaabbrrr'), 'ABaCDaEbrFr\n');
 });

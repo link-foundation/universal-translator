@@ -1,29 +1,7 @@
-import { lookup, select } from './packed.mjs';
-import { indent } from './primes.mjs';
-
-import { endrow, scalars, rows } from './text-rows.mjs';
+import { input, endrow, scalars, rows } from './text-rows.mjs';
 import { urlExamples } from './text-urls.mjs';
 
-// Each input cell represents one scalar, even on UTF-16 hosts.
-function input(text) {
-  const values = scalars(text);
-  if (values.some((n) => n >= 0xd800 && n <= 0xdfff)) {
-    throw new Error('Unpaired surrogate');
-  }
-  return {
-    size: values.length,
-    js: (depth, index = 'pos') =>
-      ['let packed = 0;', select(index, values)]
-        .filter(Boolean)
-        .join('\n')
-        .replace(/^/gmu, '  '.repeat(depth)),
-    py: (depth) =>
-      indent(
-        ['packed = 0', lookup('pos', values)].filter(Boolean).join('\n'),
-        depth
-      ),
-  };
-}
+import { textEdits } from './text-edits.mjs';
 
 export function reverseText(text) {
   const { size, js, py } = input(text);
@@ -289,4 +267,5 @@ export const textScalars = [
   stripWhitespace('\t a b \n'),
   sortText('bA aAb'),
   ...urlExamples,
+  ...textEdits,
 ];

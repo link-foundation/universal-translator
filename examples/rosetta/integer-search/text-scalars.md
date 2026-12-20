@@ -44,3 +44,17 @@ google.com/search?q=`Abdu'l-Bahá
 
 The input stores up to three bytes per integer. Neither program needs to
 precompute the output or convert through a platform string encoding.
+
+## Classification and editing
+
+The vowel examples classify A, E, I, O and U in either ASCII case. Other
+ASCII letters count as consonants. [13743](https://rosettacode.org/w/index.php?oldid=420651)
+prints two counts directly for `A quick Fox!`, first 4 vowels and then
+5 consonants. [12981](https://rosettacode.org/w/index.php?oldid=420668)
+removes vowels from `Blue OAK!` to yield `Bl K!`.
+
+[11547](https://rosettacode.org/w/index.php?oldid=417644) separates runs
+of equal characters with a comma and space. Its example produces
+`g, HHH, 5, YY, ++, ///, \`. Spaces and commas in the input are ordinary
+data. [14285](https://rosettacode.org/w/index.php?oldid=419777) counts
+occurrences of a, b and r separately to change `abracadabra` to `AErBcadCbFD`.
