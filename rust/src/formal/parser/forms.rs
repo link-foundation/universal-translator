@@ -32,6 +32,57 @@ fn go_key(variable: &str) -> String {
 }
 
 impl Parser {
+    // The generic import reader collects text to the newline. Validate the
+    // complete dotted form first so an invalid statement isn't swallowed.
+    pub(super) fn is_from_import(&self) -> bool {
+        if self.peek(2).value == "import" {
+            return true;
+        }
+        if self.syntax.id != "python" || !self.is_at(".", 2) {
+            return false;
+        }
+        let identifier = |offset| {
+            let token = self.peek(offset);
+            token.kind == TokenType::Name
+                && avoid_reserved(token.value.clone(), "python") == token.value
+        };
+        if !identifier(1) {
+            return false;
+        }
+        let mut offset = 2;
+        while self.is_at(".", offset) {
+            if !identifier(offset + 1) {
+                return false;
+            }
+            offset += 2;
+        }
+        if !self.is_at("import", offset) {
+            return false;
+        }
+        offset += 1;
+        if self.is_at("*", offset) {
+            offset += 1;
+        } else {
+            loop {
+                if !identifier(offset) {
+                    return false;
+                }
+                offset += 1;
+                if self.is_at("as", offset) {
+                    if !identifier(offset + 1) {
+                        return false;
+                    }
+                    offset += 2;
+                }
+                if !self.is_at(",", offset) {
+                    break;
+                }
+                offset += 1;
+            }
+        }
+        self.is_at(";", offset) || matches!(self.kind(offset), TokenType::Newline | TokenType::End)
+    }
+
     fn return_boundary(&self, offset: usize) -> bool {
         matches!(
             self.kind(offset),

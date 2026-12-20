@@ -417,3 +417,58 @@ function conditionalReturn(parser, depth) {
     otherwise: other.kind === 'If' ? other : block([other]),
   });
 }
+
+// Keep absolute dotted imports in the same metadata as single modules.
+// Validate the whole statement before letting the generic import reader
+// collect it, since that reader treats everything up to the newline as text.
+export function isFromImport(parser) {
+  if (parser.peek(2).value === 'import') {
+    return true;
+  }
+  if (parser.syntax.id !== 'python' || !parser.is('.', 2)) {
+    return false;
+  }
+  let offset = 1;
+  const identifier = () => {
+    const token = parser.peek(offset++);
+    return (
+      token.type === 'name' &&
+      !reservedWords.python.has(token.value.toLowerCase())
+    );
+  };
+  if (!identifier()) {
+    return false;
+  }
+  while (parser.is('.', offset)) {
+    offset++;
+    if (!identifier()) {
+      return false;
+    }
+  }
+  if (!parser.is('import', offset++)) {
+    return false;
+  }
+  if (parser.is('*', offset)) {
+    offset++;
+  } else {
+    for (;;) {
+      if (!identifier()) {
+        return false;
+      }
+      if (parser.is('as', offset)) {
+        offset++;
+        if (!identifier()) {
+          return false;
+        }
+      }
+      if (!parser.is(',', offset)) {
+        break;
+      }
+      offset++;
+    }
+  }
+  return (
+    parser.is(';', offset) ||
+    ['newline', 'end'].includes(parser.peek(offset).type)
+  );
+}

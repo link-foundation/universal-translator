@@ -249,3 +249,30 @@ describe('JavaScript conditional returns', () => {
     }
   });
 });
+
+describe('absolute dotted Python imports', () => {
+  it('retains the module path, aliases and wildcard in import metadata', () => {
+    const source =
+      'from package.module.sub import item, other as alias\nfrom package.module import *; print(1)';
+    const program = translator.toMeta(source, 'python');
+    expect(program.imports).toEqual([
+      'from package.module.sub import item , other as alias',
+      'from package.module import *',
+    ]);
+    expect(program.main.statements.length).toBe(1);
+  });
+
+  it('rejects incomplete or malformed dotted imports', () => {
+    for (const source of [
+      'from a..b import c',
+      'from a.b import',
+      'from a.b import x as',
+      'from a.b import x as class',
+      'from a.b import x,',
+      'from a.b import *, x',
+      'from a.b import x + 1',
+    ]) {
+      expect(() => translator.toMeta(source, 'python')).toThrow();
+    }
+  });
+});

@@ -20,7 +20,7 @@ import {
   withLoops,
 } from './loop-parser.js';
 import { readLoopControl } from './loop-control.js';
-import { withFunctionForms } from './function-forms.js';
+import { isFromImport, withFunctionForms } from './function-forms.js';
 import {
   arithmeticOperator,
   binaryLevels,
@@ -361,7 +361,7 @@ class BaseParser {
       return this.syntax.id === 'go' && token.value === 'import';
     }
     if (token.value === 'from') {
-      return this.peek(2).value === 'import';
+      return isFromImport(this);
     }
     if (token.value === 'extern' && this.syntax.id === 'rust') {
       return (

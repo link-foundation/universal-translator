@@ -190,7 +190,7 @@ impl Parser {
             return false;
         }
         match token.value.as_str() {
-            "from" => self.peek(2).value == "import",
+            "from" => self.is_from_import(),
             "extern" if self.syntax.id == "rust" => {
                 self.is_at("crate", 1)
                     && self.kind(2) == TokenType::Name

@@ -297,3 +297,33 @@ fn ternary_compares_all_arms_even_when_the_example_calls_one() {
         assert!(!check(Some(&changed)).equivalent);
     }
 }
+
+#[test]
+fn absolute_dotted_python_imports_retain_paths_aliases_and_wildcards() {
+    let source = "from package.module.sub import item, other as alias\nfrom package.module import *; print(1)";
+    let program = Translator::new().to_meta(source, "python").unwrap();
+    assert_eq!(
+        program.texts("imports"),
+        [
+            "from package.module.sub import item , other as alias",
+            "from package.module import *",
+        ]
+    );
+    assert_eq!(program.node("main").unwrap().nodes("statements").len(), 1);
+}
+
+#[test]
+fn malformed_dotted_python_imports_are_rejected() {
+    let translator = Translator::new();
+    for source in [
+        "from a..b import c",
+        "from a.b import",
+        "from a.b import x as",
+        "from a.b import x as class",
+        "from a.b import x,",
+        "from a.b import *, x",
+        "from a.b import x + 1",
+    ] {
+        assert!(translator.to_meta(source, "python").is_err(), "{source}");
+    }
+}
