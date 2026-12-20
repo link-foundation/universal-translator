@@ -1,3 +1,7 @@
+import { deltaValues } from './delta-values.mjs';
+import { realIntervals } from './real-intervals.mjs';
+import { quaterImaginary } from './quater-imaginary.mjs';
+import { continuedConstants } from './continued-constants.mjs';
 import { clipBand } from './clip-band.mjs';
 import { clipSquare } from './clip-square.mjs';
 import { matchingPhases } from './matching-phases.mjs';
@@ -505,6 +509,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    deltaValues,
+    realIntervals,
+    quaterImaginary,
+    continuedConstants,
     clipBand,
     clipSquare,
     matchingPhases,

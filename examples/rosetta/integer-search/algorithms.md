@@ -378,3 +378,31 @@ links the upper and lower intersections in opposite directions and
 switches boundaries at each crossing, marking processed edges. Each
 group of four (x, y) pairs describes one component. A horizontal
 scan at y = 5 independently recovers both rectangles.
+
+## Numeric representations
+
+Page 8526 evaluates all three listed continued fractions backwards.
+One solver evaluates 50 levels with decimal long division. The other
+uses 48 levels and two-digit chunks when the divisor permits. The
+largest intermediate tail fits in 32 bits even at the last odd square.
+Output gives √2, e and π in ten-thousandths.
+
+Page 11586 converts all four 16-entry columns of the reference table,
+then −13 + 9i. Each row emits the base-2i digit string with the radix
+point one place from the right, followed by the decoded real and
+imaginary integers. Leading zeros are implicit. Multiplication by
+2i before conversion clears the fractional place. One solver divides
+repeatedly by 2i and decodes by Horner's rule. The other interleaves
+two base −4 strings and reconstructs the components by powers of −4.
+
+Page 7867 checks the four set expressions in order, then the union of
+two unbounded intervals x < 0 and x > 1. Each row tests −∞, 0, 0.5,
+1, 1.5, 2, 3 and +∞. Sorted endpoint ranks are even, with adjacent odd
+ranks for open cuts. Boolean combinations of the membership predicates
+represent finite unions, intersections and differences. The second
+solver tests the endpoint inequalities directly.
+
+Page 22724 uses the pointwise convention from the task. For inputs
+−4 through 4, output is the extended rational pair (0, 1) for zero or
+(1, 0) for positive infinity. No division by zero is performed. This
+convention concerns the specified point values only.
