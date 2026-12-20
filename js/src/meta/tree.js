@@ -210,12 +210,21 @@ export function rewrite(tree, visit) {
   return inheritOrigin(visit(copy), tree);
 }
 
-// Visit every node without changing the tree.
+// Read each occurrence, children first. Visitors borrow the original
+// nodes, as in Rust. Use rewrite for changes.
 export function walk(tree, visit) {
-  rewrite(tree, (current) => {
-    visit(current);
-    return current;
-  });
+  if (Array.isArray(tree)) {
+    for (const item of tree) {
+      walk(item, visit);
+    }
+  } else if (tree && typeof tree === 'object' && tree.kind) {
+    for (const value of Object.values(tree)) {
+      if (value && typeof value === 'object') {
+        walk(value, visit);
+      }
+    }
+    visit(tree);
+  }
 }
 
 // The functions called before their definition by a function or file initializer.

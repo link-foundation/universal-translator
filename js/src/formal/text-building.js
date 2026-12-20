@@ -58,17 +58,18 @@ export function nameTextBuilder(program, id) {
 }
 
 export function buildsText(program) {
-  const printed = new Set();
-  const interpolations = [];
+  // Count occurrences because a shared expression can have both roles.
+  let printed = 0;
+  let interpolations = 0;
   walk(program, (current) => {
-    if (current.kind === 'Print') {
-      printed.add(current.value);
+    if (current.kind === 'Print' && current.value?.kind === 'Interpolation') {
+      printed++;
     }
     if (current.kind === 'Interpolation') {
-      interpolations.push(current);
+      interpolations++;
     }
   });
-  return interpolations.some((current) => !printed.has(current));
+  return interpolations > printed;
 }
 
 export function textRuntimeLines(id, name) {

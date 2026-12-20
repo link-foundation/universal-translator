@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
+import { walk } from '../src/meta/tree.js';
+import { buildsText } from '../src/formal/text-building.js';
 import {
   createTranslator,
   formatMeta,
@@ -24,6 +26,21 @@ const read = (name, extension) =>
   );
 
 describe('explicit meta child roles shared with Rust', () => {
+  it('walks original nodes once per role, children first', () => {
+    const value = Object.freeze({ kind: 'Interpolation', parts: [] });
+    const print = { kind: 'Print', value };
+    const store = { kind: 'Return', value };
+    const tree = { kind: 'Block', statements: [print, store] };
+    const visits = [];
+    walk(tree, (current) => visits.push(current));
+    expect(visits).toEqual([value, print, value, store, tree]);
+    expect(visits[0]).toBe(value);
+    expect(visits[2]).toBe(value);
+    expect(visits[4]).toBe(tree);
+    expect(buildsText([print, print])).toBe(false);
+    expect(buildsText(tree)).toBe(true);
+  });
+
   for (const name of fixtures) {
     it(`shows every role in ${name}`, () => {
       const input = JSON.parse(read(name, 'json'));

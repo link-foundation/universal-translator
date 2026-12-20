@@ -48,8 +48,8 @@ const isZeroTest = (expression) =>
   expression.left?.kind === 'Call' &&
   isZero(expression.right);
 
-// Functions called somewhere other than as a condition. The tree is
-// copied while walking, so calls are counted per function name.
+// Count each use per function name. The same call node may occur in
+// both a condition and a value expression.
 function callUses(program, zeroOnly) {
   const asCondition = new Map();
   const count = (map, callee) => map.set(callee, (map.get(callee) ?? 0) + 1);
