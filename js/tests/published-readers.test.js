@@ -1238,3 +1238,14 @@ describe('raw ECMAScript templates', () => {
     });
   }
 });
+
+it('distinguishes physical line breaks and escaped CR in ECMAScript templates', () => {
+  for (const language of ['javascript', 'typescript']) {
+    const source = 'const n = 2; console.log(`a\r\nb\rc\\\r\nd${n}\\r`);';
+    const target = translator.translate(source, language, 'python');
+    expect(target).toContain('a\\nb\\ncd{n}\\r');
+    const back = translator.translate(target, 'python', language);
+    expect(back).toContain('${n}\\r');
+    expect(back).not.toContain('\r');
+  }
+});

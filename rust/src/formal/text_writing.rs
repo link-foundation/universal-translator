@@ -102,7 +102,8 @@ impl Emitter {
                                 .replace('\\', "\\\\")
                                 .replace('`', "\\`")
                                 .replace("${", "\\${")
-                                .replace('\n', "\\n"),
+                                .replace('\n', "\\n")
+                                .replace('\r', "\\r"),
                         );
                     } else {
                         out.push_str(&format!("${{{}}}", self.expression(part)?));

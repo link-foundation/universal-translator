@@ -602,7 +602,7 @@ class BaseEmitter {
     switch (this.id) {
       case 'javascript':
       case 'typescript':
-        return `\`${parts.map((part) => (part.kind === 'Text' ? part.value.replace(/[`\\]/g, '\\$&').replace(/\$\{/g, '\\${').replace(/\n/g, '\\n') : `\${${this.expression(part)}}`)).join('')}\``;
+        return `\`${parts.map((part) => (part.kind === 'Text' ? part.value.replace(/[`\\]/g, '\\$&').replace(/\$\{/g, '\\${').replace(/\n/g, '\\n').replace(/\r/g, '\\r') : `\${${this.expression(part)}}`)).join('')}\``;
       case 'r':
         return `paste0(${parts.map((part) => this.expression(part)).join(', ')})`;
       case 'php':

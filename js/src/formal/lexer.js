@@ -228,11 +228,17 @@ function readQuoted(
 export function decodeEscapes(raw, language) {
   let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   if (language === 'javascript' || language === 'typescript') {
-    pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|.)/g;
+    // Normalize source line endings before decoding escaped CR. Consume a
+    // continuation in the same pass as escaped backslashes so parity matters.
+    raw = raw.replace(/\r\n?/gu, '\n');
+    pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g;
   } else if (language === 'lua' || language === 'cpp') {
     pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
   }
   return raw.replace(pattern, (_, code) => {
+    if (/[\n\u2028\u2029]/u.test(code)) {
+      return '';
+    }
     if (code.startsWith('u{')) {
       return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
     }

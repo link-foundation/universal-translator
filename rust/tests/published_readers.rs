@@ -1479,3 +1479,19 @@ fn raw_ecmascript_templates_preserve_literal_parts_and_read_substitutions() {
         assert!(translator.to_meta(shadowed, lang).is_err());
     }
 }
+
+#[test]
+fn distinguishes_physical_line_breaks_and_escaped_cr_in_ecmascript_templates() {
+    let translator = Translator::new();
+    for lang in ["javascript", "typescript"] {
+        let source = "const n = 2; console.log(`a\r\nb\rc\\\r\nd${n}\\r`);";
+        let target = translator
+            .translate(source, lang, "python", Mode::default())
+            .unwrap();
+        assert!(target.contains(r"a\nb\ncd{n}\r"), "{target}");
+        let back = translator
+            .translate(&target, "python", lang, Mode::default())
+            .unwrap();
+        assert!(back.contains(r"${n}\r") && !back.contains('\r'), "{back}");
+    }
+}

@@ -325,13 +325,26 @@ pub(super) fn decode_escapes_for(raw: &str, language: &str) -> String {
     while index < characters.len() {
         let character = characters[index];
         let following = characters.get(index + 1).copied();
+        let ecmascript = matches!(language, "javascript" | "typescript");
         match following {
+            Some(code @ ('\n' | '\r' | '\u{2028}' | '\u{2029}'))
+                if ecmascript && character == '\\' =>
+            {
+                index += 2;
+                if code == '\r' && characters.get(index) == Some(&'\n') {
+                    index += 1;
+                }
+            }
+            _ if ecmascript && character == '\r' => {
+                result.push('\n');
+                index += if following == Some('\n') { 2 } else { 1 };
+            }
             Some(code) if character == '\\' && code != '\n' && code != '\r' => {
                 let rest = &characters[index + 1..];
                 let escape =
                     if matches!(language, "lua" | "cpp") && rest.starts_with(&['0', '0', '0']) {
                         Some(('\0', 3))
-                    } else if matches!(language, "javascript" | "typescript") {
+                    } else if ecmascript {
                         ecmascript_escape(rest).or_else(|| unicode_escape(rest))
                     } else {
                         unicode_escape(rest)
