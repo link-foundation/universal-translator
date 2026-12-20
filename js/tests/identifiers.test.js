@@ -256,3 +256,16 @@ describe('range bindings', () => {
     });
   }
 });
+
+it('separates Rust reserved keywords from names already ending in underscores', () => {
+  const translator = createTranslator();
+  const result = checkEquivalence(translator, {
+    source:
+      'function gen(box, box_) { let priv = box + box_; return priv; } console.log(gen(3, 5));',
+    from: 'javascript',
+    to: 'rust',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('fn gen_(box_: i64, box__: i64)');
+  expect(result.translation).toContain('return priv_;');
+});

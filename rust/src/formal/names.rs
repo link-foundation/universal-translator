@@ -213,7 +213,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "rust",
-        "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while main",
+        "abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main",
     ),
     (
         "kotlin",
@@ -353,7 +353,7 @@ fn is_declarable(spelled: &str, language: &str) -> bool {
         .any(|(id, words)| *id == language && words.split(' ').any(|word| word == lower))
 }
 
-fn is_reserved(spelled: &str, language: &str) -> bool {
+pub(super) fn is_reserved(spelled: &str, language: &str) -> bool {
     let lower = spelled.to_lowercase();
     RESERVED_WORDS
         .iter()

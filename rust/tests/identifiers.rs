@@ -301,3 +301,23 @@ fn separates_range_bindings_from_counting_ranges() {
         }
     }
 }
+
+#[test]
+fn separates_rust_reserved_keywords_from_suffixed_names() {
+    let source =
+        "function gen(box, box_) { let priv = box + box_; return priv; } console.log(gen(3, 5));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "rust"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(
+        output.contains("fn gen_(box_: i64, box__: i64)"),
+        "{output}"
+    );
+    assert!(output.contains("return priv_;"), "{output}");
+}

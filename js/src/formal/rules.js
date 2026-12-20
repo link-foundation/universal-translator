@@ -67,6 +67,7 @@ import {
   nameWords,
   neutralName,
   renameDeclared,
+  reservedWords,
   restoreReserved,
   spellName,
 } from './names.js';
@@ -998,11 +999,13 @@ export function integerDivisionCalls(program, { from } = {}) {
   });
 }
 
-// Python needs its built-in range() and Go reserves the keyword. Escape
-// the entire suffix family so range and range_ stay distinct. A Python
-// source that already declares bare range has no writer-added suffix.
-function rangeBinding(identifier, language) {
-  return ['python', 'go'].includes(language) && /^range_*$/iu.test(identifier);
+// Escape the entire suffix family so box and box_ stay distinct in Rust.
+// Python needs range() as a built-in and Go reserves it as a keyword.
+function escapedBinding(identifier, language) {
+  const stem = identifier.replace(/_+$/u, '').toLowerCase();
+  return language === 'rust'
+    ? reservedWords.rust.has(stem)
+    : ['python', 'go'].includes(language) && stem === 'range';
 }
 
 // Fold naming conventions only where a spelling identifies one binding.
@@ -1056,7 +1059,7 @@ export function neutralNames(program, { from } = {}) {
       }
       if (
         collisions.has(key) &&
-        rangeBinding(identifier, language) &&
+        escapedBinding(identifier, language) &&
         identifier.endsWith('_') &&
         !names.has(identifier.replace(/_+$/u, ''))
       ) {
@@ -1380,7 +1383,7 @@ export function spellNames(program, { from, to, target }) {
       if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
         return `_${name}`;
       }
-      if (rangeBinding(name, to)) {
+      if (escapedBinding(name, to)) {
         return `${name}_`;
       }
       const spelling = avoidReserved(name, to);

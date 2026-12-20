@@ -17,8 +17,8 @@ use super::function_scope::CounterBindings;
 use super::languages::{Blocks, ImmutableParameters, IntegerDivision, Syntax, language_syntax};
 use super::lifting::counting_loops;
 use super::names::{
-    ascii_name, avoid_reserved, name_words, neutral_name, rename_declared, restore_reserved,
-    spell_name,
+    ascii_name, avoid_reserved, is_reserved, name_words, neutral_name, rename_declared,
+    restore_reserved, spell_name,
 };
 use super::numbers::{arithmetic_operator, slash_operator};
 use super::questions::recognize_questions;
@@ -1393,10 +1393,15 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
     })
 }
 
-// Escape the whole range suffix family so Python keeps its built-in
-// range() and Go its keyword without coalescing range and range_.
-fn range_binding(name: &str, language: &str) -> bool {
-    matches!(language, "python" | "go") && name.trim_end_matches('_').eq_ignore_ascii_case("range")
+// Escape the whole suffix family so box and box_ stay distinct in Rust.
+// Python needs range() as a built-in and Go reserves it as a keyword.
+fn escaped_binding(name: &str, language: &str) -> bool {
+    let stem = name.trim_end_matches('_');
+    match language {
+        "rust" => is_reserved(stem, language),
+        "python" | "go" => stem.eq_ignore_ascii_case("range"),
+        _ => false,
+    }
 }
 
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
@@ -1451,7 +1456,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
                 return local.to_owned();
             }
             if collisions.contains(key)
-                && range_binding(identifier, language)
+                && escaped_binding(identifier, language)
                 && !names.contains_key(identifier.trim_end_matches('_'))
                 && let Some(binding) = identifier.strip_suffix('_')
             {
@@ -1779,7 +1784,7 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         {
             return format!("_{name}");
         }
-        if range_binding(&name, syntax.id) {
+        if escaped_binding(&name, syntax.id) {
             return format!("{name}_");
         }
         avoid_reserved(name, syntax.id)
