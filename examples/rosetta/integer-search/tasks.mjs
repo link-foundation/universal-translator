@@ -1,3 +1,4 @@
+import { sattolo, knuth, randomItem } from './shuffles.mjs';
 import { cramer } from './cramer.mjs';
 import { gaussian, detPerm } from './matrix-products.mjs';
 import { eulerGamma } from './euler-gamma.mjs';
@@ -441,6 +442,9 @@ export const integerGroups = {
     singleWalk,
     doubleWalk,
     reversal,
+    sattolo,
+    knuth,
+    randomItem,
     collection,
     hashArrays,
     createMap,

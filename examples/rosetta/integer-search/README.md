@@ -1205,3 +1205,14 @@ Page 10908 solves the supplied system by Cramer's rule, printing
 w, x, y and z. One program expands the five determinants by pairs of
 columns. The other constructs all 24 permutations and their signs by
 selecting each successive column from the unused columns.
+
+## Selection and shuffles
+
+Pages 7596, 2101 and 11397 reuse the 16-bit generator above. The first
+prints ten zero-based indices and their selected elements from the list
+5, 9, 0, 9, 3, 7. The two shuffles print length and contents for the
+empty list, the first one, two and three multiples of ten, and 11
+through 22. Knuth allows a self-swap and Sattolo excludes it. The
+reference swaps positions directly. The second program records the
+swap partners in mixed radix and traces each output position back to
+its input. Even the largest swap code is below 12 factorial.
