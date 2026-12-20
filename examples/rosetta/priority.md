@@ -394,6 +394,9 @@ The full inventory still counts every priority-only task as incomplete.
 | [13289](13289.json) | Select words whose letters all have prime ASCII codes. Include both letter cases in small tests.                                                                                            |
 | [8931](8931.json)   | Count distinct pairs of reversed words, skipping palindromes. Print the first five pairs and the total.                                                                                     |
 | [12469](12469.json) | Print each complete rotation cycle of words longer than two letters, starting with the smallest. Stop at the first return, including for periodic words.                                    |
+| [1392](1392.json)   | Find every largest anagram group, preserving dictionary order. Require at least two words.                                                                                                  |
+| [7030](7030.json)   | Find the longest pair of anagrams with no matching position. Choose the first pair in dictionary order among ties.                                                                          |
+| [14324](14324.json) | Generate one two-word phrase per solvable seed. Maximize the shorter word, allow repeated words and break ties in file order.                                                               |
 
 ### File extensions
 

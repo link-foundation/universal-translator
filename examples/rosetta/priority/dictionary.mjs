@@ -1,3 +1,4 @@
+import { anagramTasks } from './word-anagrams.mjs';
 import { relatedWords } from './related-words.mjs';
 import { orderedResults } from './dictionary-order.mjs';
 import { incremental, incrementalFixture } from './incremental-letters.mjs';
@@ -764,6 +765,7 @@ export const dictionaries = [
   ...lookups,
   ...orderedResults,
   ...relatedWords,
+  ...anagramTasks,
   incremental,
 ];
 
@@ -771,7 +773,7 @@ export function dictionaryRun(task, contents) {
   const entries = contents.split(/\r?\n/u).filter(Boolean);
   if (task.matches) {
     return {
-      files: { 'unixdict.txt': contents },
+      files: { 'unixdict.txt': contents, ...task.files },
       stdout: task
         .matches(entries)
         .map((row) => `${row}\n`)
