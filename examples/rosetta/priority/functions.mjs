@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { dominoCover } from './domino-cover.mjs';
 import { latinSquares } from './latin-squares.mjs';
 import { treeWalks } from './tree-walks.mjs';
 import { gridWalkers } from './grid-walkers.mjs';
@@ -672,4 +673,5 @@ export const functions = [
   ...gridWalkers,
   ...treeWalks,
   ...latinSquares,
+  ...dominoCover,
 ];
