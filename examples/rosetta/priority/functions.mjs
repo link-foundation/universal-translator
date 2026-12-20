@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { gridModels } from './grid-models.mjs';
 import { frequencyTables } from './frequency-tables.mjs';
 import { sequenceTransforms } from './sequence-transforms.mjs';
 import { graphComponents } from './graph-components.mjs';
@@ -654,4 +655,5 @@ export const functions = [
   ...graphComponents,
   ...sequenceTransforms,
   ...frequencyTables,
+  ...gridModels,
 ];
