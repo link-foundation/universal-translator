@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { jugglerStats } from './juggler-stats.mjs';
 import { specialProducts } from './special-products.mjs';
 import { leftSums } from './left-sums.mjs';
 import { squarefreeRanges } from './squarefree-ranges.mjs';
@@ -806,4 +807,5 @@ export const functions = [
   ...squarefreeRanges,
   ...leftSums,
   ...specialProducts,
+  ...jugglerStats,
 ];
