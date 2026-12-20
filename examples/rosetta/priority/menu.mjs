@@ -14,6 +14,7 @@ export const menu = {
     ['0\r\n5\r\n2\r\n', 3, 'huff and puff'],
     ['3.0\n\n-1\n🍏\n3', 5, 'mirror mirror'],
     ['99999999999999999999999999\n2x\n4\n', 3, 'tick tock'],
+    ['2\r', 1, ''],
     ['', 1, ''],
   ].map(([input, attempts, choice]) => ({
     input,
@@ -33,7 +34,7 @@ export const menu = {
     }
     for (let i = 0; i < items.length; i++) {
       const key = \`\${i + 1}\`;
-      if (response === key || response === key + "\\r") {
+      if (response === key || (c === "\\n" && response === key + "\\r")) {
         return items[i];
       }
     }
@@ -62,7 +63,7 @@ console.log(menu("Choose:", [${items}]));`,
         pos = len(options)
         while pos > 0:
             number = f"{pos}"
-            if answer == number or answer == number + "\\r":
+            if answer == number or (letter == "\\n" and answer == number + "\\r"):
                 return options[pos - 1]
             pos -= 1
         if letter == "":
@@ -86,7 +87,7 @@ print(menu("Choose:", [${items}]))`,
         }
         for k := 1; k <= size; k++ {
             entry := fmt.Sprintf("%v", k)
-            if input == entry || input == entry + "\\r" {
+            if input == entry || (ch == "\\n" && input == entry + "\\r") {
                 return choices[k - 1]
             }
         }
@@ -122,7 +123,7 @@ func main() {
         }
         for j in 0..count {
             let key = format!("{}", j + 1);
-            if text == key || text == key + "\\r" {
+            if text == key || (current == "\\n" && text == key + "\\r") {
                 return entries[j as usize].clone();
             }
         }
