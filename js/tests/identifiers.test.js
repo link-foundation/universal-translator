@@ -167,6 +167,28 @@ describe('variable sigils', () => {
   });
 });
 
+it('escapes PHP built-in function names without renaming unrelated variables', () => {
+  const input = [
+    'function pack(n) { return n + 1; }',
+    'function pack_(n) { return n + 2; }',
+    'const shuffle = 4;',
+    'console.log(pack(shuffle) + pack_(5));',
+  ].join('\n');
+  for (const to of ['php', 'php@5']) {
+    const output = translate(input, 'javascript', to);
+    expect(output).toContain('function pack_(');
+    expect(output).toContain('function pack__(');
+    expect(output).toContain('pack_($shuffle)');
+    expect(
+      checkEquivalence(createTranslator(), {
+        source: input,
+        from: 'javascript',
+        to,
+      }).differences
+    ).toEqual([]);
+  }
+});
+
 describe('case-sensitive declarations', () => {
   const translator = createTranslator();
   const source = 'let Δ = 1; let δ = 7; Δ++; console.log(Δ); console.log(δ);';

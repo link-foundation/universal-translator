@@ -1,4 +1,5 @@
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
+import phpFunctions from '../../../data/runtime/php-functions.json' with { type: 'json' };
 import { librarySpellings } from '../meta/ontology.js';
 import {
   lowerTextEquality,
@@ -1016,10 +1017,15 @@ export function integerDivisionCalls(program, { from } = {}) {
   });
 }
 
+const phpBuiltins = new Set(phpFunctions);
+
 // Escape the entire suffix family so box and box_ stay distinct in Rust.
 // Python needs range() as a built-in and Go reserves it as a keyword.
-function escapedBinding(identifier, language) {
+function escapedBinding(identifier, language, role) {
   const stem = identifier.replace(/_+$/u, '').toLowerCase();
+  if (language === 'php') {
+    return role === 'function' && phpBuiltins.has(stem);
+  }
   return language === 'rust'
     ? reservedWords.rust.has(stem)
     : ['python', 'go'].includes(language) && stem === 'range';
@@ -1072,7 +1078,7 @@ export function neutralNames(program, { from } = {}) {
   }
   return renameDeclared(
     program,
-    (identifier) => {
+    (identifier, role) => {
       const key = names.get(identifier);
       if (
         language === 'ruby' &&
@@ -1086,7 +1092,7 @@ export function neutralNames(program, { from } = {}) {
       }
       if (
         collisions.has(key) &&
-        escapedBinding(identifier, language) &&
+        escapedBinding(identifier, language, role) &&
         identifier.endsWith('_') &&
         !names.has(identifier.replace(/_+$/u, ''))
       ) {
@@ -1420,7 +1426,7 @@ export function spellNames(program, { from, to, target }) {
       if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
         return `_${name}`;
       }
-      if (escapedBinding(name, to)) {
+      if (escapedBinding(name, to, role)) {
         return `${name}_`;
       }
       const spelling = avoidReserved(name, to);

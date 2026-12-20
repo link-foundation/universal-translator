@@ -14,7 +14,9 @@ use super::common_library::{recognize_common_library, spell_common_library};
 use super::documentation::recognize_documentation;
 use super::for_each::{expand_for_each, raise_for_each};
 use super::function_scope::CounterBindings;
-use super::languages::{Blocks, ImmutableParameters, IntegerDivision, Syntax, language_syntax};
+use super::languages::{
+    Blocks, ImmutableParameters, IntegerDivision, Role, Syntax, language_syntax,
+};
 use super::lifting::counting_loops;
 use super::names::{
     ascii_name, avoid_reserved, is_reserved, name_words, neutral_name, rename_declared,
@@ -1415,12 +1417,20 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
     })
 }
 
+static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/php-functions.json"))
+        .expect("PHP built-in function names")
+});
+
 // Escape the whole suffix family so box and box_ stay distinct in Rust.
 // Python needs range() as a built-in and Go reserves it as a keyword.
-fn escaped_binding(name: &str, language: &str) -> bool {
+fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     let stem = name.trim_end_matches('_');
     match language {
         "rust" => is_reserved(stem, language),
+        "php" => {
+            role == Role::Function && PHP_BUILTINS.contains(stem.to_ascii_lowercase().as_str())
+        }
         "python" | "go" => stem.eq_ignore_ascii_case("range"),
         _ => false,
     }
@@ -1469,7 +1479,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
     }
     super::names::rename_declared_with_member_spelling(
         program,
-        |identifier, _| {
+        |identifier, role| {
             let key = &names[identifier];
             if language == "ruby"
                 && let Some(local) = identifier.strip_prefix('_')
@@ -1484,7 +1494,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
                 return local.to_owned();
             }
             if collisions.contains(key)
-                && escaped_binding(identifier, language)
+                && escaped_binding(identifier, language, role)
                 && !names.contains_key(identifier.trim_end_matches('_'))
                 && let Some(binding) = identifier.strip_suffix('_')
             {
@@ -1815,7 +1825,7 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
         {
             return format!("_{name}");
         }
-        if escaped_binding(&name, syntax.id) {
+        if escaped_binding(&name, syntax.id, role) {
             return format!("{name}_");
         }
         avoid_reserved(name, syntax.id)

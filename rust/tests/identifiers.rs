@@ -170,6 +170,29 @@ fn is_an_option_of_the_command_line() {
 }
 
 #[test]
+fn escapes_php_built_in_function_names_without_renaming_unrelated_variables() {
+    use universal_translator::{Mode, check_equivalence, translate};
+    let input = "function pack(n) { return n + 1; }\n\
+                 function pack_(n) { return n + 2; }\n\
+                 const shuffle = 4;\n\
+                 console.log(pack(shuffle) + pack_(5));";
+    for to in ["php", "php@5"] {
+        let output = translate(input, "javascript", to, Mode::default()).unwrap();
+        assert!(output.contains("function pack_("));
+        assert!(output.contains("function pack__("));
+        assert!(output.contains("pack_($shuffle)"));
+        let check = check_equivalence(
+            &Translator::new(),
+            (input, "javascript"),
+            (Some(&output), to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{:?}", check.differences);
+    }
+}
+
+#[test]
 fn variable_sigils_distinguish_php_and_perl_names_from_keywords() {
     use universal_translator::{Mode, translate};
     for (language, source, variable) in [
