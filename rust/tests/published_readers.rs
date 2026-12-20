@@ -1062,6 +1062,10 @@ fn python_scalar_defaults_preserve_explicit_call_order_and_recursive_overrides()
 fn python_scalar_defaults_reject_mutable_values_indirect_uses_and_unsafe_bindings() {
     let translator = Translator::new();
     for source in [
+        "def f(x: str=1):return x\nprint(f())",
+        "def f(x=1):return x\nprint(f(\"s\"))\nprint(f())",
+        "def f(x=1):return x\nprint(f(x=True))\nprint(f())",
+        "def f(x=1):return x\nprint(f())\nprint(f\"{f.__defaults__}\")",
         "def f(x=[]):return x\nprint(f())",
         "def f(x=factory()):return x\nprint(f())",
         "def f(x=None):return x\nprint(f())",

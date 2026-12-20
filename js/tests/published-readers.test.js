@@ -904,6 +904,10 @@ describe('Python scalar defaults in closed programs', () => {
 
   it('rejects mutable defaults, indirect uses, reordered arguments and unsafe scopes', () => {
     for (const source of [
+      'def f(x: str=1):return x\nprint(f())',
+      'def f(x=1):return x\nprint(f("s"))\nprint(f())',
+      'def f(x=1):return x\nprint(f(x=True))\nprint(f())',
+      'def f(x=1):return x\nprint(f())\nprint(f"{f.__defaults__}")',
       'def f(x=[]):return x\nprint(f())',
       'def f(x=factory()):return x\nprint(f())',
       'def f(x=None):return x\nprint(f())',

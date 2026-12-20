@@ -20,9 +20,32 @@ fn reject(line: usize) -> GrammarError {
     GrammarError::syntax("Unsupported Python default argument binding", line)
 }
 
-fn scalar(value: &Node) -> bool {
-    matches!(value.kind.as_str(), "Boolean" | "Text")
-        || (value.is("Number") && value.number("value").is_some_and(f64::is_finite))
+fn scalar_type(value: &Node) -> Option<&'static str> {
+    match value.kind.as_str() {
+        "Boolean" => Some("boolean"),
+        "Text" => Some("text"),
+        "Number" => {
+            let n = value.number("value").filter(|n| n.is_finite())?;
+            Some(if value.str("type") == Some("real") || n.fract() != 0.0 {
+                "real"
+            } else {
+                "integer"
+            })
+        }
+        _ => None,
+    }
+}
+
+// The common signature has one type per parameter. Do not silently give
+// the declaration and its call sites incompatible literal types.
+fn incompatible(default: &Node, argument: &Node) -> bool {
+    if let Some(kind) = scalar_type(argument) {
+        return Some(kind) != scalar_type(default);
+    }
+    matches!(
+        argument.kind.as_str(),
+        "ArrayLiteral" | "Lambda" | "BlockLambda"
+    ) || (argument.is("Name") && argument.str("name") == Some("None"))
 }
 
 fn signature(function: &Node, line: usize) -> Parsed<Signature> {
@@ -36,7 +59,12 @@ fn signature(function: &Node, line: usize) -> Parsed<Signature> {
         if key.is_empty()
             || !keys.insert(key)
             || avoid_reserved(name.to_owned(), "python") != name
-            || default.map_or(optional, |value| !scalar(value))
+            || default.map_or(optional, |value| {
+                scalar_type(value).is_none()
+                    || parameter
+                        .str("type")
+                        .is_some_and(|ty| Some(ty) != scalar_type(value))
+            })
         {
             return Err(reject(line));
         }
@@ -72,7 +100,17 @@ fn supply(args: Vec<Node>, spec: &Signature) -> Parsed<Vec<Node>> {
         }
         result.push(default.clone().ok_or_else(|| reject(spec.line))?);
     }
-    if args.next().is_some() {
+    if args.next().is_some()
+        || spec
+            .parameters
+            .iter()
+            .zip(&result)
+            .any(|((_, default), arg)| {
+                default
+                    .as_ref()
+                    .is_some_and(|value| incompatible(value, arg))
+            })
+    {
         return Err(reject(spec.line));
     }
     Ok(result)
@@ -87,8 +125,15 @@ fn complete_calls(
         .is("Function")
         .then(|| item.str("name").unwrap_or_default().to_owned());
     let owner = own_name.as_deref().or(owner);
-    if item.is("Name")
-        && let Some(spec) = item.str("name").and_then(|name| specs.get(name))
+    let reference = if item.is("Name") {
+        item.str("name")
+    } else {
+        item.str("callee")
+    };
+    if let Some(name) = reference
+        && let Some(root) = name.split('.').next()
+        && let Some(spec) = specs.get(root)
+        && (!item.is("Call") || root != name)
     {
         return Err(reject(spec.line));
     }

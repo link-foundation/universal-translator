@@ -1,6 +1,7 @@
 // Expand omitted arguments at direct calls in a closed Python program.
 // Literal scalars have no initialization effects or shared mutable state.
 // Supplying them explicitly keeps call order even with skipped parameters.
+import { numberType } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 import { neutralName, reservedWords } from './names.js';
 
@@ -17,11 +18,21 @@ function reject(line) {
   throw new SyntaxError('Unsupported Python default argument binding', line);
 }
 
-function scalar(value) {
-  return (
-    ['Boolean', 'Text'].includes(value.kind) ||
-    (value.kind === 'Number' && Number.isFinite(value.value))
-  );
+function scalarType(value) {
+  if (value.kind === 'Number' && Number.isFinite(value.value)) {
+    return numberType(value);
+  }
+  return { Boolean: 'boolean', Text: 'text' }[value.kind];
+}
+
+// The common signature has one type per parameter. Do not silently give
+// the declaration and its call sites incompatible literal types.
+function incompatible(defaultValue, argument) {
+  const type = scalarType(argument);
+  return type
+    ? type !== scalarType(defaultValue)
+    : ['ArrayLiteral', 'Lambda', 'BlockLambda'].includes(argument.kind) ||
+        (argument.kind === 'Name' && argument.name === 'None');
 }
 
 function signature(fn, line) {
@@ -34,7 +45,10 @@ function signature(fn, line) {
       !key ||
       keys.has(key) ||
       reservedWords.python.has(name.toLowerCase()) ||
-      (defaultValue ? !scalar(defaultValue) : optional)
+      (defaultValue
+        ? !scalarType(defaultValue) ||
+          (parameter.type && parameter.type !== scalarType(defaultValue))
+        : optional)
     ) {
       reject(line);
     }
@@ -69,7 +83,13 @@ function supply(args, spec) {
     }
     result.push({ ...defaultValue });
   }
-  if (index !== args.length) {
+  if (
+    index !== args.length ||
+    spec.parameters.some(
+      ({ defaultValue }, i) =>
+        defaultValue && incompatible(defaultValue, result[i])
+    )
+  ) {
     reject(spec.line);
   }
   return result;
@@ -80,8 +100,11 @@ function completeCalls(item, specs, owner) {
   if (!item || typeof item !== 'object') {
     return;
   }
-  if (item.kind === 'Name' && specs.has(item.name)) {
-    reject(specs.get(item.name).line);
+  const reference = item.kind === 'Name' ? item.name : item.callee;
+  const root =
+    typeof reference === 'string' ? reference.split('.', 1)[0] : undefined;
+  if (specs.has(root) && (item.kind !== 'Call' || root !== reference)) {
+    reject(specs.get(root).line);
   }
   if (item.kind === 'Call' && specs.has(item.callee)) {
     const spec = specs.get(item.callee);
