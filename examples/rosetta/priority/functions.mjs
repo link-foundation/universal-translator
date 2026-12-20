@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { primeDigits } from './prime-digits.mjs';
 import { excludedSums } from './excluded-sums.mjs';
 import { sixNeighbors } from './six-neighbors.mjs';
 import { gapPatterns } from './gap-patterns.mjs';
@@ -744,4 +745,5 @@ export const functions = [
   ...gapPatterns,
   ...sixNeighbors,
   ...excludedSums,
+  ...primeDigits,
 ];
