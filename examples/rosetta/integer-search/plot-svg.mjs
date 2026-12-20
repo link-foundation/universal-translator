@@ -1,3 +1,4 @@
+import { tickerSvg, mayanSvg, cistercianSvg } from './lettering.mjs';
 import { fountainSvg, galtonSvg, radialSvg } from './dynamics.mjs';
 import { windowSvg, sheetSvg } from './printMedia.mjs';
 import { wheelSvg } from './colour-wheel.mjs';
@@ -173,6 +174,9 @@ export function renderPlot(task, input, order = 5) {
     };
   }
   const renderers = {
+    ticker: () => tickerSvg(values),
+    mayan: () => mayanSvg(values),
+    cistercian: () => cistercianSvg(values),
     fountain: () => fountainSvg(values),
     galton: () => galtonSvg(values),
     spinners: () => radialSvg(values),

@@ -393,3 +393,21 @@ second. Page 7370 uses one such dial as a second hand. Its standalone
 SVG contains a small timer that indexes the translated angle table
 by the current second and reschedules on each second boundary. That
 example requires a viewer that runs embedded SVG scripts.
+
+## Text and numeral glyphs
+
+Page 2245 emits thirteen text frames including the significant trailing
+space. Each row of the transition table has two groups of alphabet
+indices (six and seven decimal digits), the next frame and the previous
+frame. One program moves the final character to the front, the other
+uses modular indexing. Open the standalone SVG with scripts enabled
+and click on the text to reverse direction.
+
+Page 12200 prints each number followed by its base-20 digits, highest
+place first. In the SVG, each box encloses a shell for zero or a row
+of dots above horizontal bars. The final example 3,199,999 fills all
+five cartouches with the largest digit. Page 13236 emits a decimal
+label and four stroke masks, units first. The five bits select outer
+and inner horizontal strokes, the two diagonals and the outer vertical.
+The renderer reflects these strokes across the stem and midline.
+The extra number 9876 exercises all four outer vertical combinations.

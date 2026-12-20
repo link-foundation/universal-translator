@@ -1,3 +1,4 @@
+import { lettering } from './lettering.mjs';
 import { dynamics } from './dynamics.mjs';
 import { printMedia } from './printMedia.mjs';
 import { turtleHouse } from './turtleHouse.mjs';
@@ -553,6 +554,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    ...lettering,
     ...dynamics,
     ...printMedia,
     turtleHouse,

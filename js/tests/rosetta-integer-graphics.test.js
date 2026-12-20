@@ -183,6 +183,33 @@ it('checks integer examples for neutral center and full saturation HSV primaries
 
 function checkMedia(task, stdout) {
   const { plot } = task;
+  if (plot.kind === 'ticker') {
+    expect(stdout.includes('Hello World! </text>')).toBe(true);
+    expect(stdout.includes("addEventListener('click'")).toBe(true);
+    const frames = JSON.parse(stdout.split('const frames = ')[1].split(';')[0]);
+    for (const [text, next, previous] of frames) {
+      expect(frames[next][0]).toBe(text.slice(-1) + text.slice(0, -1));
+      expect(frames[previous][0]).toBe(text.slice(1) + text[0]);
+    }
+    return true;
+  }
+  if (plot.kind === 'mayan') {
+    expect(task.expected.slice(0, 4)).toEqual([4005, 10, 0, 5]);
+    expect(task.expected.slice(-5)).toEqual([19, 19, 19, 19, 19]);
+    expect(stdout.includes('a18 12')).toBe(true);
+    return true;
+  }
+  if (plot.kind === 'cistercian') {
+    expect(task.expected.slice(-10)).toEqual([
+      6789, 19, 18, 17, 16, 9876, 16, 17, 18, 19,
+    ]);
+    expect(stdout.split('M0 -48 V48').length - 1).toBe(8);
+    return true;
+  }
+  return checkMotion(task, stdout);
+}
+function checkMotion(task, stdout) {
+  const { plot } = task;
   if (plot.kind === 'fountain') {
     expect(stdout.split('<animateMotion ').length - 1).toBe(320);
     expect(new Set(task.expected).size).toBe(320);
