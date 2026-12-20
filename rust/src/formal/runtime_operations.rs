@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use super::emitter::Emitter;
-use super::languages::Syntax;
+use super::languages::{IntegerDivision, Syntax};
 use super::objpak_reader::LibrarySource;
 use super::versions::split_version;
 use crate::meta::runtime_operations::{OPERATIONS, operation, uses_native_byte_text};
@@ -13,6 +13,7 @@ const UTF16_MARKER: &str = "Universal Translator UTF-16 operation:";
 const UTF8_MARKER: &str = "Universal Translator UTF-8 operation:";
 const BINARY64_MARKER: &str = "Universal Translator binary64 operation:";
 const RANDOM_MARKER: &str = "Universal Translator bounded random operation:";
+const ROUNDING_MARKER: &str = "Universal Translator rounding operation:";
 const IO_MARKER: &str = "Universal Translator I/O operation:";
 const IO_HELPERS: [(&str, &str); 4] = [
     ("PrintInteger", "ut_print_integer"),
@@ -20,7 +21,8 @@ const IO_HELPERS: [(&str, &str); 4] = [
     ("ReadFileBytes", "ut_read_file_bytes"),
     ("WriteFileBytes", "ut_write_file_bytes"),
 ];
-const MARKERS: [&str; 6] = [
+const MARKERS: [&str; 7] = [
+    ROUNDING_MARKER,
     IO_MARKER,
     MARKER,
     UTF16_MARKER,
@@ -31,6 +33,7 @@ const MARKERS: [&str; 6] = [
 
 fn marker_for(kind: &str) -> &'static str {
     match kind {
+        "Truncate" => ROUNDING_MARKER,
         "RandomBelow" => RANDOM_MARKER,
         "TextUtf16Length" => UTF16_MARKER,
         "TextUtf8Length" | "TextUtf8Byte" => UTF8_MARKER,
@@ -137,6 +140,7 @@ fn helpers() -> impl Iterator<Item = (&'static str, &'static str)> {
     OPERATIONS
         .iter()
         .map(|op| (op.kind, op.native))
+        .chain([("Truncate", "ut_trunc")])
         .chain(IO_HELPERS)
 }
 
@@ -295,6 +299,9 @@ pub(super) fn recognize(mut program: Node) -> Node {
             }
         {
             let args = node.node_list("arguments");
+            if kind == "Truncate" && args.len() == 1 {
+                return node.with("callee", "Math.trunc");
+            }
             if let Some(op) = operation(kind) {
                 if let Some(expression) = op.expression(args) {
                     return expression;
@@ -333,6 +340,12 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     let mut reads_text = false;
     walk(program, |node| {
         reads_text |= node.is("ReadCharacter") || node.is("ReadLine") || node.is("ReadFile");
+        if let Some(IntegerDivision::RuntimeWrapper(kind)) = emitter.syntax.integer_division
+            && node.is("Binary")
+            && matches!(node.str("operator"), Some("divide" | "floorDivide"))
+        {
+            used.insert(kind);
+        }
         if emitter.syntax.id == "gml" && integer_fragment(node) {
             used.insert("PrintInteger");
         }

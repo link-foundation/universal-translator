@@ -62,12 +62,35 @@ fn writes_ecmascript_5_with_var_plus_and_a_fill_loop() {
         es5.contains("console.log(\"n is \" + String(n) + \", half \" + String(half));"),
         "{es5}"
     );
-    assert!(es5.contains("var half = ~~(n / 2);"), "{es5}");
+    assert!(es5.contains("var half = ut_trunc(n / 2);"), "{es5}");
     assert!(es5.contains("var items = new Array(3);"), "{es5}");
     assert!(
         es5.contains("for (var arrayFillIndex = 0; arrayFillIndex < 3; arrayFillIndex++) {"),
         "{es5}"
     );
+}
+
+#[test]
+fn preserves_wide_es5_quotients_and_rounding_direction() {
+    let source = "console.log(Math.trunc(8589934595 / 2));\n\
+                  console.log(Math.trunc(-8589934595 / 2));\n\
+                  console.log(Math.floor(-8589934595 / 2));\n\
+                  console.log(Math.trunc(-1 / 2));";
+    let to = "javascript@es5";
+    let output = written(source, to);
+    assert!(
+        !output.contains("~~") && !output.contains("Math.trunc"),
+        "{output}"
+    );
+    assert!(output.contains("value < 0 ? Math.ceil(value) : Math.floor(value)"));
+    let check = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (Some(&output), to),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(check.equivalent, "{:?}", check.differences);
 }
 
 #[test]

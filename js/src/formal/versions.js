@@ -21,14 +21,14 @@ export const languageVersions = {
         label: 'ECMAScript 5',
         // ES5 has no let, const, template strings, Math.trunc,
         // Array.prototype.fill or for...of: variables are `var`, text is
-        // joined with +, integers are truncated with `~~`, a filled array is
+        // joined with +, a helper truncates without 32-bit coercion, a filled array is
         // created and then filled by a loop, and a for-each loop counts over
         // the indexes of its array.
         syntax: {
           forEach: undefined,
           declarationKeyword: 'var',
           textJoin: 'concatenation',
-          integerDivision: { wrapper: '~~' },
+          integerDivision: { wrapper: undefined, runtimeWrapper: 'Truncate' },
           arrayFill: 'always',
         },
       },

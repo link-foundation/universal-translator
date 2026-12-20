@@ -1515,7 +1515,7 @@ impl Parser {
                 .with("operator", "not")
                 .with("operand", operand));
         }
-        // ECMAScript 5 truncates with ~~(a / b), which reads as a call of "~~".
+        // Read the legacy 32-bit truncation spelling ~~(a / b).
         if self.is("~") && self.is_at("~", 1) {
             self.position += 2;
             let operand = self.unary()?;

@@ -38,6 +38,34 @@ const declined = (task, target) =>
   }).length > 0;
 const to = (target) => translate(SOURCE, 'javascript', target);
 
+it('preserves wide ES5 quotients, rounding direction and signed zero', () => {
+  const source = [
+    'console.log(Math.trunc(8589934595 / 2));',
+    'console.log(Math.trunc(-8589934595 / 2));',
+    'console.log(Math.floor(-8589934595 / 2));',
+    'console.log(Math.trunc(-1 / 2));',
+  ].join('\n');
+  const to = 'javascript@es5';
+  const translation = translate(source, 'javascript', to);
+  const values = [];
+  // Only the fixed arithmetic example above is evaluated.
+  new Function('console', translation)({
+    log: (value) => values.push(value),
+  });
+  expect(values).toEqual([4294967297, -4294967297, -4294967298, -0]);
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    translation,
+    to,
+  });
+  expect(result.differences).toEqual([]);
+  expect(result.equivalent).toBe(true);
+  expect(Object.is(values.at(-1), -0)).toBe(true);
+  expect(translation).not.toContain('~~');
+  expect(translation).not.toContain('Math.trunc');
+});
+
 describe('versions of popular languages', () => {
   it('lists the newer version first as the default', () => {
     for (const [id, versions] of [
@@ -51,14 +79,14 @@ describe('versions of popular languages', () => {
     }
   });
 
-  it('writes ECMAScript 5 with var, +, ~~ and a fill loop', () => {
+  it('writes ECMAScript 5 with var, +, signed truncation and a fill loop', () => {
     const es5 = to('javascript@es5');
     expect(es5).not.toMatch(/\b(let|const)\b/);
     expect(es5).toContain('var n = 7;');
     expect(es5).toContain(
       'console.log("n is " + String(n) + ", half " + String(half));'
     );
-    expect(es5).toContain('var half = ~~(n / 2);');
+    expect(es5).toContain('var half = ut_trunc(n / 2);');
     expect(es5).toContain('var items = new Array(3);');
     expect(es5).toContain(
       'for (var arrayFillIndex = 0; arrayFillIndex < 3; arrayFillIndex++) {'

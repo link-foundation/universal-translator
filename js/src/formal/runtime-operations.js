@@ -15,17 +15,20 @@ const utf16Marker = 'Universal Translator UTF-16 operation:';
 const utf8Marker = 'Universal Translator UTF-8 operation:';
 const binary64Marker = 'Universal Translator binary64 operation:';
 const randomMarker = 'Universal Translator bounded random operation:';
+const roundingMarker = 'Universal Translator rounding operation:';
 const ioMarker = 'Universal Translator I/O operation:';
 // OpenGML scripts have no module loader. Bind I/O only after verifying the
 // complete inlined definition, using the same signatures as linked libraries.
 const helpers = {
   ...runtimeOperations,
+  Truncate: { native: 'ut_trunc' },
   PrintInteger: { native: 'ut_print_integer' },
   ReadLine: { native: 'ut_read_line' },
   ReadFileBytes: { native: 'ut_read_file_bytes' },
   WriteFileBytes: { native: 'ut_write_file_bytes' },
 };
 const markers = [
+  roundingMarker,
   ioMarker,
   marker,
   utf16Marker,
@@ -36,6 +39,7 @@ const markers = [
 const markerSuffix = (syntax) => (syntax.id === 'rocq' ? ' *)' : '');
 const markerFor = (kind) =>
   ({
+    Truncate: roundingMarker,
     RandomBelow: randomMarker,
     TextUtf16Length: utf16Marker,
     TextUtf8Length: utf8Marker,
@@ -294,6 +298,9 @@ export function recognizeRuntimeHelpers(program) {
     }
     const kind =
       current.kind === 'Call' && bindings.get(bindingName(current.callee));
+    if (kind === 'Truncate' && current.arguments.length === 1) {
+      return { ...current, callee: 'Math.trunc' };
+    }
     if (
       kind &&
       ioOperations.get(kind)?.parameters.length === current.arguments.length
@@ -367,12 +374,21 @@ export function integerFragment(value) {
 
 const textReads = new Set(['ReadCharacter', 'ReadLine', 'ReadFile']);
 
+const needsDivisionWrapper = (wrapper, current) =>
+  wrapper &&
+  current.kind === 'Binary' &&
+  ['divide', 'floorDivide'].includes(current.operator);
+
 export function prepareRuntimeOperations(emitter, program) {
+  const wrapper = emitter.syntax.integerDivision?.runtimeWrapper;
   const used = new Set();
   const taken = new Set();
   let readsText = false;
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
+    if (needsDivisionWrapper(wrapper, current)) {
+      used.add(wrapper);
+    }
     if (
       emitter.syntax.id === 'gml' &&
       current.kind === 'Print' &&
@@ -402,6 +418,12 @@ export function prepareRuntimeOperations(emitter, program) {
     }
   }
   emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
+  if (used.has(wrapper)) {
+    emitter.syntax = {
+      ...emitter.syntax,
+      integerDivision: { wrapper: emitter.runtimeOperations.get(wrapper) },
+    };
+  }
   prepareRuntimeImports(emitter, used, readsText);
 }
 

@@ -1,5 +1,6 @@
 {
   "javascript": {
+    "Truncate": "function @NAME@(value) {\n    return value < 0 ? Math.ceil(value) : Math.floor(value);\n}",
     "RandomBelow": "function @NAME@(limit) {\n    return Math.floor(Math.random() * limit);\n}",
     "TextUtf8Byte": "function @NAME@(text, index) {\n    return new globalThis.TextEncoder().encode(text)[index] ?? 0;\n}",
     "TextUtf8Length": "// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction @NAME@(text) {\n    var count = 0;\n    for (var index = 0; index < text.length; index++) {\n        var unit = text.charCodeAt(index);\n        var next = text.charCodeAt(index + 1);\n        if (unit >= 0xD800 && unit <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) {\n            count += 4;\n            index++;\n        } else {\n            count += unit <= 0x7F ? 1 : unit <= 0x7FF ? 2 : 3;\n        }\n    }\n    return count;\n}\n/* eslint-enable no-var */",

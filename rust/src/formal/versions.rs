@@ -48,14 +48,14 @@ fn python_2(syntax: &mut Syntax) {
 
 /// ES5 has no let, const, template strings, Math.trunc,
 /// Array.prototype.fill or for...of: variables are `var`, text is joined
-/// with +, integers are truncated with `~~`, a filled array is created and
+/// with +, a helper truncates without 32-bit coercion, a filled array is created and
 /// then filled by a loop, and a for-each loop counts over the indexes of its
 /// array.
 fn javascript_es5(syntax: &mut Syntax) {
     syntax.for_each = None;
     syntax.declaration_keyword = Some("var");
     syntax.text_join_concatenation = true;
-    syntax.integer_division = Some(IntegerDivision::Wrapper("~~"));
+    syntax.integer_division = Some(IntegerDivision::RuntimeWrapper("Truncate"));
     syntax.array_fill = Some(ArrayFill::Always);
 }
 

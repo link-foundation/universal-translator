@@ -709,6 +709,14 @@ impl Emitter {
                 format!("{left} {integer} {right}")
             } else if let Some(spelling) = self.syntax.integer_division {
                 return Ok(match spelling {
+                    IntegerDivision::RuntimeWrapper(kind) => {
+                        let (_, name) = self
+                            .runtime_operations
+                            .iter()
+                            .find(|(op, _)| *op == kind)
+                            .ok_or_else(|| GrammarError::new(format!("Missing {kind} helper")))?;
+                        format!("{name}({left} / {right})")
+                    }
                     IntegerDivision::Wrapper(wrapper) => format!("{wrapper}({left} / {right})"),
                     IntegerDivision::Call(call) => format!(
                         "{call}({}, {})",

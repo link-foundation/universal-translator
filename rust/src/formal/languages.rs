@@ -137,6 +137,7 @@ pub(super) const fn embeds(quote: char, style: InterpolationStyle) -> Interpolat
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum IntegerDivision {
     Wrapper(&'static str),
+    RuntimeWrapper(&'static str),
     Call(&'static str),
     Method(&'static str),
 }
@@ -482,7 +483,7 @@ pub(super) const C: Syntax = Syntax {
 pub static LANGUAGES: [Syntax; 32] = [
     Syntax {
         integer_division: SCRIPT_DIVISION,
-        // ECMAScript 5 truncates with ~~(a / b).
+        // Read legacy ES5 programs using ~~(a / b).
         symbols: &["~"],
         text_conversions: &["String"],
         ..JAVASCRIPT

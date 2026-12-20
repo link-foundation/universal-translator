@@ -449,7 +449,7 @@ A version changes how a program is written, and a language reads the
 programs of all its versions; it changes how a program is read only where
 two versions disagree (`print(x)` ends the line in Swift 2 and later, not
 in `swift@1`). Besides `python@2` and `python@3.5` (no f-strings),
-`javascript@es5` writes `var`, `+` joins, `~~(a / b)` and a fill loop
+`javascript@es5` writes `var`, `+` joins, a signed truncation helper and a fill loop
 instead of `let`, `const`, template strings, `Math.trunc` and
 `Array(n).fill`; `php@5` writes `(int) (a / b)` and `array(...)` instead of
 `intdiv` and `[...]`; `csharp@5` joins text with `Convert.ToString` and `+`

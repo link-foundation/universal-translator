@@ -1256,7 +1256,7 @@ class BaseParser {
     ) {
       return node('Unary', { operator: 'not', operand: this.unary() });
     }
-    // ECMAScript 5 truncates with ~~(a / b), which reads as a call of "~~".
+    // Read the legacy 32-bit truncation spelling ~~(a / b).
     if (this.is('~') && this.is('~', 1)) {
       this.position += 2;
       return node('Call', { callee: '~~', arguments: [this.unary()] });
