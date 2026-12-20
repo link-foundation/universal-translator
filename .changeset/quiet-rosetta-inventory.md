@@ -385,3 +385,5 @@ Read bounded JavaScript array keys and Python enumerate loops. Translate shared 
 Read scoped Rust closures in both translators. Capture range bounds before a loop changes them and infer recursive results from the base cases. Exercise additional key-value collections, simulations, permutations, numerical methods, sorting, text generation and numeral conversions.
 
 Read Go scalar declarations and scoped initializers, indexed increments, and Python assignments after loops. Keep C floor division helpers recognizable in JavaScript and TypeScript. Preserve C text array elements and nested Ruby string interpolation. Cover additional calendar, geometry, ranking and enumeration programs.
+
+Read Go fixed array literals and tagged switches in both engines. Support empty C arrays with dynamic sizes and widen C scalar arguments, products and formatted output together for large integer examples. Exercise additional raster, statistical, record, text and expression programs.

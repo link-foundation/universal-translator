@@ -1031,3 +1031,91 @@ Keeping the expression with its return restored [61 checks](data/2026-12-20/pari
 and [parity](data/2026-12-20/parity12e.log.gz). Keep native execution
 after each bulk comparison. Structural equivalence alone missed all three
 C defects.
+
+## Eleventh hosted run and 581 priority inputs
+
+At `609ee902` the [PR run](https://github.com/link-foundation/universal-translator/actions/runs/50593321740)
+reported 4,128 passing Bun tests and zero failures
+([lines 14384–14386](data/2026-12-20/pipeline-50593321740.log.gz)).
+The aggregate failure at line 14701 names the inventory alone.
+The [link check](data/2026-12-20/checks-50593321669.log.gz) passed.
+The [PR inventory](data/2026-12-20/job-156111792126.log.gz) at lines
+283–284 shows 424 populated, 127 partial and 1,242 absent. The
+[manual run](data/2026-12-20/job-156111774926.log.gz) at lines 462–479
+records the same 551 inputs for each of the 12 direct comparisons.
+All 6,612 passed in the JavaScript engine. The hosted Rust translation
+suite also passed. The native matrix runs separately.
+
+### Additional programs and readers
+
+- The [15 additional all-profile inputs](data/2026-12-20/round13-audit1.log.gz)
+  cover callbacks and records, raster operations, price bands, shuffles,
+  exact sums, contour segments, polynomial regression and enclosing
+  geometry. See the [domains and independent methods](../../../examples/rosetta/integer-search/README.md#records-and-callbacks).
+  The JavaScript engine read and returned all 123 textual profiles and
+  checked both binary sources against the examples. The
+  [30 C runs](data/2026-12-20/round13-integer-c.gz) check each independent
+  and translated program. Other native targets still need their own runs.
+- The [additional four-language programs](data/2026-12-20/round13-priority-summary.log.gz)
+  passed 255 local native checks. The [first multisplit comparison](data/2026-12-20/round13-priority-6730-red.log.gz)
+  caught differences in the independent examples. Keep overlapping
+  delimiters and character positions in the oracle. The
+  [focused tests](data/2026-12-20/round13-priority-test.log.gz) also
+  cover spelling comparisons and expression stacks.
+- Go now reads bounded fixed-array literals with zero padding and
+  checks for copying. A tagged switch evaluates its tag once and
+  retains the original order of comparisons. The
+  [scan](data/2026-12-20/round13-reader-final.json.gz) and
+  [page differences](data/2026-12-20/round13-reader-diff.log.gz)
+  show nine additional Go blocks and no losses. The total is
+  1,774 of 8,665 with Go 356, JavaScript 604, Python 602 and Rust 212.
+  See the [array](data/2026-12-20/round13-reader-go-tests.log.gz) and
+  [switch tests](data/2026-12-20/round13-reader-go-switch.log.gz).
+
+### Two distinct failures in the C derangements program
+
+Run `bun experiments/issue-57-session/check-c-arithmetic.mjs 7029 18712 10496`.
+The recurrence job supplies the Rust CLI with `--rust` as a second engine.
+Each execution compares the complete standard output and stops on
+undefined arithmetic. Reproducing the first defect alone hid the second.
+
+1. With zero input, the C variable length array has
+   [a nonpositive bound](data/2026-12-20/wide13-7029-before.log.gz)
+   at line 2. Reserve an extra physical element for dynamic lengths,
+   evaluate the bound once and subtract the padding from the logical
+   length. [Integer, real and text arrays](data/2026-12-20/vla13-native.log.gz)
+   returned lengths zero and two.
+2. On the next run [176214841 times 13](data/2026-12-20/wide13-7029-vla.log.gz)
+   overflowed a signed int. Page 18712 also
+   [converted 9007199254740991 to −1](data/2026-12-20/wide13-18712-before.log.gz)
+   at lines 3–4. A wide result alone cannot prevent an earlier overflow.
+   Use long long across integer parameters, literals, scalar temporaries,
+   loops and arithmetic helpers for out-of-range literals or integer
+   products with a literal magnitude over 46,340 in the program.
+   Variadic format arguments also need the correct width, including
+   text construction. Reject casts that would silently truncate a real.
+   This conservative trigger cannot establish bounds for arbitrary
+   runtime inputs, array elements or products beyond signed 64 bits.
+   See the [regression](data/2026-12-20/wide13-before.log.gz),
+   [paired cases](data/2026-12-20/wide13-scalar.log.gz) and
+   [sanitized results](data/2026-12-20/wide13-ubsan2.log.gz).
+
+The [C round trips](data/2026-12-20/round13-check-c.log.gz) succeeded
+for all 439 populated programs. The [compiler](data/2026-12-20/round13-compile-c.log.gz)
+accepted all 151 outputs containing a wide literal under C11 with
+format, overflow and incompatible pointer diagnostics treated as errors.
+Among the [142 partial contracts](data/2026-12-20/readback13-c.jsonl.gz)
+113 read back in C, retaining every earlier match. Of 29 failures,
+26 involve compound arrays, two involve names and one needs array growth.
+Start with shared support for text parameters, including empty inputs
+and repeated calls. Check native execution after structural comparison.
+The [inventory](data/2026-12-20/thirteenth-inventory.log.gz) and
+[profile summary](data/2026-12-20/thirteenthsummary.md.gz) show
+439 populated, 142 partial, 1,212 missing and zero stale.
+[341 focused tests](data/2026-12-20/parity13-tests.log.gz) passed.
+The [parity index](data/2026-12-20/parity13.log.gz) retains 33 known gaps.
+
+The [tenth manual run](data/2026-12-20/manual-50590728987.log.gz)
+finished at 07:08 UTC. Its final job lists only the inventory at
+line 275. The three priority groups and all scheduled native groups
+passed. Full native conformance still requires a complete inventory.

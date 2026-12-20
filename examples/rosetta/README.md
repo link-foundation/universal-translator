@@ -1424,6 +1424,21 @@ The complete inventory reports all these four-language files as incomplete.
 | [7029](7029.json)   | Enumerate and count derangements with exact decimal output for order 20.                                                                                                                    |
 | [7988](7988.json)   | Evaluate postfix expressions for every row of a truth table.                                                                                                                                |
 | [13091](13091.json) | Merge, split and remove ranges at interval boundaries.                                                                                                                                      |
+| [6730](6730.json)   | Split by ordered delimiters, recording matched text and character positions.                                                                                                                |
+| [9746](9746.json)   | Format word lists of different lengths with commas and a final conjunction.                                                                                                                 |
+| [18559](18559.json) | Count overlapping character groups.                                                                                                                                                         |
+| [10551](10551.json) | Apply a variable list of divisibility and word rules in order.                                                                                                                              |
+| [13886](13886.json) | Conjugate regular Latin verbs in the present active.                                                                                                                                        |
+| [9861](9861.json)   | Check whether letter blocks can form a word without reuse.                                                                                                                                  |
+| [10165](10165.json) | Encode and decode a symbol stream by moving the last symbol to the front.                                                                                                                   |
+| [6797](6797.json)   | Convert between binary and Gray code.                                                                                                                                                       |
+| [11571](11571.json) | Check the Chinese zodiac cycle including Han labels.                                                                                                                                        |
+| [2758](2758.json)   | Encode ASCII names with Soundex.                                                                                                                                                            |
+| [10921](10921.json) | Compare spellings using Jaro similarity.                                                                                                                                                    |
+| [12993](12993.json) | Check Jaro-Winkler distances to six decimal places on a small dictionary.                                                                                                                   |
+| [9571](9571.json)   | Read English number names.                                                                                                                                                                  |
+| [8196](8196.json)   | Convert postfix expressions to infix notation.                                                                                                                                              |
+| [8194](8194.json)   | Trace operators and output in the shunting-yard algorithm.                                                                                                                                  |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order
