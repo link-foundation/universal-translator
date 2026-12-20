@@ -13,11 +13,17 @@ import {
 
 const [rust, selection] = process.argv.slice(2);
 const targets = (selection ?? 'arm64,cil,gas,jvm,llvm,nasm,wat').split(',');
-const engines = [javascriptEngine(), ...(rust ? [rustEngine(rust)] : [])];
+const engines = [
+  javascriptEngine(),
+  ...(rust && rust !== '-' ? [rustEngine(rust)] : []),
+];
 const palindrome = readFileSync(
   'examples/programs/palindrome-detection.js',
   'utf8'
 );
+const slice = readFileSync('examples/programs/substring.js', 'utf8').split(
+  'const input ='
+)[0];
 const boundaryCases = `
 const word = "a\\u0000😀e\\u0301";
 console.log(ut_scalar_at(word, 1));
@@ -30,15 +36,26 @@ console.log(ut_scalar_compare("😀", "\\uE000"));
 console.log(ut_scalar_compare("cat", "catalog"));
 console.log(ut_scalar_compare("a\\u0000b", "a\\u0000"));
 console.log(ut_scalar_compare(word, word));
+console.log(ut_scalar_slice(word, -2, 3));
+console.log(ut_scalar_slice(word, 2, 9007199254740991));
+console.log(ut_scalar_slice(word, 4, 2));
+console.log(ut_scalar_slice(word, 1, -1));
+console.log(ut_scalar_slice(word, 9007199254740990, 9007199254740991));
+console.log(ut_scalar_slice("", 0, 5));
 `;
-const source = palindrome + boundaryCases;
-const runs = [{ stdout: 'yes\nno\nyes\n\0\n😀\n\u0301\n\n\n\n1\n-1\n1\n0\n' }];
+const source = palindrome + slice + boundaryCases;
+const runs = [
+  {
+    stdout:
+      'yes\nno\nyes\n\0\n😀\n\u0301\n\n\n\n1\n-1\n1\n0\na\0😀\n😀e\u0301\n\n\n\n\n',
+  },
+];
 assertBehavior(observeProgram, source, 'javascript', runs);
 for (const target of targets) {
   for (const engine of engines) {
     verifyPair({ source, runs }, target, engine);
     console.log(
-      `PASS ${engine.name} machine Unicode scalar indexing and comparison / ${target}`
+      `PASS ${engine.name} machine Unicode scalar indexing, slicing and comparison / ${target}`
     );
   }
 }
@@ -48,8 +65,12 @@ if (targets.includes('wat')) {
   try {
     const wat = join(directory, 'scalars.wat');
     const helpers = palindrome.split('function palindrome')[0];
-    const boundarySource = helpers + boundaryCases;
-    const boundaryRuns = [{ stdout: '\0\n😀\n\u0301\n\n\n\n1\n-1\n1\n0\n' }];
+    const boundarySource = helpers + slice + boundaryCases;
+    const boundaryRuns = [
+      {
+        stdout: '\0\n😀\n\u0301\n\n\n\n1\n-1\n1\n0\na\0😀\n😀e\u0301\n\n\n\n\n',
+      },
+    ];
     assertBehavior(observeProgram, boundarySource, 'javascript', boundaryRuns);
     for (const writer of engines) {
       writeFileSync(wat, writer.translate(boundarySource, 'javascript', 'wat'));
@@ -72,7 +93,18 @@ if (targets.includes('wat')) {
       (func (export "main") (drop (call $at (i64.const 0) (i64.const 2)))))`
     );
     const invalid = assembleWat(wat);
+    writeFileSync(
+      wat,
+      `(module
+      (import "env" "text_scalar_slice" (func $slice (param i64 i64 i64) (result i64)))
+      (func (export "main") (drop (call $slice (i64.const 0) (i64.const 1) (i64.const 2)))))`
+    );
+    const invalidRange = assembleWat(wat);
     for (const engine of engines) {
+      throws(
+        () => engine.binary(invalidRange, 'wasm'),
+        /expected text and integer and integer operands/
+      );
       throws(
         () => engine.binary(invalid, 'wasm'),
         /expected text and integer operands/

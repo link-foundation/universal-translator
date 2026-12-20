@@ -23,6 +23,11 @@ impl MainBody<'_, '_, '_> {
                 Some(TextHandle),
                 Some(HostIo::TextScalarAt),
             ),
+            ("text_scalar_slice", "(JJJ)J") => (
+                &[TextHandle, Long, Long],
+                Some(TextHandle),
+                Some(HostIo::TextScalarSlice),
+            ),
             ("text_scalar_compare", "(JJ)J") => (
                 &[TextHandle, TextHandle],
                 Some(Long),

@@ -194,6 +194,7 @@ export class WasmDispatch {
       (operation === 'host-io' &&
         [
           'text_scalar_at',
+          'text_scalar_slice',
           'text_scalar_length',
           'text_scalar_compare',
         ].includes(operand))

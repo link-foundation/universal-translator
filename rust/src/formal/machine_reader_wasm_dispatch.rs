@@ -268,7 +268,10 @@ impl Dispatch {
             Instruction::Load(_)
                 | Instruction::Arithmetic("add" | "subtract" | "multiply")
                 | Instruction::HostIo(
-                    HostIo::TextScalarAt | HostIo::TextScalarLength | HostIo::TextScalarCompare
+                    HostIo::TextScalarAt
+                        | HostIo::TextScalarSlice
+                        | HostIo::TextScalarLength
+                        | HostIo::TextScalarCompare
                 )
         )
     }

@@ -531,12 +531,16 @@ use ValueKind::{FileBytes, Integer, Integer32, Real, Text};
 enum Operands {
     Uniform(ValueKind),
     Pair(ValueKind, ValueKind),
+    TextRange,
 }
 
 impl Operands {
     fn validate(&self, reader: &Reader<'_>, actual: &[ValueKind]) -> Result<()> {
         let expected = match *self {
             Self::Uniform(kind) if actual.iter().any(|&item| item != kind) => kind.name().into(),
+            Self::TextRange if actual != [Text, Integer, Integer] => {
+                "text and integer and integer".to_owned()
+            }
             Self::Pair(first, second) if actual != [first, second] => {
                 format!("{} and {}", first.name(), second.name())
             }
@@ -582,6 +586,7 @@ impl Operation {
             HostIo::WriteFileBytes => (Operands::Pair(Text, FileBytes), Integer),
             HostIo::WriteFile => (Operands::Uniform(Text), Integer),
             HostIo::TextScalarAt => (Operands::Pair(Text, Integer), Text),
+            HostIo::TextScalarSlice => (Operands::TextRange, Text),
             HostIo::TextUtf16Length
             | HostIo::TextUtf8Length
             | HostIo::TextScalarLength

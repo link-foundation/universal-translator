@@ -140,7 +140,6 @@ support:
   text-indexing:
     writer-text-indexing: 'The writer has no scalar-to-text indexing lowering'
   text-substring:
-    machine: 'The machine writers have no Unicode scalar substring lowering'
     writer-text-substring: 'The writer has no Unicode scalar substring lowering'
   text-character-iteration:
     c: 'The C writer has no array of owned one-scalar strings'

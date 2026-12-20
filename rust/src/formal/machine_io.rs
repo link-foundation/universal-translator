@@ -26,13 +26,14 @@ pub enum HostIo {
     TextUtf8Length,
     TextScalarLength,
     TextScalarAt,
+    TextScalarSlice,
     TextScalarCompare,
     ReadFileBytes,
     WriteFileBytes,
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 12] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 13] = [
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
         ("read_file_lines", "ReadFileLines", Self::ReadFileLines),
@@ -52,6 +53,7 @@ impl HostIo {
         ("text_utf8_length", "TextUtf8Length", Self::TextUtf8Length),
         ("text_scalar_length", "TextLength", Self::TextScalarLength),
         ("text_scalar_at", "TextItem", Self::TextScalarAt),
+        ("text_scalar_slice", "TextSlice", Self::TextScalarSlice),
         (
             "text_scalar_compare",
             "TextCompare",
@@ -150,7 +152,7 @@ impl HostIo {
             | Self::DecodeFloat64LE
             | Self::TextScalarAt
             | Self::TextScalarCompare => 2,
-            Self::DecodeUtf8Slice => 3,
+            Self::DecodeUtf8Slice | Self::TextScalarSlice => 3,
             _ => 1,
         }
     }
@@ -168,6 +170,7 @@ impl HostIo {
             Self::TextUtf8Length => Some("TextUtf8Length"),
             Self::TextScalarLength => Some("TextLength"),
             Self::TextScalarAt => Some("TextItem"),
+            Self::TextScalarSlice => Some("TextSlice"),
             Self::TextScalarCompare => Some("TextCompare"),
             _ => None,
         };

@@ -172,6 +172,23 @@ value ut_host_text_scalar_at(value handle, int64_t index) {
     return ut_host_text_value("", 0);
 }
 
+// A half-open scalar interval, clipped to the input. The byte offsets
+// also cover embedded NULs without treating them as terminators.
+value ut_host_text_scalar_slice(value handle, int64_t start, int64_t end) {
+    const text *input = as_text(handle);
+    if (start < 0) start = 0;
+    if (end <= start) return ut_host_text_value("", 0);
+    size_t first = input->length;
+    int64_t position = 0;
+    for (size_t i = 0; i < input->length; ++i) {
+        if (((unsigned char)input->bytes[i] & 0xc0) == 0x80) continue;
+        if (position == start) first = i;
+        if (position == end) return ut_host_text_value(input->bytes + first, i - first);
+        ++position;
+    }
+    return ut_host_text_value(input->bytes + first, input->length - first);
+}
+
 int64_t ut_host_text_scalar_compare(value left, value right) {
     const text *a = as_text(left);
     const text *b = as_text(right);

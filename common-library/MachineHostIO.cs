@@ -69,6 +69,23 @@ public static class MachineHostIO
         return text_value("");
     }
 
+    public static long text_scalar_slice(long handle, long start, long end)
+    {
+        string input = Text(handle);
+        start = Math.Max(0, start);
+        if (end <= start) return text_value("");
+        int first = 0, last = 0;
+        long position = 0;
+        foreach (Rune scalar in input.EnumerateRunes())
+        {
+            if (position >= end) break;
+            last += scalar.Utf16SequenceLength;
+            if (position < start) first = last;
+            position++;
+        }
+        return text_value(input.Substring(first, last - first));
+    }
+
     public static long text_scalar_compare(long left, long right)
     {
         var a = Text(left).EnumerateRunes();

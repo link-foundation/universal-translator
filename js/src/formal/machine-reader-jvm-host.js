@@ -6,6 +6,7 @@ const bindings = new Map([
   ['random_below(J)J', [[long], long, [0n, 2147483646n]]],
   ['text_scalar_length(J)J', [[handle], long, [0n, 2147483647n]]],
   ['text_scalar_at(JJ)J', [[long, handle], handle]],
+  ['text_scalar_slice(JJJ)J', [[long, long, handle], handle]],
   ['text_scalar_compare(JJ)J', [[handle, handle], long, [-1n, 1n]]],
   ['text_value(Ljava/lang/String;)J', [['text'], handle]],
   ['print_text_value(J)V', [[handle]]],

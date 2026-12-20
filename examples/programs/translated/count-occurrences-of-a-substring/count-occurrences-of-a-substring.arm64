@@ -1,0 +1,244 @@
+// Count non-overlapping occurrences of a substring
+
+    .global main
+    .section .rodata
+integer_format: .asciz "%lld"
+text_format: .asciz "%s"
+newline_format: .asciz "\n"
+text_0: .asciz "\360\237\230\200a\360\237\230\200a\360\237\230\200"
+text_1: .asciz "\360\237\230\200a"
+text_2: .asciz "aaaaa"
+text_3: .asciz "aa"
+text_4: .asciz "\360\237\230\200"
+text_5: .asciz ""
+
+    .text
+.type occurrences, %function
+occurrences:
+    .set occurrences.haystack, 0
+    .set occurrences.needle, 8
+    .set occurrences.width, 16
+    .set occurrences.count, 24
+    .set occurrences.index, 32
+    .set occurrences.size, 40
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #48
+    mov x29, sp
+    str x0, [x29, #occurrences.haystack]
+    str x1, [x29, #occurrences.needle]
+// @types _ text text _ _ _ _
+    ldr x0, [x29, #occurrences.needle]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_length
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #occurrences.width]
+    ldr x0, [x29, #occurrences.width]
+    str x0, [sp, #-16]!
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ne .Loccurrences_L1
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #48
+    ldp x29, x30, [sp], #16
+    ret
+    b .Loccurrences_L2
+.Loccurrences_L1:
+.Loccurrences_L2:
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #occurrences.count]
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #occurrences.index]
+    ldr x0, [x29, #occurrences.haystack]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_length
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #occurrences.size]
+.Loccurrences_L3:
+    ldr x0, [x29, #occurrences.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #occurrences.width]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #occurrences.size]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.gt .Loccurrences_L4
+    ldr x0, [x29, #occurrences.haystack]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #occurrences.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #occurrences.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #occurrences.width]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x2, [sp], #16
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl ut_host_text_scalar_slice
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #occurrences.needle]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.ne .Loccurrences_L5
+    ldr x0, [x29, #occurrences.count]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #occurrences.count]
+    ldr x0, [x29, #occurrences.index]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #occurrences.width]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #occurrences.index]
+    b .Loccurrences_L6
+.Loccurrences_L5:
+    ldr x0, [x29, #occurrences.index]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #occurrences.index]
+.Loccurrences_L6:
+    b .Loccurrences_L3
+.Loccurrences_L4:
+    ldr x0, [x29, #occurrences.count]
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #48
+    ldp x29, x30, [sp], #16
+    ret
+.size occurrences, .-occurrences
+
+.type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    adrp x0, text_0
+    add x0, x0, :lo12:text_0
+    ldr x1, =14
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    adrp x0, text_1
+    add x0, x0, :lo12:text_1
+    ldr x1, =5
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl occurrences
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    adrp x0, text_2
+    add x0, x0, :lo12:text_2
+    ldr x1, =5
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    adrp x0, text_3
+    add x0, x0, :lo12:text_3
+    ldr x1, =2
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl occurrences
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    adrp x0, text_4
+    add x0, x0, :lo12:text_4
+    ldr x1, =4
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    adrp x0, text_5
+    add x0, x0, :lo12:text_5
+    ldr x1, =0
+    bl ut_host_text_value
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    bl occurrences
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+.size main, .-main
+
+print_integer:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, integer_format
+    add x0, x0, :lo12:integer_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_text:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    mov x1, x0
+    adrp x0, text_format
+    add x0, x0, :lo12:text_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+print_newline:
+    stp x29, x30, [sp, #-16]!
+    mov x29, sp
+    adrp x0, newline_format
+    add x0, x0, :lo12:newline_format
+    bl printf
+    ldp x29, x30, [sp], #16
+    ret
+
+    .section .note.GNU-stack,"",%progbits

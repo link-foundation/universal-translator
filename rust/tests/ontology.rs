@@ -2256,7 +2256,9 @@ fn scalar_operations_respect_target_text_storage() {
             .contains("no array of owned one-scalar strings"),
         "{error}"
     );
-    for target in ["c", "objc"] {
+    for target in [
+        "c", "objc", "wat", "jvm", "cil", "llvm", "arm64", "gas", "nasm",
+    ] {
         let output = translator
             .translate(&example("substring"), "javascript", target, Mode::default())
             .expect("owned substring");

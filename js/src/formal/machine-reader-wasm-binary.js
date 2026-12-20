@@ -130,6 +130,8 @@ const hostImports = new Map([
     },
   ],
   ...[
+    ['text_scalar_at', [textValue, integerValue], textValue],
+    ['text_scalar_slice', [textValue, integerValue, integerValue], textValue],
     ['show_integer', integerValue, textValue],
     ['random_below', integerValue, integerValue],
     ...[...machineTextLengths.keys()].map((name) => [
@@ -141,20 +143,13 @@ const hostImports = new Map([
     name,
     {
       instruction: ['host-io', name],
-      params: [integerValue],
+      params: Array(Array.isArray(expects) ? expects.length : 1).fill(
+        integerValue
+      ),
       expects,
       result,
     },
   ]),
-  [
-    'text_scalar_at',
-    {
-      instruction: ['host-io', 'text_scalar_at'],
-      params: [integerValue, integerValue],
-      expects: [textValue, integerValue],
-      result: textValue,
-    },
-  ],
   [
     'text_scalar_compare',
     {

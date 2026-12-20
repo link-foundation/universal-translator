@@ -82,6 +82,17 @@ public final class MachineHostIO {
         return text_value("");
     }
 
+    public static long text_scalar_slice(long handle, long start, long end) {
+        String input = text(handle);
+        int size = input.codePointCount(0, input.length());
+        start = Math.max(0, start);
+        end = Math.min(end, size);
+        if (end <= start) return text_value("");
+        int first = input.offsetByCodePoints(0, (int) start);
+        int last = input.offsetByCodePoints(first, (int) (end - start));
+        return text_value(input.substring(first, last));
+    }
+
     public static long text_scalar_compare(long left, long right) {
         String a = text(left);
         String b = text(right);

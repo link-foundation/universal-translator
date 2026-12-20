@@ -131,6 +131,28 @@ function hostOperations(exports, write, args, decoder) {
       }
       return intern('');
     },
+    text_scalar_slice(value, start, end) {
+      const input = text(value);
+      const first = Math.max(0, Number(start));
+      const last = Math.min(input.length, Number(end));
+      if (last <= first) {
+        return intern('');
+      }
+      let offset = 0;
+      let begin = 0;
+      let position = 0;
+      for (const scalar of input) {
+        if (position >= last) {
+          break;
+        }
+        offset += scalar.length;
+        if (position < first) {
+          begin = offset;
+        }
+        position++;
+      }
+      return intern(input.slice(begin, offset));
+    },
     text_scalar_compare(left, right) {
       const a = text(left);
       const b = text(right)[Symbol.iterator]();

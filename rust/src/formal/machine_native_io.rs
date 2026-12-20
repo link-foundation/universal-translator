@@ -128,8 +128,8 @@ impl NativeAbi {
 
     fn arguments(self, arity: usize) -> impl Iterator<Item = String> {
         let registers = match self {
-            Self::Nasm | Self::Gas => ["rdi", "rsi"],
-            Self::Arm64 => ["x0", "x1"],
+            Self::Nasm | Self::Gas => ["rdi", "rsi", "rdx"],
+            Self::Arm64 => ["x0", "x1", "x2"],
         };
         registers
             .into_iter()

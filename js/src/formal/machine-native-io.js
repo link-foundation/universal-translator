@@ -30,7 +30,7 @@ export const machineHostSymbol = (name) => `ut_host_${name}`;
 export const machineHostWrapper = (name) => `ut_bridge_${name}`;
 
 const nasmAbi = {
-  registers: ['rdi', 'rsi'],
+  registers: ['rdi', 'rsi', 'rdx'],
   pop: (register) => `pop ${register}`,
   literal: (label, length) => [`lea rdi, [${label}]`, `mov rsi, ${length}`],
   invoke: (name) => `call ${machineHostWrapper(name)}`,
@@ -40,7 +40,7 @@ const nasmAbi = {
   external: (symbol) => `call ${symbol} wrt ..plt`,
 };
 const gasAbi = {
-  registers: ['rdi', 'rsi'],
+  registers: ['rdi', 'rsi', 'rdx'],
   pop: (register) => `popq %${register}`,
   literal: (label, length) => [
     `leaq ${label}(%rip), %rdi`,
@@ -53,7 +53,7 @@ const gasAbi = {
   external: (symbol) => `call ${symbol}@PLT`,
 };
 const armAbi = {
-  registers: ['x0', 'x1'],
+  registers: ['x0', 'x1', 'x2'],
   pop: (register) => `ldr ${register}, [sp], #16`,
   literal: (label, length) => [
     `adrp x0, ${label}`,

@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { machineTargetIds } from '../src/formal/machine-targets.js';
 import { meaningDifference } from '../src/meta/tree.js';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator, termsOf } from '../src/index.js';
@@ -68,7 +69,7 @@ describe('Unicode scalar text operations', () => {
     );
   });
 
-  it('reads back C scalar results that use owned text storage', () => {
+  it('reads back scalar slices on C and machine targets', () => {
     const source = 'word = "a😀é"\nprint(word[1])\n';
     const fragment = translator.translateFragment(source, 'python', 'c');
     expect(fragment).toContain('static const char *ut_text(');
@@ -77,7 +78,7 @@ describe('Unicode scalar text operations', () => {
         'text-indexing'
       )
     ).toBe(true);
-    for (const target of ['c', 'objc']) {
+    for (const target of ['c', 'objc', ...machineTargetIds]) {
       const written = translator.translate(
         read('substring'),
         'javascript',

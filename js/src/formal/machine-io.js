@@ -30,10 +30,11 @@ for (const [name, kind] of machineTextLengths) {
 }
 const scalarOperations = new Map([
   ['text_scalar_at', 'TextItem'],
+  ['text_scalar_slice', 'TextSlice'],
   ['text_scalar_compare', 'TextCompare'],
 ]);
 for (const [name, kind] of scalarOperations) {
-  operations.set(name, { kind, parameters: 2 });
+  operations.set(name, { kind, parameters: kind === 'TextSlice' ? 3 : 2 });
 }
 
 const available = [...operations].filter(([, spec]) => spec.machine !== false);
