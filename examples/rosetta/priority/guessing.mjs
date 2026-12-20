@@ -1,3 +1,4 @@
+import { pig, pigPlayer } from './pig.mjs';
 import { penney } from './penney.mjs';
 import { nim, twentyOne } from './take-away.mjs';
 import { reversalGame } from './number-reversal.mjs';
@@ -334,6 +335,8 @@ export const games = [
   nim,
   twentyOne,
   penney,
+  pig,
+  pigPlayer,
 ];
 
 function gameSource(task, language) {
@@ -342,21 +345,22 @@ function gameSource(task, language) {
     task === guess || task === feedback || task === reversalGame;
   const read = characters ? 'read_character' : 'read_line';
   const lines = [];
-  if (language === 'javascript') {
-    const name = characters ? 'readCharacter' : 'readLine';
-    lines.push(`import { ${name} } from './common-library.mjs';`);
-  } else if (language === 'python') {
-    lines.push(`from common_library import ${read}`);
-    if (random) {
-      lines.push('from random import randrange');
-    }
-  } else if (language === 'go') {
+  if (language === 'go') {
     lines.push('package main\n\nimport "fmt"');
     if (random) {
       lines.push('import "math/rand"');
     }
-  } else {
-    lines.push(`mod common_library;\nuse common_library::${read};`);
+  } else if (!task.automated) {
+    const name = characters ? 'readCharacter' : 'readLine';
+    const imports = {
+      javascript: `import { ${name} } from './common-library.mjs';`,
+      python: `from common_library import ${read}`,
+      rust: `mod common_library;\nuse common_library::${read};`,
+    };
+    lines.push(imports[language]);
+  }
+  if (language === 'python' && random) {
+    lines.push('from random import randrange');
   }
   if (random) {
     if (language === 'go' || language === 'rust') {
