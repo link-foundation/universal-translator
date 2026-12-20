@@ -1,0 +1,47 @@
+{
+  "revision": 416003,
+  "scope": "priority",
+  "source": "import { readCharacter } from './common-library.mjs';\n\nfunction nextLine() {\n  let size = 0;\n  let cr = 0;\n  let ch = readCharacter();\n  while (ch !== \"\" && ch !== \"\\n\") {\n    size++;\n    cr = 0;\n    if (ch === \"\\r\") {\n      cr = 1;\n    }\n    ch = readCharacter();\n  }\n  if (ch === \"\\n\") {\n    console.log(size - cr);\n    return 1;\n  }\n  if (size > 0) {\n    console.log(size);\n  }\n  return 0;\n}\n\nlet more = nextLine();\nwhile (more === 1) {\n  more = nextLine();\n}\n",
+  "sources": {
+    "python": "from common_library import read_character\n\ndef line_width():\n    width = 0\n    previous = \"\"\n    char = read_character()\n    while char != \"\" and char != \"\\n\":\n        width += 1\n        previous = char\n        char = read_character()\n    if char == \"\":\n        if width > 0:\n            print(width)\n        return 0\n    if previous == \"\\r\":\n        width -= 1\n    print(width)\n    return 1\n\nactive = line_width()\nwhile active == 1:\n    active = line_width()\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc measure() int {\n    n := 0\n    pending := 0\n    c := utReadCharacter()\n    for c != \"\" && c != \"\\n\" {\n        n += pending\n        pending = 0\n        if c == \"\\r\" {\n            pending = 1\n        } else {\n            n++\n        }\n        c = utReadCharacter()\n    }\n    if c == \"\\n\" {\n        fmt.Println(n)\n        return 1\n    }\n    n += pending\n    if n > 0 {\n        fmt.Println(n)\n    }\n    return 0\n}\n\nfunc main() {\n    status := measure()\n    for status == 1 {\n        status = measure()\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_character;\n\nfn read_width() -> i64 {\n    let mut count = 0;\n    let mut trailing = 0;\n    let mut symbol = read_character();\n    while symbol != \"\\n\" && symbol != \"\" {\n        if symbol == \"\\r\" {\n            trailing = 1;\n        } else {\n            trailing = 0;\n        }\n        count += 1;\n        symbol = read_character();\n    }\n    if symbol == \"\" {\n        if count > 0 {\n            println!(\"{}\", count);\n        }\n        return 0;\n    }\n    println!(\"{}\", count - trailing);\n    return 1;\n}\n\nfn main() {\n    let mut next = read_width();\n    while next == 1 {\n        next = read_width();\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": ""
+      },
+      "stdout": ""
+    },
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": "first\r\n\r\ncafé\nlast line"
+      },
+      "stdout": "5\n0\n4\n9\n"
+    },
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": "\n\n"
+      },
+      "stdout": "0\n0\n"
+    },
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": "a\r\rb\r\n🦊\u0000é\r"
+      },
+      "stdout": "4\n5\n"
+    },
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": "\r\r\n"
+      },
+      "stdout": "1\n"
+    }
+  ]
+}

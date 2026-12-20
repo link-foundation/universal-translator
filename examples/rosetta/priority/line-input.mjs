@@ -211,7 +211,39 @@ fn main() {
   ],
 };
 
-export const lineTasks = [single, pairs, lines];
+const consoleText = {
+  pageid: 2323,
+  revision: 419450,
+  javascript: `const label = readLine();
+const number = lineTotal(readLine());
+console.log(label);
+console.log(number);`,
+  python: `message = read_line()
+value = line_total(read_line())
+print(message)
+print(value)`,
+  go: `func main() {
+    name := utReadLine()
+    line := utReadLine()
+    amount := lineTotal(line)
+    fmt.Println(name)
+    fmt.Println(amount)
+}`,
+  rust: `fn main() {
+    let text = read_line();
+    let digits = read_line();
+    let n = line_total(&digits);
+    println!("{}", text);
+    println!("{}", n);
+}`,
+  runs: [
+    { input: 'hello world\n75000\n', stdout: 'hello world\n75000\n' },
+    { input: '🦊 café\r\n+075000\r\n', stdout: '🦊 café\n75000\n' },
+    { input: '\n-17', stdout: '\n-17\n' },
+  ],
+};
+
+export const lineTasks = [single, pairs, lines, consoleText];
 
 export function lineFixture(task) {
   const { revision, runs } = task;
