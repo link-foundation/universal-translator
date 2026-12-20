@@ -256,3 +256,54 @@ which predate Math.toIntExact. The [174 focused tests](data/2026-12-20/java52-gr
 and [goldens](data/2026-12-20/java52-goldens.log.gz) passed.
 The [local replay](data/2026-12-20/java52-native.log.gz) used Java
 1.4 source on a current JDK. CI also runs the test with the historical JDK.
+
+## From 1,024 to 1,026 inputs
+
+Page 2190 exercises a numbered menu with all four choices, no choices,
+invalid entries, retry and closed input. The reader needs to distinguish
+a CRLF ending from a carriage return at EOF. Page 7581 parses the argument
+vector, including grouped flags, attached and separate values, a missing
+value, Unicode, empty operands and the end of options. It never invokes
+the command in the example.
+
+```sh
+bun experiments/issue-57-session/priority-probes.mjs - 2190 7581
+bun test js/tests/member-calls.test.js -t 'native overloads'
+bun --smol test js/tests/rosetta-progress.test.js -t 'documents every|page (2190|7581)$'
+bun --smol experiments/issue-57-session/build-priority.mjs --check
+bun --smol scripts/check-rosetta.mjs inventory
+```
+
+The [first C++ run](data/2026-12-20/choice54-extra-2190.log.gz) failed
+at line 2. At the menu label, both readers treated std::to_string(i + 1)
+as an opaque call, losing the [interpolation](data/2026-12-20/cpp54-meta.log.gz).
+The [regression](data/2026-12-20/cpp54-red.log.gz) failed at line 11.
+Checking only the result type would also accept promoted characters
+and booleans. Both readers now check the operands of each arithmetic
+operation. The [24 focused tests](data/2026-12-20/cpp54-green.log.gz),
+[C++ replay](data/2026-12-20/cpp54-rerun.log.gz) and
+[parity inventory](data/2026-12-20/cpp54-check2.log.gz) passed.
+
+| Page | Four-language checks through JavaScript           | Extra targets                                           | ES5 on Bun                                     |
+| ---- | ------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------- |
+| 2190 | [17 passed](data/2026-12-20/choice54c-run.log.gz) | [7 passed](data/2026-12-20/choice54c-extra-2190.log.gz) | [passed](data/2026-12-20/choice54c-es5.log.gz) |
+| 7581 | [17 passed](data/2026-12-20/options56-run.log.gz) | [7 passed](data/2026-12-20/options56-extra-7581.log.gz) | [passed](data/2026-12-20/options56-es5.log.gz) |
+
+The regeneration loop previously missed 20 hand-written contracts.
+The test now checks all four sources for each of those files and checks
+the page IDs against the documentation. The test and builder share the
+same list of generators. See the [26 checks](data/2026-12-20/registry55-test.log.gz),
+[latest cases](data/2026-12-20/options56-batch.log.gz) and
+[380 regenerated contracts](data/2026-12-20/options56-pins.log.gz).
+The [inventory](data/2026-12-20/options56-inventory.log.gz) records 626
+populated tasks, 400 partial tasks and 767 missing tasks.
+
+### Earlier hosted failures
+
+In [run 50642263246](data/2026-12-20/pipeline-50642263246.log.gz) the
+requirements and golden checks failed at lines 11994 and 12891. Lines
+20338–20342 show five missing command-line examples. After regeneration,
+[run 50643993823](data/2026-12-20/pipeline-50643993823.log.gz) passed
+4,895 Bun tests at line 31320. The Rust golden mismatch at lines
+21584–21599 was the [Java state collision](#java-closure-factories-and-process-arguments)
+reproduced above. Both runs also failed the mandatory inventory.
