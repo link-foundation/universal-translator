@@ -790,6 +790,9 @@ function invokedConditional(parser) {
     throw new SyntaxError('Unsupported conditional function result', line);
   }
   const closure = parser.lambdaBlock([], sourceType(spelling));
+  if (!cpp && closure.kind === 'Lambda') {
+    return closure;
+  }
   if (
     !conditionalBody(closure) ||
     !parser.is(')') ||
@@ -828,14 +831,56 @@ function rustConditional(parser, depth) {
 
 function startsConditionalLambda(parser) {
   return (
-    (parser.syntax.id === 'go' && parser.is('func')) ||
+    (parser.syntax.id === 'go' &&
+      parser.is('func') &&
+      parser.is('(', 1) &&
+      parser.is(')', 2) &&
+      parser.is('{', 4)) ||
     (parser.syntax.id === 'cpp' && parser.is('[') && parser.is('=', 1))
   );
+}
+
+// The Rust writer snapshots each captured Rc in a shadowing binding.
+// Keep only identity clones. A renamed or computed value changes the closure.
+function ownedClosure(parser) {
+  const prefix = ['std', '::', 'rc', '::', 'Rc', '::', 'new', '(', 'move'];
+  const nested = parser.is('{');
+  if (!nested && !prefix.every((token, i) => parser.is(token, i))) {
+    return undefined;
+  }
+  if (nested) {
+    parser.next();
+    parser.skipSeparators();
+    while (parser.accept('let')) {
+      const identifier = parser.expectName();
+      for (const token of ['=', identifier, '.', 'clone', '(', ')', ';']) {
+        parser.expect(token);
+      }
+      parser.skipSeparators();
+    }
+  }
+  for (const token of prefix) {
+    parser.expect(token);
+  }
+  const closure = rustLambda(parser);
+  parser.expect(')');
+  if (nested) {
+    while (parser.peek().type === 'newline') {
+      parser.next();
+    }
+    parser.expect('}');
+  }
+  return closure;
 }
 
 function prefixLambda(parser) {
   if (startsConditionalLambda(parser)) {
     return invokedConditional(parser);
+  }
+  if (parser.syntax.id === 'go' && parser.accept('func')) {
+    const parameters = parser.parameterList();
+    const result = parser.is('{') ? undefined : parser.typeExpression();
+    return parser.lambdaBlock(parameters, result);
   }
   if (parser.syntax.id === 'rust' && parser.is('if')) {
     return conditionalValue(
@@ -847,9 +892,15 @@ function prefixLambda(parser) {
   if (parser.syntax.id === 'python' && parser.accept('lambda')) {
     return pythonLambda(parser);
   }
-  if (parser.syntax.id !== 'rust' || !(parser.is('|') || parser.is('||'))) {
+  if (parser.syntax.id !== 'rust') {
     return undefined;
   }
+  return parser.is('|') || parser.is('||')
+    ? rustLambda(parser)
+    : ownedClosure(parser);
+}
+
+function rustLambda(parser) {
   const parameters = rustClosureParameters(parser);
   const result = parser.accept('->') ? rustClosureType(parser) : undefined;
   if (parser.is('{')) {

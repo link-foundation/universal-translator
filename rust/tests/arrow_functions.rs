@@ -53,7 +53,7 @@ fn calls_a_function_of_the_program_by_its_own_name() {
 }
 
 #[test]
-fn reads_callable_examples_back_in_javascript_typescript_and_python() {
+fn reads_callable_examples_back_in_javascript_typescript_python_go_and_rust() {
     let translator = Translator::new();
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
     for entry in fs::read_dir(folder).unwrap() {
@@ -63,7 +63,7 @@ fn reads_callable_examples_back_in_javascript_typescript_and_python() {
         }
         let source = fs::read_to_string(&path).unwrap();
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for language in ["javascript", "typescript", "python"] {
+        for language in ["javascript", "typescript", "python", "go", "rust"] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
                 .unwrap();
@@ -253,6 +253,29 @@ fn distinguishes_plain_php_strings_and_checks_java_forwarding() {
         assert!(
             translator
                 .to_meta(&code.replace(call, bad), "java")
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn rejects_altered_rust_callback_initializers() {
+    let source = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("examples/programs/callables/function-composition.js"),
+    )
+    .unwrap();
+    let code = translate(&source, "javascript", "rust");
+    let binding = "let inner = inner.clone();";
+    assert!(code.contains(binding));
+    for bad in [
+        "let inner = outer.clone();",
+        "let inner = inner.reset();",
+        "let inner = inner.clone(); side_effect();",
+    ] {
+        assert!(
+            Translator::new()
+                .to_meta(&code.replace(binding, bad), "rust")
                 .is_err()
         );
     }

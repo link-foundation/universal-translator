@@ -59,10 +59,16 @@ describe('callable values', () => {
   for (const file of readdirSync(folder).filter((file) =>
     file.endsWith('.js')
   )) {
-    it(`reads ${file} back in JavaScript, TypeScript, and Python`, () => {
+    it(`reads ${file} back in JavaScript, TypeScript, Python, Go and Rust`, () => {
       const source = readFileSync(new URL(file, folder), 'utf8');
       const meta = grammar.toMeta(source, 'javascript');
-      for (const language of ['javascript', 'typescript', 'python']) {
+      for (const language of [
+        'javascript',
+        'typescript',
+        'python',
+        'go',
+        'rust',
+      ]) {
         const translated = grammar.fromMeta(meta, language);
         expect([
           language,
@@ -283,4 +289,25 @@ describe('callback recognition', () => {
       expect(() => grammar.toMeta(code.replace(call, bad), 'java')).toThrow();
     }
   });
+});
+
+it('rejects different initializers in a captured Rust callback', () => {
+  const grammar = createGrammarTranslator();
+  const source = readFileSync(
+    new URL(
+      '../../examples/programs/callables/function-composition.js',
+      import.meta.url
+    ),
+    'utf8'
+  );
+  const code = grammar.fromMeta(grammar.toMeta(source, 'javascript'), 'rust');
+  const binding = 'let inner = inner.clone();';
+  expect(code).toContain(binding);
+  for (const bad of [
+    'let inner = outer.clone();',
+    'let inner = inner.reset();',
+    'let inner = inner.clone(); side_effect();',
+  ]) {
+    expect(() => grammar.toMeta(code.replace(binding, bad), 'rust')).toThrow();
+  }
 });

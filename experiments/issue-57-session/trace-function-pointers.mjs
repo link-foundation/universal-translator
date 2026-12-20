@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { languageSyntax } from '../../js/src/formal/languages.js';
 import { tokenize } from '../../js/src/formal/lexer.js';
 import { parseProgram } from '../../js/src/formal/parser.js';
@@ -5,7 +6,9 @@ import { createGrammarTranslator } from '../../js/src/translator.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 
 const grammar = createGrammarTranslator();
-const source = `function square(n) { return n * n; }
+const source = process.argv[2]
+  ? readFileSync(process.argv[2], 'utf8')
+  : `function square(n) { return n * n; }
 function twice(f, x) { return f(f(x)); }
 console.log(twice(square, 3));`;
 const meta = grammar.toMeta(source, 'javascript');

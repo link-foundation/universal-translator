@@ -19,6 +19,18 @@ impl Parser {
         if self.syntax.id == "rust" && (self.is("|") || self.is("||")) {
             return self.rust_closure().map(Some);
         }
+        if self.syntax.id == "rust" {
+            return self.owned_closure();
+        }
+        if self.syntax.id == "go" && self.accept("func") {
+            let parameters = self.parameter_list()?;
+            let result = if self.is("{") {
+                None
+            } else {
+                self.type_expression()?
+            };
+            return self.lambda_block(&parameters, result).map(Some);
+        }
         if self.syntax.id == "python" && self.accept("lambda") {
             let mut parameters = Vec::new();
             while !self.is(":") {
@@ -72,6 +84,42 @@ impl Parser {
         }
         let body = self.expression()?;
         Ok(Some(Self::lambda("Lambda", &parameters, body, None)))
+    }
+
+    // A shadowing clone preserves the reference. Require the exact name
+    // and operation so that a different initializer cannot disappear.
+    fn owned_closure(&mut self) -> Parsed<Option<Node>> {
+        let prefix = ["std", "::", "rc", "::", "Rc", "::", "new", "(", "move"];
+        let nested = self.is("{");
+        if !nested
+            && !prefix
+                .iter()
+                .enumerate()
+                .all(|(i, token)| self.is_at(token, i))
+        {
+            return Ok(None);
+        }
+        if nested {
+            self.position += 1;
+            self.skip_separators();
+            while self.accept("let") {
+                let identifier = self.expect_name()?;
+                for token in ["=", identifier.as_str(), ".", "clone", "(", ")", ";"] {
+                    self.expect(token)?;
+                }
+                self.skip_separators();
+            }
+        }
+        for token in prefix {
+            self.expect(token)?;
+        }
+        let closure = self.rust_closure()?;
+        self.expect(")")?;
+        if nested {
+            self.skip_newlines();
+            self.expect("}")?;
+        }
+        Ok(Some(closure))
     }
 
     fn rust_closure(&mut self) -> Parsed {
@@ -171,7 +219,7 @@ impl Parser {
         Ok(super::types::source_type(&spelling))
     }
 
-    fn lambda_block(&mut self, parameters: &[Node], result: Option<String>) -> Parsed {
+    pub(super) fn lambda_block(&mut self, parameters: &[Node], result: Option<String>) -> Parsed {
         Ok(Self::lambda_body(parameters, self.block()?, result))
     }
 

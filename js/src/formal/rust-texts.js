@@ -354,6 +354,13 @@ export function recognizeOwnedTexts(program, { from } = {}) {
     program.functions.map((item) => [item.name, item.parameters])
   );
   return rewrite(program, (current) => {
+    if (
+      current.kind === 'Declaration' &&
+      current.type?.startsWith('function<') &&
+      current.value
+    ) {
+      return { ...current, value: callbackValue(current.value, callbacks) };
+    }
     if (current.kind === 'Call') {
       const parameters = callbacks.get(current.callee);
       if (parameters?.some(({ type }) => type?.startsWith('function<'))) {
@@ -383,7 +390,7 @@ export function recognizeOwnedTexts(program, { from } = {}) {
   });
 }
 
-// Only a named function passed to an Rc<dyn Fn(...) -> ...> parameter
+// Only a named function assigned or passed to an Rc<dyn Fn(...) -> ...>
 // loses its ownership wrapper. Data retains the allocation.
 function callbackValue(value, functions) {
   if (value.kind !== 'Call' || value.callee !== 'std::rc::Rc::new') {

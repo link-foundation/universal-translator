@@ -337,10 +337,10 @@ impl Parser {
                 line,
             ));
         }
-        let closure = Node::new("BlockLambda")
-            .with("parameters", Vec::<String>::new())
-            .with_opt("returnType", super::types::source_type(&spelling))
-            .with("body", self.block()?);
+        let closure = self.lambda_block(&[], super::types::source_type(&spelling))?;
+        if !cpp && closure.is("Lambda") {
+            return Ok(closure);
+        }
         if crate::meta::callables::conditional_body(&closure).is_none()
             || !self.is(")")
             || !self.is_at("(", 1)
@@ -389,7 +389,11 @@ impl Parser {
 
     pub(super) fn value_expression(&mut self, operand: bool) -> Parsed {
         let start = self.position;
-        if (self.syntax.id == "go" && self.accept("func"))
+        if (self.syntax.id == "go"
+            && self.is_at("(", 1)
+            && self.is_at(")", 2)
+            && self.is_at("{", 4)
+            && self.accept("func"))
             || (self.syntax.id == "cpp" && self.is("[") && self.is_at("=", 1))
         {
             return self.invoked_conditional();
