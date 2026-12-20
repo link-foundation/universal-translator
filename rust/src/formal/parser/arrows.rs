@@ -1,11 +1,11 @@
-//! JavaScript and TypeScript functions written without the `function`
-//! keyword: arrow functions assigned to a constant and the static methods of
-//! a class.
+//! Rust closures, JavaScript and TypeScript arrow functions, and static methods.
 
 use super::{MODIFIERS, Parsed, Parser};
 use crate::formal::lexer::TokenType;
+use crate::formal::names::{avoid_reserved, neutral_name};
 use crate::meta::callables::function_type;
-use crate::meta::{Node, block};
+use crate::meta::{GrammarError, Node, block, walk};
+use std::collections::HashSet;
 
 /// The languages whose arrow functions are read as named functions.
 const ARROW_LANGUAGES: [&str; 2] = ["javascript", "typescript"];
@@ -16,6 +16,9 @@ impl Parser {
     }
 
     pub(super) fn lambda_expression(&mut self) -> Parsed<Option<Node>> {
+        if self.syntax.id == "rust" && (self.is("|") || self.is("||")) {
+            return self.rust_closure().map(Some);
+        }
         if self.syntax.id == "python" && self.accept("lambda") {
             let mut parameters = Vec::new();
             while !self.is(":") {
@@ -69,6 +72,103 @@ impl Parser {
         }
         let body = self.expression()?;
         Ok(Some(Self::lambda("Lambda", &parameters, body, None)))
+    }
+
+    fn rust_closure(&mut self) -> Parsed {
+        let parameters = self.rust_closure_parameters()?;
+        let result = if self.accept("->") {
+            self.rust_closure_type()?
+        } else {
+            None
+        };
+        if self.is("{") {
+            let line = self.current().line;
+            let closure = self.lambda_block(&parameters, result)?;
+            // Do not assume mutable captures or mutable parameters.
+            let mut unsupported = false;
+            walk(&closure, |current| {
+                unsupported |= current.kind.ends_with("Assignment")
+                    || current.is("Break")
+                    || current.is("Continue");
+            });
+            if unsupported {
+                return Err(GrammarError::syntax(
+                    "Unsupported Rust closure statement",
+                    line,
+                ));
+            }
+            return Ok(closure);
+        }
+        if result.is_some() {
+            return Err(GrammarError::syntax(
+                "Expected a Rust closure block",
+                self.current().line,
+            ));
+        }
+        if ["return", "break", "continue", "_"]
+            .iter()
+            .any(|word| self.is(word))
+        {
+            return Err(GrammarError::syntax(
+                "Expected a Rust closure expression",
+                self.current().line,
+            ));
+        }
+        Ok(Self::lambda(
+            "Lambda",
+            &parameters,
+            self.expression()?,
+            None,
+        ))
+    }
+
+    fn rust_closure_parameters(&mut self) -> Parsed<Vec<Node>> {
+        let mut parameters = Vec::new();
+        if !self.accept("||") {
+            self.expect("|")?;
+            let mut seen = HashSet::new();
+            loop {
+                let line = self.current().line;
+                let identifier = self.expect_name()?;
+                let key = neutral_name(&identifier).replace('-', "");
+                if key.is_empty()
+                    || !seen.insert(key)
+                    || avoid_reserved(identifier.clone(), "rust") != identifier
+                {
+                    return Err(GrammarError::syntax(
+                        "Expected distinct Rust closure parameters",
+                        line,
+                    ));
+                }
+                let kind = if self.accept(":") {
+                    self.rust_closure_type()?
+                } else {
+                    None
+                };
+                parameters.push(
+                    Node::new("Parameter")
+                        .with("name", identifier)
+                        .with_opt("type", kind),
+                );
+                if !self.accept(",") || self.is("|") {
+                    break;
+                }
+            }
+            self.expect("|")?;
+        }
+        Ok(parameters)
+    }
+
+    fn rust_closure_type(&mut self) -> Parsed<Option<String>> {
+        let line = self.current().line;
+        let spelling = self.expect_name()?;
+        if !matches!(
+            spelling.as_str(),
+            "i32" | "i64" | "usize" | "isize" | "u32" | "u64" | "f64" | "bool"
+        ) {
+            return Err(GrammarError::syntax("Unsupported Rust closure type", line));
+        }
+        Ok(super::types::source_type(&spelling))
     }
 
     fn lambda_block(&mut self, parameters: &[Node], result: Option<String>) -> Parsed {

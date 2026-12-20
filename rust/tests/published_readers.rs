@@ -464,3 +464,48 @@ fn javascript_index_spreads_reject_uncertain_constructors_lengths_and_methods() 
         );
     }
 }
+
+#[test]
+fn rust_closures_distinguish_empty_parameters_typed_blocks_and_logical_or() {
+    let source = r#"fn main(){let answer=|| 42; let add=|x: i64, y: i64| -> i64 { x+y }; let outside=|x| x == 0 || x > 10; println!("{}", outside(add(answer(), 1)));}"#;
+    assert_eq!(
+        Translator::new()
+            .translate(source, "rust", "python", Mode::default())
+            .unwrap(),
+        "answer = lambda: 42\nadd = lambda x, y: x + y\noutside = lambda x: x == 0 or x > 10\nprint(outside(add(answer(), 1)))\n"
+    );
+}
+
+#[test]
+fn rust_closures_keep_iterator_calls_and_respect_a_block_semicolon() {
+    let source = "fn main(){let it=items.map(|x| { x*2 }); let discard=|x| { x*2; };}";
+    let program = Translator::new().to_meta(source, "rust").unwrap();
+    let statements = program.node("main").unwrap().nodes("statements");
+    let it = statements[0].node("value").unwrap();
+    let discard = statements[1].node("value").unwrap();
+    assert!(it.is("Call"));
+    assert!(it.nodes("arguments")[0].is("Lambda"));
+    assert!(discard.is("BlockLambda"));
+    assert!(discard.node("body").unwrap().nodes("statements")[0].is("Evaluate"));
+}
+
+#[test]
+fn rust_closures_reject_malformed_mutable_and_unsupported_bindings() {
+    let translator = Translator::new();
+    for expression in [
+        "|x,x| x",
+        "|x_1,x1| x1",
+        "|x x| x",
+        "|x|",
+        "|_| 1",
+        "|mut x| x",
+        "|&x| x",
+        "|x: Custom| x",
+        "|x| -> i64 x",
+        "|x| { x = 2; x }",
+        "|x| { total += x; }",
+    ] {
+        let source = format!("fn main(){{let f = {expression};}}");
+        assert!(translator.to_meta(&source, "rust").is_err(), "{expression}");
+    }
+}

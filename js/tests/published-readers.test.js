@@ -403,3 +403,43 @@ describe('JavaScript array index spreads', () => {
     }
   });
 });
+
+describe('Rust expression closures', () => {
+  it('distinguishes empty parameters, typed blocks and logical or', () => {
+    const source =
+      'fn main(){let answer=|| 42; let add=|x: i64, y: i64| -> i64 { x+y }; let outside=|x| x == 0 || x > 10; println!("{}", outside(add(answer(), 1)));}';
+    expect(translator.translate(source, 'rust', 'python')).toBe(
+      'answer = lambda: 42\nadd = lambda x, y: x + y\noutside = lambda x: x == 0 or x > 10\nprint(outside(add(answer(), 1)))\n'
+    );
+  });
+
+  it('keeps iterator methods as calls and respects a block semicolon', () => {
+    const source =
+      'fn main(){let it=items.map(|x| { x*2 }); let discard=|x| { x*2; };}';
+    const [it, discard] = translator.toMeta(source, 'rust').main.statements;
+    expect(it.value.kind).toBe('Call');
+    expect(it.value.arguments[0].kind).toBe('Lambda');
+    expect(discard.value.kind).toBe('BlockLambda');
+    expect(discard.value.body.statements[0].kind).toBe('Evaluate');
+  });
+
+  it('rejects malformed, mutable and unsupported closure bindings', () => {
+    for (const expression of [
+      '|x,x| x',
+      '|x_1,x1| x1',
+      '|x x| x',
+      '|x|',
+      '|_| 1',
+      '|mut x| x',
+      '|&x| x',
+      '|x: Custom| x',
+      '|x| -> i64 x',
+      '|x| { x = 2; x }',
+      '|x| { total += x; }',
+    ]) {
+      expect(() =>
+        translator.toMeta(`fn main(){let f = ${expression};}`, 'rust')
+      ).toThrow();
+    }
+  });
+});

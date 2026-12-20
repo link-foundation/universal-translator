@@ -4,8 +4,9 @@
 
 import { privateBindingName } from './loop-parser.js';
 import { neutralName, reservedWords } from './names.js';
-import { block, name, node } from '../meta/tree.js';
+import { block, name, node, walk } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
+import { sourceType } from './type-metadata.js';
 import { functionType } from '../meta/callables.js';
 
 // Built-in hints use shared types; application types retain their spelling.
@@ -90,8 +91,9 @@ export const withFunctionForms = (Base) =>
     }
 
     expression() {
-      if (this.syntax.id === 'python' && this.accept('lambda')) {
-        return pythonLambda(this);
+      const prefix = prefixLambda(this);
+      if (prefix) {
+        return prefix;
       }
       const closing = this.closingParenthesis(0);
       const wrapped = closing !== undefined && this.is('=>', closing + 1);
@@ -546,4 +548,82 @@ function integerLiteralType(value, go, spelling) {
     value <= 2147483647
     ? 'integer'
     : undefined;
+}
+
+function prefixLambda(parser) {
+  if (parser.syntax.id === 'python' && parser.accept('lambda')) {
+    return pythonLambda(parser);
+  }
+  if (parser.syntax.id !== 'rust' || !(parser.is('|') || parser.is('||'))) {
+    return undefined;
+  }
+  const parameters = rustClosureParameters(parser);
+  const result = parser.accept('->') ? rustClosureType(parser) : undefined;
+  if (parser.is('{')) {
+    return rustClosureBlock(parser, parameters, result);
+  }
+  if (result) {
+    throw new SyntaxError('Expected a Rust closure block', parser.peek().line);
+  }
+  if (['return', 'break', 'continue', '_'].some((word) => parser.is(word))) {
+    throw new SyntaxError(
+      'Expected a Rust closure expression',
+      parser.peek().line
+    );
+  }
+  return lambda('Lambda', parameters, parser.expression());
+}
+
+function rustClosureParameters(parser) {
+  const parameters = [];
+  if (!parser.accept('||')) {
+    parser.expect('|');
+    const seen = new Set();
+    do {
+      const { line } = parser.peek();
+      const identifier = parser.expectName();
+      const key = neutralName(identifier).replaceAll('-', '');
+      if (
+        !key ||
+        seen.has(key) ||
+        reservedWords.rust.has(identifier.toLowerCase())
+      ) {
+        throw new SyntaxError(
+          'Expected distinct Rust closure parameters',
+          line
+        );
+      }
+      seen.add(key);
+      const type = parser.accept(':') ? rustClosureType(parser) : undefined;
+      parameters.push({ name: identifier, type });
+    } while (parser.accept(',') && !parser.is('|'));
+    parser.expect('|');
+  }
+  return parameters;
+}
+
+function rustClosureType(parser) {
+  const { line } = parser.peek();
+  const spelling = parser.expectName();
+  if (
+    !['i32', 'i64', 'usize', 'isize', 'u32', 'u64', 'f64', 'bool'].includes(
+      spelling
+    )
+  ) {
+    throw new SyntaxError('Unsupported Rust closure type', line);
+  }
+  return sourceType(spelling);
+}
+
+// A mutable capture requires Rust's FnMut semantics. Keep writes outside
+// this subset, including attempts to assign to an immutable parameter.
+function rustClosureBlock(parser, parameters, result) {
+  const { line } = parser.peek();
+  const closure = parser.lambdaBlock(parameters, result);
+  walk(closure, ({ kind }) => {
+    if (kind.endsWith('Assignment') || ['Break', 'Continue'].includes(kind)) {
+      throw new SyntaxError('Unsupported Rust closure statement', line);
+    }
+  });
+  return closure;
 }

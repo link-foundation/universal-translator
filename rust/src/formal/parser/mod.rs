@@ -1499,7 +1499,13 @@ impl Parser {
 
     pub(crate) fn postfix(&mut self) -> Parsed {
         self.concrete_rule("postfix", |parser| {
-            let value = parser.dialect.postfix(parser).map(queries::query_call)?;
+            // Rust map/filter may be lazy iterators or methods on other types.
+            let value = parser.dialect.postfix(parser)?;
+            let value = if parser.syntax.id == "rust" {
+                value
+            } else {
+                queries::query_call(value)
+            };
             parser.objc_postfix(value)
         })
     }

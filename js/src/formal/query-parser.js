@@ -239,6 +239,8 @@ export const withQueryParser = (Base) =>
     }
 
     postfix() {
-      return queryCall(super.postfix());
+      // Rust map/filter may be lazy iterators or methods on other types.
+      const value = super.postfix();
+      return this.syntax.id === 'rust' ? value : queryCall(value);
     }
   };
