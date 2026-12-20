@@ -47,11 +47,21 @@ sub read_file_bytes {
     return [unpack 'C*', file_contents(@_)];
 }
 
+sub write_file {
+    my ($path, $text) = @_;
+    ut_write_contents($path, Encode::encode('UTF-8', $text));
+}
+
 sub write_file_bytes {
     my ($path, $values) = @_;
     die "not a byte" if grep { $_ < 0 || $_ > 255 || int($_) != $_ } @$values;
+    ut_write_contents($path, pack('C*', @$values));
+}
+
+sub ut_write_contents {
+    my ($path, $bytes) = @_;
     open my $handle, '>:raw', $path or die "$path: $!";
-    print {$handle} pack('C*', @$values) or die "$path: $!";
+    print {$handle} $bytes or die "$path: $!";
     close $handle or die "$path: $!";
 }
 

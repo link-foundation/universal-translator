@@ -722,32 +722,34 @@ it('distinguishes writer and recursive comparison failures on both legs of a wid
   }
 });
 
-it('reads an entire UTF-8 file without consuming line endings or NUL', async () => {
-  const fixture = JSON.parse(
-    await readFile(
-      new URL('../../examples/rosetta/5191.json', import.meta.url),
-      'utf8'
-    )
-  );
-  const engine = javascriptEngine();
-  for (const language of priorityLanguages) {
-    verifySource(fixture, language, engine);
-  }
-  for (const target of [
-    'go',
-    'javascript@es5',
-    'c',
-    'cpp',
-    'php',
-    'perl',
-    'java',
-    'java@1.4',
-  ]) {
-    const translated = engine.translate(fixture.source, 'javascript', target);
-    if (target === 'c') {
-      // The C binding encodes NUL internally. printf would leak its sentinel.
-      assert.match(translated, /print_line\(text\)/u);
+for (const page of [5191, 10848]) {
+  it(`preserves whole UTF-8 files including line endings and NUL on page ${page}`, async () => {
+    const fixture = JSON.parse(
+      await readFile(
+        new URL(`../../examples/rosetta/${page}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const engine = javascriptEngine();
+    for (const language of priorityLanguages) {
+      verifySource(fixture, language, engine);
     }
-    engine.assertMeaning(fixture.source, translated, 'javascript', target);
-  }
-});
+    for (const target of [
+      'go',
+      'javascript@es5',
+      'c',
+      'cpp',
+      'php',
+      'perl',
+      'java',
+      'java@1.4',
+    ]) {
+      const translated = engine.translate(fixture.source, 'javascript', target);
+      if (target === 'c' && page === 5191) {
+        // The C binding encodes NUL internally. printf would leak its sentinel.
+        assert.match(translated, /print_line\(text\)/u);
+      }
+      engine.assertMeaning(fixture.source, translated, 'javascript', target);
+    }
+  });
+}

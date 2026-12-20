@@ -50,6 +50,13 @@ function readFileBytes($path)
     return array_values(unpack('C*', utReadFile($path)));
 }
 
+function writeFile($path, $text)
+{
+    if (file_put_contents($path, $text) !== strlen($text)) {
+        throw new RuntimeException("Could not write bytes to " . $path);
+    }
+}
+
 function writeFileBytes($path, $contents)
 {
     if (!is_array($contents)) {
@@ -67,7 +74,5 @@ function writeFileBytes($path, $contents)
         $payload .= chr($byte);
         $offset++;
     }
-    if (file_put_contents($path, $payload) !== $offset) {
-        throw new RuntimeException("Could not write bytes to " . $path);
-    }
+    writeFile($path, $payload);
 }

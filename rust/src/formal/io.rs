@@ -63,7 +63,7 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
         )
 }
 
-pub(crate) fn supports_read_text_file(target: &str) -> bool {
+pub(crate) fn supports_text_files(target: &str) -> bool {
     supports(target)
         || target == "javascript@es5"
         || matches!(
@@ -183,7 +183,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "c" => {
             return matches!(
                 callee,
-                "read_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
+                "read_file" | "write_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
             ) && imports_file_buffer(imports, language);
         }
         "objc" => {
@@ -193,7 +193,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "perl" => {
             return matches!(
                 callee,
-                "read_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
+                "read_file" | "write_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
             ) && imports.iter().any(|line| {
                 static PERL: LazyLock<Regex> = LazyLock::new(|| {
                     Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
@@ -208,7 +208,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "php" => {
             return matches!(
                 callee,
-                "readFileBytes" | "writeFileBytes" | "utReadLine" | "utReadFile"
+                "readFileBytes" | "writeFileBytes" | "utReadLine" | "utReadFile" | "writeFile"
             ) && imports.iter().any(|line| PHP.is_match(line));
         }
         "ada" => {
@@ -232,7 +232,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "cpp" => {
             return matches!(
                 callee,
-                "read_file" | "read_file_bytes" | "write_file_bytes" | "read_line"
+                "read_file" | "write_file" | "read_file_bytes" | "write_file_bytes" | "read_line"
             ) && imports.iter().any(|line| CPP.is_match(line));
         }
         "nim" | "d" => {
@@ -321,9 +321,9 @@ pub(crate) fn recognize(
     let imported = match (language, call_loaded_library) {
         ("javascript", true) => matches!(
             callee.strip_prefix("utCommon."),
-            Some("readLine" | "readFile" | "readFileBytes" | "writeFileBytes")
+            Some("readLine" | "readFile" | "writeFile" | "readFileBytes" | "writeFileBytes")
         ),
-        ("go", _) if callee == "utReadFile" => true,
+        ("go", _) if matches!(callee, "utReadFile" | "utWriteFile") => true,
         ("go" | "kotlin" | "swift", _) => matches!(
             callee,
             "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"

@@ -58,7 +58,7 @@ element type when creating a collection, as in `mapCreate<number>()`.
 See the [collection examples](../examples/programs/collections/README.md)
 for executable translations and expected output.
 
-## Reading a text file
+## Reading and writing a text file
 
 `read-file(path)` returns one string containing all the UTF-8 text, including
 NUL, carriage returns and trailing line feeds. The [whole-file example](../examples/rosetta/5191.json)
@@ -70,6 +70,13 @@ Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
 use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls
 `utCommon.readFile`. C represents U+0000 internally with a byte unavailable
 in UTF-8. Use `print_line` or `write_text` to restore NUL on output.
+
+The [write example](../examples/rosetta/10848.json) uses `write-file(path, text)`
+to create or truncate a UTF-8 file. The operation adds no line separator or
+byte order mark. Call `utWriteFile` in Go, `writeFile` in PHP, `write_file`
+in C, C++ and Perl, `CommonLibrary.writeFile` in Java or `utCommon.writeFile`
+in ES5. The ontology checks whole-file reads and writes (`file-io`)
+separately from loading an array of lines (`file-lines`).
 
 ## File bytes
 

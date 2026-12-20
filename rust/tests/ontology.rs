@@ -1420,7 +1420,7 @@ fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
     let translator = Translator::new();
     for (task, capability) in [
         ("user-input-text", "standard-input"),
-        ("read-a-file-line-by-line", "file-io"),
+        ("read-a-file-line-by-line", "file-lines"),
         ("write-entire-file", "file-io"),
         ("command-line-arguments", "process-arguments"),
     ] {
@@ -1444,13 +1444,16 @@ fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
 }
 
 #[test]
-fn reading_whole_text_files_is_independent_of_writing_and_reading_lines() {
+fn whole_text_file_io_is_independent_of_reading_lines() {
     let translator = Translator::new();
     let source = "import { readFile } from './common-library.mjs';\nconst text = readFile('input.txt');\nconsole.log(text);";
     let meta = translator.to_meta(source, "javascript").unwrap();
-    assert!(terms_of(&meta).contains("read-text-file"));
-    let write = translator
+    assert!(terms_of(&meta).contains("file-io"));
+    let copy = translator
         .to_meta(&example("write-entire-file"), "javascript")
+        .unwrap();
+    let lines = translator
+        .to_meta(&example("read-a-file-line-by-line"), "javascript")
         .unwrap();
     for language in [
         "go",
@@ -1470,9 +1473,14 @@ fn reading_whole_text_files_is_independent_of_writing_and_reading_lines() {
         }
         let back = translator.to_meta(&written, language).unwrap();
         assert_eq!(meaning_difference(&meta, &back), None, "{language}");
+        let written = translator
+            .from_meta(&copy, language, Some("javascript"), Mode::default())
+            .unwrap();
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(meaning_difference(&copy, &back), None, "{language}");
         assert!(
             translator
-                .from_meta(&write, language, Some("javascript"), Mode::default())
+                .from_meta(&lines, language, Some("javascript"), Mode::default())
                 .is_err(),
             "{language}"
         );

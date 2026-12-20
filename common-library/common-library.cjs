@@ -31,6 +31,10 @@ function readFileBytes(path) {
   return Array.prototype.slice.call(fs.readFileSync(path));
 }
 
+function writeFile(path, text) {
+  fs.writeFileSync(path, text, 'utf8');
+}
+
 function writeFileBytes(path, bytes) {
   if (!Array.isArray(bytes)) {
     throw new TypeError('Expected an array of bytes');
@@ -47,6 +51,7 @@ function writeFileBytes(path, bytes) {
 module.exports = {
   readLine: readLine,
   readFile: readFile,
+  writeFile: writeFile,
   readFileBytes: readFileBytes,
   writeFileBytes: writeFileBytes,
 };

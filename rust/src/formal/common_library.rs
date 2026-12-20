@@ -80,7 +80,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
         && names.iter().any(|name| {
             matches!(
                 name.as_str(),
-                "read_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
+                "read_file" | "write_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
             )
         })
     {
@@ -607,6 +607,9 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
                 {
                     let callee = format!("ut{}", current.kind);
                     return current.with("callee", callee);
+                }
+                if current.is("WriteFile") && settings.to == "go" {
+                    return current.with("callee", "utWriteFile");
                 }
                 if current.is("ReadFile") && matches!(settings.to.as_str(), "go" | "php") {
                     return current.with("callee", "utReadFile");

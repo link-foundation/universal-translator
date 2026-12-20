@@ -344,3 +344,4 @@ The full inventory still counts every priority-only task as incomplete.
 | [9863](9863.json)   | Pass each counted input line to an output function. Preserve spaces, empty lines, non-BMP characters and combining marks.                                                                   |
 | [14232](14232.json) | Initializing once finds equal neighbors at 2 and 5. Resetting on every iteration gives a blank line. Python reassigns the local without a separate loop scope.                              |
 | [5191](5191.json)   | Load a UTF-8 file into one string and print it. Preserve CRLF, blank lines, a final newline, combining marks, NUL and non-BMP characters.                                                   |
+| [10848](10848.json) | Create a UTF-8 file and replace a longer file with shorter and empty strings. Check the exact bytes, including NUL and CRLF.                                                                |

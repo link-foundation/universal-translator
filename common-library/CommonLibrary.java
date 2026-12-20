@@ -77,6 +77,14 @@ final class CommonLibrary {
         return values;
     }
 
+    static void writeFile(String path, String text) {
+        try {
+            writeContents(path, text.getBytes("UTF-8"));
+        } catch (java.io.UnsupportedEncodingException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
     static void writeFileBytes(String path, int[] values) {
         byte[] bytes = new byte[values.length];
         for (int index = 0; index < values.length; index++) {
@@ -87,6 +95,10 @@ final class CommonLibrary {
             bytes[index] = (byte) value;
         }
 
+        writeContents(path, bytes);
+    }
+
+    private static void writeContents(String path, byte[] bytes) {
         try {
             FileOutputStream output = new FileOutputStream(path);
             try {

@@ -156,10 +156,21 @@ static inline const char *read_file(const char *path) {
     return text;
 }
 
-static inline void write_text(const char *text) {
+static inline void ut_write_text(FILE *stream, const char *text) {
     const unsigned char *p = (const unsigned char *)text;
     for (; *p; ++p)
-        putchar(*p == 0xff ? 0 : *p);
+        if (fputc(*p == 0xff ? 0 : *p, stream) == EOF) exit(EXIT_FAILURE);
+}
+
+static inline void write_text(const char *text) {
+    ut_write_text(stdout, text);
+}
+
+static inline void write_file(const char *path, const char *text) {
+    FILE *stream = fopen(path, "wb");
+    if (stream == NULL) exit(EXIT_FAILURE);
+    ut_write_text(stream, text);
+    if (fclose(stream) != 0) exit(EXIT_FAILURE);
 }
 
 static inline void print_line(const char *text) {

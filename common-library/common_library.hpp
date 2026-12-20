@@ -49,8 +49,20 @@ inline std::vector<int> read_file_bytes(const std::string &path) {
     return ut_read_contents<std::vector<int>>(path);
 }
 
+inline void write_file(const std::string &path, const std::string &text) {
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output) {
+        throw std::runtime_error("Could not open file for writing: " + path);
+    }
+    output.write(text.data(), text.size());
+    output.close();
+    if (!output) {
+        throw std::runtime_error("Could not write bytes to " + path);
+    }
+}
+
 inline void write_file_bytes(const std::string &path, const std::vector<int> &bytes) {
-    std::vector<unsigned char> payload;
+    std::string payload;
     payload.reserve(bytes.size());
     for (const int byte : bytes) {
         if (byte < 0 || byte > 255) {
@@ -59,15 +71,5 @@ inline void write_file_bytes(const std::string &path, const std::vector<int> &by
         payload.push_back(static_cast<unsigned char>(byte));
     }
 
-    std::ofstream output(path, std::ios::binary | std::ios::trunc);
-    if (!output) {
-        throw std::runtime_error("Could not open file for writing: " + path);
-    }
-    if (!payload.empty()) {
-        output.write(reinterpret_cast<const char *>(payload.data()), payload.size());
-    }
-    output.close();
-    if (!output) {
-        throw std::runtime_error("Could not write bytes to " + path);
-    }
+    write_file(path, payload);
 }

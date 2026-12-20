@@ -61,6 +61,10 @@ func utReadFileBytes(path string) []int {
 	return values
 }
 
+func utWriteFile(path string, text string) {
+	utWriteContents(path, []byte(text))
+}
+
 func utWriteFileBytes(path string, values []int) {
 	data := make([]byte, len(values))
 	for index, value := range values {
@@ -69,6 +73,10 @@ func utWriteFileBytes(path string, values []int) {
 		}
 		data[index] = byte(value)
 	}
+	utWriteContents(path, data)
+}
+
+func utWriteContents(path string, data []byte) {
 	if err := os.WriteFile(path, data, 0666); err != nil {
 		panic(err)
 	}

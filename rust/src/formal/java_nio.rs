@@ -134,6 +134,7 @@ fn runtime_operation(call: &Node) -> Option<Node> {
     let (kind, arity) = match call.str("callee")? {
         "CommonLibrary.readLine" => ("ReadLine", 0),
         "CommonLibrary.readFile" => ("ReadFile", 1),
+        "CommonLibrary.writeFile" => ("WriteFile", 2),
         "CommonLibrary.readFileBytes" => ("ReadFileBytes", 1),
         "CommonLibrary.writeFileBytes" => ("WriteFileBytes", 2),
         _ => return None,

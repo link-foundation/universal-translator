@@ -48,6 +48,9 @@ function supportsLinkedIo(target) {
 }
 
 export function linkedIoName(kind, id) {
+  if (id === 'go' && kind === 'WriteFile') {
+    return 'utWriteFile';
+  }
   if (kind === 'ReadFile' && (id === 'go' || id === 'php')) {
     return 'utReadFile';
   }
@@ -88,7 +91,7 @@ export function supportsStandardInput(target) {
   );
 }
 
-export function supportsReadTextFile(target) {
+export function supportsTextFiles(target) {
   return (
     supportsIo(target) ||
     target === 'javascript@es5' ||
@@ -171,7 +174,13 @@ const libraryBindings = {
     pattern: /^with common_library$/iu,
   },
   c: {
-    names: ['read_file', 'read_line', 'read_file_bytes', 'write_file_bytes'],
+    names: [
+      'read_file',
+      'write_file',
+      'read_line',
+      'read_file_bytes',
+      'write_file_bytes',
+    ],
     pattern: /^#\s*include\s+"common_library\.h"$/u,
   },
   objc: {
@@ -187,16 +196,34 @@ const libraryBindings = {
     pattern: /^uses CommonLibrary$/iu,
   },
   perl: {
-    names: ['read_file', 'read_line', 'read_file_bytes', 'write_file_bytes'],
+    names: [
+      'read_file',
+      'write_file',
+      'read_line',
+      'read_file_bytes',
+      'write_file_bytes',
+    ],
     pattern: /^require\s+["'](?:\.\/)?common_library\.pl["'];?$/u,
   },
   php: {
-    names: ['readFileBytes', 'writeFileBytes', 'utReadLine', 'utReadFile'],
+    names: [
+      'readFileBytes',
+      'writeFileBytes',
+      'utReadLine',
+      'utReadFile',
+      'writeFile',
+    ],
     pattern:
       /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
   },
   cpp: {
-    names: ['read_file', 'read_file_bytes', 'write_file_bytes', 'read_line'],
+    names: [
+      'read_file',
+      'write_file',
+      'read_file_bytes',
+      'write_file_bytes',
+      'read_line',
+    ],
     pattern: /^#\s*include\s+"common_library\.hpp"$/u,
   },
   nim: {
@@ -251,7 +278,7 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
   if (callLoadedLibrary) {
     return loadedOperation(id, callee);
   }
-  if (id === 'go' && callee === 'utReadFile') {
+  if (id === 'go' && (callee === 'utReadFile' || callee === 'utWriteFile')) {
     return true;
   }
   if (packageIo.has(id)) {
@@ -278,7 +305,7 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
 
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
-    return /^utCommon\.(?:readLine|readFile|readFileBytes|writeFileBytes)$/u.test(
+    return /^utCommon\.(?:readLine|readFile|writeFile|readFileBytes|writeFileBytes)$/u.test(
       callee
     );
   }
