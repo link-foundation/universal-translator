@@ -24,7 +24,7 @@ import {
   recognizeCommonLibrary,
   spellCommonLibrary,
 } from './common-library.js';
-import { lowerSocketParameters } from './io.js';
+import { lowerSocketParameters, raiseArgumentCalls } from './io.js';
 import {
   functionScope,
   counterBindings,
@@ -264,6 +264,9 @@ function cEntryParameters(entry) {
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
   const id = from ? splitVersion(from).id : source.language;
+  if (id === 'c' || id === 'cpp') {
+    source = raiseArgumentCalls(source, id);
+  }
   const items = id === 'cpp' ? markCppFileItems(source.items) : source.items;
   const program = unqualifyClassCalls(
     collectItems(flattenClasses(items)),

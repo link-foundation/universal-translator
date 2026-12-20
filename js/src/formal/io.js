@@ -17,7 +17,15 @@ const targets = new Set([
   'rocq',
   ...machineTargetIds,
 ]);
-const argumentTargets = new Set([...targets, 'objc']);
+const argumentTargets = new Set([
+  ...targets,
+  'objc',
+  'c',
+  'cpp',
+  'java',
+  'php',
+  'perl',
+]);
 const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
@@ -166,7 +174,9 @@ export function supportsSystemLibrary(target) {
 }
 
 export const libraryArguments = (id, includeProgram = false) =>
-  ['typescript', 'ruby', 'lean'].includes(id) ||
+  ['typescript', 'ruby', 'lean', 'c', 'cpp', 'java', 'php', 'perl'].includes(
+    id
+  ) ||
   (!includeProgram && ['python', 'rust'].includes(id));
 
 const bindings = {
@@ -220,6 +230,7 @@ const libraryBindings = {
   },
   perl: {
     names: [
+      'process_arguments',
       'read_file',
       'read_file_lines',
       'write_file',
@@ -232,6 +243,7 @@ const libraryBindings = {
   },
   php: {
     names: [
+      'processArguments',
       'readFileBytes',
       'writeFileBytes',
       'readCharacter',
@@ -338,6 +350,98 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
   return importsOperation(program, id, callee);
 }
 
+function matchesEntry(item, setup, java) {
+  const statement = item.body?.statements[0];
+  if (statement?.kind !== 'Evaluate') {
+    return false;
+  }
+  const first = statement.expression;
+  const [arg, vector] = item.parameters;
+  return (
+    first.callee === setup &&
+    first.arguments.length === item.parameters.length &&
+    (java
+      ? item.parameters.length === 1 && arg.type === 'array<text>'
+      : item.parameters.length === 2 &&
+        arg.type === 'integer' &&
+        vector.type?.replaceAll(' ', '') === 'source:char**') &&
+    first.arguments.every(
+      (value, i) =>
+        value.kind === 'Name' && value.name === item.parameters[i].name
+    )
+  );
+}
+
+// These hosts only expose argv in main. Only erase the registration if
+// the linked implementation receives the actual entry parameters in order.
+export function raiseArgumentCalls(source, id) {
+  const java = id === 'java';
+  const setup = java
+    ? 'CommonLibrary.setProcessArguments'
+    : 'ut_set_process_arguments';
+  const read = java ? 'CommonLibrary.processArguments' : 'process_arguments';
+  if (
+    !java &&
+    !source.items.some(
+      (item) =>
+        item.kind === 'Import' && libraryBindings[id].pattern.test(item.text)
+    )
+  ) {
+    return source;
+  }
+  let entries = 0;
+  let valid = false;
+  let shadowed = false;
+  let registrations = 0;
+  let reads = 0;
+  walk(source.items, (item) => {
+    if (item.kind === 'Call') {
+      if (item.callee === setup) {
+        registrations++;
+      }
+      if (
+        item.callee === read &&
+        item.arguments.length === 1 &&
+        item.arguments[0].kind === 'Boolean'
+      ) {
+        reads++;
+      }
+    }
+    if (item.kind !== 'Function') {
+      return;
+    }
+    shadowed ||= [setup, read].includes(item.name);
+    if (item.name !== 'main') {
+      return;
+    }
+    entries++;
+    valid = matchesEntry(item, setup, java);
+  });
+  if (entries !== 1 || !valid || shadowed || registrations !== 1 || !reads) {
+    return source;
+  }
+  const items = rewrite(source.items, (item) => {
+    if (item.kind === 'Function' && item.name === 'main') {
+      return {
+        ...item,
+        body: { ...item.body, statements: item.body.statements.slice(1) },
+      };
+    }
+    if (
+      item.kind === 'Call' &&
+      item.callee === read &&
+      item.arguments.length === 1 &&
+      item.arguments[0].kind === 'Boolean'
+    ) {
+      return node('ProcessArguments', {
+        includeProgram: item.arguments[0].value,
+      });
+    }
+    return item;
+  });
+  return { ...source, items };
+}
+
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
     return /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|readFileBytes|writeFileBytes)$/u.test(
@@ -412,10 +516,27 @@ export function recognizeIo(
   if (spec?.parameters.length === values.length) {
     return node(spec.kind, { arguments: values, sourceMember: current.callee });
   }
-  if (argumentsCall && values.length === 1 && values[0].kind === 'Boolean') {
+  if (argumentsCall && values.length === 1) {
+    return processArgumentFlag(values[0], id, current.callee);
+  }
+  return undefined;
+}
+
+function processArgumentFlag(value, id, sourceMember) {
+  if (value.kind === 'Boolean') {
     return node('ProcessArguments', {
-      includeProgram: values[0].value,
-      sourceMember: current.callee,
+      includeProgram: value.value,
+      sourceMember,
+    });
+  }
+  if (
+    id === 'perl' &&
+    value.kind === 'Number' &&
+    [0, 1].includes(value.value)
+  ) {
+    return node('ProcessArguments', {
+      includeProgram: value.value === 1,
+      sourceMember,
     });
   }
   return undefined;

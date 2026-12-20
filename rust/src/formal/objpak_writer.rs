@@ -24,7 +24,7 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
             );
         }
     });
-    if e.syntax.id == "objc" {
+    if matches!(e.syntax.id, "objc" | "c" | "cpp" | "java") {
         let mut count = "utNativeCount".to_owned();
         while used.contains(&count) {
             count.push('_');
@@ -48,6 +48,31 @@ pub(crate) fn prepare(e: &mut Emitter, program: &Node) {
     while used.contains(&e.objpak_name) {
         e.objpak_name.push('_');
     }
+}
+
+pub(super) fn argument_main(e: &mut Emitter, program: &Node) -> Result<bool> {
+    if !matches!(e.syntax.id, "c" | "cpp" | "java") {
+        return Ok(false);
+    }
+    let state = e.state::<super::objpak_objc::State>();
+    if !state.arguments {
+        return Ok(false);
+    }
+    let (mut count, mut args) = (state.count.clone(), state.values.clone());
+    if let [n, values] = program.nodes("mainParameters").as_slice() {
+        count = e.variable(n.str("name").unwrap_or_default());
+        args = e.variable(values.str("name").unwrap_or_default());
+    }
+    if e.syntax.id == "java" {
+        e.open_block(&format!("public static void main(String[] {args})"));
+        e.line(&format!("CommonLibrary.setProcessArguments({args});"));
+    } else {
+        e.open_block(&format!("int main(int {count}, char **{args})"));
+        e.line(&format!("ut_set_process_arguments({count}, {args});"));
+    }
+    e.body(field(program, "main")?)?;
+    e.close_block();
+    Ok(true)
 }
 
 fn runtime(language: &str) -> Option<&'static str> {

@@ -169,6 +169,9 @@ pub(super) fn lower(mut program: Node, from: &str) -> Node {
         return program;
     }
     let path_imported = imported.contains(PATH);
+    if resolve_runtime {
+        program = super::io::raise_argument_calls(program, language);
+    }
     let items = program
         .node_list("items")
         .into_iter()

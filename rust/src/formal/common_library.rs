@@ -81,6 +81,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
             matches!(
                 name.as_str(),
                 "read_file"
+                    | "process_arguments"
                     | "read_file_lines"
                     | "write_file"
                     | "read_character"

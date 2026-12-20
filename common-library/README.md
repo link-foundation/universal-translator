@@ -87,6 +87,22 @@ ends one line. Remove the CR of a CRLF pair, keep a bare final CR and
 preserve blank lines. An empty file yields no lines and a final LF adds
 no extra line.
 
+## Command-line arguments
+
+[Page 403](../examples/rosetta/403.json) prints the argument list in order.
+Pass false to skip the launcher name and true to keep it. Each argument
+stays a single string, including an empty string or a value with spaces.
+
+- C and C++ initialize the library with `ut_set_process_arguments(argc, argv)`
+  at entry and call `process_arguments(include_program)` to read the list.
+  C provides a managed `ut_file_lines` buffer and C++ a vector of strings.
+- Java uses `CommonLibrary.setProcessArguments(args)` at entry. The Java
+  launcher passes only user arguments, so `CommonLibrary.processArguments(true)`
+  prepends the generated entry class name `Main`.
+- PHP uses `processArguments(false)` with the CLI argument vector. Perl
+  uses `process_arguments(0)` and decodes each argument as UTF-8. Use
+  `true` in PHP or `1` in Perl to include the script name.
+
 ## File bytes
 
 JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,

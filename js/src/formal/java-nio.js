@@ -1,6 +1,7 @@
 import { node, rewrite, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
+import { raiseArgumentCalls } from './io.js';
 
 const imports = new Set([
   'import java.io.IOException',
@@ -208,6 +209,9 @@ export function lowerJavaNio(program, { from } = {}) {
     return program;
   }
   const pathImported = imported.has('import java.nio.file.Path');
+  if (resolveRuntime) {
+    program = raiseArgumentCalls(program, id);
+  }
   const items = rewrite(program.items, (item) => {
     if (resolveNio && item.kind === 'Function') {
       return lowerMethod(item, pathImported);

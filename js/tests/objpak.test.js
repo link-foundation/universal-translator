@@ -371,3 +371,43 @@ it('reads numeric argument offsets without accepting strings or shadowed modules
     /unshadowed/u
   );
 });
+
+it('preserves program-name inclusion and keeps native bindings distinct', () => {
+  for (const language of [
+    'c',
+    'cpp',
+    'java',
+    'java@1.4',
+    'php',
+    'php@5',
+    'perl',
+  ]) {
+    for (const offset of [1, 2]) {
+      const source = `const utNativeArgs = process.argv.slice(${offset});
+for (const utNativeCount of utNativeArgs) {
+  console.log(utNativeCount);
+}`;
+      const program = t.translate(source, 'javascript', language);
+      const tree = t.toMeta(program, language);
+      assert.deepEqual(
+        kinds(tree, 'ProcessArguments').map((n) => n.includeProgram),
+        [offset === 1],
+        program
+      );
+      assert.ok(sameMeaning(t.toMeta(source, 'javascript'), tree), program);
+    }
+  }
+});
+
+it('requires the real entry parameters when raising argument helpers', () => {
+  const source = 'const words = process.argv.slice(2);';
+  for (const language of ['c', 'cpp', 'java']) {
+    const program = t.translate(source, 'javascript', language);
+    const changed = program.replace('utNativeArgs);', 'other);');
+    assert.notEqual(program, changed);
+    assert.equal(
+      kinds(t.toMeta(changed, language), 'ProcessArguments').length,
+      0
+    );
+  }
+});

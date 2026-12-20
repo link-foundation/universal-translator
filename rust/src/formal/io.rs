@@ -138,7 +138,8 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
 
 pub(crate) fn supports_arguments(target: &str) -> bool {
     let (id, _) = split_version(target);
-    matches!(id, "objc" | "go") || (id != "lua" && supports(id))
+    matches!(id, "objc" | "go" | "c" | "cpp" | "java" | "php" | "perl")
+        || (id != "lua" && supports(id))
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {
@@ -147,8 +148,10 @@ pub(crate) fn supports_system_library(target: &str) -> bool {
 }
 
 pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
-    matches!(id, "typescript" | "ruby" | "lean")
-        || (!include_program && matches!(id, "python" | "rust"))
+    matches!(
+        id,
+        "typescript" | "ruby" | "lean" | "c" | "cpp" | "java" | "perl" | "php"
+    ) || (!include_program && matches!(id, "python" | "rust"))
 }
 
 fn imports_file_buffer(imports: &[String], language: &str) -> bool {
@@ -167,6 +170,111 @@ fn imports_file_buffer(imports: &[String], language: &str) -> bool {
 }
 
 pub(crate) const BASH_LIBRARY: &str = r#"source "$(dirname "$0")/common_library.sh""#;
+
+fn matches_entry(entry: &Node, setup: &str, java: bool) -> bool {
+    let parameters = entry.nodes("parameters");
+    let valid = match parameters.as_slice() {
+        [arg] => java && arg.str("type") == Some("array<text>"),
+        [count, vector] => {
+            !java
+                && count.str("type") == Some("integer")
+                && vector
+                    .str("type")
+                    .is_some_and(|ty| ty.replace(' ', "") == "source:char**")
+        }
+        _ => false,
+    };
+    let Some(call) = entry
+        .node("body")
+        .and_then(|body| body.nodes("statements").first().copied())
+        .filter(|first| first.is("Evaluate"))
+        .and_then(|first| first.node("expression"))
+        .filter(|call| call.str("callee") == Some(setup))
+    else {
+        return false;
+    };
+    let values = call.nodes("arguments");
+    valid
+        && values.len() == parameters.len()
+        && values
+            .iter()
+            .zip(parameters)
+            .all(|(value, param)| param.str("name").is_some_and(|name| value.is_name(name)))
+}
+
+// Only consume the entry registration when the actual arguments are
+// forwarded unmodified to the linked library and there is no second setter.
+pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
+    let java = language == "java";
+    let (setup, read) = if java {
+        (
+            "CommonLibrary.setProcessArguments",
+            "CommonLibrary.processArguments",
+        )
+    } else {
+        let imports: Vec<_> = source
+            .nodes("items")
+            .into_iter()
+            .filter(|item| item.is("Import"))
+            .filter_map(|item| item.str("text").map(str::to_owned))
+            .collect();
+        if !imports_operation(&imports, language, "ut_set_process_arguments") {
+            return source;
+        }
+        ("ut_set_process_arguments", "process_arguments")
+    };
+    let argument = |item: &Node| {
+        if item.is("Call")
+            && item.str("callee") == Some(read)
+            && let [flag] = item.nodes("arguments").as_slice()
+            && flag.is("Boolean")
+        {
+            return flag.flag("value");
+        }
+        None
+    };
+    let mut entries = 0;
+    let mut valid = false;
+    let mut shadowed = false;
+    let mut registrations = 0;
+    let mut reads = false;
+    for item in source.nodes("items") {
+        walk(item, |node| {
+            if node.is("Call") {
+                if node.str("callee") == Some(setup) {
+                    registrations += 1;
+                }
+                reads |= argument(node).is_some();
+            } else if node.is("Function") {
+                shadowed |= node
+                    .str("name")
+                    .is_some_and(|name| [setup, read].contains(&name));
+                if node.str("name") == Some("main") {
+                    entries += 1;
+                    valid = matches_entry(node, setup, java);
+                }
+            }
+        });
+    }
+    if entries != 1 || !valid || shadowed || registrations != 1 || !reads {
+        return source;
+    }
+    rewrite(source, |item| {
+        if item.is("Function")
+            && item.str("name") == Some("main")
+            && let Some(mut body) = item.node("body").cloned()
+        {
+            let mut statements = body.node_list("statements");
+            statements.remove(0);
+            body.set("statements", statements);
+            return item.with("body", body);
+        }
+        if let Some(include) = argument(&item) {
+            return Node::new("ProcessArguments").with("includeProgram", include);
+        }
+        item
+    })
+}
 
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     static ECMASCRIPT: LazyLock<Regex> = LazyLock::new(|| {
@@ -210,7 +318,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "c" => {
             return matches!(
                 callee,
-                "read_character"
+                "ut_set_process_arguments"
+                    | "read_character"
                     | "read_file"
                     | "read_file_lines"
                     | "write_file"
@@ -226,7 +335,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "perl" => {
             return matches!(
                 callee,
-                "read_character"
+                "process_arguments"
+                    | "read_character"
                     | "read_file"
                     | "read_file_lines"
                     | "write_file"
@@ -247,7 +357,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "php" => {
             return matches!(
                 callee,
-                "readFileBytes"
+                "processArguments"
+                    | "readFileBytes"
                     | "writeFileBytes"
                     | "readCharacter"
                     | "utReadLine"
@@ -277,7 +388,8 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "cpp" => {
             return matches!(
                 callee,
-                "read_character"
+                "ut_set_process_arguments"
+                    | "read_character"
                     | "read_file"
                     | "read_file_lines"
                     | "write_file"
@@ -441,13 +553,17 @@ pub(crate) fn recognize(
                 .with("sourceMember", callee),
         );
     }
-    if arguments_call
-        && let [value] = arguments.as_slice()
-        && value.is("Boolean")
-    {
+    if arguments_call && let [value] = arguments.as_slice() {
+        let include = if value.is("Boolean") {
+            value.flag("value")?
+        } else if language == "perl" && (value.is_number(0.0) || value.is_number(1.0)) {
+            value.is_number(1.0)
+        } else {
+            return None;
+        };
         return Some(
             Node::new("ProcessArguments")
-                .with("includeProgram", value.flag("value")?)
+                .with("includeProgram", include)
                 .with("sourceMember", callee),
         );
     }

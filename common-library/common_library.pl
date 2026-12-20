@@ -21,6 +21,14 @@ sub prepare_text_streams {
     }
 }
 
+sub process_arguments {
+    my ($include_program) = @_;
+    prepare_text_streams();
+    my @words = @ARGV;
+    unshift @words, $0 if $include_program;
+    return [map { Encode::decode('UTF-8', $_) } @words];
+}
+
 sub read_character {
     prepare_text_streams();
     my $first = getc STDIN;

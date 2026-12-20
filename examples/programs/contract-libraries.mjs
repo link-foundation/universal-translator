@@ -71,7 +71,7 @@ export function usesContractLibrary(base, source) {
     libraryImports[base]?.test(source) ||
     usesCsharpLibrary ||
     (base === 'java' &&
-      /\bCommonLibrary\.(?:readCharacter|readLine|readFileLines|(?:read|write)File(?:Bytes)?)\s*\(/u.test(
+      /\bCommonLibrary\.(?:processArguments|setProcessArguments|readCharacter|readLine|readFileLines|(?:read|write)File(?:Bytes)?)\s*\(/u.test(
         source
       ) &&
       !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))

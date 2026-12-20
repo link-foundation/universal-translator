@@ -1651,7 +1651,7 @@ impl Emitter {
 
     pub(crate) fn base_main(&mut self, program: &Node) -> Result<()> {
         self.comments(program, "mainComments");
-        if self.exception_main(program)? {
+        if self.exception_main(program)? || super::objpak_writer::argument_main(self, program)? {
             return Ok(());
         }
         let main = field(program, "main")?;

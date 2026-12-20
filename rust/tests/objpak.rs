@@ -455,3 +455,46 @@ fn argument_offsets_require_numbers_and_unshadowed_modules() {
         );
     }
 }
+
+#[test]
+fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
+    let t = Translator::new();
+    for target in ["c", "cpp", "java", "java@1.4", "php", "php@5", "perl"] {
+        for offset in [1, 2] {
+            let source = format!(
+                "const utNativeArgs = process.argv.slice({offset});\nfor (const utNativeCount of utNativeArgs) {{\n  console.log(utNativeCount);\n}}"
+            );
+            let meta = t.to_meta(&source, "javascript").unwrap();
+            let program = t
+                .from_meta(&meta, target, Some("javascript"), Mode::default())
+                .unwrap();
+            let tree = t.to_meta(&program, target).unwrap();
+            let arguments = kinds(&tree, "ProcessArguments");
+            assert_eq!(arguments.len(), 1, "{program}");
+            assert_eq!(
+                arguments[0].flag("includeProgram"),
+                Some(offset == 1),
+                "{program}"
+            );
+            assert!(same_meaning(&meta, &tree), "{program}");
+        }
+    }
+}
+
+#[test]
+fn argument_helpers_require_the_real_entry_parameters() {
+    let t = Translator::new();
+    let source = t
+        .to_meta("const words = process.argv.slice(2);", "javascript")
+        .unwrap();
+    for target in ["c", "cpp", "java"] {
+        let program = t
+            .from_meta(&source, target, Some("javascript"), Mode::default())
+            .unwrap();
+        let changed = program.replace("utNativeArgs);", "other);");
+        assert_ne!(program, changed);
+        if let Ok(tree) = t.to_meta(&changed, target) {
+            assert!(kinds(&tree, "ProcessArguments").is_empty());
+        }
+    }
+}

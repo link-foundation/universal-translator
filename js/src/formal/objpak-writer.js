@@ -80,6 +80,27 @@ export const withObjpakWriter = (Base) =>
         : super.mainHeader();
     }
     main(program) {
+      if (
+        this.objpakHasArguments &&
+        ['java', 'c', 'cpp'].includes(this.syntax.id)
+      ) {
+        const [count, vector] = program.mainParameters ?? [];
+        const n = count ? this.variable(count.name) : this.objpakNativeCount;
+        const args = vector
+          ? this.variable(vector.name)
+          : this.objpakNativeArgs;
+        this.comments(program, 'mainComments');
+        if (this.syntax.id === 'java') {
+          this.openBlock(`public static void main(String[] ${args})`);
+          this.line(`CommonLibrary.setProcessArguments(${args});`);
+        } else {
+          this.openBlock(`int main(int ${n}, char **${args})`);
+          this.line(`ut_set_process_arguments(${n}, ${args});`);
+        }
+        this.body(program.main);
+        this.closeBlock();
+        return;
+      }
       if (this.syntax.id !== 'objc') {
         return super.main(program);
       }

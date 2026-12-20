@@ -7,6 +7,20 @@ import java.io.IOException;
 final class CommonLibrary {
     private CommonLibrary() {}
 
+    private static String[] arguments;
+
+    static void setProcessArguments(String[] values) {
+        arguments = (String[]) values.clone();
+    }
+
+    static String[] processArguments(boolean includeProgram) {
+        int offset = includeProgram ? 1 : 0;
+        String[] result = new String[arguments.length + offset];
+        if (includeProgram) result[0] = "Main";
+        System.arraycopy(arguments, 0, result, offset, arguments.length);
+        return result;
+    }
+
     static void printLine(String text) {
         System.out.print(text + "\n");
     }

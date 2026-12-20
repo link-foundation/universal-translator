@@ -403,7 +403,14 @@ pub fn find_entry_point(source: Node) -> Node {
 }
 
 fn entry_point(source: Node, language: Option<&str>) -> Node {
-    let language = language.or_else(|| source.str("language"));
+    let language = language
+        .or_else(|| source.str("language"))
+        .map(str::to_owned);
+    let language = language.as_deref();
+    let source = match language {
+        Some(id @ ("c" | "cpp")) => super::io::raise_argument_calls(source, id),
+        _ => source,
+    };
     let mut items = source.node_list("items");
     if language == Some("cpp") {
         super::cpp_library::mark_cpp_file_items(&mut items);

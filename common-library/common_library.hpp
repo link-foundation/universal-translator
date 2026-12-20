@@ -15,6 +15,21 @@ inline void write_integer(long long integer) { std::cout << integer; }
 
 inline void end_line() { std::cout << "\n"; }
 
+inline std::vector<std::string> &ut_argument_values() {
+    static std::vector<std::string> values;
+    return values;
+}
+
+inline void ut_set_process_arguments(int count, char **values) {
+    ut_argument_values().assign(values, values + count);
+}
+
+inline std::vector<std::string> process_arguments(bool include_program) {
+    const auto &values = ut_argument_values();
+    const auto first = values.begin() + (!include_program && !values.empty());
+    return std::vector<std::string>(first, values.end());
+}
+
 inline std::string read_character() {
     int lead = std::cin.get();
     if (lead == std::char_traits<char>::eof()) return "";

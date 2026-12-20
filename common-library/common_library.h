@@ -62,6 +62,26 @@ static inline ut_file_bytes ut_empty_bytes(void) {
     return ut_file_allocate(0)->data;
 }
 
+static int ut_argument_count;
+static char **ut_argument_values;
+
+static inline void ut_set_process_arguments(int count, char **values) {
+    ut_argument_count = count;
+    ut_argument_values = values;
+}
+
+static inline ut_file_lines process_arguments(int include_program) {
+    int start = include_program || !ut_argument_count ? 0 : 1;
+    size_t count = (size_t)(ut_argument_count - start);
+    struct ut_file_storage *file = ut_file_allocate(0);
+    if (count > SIZE_MAX / sizeof(const char *)) exit(EXIT_FAILURE);
+    file->lines = malloc((count ? count : 1) * sizeof(const char *));
+    if (file->lines == NULL) exit(EXIT_FAILURE);
+    while (start < ut_argument_count)
+        file->lines[file->length++] = ut_argument_values[start++];
+    return file->lines;
+}
+
 static inline ut_file_bytes read_file_bytes(const char *path) {
     FILE *stream = fopen(path, "rb");
     struct ut_file_storage *file;

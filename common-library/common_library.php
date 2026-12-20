@@ -22,6 +22,11 @@ function endLine()
     echo "\n";
 }
 
+function processArguments($includeProgram)
+{
+    return array_slice($_SERVER['argv'], $includeProgram ? 0 : 1);
+}
+
 function readCharacter()
 {
     $bytes = fgetc(STDIN);

@@ -246,6 +246,8 @@ function prepareBuffers(body, parameters) {
   const buffer = (value) =>
     value?.kind === 'ReadFileBytes' ||
     value?.kind === 'ReadFileLines' ||
+    (value?.kind === 'ProcessArguments' &&
+      value.callee === 'process_arguments') ||
     empty(value) ||
     (value?.kind === 'Name' && managed.has(value.name));
   walk(body, (item) => {
@@ -311,9 +313,11 @@ export function prepareFileBytes(program, syntax) {
   }
   let needed = false;
   walk(program, (item) => {
-    needed ||= ['ReadFileBytes', 'ReadFileLines', 'WriteFileBytes'].includes(
-      item.kind
-    );
+    needed ||=
+      ['ReadFileBytes', 'ReadFileLines', 'WriteFileBytes'].includes(
+        item.kind
+      ) ||
+      (item.kind === 'ProcessArguments' && syntax.id === 'c');
   });
   if (!needed) {
     return program;
