@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { curzonValues } from './curzon-values.mjs';
 import { squareChains } from './square-chains.mjs';
 import { numeralBases } from './numeral-bases.mjs';
 import { orderedFractions } from './ordered-fractions.mjs';
@@ -796,4 +797,5 @@ export const functions = [
   ...orderedFractions,
   ...numeralBases,
   ...squareChains,
+  ...curzonValues,
 ];
