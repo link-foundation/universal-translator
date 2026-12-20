@@ -1,3 +1,5 @@
+import { cubicRoots, rootDigits } from './real-roots.mjs';
+import { decimalFraction, temperature, bearings } from './decimal-inputs.mjs';
 import { adjoint } from './adjoint.mjs';
 import { simplify } from './simplify.mjs';
 import { wheels } from './wheels.mjs';
@@ -349,6 +351,8 @@ export const integerGroups = {
   'rosetta-algebra': [
     derivative,
     horner,
+    cubicRoots,
+    rootDigits,
     lagrange,
     synthetic,
     longDivision,
@@ -440,6 +444,9 @@ export const integerGroups = {
     division,
     transform,
     convergents,
+    decimalFraction,
+    temperature,
+    bearings,
   ],
   'rosetta-prime-patterns': [...primePatterns, mersenne],
   'rosetta-numeric-puzzles': [...arithmetic, ...calendar, dwelling, missing],

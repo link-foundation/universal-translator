@@ -985,3 +985,22 @@ part. Three flags follow for Hermitian, normal and unitary input.
 The reference compares the two Gram matrices. The independent
 calculation uses their difference and the fact that unit-length
 vectors over the Gaussian integers have a single nonzero entry.
+
+## Finite decimal inputs and real roots
+
+Page 7275 treats the three example decimals as finite. It also checks
+zero, 0.125, 7.2 and 1. Each pair is a reduced numerator and denominator.
+The reference uses Euclid's algorithm and the independent program
+removes factors of two and five from both components.
+
+Page 9255 converts 21, 0, 273.15, 373.15 and 310.15 kelvin. Each group
+gives Kelvin, Celsius, Fahrenheit and Rankine in hundredths. Page 11520
+uses the eight required pairs of bearings, with the angular differences
+in ten-thousandths of a degree. Both input bearings have the same shift
+of 180 degrees, which cancels on subtraction.
+
+Page 975 searches from −3 to 4, pairing each root with 1 for exact.
+The three distinct zeros found account for the full degree of the cubic.
+Page 13071 emits the integer digit then seven decimal digits of the
+square root, without rounding, for 2, 3, 7, 9 and 0. One digit search
+starts at nine and the other subtracts successive differences of squares.
