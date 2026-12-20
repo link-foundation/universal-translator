@@ -1,3 +1,5 @@
+import { cubefree } from '../../examples/rosetta/integer-search/cubefree.mjs';
+import { zsigmondy } from '../../examples/rosetta/integer-search/zsigmondy.mjs';
 import { powerFormulas } from '../../examples/rosetta/integer-search/powerFormulas.mjs';
 import {
   mobius,
@@ -586,4 +588,20 @@ it('evaluates every power sum at eleven distinct integers and renders signed fra
   expect(lines.length).toBe(10);
   expect(lines[0]).toBe('S_0(n) = n');
   expect(lines[5]).toBe('S_5(n) = n^6/6 + n^5/2 + 5*n^4/12 - n^2/12');
+});
+
+it('removes all powers shared with earlier differences across the ten radix pairs', () => {
+  const values = run(zsigmondy.js);
+  expect(values.length).toBe(100);
+  expect(values.slice(0, 6)).toEqual([1, 3, 7, 5, 31, 1]);
+  expect(values.slice(-10)).toEqual([
+    2, 3, 109, 37, 6841, 13, 372709, 1513, 176149, 1661,
+  ]);
+});
+
+it('includes one and squares, skips cubes and reaches the cubefree milestones', () => {
+  const values = run(cubefree.js);
+  expect(values.length).toBe(103);
+  expect(values.slice(0, 9)).toEqual([1, 2, 3, 2, 5, 3, 7, 3, 5]);
+  expect(values.slice(-3)).toEqual([109, 101, 1693]);
 });

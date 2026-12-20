@@ -1060,3 +1060,22 @@ C(p,k) B_k / (p + 1 − k) with B_1 = 1/2. Its Bernoulli constants end
 at index 9. Both sources reduce the signed fractions before printing.
 An independent oracle interpolates direct sums in the Newton basis,
 and tests evaluate each result at eleven positive integers.
+
+### Power differences and cubefree ranks
+
+- 18178 emits blocks of ten Zsigmondy terms for the ten radix pairs in
+  statement order. At each exponent both streams remove every factor
+  shared with an earlier difference, repeating the GCD until all copies
+  have gone. JavaScript visits earlier exponents in ascending order and
+  Python descends from the current powers. A separate oracle enumerates
+  divisors and tests each against the earlier differences. The largest
+  power in the supplied demonstrations is 7^10.
+- 20325 emits the greatest prime divisor for each of the first hundred
+  cubefree integers, then for ranks 1000, 10000 and 100000. Rank one
+  has value one by convention. Inclusion and exclusion count the
+  cubefree values through x by summing μ(d) floor(x/d³). JavaScript
+  bisects between the rank and twice the rank, since the sum of 1/d³
+  over d ≥ 2 is below one half. Python advances by the shortfall in
+  count, which cannot overshoot because each new integer increases
+  the count by at most one. A direct sieve checks all requested terms.
+  The optional million and ten million ranks are outside this run.

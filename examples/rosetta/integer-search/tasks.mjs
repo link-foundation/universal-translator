@@ -1,3 +1,5 @@
+import { cubefree } from './cubefree.mjs';
+import { zsigmondy } from './zsigmondy.mjs';
 import { powerFormulas } from './powerFormulas.mjs';
 import { mobius, mertens } from './mobius.mjs';
 import { idoneal } from './idoneal.mjs';
@@ -827,6 +829,8 @@ export const integerGroups = {
     pegs,
     nimbers,
     practical,
+    cubefree,
+    zsigmondy,
     sieve,
     wilson,
     hamming,
