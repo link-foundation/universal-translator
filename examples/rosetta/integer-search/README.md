@@ -1425,3 +1425,17 @@ ten follow three overhand shuffles of the original deck, moving
 one or two cards per group. The samples use the same seeded generator
 as the earlier shuffles. The independent program preserves each
 input deck, advancing read cursors and writing to output positions.
+
+## Power sums and contour segments
+
+Page 11662 prints ten rows of lengths 1 through 10, with coefficients
+in ascending powers starting at the first power. All numerators share
+the denominator 2520. The reference uses the Bernoulli formula and
+the independent solution integrates the preceding polynomial and
+sets its value at 1 to 1.
+
+Page 14314 traces the half-height contour of the binary field with
+rows 0000, 0110, 0100 and 0000. Each four outputs give x and y for
+two endpoints, measured in half-cell units from the top left.
+The programs compare neighboring corners or look up the cell mask.
+The example contains no ambiguous diagonal cells.

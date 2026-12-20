@@ -1248,3 +1248,29 @@ it('checks integer examples for record stability and replacement', () => {
   expect(exampleRows(12697)).toEqual([1, 1, 2, 1525, 3, 3, 4, 1974]);
   expect(exampleRows(132)).toEqual([27, 1, 64, 0, 8, 125]);
 });
+
+it('checks integer examples for power sums against direct addition', () => {
+  const values = exampleRows(11662);
+  for (let p = 0; p < 10; p++) {
+    const start = (p * (p + 1)) / 2;
+    const row = values.slice(start, start + p + 1);
+    let sum = 0;
+    for (let n = 1; n <= 10; n++) {
+      sum += n ** p;
+      expect(row.reduce((total, x, i) => total + x * n ** (i + 1), 0)).toBe(
+        2520 * sum
+      );
+    }
+  }
+});
+
+it('checks integer examples for closed contour segments', () => {
+  const rows = exampleRows(14314);
+  const counts = new Map();
+  for (let i = 0; i < rows.length; i += 2) {
+    const key = 10 * rows[i] + rows[i + 1];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  expect(counts.size).toBe(8);
+  expect([...counts.values()]).toEqual(Array(8).fill(2));
+});

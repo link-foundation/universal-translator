@@ -1,3 +1,5 @@
+import { marchingSquares } from './marching-squares.mjs';
+import { faulhaber } from './faulhaber.mjs';
 import { bogosort, cardShuffles } from './random-sorts.mjs';
 import { callbackArray, orderedRecords, mergeMaps } from './record-arrays.mjs';
 import { priceFraction } from './price-fraction.mjs';
@@ -435,6 +437,7 @@ export const integerGroups = {
     longDivision,
     differences,
     pascal,
+    faulhaber,
     pascalMatrices,
     walsh,
     fft,
@@ -455,6 +458,7 @@ export const integerGroups = {
     bitmap,
     grayscale,
     convolution,
+    marchingSquares,
     bitmapDifference,
     munchingSquares,
     line,
