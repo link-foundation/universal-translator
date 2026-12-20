@@ -749,3 +749,16 @@ trailing pivot and packs the lower and upper partitions at opposite ends of
 a single buffer. The pivot leaves at most nine digits to pack. Explicit
 partition lengths preserve the zero. A descending numeric sort supplies
 the expected ten lines.
+
+## Decimal sequences
+
+Page 1967 groups runs from opposite ends of each number. It prints
+the first eight terms from 1 through 1113213211. The next term
+exceeds the signed 32-bit range of the smallest target. A text pattern
+over the previous term provides an independent check.
+
+Page 8982 prints decimal and Zeckendorf values on alternating lines
+from 0 through 20. Both programs subtract the greatest usable Fibonacci
+number. One walks the sequence backwards and the other recomputes
+the weights. The expected rows enumerate strings of bits that contain
+no adjacent ones.

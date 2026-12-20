@@ -1,3 +1,4 @@
+import { lookAndSay, zeckendorf } from './decimal-sequences.mjs';
 import { quickselect } from './quickselect.mjs';
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
@@ -363,9 +364,10 @@ export const integerGroups = {
   'rosetta-decimal': [...decimal, ...positions, division],
   'rosetta-prime-patterns': [...primePatterns, mersenne],
   'rosetta-numeric-puzzles': [...arithmetic, ...calendar],
-  'rosetta-recurrences': [...recurrences, ...products, ...rows],
+  'rosetta-recurrences': [...recurrences, ...products, ...rows, lookAndSay],
   'rosetta-constrained': [...constrained, ...selections, wallet, fourSquares],
   'rosetta-representations': [
+    zeckendorf,
     ...representations,
     hexDigits,
     ...validation,
