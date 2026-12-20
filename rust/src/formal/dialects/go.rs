@@ -6,7 +6,7 @@ use crate::formal::lexer::TokenType;
 use crate::formal::loop_control::reject_switch_break;
 use crate::formal::names::{avoid_reserved, neutral_name};
 use crate::formal::parser::{Parsed, Parser, source_type};
-use crate::meta::{GrammarError, Node, binary, block, number, text, walk};
+use crate::meta::{GrammarError, Node, binary, block, name, number, text, walk};
 use std::collections::HashSet;
 
 pub(crate) struct Go;
@@ -395,13 +395,20 @@ fn array_declaration(variable: &str, element: &str, length: usize, elements: Vec
 
 fn switch_statement(p: &mut Parser) -> Parsed {
     let token = p.next()?;
-    if !p.accept("{") {
-        return Err(GrammarError::syntax(
-            "Go switch expressions and initializers are unsupported",
-            token.line,
-        ));
-    }
     let mut leading = Vec::new();
+    let tag = if p.is("{") {
+        None
+    } else {
+        let variable = p.private_binding_name("utSwitch", p.position);
+        leading.push(
+            Node::new("Declaration")
+                .with("name", variable.clone())
+                .with("value", p.expression()?)
+                .with("mutable", false),
+        );
+        Some(variable)
+    };
+    p.expect("{")?;
     p.skip_separators();
     while p.kind(0) == TokenType::Comment {
         leading.push(p.item()?);
@@ -419,18 +426,28 @@ fn switch_statement(p: &mut Parser) -> Parsed {
             fallback = Some(switch_body(p)?);
         } else {
             p.expect("case")?;
-            let condition = switch_condition(p)?;
+            let condition = switch_condition(p, tag.as_deref())?;
             cases.push((condition, switch_body(p)?));
         }
+    }
+    if tag.is_some() && cases.is_empty() {
+        return Err(GrammarError::syntax(
+            "Expected a tagged Go switch case",
+            token.line,
+        ));
     }
     Ok(switch_branches(cases, fallback, leading))
 }
 
-fn switch_condition(p: &mut Parser) -> Parsed {
-    let mut condition = p.expression()?;
+fn switch_condition(p: &mut Parser, tag: Option<&str>) -> Parsed {
+    let compare = |value: Node| match tag {
+        Some(variable) => binary("equal", name(variable), value),
+        None => value,
+    };
+    let mut condition = compare(p.expression()?);
     while p.accept(",") {
         p.skip_newlines();
-        condition = binary("or", condition, p.expression()?);
+        condition = binary("or", condition, compare(p.expression()?));
     }
     Ok(condition)
 }

@@ -1,8 +1,9 @@
 import { SyntaxError } from '../lexer.js';
-import { block, node, number, text, walk } from '../../meta/tree.js';
+import { block, name, node, number, text, walk } from '../../meta/tree.js';
 import { neutralName, reservedWords } from '../names.js';
 import { rejectSwitchBreak } from '../loop-control.js';
 import { defaultValues } from './shared.js';
+import { privateBindingName } from '../loop-parser.js';
 import { sourceType } from '../type-metadata.js';
 
 const caseStart = ['case', 'default', '}'];
@@ -369,14 +370,20 @@ const parser = (Base) =>
 
     switchStatement() {
       const token = this.next();
-      if (!this.accept('{')) {
-        throw new SyntaxError(
-          'Go switch expressions and initializers are unsupported',
-          token.line
+      const leading = [];
+      let tag;
+      if (!this.is('{')) {
+        tag = privateBindingName(this, 'utSwitch', this.position);
+        leading.push(
+          node('Declaration', {
+            name: tag,
+            value: this.expression(),
+            mutable: false,
+          })
         );
       }
+      this.expect('{');
       this.skipSeparators();
-      const leading = [];
       while (this.peek().type === 'comment') {
         leading.push(this.item());
         this.skipSeparators();
@@ -392,15 +399,26 @@ const parser = (Base) =>
           fallback = this.switchBody();
         } else {
           this.expect('case');
-          const condition = this.switchCondition();
+          const condition = this.switchCondition(tag);
           cases.push({ condition, then: this.switchBody() });
         }
+      }
+      if (tag && !cases.length) {
+        throw new SyntaxError('Expected a tagged Go switch case', token.line);
       }
       return this.switchBranches(cases, fallback, leading);
     }
 
-    switchCondition() {
-      let condition = this.expression();
+    switchCondition(tag) {
+      const match = () =>
+        tag
+          ? node('Binary', {
+              operator: 'equal',
+              left: name(tag),
+              right: this.expression(),
+            })
+          : this.expression();
+      let condition = match();
       while (this.accept(',')) {
         while (this.peek().type === 'newline') {
           this.next();
@@ -408,7 +426,7 @@ const parser = (Base) =>
         condition = node('Binary', {
           operator: 'or',
           left: condition,
-          right: this.expression(),
+          right: match(),
         });
       }
       return condition;

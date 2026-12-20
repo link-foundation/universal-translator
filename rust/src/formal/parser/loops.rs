@@ -59,7 +59,7 @@ pub(crate) struct Update {
 }
 
 impl Parser {
-    pub(super) fn private_binding_name(&mut self, prefix: &str, position: usize) -> String {
+    pub(crate) fn private_binding_name(&mut self, prefix: &str, position: usize) -> String {
         // Word boundaries disappear in camel case before digits (x_1 becomes x1).
         let binding_key = |value: &str| neutral_name(value).replace('-', "");
         let names = self.binding_source_names.get_or_insert_with(|| {

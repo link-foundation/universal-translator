@@ -635,3 +635,27 @@ fn go_fixed_arrays_reject_invalid_bounds_mixed_types_and_escaping_copies() {
         assert!(translator.to_meta(&source, "go").is_err(), "{body}");
     }
 }
+
+#[test]
+fn go_tagged_switch_captures_once_and_checks_cases_before_default() {
+    let source = "func main(){switch f(){default:fmt.Println(0);case 1,second():fmt.Println(1);case 3:fmt.Println(2)}}";
+    assert_eq!(
+        Translator::new()
+            .translate(source, "go", "python", Mode::default())
+            .unwrap(),
+        "ut_switch6 = f()\nif ut_switch6 == 1 or ut_switch6 == second():\n    print(1)\nelif ut_switch6 == 3:\n    print(2)\nelse:\n    print(0)\n"
+    );
+}
+
+#[test]
+fn go_tagged_switch_rejects_initializers_breaks_and_fallthrough() {
+    let translator = Translator::new();
+    for body in [
+        "switch x := f();x {case 1:fmt.Println(2)}",
+        "switch x {case 1:break;}",
+        "switch x {case 1:fallthrough;case 2:fmt.Println(2)}",
+    ] {
+        let source = format!("func main(){{{body}}}");
+        assert!(translator.to_meta(&source, "go").is_err(), "{body}");
+    }
+}

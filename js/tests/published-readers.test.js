@@ -563,3 +563,23 @@ describe('Go fixed arrays', () => {
     }
   });
 });
+
+describe('Go tagged switches', () => {
+  it('captures the tag once and tries cases in order before default', () => {
+    const source =
+      'func main(){switch f(){default:fmt.Println(0);case 1,second():fmt.Println(1);case 3:fmt.Println(2)}}';
+    expect(translator.translate(source, 'go', 'python')).toBe(
+      'ut_switch6 = f()\nif ut_switch6 == 1 or ut_switch6 == second():\n    print(1)\nelif ut_switch6 == 3:\n    print(2)\nelse:\n    print(0)\n'
+    );
+  });
+
+  it('rejects unsupported switch initializers, breaks and fallthrough', () => {
+    for (const body of [
+      'switch x := f();x {case 1:fmt.Println(2)}',
+      'switch x {case 1:break;}',
+      'switch x {case 1:fallthrough;case 2:fmt.Println(2)}',
+    ]) {
+      expect(() => translator.toMeta(`func main(){${body}}`, 'go')).toThrow();
+    }
+  });
+});
