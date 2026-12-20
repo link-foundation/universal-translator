@@ -99,6 +99,14 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         )
 }
 
+pub(crate) fn supports_filesystem(target: &str) -> bool {
+    supports(target)
+        && matches!(
+            split_version(target).0,
+            "javascript" | "typescript" | "python" | "go" | "rust"
+        )
+}
+
 pub(crate) fn supports_file_append(target: &str) -> bool {
     let (id, version) = split_version(target);
     (id != "python" || version != Some("2"))
@@ -519,19 +527,10 @@ pub(crate) fn recognize(
                     | "writeFileBytes"
             )
         ),
-        ("go", _)
-            if matches!(
-                callee,
-                "utReadCharacter"
-                    | "utReadFile"
-                    | "utReadFileLines"
-                    | "utWriteFile"
-                    | "utAppendFile"
-            ) =>
-        {
-            true
-        }
-        ("go" | "kotlin" | "swift", _) => matches!(
+        ("go", _) => spec.is_some_and(|(kind, io)| {
+            io.go_linked && callee.strip_prefix("ut") == Some(kind.as_str())
+        }),
+        ("kotlin" | "swift", _) => matches!(
             callee,
             "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"
         ),

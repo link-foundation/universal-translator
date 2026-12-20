@@ -607,24 +607,21 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
         }
         match operation(&current) {
             Some(spelling) => {
-                if matches!(settings.to.as_str(), "go" | "kotlin" | "swift")
-                    && matches!(
-                        current.kind.as_str(),
-                        "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
-                    )
+                let go_linked = settings.to == "go"
+                    && crate::meta::io::OPERATIONS
+                        .get(&current.kind)
+                        .is_some_and(|spec| spec.go_linked);
+                if go_linked
+                    || (matches!(settings.to.as_str(), "kotlin" | "swift")
+                        && matches!(
+                            current.kind.as_str(),
+                            "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+                        ))
                 {
                     let callee = format!("ut{}", current.kind);
                     return current.with("callee", callee);
                 }
-                if matches!(
-                    current.kind.as_str(),
-                    "ReadCharacter" | "ReadFileLines" | "WriteFile" | "AppendFile"
-                ) && settings.to == "go"
-                {
-                    let callee = format!("ut{}", current.kind);
-                    return current.with("callee", callee);
-                }
-                if current.is("ReadFile") && matches!(settings.to.as_str(), "go" | "php") {
+                if current.is("ReadFile") && settings.to == "php" {
                     return current.with("callee", "utReadFile");
                 }
                 if current.is("ReadLine") && settings.to == "php" {

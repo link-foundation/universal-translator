@@ -290,3 +290,29 @@ appendFile("history.txt", "last");
   const unrelated = translator.toMeta('appendFile("a", "b");', 'javascript');
   expect(termsOf(unrelated).has('file-append')).toBe(false);
 });
+
+it('retains the path operations and the byte count in both directions', () => {
+  const program = `import { isFile, isDirectory, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+makeDirectory("docs");
+if (isDirectory("docs") && isFile("a")) {
+  const size = fileSize("a");
+  if (tryTruncateFile("a", size - 1)) {
+    renamePath("a", "b");
+    removeFile("b");
+  }
+}
+removeDirectory("docs");
+`;
+  const meta = translator.toMeta(program, 'javascript');
+  expect(termsOf(meta).has('filesystem')).toBe(true);
+  for (const target of ['go', 'python', 'rust', 'typescript', 'english']) {
+    const written = translator.translate(program, 'javascript', target);
+    const back = translator.toMeta(written, target);
+    expect(meaningDifference(meta, back)).toBe(undefined);
+  }
+  expect(
+    translator
+      .unsupportedConcepts(program, 'javascript', 'wat')
+      .map(({ concept }) => concept)
+  ).toContain('filesystem');
+});

@@ -2781,3 +2781,36 @@ appendFile("history.txt", "last");
         .unwrap();
     assert!(!terms_of(&other).contains("file-append"));
 }
+
+#[test]
+fn retains_path_operations_and_the_byte_count_in_both_directions() {
+    let source = r#"import { isFile, isDirectory, fileSize, makeDirectory, removeDirectory, removeFile, renamePath, tryTruncateFile } from './common-library.mjs';
+makeDirectory("docs");
+if (isDirectory("docs") && isFile("a")) {
+  const size = fileSize("a");
+  if (tryTruncateFile("a", size - 1)) {
+    renamePath("a", "b");
+    removeFile("b");
+  }
+}
+removeDirectory("docs");
+"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    assert!(terms_of(&meta).contains("filesystem"));
+    for language in ["go", "python", "rust", "typescript", "english"] {
+        let written = translator
+            .from_meta(&meta, language, Some("javascript"), Mode::default())
+            .unwrap();
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(
+            meaning_difference(&meta, &back),
+            None,
+            "{language} {written}"
+        );
+    }
+    let rejected = translator
+        .unsupported_concepts(source, "javascript", "wat", Options::default())
+        .unwrap();
+    assert!(rejected.iter().any(|(term, _)| term == "filesystem"));
+}

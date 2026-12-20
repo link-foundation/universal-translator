@@ -290,6 +290,38 @@ ontology:
     is: library-member
     means: AppendFile
     binding: common-call append-file
+  library-is-file:
+    is: library-member
+    means: IsFile
+    binding: common-call is-file
+  library-is-directory:
+    is: library-member
+    means: IsDirectory
+    binding: common-call is-directory
+  library-file-size:
+    is: library-member
+    means: FileSize
+    binding: common-call file-size
+  library-make-directory:
+    is: library-member
+    means: MakeDirectory
+    binding: common-call make-directory
+  library-remove-file:
+    is: library-member
+    means: RemoveFile
+    binding: common-call remove-file
+  library-remove-directory:
+    is: library-member
+    means: RemoveDirectory
+    binding: common-call remove-directory
+  library-rename-path:
+    is: library-member
+    means: RenamePath
+    binding: common-call rename-path
+  library-try-truncate-file:
+    is: library-member
+    means: TryTruncateFile
+    binding: common-call try-truncate-file
   library-read-file-bytes:
     is: library-member
     means: ReadFileBytes
@@ -1324,6 +1356,46 @@ ontology:
     signatureParameters: text text
     yields: nothing
     gloss: 'open the file in append mode, creating it if absent, and write the given UTF-8 text without an extra terminator'
+  IsFile:
+    is: IOOperation
+    signatureParameters: text
+    yields: boolean
+    gloss: 'whether the path refers to a regular file'
+  IsDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: boolean
+    gloss: 'whether the path refers to a directory'
+  FileSize:
+    is: IOOperation
+    signatureParameters: text
+    yields: integer
+    gloss: 'return the size of the file at the given path in bytes'
+  MakeDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: nothing
+    gloss: 'create one directory at the given path or succeed if it already names a directory'
+  RemoveFile:
+    is: IOOperation
+    signatureParameters: text
+    yields: nothing
+    gloss: 'remove a file entry at the given path without removing directories'
+  RemoveDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: nothing
+    gloss: 'remove the empty directory at the given path'
+  RenamePath:
+    is: IOOperation
+    signatureParameters: text text
+    yields: nothing
+    gloss: 'move the file or directory at the given path to a new name on the same filesystem'
+  TryTruncateFile:
+    is: IOOperation
+    signatureParameters: text integer
+    yields: boolean
+    gloss: 'shorten an existing file to the given byte count and report success, rejecting negative lengths and lengths at least the current size'
   ReadFileBytes:
     is: IOOperation
     signatureParameters: text
@@ -1580,6 +1652,9 @@ ontology:
   file-append:
     is: capability
     means: AppendFile
+  filesystem:
+    is: capability
+    means: IsFile IsDirectory FileSize MakeDirectory RemoveFile RemoveDirectory RenamePath TryTruncateFile
   file-lines:
     is: capability
     means: ReadFileLines

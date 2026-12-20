@@ -1,6 +1,7 @@
 import {
   csharpFileBytesPrefix,
   csharpInputPrefix,
+  goLinkedIo,
 } from '../../js/src/formal/io.js';
 // These runners resolve the common-library module next to the executable
 // source, independently of the working directory supplied by a contract.
@@ -27,19 +28,14 @@ export const adjacentLibraryModules = new Set([
   'groovy',
 ]);
 
+const goCall = new RegExp(`\\b(?:${[...goLinkedIo].join('|')})\\s*\\(`, 'u');
+const goDeclaration = new RegExp(`\\bfunc\\s+${goCall.source}`, 'u');
+
 function usesLinkedIo(base, source) {
-  if (
-    base === 'go' &&
-    /\but(?:ReadCharacter|ReadFile(?:Lines)?|WriteFile|AppendFile)\s*\(/u.test(
-      source
-    ) &&
-    !/\bfunc\s+ut(?:ReadCharacter|ReadFile(?:Lines)?|WriteFile|AppendFile)\s*\(/u.test(
-      source
-    )
-  ) {
-    return true;
+  if (base === 'go') {
+    return goCall.test(source) && !goDeclaration.test(source);
   }
-  if (['go', 'swift', 'kotlin'].includes(base)) {
+  if (['swift', 'kotlin'].includes(base)) {
     return (
       /\but(?:ReadLine|ReadFileBytes|WriteFileBytes)\s*\(/u.test(source) &&
       !/\b(?:func|fun)\s+ut(?:ReadLine|ReadFileBytes|WriteFileBytes)\s*\(/u.test(

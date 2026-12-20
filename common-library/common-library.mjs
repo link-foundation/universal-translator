@@ -1,6 +1,11 @@
 // Input, output and collection operations of the common library for JavaScript.
 import { Buffer } from 'node:buffer';
-import { appendFileSync, readFileSync, readSync, writeFileSync } from 'node:fs';
+import fs, {
+  appendFileSync,
+  readFileSync,
+  readSync,
+  writeFileSync,
+} from 'node:fs';
 import process from 'node:process';
 
 export function printLine(text) {
@@ -163,6 +168,61 @@ export function writeFile(path, contents) {
 
 export function appendFile(path, contents) {
   appendFileSync(path, contents, 'utf8');
+}
+
+export function isFile(path) {
+  return fs.statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
+export function isDirectory(path) {
+  return fs.statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+}
+
+export function fileSize(path) {
+  return fs.statSync(path).size;
+}
+
+export function makeDirectory(path) {
+  try {
+    fs.mkdirSync(path);
+  } catch (error) {
+    if (error.code !== 'EEXIST' || !isDirectory(path)) {
+      throw error;
+    }
+  }
+}
+
+export function removeFile(path) {
+  fs.unlinkSync(path);
+}
+
+export function removeDirectory(path) {
+  fs.rmdirSync(path);
+}
+
+export function renamePath(path, destination) {
+  fs.renameSync(path, destination);
+}
+
+export function tryTruncateFile(path, size) {
+  if (!Number.isSafeInteger(size) || size < 0) {
+    return false;
+  }
+  try {
+    const fd = fs.openSync(path, fs.constants.O_WRONLY);
+    try {
+      const info = fs.fstatSync(fd);
+      if (!info.isFile() || size >= info.size) {
+        return false;
+      }
+      fs.ftruncateSync(fd, size);
+      return true;
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
 }
 
 export function readFileBytes(path) {

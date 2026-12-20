@@ -9,7 +9,7 @@ pub use std::net::{TcpListener, TcpStream};
 use std::thread::{self, JoinHandle};
 
 pub fn print_line(text: &str) {
-    print!("{text}\n");
+    println!("{text}");
 }
 
 pub fn write_text(text: &str) {
@@ -21,7 +21,7 @@ pub fn write_integer(integer: i64) {
 }
 
 pub fn end_line() {
-    print!("\n");
+    println!();
 }
 
 pub fn map_create<T>() -> BTreeMap<String, T> {
@@ -146,6 +146,51 @@ pub fn append_file(path: &str, contents: &str) {
         .expect("Open UTF-8 file for append")
         .write_all(contents.as_bytes())
         .expect("Append UTF-8 text");
+}
+
+pub fn is_file(path: &str) -> bool {
+    std::path::Path::new(path).is_file()
+}
+
+pub fn is_directory(path: &str) -> bool {
+    std::path::Path::new(path).is_dir()
+}
+
+pub fn file_size(path: &str) -> i64 {
+    i64::try_from(fs::metadata(path).expect("Get file size").len()).expect("File size exceeds i64")
+}
+
+pub fn make_directory(path: &str) {
+    match fs::create_dir(path) {
+        Ok(()) => (),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists && is_directory(path) => (),
+        Err(error) => panic!("Create directory: {error}"),
+    }
+}
+
+pub fn remove_file(path: &str) {
+    fs::remove_file(path).expect("Remove file");
+}
+
+pub fn remove_directory(path: &str) {
+    fs::remove_dir(path).expect("Remove directory");
+}
+
+pub fn rename_path(path: &str, destination: &str) {
+    fs::rename(path, destination).expect("Rename path");
+}
+
+pub fn try_truncate_file(path: &str, size: i64) -> bool {
+    let Ok(size) = u64::try_from(size) else {
+        return false;
+    };
+    let Ok(file) = fs::OpenOptions::new().write(true).open(path) else {
+        return false;
+    };
+    let Ok(info) = file.metadata() else {
+        return false;
+    };
+    info.is_file() && size < info.len() && file.set_len(size).is_ok()
 }
 
 pub fn read_file_bytes(path: &str) -> Vec<i64> {

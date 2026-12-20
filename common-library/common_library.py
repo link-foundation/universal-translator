@@ -1,6 +1,8 @@
 """Common-library operations for Python."""
 
+import os
 import socket
+import stat
 import sys
 from collections import deque
 from threading import Thread
@@ -119,6 +121,52 @@ def write_file(path, contents):
 def append_file(path, contents):
     with open(path, "ab") as file:
         file.write(contents.encode("utf-8"))
+
+
+def is_file(path):
+    return os.path.isfile(path)
+
+
+def is_directory(path):
+    return os.path.isdir(path)
+
+
+def file_size(path):
+    return os.path.getsize(path)
+
+
+def make_directory(path):
+    try:
+        os.mkdir(path)
+    except FileExistsError:
+        if not is_directory(path):
+            raise
+
+
+def remove_file(path):
+    os.unlink(path)
+
+
+def remove_directory(path):
+    os.rmdir(path)
+
+
+def rename_path(path, destination):
+    os.rename(path, destination)
+
+
+def try_truncate_file(path, size):
+    if size < 0:
+        return False
+    try:
+        with open(path, "r+b") as output:
+            info = os.fstat(output.fileno())
+            if not stat.S_ISREG(info.st_mode) or size >= info.st_size:
+                return False
+            output.truncate(size)
+            return True
+    except OSError:
+        return False
 
 
 def read_file_bytes(path):

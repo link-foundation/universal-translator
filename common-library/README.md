@@ -97,6 +97,27 @@ ends one line. Remove the CR of a CRLF pair, keep a bare final CR and
 preserve blank lines. An empty file yields no lines and a final LF adds
 no extra line.
 
+## Filesystem operations
+
+JavaScript, TypeScript, Python 3, Rust and Go expose the following operations
+for ordinary local files and directories. Use camel case in JavaScript and
+TypeScript, snake case in Python and Rust, and prefix Go names with `ut`
+as in `utFileSize`. The shared I/O declarations mark these Go bindings with
+`goLinked`.
+
+| Operation                                   | Behavior                                                                                                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isFile(path)`, `isDirectory(path)`         | Test for a regular file or a directory. Follow symlinks. Missing entries return false.                                                          |
+| `fileSize(path)`                            | Return the byte count of an existing file.                                                                                                      |
+| `makeDirectory(path)`                       | Create one directory given an existing parent. An existing directory succeeds.                                                                  |
+| `removeDirectory(path)`, `removeFile(path)` | Remove an empty directory or a file entry respectively.                                                                                         |
+| `renamePath(path, destination)`             | Move a file or directory to a fresh name on the same filesystem.                                                                                |
+| `tryTruncateFile(path, size)`               | Return true after shortening an existing regular file to a nonnegative byte count, false for missing files, nondecreasing sizes and I/O errors. |
+
+These examples assume accessible entries and no changes from another
+writer during a size or entry-type check. The [path examples](../examples/rosetta/priority.md#testing-paths)
+exercise the operations in temporary directories.
+
 ## Command-line arguments
 
 [Page 403](../examples/rosetta/403.json) prints the argument list in order.

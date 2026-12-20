@@ -44,6 +44,38 @@ natural-syntax:
       means: AppendFile
       required: no
       captures: (path: expression) (contents: expression)
+    is-file:
+      means: IsFile
+      required: no
+      captures: (path: expression)
+    is-directory:
+      means: IsDirectory
+      required: no
+      captures: (path: expression)
+    file-size:
+      means: FileSize
+      required: no
+      captures: (path: expression)
+    make-directory:
+      means: MakeDirectory
+      required: no
+      captures: (path: expression)
+    remove-file:
+      means: RemoveFile
+      required: no
+      captures: (path: expression)
+    remove-directory:
+      means: RemoveDirectory
+      required: no
+      captures: (path: expression)
+    rename-path:
+      means: RenamePath
+      required: no
+      captures: (path: expression) (destination: expression)
+    try-truncate-file:
+      means: TryTruncateFile
+      required: no
+      captures: (path: expression) (size: expression)
     write-file-bytes:
       means: WriteFileBytes
       required: no

@@ -56,14 +56,17 @@ function supportsLinkedIo(target) {
   return hasLinkedIo(id) || id === 'perl';
 }
 
+export const goLinkedIo = new Set(
+  [...ioOperations]
+    .filter(([, spec]) => spec.goLinked)
+    .map(([kind]) => `ut${kind}`)
+);
+
 export function linkedIoName(kind, id) {
-  if (
-    id === 'go' &&
-    ['ReadCharacter', 'ReadFileLines', 'WriteFile', 'AppendFile'].includes(kind)
-  ) {
-    return `ut${kind}`;
+  if (id === 'go') {
+    return ioOperations.get(kind)?.goLinked ? `ut${kind}` : undefined;
   }
-  if (kind === 'ReadFile' && (id === 'go' || id === 'php')) {
+  if (kind === 'ReadFile' && id === 'php') {
     return 'utReadFile';
   }
   if (
@@ -125,6 +128,14 @@ export function supportsTextFiles(target) {
     supportsIo(target) ||
     target === 'javascript@es5' ||
     ['c', 'cpp', 'php', 'perl', 'java'].includes(splitVersion(target).id)
+  );
+}
+
+export function supportsFilesystem(target) {
+  const { id } = splitVersion(target);
+  return (
+    supportsIo(target) &&
+    ['javascript', 'typescript', 'python', 'go', 'rust'].includes(id)
   );
 }
 
@@ -344,17 +355,8 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
   if (callLoadedLibrary) {
     return loadedOperation(id, callee);
   }
-  if (
-    id === 'go' &&
-    [
-      'utReadFile',
-      'utReadFileLines',
-      'utWriteFile',
-      'utAppendFile',
-      'utReadCharacter',
-    ].includes(callee)
-  ) {
-    return true;
+  if (id === 'go') {
+    return goLinkedIo.has(callee);
   }
   if (packageIo.has(id)) {
     return /^ut(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u.test(callee);

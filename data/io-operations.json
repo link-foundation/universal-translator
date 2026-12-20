@@ -2,45 +2,110 @@
   "ReadCharacter": {
     "name": "read-character",
     "parameters": [],
-    "result": "text"
+    "result": "text",
+    "goLinked": true
   },
   "ReadLine": {
     "name": "read-line",
     "parameters": [],
-    "result": "text"
+    "result": "text",
+    "goLinked": true
   },
   "ReadFile": {
     "name": "read-file",
     "parameters": ["path"],
-    "result": "text"
+    "result": "text",
+    "goLinked": true
   },
   "ReadFileLines": {
     "name": "read-file-lines",
     "parameters": ["path"],
-    "result": "array<text>"
+    "result": "array<text>",
+    "goLinked": true
   },
   "WriteFile": {
     "name": "write-file",
     "parameters": ["path", "contents"],
-    "result": "nothing"
+    "result": "nothing",
+    "goLinked": true
   },
   "AppendFile": {
     "name": "append-file",
     "parameters": ["path", "contents"],
     "result": "nothing",
-    "machine": false
+    "machine": false,
+    "goLinked": true
+  },
+  "IsFile": {
+    "name": "is-file",
+    "parameters": ["path"],
+    "result": "boolean",
+    "machine": false,
+    "goLinked": true
+  },
+  "IsDirectory": {
+    "name": "is-directory",
+    "parameters": ["path"],
+    "result": "boolean",
+    "machine": false,
+    "goLinked": true
+  },
+  "FileSize": {
+    "name": "file-size",
+    "parameters": ["path"],
+    "result": "integer",
+    "machine": false,
+    "goLinked": true
+  },
+  "MakeDirectory": {
+    "name": "make-directory",
+    "parameters": ["path"],
+    "result": "nothing",
+    "machine": false,
+    "goLinked": true
+  },
+  "RemoveFile": {
+    "name": "remove-file",
+    "parameters": ["path"],
+    "result": "nothing",
+    "machine": false,
+    "goLinked": true
+  },
+  "RemoveDirectory": {
+    "name": "remove-directory",
+    "parameters": ["path"],
+    "result": "nothing",
+    "machine": false,
+    "goLinked": true
+  },
+  "RenamePath": {
+    "name": "rename-path",
+    "parameters": ["path", "destination"],
+    "result": "nothing",
+    "machine": false,
+    "goLinked": true
+  },
+  "TryTruncateFile": {
+    "name": "try-truncate-file",
+    "parameters": ["path", "size"],
+    "result": "boolean",
+    "machine": false,
+    "borrows": [0],
+    "goLinked": true
   },
   "ReadFileBytes": {
     "name": "read-file-bytes",
     "parameters": ["path"],
     "result": "array",
-    "machine": false
+    "machine": false,
+    "goLinked": true
   },
   "WriteFileBytes": {
     "name": "write-file-bytes",
     "parameters": ["path", "contents"],
     "result": "nothing",
-    "machine": false
+    "machine": false,
+    "goLinked": true
   },
   "ThreadStart": {
     "name": "thread-start",

@@ -77,6 +77,73 @@ func utReadFileLines(path string) []string {
 	return lines
 }
 
+func utIsFile(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func utIsDirectory(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
+}
+
+func utFileSize(path string) int {
+	info, err := os.Stat(path)
+	if err != nil {
+		panic(err)
+	}
+	if int64(int(info.Size())) != info.Size() {
+		panic("File size exceeds int")
+	}
+	return int(info.Size())
+}
+
+func utMakeDirectory(path string) {
+	if err := os.Mkdir(path, 0777); err != nil && !(os.IsExist(err) && utIsDirectory(path)) {
+		panic(err)
+	}
+}
+
+func utRemoveEntry(path string, directory bool) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		panic(err)
+	}
+	if info.IsDir() != directory {
+		panic("Unexpected entry type")
+	}
+	if err := os.Remove(path); err != nil {
+		panic(err)
+	}
+}
+
+func utRemoveFile(path string) {
+	utRemoveEntry(path, false)
+}
+
+func utRemoveDirectory(path string) {
+	utRemoveEntry(path, true)
+}
+
+func utRenamePath(path string, destination string) {
+	if err := os.Rename(path, destination); err != nil {
+		panic(err)
+	}
+}
+
+func utTryTruncateFile(path string, size int) bool {
+	if size < 0 {
+		return false
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		return false
+	}
+	info, err := file.Stat()
+	ok := err == nil && info.Mode().IsRegular() && int64(size) < info.Size() && file.Truncate(int64(size)) == nil
+	return file.Close() == nil && ok
+}
+
 func utReadFileBytes(path string) []int {
 	data := utFileContents(path)
 	values := make([]int, len(data))
