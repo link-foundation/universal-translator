@@ -238,7 +238,7 @@ it('requires current inputs in every selected language while retaining all full 
   expect(partial.tasks).toEqual([first]);
   expect(partial.problems).toEqual([]);
   expect(partial.formats).toEqual([]);
-  expect(partial.generatedTargets).toEqual(['c', 'ruby']);
+  expect(partial.generatedTargets).toEqual(['c', 'ruby', 'cpp', 'java']);
   expect(regular.generatedTargets).toEqual([]);
   expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([
     'missing independent source coverage (119/122 non-reference language identifiers)',
@@ -416,15 +416,16 @@ it('checks generated outputs and readbacks without crediting them as independent
     {
       formats: [],
       direct: true,
-      generatedTargets: ['c', 'ruby', 'go'],
+      generatedTargets: ['c', 'ruby', 'cpp', 'java', 'go'],
       observe: (text, target) => {
         observed.push(`${text}/${target}`);
         return { stdout: text === 'js-c' ? 'wrong' : 'ok', files: [] };
       },
     }
   );
-  expect(calls).toEqual([6, 15]);
-  for (const id of ['c', 'ruby']) {
+  // The seventeenth reverse check spills into a second CLI call.
+  expect(calls).toEqual([8, 16, 1]);
+  for (const id of ['c', 'ruby', 'cpp', 'java']) {
     expect(observed).toContain(`js-${id}/${id}`);
     expect(observed).toContain(`js-${id}-javascript/javascript`);
   }

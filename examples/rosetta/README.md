@@ -1300,10 +1300,11 @@ node experiments/issue-57-session/priority-exhaustive.mjs
 
 Use a built Rust translator in place of the dash to exercise both engines.
 The hosted `probe-priority` jobs also translate the independent JavaScript
-program to C and Ruby with each engine, run both results, read them back and
-check the recovered JavaScript. Those generated translations supply no
-independent C or Ruby input. The complete inventory reports all these
-four-language files as incomplete.
+program to C, Ruby, C++ and Java with each engine. They run every result,
+read it back and check the recovered JavaScript. To reproduce a single
+program, run `bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java target/debug/universal-translator`.
+These generated translations supply no independent inputs. The complete
+inventory reports all four-language files as incomplete.
 
 The [task list](priority.md) describes the input choices and expected behavior.
 
