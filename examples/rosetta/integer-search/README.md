@@ -1407,3 +1407,25 @@ logical right shift, arithmetic right shift, left rotation and right
 rotation, all as unsigned byte patterns. Native byte rotations are
 unavailable in the common integer subset. The programs use powers
 of two or repeated one-bit shifts with explicit sign extension.
+
+## Shortest paths and traveling tours
+
+Page 21132 uses the directed edges (0,1,3), (0,2,2), (1,2,−2),
+(2,1,3) and (2,3,2). Emit the distance matrix in row order, using
+99 for infinity. Johnson's initial sweep starts with a common bias
+of eight in place of the extra source. The program uses packed
+four-entry scans for Dijkstra's minimum and restores the original
+distance scale. This fixed-size implementation makes no asymptotic
+heap-performance claim. Independent Bellman-Ford sweeps and a
+Floyd-Warshall oracle check every cell.
+
+Page 21116 specializes Christofides' algorithm to four-vertex metrics
+with a star as the unique minimum spanning tree. The three spokes
+from vertex zero and the three opposite edges have weights
+(3,4,5)/(8,6,6), (4,4,4)/(5,7,6) and (5,5,4)/(8,8,6). Each spoke
+is the cheapest edge crossing its leaf cut. All four degrees are
+odd. Pair zero with the leaf giving the cheapest total matching
+and join the two remaining leaves. The Euler tour visits the paired
+leaf and returns to zero before the remaining triangle. Shortcut the
+repeated zero. Both programs emit the closed tour followed by its
+weight, accumulated edge by edge or as two opposite-edge sums.

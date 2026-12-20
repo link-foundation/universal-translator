@@ -1,3 +1,5 @@
+import { christofides } from './christofides.mjs';
+import { johnson } from './johnson.mjs';
 import { logicalOperations } from './logic.mjs';
 import { byteOperations } from './byte-operations.mjs';
 import { awakening } from './awakening.mjs';
@@ -664,6 +666,8 @@ export const integerGroups = {
     fourSquares,
     knapsack,
     heldKarp,
+    johnson,
+    christofides,
     eulerCircuit,
     banker,
     colouring,
