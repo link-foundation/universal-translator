@@ -170,16 +170,24 @@ fn is_an_option_of_the_command_line() {
 }
 
 #[test]
-fn escapes_php_built_in_function_names_without_renaming_unrelated_variables() {
+fn escapes_php_and_perl_built_in_function_names_without_renaming_unrelated_variables() {
     use universal_translator::{Mode, check_equivalence, translate};
     let input = "function pack(n) { return n + 1; }\n\
                  function pack_(n) { return n + 2; }\n\
                  const shuffle = 4;\n\
                  console.log(pack(shuffle) + pack_(5));";
-    for to in ["php", "php@5"] {
+    for to in ["php", "php@5", "perl"] {
         let output = translate(input, "javascript", to, Mode::default()).unwrap();
-        assert!(output.contains("function pack_("));
-        assert!(output.contains("function pack__("));
+        assert!(output.contains(if to == "perl" {
+            "sub pack_ "
+        } else {
+            "function pack_("
+        }));
+        assert!(output.contains(if to == "perl" {
+            "sub pack__ "
+        } else {
+            "function pack__("
+        }));
         assert!(output.contains("pack_($shuffle)"));
         let check = check_equivalence(
             &Translator::new(),

@@ -167,17 +167,19 @@ describe('variable sigils', () => {
   });
 });
 
-it('escapes PHP built-in function names without renaming unrelated variables', () => {
+it('escapes PHP and Perl built-in function names without renaming unrelated variables', () => {
   const input = [
     'function pack(n) { return n + 1; }',
     'function pack_(n) { return n + 2; }',
     'const shuffle = 4;',
     'console.log(pack(shuffle) + pack_(5));',
   ].join('\n');
-  for (const to of ['php', 'php@5']) {
+  for (const to of ['php', 'php@5', 'perl']) {
     const output = translate(input, 'javascript', to);
-    expect(output).toContain('function pack_(');
-    expect(output).toContain('function pack__(');
+    expect(output).toContain(to === 'perl' ? 'sub pack_ ' : 'function pack_(');
+    expect(output).toContain(
+      to === 'perl' ? 'sub pack__ ' : 'function pack__('
+    );
     expect(output).toContain('pack_($shuffle)');
     expect(
       checkEquivalence(createTranslator(), {

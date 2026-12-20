@@ -1,4 +1,5 @@
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
+import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
 import phpFunctions from '../../../data/runtime/php-functions.json' with { type: 'json' };
 import { librarySpellings } from '../meta/ontology.js';
 import {
@@ -1017,12 +1018,18 @@ export function integerDivisionCalls(program, { from } = {}) {
   });
 }
 
+const perlBuiltins = new Set(perlFunctions);
 const phpBuiltins = new Set(phpFunctions);
 
 // Escape the entire suffix family so box and box_ stay distinct in Rust.
 // Python needs range() as a built-in and Go reserves it as a keyword.
 function escapedBinding(identifier, language, role) {
   const stem = identifier.replace(/_+$/u, '').toLowerCase();
+  if (language === 'perl') {
+    return (
+      role === 'function' && perlBuiltins.has(identifier.replace(/_+$/u, ''))
+    );
+  }
   if (language === 'php') {
     return role === 'function' && phpBuiltins.has(stem);
   }

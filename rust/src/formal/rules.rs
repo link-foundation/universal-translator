@@ -1417,6 +1417,11 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
     })
 }
 
+static PERL_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/perl-functions.json"))
+        .expect("Perl built-in function names")
+});
+
 static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../data/runtime/php-functions.json"))
         .expect("PHP built-in function names")
@@ -1428,6 +1433,7 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     let stem = name.trim_end_matches('_');
     match language {
         "rust" => is_reserved(stem, language),
+        "perl" => role == Role::Function && PERL_BUILTINS.contains(stem),
         "php" => {
             role == Role::Function && PHP_BUILTINS.contains(stem.to_ascii_lowercase().as_str())
         }
