@@ -19,6 +19,7 @@ import { motzkinTerms } from './motzkinTerms.mjs';
 import { pellSolutions } from './pellSolutions.mjs';
 import { octalCounter } from './octalCounter.mjs';
 import { stairs } from './stairs.mjs';
+import { rightTriangles } from './pythagorean.mjs';
 import { decimalCounting } from './decimalCounting.mjs';
 import { rotationBlocks } from './rotationBlocks.mjs';
 import { compensated } from './compensated.mjs';
@@ -659,6 +660,7 @@ export const integerGroups = {
     suffixEdges,
   ],
   'rosetta-geometry': [
+    rightTriangles,
     sierpinski,
     koch,
     dragon,

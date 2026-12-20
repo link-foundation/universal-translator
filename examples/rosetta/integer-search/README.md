@@ -1363,3 +1363,23 @@ leading zeroes. The quotient is a run of ones followed by a zero.
 JavaScript counts the quotient directly. Python subtracts groups and
 then reads the word from the most significant end. An independent
 string encoder checks all 84 words.
+
+## Pythagorean triples
+
+Page 7335 counts 17 right triangles with perimeter at most 100, seven of
+them primitive. An exhaustive search by side length checks these two
+outputs. JavaScript uses coprime parameters of opposite parity and counts
+all multiples of each primitive perimeter. Python searches for odd factors
+of half the perimeter. The second factor must be smaller than the odd
+factor and more than half of it.
+
+Run `node examples/rosetta/count-right-triangles.mjs` to compare both
+programs on the larger bounds. Each line gives the perimeter limit, total
+and primitive count.
+
+```text
+100 17 7
+1000000 808950 70229
+10000000 9706567 702309
+100000000 113236940 7023027
+```
