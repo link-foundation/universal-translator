@@ -349,3 +349,151 @@ fn observe(limit: i64) -> i64 {
     return total;
 }`,
 };
+
+// Positive requests select a term, negative requests find the first index
+// of that value's magnitude. Zero counts coprime pairs through term 1000.
+export const stern = {
+  pageid: 10451,
+  revision: 417650,
+  name: 'stern',
+  inputs: [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, -1, -2, -3, -4, -5, -6,
+    -7, -8, -9, -10, -100, 0,
+  ].map((n) => [n]),
+  expected: [
+    1, 1, 2, 1, 3, 2, 3, 1, 4, 3, 5, 2, 5, 3, 4, 1, 3, 5, 9, 11, 33, 19, 21, 35,
+    39, 1179, 999,
+  ],
+  javascript: `function stern(query) {
+  const values = [1, 1];
+  for (let i = 1; i < 1024; i++) {
+    values.push(values[i - 1] + values[i]);
+    values.push(values[i]);
+  }
+  if (query > 0) {
+    return values[query - 1];
+  }
+  if (query < 0) {
+    for (let j = 0; j < values.length; j++) {
+      if (values[j] === 0 - query) {
+        return j + 1;
+      }
+    }
+    return 0;
+  }
+  let pairs = 0;
+  for (let k = 1; k < 1000; k++) {
+    let a = values[k - 1];
+    let b = values[k];
+    while (b > 0) {
+      const remainder = a % b;
+      a = b;
+      b = remainder;
+    }
+    if (a === 1) {
+      pairs++;
+    }
+  }
+  return pairs;
+}`,
+  python: `def stern(request):
+    sequence = [1, 1]
+    index = 1
+    while len(sequence) < 2048:
+        previous = sequence[index - 1]
+        current = sequence[index]
+        sequence.append(previous + current)
+        sequence.append(current)
+        index += 1
+    if request > 0:
+        return sequence[request - 1]
+    if request < 0:
+        for i in range(len(sequence)):
+            if sequence[i] + request == 0:
+                return i + 1
+        return 0
+    for j in range(999):
+        left = sequence[j]
+        right = sequence[j + 1]
+        while left > 0:
+            rest = right % left
+            right = left
+            left = rest
+        if right != 1:
+            return j
+    return 999`,
+  go: `func stern(target int) int {
+    terms := make([]int, 2049)
+    terms[1] = 1
+    terms[2] = 1
+    for n := 2; n <= 1024; n++ {
+        terms[2 * n - 1] = terms[n] + terms[n - 1]
+        terms[2 * n] = terms[n]
+    }
+    if target > 0 {
+        return terms[target]
+    }
+    if target < 0 {
+        for p := 1; p < len(terms); p++ {
+            if terms[p] == 0 - target {
+                return p
+            }
+        }
+        return 0
+    }
+    count := 0
+    for k := 2; k <= 1000; k++ {
+        x := terms[k]
+        y := terms[k - 1]
+        for x != y {
+            if x > y {
+                x -= y
+            } else {
+                y -= x
+            }
+        }
+        if x == 1 {
+            count++
+        }
+    }
+    return count
+}`,
+  rust: `fn stern(request: i64) -> i64 {
+    let mut list = vec![1, 1];
+    let mut i = 1;
+    while i < 1024 {
+        let term = list[i as usize];
+        let sum = term + list[(i - 1) as usize];
+        list.push(sum);
+        list.push(term);
+        i += 1;
+    }
+    if request > 0 {
+        return list[(request - 1) as usize];
+    }
+    if request < 0 {
+        let mut position = 0;
+        while position < list.len() as i64 {
+            if list[position as usize] + request == 0 {
+                return position + 1;
+            }
+            position += 1;
+        }
+        return 0;
+    }
+    let mut failures = 0;
+    for k in 1..1000 {
+        let mut x = list[k as usize];
+        let mut y = list[(k - 1) as usize];
+        while y != 0 {
+            let r = x % y;
+            x = y;
+            y = r;
+        }
+        if x != 1 {
+            failures += 1;
+        }
+    }
+    return 999 - failures;
+}`,
+};
