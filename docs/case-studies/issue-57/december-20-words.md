@@ -1026,3 +1026,52 @@ The aggregate at line 275 identifies inventory as the only failed job.
 [Run 50668849864](data/2026-12-20/pipeline-50668849864.log.gz) passed
 5,022 Bun tests at line 9961 and reported the same inventory deficit
 at line 20347.
+
+## Reading closures in five more languages
+
+On December 20, at 20:23 UTC, the [hosted checks](https://github.com/link-foundation/universal-translator/actions/runs/50675397490)
+started on f3bae470. The four callable examples now have read-back tests
+for ten targets in both engines. To see the original failures, use 49d6cf32
+and add each target to the example loop in `js/tests/arrow-functions.test.js`.
+Run `bun test js/tests/arrow-functions.test.js`. For one complete lowering,
+use `ROSETTA_VERBOSE=1 bun experiments/issue-57-session/trace-function-pointers.mjs examples/programs/callables/function-composition.js`.
+
+- [C++](data/2026-12-20/cpp82-red.log.gz) failed at lines 16 and 43.
+  Parse scalar `std::function` signatures and the parameter list after
+  `[=]`. Preserve the callback types of the captured names.
+- [Perl](data/2026-12-20/perl82-red.log.gz) failed at line 16 on the
+  body of an anonymous sub. Recover the arguments from the destructuring
+  assignment and allow calls through the returned code reference.
+- [PHP](data/2026-12-20/php82-red.log.gz) failed at line 16 on `use`.
+  Check the captured names against the body. A second [failure](data/2026-12-20/php82a-test.log.gz)
+  involved a function stored by name. Restrict recovery to a single
+  binding used only for invocation so ordinary strings stay strings.
+- [Ruby](data/2026-12-20/ruby82-red.log.gz) failed at line 16 on `->`.
+  Parsing a lambda still left [method calls](data/2026-12-20/ruby82a-test.log.gz)
+  where an invocation was expected. Check the receiver before converting
+  `.call`, including a call directly on a returned closure.
+- [Java](data/2026-12-20/java82-red.log.gz) split `Callable$0` and
+  `closure$0` at the dollar sign. The [constructor reader](data/2026-12-20/java82a-test.log.gz)
+  then consumed the prefix of an anonymous class. Let the callable reader
+  handle that class and verify the factory parameters, captured names,
+  their types and the interface.
+
+The [34 callback tests](data/2026-12-20/java82e-test.log.gz) include
+mutations of Java and PHP captures. [140 related tests](data/2026-12-20/java82e-more.log.gz)
+also passed. Run `cargo test -j 1 --test arrow_functions` for the Rust
+counterpart. The [module inventory](data/2026-12-20/java82d-verify.log.gz)
+checked 4,573 entries with 33 known gaps. For pages 1917, 10163 and 245,
+run `bun experiments/issue-57-session/probe-rosetta-targets.mjs 1917 cpp,perl,php,ruby,java -`
+with each page number. The JavaScript translator passed all 15 native
+checks in [C++](data/2026-12-20/cpp82c-native.log.gz),
+[Perl](data/2026-12-20/perl82b-native.log.gz),
+[PHP](data/2026-12-20/php82c-native.log.gz),
+[Ruby](data/2026-12-20/ruby82c-native.log.gz) and
+[Java](data/2026-12-20/java82c-native.log.gz).
+
+These probes exercise generated output. The [input counts](data/2026-12-20/java82e-inventory.log.gz)
+still show 628 populated contracts and 1,086 inputs per priority language.
+[Run 50671532193](data/2026-12-20/pipeline-50671532193.log.gz) recorded
+a cancellation at line 98 and 1,165 incomplete contracts at line 10508.
+[Run 50673696702](data/2026-12-20/pipeline-50673696702.log.gz) recorded
+the same count at line 10383. GitHub did not return its cancelled Bun job log.

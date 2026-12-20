@@ -25,7 +25,8 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Reproduce seven callback failures, test direct and nested calls, guard function captures and Java argument order. Refresh both module inventories.
 - [ ] Verify the Rust callback regression and the seven new fixtures on hosted runners.
 - [x] [Check typed closures and procedures, ISIN, two games and pair ordering](../../docs/case-studies/issue-57/december-20-words.md#function-composition-checksums-and-interactive-ordering). Reproduce the standalone panic diagnostic. Compare 1,086 inputs per priority language.
-- [ ] Verify both readers for these cases on hosted runners. Extend closure readback beyond the four priority languages and ES5.
+- [x] [Extend callback readback to C++, Perl, PHP, Ruby and Java](../../docs/case-studies/issue-57/december-20-words.md#reading-closures-in-five-more-languages). Run 174 reader tests and 15 native probes with the JavaScript engine.
+- [ ] Verify both readers and the six new priority tasks on hosted runners at f3bae470.
 - [ ] Address 458 partial and 707 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link

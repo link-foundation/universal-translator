@@ -471,3 +471,5 @@ Read C++ decimal conversions of integer calls in both engines and check four cal
 Pass named scalar callbacks to C and read generated callbacks in Go, Rust, Java, PHP, Ruby and Perl. Verify higher-order functions, a segmented sieve and five games.
 
 Read Go and Rust closures, preserve procedure signatures and show directory errors in standalone Rust examples. Test composition, repetition, ISIN, two board games and interactive ordering.
+
+Recover scalar closures and calls through returned functions in C++, Perl, PHP, Ruby and Java. Validate Java and PHP capture lists in both readers.
