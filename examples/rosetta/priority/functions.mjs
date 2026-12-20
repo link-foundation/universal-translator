@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { padovanWords } from './padovan-words.mjs';
 import { abundantRanks } from './abundant-ranks.mjs';
 import { offsetPowers } from './offset-powers.mjs';
 import { factorialProportions } from './factorial-proportions.mjs';
@@ -814,4 +815,5 @@ export const functions = [
   ...factorialProportions,
   ...offsetPowers,
   ...abundantRanks,
+  ...padovanWords,
 ];
