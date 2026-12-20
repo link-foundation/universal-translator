@@ -791,3 +791,44 @@ it('passes C text arrays with verified logical lengths, including empty inputs',
     );
   }
 });
+
+it('lowers bounded append loops to verified C integer storage', () => {
+  const source =
+    'function build() { const a = [1, 1]; for (let i = 1; i < 5; i++) { a.push(a[i - 1] + a[i]); a.push(a[i]); } return a.length; } console.log(build());';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'c',
+  });
+  assert.match(result.translation, /int a\[10\]/u);
+  assert.ok(result.equivalent);
+  for (const edit of [
+    result.translation.replace('a[10]', 'a[11]'),
+    result.translation.replace('ut_used_a = 2', 'ut_used_a = 3'),
+    result.translation.replace('return ', 'ut_used_a = 2; return '),
+  ]) {
+    assert.notEqual(edit, result.translation);
+    assert.ok(
+      !formatMeta(translator.toMeta(edit, 'c')).includes('ArrayAppend')
+    );
+    assert.ok(
+      !checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'c',
+        translation: edit,
+      }).equivalent
+    );
+  }
+  for (const unsafe of [
+    source.replace('i < 5', 'i < 500000'),
+    source.replace('a[i - 1]', 'a[i + 1]'),
+    source.replace('a[i - 1]', 'a.length'),
+    source.replace('const a', 'let ut_used_a = 3; const a'),
+  ]) {
+    assert.throws(
+      () => translator.translate(unsafe, 'javascript', 'c'),
+      /array-growth/u
+    );
+  }
+});

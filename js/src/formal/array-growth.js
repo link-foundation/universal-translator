@@ -1,3 +1,4 @@
+import { boundedGrowth } from './c-array-growth.js';
 import { name, node } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
@@ -55,6 +56,9 @@ function recognizeSlice(current, method, nonArrays) {
 
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
+  if (language === 'c') {
+    return boundedGrowth(program, true);
+  }
   const method = language && methodOf(language);
   if (!method) {
     return program;

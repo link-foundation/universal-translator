@@ -728,7 +728,9 @@ impl Translator {
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
-        let adapted = if settings.to == "sql" {
+        let adapted = if settings.to == "c" {
+            crate::formal::c_array_growth::bounded_growth(adapted, false)
+        } else if settings.to == "sql" {
             crate::meta::sql_values::lower_output(adapted)
         } else if crate::meta::loop_control::uses_conditional_restart(&settings.to) {
             crate::meta::loop_control::lower_conditional_restarts(adapted)

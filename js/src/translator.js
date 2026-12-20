@@ -1,3 +1,4 @@
+import { boundedGrowth } from './formal/c-array-growth.js';
 import {
   supportsFileBytes,
   supportsIo,
@@ -579,7 +580,10 @@ function listLanguages() {
 }
 
 function adaptProgram(program, settings) {
-  return lowerSqlOutput(adaptNativeCProgram(program, settings), settings.to);
+  const native = adaptNativeCProgram(program, settings);
+  return settings.to === 'c'
+    ? boundedGrowth(native, false)
+    : lowerSqlOutput(native, settings.to);
 }
 
 const listNaturalLanguages = () =>
