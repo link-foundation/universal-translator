@@ -295,6 +295,9 @@ const parser = (Base) =>
       this.expect('of');
       const element = this.peek();
       const type = this.readRoutineType();
+      if (type === 'text') {
+        return 'array<text>';
+      }
       if (type !== 'real' && type !== 'integer') {
         throw new SyntaxError(
           `Unsupported Pascal open array element type ${element.value}`,
@@ -423,7 +426,9 @@ function formatDiagnosticOutput(emitter, { value, newline }) {
 }
 
 function formatParameter(emitter, { name, type }) {
-  const qualifier = ['array', 'array<real>'].includes(type) ? 'const ' : '';
+  const qualifier = ['array', 'array<real>', 'array<text>'].includes(type)
+    ? 'const '
+    : '';
   return `${qualifier}${name}: ${emitter.type(type)}`;
 }
 

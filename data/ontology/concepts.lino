@@ -198,6 +198,7 @@ ontology:
     binding: call array php
     binding: call array_fill php
     binding: call make go
+    binding: call arrayOf kotlin
     binding: call intArrayOf kotlin
     binding: call doubleArrayOf kotlin
     binding: call List.filled dart

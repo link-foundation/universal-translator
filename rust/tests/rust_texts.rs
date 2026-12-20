@@ -505,6 +505,71 @@ console.log(forward("plum", ["plum", "apple"]));"#;
 }
 
 #[test]
+fn text_array_parameters_and_calls_use_compatible_types() {
+    let source = r#"function pick(names) { return names[names.length - 1]; } console.log(pick(["Amy", "Bea"]));"#;
+    let translator = Translator::new();
+    for (target, signature, call) in [
+        (
+            "csharp",
+            "Pick(string[] names)",
+            "Pick(new string[]{\"Amy\", \"Bea\"})",
+        ),
+        (
+            "csharp@5",
+            "Pick(string[] names)",
+            "Pick(new string[]{\"Amy\", \"Bea\"})",
+        ),
+        (
+            "kotlin",
+            "pick(names: Array<String>)",
+            "pick(arrayOf(\"Amy\", \"Bea\"))",
+        ),
+        (
+            "scala",
+            "pick(names: Array[String])",
+            "pick(Array(\"Amy\", \"Bea\"))",
+        ),
+        (
+            "scala@2.9",
+            "pick(names: Array[String])",
+            "pick(Array(\"Amy\", \"Bea\"))",
+        ),
+        ("d", "pick(string[] names)", "pick([\"Amy\", \"Bea\"])"),
+        (
+            "groovy",
+            "pick(List<String> names)",
+            "pick([\"Amy\", \"Bea\"])",
+        ),
+        (
+            "nim",
+            "pick(names: seq[string])",
+            "pick(@[\"Amy\", \"Bea\"])",
+        ),
+        ("vb", "Pick(names As String())", "Pick({\"Amy\", \"Bea\"})"),
+        (
+            "pascal",
+            "Pick(const Names: array of String)",
+            "Pick(['Amy', 'Bea'])",
+        ),
+    ] {
+        let report = universal_translator::check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{target}: {:?}", report.differences);
+        assert!(
+            report.translation.contains(signature),
+            "{}",
+            report.translation
+        );
+        assert!(report.translation.contains(call), "{}", report.translation);
+    }
+}
+
+#[test]
 fn empty_slice_argument_uses_the_later_text_list_type() {
     let source = r#"function size(words) { return words.length; } console.log(size([])); console.log(size(["apple"]));"#;
     let report = universal_translator::check_equivalence(

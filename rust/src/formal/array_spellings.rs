@@ -241,7 +241,13 @@ impl Emitter {
             ("array<text>", "java") => "String[]",
             ("array<text>", "go") => "[]string",
             ("array<text>", "rust") => "Vec<String>",
-            ("array<text>", "kotlin" | "dart") => "List<String>",
+            ("array<text>", "kotlin") => "Array<String>",
+            ("array<text>", "csharp" | "d") => "string[]",
+            ("array<text>", "scala") => "Array[String]",
+            ("array<text>", "dart" | "groovy") => "List<String>",
+            ("array<text>", "nim") => "seq[string]",
+            ("array<text>", "vb") => "String()",
+            ("array<text>", "pascal") => "array of String",
             ("array<text>", "swift") => "[String]",
             ("array<text>", "lean") => "Array String",
             ("array<text>", "rocq") => "list string",
@@ -308,6 +314,9 @@ impl Emitter {
             .map(|element| self.stored_element(element, element_type))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
+        if text && self.id() == "kotlin" {
+            return Ok(format!("arrayOf({written})"));
+        }
         if text && self.id() == "go" {
             return Ok(format!("[]string{{{written}}}"));
         }
@@ -317,8 +326,8 @@ impl Emitter {
     }
 
     pub(crate) fn array_call_argument(&mut self, argument: &Node) -> Result<String> {
-        // Bare braces only work as a declaration initializer in Java.
-        if self.id() == "java" && argument.is("ArrayLiteral") {
+        // Bare braces only work as a declaration initializer in Java and C#.
+        if matches!(self.id(), "java" | "csharp") && argument.is("ArrayLiteral") {
             let array_type = self.type_name(argument.str("type").unwrap_or("array"));
             return Ok(format!("new {array_type}{}", self.expression(argument)?));
         }

@@ -20,6 +20,7 @@ const convolution = JSON.parse(
   gunzipSync(
     readFileSync(
       new URL(
+        // eslint-disable-next-line local/no-changelog-comments -- The date identifies the input dataset on disk.
         '../../docs/case-studies/issue-57/data/2026-12-20/round30-priority-9850-red.json.gz',
         import.meta.url
       )

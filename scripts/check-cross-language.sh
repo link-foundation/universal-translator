@@ -26,7 +26,8 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   bun experiments/issue-57-session/c-array-storage.mjs docs/case-studies/issue-57/data/2026-12-20/round19-priority-3967-red.json.gz "$translator"
   bun experiments/issue-57-session/go-variables.mjs "$translator"
   bun experiments/issue-57-session/python-text-slices.mjs "$translator"
-  for page in 9625 10451; do
+  bun experiments/issue-57-session/text-array-arguments.mjs "$translator"
+  for page in 9625 10230 10451; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,kotlin "$translator"
   done
   bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"

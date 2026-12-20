@@ -247,7 +247,14 @@ const textArrayTypes = {
   java: 'String[]',
   go: '[]string',
   rust: 'Vec<String>',
-  kotlin: 'List<String>',
+  kotlin: 'Array<String>',
+  csharp: 'string[]',
+  scala: 'Array[String]',
+  d: 'string[]',
+  groovy: 'List<String>',
+  nim: 'seq[string]',
+  vb: 'String()',
+  pascal: 'array of String',
   swift: '[String]',
   dart: 'List<String>',
 };
@@ -294,6 +301,11 @@ const realArrayTypes = {
   vb: 'Double()',
   lean: 'Array Float',
   rocq: 'list float',
+};
+
+const textLiterals = {
+  go: (elements) => `[]string{${elements}}`,
+  kotlin: (elements) => `arrayOf(${elements})`,
 };
 
 const realLiterals = {
@@ -438,7 +450,10 @@ export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
     callArgument(value) {
       // A bare braced initializer is only valid in a declaration.
-      if (this.id === 'java' && value.kind === 'ArrayLiteral') {
+      if (
+        ['java', 'csharp'].includes(this.id) &&
+        value.kind === 'ArrayLiteral'
+      ) {
         return `new ${this.type(value.type ?? 'array')}${this.expression(value)}`;
       }
       if (this.id === 'c' && value.kind === 'ArrayLiteral') {
@@ -505,10 +520,8 @@ export const withArrays = (Base) =>
     }
 
     arrayLiteral(elements, type) {
-      if (type === 'array<text>' && this.id === 'go') {
-        return `[]string{${elements.map((element) => this.expression(element)).join(', ')}}`;
-      }
       const literal =
+        (type === 'array<text>' && textLiterals[this.id]) ||
         (type === realArray && realLiterals[this.id]) ||
         this.spelling().literal;
       return literal(

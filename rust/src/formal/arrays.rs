@@ -133,7 +133,8 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
             let fill = zero_value(arguments[0].str("type"));
             new_array(argument(expression, 1), fill)
         }),
-        "kotlin" => (call(expression, "intArrayOf", None)
+        "kotlin" => (call(expression, "arrayOf", None)
+            || call(expression, "intArrayOf", None)
             || call(expression, "doubleArrayOf", None))
         .then(|| array_literal(expression.node_list("arguments"))),
         "dart" => filled("List.filled", 0, 1),
@@ -380,6 +381,7 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
     let construction = library_spellings("library-array-construction", "call", Some(language));
     let shadowed = matches!(language, "javascript" | "typescript")
         && super::names::declared_names(&program).contains("Array");
+    let kotlin_names = (language == "kotlin").then(|| super::names::declared_names(&program));
     let constructed = rewrite(program, |current| {
         if shadowed {
             return current;
@@ -390,6 +392,12 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
                 .and_then(|value| value.str("callee"))
         });
         if callee.is_none_or(|callee| {
+            if kotlin_names
+                .as_ref()
+                .is_some_and(|names| names.contains(callee))
+            {
+                return false;
+            }
             if language == "pascal" {
                 construction
                     .iter()

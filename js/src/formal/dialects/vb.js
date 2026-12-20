@@ -30,6 +30,9 @@ function readType(parser, arrayAfterName = false) {
     parser.expect(')');
   }
   if (arrayAfterName || suffix) {
+    if (spelling.toLowerCase() === 'string') {
+      return 'array<text>';
+    }
     return real ? 'array<real>' : 'array';
   }
   return real ? 'real' : parser.typeOf(spelling);

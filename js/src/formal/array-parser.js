@@ -225,12 +225,14 @@ function readCNumericArray(parser) {
   });
 }
 
-function javaArrayConstructor(parser, element) {
+function typedArrayConstructor(parser, element) {
+  const language = parser.syntax.id === 'java' ? 'Java' : 'C#';
+  const text = language === 'Java' ? 'String' : 'string';
   const type = sourceType(`${element}[]`);
   if (parser.accept(']')) {
-    if (!['int', 'long', 'double', 'String'].includes(element)) {
+    if (!['int', 'long', 'double', text].includes(element)) {
       throw new SyntaxError(
-        'Unsupported Java array element type',
+        `Unsupported ${language} array element type`,
         parser.peek().line
       );
     }
@@ -240,21 +242,21 @@ function javaArrayConstructor(parser, element) {
       elements.some(
         (part) =>
           part.kind === 'Boolean' ||
-          (part.kind === 'Text' && element !== 'String') ||
+          (part.kind === 'Text' && element !== text) ||
           (part.kind === 'Number' &&
-            (element === 'String' ||
+            (element === text ||
               (['int', 'long'].includes(element) && part.type === 'real')))
       )
     ) {
       throw new SyntaxError(
-        'Incompatible Java array literal',
+        `Incompatible ${language} array literal`,
         parser.peek().line
       );
     }
     return node('ArrayLiteral', { elements, type });
   }
-  // Java reference arrays contain null until all elements are assigned.
-  if (element === 'String') {
+  // Reference arrays contain null until all elements are assigned.
+  if (element === text) {
     const length = parser.expression();
     parser.expect(']');
     return node('NewArray', { length, fill: node('Null'), type });
@@ -283,10 +285,11 @@ const withArrayConstructors = (Base) =>
       if (this.peek(1).type === 'name' && this.is('[', 2)) {
         const element = this.peek(1).value;
         this.position += 3;
-        const java =
-          this.syntax.id === 'java' && javaArrayConstructor(this, element);
-        if (java) {
-          return java;
+        const typed =
+          ['java', 'csharp'].includes(this.syntax.id) &&
+          typedArrayConstructor(this, element);
+        if (typed) {
+          return typed;
         }
         const length = this.expression();
         this.expect(']');

@@ -446,10 +446,16 @@ impl Parser {
             let element = self.value(1).to_owned();
             let real = source_type(&element).as_deref() == Some("real");
             self.position += 3;
-            if self.syntax.id == "java" && self.accept("]") {
-                if !matches!(element.as_str(), "int" | "long" | "double" | "String") {
+            let (language, text) = if self.syntax.id == "java" {
+                ("Java", "String")
+            } else {
+                ("C#", "string")
+            };
+            let typed = matches!(self.syntax.id, "java" | "csharp");
+            if typed && self.accept("]") {
+                if element != text && !matches!(element.as_str(), "int" | "long" | "double") {
                     return Err(GrammarError::syntax(
-                        "Unsupported Java array element type",
+                        format!("Unsupported {language} array element type"),
                         self.current().line,
                     ));
                 }
@@ -457,14 +463,14 @@ impl Parser {
                 let array = self.array_literal("}")?;
                 if array.nodes("elements").iter().any(|part| {
                     part.is("Boolean")
-                        || (part.is("Text") && element != "String")
+                        || (part.is("Text") && element != text)
                         || (part.is("Number")
-                            && (element == "String"
+                            && (element == text
                                 || (matches!(element.as_str(), "int" | "long")
                                     && part.str("type") == Some("real"))))
                 }) {
                     return Err(GrammarError::syntax(
-                        "Incompatible Java array literal",
+                        format!("Incompatible {language} array literal"),
                         self.current().line,
                     ));
                 }
@@ -474,8 +480,8 @@ impl Parser {
             }
             let length = self.expression()?;
             self.expect("]")?;
-            // Java reference arrays contain null until every slot is filled.
-            if self.syntax.id == "java" && element == "String" {
+            // Reference arrays contain null until every slot is filled.
+            if typed && element == text {
                 return Ok(Some(
                     new_array(length, Node::new("Null")).with("type", "array<text>"),
                 ));

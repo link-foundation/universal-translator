@@ -372,6 +372,7 @@ fn read_parameter_type(p: &mut Parser, read_only: bool) -> Parsed<Option<&'stati
     p.expect("of")?;
     let element = p.current().clone();
     match read_routine_type(p)? {
+        Some("text") => Ok(Some("array<text>")),
         Some("real") => Ok(Some("array<real>")),
         Some("integer") => Ok(Some("array")),
         _ => Err(GrammarError::syntax(
@@ -684,7 +685,7 @@ fn heading(e: &mut Emitter, item: &Node) -> String {
         .iter()
         .map(|parameter| {
             let spelling = parameter.str("type").unwrap_or_default();
-            let read_only = if matches!(spelling, "array" | "array<real>") {
+            let read_only = if matches!(spelling, "array" | "array<real>" | "array<text>") {
                 "const "
             } else {
                 ""

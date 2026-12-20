@@ -55,7 +55,7 @@ pub fn source_type(spelling: &str) -> Option<String> {
 fn text_array_pattern() -> &'static Regex {
     static ARRAY: OnceLock<Regex> = OnceLock::new();
     ARRAY.get_or_init(|| {
-        Regex::new(r"^(?:[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|List ?< ?String ?>|\[ ?\] ?string|\[ ?String ?\])$")
+        Regex::new(r"^(?:[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|(?:List|Array) ?< ?String ?>|Array ?\[ ?String ?\]|seq ?\[ ?string ?\]|String ?\( ?\)|array of String|\[ ?\] ?string|\[ ?String ?\])$")
             .expect("valid text array pattern")
     })
 }

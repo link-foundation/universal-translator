@@ -381,6 +381,32 @@ console.log(forward("plum", ["plum", "apple"]));`;
   }
 });
 
+it('uses a text array type in both the parameter and the call', () => {
+  const program = translator.toMeta(
+    'function pick(names) { return names[names.length - 1]; } console.log(pick(["Amy", "Bea"]));',
+    'javascript'
+  );
+  for (const [target, parameter, call] of [
+    ['csharp', 'Pick(string[] names)', 'Pick(new string[]{"Amy", "Bea"})'],
+    ['csharp@5', 'Pick(string[] names)', 'Pick(new string[]{"Amy", "Bea"})'],
+    ['kotlin', 'pick(names: Array<String>)', 'pick(arrayOf("Amy", "Bea"))'],
+    ['scala', 'pick(names: Array[String])', 'pick(Array("Amy", "Bea"))'],
+    ['scala@2.9', 'pick(names: Array[String])', 'pick(Array("Amy", "Bea"))'],
+    ['d', 'pick(string[] names)', 'pick(["Amy", "Bea"])'],
+    ['groovy', 'pick(List<String> names)', 'pick(["Amy", "Bea"])'],
+    ['nim', 'pick(names: seq[string])', 'pick(@["Amy", "Bea"])'],
+    ['vb', 'Pick(names As String())', 'Pick({"Amy", "Bea"})'],
+    ['pascal', 'Pick(const Names: array of String)', "Pick(['Amy', 'Bea'])"],
+  ]) {
+    const emitted = translator.fromMeta(program, target);
+    expect(emitted).toContain(parameter);
+    expect(emitted).toContain(call);
+    const parsed = translator.toMeta(emitted, target);
+    expect(parsed.functions[0].parameters[0].type).toBe('array<text>');
+    expect(meaningDifference(program, parsed)).toBeUndefined();
+  }
+});
+
 it('uses a later text list to type an empty slice argument in Go', () => {
   const source =
     'function size(words) { return words.length; } console.log(size([])); console.log(size(["apple"]));';

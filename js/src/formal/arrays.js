@@ -127,7 +127,9 @@ const constructors = {
         })
       : undefined,
   kotlin: (expression) =>
-    call(expression, 'intArrayOf') || call(expression, 'doubleArrayOf')
+    call(expression, 'arrayOf') ||
+    call(expression, 'intArrayOf') ||
+    call(expression, 'doubleArrayOf')
       ? node('ArrayLiteral', { elements: expression.arguments })
       : undefined,
   dart: (expression) =>
@@ -434,9 +436,13 @@ export function recognizeArrays(program, { from } = {}) {
     'call',
     language
   );
+  const kotlinNames = language === 'kotlin' && declaredNames(program);
   const constructed = construct
     ? rewrite(program, (current) => {
         const callee = current.callee ?? current.expression?.callee;
+        if (kotlinNames && kotlinNames.has(callee)) {
+          return current;
+        }
         const spelling =
           syntax.id === 'pascal' ? callee?.toLowerCase() : callee;
         return !spelling || bindings.includes(spelling)

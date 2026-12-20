@@ -23,7 +23,13 @@ fn read_type(p: &mut Parser, array_after_name: bool) -> Parsed<Option<&'static s
         p.expect(")")?;
     }
     Ok(if array_after_name || suffix {
-        Some(if real { "array<real>" } else { "array" })
+        Some(if spelling.eq_ignore_ascii_case("string") {
+            "array<text>"
+        } else if real {
+            "array<real>"
+        } else {
+            "array"
+        })
     } else if real {
         Some("real")
     } else {
