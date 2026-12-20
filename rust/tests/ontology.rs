@@ -2428,11 +2428,19 @@ fn standard_input_preserves_order_independently_of_file_support() {
         let back = translator.to_meta(&written, target).unwrap();
         assert!(terms_of(&back).contains("standard-input"), "{target}");
         assert_eq!(meaning_difference(&meta, &back), None, "{target}");
-        assert!(
-            translator
-                .from_meta(&file_meta, target, Some("javascript"), Mode::default())
-                .is_err()
-        );
+        let file_result =
+            translator.from_meta(&file_meta, target, Some("javascript"), Mode::default());
+        if matches!(
+            target,
+            "php" | "php@5" | "javascript@es5" | "c" | "cpp" | "java" | "java@1.4" | "go" | "perl"
+        ) {
+            let recovered = translator.to_meta(&file_result.unwrap(), target).unwrap();
+            assert!(terms_of(&recovered).contains("file-io"), "{target}");
+            assert!(!terms_of(&recovered).contains("standard-input"), "{target}");
+            assert_eq!(meaning_difference(&file_meta, &recovered), None, "{target}");
+        } else {
+            assert!(file_result.is_err(), "{target}");
+        }
     }
     for (target, program) in [
         ("r", "cat(read_line())"),
