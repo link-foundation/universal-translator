@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, it } from 'test-anywhere';
+import { feasts } from '../../examples/rosetta/priority/easter.mjs';
 import { javascriptEngine } from '../../scripts/check-rosetta.mjs';
 
 const engine = javascriptEngine();
@@ -22,6 +23,41 @@ function routines(page, name) {
 }
 
 describe('calendar conversions', () => {
+  it('finds Easter and the movable feasts across the calendar reform', () => {
+    const holidays = routines(5187, 'holidays');
+    assert.equal(
+      feasts(1736, 2),
+      '1736 Orthodox Julian/Gregorian 506 614 624 624 701'
+    );
+    assert.equal(feasts(400, 0), '400 West Julian/Julian 401 510 520 527 531');
+    assert.equal(
+      feasts(2100, 0),
+      '2100 West Gregorian/Gregorian 328 506 516 523 527'
+    );
+    assert.equal(
+      feasts(2100, 2),
+      '2100 Orthodox Julian/Gregorian 502 610 620 620 627'
+    );
+    for (const [year, mode, date] of [
+      [800, 0, '419'],
+      [1200, 0, '409'],
+      [2000, 0, '423'],
+      [2000, 2, '430'],
+      [2020, 0, '412'],
+      [2020, 2, '419'],
+    ]) {
+      assert.equal(feasts(year, mode).split(' ')[3], date);
+    }
+    for (let year = 400; year <= 2101; year++) {
+      for (const mode of [0, 1, 2]) {
+        const expected = feasts(year, mode);
+        for (const calendar of holidays) {
+          assert.equal(calendar(year, mode), expected);
+        }
+      }
+    }
+  });
+
   it('converts every day of the historical Republican calendar both ways', () => {
     const convert = routines(11417, 'convert');
     const date = new Date(Date.UTC(1792, 8, 22));
