@@ -285,35 +285,97 @@ function integerFunction(fn, fields) {
   );
 }
 
-// A leaf may read its sole parameter several times. Only substitute a name,
-// so evaluation cannot duplicate an effect or hide a failing expression.
-// Keep the replacement at the original call inside its guard or loop.
-function scalarLeaf(fn) {
-  const [parameter] = fn.parameters;
+// A leaf reads only its own scalar parameters. Every argument must be used
+// so specializing a call cannot hide a failing expression.
+function leafExpression(fn) {
+  const params = new Set(fn.parameters.map((p) => p.name));
   const [result] = fn.body.statements;
   if (
-    fn.parameters.length !== 1 ||
+    !params.size ||
+    params.size !== fn.parameters.length ||
     fn.body.statements.length !== 1 ||
     !result.value
   ) {
     unsupported();
   }
   let size = 0;
-  let used = false;
+  const used = new Set();
   walk(result.value, (part) => {
     if (++size > 32) {
       unsupported();
     }
-    if (part.kind === 'Name' && part.name === parameter.name) {
-      used = true;
+    if (part.kind === 'Name' && params.has(part.name)) {
+      used.add(part.name);
     } else if (!['Binary', 'Unary', 'Number'].includes(part.kind)) {
       unsupported();
     }
   });
-  if (!used) {
+  if (used.size !== params.size) {
     unsupported();
   }
   return result.value;
+}
+
+function scalarLeaf(fn) {
+  if (fn.parameters.length !== 1) {
+    unsupported();
+  }
+  return leafExpression(fn);
+}
+
+const atom = (value) => ['Name', 'Number'].includes(value.kind);
+function inertArgument(value) {
+  return (
+    atom(value) ||
+    (value.kind === 'Binary' &&
+      value.operator === 'subtract' &&
+      value.left.kind === 'Number' &&
+      value.left.value === 0 &&
+      atom(value.right))
+  );
+}
+
+// With several independent arithmetic functions, specialize each at its
+// original site. Reject nested calls before rewriting to bound expansion.
+// The ordinary flow planner still checks scope, arithmetic and termination.
+function directHelpers(program) {
+  const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
+  if (functions.size !== program.functions.length) {
+    unsupported();
+  }
+  const used = new Set();
+  let calls = 0;
+  walk(program.main, (part) => {
+    if (part.kind !== 'Call') {
+      return;
+    }
+    const fn = functions.get(part.callee);
+    if (
+      ++calls > 64 ||
+      !fn ||
+      fn.parameters.length !== part.arguments.length ||
+      !part.arguments.every(inertArgument)
+    ) {
+      unsupported();
+    }
+    used.add(fn.name);
+  });
+  if (used.size !== functions.size) {
+    unsupported();
+  }
+  const main = rewrite(program.main, (part) => {
+    if (part.kind !== 'Call') {
+      return part;
+    }
+    const fn = functions.get(part.callee);
+    const args = new Map(
+      fn.parameters.map((p, i) => [p.name, part.arguments[i]])
+    );
+    return rewrite(leafExpression(fn), (term) =>
+      term.kind === 'Name' ? args.get(term.name) : term
+    );
+  });
+  return { ...program, functions: [], main };
 }
 
 function compose(program) {
@@ -324,6 +386,9 @@ function compose(program) {
       roots.add(item.callee);
     }
   });
+  if (roots.size > 1 && !planSqliteRecurrences(program)) {
+    return directHelpers(program);
+  }
   const [key] = roots;
   const root = functions.get(key);
   if (
@@ -352,7 +417,7 @@ function compose(program) {
   if (functions.size) {
     unsupported();
   }
-  return { ...root, body };
+  return expand(program, { ...root, body });
 }
 
 export function inlineIntegerHelper(program, functionFields) {
@@ -366,8 +431,9 @@ export function inlineIntegerHelper(program, functionFields) {
     return undefined;
   }
   try {
-    const fn = functions.length === 1 ? functions[0] : compose(program);
-    return expand(program, fn);
+    return functions.length === 1
+      ? expand(program, functions[0])
+      : compose(program);
   } catch (error) {
     if (!(error instanceof RangeError)) {
       throw error;

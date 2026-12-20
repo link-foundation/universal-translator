@@ -1909,3 +1909,28 @@ for (let value = 0; value < 3; value++) {
         );
     }
 }
+
+#[test]
+fn sqlite_specializes_several_pure_arithmetic_helpers_at_their_original_call_sites() {
+    let source = "function add(a,b){return a+b;}\nfunction diff(a,b){return a-b;}\nfor(let i=0;i<2;i++){console.log(add(i,3));console.log(diff(i,0-i));}";
+    let t = Translator::new();
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "sql"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    for invalid in [
+        source.replace("return a+b;", "console.log(a);return a+b;"),
+        source.replace("return a+b;", "return a+x;"),
+        source.replace("add(i,3)", "add(i, Math.trunc(1 / i))"),
+        source.replace("return a+b;", "return add(a,b);"),
+    ] {
+        assert!(
+            t.translate(&invalid, "javascript", "sql", Mode::default())
+                .is_err()
+        );
+    }
+}

@@ -767,3 +767,19 @@ for (let value = 0; value < 3; value++) {
     );
   }
 });
+
+it('specializes several pure SQLite arithmetic helpers at their original call sites', () => {
+  const source = `function add(a,b){return a+b;}
+function diff(a,b){return a-b;}
+for(let i=0;i<2;i++){console.log(add(i,3));console.log(diff(i,0-i));}`;
+  const result = check(source);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+  for (const invalid of [
+    source.replace('return a+b;', 'console.log(a);return a+b;'),
+    source.replace('return a+b;', 'return a+x;'),
+    source.replace('add(i,3)', 'add(i, Math.trunc(1 / i))'),
+    source.replace('return a+b;', 'return add(a,b);'),
+  ]) {
+    assert.throws(() => check(invalid));
+  }
+});

@@ -272,31 +272,106 @@ fn visit(body: &Node, function: &Node, used: &mut bool, depth: usize) -> Option<
     Some(block(items))
 }
 
-// Substitution only copies a name, never an expression that could fail
-// or have side effects. Keep the replacement under its original guards.
-fn scalar_leaf(function: &Node) -> Option<&Node> {
+// A leaf reads only its own scalar parameters. Every argument must be used
+// so specializing a call cannot hide a failing expression.
+fn leaf_expression(function: &Node) -> Option<&Node> {
     let params = function.nodes("parameters");
-    let [param] = params.as_slice() else {
-        return None;
-    };
+    let names = params
+        .iter()
+        .map(|p| p.str("name"))
+        .collect::<Option<BTreeSet<_>>>()?;
     let statements = function.node("body")?.nodes("statements");
     let [result] = statements.as_slice() else {
         return None;
     };
+    if names.is_empty() || names.len() != params.len() {
+        return None;
+    }
     let value = result.node("value")?;
-    let key = param.str("name")?;
     let mut size = 0;
     let mut valid = true;
-    let mut used = false;
+    let mut used = BTreeSet::new();
     walk(value, |part| {
         size += 1;
-        if part.is_name(key) {
-            used = true;
+        if part.is("Name")
+            && let Some(&key) = part.str("name").and_then(|id| names.get(id))
+        {
+            used.insert(key);
         } else if !matches!(part.kind.as_str(), "Binary" | "Unary" | "Number") {
             valid = false;
         }
     });
-    (size <= 32 && valid && used).then_some(value)
+    (size <= 32 && valid && used.len() == names.len()).then_some(value)
+}
+
+fn scalar_leaf(function: &Node) -> Option<&Node> {
+    if function.nodes("parameters").len() != 1 {
+        return None;
+    }
+    leaf_expression(function)
+}
+
+fn inert_argument(value: &Node) -> bool {
+    let atom = |n: &Node| n.is("Name") || n.is("Number");
+    atom(value)
+        || (value.is("Binary")
+            && value.str("operator") == Some("subtract")
+            && value.node("left").is_some_and(|n| n.is_number(0.0))
+            && value.node("right").is_some_and(atom))
+}
+
+// With several independent arithmetic functions, specialize each at its
+// original site. Reject nested calls before rewriting to bound expansion.
+// The ordinary flow planner still checks scope, arithmetic and termination.
+fn direct_helpers(functions: &[&Node], main: &Node) -> Option<Vec<Node>> {
+    let by_name = functions
+        .iter()
+        .map(|&f| Some((f.str("name")?, (f, leaf_expression(f)?))))
+        .collect::<Option<BTreeMap<_, _>>>()?;
+    if by_name.len() != functions.len() {
+        return None;
+    }
+    let mut valid = true;
+    let mut calls = 0;
+    let mut used = BTreeSet::new();
+    walk(main, |part| {
+        if part.is("Call") {
+            calls += 1;
+            let args = part.nodes("arguments");
+            if let Some((&key, (function, _))) =
+                part.str("callee").and_then(|id| by_name.get_key_value(id))
+                && function.nodes("parameters").len() == args.len()
+                && args.iter().all(|arg| inert_argument(arg))
+            {
+                used.insert(key);
+            } else {
+                valid = false;
+            }
+        }
+    });
+    if !valid || calls > 64 || used.len() != functions.len() {
+        return None;
+    }
+    let body = rewrite(main.clone(), |part| {
+        if !part.is("Call") {
+            return part;
+        }
+        let (function, expr) = by_name[part.str("callee").unwrap_or_default()];
+        let args = function
+            .nodes("parameters")
+            .into_iter()
+            .map(|p| p.str("name").unwrap_or_default())
+            .zip(part.nodes("arguments"))
+            .collect::<BTreeMap<_, _>>();
+        rewrite(expr.clone(), |term| {
+            if term.is("Name") {
+                args[term.str("name").unwrap_or_default()].clone()
+            } else {
+                term
+            }
+        })
+    });
+    Some(body.node_list("statements"))
 }
 
 fn compose(functions: &[&Node], main: &Node) -> Option<Node> {
@@ -382,19 +457,22 @@ pub(super) fn inline(program: &Node) -> Option<Vec<Node>> {
     for function in &functions {
         integer_function(function)?;
     }
-    let composed;
-    let function = if let [single] = functions.as_slice() {
-        *single
-    } else {
-        composed = compose(&functions, main)?;
-        &composed
-    };
-    let isolated = bindings(function, main)?;
-    let mut used = false;
     // Prefer a compact recurrence for closed calls when available.
     if super::sqlite_recurrence::plans(program).is_some() {
         return None;
     }
+    let composed;
+    let function = if let [single] = functions.as_slice() {
+        *single
+    } else {
+        let Some(root) = compose(&functions, main) else {
+            return direct_helpers(&functions, main);
+        };
+        composed = root;
+        &composed
+    };
+    let isolated = bindings(function, main)?;
+    let mut used = false;
     let body = visit(main, &isolated, &mut used, 0)?;
     used.then(|| body.nodes("statements").into_iter().cloned().collect())
 }
