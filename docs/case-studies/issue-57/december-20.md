@@ -824,3 +824,98 @@ source failures and 13 unsupported declarations.
 The [5,724 direct comparisons](data/2026-12-20/directions10.log.gz)
 passed through the JavaScript engine. The [inventory](data/2026-12-20/tenth-inventory.log.gz)
 still fails with 385 populated inputs, 92 incomplete and 1,316 absent.
+
+## Ninth hosted run and 518 priority inputs
+
+At `2b158d0c` both generated C programs still printed a negative first
+value for dice probabilities. The [eighth matrix log](data/2026-12-20/manual-50586942235.log.gz)
+records the two outputs at lines 78892–78912 and the remaining coverage
+failure at 149235–149236. All three native priority groups and the Rust
+suite passed. The dice bound correction and sanitizer probe in the next
+commit group address that failure.
+
+At `05a8187c` the [automatic run](data/2026-12-20/pipeline-50588788675.log.gz)
+reported 385 populated inputs, 1,316 absent and 92 partial at lines
+260–261. All 5,724 direct comparisons passed at 474–491. Bun reported
+4,019 passes, two skips and zero failures at 14117–14119. The inventory
+failed at 460 and the pipeline propagated it at 14434. The
+[links check](data/2026-12-20/checks-50588788470.log.gz) passed.
+The [full matrix inventory](data/2026-12-20/job-156097861139.log.gz)
+reported the same gaps. The three priority jobs passed.
+
+### Bulk drafting and failures during verification
+
+Twenty-two more all-profile inputs cover [maps](data/2026-12-20/round11-audit1.log.gz),
+[simulations](data/2026-12-20/round11-audit2.log.gz),
+[permutations, numerical methods and logic](data/2026-12-20/round11-audit3.log.gz)
+and [automata](data/2026-12-20/round11-audit4.log.gz). The JavaScript
+engine passed the recursive checks for 123 textual profiles and both binary
+formats. Both C programs on each page also passed [44 checks under
+UBSan](data/2026-12-20/round11-integer-c.gz). See the [independent
+algorithms and finite inputs](../../../examples/rosetta/integer-search/README.md).
+
+The next [19 priority programs](../../../examples/rosetta/README.md#four-language-functions)
+passed [323 native checks](data/2026-12-20/round11-priority-summary.log.gz)
+through the JavaScript engine. The [extended colorful number check](data/2026-12-20/colorful-native.log.gz)
+enumerates permutations of the digits 2 through 9 for lengths 2 through 8.
+A repeated digit repeats a one-digit product. A zero or one in a longer
+number repeats a product when combined with an adjacent digit. With all
+ten one-digit cases included, each implementation finds 57,256 values
+and a maximum of 98,746,253. The undulating number examples cover both
+decimal and base seven.
+
+- Page 10079 [failed with Rust E0308](data/2026-12-20/round11-priority-10079-red.log.gz).
+  A first return that called the enclosing function propagated a provisional
+  integer type even after the caller supplied text. Exclude direct self-calls
+  from result evidence so the base case can determine the type. The
+  [paired regression](data/2026-12-20/recursive-text-after.log.gz)
+  and [17 checks of the original recursive program](data/2026-12-20/recursive-text-native.log.gz)
+  pass. Mutually recursive signatures still require separate analysis.
+- On page 11965 both readers now capture changing range arguments in source
+  order. The [native check](data/2026-12-20/snapshot-native.log.gz) passes
+  with the original indexed Python bound. The [first sweep](data/2026-12-20/directions11.log.gz)
+  found one regression on page 9408. A mutable parameter copy delays
+  resolution of Rust's overloaded length call until typing. The inner
+  length read [looked like a resizing method](data/2026-12-20/range-trace-before.log.gz)
+  and added a spurious declaration. Recognize nullary Rust length calls
+  from the ontology while still checking writes, appends and unknown methods.
+  The [same trace](data/2026-12-20/range-trace-after.log.gz) shows stable
+  bounds on both loops. Run `bun experiments/issue-57-session/trace-range-bound.mjs`.
+  [All 1,554 JavaScript-source comparisons](data/2026-12-20/directions11b.log.gz)
+  passed on rerun.
+- [948 checks passed and two failed](data/2026-12-20/parity11-tests.log.gz)
+  after an edit to a comment changed the recorded digest. Regenerating
+  parity restored [191 checks in six affected suites](data/2026-12-20/parity11b-tests.log.gz).
+  Regenerate after all lint corrections, including prose changes.
+
+### Reader and self-translation limits
+
+The [reader comparison](data/2026-12-20/round11-reader-diff.log.gz)
+adds 13 Rust blocks without losing a previous success. The
+[scan](data/2026-12-20/round11-reader-final.json.gz) recognizes 212 Rust,
+332 Go, 602 Python and 604 JavaScript blocks, or 1,750 of 8,665. Both
+readers keep Rust iterator calls distinct from eager queries. Closure
+parameters and explicit return types are checked. Mutable captures
+and destructuring remain outside this subset.
+
+The [repository audit](data/2026-12-20/self-audit11.jsonl.gz) reconstructs
+nine JavaScript and five Rust modules plus three TypeScript declarations
+out of 457 inputs. The declarations describe API shapes only. The
+[declaration reader](../../../experiments/issue-57-session/declaration-exports.mjs)
+maps records, index signatures, dictionaries, discriminants, lists,
+optional fields and functions into nested Links. Rust structs, enums and
+trait signatures must reconstruct the same graph and exact TypeScript
+source. [Tests](data/2026-12-20/api-after.log.gz) also change a Rust tag
+and remove optionality. The [native probe](data/2026-12-20/api-native.log.gz)
+compiles all three APIs and constructs representative values. It cannot
+establish runtime implementations for declarations. Unresolved references,
+self-recursive layouts and unsupported modifiers stay blocked.
+Ten declarations, 213 JavaScript inputs and 217 Rust inputs still fail.
+
+The [strict inventory](data/2026-12-20/eleventh-inventory.log.gz)
+now records 407 populated inputs, 111 partial and 1,275 absent.
+The larger direct sweep caught a failure outside the newly added tasks.
+Keep it alongside each focused native reproduction. Continue grouping
+missing tasks by shared operations, checking the four source languages
+first, and testing full-profile promotions in the native matrix. The
+entire catalog and both engines remain mandatory.
