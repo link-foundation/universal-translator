@@ -33,6 +33,92 @@ function example(n, bytes) {
   };
 }
 
+export const utf8Encoder = {
+  javascript: `function encode(n) {
+  let size = 1;
+  if (n > 127) size = 2;
+  if (n > 2047) size = 3;
+  if (n > 65535) size = 4;
+  if (n > 1114111 || (n >= 55296 && n <= 57343)) size = 0;
+  const bytes = new Array(size).fill(0);
+  const markers = [0, 0, 192, 224, 240];
+  let rest = n;
+  for (let i = size - 1; i > 0; i--) {
+    bytes[i] = 128 + rest % 64;
+    rest = Math.floor(rest / 64);
+  }
+  if (size > 0) bytes[0] = markers[size] + rest;
+  return bytes;
+}`,
+  python: `def encode(n):
+    data = []
+    if n > 1114111 or (n >= 55296 and n < 57344):
+        return data
+    if n < 128:
+        data.append(n)
+    else:
+        if n < 2048:
+            data.append(192 + n // 64)
+        else:
+            if n < 65536:
+                data.append(224 + n // 4096)
+            else:
+                data.append(240 + n // 262144)
+                data.append(128 + n // 4096 % 64)
+            data.append(128 + n // 64 % 64)
+        data.append(128 + n % 64)
+    return data`,
+  go: `func encode(n int) []int {
+    result := []int{}
+    if n > 1114111 || (n >= 55296 && n <= 57343) {
+        return result
+    }
+    if n < 128 {
+        result = append(result, n)
+        return result
+    }
+    base := 192
+    power := 64
+    if n >= 2048 {
+        base = 224
+        power = 4096
+    }
+    if n >= 65536 {
+        base = 240
+        power = 262144
+    }
+    result = append(result, base + n / power)
+    for power > 1 {
+        power = power / 64
+        result = append(result, 128 + n / power % 64)
+    }
+    return result
+}`,
+  rust: `fn encode(n: i64) -> Vec<i64> {
+    let mut result: Vec<i64> = vec![];
+    if n > 1114111 || (n >= 55296 && n <= 57343) {
+        return result;
+    }
+    if n < 128 {
+        result.push(n);
+    } else {
+        if n >= 65536 {
+            result.push(240 + n / 262144);
+            result.push(128 + n / 4096 % 64);
+        } else if n >= 2048 {
+            result.push(224 + n / 4096);
+        } else {
+            result.push(192 + n / 64);
+        }
+        if n >= 2048 {
+            result.push(128 + n / 64 % 64);
+        }
+        result.push(128 + n % 64);
+    }
+    result
+}`,
+};
+
 export const utf8 = {
   pageid: 11603,
   revision: 418551,
@@ -58,22 +144,7 @@ export const utf8 = {
       [0xf8, 0x80, 0x80, 0x80, 0x80],
     ].map((bytes) => example(0x41, bytes)),
   ],
-  javascript: `function encode(n) {
-  let size = 1;
-  if (n > 127) size = 2;
-  if (n > 2047) size = 3;
-  if (n > 65535) size = 4;
-  if (n > 1114111 || (n >= 55296 && n <= 57343)) size = 0;
-  const bytes = new Array(size).fill(0);
-  const markers = [0, 0, 192, 224, 240];
-  let rest = n;
-  for (let i = size - 1; i > 0; i--) {
-    bytes[i] = 128 + rest % 64;
-    rest = Math.floor(rest / 64);
-  }
-  if (size > 0) bytes[0] = markers[size] + rest;
-  return bytes;
-}
+  javascript: `${utf8Encoder.javascript}
 
 function decode(bytes) {
   const size = bytes.length;
@@ -108,24 +179,7 @@ if (decoded >= 0) {
   }
 }
 writeFileBytes("decoded.bin", out);`,
-  python: `def encode(n):
-    data = []
-    if n > 1114111 or (n >= 55296 and n < 57344):
-        return data
-    if n < 128:
-        data.append(n)
-    else:
-        if n < 2048:
-            data.append(192 + n // 64)
-        else:
-            if n < 65536:
-                data.append(224 + n // 4096)
-            else:
-                data.append(240 + n // 262144)
-                data.append(128 + n // 4096 % 64)
-            data.append(128 + n // 64 % 64)
-        data.append(128 + n % 64)
-    return data
+  python: `${utf8Encoder.python}
 
 def decode(data):
     if len(data) == 0:
@@ -171,32 +225,7 @@ if decoded >= 0:
     out.append(decoded // 256 % 256)
     out.append(decoded % 256)
 write_file_bytes("decoded.bin", out)`,
-  go: `func encode(n int) []int {
-    result := []int{}
-    if n > 1114111 || (n >= 55296 && n <= 57343) {
-        return result
-    }
-    if n < 128 {
-        result = append(result, n)
-        return result
-    }
-    base := 192
-    power := 64
-    if n >= 2048 {
-        base = 224
-        power = 4096
-    }
-    if n >= 65536 {
-        base = 240
-        power = 262144
-    }
-    result = append(result, base + n / power)
-    for power > 1 {
-        power = power / 64
-        result = append(result, 128 + n / power % 64)
-    }
-    return result
-}
+  go: `${utf8Encoder.go}
 
 func decode(input []int) int {
     size := len(input)
@@ -243,29 +272,7 @@ func main() {
     }
     utWriteFileBytes("decoded.bin", output)
 }`,
-  rust: `fn encode(n: i64) -> Vec<i64> {
-    let mut result: Vec<i64> = vec![];
-    if n > 1114111 || (n >= 55296 && n <= 57343) {
-        return result;
-    }
-    if n < 128 {
-        result.push(n);
-    } else {
-        if n >= 65536 {
-            result.push(240 + n / 262144);
-            result.push(128 + n / 4096 % 64);
-        } else if n >= 2048 {
-            result.push(224 + n / 4096);
-        } else {
-            result.push(192 + n / 64);
-        }
-        if n >= 2048 {
-            result.push(128 + n / 64 % 64);
-        }
-        result.push(128 + n % 64);
-    }
-    result
-}
+  rust: `${utf8Encoder.rust}
 
 fn decode(data: Vec<i64>) -> i64 {
     let length = data.len() as i64;

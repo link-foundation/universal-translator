@@ -1,3 +1,4 @@
+import { unescapeText } from './unescape.mjs';
 import { byteStrings } from './byte-strings.mjs';
 import { readPpm, writePpm } from './ppm.mjs';
 import { tape } from './tape.mjs';
@@ -187,6 +188,7 @@ export const binaryTasks = [
   tape,
   snusp,
   utf8,
+  unescapeText,
   byteStrings,
   readPpm,
   writePpm,
