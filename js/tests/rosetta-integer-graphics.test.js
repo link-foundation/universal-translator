@@ -182,7 +182,26 @@ it('checks integer examples for neutral center and full saturation HSV primaries
 });
 
 function checkMedia(task, stdout) {
-  const { plot } = task;
+  const { plot, expected } = task;
+  if (plot.kind === 'spirals') {
+    // 1 at the centre, then 2 to its right, 3 above 2, and 5 above 6.
+    const dots = [
+      ...stdout.matchAll(/<circle cx="([^"]+)" cy="([^"]+)"/gu),
+    ].map(([, x, y]) => [Number(x), Number(y)]);
+    expect(dots.length).toBe(expected.filter(Boolean).length);
+    const has = (x, y) => dots.some(([col, row]) => col === x && row === y);
+    expect(has(11.5, 11.5)).toBe(false);
+    expect(has(12.5, 11.5)).toBe(true);
+    expect(has(12.5, 10.5)).toBe(true);
+    expect(has(10.5, 10.5)).toBe(true);
+    // The even grid starts at 41 in the lower left of the central four.
+    expect(has(27.5, 12)).toBe(true);
+    expect(has(28.5, 12)).toBe(false);
+    expect(() =>
+      renderPlot(task, [2, ...expected.slice(1)].join('\n'))
+    ).toThrow();
+    return true;
+  }
   if (plot.kind === 'penrose') {
     expect(stdout.split('<use ').length - 1).toBe(10);
     let area = 0;

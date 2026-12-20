@@ -448,3 +448,26 @@ at the top, it suffices to scan downward with a prior-row mask or search
 upward for a strong neighbor. The oracle computes full 3 × 3 gradients
 and follows all eight directions. This specialization omits smoothing
 and does not handle arbitrary gradient directions.
+
+## Prime spirals and dithering
+
+Page 10494 marks primes in two Ulam spirals, a 23 × 23 square starting
+at 1 and a 6 × 6 square starting at 41. Read one bit per cell in row
+order, left to right and top to bottom. JavaScript counts back from
+the lower right corner of each ring. Python counts forward from the
+preceding odd square. An independent sieve and a walk that turns left
+after each leg check orientation, the even-size origin and primality.
+
+Page 21717 converts a 12 × 12 grayscale ramp into black and white
+pixels. The Floyd–Steinberg weights for right, lower left, below and
+lower right are 7, 3, 5 and 1 sixteenths. Both programs discard
+contributions outside the image and round to the nearest integer
+once per pixel, with ties rounded up. JavaScript distributes the error
+as it visits each pixel. Python gathers earlier residuals on demand.
+The reference updates a full image in place.
+
+Pipe either program's output into
+`node examples/rosetta/integer-search/render-plot.mjs 10494` or use
+`21717` for the dithered raster. For both views and the original ramp,
+run `node experiments/issue-57-session/render-prime-dots.mjs > review.html`
+from the repository root and open the resulting file.

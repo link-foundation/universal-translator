@@ -6,6 +6,32 @@ import { wheelSvg } from './colour-wheel.mjs';
 import { voxelSvg } from './voxel-svg.mjs';
 import { meshSvg } from './mesh-svg.mjs';
 import { motionSvg } from './motion-svg.mjs';
+function spirals({ sizes }, values) {
+  let index = 0;
+  let left = 0;
+  const height = Math.max(...sizes);
+  const dots = [];
+  for (const size of sizes) {
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const bit = values[index++];
+        if (bit === 1) {
+          dots.push(
+            `<circle cx="${left + x + 0.5}" cy="${(height - size) / 2 + y + 0.5}" r="0.35"/>`
+          );
+        } else if (bit !== 0) {
+          throw new Error('Expected a binary prime mask');
+        }
+      }
+    }
+    left += size + 2;
+  }
+  return {
+    box: `0 0 ${left - 2} ${height}`,
+    body: `<g fill="#184d74">${dots.join('\n')}</g>`,
+  };
+}
+
 function drift(values) {
   const colors = ['#050510', '#2441a5', '#fff', '#ffdb24'];
   const rings = [];
@@ -190,6 +216,7 @@ export function renderPlot(task, input, order = 5) {
     wheel: () => wheelSvg(values),
     pendulum: () => motionSvg(kind, values),
     rectangles: () => motionSvg(kind, values),
+    spirals: () => spirals(task.plot, values),
     raster,
   };
   const { box, body } = (renderers[kind] ?? drawing)();

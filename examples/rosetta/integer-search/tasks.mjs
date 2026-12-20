@@ -1,3 +1,6 @@
+import { primeSpiral } from './prime-spiral.mjs';
+import { dithering } from './dithering.mjs';
+import { rice } from './rice.mjs';
 import { giuga } from './giuga.mjs';
 import { primeReciprocals } from './primeReciprocals.mjs';
 import { quadSeeds, pentaSeeds } from './quadSeeds.mjs';
@@ -796,6 +799,7 @@ export const integerGroups = {
     arenaCells,
   ],
   'rosetta-matrices': [
+    dithering,
     ...matrices,
     magicConstants,
     ...rectangles,
@@ -871,7 +875,7 @@ export const integerGroups = {
     meanTime,
     leastSquares,
   ],
-  'rosetta-prime-patterns': [...primePatterns, mersenne],
+  'rosetta-prime-patterns': [...primePatterns, mersenne, primeSpiral],
   'rosetta-numeric-puzzles': [
     ...arithmetic,
     ...calendar,
@@ -939,6 +943,7 @@ export const integerGroups = {
     boruvka,
   ],
   'rosetta-representations': [
+    rice,
     zeckendorf,
     negativeRadix,
     nestedLists,

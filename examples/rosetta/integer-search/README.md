@@ -1351,3 +1351,15 @@ input deck, advancing read cursors and writing to output positions.
 See [numerical and graph algorithms](algorithms.md) for stability,
 filtering, matrix sums, circuit traversal, graph optimization, numerical
 integration and related examples.
+
+## Rice coding
+
+Page 20078 interleaves signed integers from −10 through 10 in the
+order 0, −1, 1, −2, 2 and so on. Each group of four lines gives a
+remainder width (0 to 3 bits), the signed input, its encoded word as a
+decimal integer and the decoded value. Discard the first 1 of the
+integer's binary representation to recover the exact word, including
+leading zeroes. The quotient is a run of ones followed by a zero.
+JavaScript counts the quotient directly. Python subtracts groups and
+then reads the word from the most significant end. An independent
+string encoder checks all 84 words.
