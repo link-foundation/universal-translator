@@ -742,6 +742,7 @@ impl Translator {
             crate::formal::c_array_growth::local_growth(
                 crate::formal::c_array_growth::bounded_growth(adapted, false),
                 &settings.to,
+                false,
             )
         } else if settings.to == "sql" {
             crate::meta::sql_values::lower_output(adapted)

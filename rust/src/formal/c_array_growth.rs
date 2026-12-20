@@ -348,13 +348,15 @@ fn adapt(program: Node, reading: bool, untyped: bool) -> Node {
 
 // An append can invalidate every pointer to the old allocation. Accept
 // only independent results, never a borrowed parameter or an alias of it.
-fn owned_result(function: &Node) -> bool {
+fn owned_result(function: &Node, reading: bool) -> bool {
     let Some(body) = function
         .node("body")
         .filter(|_| function.str("returnType") == Some("array"))
     else {
         return false;
     };
+    let candidate = reading.then(|| read_java_growth(body));
+    let body = candidate.as_ref().unwrap_or(body);
     let mut forbidden: HashSet<_> = function
         .nodes("parameters")
         .into_iter()
@@ -393,6 +395,7 @@ fn growable_locals(
     body: &Node,
     parameters: Vec<&Node>,
     producers: &HashSet<&str>,
+    reading: bool,
 ) -> HashSet<String> {
     let mut declared: HashSet<_> = parameters
         .into_iter()
@@ -435,7 +438,8 @@ fn growable_locals(
             && let Some(id) = n.node("array").and_then(binding)
             && let Some(value) = n.node("value")
         {
-            if value.str("type") != Some("integer") || names_of(value, str::to_owned).contains(&id)
+            if (!reading && value.str("type") != Some("integer"))
+                || names_of(value, str::to_owned).contains(&id)
             {
                 excluded.insert(id.clone());
             }
@@ -446,25 +450,50 @@ fn growable_locals(
     appended
 }
 
-pub(crate) fn local_growth(program: Node, target: &str) -> Node {
-    if target != "c" {
+pub(crate) fn local_growth(program: Node, target: &str, reading: bool) -> Node {
+    if !matches!(target, "c" | "java") {
         return program;
     }
     let mut needed = false;
-    walk(&program, |n| needed |= n.is("ArrayAppend"));
+    walk(&program, |n| {
+        needed |= if reading {
+            n.str("callee") == Some(JAVA_COPY)
+        } else {
+            n.is("ArrayAppend")
+        }
+    });
     if !needed {
         return program;
     }
     let producers: HashSet<_> = program
         .nodes("functions")
         .into_iter()
-        .filter(|f| owned_result(f))
+        .filter(|f| owned_result(f, reading))
         .filter_map(|f| f.str("name"))
         .collect();
     let adapt = |body: &Node, parameters: Vec<&Node>| {
-        let locals = growable_locals(body, parameters, &producers);
+        if reading {
+            let candidate = read_java_growth(body);
+            let locals = growable_locals(&candidate, parameters, &producers, true);
+            let mut valid = true;
+            walk(&candidate, |n| {
+                if n.is("ArrayAppend")
+                    && !n
+                        .node("array")
+                        .and_then(|a| a.str("name"))
+                        .is_some_and(|id| locals.contains(id))
+                {
+                    valid = false;
+                }
+            });
+            return if valid { candidate } else { body.clone() };
+        }
+        let locals = growable_locals(body, parameters, &producers, false);
         if locals.is_empty() {
             return body.clone();
+        }
+        if target == "java" {
+            return write_java_growth(body, &locals);
         }
         rewrite(body.clone(), |n| {
             if n.is("Declaration") && n.str("name").is_some_and(|id| locals.contains(id)) {
@@ -502,4 +531,116 @@ pub(crate) fn local_growth(program: Node, target: &str) -> Node {
         })
         .collect::<Vec<_>>();
     program.with("main", main).with("functions", functions)
+}
+
+const JAVA_COPY: &str = "java.util.Arrays.copyOf";
+
+// Keep the observable length exact at every Java call boundary.
+fn write_java_growth(body: &Node, locals: &HashSet<String>) -> Node {
+    rewrite(body.clone(), |n| {
+        if n.is("Declaration") && n.str("name").is_some_and(|id| locals.contains(id)) {
+            return n.with("mutable", true);
+        }
+        if !n.is("Block") {
+            return n;
+        }
+        let mut statements = Vec::new();
+        for s in n.nodes("statements") {
+            if s.is("ArrayAppend")
+                && let Some(array) = s.node("array")
+                && let Some(id) = array.str("name").filter(|id| locals.contains(*id))
+                && let Some(value) = s.node("value")
+            {
+                let length = Node::new("Length")
+                    .with("array", array.clone())
+                    .with("type", "integer");
+                let size = add(length.clone(), literal(1)).with("type", "integer");
+                let index = crate::meta::subtract(length, literal(1)).with("type", "integer");
+                let copy = Node::new("Call")
+                    .with("callee", JAVA_COPY)
+                    .with("arguments", vec![array.clone(), size])
+                    .with("type", "array");
+                statements.push(
+                    Node::new("Assignment")
+                        .with("name", id.to_owned())
+                        .with("operator", "=")
+                        .with("value", copy),
+                );
+                statements.push(
+                    Node::new("IndexAssignment")
+                        .with("name", id.to_owned())
+                        .with("index", index)
+                        .with("value", value.clone()),
+                );
+            } else {
+                statements.push(s.clone());
+            }
+        }
+        n.with("statements", statements)
+    })
+}
+
+fn java_offset(expression: &Node, op: &str, id: &str) -> bool {
+    let expression = if expression.is("Call")
+        && expression.str("callee") == Some("Math.toIntExact")
+        && let [value] = expression.nodes("arguments").as_slice()
+    {
+        *value
+    } else {
+        expression
+    };
+    expression.is("Binary")
+        && expression.str("operator") == Some(op)
+        && expression
+            .node("left")
+            .is_some_and(|v| v.is("Length") && v.node("array").is_some_and(|a| a.is_name(id)))
+        && expression.node("right").and_then(natural) == Some(1)
+}
+
+fn read_pair(s: &Node, next: &Node) -> Option<Node> {
+    let id = s.str("name")?;
+    let copy = s.node("value")?;
+    if !s.is("Assignment")
+        || s.str("operator") != Some("=")
+        || !copy.is("Call")
+        || copy.str("callee") != Some(JAVA_COPY)
+    {
+        return None;
+    }
+    let args = copy.nodes("arguments");
+    let [array, length] = args.as_slice() else {
+        return None;
+    };
+    if array.is_name(id)
+        && java_offset(length, "add", id)
+        && next.is("IndexAssignment")
+        && next.str("name") == Some(id)
+        && java_offset(next.node("index")?, "subtract", id)
+    {
+        return Some(
+            Node::new("ArrayAppend")
+                .with("array", (*array).clone())
+                .with("value", next.node("value")?.clone()),
+        );
+    }
+    None
+}
+
+fn read_java_growth(body: &Node) -> Node {
+    rewrite(body.clone(), |n| {
+        if !n.is("Block") {
+            return n;
+        }
+        let mut statements = Vec::new();
+        let mut items = n.nodes("statements").into_iter().peekable();
+        while let Some(s) = items.next() {
+            if let Some(push) = items.peek().and_then(|next| read_pair(s, next)) {
+                statements.push(push);
+                items.next();
+            } else {
+                statements.push(s.clone());
+            }
+        }
+        n.with("statements", statements)
+    })
 }

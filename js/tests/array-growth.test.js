@@ -185,3 +185,27 @@ it('uses the same array growth in programs and fragments with declared target re
     }
   }
 });
+
+it('matches only Java resizes immediately followed by a write to the new slot', () => {
+  for (const source of [
+    dynamic,
+    dynamic.replace('a.push(9)', 'a.push(3000000000)'),
+  ]) {
+    const meta = translator.toMeta(source, 'javascript');
+    const output = translator.fromMeta(meta, 'java');
+    expect(output).toContain('java.util.Arrays.copyOf(a, ');
+    if (source !== dynamic) {
+      expect(output).toContain('copyOf(a, Math.toIntExact(a.length + 1L))');
+    }
+    expect(
+      meaningDifference(meta, translator.toMeta(output, 'java'))
+    ).toBeUndefined();
+    for (const fragment of ['a.length + 1', 'a.length - 1']) {
+      const edit = output.replace(fragment, fragment.replace('1', '2'));
+      expect(edit).not.toEqual(output);
+      expect(
+        meaningDifference(meta, translator.toMeta(edit, 'java'))
+      ).not.toBeUndefined();
+    }
+  }
+});

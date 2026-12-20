@@ -511,6 +511,13 @@ fn index_conversion(mut item: Node, writing: bool, version: Option<&str>) -> Nod
         }
         value.clone()
     };
+    if item.is("Call")
+        && item.str("callee") == Some("java.util.Arrays.copyOf")
+        && let [array, length] = item.nodes("arguments").as_slice()
+    {
+        item.set("arguments", vec![(*array).clone(), convert(length)]);
+        return item;
+    }
     let field = match item.kind.as_str() {
         "Index" | "IndexAssignment" => "index",
         "NewArray" => "length",

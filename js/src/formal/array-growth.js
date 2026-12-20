@@ -1,5 +1,9 @@
 import { arrayValue } from './array-spellings.js';
-import { boundedGrowth, usesFixedAppendStorage } from './c-array-growth.js';
+import {
+  boundedGrowth,
+  localGrowth,
+  usesFixedAppendStorage,
+} from './c-array-growth.js';
 import { name, node, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
@@ -159,7 +163,9 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   if (usesFixedAppendStorage(language)) {
     // Kotlin and Dart declarations can omit both types before inference.
-    return boundedGrowth(program, true, {
+    const raised =
+      language === 'java' ? localGrowth(program, 'java', true) : program;
+    return boundedGrowth(raised, true, {
       untyped: ['kotlin', 'dart'].includes(language),
     });
   }

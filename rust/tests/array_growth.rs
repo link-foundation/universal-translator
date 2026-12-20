@@ -169,3 +169,29 @@ fn rejects_aliases_and_reassignments_in_resizable_storage() {
         assert!(err.to_string().contains("array-growth"), "{err}");
     }
 }
+
+#[test]
+fn java_resize_requires_a_write_to_the_new_slot() {
+    let translator = Translator::new();
+    for source in [DYNAMIC, &DYNAMIC.replace("a.push(9)", "a.push(3000000000)")] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "java", Mode::default())
+            .unwrap();
+        assert!(output.contains("java.util.Arrays.copyOf(a, "));
+        if source != DYNAMIC {
+            assert!(output.contains("copyOf(a, Math.toIntExact(a.length + 1L))"));
+        }
+        let read = translator.to_meta(&output, "java").unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &read),
+            None
+        );
+        for fragment in ["a.length + 1", "a.length - 1"] {
+            let edit = output.replacen(fragment, &fragment.replace('1', "2"), 1);
+            assert_ne!(edit, output);
+            let broken = translator.to_meta(&edit, "java").unwrap();
+            assert!(universal_translator::translator::meaning_difference(&meta, &broken).is_some());
+        }
+    }
+}

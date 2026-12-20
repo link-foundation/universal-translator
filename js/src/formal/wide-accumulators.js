@@ -459,7 +459,13 @@ function indexConversion(item, writing, version) {
   if (item.kind === 'NewArray') {
     return { ...item, length: convert(item.length) };
   }
-  if (item.kind === 'TextItem' || item.kind === 'TextSlice') {
+  if (
+    item.kind === 'TextItem' ||
+    item.kind === 'TextSlice' ||
+    (item.kind === 'Call' &&
+      item.callee === 'java.util.Arrays.copyOf' &&
+      item.arguments.length === 2)
+  ) {
     return {
       ...item,
       arguments: [item.arguments[0], ...item.arguments.slice(1).map(convert)],

@@ -1,7 +1,16 @@
 // Consecutive appends and append loops over literal ranges have an exact final
 // length. Allocate that many slots. No code can observe the unused tail
 // while the loop is running, and sizeof is correct after it terminates.
-import { add, block, name, node, number, rewrite, walk } from '../meta/tree.js';
+import {
+  add,
+  block,
+  name,
+  node,
+  number,
+  rewrite,
+  subtract,
+  walk,
+} from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 export const usesFixedAppendStorage = (language) =>
@@ -371,7 +380,7 @@ const ownsArray = (n, producers) =>
   (n.value?.kind === 'ArrayLiteral' ||
     (n.value?.kind === 'Call' && producers.has(n.value.callee)));
 
-function growableLocals(body, parameters, producers) {
+function growableLocals(body, parameters, producers, reading) {
   const declared = new Set(parameters.map((p) => p.name));
   const excluded = new Set();
   const local = new Set();
@@ -393,7 +402,10 @@ function growableLocals(body, parameters, producers) {
     if (n.kind === 'ArrayAppend' && n.array.kind === 'Name') {
       const id = n.array.name;
       appended.add(id);
-      if (n.value.type !== 'integer' || namesOf(n.value, (s) => s).has(id)) {
+      if (
+        (!reading && n.value.type !== 'integer') ||
+        namesOf(n.value, (s) => s).has(id)
+      ) {
         excluded.add(id);
       }
     }
@@ -403,22 +415,41 @@ function growableLocals(body, parameters, producers) {
   );
 }
 
-export function localGrowth(program, target) {
-  if (target !== 'c') {
+export function localGrowth(program, target, reading = false) {
+  if (!['c', 'java'].includes(target)) {
     return program;
   }
   let needed = false;
   walk(program, (n) => {
-    needed ||= n.kind === 'ArrayAppend';
+    needed ||= reading ? n.callee === javaCopy : n.kind === 'ArrayAppend';
   });
   if (!needed) {
     return program;
   }
   const producers = new Set(
-    program.functions.filter(ownedResult).map((f) => f.name)
+    program.functions
+      .filter((f) =>
+        ownedResult(
+          reading && f.body ? { ...f, body: readJavaGrowth(f.body) } : f
+        )
+      )
+      .map((f) => f.name)
   );
   function adapt(body, parameters = []) {
-    const locals = growableLocals(body, parameters, producers);
+    const candidate = reading ? readJavaGrowth(body) : body;
+    const locals = growableLocals(candidate, parameters, producers, reading);
+    if (reading) {
+      let valid = true;
+      walk(candidate, (n) => {
+        if (n.kind === 'ArrayAppend' && !locals.has(n.array.name)) {
+          valid = false;
+        }
+      });
+      return valid ? candidate : body;
+    }
+    if (target === 'java' && locals.size) {
+      return writeJavaGrowth(body, locals);
+    }
     if (!locals.size) {
       return body;
     }
@@ -445,4 +476,97 @@ export function localGrowth(program, target) {
       f.body ? { ...f, body: adapt(f.body, f.parameters) } : f
     ),
   };
+}
+
+// Keep the observable Java array exactly sized. This preserves the ABI for
+// array parameters, array results and byte writers at every intermediate step.
+const javaCopy = 'java.util.Arrays.copyOf';
+function writeJavaGrowth(body, locals) {
+  return rewrite(body, (n) => {
+    if (n.kind === 'Declaration' && locals.has(n.name)) {
+      return { ...n, mutable: true };
+    }
+    if (n.kind !== 'Block') {
+      return n;
+    }
+    const statements = n.statements.flatMap((s) => {
+      if (s.kind !== 'ArrayAppend' || !locals.has(s.array.name)) {
+        return [s];
+      }
+      const { array, value } = s;
+      const length = node('Length', { array, type: 'integer' });
+      const copy = node('Call', {
+        callee: javaCopy,
+        arguments: [array, integer(add(length, literal(1)))],
+        type: 'array',
+      });
+      return [
+        node('Assignment', { name: array.name, operator: '=', value: copy }),
+        node('IndexAssignment', {
+          name: array.name,
+          index: integer(subtract(length, literal(1))),
+          value,
+        }),
+      ];
+    });
+    return { ...n, statements };
+  });
+}
+
+function javaOffset(expression, op, id) {
+  if (
+    expression?.kind === 'Call' &&
+    expression.callee === 'Math.toIntExact' &&
+    expression.arguments.length === 1
+  ) {
+    [expression] = expression.arguments;
+  }
+  return (
+    expression?.kind === 'Binary' &&
+    expression.operator === op &&
+    expression.left.kind === 'Length' &&
+    named(expression.left.array, id) &&
+    natural(expression.right) &&
+    expression.right.value === 1
+  );
+}
+
+function readPair(s, next) {
+  if (
+    s.kind !== 'Assignment' ||
+    s.operator !== '=' ||
+    s.value.kind !== 'Call' ||
+    s.value.callee !== javaCopy ||
+    s.value.arguments.length !== 2
+  ) {
+    return;
+  }
+  const [array, length] = s.value.arguments;
+  if (
+    named(array, s.name) &&
+    javaOffset(length, 'add', s.name) &&
+    next?.kind === 'IndexAssignment' &&
+    next.name === s.name &&
+    javaOffset(next.index, 'subtract', s.name)
+  ) {
+    return node('ArrayAppend', { array, value: next.value });
+  }
+}
+
+function readJavaGrowth(body) {
+  return rewrite(body, (n) => {
+    if (n.kind !== 'Block') {
+      return n;
+    }
+    const statements = [];
+    for (let i = 0; i < n.statements.length; i++) {
+      const s = n.statements[i];
+      const push = readPair(s, n.statements[i + 1]);
+      statements.push(push ?? s);
+      if (push) {
+        i++;
+      }
+    }
+    return { ...n, statements };
+  });
 }
