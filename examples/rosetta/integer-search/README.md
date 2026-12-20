@@ -1244,3 +1244,19 @@ and −2 denotes collapse to a point. Both are followed by the center
 coordinates scaled by 20,000. Status 2 is followed by six integers
 x, y, a, b, p, q. Its two centers are exactly
 ((x, y) ± (a, b)√(p/q)) / 20,000. Their radii are the input radii.
+
+## Cellular automata
+
+Pages 9970 and 12507 prefix every displayed row with a 1 to preserve
+leading zeros. Page 9970 runs two eight-cell rings for eight displayed
+generations. Rule 30 starts at 10000000 and rule 110 starts at 10010010.
+The rule lookup accepts all 256 rules. The two programs read opposite
+ends of the binary state word and wrap both boundaries. Decimal row
+output limits this representation to nine cells per row.
+
+Page 12507 uses the three supplied five-by-five grids with center piles
+of 4, 6 and 16. Each cell has five bits of storage, enough for all the
+grains in the largest case. Grains leaving the grid are lost. One
+program topples as many times as possible at a cell, scanning from
+the top left. The other rotates rows and processes one collapse at a
+time in reverse order. Both stop after a pass without a collapse.

@@ -1,3 +1,5 @@
+import { sandpile } from './sandpile.mjs';
+import { elementary } from './elementary.mjs';
 import { chord } from './chord.mjs';
 import { twelve } from './twelve-statements.mjs';
 import { libcRandom } from './libc-random.mjs';
@@ -498,6 +500,8 @@ export const integerGroups = {
     gasket,
     cantor,
     lineAutomaton,
+    elementary,
+    sandpile,
     life,
     containsPoint,
     strassen,

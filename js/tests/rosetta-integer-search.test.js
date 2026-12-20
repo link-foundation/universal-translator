@@ -1024,3 +1024,79 @@ it('checks tree nesting depths and the indent round trip', () => {
   }
   expect(expected).toEqual([...initial, ...levels, ...initial, 1]);
 });
+
+function exampleRows(id) {
+  return tasks.find(({ pageid }) => pageid === id).expected;
+}
+
+it('checks integer examples for dictionary updates, empty values and iteration', () => {
+  expect(exampleRows(128)).toEqual([6, 7, 0, 9, 5, 0, 7]);
+  expect(exampleRows(144)).toEqual([0, 0, 2, 8, 6, 4]);
+  const pairs = exampleRows(2457);
+  const keys = pairs.slice(8, 12);
+  const values = pairs.slice(12);
+  expect(keys.flatMap((key, i) => [key, values[i]])).toEqual(pairs.slice(0, 8));
+});
+
+it('checks integer examples for shuffles and paired random games', () => {
+  const [total, ...rolls] = exampleRows(12014);
+  expect(total).toBe(rolls.reduce((sum, n) => sum + n, 0));
+  expect(total >= 75 && rolls.filter((n) => n >= 15).length >= 2).toBe(true);
+  const [games, stay, change] = exampleRows(1316);
+  expect(games).toBe(1000);
+  expect(stay + change).toBe(games);
+  expect(change > stay).toBe(true);
+  const all = Array.from({ length: 12 }, (_, i) => i + 11);
+  for (const id of [2101, 11397]) {
+    const shuffled = exampleRows(id).slice(-12);
+    expect([...shuffled].sort((a, b) => a - b)).toEqual(all);
+  }
+  const cycle = exampleRows(11397).slice(-12);
+  const seen = new Set();
+  let next = 11;
+  for (let i = 0; i < cycle.length; i++) {
+    seen.add(next);
+    next = cycle[next - 11];
+  }
+  expect(next).toBe(11);
+  expect(seen.size).toBe(cycle.length);
+});
+
+it('checks integer examples for exact matrix solutions and chord centers', () => {
+  const systems = [
+    [2, -1, 5, 1],
+    [3, 2, 2, -6],
+    [1, 3, 3, -1],
+    [5, -2, -3, 3],
+  ];
+  const solution = exampleRows(10908);
+  expect(
+    systems.map((row) => row.reduce((sum, n, i) => sum + n * solution[i], 0))
+  ).toEqual([-3, -32, -47, 49]);
+  const [kind, x, y, a, b, p, q] = exampleRows(9455);
+  expect(kind).toBe(2);
+  for (const sign of [-1, 1]) {
+    const factor = sign * Math.sqrt(p / q);
+    const cx = (x + factor * a) / 20000;
+    const cy = (y + factor * b) / 20000;
+    for (const [u, v] of [
+      [0.1234, 0.9876],
+      [0.8765, 0.2345],
+    ]) {
+      expect(Math.abs(Math.hypot(cx - u, cy - v) - 2) < 1e-12).toBe(true);
+    }
+  }
+});
+
+it('checks integer examples for wraparound and sandpile conservation', () => {
+  expect(exampleRows(9970).slice(0, 2)).toEqual([110000000, 111000001]);
+  const rows = exampleRows(12507);
+  for (const [i, total] of [4, 6, 16].entries()) {
+    const grains = rows
+      .slice(5 * i, 5 * i + 5)
+      .flatMap((n) => [...String(n).slice(1)].map(Number));
+    expect(grains.length).toBe(25);
+    expect(grains.every((n) => n < 4)).toBe(true);
+    expect(grains.reduce((sum, n) => sum + n, 0)).toBe(total);
+  }
+});
