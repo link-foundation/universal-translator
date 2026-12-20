@@ -135,3 +135,27 @@ The independent program minimizes the largest distance over the
 integer bounding box. The example has an integer center and radius.
 The approach applies to sets with a diameter pair and an integral
 solution.
+
+## Rendering the plot examples
+
+Pipe the output rows from any profile into the SVG renderer. For example,
+use this command from the repository root to run the Mandelbrot fixture.
+
+```sh
+node -e 'process.stdout.write(require("./examples/rosetta/1956.json").source)' |
+  node | node examples/rosetta/integer-search/render-plot.mjs 1956 > mandelbrot.svg
+```
+
+The renderer reads pixel indices or coordinate pairs from standard input.
+It takes the page number to select the format and check the row count.
+Paths use mathematical coordinates, with positive y pointing upwards.
+
+Pages 1956 and 11008 use 24 × 16 rasters with 12 escape checks per
+pixel and fixed-point arithmetic in units of 1/256. Color 0 marks
+points still inside the escape radius at the last check. The Julia
+parameter is −0.75 + 0.125i. One program squares the real and imaginary
+parts directly and the other expands the square of their sum.
+
+Page 7450 assigns each cell of a 20 × 16 rectangle to the closest
+of (3,3), (15,5) and (8,12), preferring the first on a tie. The
+independent program eliminates the common squared norm.

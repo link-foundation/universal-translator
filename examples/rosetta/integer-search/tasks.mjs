@@ -1,3 +1,4 @@
+import { mandelbrot, juliaSet, voronoi } from './escape-plots.mjs';
 import { enclosingSphere } from './enclosing-sphere.mjs';
 import { sierpinski } from './sierpinski.mjs';
 import { regression } from './regression.mjs';
@@ -464,6 +465,9 @@ export const integerGroups = {
     convolution,
     marchingSquares,
     sierpinski,
+    mandelbrot,
+    juliaSet,
+    voronoi,
     bitmapDifference,
     munchingSquares,
     line,

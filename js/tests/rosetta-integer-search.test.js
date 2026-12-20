@@ -1292,3 +1292,34 @@ it('checks integer examples for regression, fractal size and minimum radius', ()
     expect(Math.hypot(2 * u - x, 2 * v - y, 2 * w - z) <= r).toBe(true);
   }
 });
+
+it('checks integer examples for complete SVG rendering', () => {
+  const script = fileURLToPath(
+    new URL(
+      '../../examples/rosetta/integer-search/render-plot.mjs',
+      import.meta.url
+    )
+  );
+  for (const { pageid, expected, plot } of tasks.filter((task) => task.plot)) {
+    const { status, stdout } = spawnSync(
+      process.execPath,
+      [script, String(pageid)],
+      { encoding: 'utf8', input: expected.join('\n') }
+    );
+    expect(status).toBe(0);
+    expect(stdout.includes('NaN')).toBe(false);
+    if (plot.kind === 'raster') {
+      const fills = [...stdout.matchAll(/<rect [^>]+fill="([^"]+)"/gu)].map(
+        (match) => match[1]
+      );
+      expect(fills).toEqual(expected.map((index) => plot.palette[index]));
+    } else if (plot.kind === 'dots') {
+      expect(stdout.match(/<circle /gu).length).toBe(expected.length / 2);
+    } else {
+      const points = [...stdout.matchAll(/[ML](-?\d+) (-?\d+)/gu)].flatMap(
+        ([, x, y]) => [Number(x), -Number(y) || 0]
+      );
+      expect(points).toEqual(expected);
+    }
+  }
+});
