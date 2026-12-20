@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { clusterDensity } from './cluster-density.mjs';
 import { diceCycles } from './dice-cycles.mjs';
 import { queenArmies } from './queen-armies.mjs';
 import { drawerTrials } from './drawer-trials.mjs';
@@ -696,4 +697,5 @@ export const functions = [
   ...drawerTrials,
   ...queenArmies,
   ...diceCycles,
+  ...clusterDensity,
 ];
