@@ -149,3 +149,87 @@ Check both translator implementations for each group. Retain the
 separate all-language inventory and the full module audit. The unresolved
 cryptanalysis task on page 7215 remains in the denominator. This PR
 must remain unmerged while any required check or case is outstanding.
+
+## From 812 to 842 priority programs
+
+[The completed manual run at b0f0b0d0](data/2026-12-20/manual-50602450477.log.gz)
+failed only inventory and its dependent pipeline status (lines 152162 and
+275–276). The [following runs](data/2026-12-20/runs16.json.gz) at
+`e7c8a745` confirm the change to 561 populated and 251 incomplete on
+[automatic](data/2026-12-20/pipeline-50605514232.log.gz) lines 583–584 and
+[manual](data/2026-12-20/job-156149809592.log.gz) lines 270–271.
+Automatic lines 783 and 15642 show the blocking exit and composite error.
+Lines 796–815 show 812 passes in each of 12 JavaScript engine directions.
+
+The [next inventory](data/2026-12-20/stack20-inventory.log.gz) counts
+576 populated, 266 incomplete, zero stale and 951 absent. The
+[prime enumeration batch](data/2026-12-20/round21-priority-summary.log.gz)
+adds 15 programs across 53 input cases. All 255 native probes plus 30 C
+and Ruby checks passed. The [regressions](data/2026-12-20/round21-priority-test.log.gz)
+include boundary primes and cases where the next prime is outside the
+printed interval. The interpretation of the rank on page 13498 includes
+2 as explained in the [task notes](../../../examples/rosetta/priority.md).
+
+The next 15 all-profile tasks include plotting, numerals and image
+processing. The four JS engine audits
+([1](data/2026-12-20/round22-audit1.log.gz),
+[2](data/2026-12-20/round22-audit2.log.gz),
+[3](data/2026-12-20/round22-audit3.log.gz),
+[4](data/2026-12-20/round22-audit4.log.gz)) checked 123 textual
+profiles per page and ran 220 distinct JavaScript executions in total.
+All [60 native C and SQLite checks](data/2026-12-20/round22-contract-native-final.gz)
+and the [contract](data/2026-12-20/round22-contract-new.gz) and
+[graphics](data/2026-12-20/round22-contract-graphicse.gz) tests passed.
+Read the [rendering guide](../../../examples/rosetta/integer-search/graphics.md)
+for seeds, data and assumptions. For example, the Canny input exercises
+straight edges and a linear gradient. This test cannot establish behavior
+on arbitrary images.
+
+![Chromium render of six plotted programs](rosetta-shapes.png)
+
+The [module audit](data/2026-12-20/self-audit25.jsonl.gz) reports 19
+whole-module roundtrips among 467 inputs, including 11 JavaScript,
+five Rust and three TypeScript declarations. The
+[export checks](data/2026-12-20/round25-reader-summary.log.gz) recover
+all 5,186 bytes of `js/src/formal/rocq-runtime.js`. Rust validates both
+exported strings and rejects a same-length change in the imported JSON.
+This relies on immutable text and a reversible source layout. General
+initializers and side effects still need a separate proof.
+
+## Reproducing the original 3967 recurrence
+
+The smaller fixture masked two independent faults. Restore the archived
+million-element input for verification with the command below. Supply
+the Rust executable as a second argument to repeat with both engines.
+
+```sh
+bun experiments/issue-57-session/c-array-storage.mjs docs/case-studies/issue-57/data/2026-12-20/round19-priority-3967-red.json.gz
+```
+
+1. The [original C translation](data/2026-12-20/stack20-original.c.gz)
+   stored 1,048,577 elements plus padding on the stack. The array alone
+   required 8,388,624 bytes. With an 8 MiB stack it
+   [exited 139](data/2026-12-20/stack20-red.log.gz). Both engines now
+   move variable bounds and constants over 16,384 elements to checked
+   [allocated storage](data/2026-12-20/stack20-written.c.gz). GCC and
+   Clang release at scope exit. The portable fallback retains allocations
+   until exit. The reader verifies the whole runtime before lifting.
+2. The [empty file probe](data/2026-12-20/stack20-native-red.log.gz)
+   failed because the byte writer counted the padding. Use logical
+   length for writes and preserve the physical count for the existing
+   length reconstruction. Cover literal zero, computed zero and two bytes.
+3. [Objective-C](data/2026-12-20/stack20-objc-red.log.gz) compiled
+   successfully but returned three wrong ratios. The multiplication
+   overflowed a signed 32-bit integer. Apply the C widening pass to
+   Objective-C and retain wide literals and casts through readback.
+   The [bounded rerun](data/2026-12-20/stack20-checked.log.gz) matches
+   exact output in both languages under a 128 MiB memory limit.
+   The [82 focused tests](data/2026-12-20/stack20-test-final.log.gz)
+   passed. The [parity inventory](data/2026-12-20/stack20-parity-final.log.gz)
+   has 4,516 entries and 33 known gaps.
+
+The investigation changes the testing order. Keep the original large
+inputs as bounded native regressions, test empty and nonempty files
+with both integer widths, then compare the runtime data and the lifted
+meaning in both engines. Track concrete native checks separately from
+profile availability. The full inventory is still a release blocker.

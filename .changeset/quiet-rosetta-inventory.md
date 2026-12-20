@@ -395,3 +395,5 @@ Read lazy conditionals and separate returns in nested functions from program exi
 Read grouped Go constants, Python defaults, simultaneous assignments and C++ integer interpolation. Preserve Rust keyword bindings, C array lengths and Ruby line endings. Lower Unicode scalar slices and text array parameters across machine targets. Verify additional numerical, bitmap, combinatorial and simulation examples with native C and Ruby checks.
 
 Preserve array results, boolean slots, sibling loops and distinct identifiers across machine languages. Grow WebAssembly memory for repeated allocations. Support bounded appends in Java and machine programs, widen decimal accumulators and preserve grouped Ruby and Python 2 output. Exercise more sequence, number, geometry and graphics programs.
+
+Move large and variable-size C and Objective-C arrays off the call stack, preserve empty byte buffers and widen Objective-C integer products. Roundtrip immutable JSON text exports. Add prime enumeration, graphics and geometry programs.
