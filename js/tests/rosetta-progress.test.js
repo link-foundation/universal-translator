@@ -803,3 +803,22 @@ for (const [page, output] of [
     }
   });
 }
+
+it('preserves empty arguments and the option terminator on page 403', async () => {
+  const fixture = JSON.parse(
+    await readFile(
+      new URL('../../examples/rosetta/403.json', import.meta.url),
+      'utf8'
+    )
+  );
+  const engine = javascriptEngine();
+  for (const language of priorityLanguages) {
+    verifySource(fixture, language, engine);
+  }
+  for (const { args, stdout } of fixture.runs) {
+    assert.equal(stdout, args.map((value) => `${value}\n`).join(''));
+  }
+  assert.ok(
+    fixture.runs.some(({ args }) => args.includes('') && args.includes('--'))
+  );
+});

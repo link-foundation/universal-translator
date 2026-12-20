@@ -363,6 +363,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [2312](2312.json)   | Assign a new value using a function parameter, then refer to the unchanged original value. [Bindings](#bindings)                                                                            |
 | [2330](2330.json)   | Print both Boolean values and their negations as bits. [Conditions](#conditions)                                                                                                            |
 | [634](634.json)     | Show a scalar, a quoted word, literal backslashes, two lines and a substituted value. [String literals](#string-literals)                                                                   |
+| [403](403.json)     | List process arguments, excluding the program name. Check no arguments, a quoted multiword value, an empty argument, Unicode, punctuation and option-like arguments after `--`.             |
 
 ### Conditional forms
 
