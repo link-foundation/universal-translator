@@ -535,6 +535,21 @@ function indexAfterName(parser, expression) {
 }
 
 function perlArrayPrimary(parser) {
+  if (
+    parser.is('push') &&
+    parser.is('(', 1) &&
+    parser.is('@', 2) &&
+    parser.is('{', 3)
+  ) {
+    parser.position += 2;
+    const array = parser.perlArrayReference();
+    parser.expect(',');
+    return node('Call', {
+      callee: 'push',
+      arguments: [array, ...parser.elementList(')')],
+      perlArrayReference: true,
+    });
+  }
   if (parser.is('scalar') && parser.is('(', 1) && parser.is('@', 2)) {
     parser.position += 2;
     let array = parser.perlArrayReference();

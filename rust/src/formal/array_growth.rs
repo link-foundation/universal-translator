@@ -8,7 +8,7 @@ fn method(target: &str) -> Option<&'static str> {
     let language = split_version(target).0;
     crate::meta::ontology::library_spellings(
         "library-array-append",
-        if matches!(language, "go" | "php") {
+        if matches!(language, "go" | "php" | "perl") {
             "call"
         } else {
             "method"
@@ -37,9 +37,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let Some(method) = method(language) else {
         return program;
     };
-    let slice = language == "go";
-    let php = language == "php";
-    if (slice || php)
+    if matches!(language, "go" | "php" | "perl")
         && program
             .nodes("functions")
             .iter()
@@ -47,29 +45,21 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     {
         return program;
     }
-    Reader {
-        slice,
-        php,
-        rust: language == "rust",
-        method,
-    }
-    .node(program, &mut HashSet::new())
+    Reader { language, method }.node(program, &mut HashSet::new())
 }
 
 fn array_type(kind: &str) -> bool {
     kind == "array" || kind.starts_with("array<")
 }
 
-struct Reader {
-    slice: bool,
-    php: bool,
-    rust: bool,
+struct Reader<'a> {
+    language: &'a str,
     method: &'static str,
 }
 
 // Follow statement order and isolate lexical bindings. An undeclared
 // receiver can belong to the surrounding program of a statement fragment.
-impl Reader {
+impl Reader<'_> {
     fn value(&self, value: Value, non_arrays: &mut HashSet<String>) -> Value {
         match value {
             Value::Node(node) => Value::Node(self.node(node, non_arrays)),
@@ -128,7 +118,7 @@ impl Reader {
 
     fn is_array(&self, declaration: &Node) -> bool {
         let value = declaration.node("value");
-        if self.rust {
+        if self.language == "rust" {
             return value.is_some_and(|value| {
                 value.flag("growable") == Some(true) || empty_rust_vec(value)
             });
@@ -138,7 +128,7 @@ impl Reader {
     }
 
     fn append(&self, mut current: Node, non_arrays: &HashSet<String>) -> Node {
-        if self.rust && empty_rust_vec(&current) {
+        if self.language == "rust" && empty_rust_vec(&current) {
             return crate::source_origins::inherit(
                 Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()),
                 &current,
@@ -147,7 +137,7 @@ impl Reader {
         current.remove("growable");
         // append returns a slice header. A different destination is not
         // the in-place operation represented by ArrayAppend.
-        if self.slice {
+        if self.language == "go" {
             if current.is("Assignment")
                 && current.str("operator") == Some("=")
                 && let Some(receiver) = current.str("name")
@@ -178,9 +168,10 @@ impl Reader {
         let Some(call) = call.filter(|call| call.is("Call")) else {
             return current;
         };
-        // array_push returns the new count. Only a statement discards it.
-        if self.php {
+        // PHP array_push and Perl push return the new count. Only a statement discards it.
+        if matches!(self.language, "php" | "perl") {
             if current.is("Evaluate")
+                && (self.language == "php" || call.flag("perlArrayReference") == Some(true))
                 && call.str("callee") == Some(self.method)
                 && let [array, value] = call.nodes("arguments").as_slice()
                 && array.is("Name")
@@ -241,6 +232,12 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
     let value = emitter.expression(super::emitter::field(statement, "value")?)?;
     if emitter.id() == "go" {
         return Ok(format!("{receiver} = {method}({receiver}, {value})"));
+    }
+    if emitter.id() == "perl" {
+        return Ok(format!(
+            "{method}(@{{{receiver}}}, {value}){}",
+            emitter.terminator()
+        ));
     }
     if emitter.id() == "php" {
         return Ok(format!(

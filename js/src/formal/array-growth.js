@@ -8,7 +8,7 @@ import { librarySpellings } from '../meta/ontology.js';
 const methodOf = (language) =>
   librarySpellings(
     'library-array-append',
-    ['go', 'php'].includes(language) ? 'call' : 'method',
+    ['go', 'php', 'perl'].includes(language) ? 'call' : 'method',
     language
   )[0];
 
@@ -54,7 +54,7 @@ function recognizeSlice(current, method, nonArrays) {
   return current;
 }
 
-// array_push returns the new count. Only a statement discards it.
+// PHP array_push and Perl push return the new count. Only a statement discards it.
 function recognizePush(current, call, method, nonArrays) {
   const [array, value] = call.arguments;
   if (
@@ -80,8 +80,11 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   }
   const rust = language === 'rust';
   const slice = language === 'go';
-  const php = language === 'php';
-  if ((slice || php) && program.functions?.some((fn) => fn.name === method)) {
+  const procedural = language === 'php' || language === 'perl';
+  if (
+    (slice || procedural) &&
+    program.functions?.some((fn) => fn.name === method)
+  ) {
     return program;
   }
   // Follow statement order and isolate lexical bindings. An undeclared
@@ -137,7 +140,10 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     if (call?.kind !== 'Call') {
       return current;
     }
-    if (php) {
+    if (language === 'perl' && !call.perlArrayReference) {
+      return current;
+    }
+    if (procedural) {
       return recognizePush(current, call, method, nonArrays);
     }
     if (call.arguments.length !== 1 || !call.callee.endsWith(`.${method}`)) {
@@ -164,6 +170,9 @@ export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
   if (emitter.id === 'go') {
     return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${emitter.expression(value)})`;
+  }
+  if (emitter.id === 'perl') {
+    return `${methodOf(emitter.id)}(@{${receiver}}, ${emitter.expression(value)})${emitter.terminator()}`;
   }
   if (emitter.id === 'php') {
     return `${methodOf(emitter.id)}(${receiver}, ${emitter.expression(value)})${emitter.terminator()}`;

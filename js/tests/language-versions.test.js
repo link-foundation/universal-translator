@@ -496,3 +496,18 @@ it('uses the Swift 1 Darwin RNG and rejects altered draw helpers', () => {
     )
   ).toThrow();
 });
+
+it('appends one value to a Perl array reference only for discarded push results', () => {
+  const source = 'const values = [1]; values.push(3); console.log(values[1]);';
+  const output = translate(source, 'javascript', 'perl');
+  expect(output).toContain('push(@{$values}, 3);');
+  expect(translate(output, 'perl', 'javascript')).toContain('values.push(3);');
+  for (const line of [
+    'my $count = push(@{$values}, 3);',
+    'push(@{$values}, 3, 4);',
+    'my $values = 2; push(@{$values}, 3);',
+    'push($values, 3);',
+  ]) {
+    expect(translate(line, 'perl', 'javascript')).not.toContain('values.push(');
+  }
+});

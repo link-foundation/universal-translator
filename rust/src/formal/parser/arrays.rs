@@ -271,6 +271,21 @@ impl Parser {
     fn array_primary(&mut self) -> Parsed<Option<Node>> {
         let family = self.family();
         if family == "perl" {
+            if self.is("push") && self.is_at("(", 1) && self.is_at("@", 2) && self.is_at("{", 3) {
+                self.position += 2;
+                let array = self
+                    .perl_array_reference()?
+                    .ok_or_else(|| GrammarError::new("Expected a Perl array reference"))?;
+                self.expect(",")?;
+                let mut arguments = vec![array];
+                arguments.extend(self.element_list(")")?);
+                return Ok(Some(
+                    Node::new("Call")
+                        .with("callee", "push")
+                        .with("arguments", arguments)
+                        .with("perlArrayReference", true),
+                ));
+            }
             if self.is("scalar") && self.is_at("(", 1) && self.is_at("@", 2) {
                 self.position += 2;
                 let array = match self.perl_array_reference()? {

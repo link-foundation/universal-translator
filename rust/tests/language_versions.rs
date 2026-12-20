@@ -548,3 +548,19 @@ fn uses_darwin_random_draws_in_swift_1() {
     let modified = legacy.replace("UInt32(limit)", "UInt32(3)");
     assert!(translate(&modified, "swift@1", "javascript", Mode::default()).is_err());
 }
+
+#[test]
+fn appends_one_value_to_a_perl_array_reference_only_for_discarded_push_results() {
+    let source = "const values = [1]; values.push(3); console.log(values[1]);";
+    let output = written(source, "perl");
+    assert!(output.contains("push(@{$values}, 3);"));
+    assert!(read(&output, "perl").contains("values.push(3);"));
+    for line in [
+        "my $count = push(@{$values}, 3);",
+        "push(@{$values}, 3, 4);",
+        "my $values = 2; push(@{$values}, 3);",
+        "push($values, 3);",
+    ] {
+        assert!(!read(line, "perl").contains("values.push("));
+    }
+}
