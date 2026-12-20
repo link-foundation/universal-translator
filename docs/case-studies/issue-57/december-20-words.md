@@ -1439,3 +1439,5 @@ scorer and player. Seven further targets passed for
 [5090](data/2026-12-20/batch88-other-5090.log.gz). The
 [inventory](data/2026-12-20/batch88-inventory2.log.gz) has 1,108 inputs per
 priority language. There are 630 populated, 478 incomplete and 685 absent.
+
+Continue with [file inclusion and text formats](december-20-files.md).

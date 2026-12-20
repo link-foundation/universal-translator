@@ -38,7 +38,9 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Verify SNUSP, HQ9+, UTF-8, radix operations, Wilson orders and growing arrays](../../docs/case-studies/issue-57/december-20-words.md#interpreters-utf-8-and-numeric-boundaries). Check 1,105 inputs in each priority language and 3,800 round trips.
 - [x] [Fix C composition, check the timing of captured calls and restore lexical loop scope](../../docs/case-studies/issue-57/december-20-words.md#c-composition-word-search-and-bulls-and-cows). Check the full word search, Bulls and Cows and 1,108 inputs per priority language.
 - [ ] Verify C composition and both loop readers on hosted runners.
-- [ ] Address 478 partial and 685 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Verify file inclusion, address parsing, UTC arithmetic and JSON escapes](../../docs/case-studies/issue-57/december-20-files.md). Reproduce the import failure, check 45 tests and compare 1,113 inputs per language.
+- [ ] Verify both import readers and the five new four-language cases on hosted runners.
+- [ ] Address 483 partial and 680 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

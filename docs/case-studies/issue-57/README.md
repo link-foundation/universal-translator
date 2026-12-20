@@ -2,6 +2,9 @@
 
 ## December 20 language coverage
 
+The [file and text report](december-20-files.md) traces a Go local assignment
+through both import readers and checks five more four-language tasks.
+
 The [argument and dictionary report](december-20-words.md) covers page 403,
 the five native writer failures and the dictionary source.
 
