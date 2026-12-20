@@ -395,6 +395,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [6122](6122.json)   | Replace all occurrences in three files, including adjacent matches. Check the counts and the resulting bytes.                                                                               |
 | [7424](7424.json)   | Delete a range of records by filename, first line and count. Reject incomplete ranges without modifying the file. Count empty lines and preserve existing line endings.                     |
 | [13766](13766.json) | Display the five records in reverse order. Preserve indentation and the one-space line. Include empty input and a final line without a separator.                                           |
+| [1404](1404.json)   | Scan license records in order and print the highest simultaneous usage and every time it was reached. Cover tied timestamps and replacement of a previous peak.                             |
 | [10608](10608.json) | Return the last period and the ASCII letters and digits that follow it. Reject an empty suffix, punctuation and non-ASCII characters.                                                       |
 | [13289](13289.json) | Select words whose letters all have prime ASCII codes. Include both letter cases in small tests.                                                                                            |
 | [8931](8931.json)   | Count distinct pairs of reversed words, skipping palindromes. Print the first five pairs and the total.                                                                                     |
@@ -529,4 +530,20 @@ curl -fsSL https://raw.githubusercontent.com/dwyl/english-words/20f5cc9b3f0ccc8c
 curl -fsSL https://raw.githubusercontent.com/dwyl/english-words/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words.txt -o "$UT_WORDS"
 curl -fsSL https://ucrel.lancs.ac.uk/bncfreq/lists/1_2_all_freq.txt -o "$UT_BNC"
 bun experiments/issue-57-session/dictionary.mjs target/debug/universal-translator .cache/unixdict.txt
+```
+
+### Maximum licenses in use
+
+For page 1404 the four small examples run on every replay. The native
+file I/O job also reads all 10,000 records from the task's pinned mirror.
+The log contains 5,000 checkouts and 5,000 returns. The maximum is 99 at
+08:39:34 and 08:40:40 on October 3, 2008. Use the timestamps in the log
+as written, including ties. To repeat the full test, run the following
+commands, replacing the Rust executable with `-` for JavaScript only.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/thundergnat/rc/fdad784144a8a799ab8a9c7cfb421d0b32c45ad4/resouces/mlijobs.zip -o .cache/mlijobs.zip
+echo "f43a3e5e90660b44f8a5613fbcd47441fb309640d5d3d1dcf7cfc343248a936a  .cache/mlijobs.zip" | sha256sum --check
+unzip -p .cache/mlijobs.zip mlijobs.txt > .cache/mlijobs.txt
+UT_MLIJOBS=.cache/mlijobs.txt bun experiments/issue-57-session/priority-probes.mjs target/debug/universal-translator 1404
 ```

@@ -377,6 +377,14 @@ fi
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
   bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only
   ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"
+  (
+    directory=$(mktemp -d)
+    trap 'rm -rf "$directory"' EXIT
+    curl -fsSL --retry 3 'https://raw.githubusercontent.com/thundergnat/rc/fdad784144a8a799ab8a9c7cfb421d0b32c45ad4/resouces/mlijobs.zip' -o "$directory/mlijobs.zip"
+    echo "f43a3e5e90660b44f8a5613fbcd47441fb309640d5d3d1dcf7cfc343248a936a  $directory/mlijobs.zip" | sha256sum --check
+    unzip -p "$directory/mlijobs.zip" mlijobs.txt > "$directory/mlijobs.txt"
+    UT_MLIJOBS="$directory/mlijobs.txt" bun experiments/issue-57-session/priority-probes.mjs "$translator" 1404
+  )
 fi
 
 if [[ "$phase" == all || "$phase" == portable ]]; then

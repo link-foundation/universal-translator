@@ -1,3 +1,4 @@
+import { licenseLog } from './license-log.mjs';
 import { withText } from './strings.mjs';
 
 const quote = [
@@ -286,7 +287,7 @@ const remove = {
   }),
 };
 
-export const fileEdits = [replace, remove, reverse];
+export const fileEdits = [replace, remove, reverse, licenseLog];
 
 export function editFixture(task) {
   const { revision, runs, calls } = task;
