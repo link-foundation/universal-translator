@@ -28,14 +28,8 @@ function expected([width]) {
   );
 }
 const inputs = [[1], [2], [7], [8], [11], [14]];
-const chains = {
-  pageid: 10310,
-  revision: 420805,
-  inputs,
-  expected: inputs.map(expected),
-  name: `chains`,
-  javascript: `function chains(width) {
-  const happy = new Array(width * 81 + 1).fill(0);
+export const happyTable = {
+  javascript: `  const happy = new Array(width * 81 + 1).fill(0);
   for (let start = 1; start < width * 81 + 1; start++) {
     let n = start;
     while (n !== 1 && n !== 89) {
@@ -50,7 +44,60 @@ const chains = {
     if (n === 1) {
       happy[start] = 1;
     }
-  }
+  }`,
+  python: `    happy = [0] * (width * 81 + 1)
+    for start in range(1, width * 81 + 1):
+        n = start
+        while n != 1 and n != 89:
+            nextSum = 0
+            while n > 0:
+                digit = n % 10
+                nextSum += digit * digit
+                n = n // 10
+            n = nextSum
+        if n == 1:
+            happy[start] = 1`,
+  go: `  happy := make([]int, width * 81 + 1)
+  for start := 1; start < width * 81 + 1; start++ {
+    n := start
+    for n != 1 && n != 89 {
+      nextSum := 0
+      for n > 0 {
+        digit := n % 10
+        nextSum += digit * digit
+        n = n / 10
+      }
+      n = nextSum
+    }
+    if n == 1 {
+      happy[start] = 1
+    }
+  }`,
+  rust: `  let mut happy = vec![0; (width * 81 + 1) as usize];
+  for start in 1..width * 81 + 1 {
+    let mut n = start;
+    while n != 1 && n != 89 {
+      let mut nextSum = 0;
+      while n > 0 {
+        let digit = n % 10;
+        nextSum += digit * digit;
+        n = n / 10;
+      }
+      n = nextSum;
+    }
+    if n == 1 {
+      happy[(start) as usize] = 1;
+    }
+  }`,
+};
+const chains = {
+  pageid: 10310,
+  revision: 420805,
+  inputs,
+  expected: inputs.map(expected),
+  name: `chains`,
+  javascript: `function chains(width) {
+${happyTable.javascript}
   const digits = new Array(width + 1).fill(0);
   const runs = new Array(width + 1).fill(0);
   const sums = new Array(width + 1).fill(0);
@@ -96,18 +143,7 @@ const chains = {
   return out;
 }`,
   python: `def chains(width):
-    happy = [0] * (width * 81 + 1)
-    for start in range(1, width * 81 + 1):
-        n = start
-        while n != 1 and n != 89:
-            nextSum = 0
-            while n > 0:
-                digit = n % 10
-                nextSum += digit * digit
-                n = n // 10
-            n = nextSum
-        if n == 1:
-            happy[start] = 1
+${happyTable.python}
     digits = [0] * (width + 1)
     runs = [0] * (width + 1)
     sums = [0] * (width + 1)
@@ -145,22 +181,7 @@ const chains = {
     out = f"{out}{answer}"
     return out`,
   go: `func chains(width int) string {
-  happy := make([]int, width * 81 + 1)
-  for start := 1; start < width * 81 + 1; start++ {
-    n := start
-    for n != 1 && n != 89 {
-      nextSum := 0
-      for n > 0 {
-        digit := n % 10
-        nextSum += digit * digit
-        n = n / 10
-      }
-      n = nextSum
-    }
-    if n == 1 {
-      happy[start] = 1
-    }
-  }
+${happyTable.go}
   digits := make([]int, width + 1)
   runs := make([]int, width + 1)
   sums := make([]int, width + 1)
@@ -206,22 +227,7 @@ const chains = {
   return out
 }`,
   rust: `fn chains(width: i64) -> String {
-  let mut happy = vec![0; (width * 81 + 1) as usize];
-  for start in 1..width * 81 + 1 {
-    let mut n = start;
-    while n != 1 && n != 89 {
-      let mut nextSum = 0;
-      while n > 0 {
-        let digit = n % 10;
-        nextSum += digit * digit;
-        n = n / 10;
-      }
-      n = nextSum;
-    }
-    if n == 1 {
-      happy[(start) as usize] = 1;
-    }
-  }
+${happyTable.rust}
   let mut digits = vec![0; (width + 1) as usize];
   let mut runs = vec![0; (width + 1) as usize];
   let mut sums = vec![0; (width + 1) as usize];

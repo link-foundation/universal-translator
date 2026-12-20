@@ -617,3 +617,19 @@ checking its length. The two-argument routines print 1 for success and 0
 for errors. A failed operation must leave the existing fixture unchanged.
 An absent input must remain absent. Page 10265 implements parent creation
 by walking the slash-separated path and making each prefix in turn.
+
+## Sequence checks
+
+- [Prime numbers of measurement](21050.json) searches contiguous intervals with
+  two pointers. The last case prints the first 100 lengths and the 1,000th.
+- [Achilles numbers](14184.json) rejects singleton prime factors and perfect
+  powers. The final row contains the first 50 terms, the first 20 whose totients
+  also qualify, and counts by digit length from two to five.
+- [Happy primes](21351.json) checks the first 50 primes reaching one by summing
+  squared digits. The triples after the slash give the denominator, one-based
+  happy number index and value at the first ratio at or below each threshold
+  from 1/2 through 1/12. The comparison uses integers.
+
+Run `node experiments/issue-57-session/sequence-reference.mjs` to verify these
+answers with a set of tick distances, a square-times-cube enumeration and
+a digit-cycle search respectively.

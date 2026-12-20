@@ -1,3 +1,6 @@
+import { happyPrimes } from './happy-primes.mjs';
+import { achilles } from './achilles.mjs';
+import { measurement } from './measurement.mjs';
 import { fileExtension } from './file-extension.mjs';
 import { byteFrames } from './byte-frames.mjs';
 import { primeSum, radicals } from './prime-counts.mjs';
@@ -885,6 +888,9 @@ export const functions = [
   heronian,
   loopPrimes,
   zigzag,
+  happyPrimes,
+  achilles,
+  measurement,
   ...almostIntegers,
   variableReset,
   fileExtension,
