@@ -22,6 +22,13 @@ if (!binary || !file) {
   );
 }
 
+for (const page of pages) {
+  assert(
+    dictionaries.some(({ pageid }) => String(pageid) === page),
+    `Unknown dictionary page ${page}`
+  );
+}
+
 const bytes = await readFile(file);
 assert.equal(
   createHash('sha256').update(bytes).digest('hex'),
