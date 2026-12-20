@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { sequenceTransforms } from './sequence-transforms.mjs';
 import { graphComponents } from './graph-components.mjs';
 import { cardWeaves } from './card-weaves.mjs';
 import { columnSums } from './column-sums.mjs';
@@ -650,4 +651,5 @@ export const functions = [
   ...columnSums,
   ...cardWeaves,
   ...graphComponents,
+  ...sequenceTransforms,
 ];
