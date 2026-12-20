@@ -17,7 +17,7 @@ record each batch and the differences between input, execution and equivalence c
       entries, with focused boundary cases and additional native targets.
 - [ ] Check the six shards in the hosted environment. Inspect errors per engine
       and profile, reproduce each failure and add regressions to both implementations.
-- [ ] Cover the remaining 789 missing and 378 partial tasks. Reuse shared
+- [ ] Cover the remaining 788 missing and 379 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
 - [ ] Extend the module audit beyond 28 of 469 units, preserving dependencies,

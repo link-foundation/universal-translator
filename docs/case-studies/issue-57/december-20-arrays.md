@@ -1388,3 +1388,22 @@ cover job budgets and ensure every page is assigned once. At 9bc4f97c the
 2644 still predate ea3defbf. The [inventory](data/2026-12-20/inventory37.log.gz)
 counts 1,004 inputs per priority language, 626 complete sets, 378 partial
 sets and 789 missing tasks. The strict acceptance condition remains open.
+
+### Counting three letters with two dictionaries
+
+Page 20589 requires one configurable routine in each program. It searches
+for abc, the and cio. The minimum frequencies increase for the second
+file. The [small examples](data/2026-12-20/letters38-run.log.gz) swap
+the files and include an empty list. The [full run](data/2026-12-20/letters38-full.log.gz)
+uses the same 25,104 words and the [pinned second list](https://github.com/dwyl/english-words/blob/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words_alpha.txt)
+of 370,105 entries. The independent reference sorts the three counts
+and checks both gaps. The first list yielded 3, 24 and 1 matches, the
+second 0, 6 and 1. All 17 checks and [seven other targets](data/2026-12-20/letters38-extra.log.gz)
+passed through the JavaScript engine. Use the [dictionary commands](../../../examples/rosetta/priority.md#unix-dictionary-tasks)
+with page selector `20589` to reproduce them.
+
+[PR checks](data/2026-12-20/pipeline-50637376592.log.gz) at c982337c
+passed 4,872 Bun tests, skipped two and failed none (19797–19799).
+Only inventory failed (288–289, 20113). At ace30f2b the
+[inventory](data/2026-12-20/inventory38.log.gz) shows 1,005 inputs
+for each priority language, 626 complete sets, 379 partial and 788 absent.
