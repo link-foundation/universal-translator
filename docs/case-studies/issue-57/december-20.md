@@ -643,3 +643,69 @@ Two other checks in that run caught problems hidden by aggregate progress.
   The [required inventory](data/2026-12-20/eighth-inventory.log.gz)
   still reports 350 populated, 62 incomplete and 1,381 absent contracts.
   Native conformance for both engines and every profile remains unverified.
+
+## Seventh hosted run and 450 priority inputs
+
+The [complete fifth run](data/2026-12-20/manual-50581486899.log.gz)
+finished at 05:34 UTC. Lines 43046–43063 and 99061 identify the two
+failures outside the inventory. The sixth run reproduced both the
+[obsolete exception](data/2026-12-20/manual-loop-156084720024.log.gz)
+at line 2151 and [integer truth tests](data/2026-12-20/manual-priority-156084719987.log.gz)
+at lines 2145–2175. The seventh revision includes both corrections.
+Its [link checks](data/2026-12-20/checks-50584966724.log.gz) passed.
+The [inventory](data/2026-12-20/inventory-156086109445.log.gz)
+at lines 260 and 460 failed with 350 populated inputs. Lines 474–491
+report all 412 inputs passing each of the 12 direct comparisons in
+39 seconds with the four independent workers.
+
+The [seventh PR run](data/2026-12-20/pipeline-50584966783.log.gz)
+at lines 11011–11018 and 13948 had one failure among 3,864 executed
+tests. The same failure occurred in the manually dispatched
+[Bun job](data/2026-12-20/manual-bun-156087322831.log.gz) at lines
+1134–1141 and [Rust job](data/2026-12-20/manual-rust-156087322867.log.gz)
+at lines 12530–12567. To reproduce at `eb593e72`, run
+`bun test js/tests/text-repetition.test.js`. An untyped parameter
+passed through a wrapper was provisionally an integer. When the caller
+supplied a boolean, inference retained the integer and the numeric test
+rewrite changed a name to a binary comparison. The [smaller reproducer](data/2026-12-20/bool-wrapper-before.log.gz)
+isolates inference from string repetition. Let a known boolean
+replace the provisional type before normalizing the condition.
+Both the [original case](data/2026-12-20/bool-before.log.gz) and wrapper
+[pass locally in JavaScript](data/2026-12-20/bool-after.log.gz).
+
+### Further inputs and failure isolation
+
+- The [reader comparison](data/2026-12-20/round9-reader-diff.log.gz)
+  shows ten more Go and five more Rust examples from scalar constant
+  declarations. No earlier successes disappeared. The [complete scan](data/2026-12-20/round9-reader-final.json.gz)
+  now reads 332 Go, 199 Rust, 599 Python and 600 JavaScript blocks,
+  or 1,730 of 8,665. These counts measure reading alone.
+- Ordered template tables now preserve insertion order in a Rust vector
+  behind a lock. Reject substitutions, duplicate fields and prototype
+  keys. [Round trips](data/2026-12-20/template-after.log.gz) and the
+  [compiled program](data/2026-12-20/template-native.log.gz) check the
+  runtime text. The [module audit](data/2026-12-20/self-audit9.jsonl.gz)
+  reconstructs eight JavaScript and five Rust modules. Reading 214
+  JavaScript files, 217 Rust files and 13 declarations remains unresolved.
+- Page 5321 [shadowed Python’s range](data/2026-12-20/round9-priority-red-5321.log.gz).
+  Reserve the suffix family to distinguish the built-in and the Go keyword
+  from user names. Page 377 [allocated integers for text](data/2026-12-20/round9-priority-red-377.log.gz).
+  Infer the element from the fill value and retain Go zero values and
+  Rust ownership. Reproduce with `bun experiments/issue-57-session/priority-probes.mjs - 5321 377`.
+  [Identifier](data/2026-12-20/range-after.log.gz) and
+  [array tests](data/2026-12-20/dynamic-text-after.log.gz) cover each
+  regression. Report one source reproduction test per task to isolate
+  [timeouts](data/2026-12-20/dynamic-text-suite.log.gz) while keeping
+  the same time limit. The [split suite](data/2026-12-20/dynamic-text-suite2.log.gz)
+  passes.
+- [Twenty numerical programs](../../../examples/rosetta/integer-search/README.md)
+  passed the JavaScript engine audits across all textual and binary targets
+  in [two](data/2026-12-20/round9-audit1.log.gz)
+  [groups](data/2026-12-20/round9-audit2.log.gz).
+  [Eighteen four-language programs](data/2026-12-20/round9-priority-summary.log.gz)
+  passed all 306 native probes through the JavaScript engine.
+  Extension matching uses ASCII case folding and literal multipart suffixes.
+  [981 focused tests](data/2026-12-20/parity9-tests.log.gz) and
+  [5,400 direct comparisons](data/2026-12-20/directions9.log.gz) pass.
+  The [inventory](data/2026-12-20/ninth-inventory.log.gz) still fails
+  with 370 populated, 80 incomplete and 1,343 absent contracts.
