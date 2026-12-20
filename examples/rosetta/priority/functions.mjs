@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { runCycles } from './run-cycles.mjs';
 import { optimalPlans } from './optimal-plans.mjs';
 import { commandWords } from './command-words.mjs';
 import { formattedStrings } from './formatted-strings.mjs';
@@ -562,4 +563,5 @@ export const functions = [
   ...formattedStrings,
   ...commandWords,
   ...optimalPlans,
+  ...runCycles,
 ];
