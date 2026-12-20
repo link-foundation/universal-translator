@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { almostIntegers } from './almost-integers.mjs';
 import { cubeSums } from './cube-sums.mjs';
 import { expandSuffixes } from './expand-suffixes.mjs';
 import { decimalSuffixes } from './decimal-suffixes.mjs';
@@ -872,4 +873,5 @@ export const functions = [
   ...decimalSuffixes,
   ...expandSuffixes,
   ...cubeSums,
+  ...almostIntegers,
 ];
