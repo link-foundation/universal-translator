@@ -53,7 +53,7 @@ fn calls_a_function_of_the_program_by_its_own_name() {
 }
 
 #[test]
-fn reads_callable_examples_back_in_javascript_typescript_python_go_and_rust() {
+fn reads_callable_examples_back_in_javascript_typescript_python_go_rust_and_cpp() {
     let translator = Translator::new();
     let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/programs/callables");
     for entry in fs::read_dir(folder).unwrap() {
@@ -63,7 +63,7 @@ fn reads_callable_examples_back_in_javascript_typescript_python_go_and_rust() {
         }
         let source = fs::read_to_string(&path).unwrap();
         let meta = translator.to_meta(&source, "javascript").unwrap();
-        for language in ["javascript", "typescript", "python", "go", "rust"] {
+        for language in ["javascript", "typescript", "python", "go", "rust", "cpp"] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
                 .unwrap();
@@ -206,7 +206,7 @@ fn scalar_callback_boundaries() {
         "function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
-        for language in ["go", "rust", "c", "java", "perl", "ruby", "php"] {
+        for language in ["go", "rust", "cpp", "c", "java", "perl", "ruby", "php"] {
             let code = translate(source, "javascript", language);
             let back = translator.to_meta(&code, language).unwrap();
             assert_eq!(meaning_difference(&meta, &back), None, "{language}");

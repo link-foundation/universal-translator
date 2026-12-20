@@ -2,6 +2,34 @@
 // shared representation. Framework-specific rewrites can inspect the same
 // annotation expressions as calls in the body.
 import { systemMetaTypes } from '../meta/io.js';
+import { functionType } from '../meta/callables.js';
+
+// Only recognize complete scalar signatures. Retain the source type for
+// references, pointers or an unrecognized template argument.
+const callbackScalars = new Map([
+  ['int', 'integer'],
+  ['bool', 'boolean'],
+  ['double', 'real'],
+  ['std :: string', 'text'],
+]);
+
+function cppCallbackType(words) {
+  const signature = words.slice('std :: function < '.length, -' ) >'.length);
+  const [returns, list, extra] = signature.split(' (');
+  if (list === undefined || extra !== undefined) {
+    return undefined;
+  }
+  const result = returns === 'void' ? 'nothing' : callbackScalars.get(returns);
+  const types = list
+    ? list
+        .trim()
+        .split(' , ')
+        .map((t) => callbackScalars.get(t))
+    : [];
+  return result && types.every(Boolean)
+    ? functionType(types, result)
+    : undefined;
+}
 
 // Only shared borrows. Match before removing qualifiers so a mutable
 // borrow cannot be mistaken for a vector passed by value.
@@ -16,6 +44,9 @@ const sharedArrays = new Map([
 
 // Map a source type spelling to a meta type.
 export function sourceType(spelling) {
+  if (spelling.startsWith('std :: function < ') && spelling.endsWith(' ) >')) {
+    return cppCallbackType(spelling) ?? `source:${spelling}`;
+  }
   if (spelling.trimStart().startsWith('&')) {
     const borrow = sharedArrays.get(spelling.replace(/\s+/gu, ''));
     if (borrow) {

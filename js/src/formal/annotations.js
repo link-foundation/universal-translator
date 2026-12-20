@@ -21,6 +21,30 @@ export function typeDepth(value) {
     : ({ '>': -1, ']': -1, '>>': -2 }[value] ?? 0);
 }
 
+function cppCallbackHead(parser) {
+  return (
+    parser.syntax.id === 'cpp' &&
+    ['std', '::', 'function', '<'].every((value, i) => parser.is(value, i))
+  );
+}
+
+function typeToken(token, depth, callback, fixedArray) {
+  if (
+    token.type === 'name' ||
+    ['*', '::', '.', '[', ']', '<', '>', '>>'].includes(token.value)
+  ) {
+    return true;
+  }
+  if (depth <= 0) {
+    return false;
+  }
+  return (
+    [',', '?'].includes(token.value) ||
+    (callback && depth === 1 && ['(', ')'].includes(token.value)) ||
+    (fixedArray && token.type === 'number')
+  );
+}
+
 export function typeHeadLength(parser) {
   if (
     parser.syntax.id === 'csharp' &&
@@ -32,6 +56,7 @@ export function typeHeadLength(parser) {
   let offset = 0;
   let depth = 0;
   const cppFixedArray = isCppFixedArray(parser);
+  const callback = cppCallbackHead(parser);
   while (true) {
     const token = parser.peek(offset);
     if (
@@ -41,12 +66,7 @@ export function typeHeadLength(parser) {
     ) {
       return offset;
     }
-    if (
-      token.type !== 'name' &&
-      !['*', '::', '.', '[', ']', '<', '>', '>>'].includes(token.value) &&
-      !(depth > 0 && [',', '?'].includes(token.value)) &&
-      !(cppFixedArray && depth > 0 && token.type === 'number')
-    ) {
+    if (!typeToken(token, depth, callback, cppFixedArray)) {
       return offset;
     }
     depth += typeDepth(token.value);

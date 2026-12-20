@@ -779,18 +779,19 @@ function invokedConditional(parser) {
   } else {
     parser.expect('func');
   }
-  parser.expect('(');
-  parser.expect(')');
+  const parameters = parser.parameterList();
   if (cpp) {
     parser.expect('->');
   }
   const spelling = parser.expectName();
-  const supported = cpp ? ['int'] : ['int', 'float64', 'bool', 'string'];
+  const supported = cpp
+    ? ['int', 'double', 'bool', 'void']
+    : ['int', 'float64', 'bool', 'string'];
   if (!supported.includes(spelling)) {
     throw new SyntaxError('Unsupported conditional function result', line);
   }
-  const closure = parser.lambdaBlock([], sourceType(spelling));
-  if (!cpp && closure.kind === 'Lambda') {
+  const closure = parser.lambdaBlock(parameters, sourceType(spelling));
+  if (parameters.length || closure.kind === 'Lambda') {
     return closure;
   }
   if (

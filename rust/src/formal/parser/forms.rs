@@ -323,22 +323,24 @@ impl Parser {
             self.expect("=")?;
             self.expect("]")?;
         }
-        self.expect("(")?;
-        self.expect(")")?;
+        let parameters = self.parameter_list()?;
         if cpp {
             self.expect("->")?;
         }
         let spelling = self.expect_name()?;
-        if !(spelling == "int"
-            || !cpp && matches!(spelling.as_str(), "float64" | "bool" | "string"))
-        {
+        let supported = if cpp {
+            matches!(spelling.as_str(), "int" | "double" | "bool" | "void")
+        } else {
+            matches!(spelling.as_str(), "int" | "float64" | "bool" | "string")
+        };
+        if !supported {
             return Err(GrammarError::syntax(
                 "Unsupported conditional function result",
                 line,
             ));
         }
-        let closure = self.lambda_block(&[], super::types::source_type(&spelling))?;
-        if !cpp && closure.is("Lambda") {
+        let closure = self.lambda_block(&parameters, super::types::source_type(&spelling))?;
+        if !parameters.is_empty() || closure.is("Lambda") {
             return Ok(closure);
         }
         if crate::meta::callables::conditional_body(&closure).is_none()

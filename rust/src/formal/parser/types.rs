@@ -3,10 +3,43 @@
 use regex::Regex;
 use std::sync::OnceLock;
 
+fn cpp_callback(signature: &str) -> Option<String> {
+    fn scalar(word: &str) -> Option<&'static str> {
+        match word {
+            "int" => Some("integer"),
+            "bool" => Some("boolean"),
+            "double" => Some("real"),
+            "std :: string" => Some("text"),
+            _ => None,
+        }
+    }
+    let (result, list) = signature.split_once(" (")?;
+    let returns = if result == "void" {
+        "nothing"
+    } else {
+        scalar(result)?
+    };
+    let params = if list.is_empty() {
+        Vec::new()
+    } else {
+        list.trim()
+            .split(" , ")
+            .map(|word| scalar(word).map(str::to_owned))
+            .collect::<Option<Vec<_>>>()?
+    };
+    Some(crate::meta::callables::function_type(&params, returns))
+}
+
 /// Map a source type spelling to a meta type: integer, text, boolean,
 /// nothing, `source:<spelling>` for other types, or `None` when the source
 /// leaves the type to inference.
 pub fn source_type(spelling: &str) -> Option<String> {
+    if let Some(signature) = spelling
+        .strip_prefix("std :: function < ")
+        .and_then(|s| s.strip_suffix(" ) >"))
+    {
+        return Some(cpp_callback(signature).unwrap_or_else(|| format!("source:{spelling}")));
+    }
     // Recognize shared borrows before removing qualifiers so a mutable
     // borrow cannot be mistaken for a vector passed by value.
     if spelling.trim_start().starts_with('&') {

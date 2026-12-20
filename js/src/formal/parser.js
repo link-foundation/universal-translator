@@ -678,8 +678,10 @@ class BaseParser {
       this.expect(this.syntax.functionKeyword);
       return { functionName: this.expectName() };
     }
+    // The result type of a C++ function may itself have a parameter list.
+    const head = this.syntax.id === 'cpp' ? typeHeadLength(this) : 0;
     const words = [];
-    while (!this.is('(')) {
+    while (words.length < head || !this.is('(')) {
       words.push(this.next().value);
     }
     const functionName = words.pop();

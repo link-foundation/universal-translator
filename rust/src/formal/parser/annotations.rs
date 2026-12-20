@@ -150,6 +150,11 @@ impl Parser {
         let mut offset = 0;
         let mut depth = 0;
         let cpp_fixed_array = self.is_cpp_fixed_array();
+        let callback = self.syntax.id == "cpp"
+            && self.is("std")
+            && self.is_at("::", 1)
+            && self.is_at("function", 2)
+            && self.is_at("<", 3);
         loop {
             let value = self.value(offset);
             if self.syntax.id == "cpp"
@@ -161,6 +166,7 @@ impl Parser {
             if self.kind(offset) != TokenType::Name
                 && !["*", "::", ".", "[", "]", "<", ">", ">>"].contains(&value)
                 && !(depth > 0 && [",", "?"].contains(&value))
+                && !(callback && depth == 1 && matches!(value, "(" | ")"))
                 && !(cpp_fixed_array && depth > 0 && self.kind(offset) == TokenType::Number)
             {
                 return offset;

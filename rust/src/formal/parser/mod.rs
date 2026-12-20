@@ -666,7 +666,14 @@ impl Parser {
             self.expect(keyword)?;
             self.expect_name()?
         } else {
-            let mut words = self.words_until(&["("])?;
+            // A std::function result has parentheses inside the return type.
+            let mut words = if self.syntax.id == "cpp" {
+                (0..self.type_head_length())
+                    .map(|_| self.next_value())
+                    .collect::<Parsed<Vec<_>>>()?
+            } else {
+                self.words_until(&["("])?
+            };
             let last = words.pop().unwrap_or_default();
             if !words.is_empty() {
                 return_type = source_type(&words.join(" "));
