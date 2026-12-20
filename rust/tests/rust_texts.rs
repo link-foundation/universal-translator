@@ -555,3 +555,55 @@ console.log(`braces ${echo("}")} ${echo('{')} ${echo("x\"}y")}!`);"#;
             .is_err()
     );
 }
+
+#[test]
+fn allocated_text_arrays_keep_the_fill_and_element_type() {
+    let translator = Translator::new();
+    for (from, source) in [
+        (
+            "javascript",
+            r#"let words = new Array(3).fill(""); words[0] = "one"; console.log(words[0]);"#,
+        ),
+        (
+            "python",
+            "words = [\"💡\"] * 3\nwords[0] = \"one\"\nprint(words[1])\n",
+        ),
+        (
+            "go",
+            "package main\nimport \"fmt\"\nfunc main() { words := make([]string, 3); words[0] = \"one\"; fmt.Println(words[0]) }",
+        ),
+        (
+            "rust",
+            r#"fn main() { let mut words = vec![String::new(); 3]; words[0] = String::from("one"); println!("{}", words[0]); }"#,
+        ),
+    ] {
+        let input = translator.to_meta(source, from).unwrap();
+        for to in ["javascript", "go", "rust", "python"] {
+            let output = translator
+                .from_meta(&input, to, None, Mode::default())
+                .unwrap();
+            let after = translator.to_meta(&output, to).unwrap();
+            assert!(meaning_difference(&input, &after).is_none(), "{output}");
+            if to == "go" {
+                assert!(output.contains("make([]string, 3)"), "{output}");
+                assert_eq!(output.contains("for "), from == "python");
+            } else if to == "rust" {
+                assert!(output.contains("Vec<String> = vec![String::"), "{output}");
+            }
+        }
+    }
+}
+
+#[test]
+fn does_not_repeat_a_single_text_producing_call_in_go() {
+    let translator = Translator::new();
+    let input = translator.to_meta(
+        r#"function get() { console.log(1); return "x"; } const words = new Array(3).fill(get()); console.log(words[0]);"#,
+        "javascript",
+    ).unwrap();
+    assert!(
+        translator
+            .from_meta(&input, "go", None, Mode::default())
+            .is_err()
+    );
+}

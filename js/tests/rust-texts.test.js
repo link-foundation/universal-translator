@@ -424,3 +424,46 @@ console.log(\`braces \${echo("}")} \${echo('{')} \${echo("x\\"}y")}!\`);`;
     translator.toMeta('console.log(`${echo("}")`);', 'javascript')
   ).toThrow();
 });
+
+describe('text arrays allocated from a length', () => {
+  for (const [from, source] of [
+    [
+      'javascript',
+      'let words = new Array(3).fill(""); words[0] = "one"; console.log(words[0]);',
+    ],
+    ['python', 'words = ["💡"] * 3\nwords[0] = "one"\nprint(words[1])\n'],
+    [
+      'go',
+      'package main\nimport "fmt"\nfunc main() { words := make([]string, 3); words[0] = "one"; fmt.Println(words[0]) }',
+    ],
+    [
+      'rust',
+      'fn main() { let mut words = vec![String::new(); 3]; words[0] = String::from("one"); println!("{}", words[0]); }',
+    ],
+  ]) {
+    it(`keeps the string fill and stores when reading ${from}`, () => {
+      const input = translator.toMeta(source, from);
+      for (const to of ['javascript', 'go', 'rust', 'python']) {
+        const output = translator.fromMeta(input, to);
+        if (to === 'go') {
+          expect(output).toContain('make([]string, 3)');
+          expect(output.includes('for ')).toBe(from === 'python');
+        }
+        if (to === 'rust') {
+          expect(output).toContain('Vec<String> = vec![String::');
+        }
+        expect(
+          meaningDifference(input, translator.toMeta(output, to))
+        ).toBeUndefined();
+      }
+    });
+  }
+});
+
+it('does not turn a single text-producing call into a call per slot in Go', () => {
+  const input = translator.toMeta(
+    'function get() { console.log(1); return "x"; } const words = new Array(3).fill(get()); console.log(words[0]);',
+    'javascript'
+  );
+  expect(() => translator.fromMeta(input, 'go')).toThrow();
+});

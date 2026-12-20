@@ -342,6 +342,40 @@ function filledArrayDeclaration(emitter, name, value, type) {
   }
 }
 
+function goTextArray(emitter, length, fill) {
+  if (fill.kind !== 'Text' || fill.value !== '') {
+    throw new Error('Go needs a declaration to fill nonempty strings');
+  }
+  return `make([]string, ${emitter.expression(length)})`;
+}
+
+function newArray(emitter, { length, fill, type }, parent) {
+  if (type === 'array<text>' && emitter.id === 'go') {
+    return goTextArray(emitter, length, fill);
+  }
+  if (emitter.id === 'swift' && emitter.syntax.version === '1') {
+    const element = type === realArray ? 'Double' : 'Int';
+    return `[${element}](count: ${emitter.expression(length)}, repeatedValue: ${arrayValue(emitter, fill, type)})`;
+  }
+  const spelling = emitter.spelling();
+  const create =
+    (type === realArray && realConstructors[emitter.id]) || spelling.create;
+  if (!create) {
+    throw new Error(`${emitter.syntax.id} cannot write a filled array`);
+  }
+  if (spelling.uses) {
+    emitter.uses.add(spelling.uses);
+  }
+  const result = create(
+    emitter.expression(
+      length,
+      spelling.lengthParent ?? spelling.createParent ?? 0
+    ),
+    arrayValue(emitter, fill, type)
+  );
+  return spelling.createParent && parent > 6 ? `(${result})` : result;
+}
+
 function arrayDeclaration(emitter, statement) {
   const { name, value } = statement;
   const real = statement.type === realArray;
@@ -426,7 +460,7 @@ export const withArrays = (Base) =>
         case 'ArrayLiteral':
           return this.arrayLiteral(expression.elements, expression.type);
         case 'NewArray':
-          return this.newArray(expression, parent);
+          return newArray(this, expression, parent);
         case 'Index':
           return this.indexed(expression);
         case 'Length':
@@ -446,30 +480,6 @@ export const withArrays = (Base) =>
       return literal(
         elements.map((element) => arrayValue(this, element, type)).join(', ')
       );
-    }
-
-    newArray({ length, fill, type }, parent) {
-      if (this.id === 'swift' && this.syntax.version === '1') {
-        const element = type === realArray ? 'Double' : 'Int';
-        return `[${element}](count: ${this.expression(length)}, repeatedValue: ${arrayValue(this, fill, type)})`;
-      }
-      const spelling = this.spelling();
-      const create =
-        (type === realArray && realConstructors[this.id]) || spelling.create;
-      if (!create) {
-        throw new Error(`${this.syntax.id} cannot write a filled array`);
-      }
-      if (spelling.uses) {
-        this.uses.add(spelling.uses);
-      }
-      const result = create(
-        this.expression(
-          length,
-          spelling.lengthParent ?? spelling.createParent ?? 0
-        ),
-        arrayValue(this, fill, type)
-      );
-      return spelling.createParent && parent > 6 ? `(${result})` : result;
     }
 
     // The written index of an element: counted from 1 where arrays start

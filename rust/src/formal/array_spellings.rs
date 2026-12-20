@@ -353,7 +353,20 @@ impl Emitter {
             conversion_parent(id).or(create_parent(id)).unwrap_or(0.0)
         };
         let length = self.expression_in(field(expression, "length")?, binding)?;
-        let fill = self.array_value(field(expression, "fill")?, real)?;
+        let fill = if expression.str("type") == Some("array<text>") {
+            if id == "go" {
+                let fill = field(expression, "fill")?;
+                if !fill.is("Text") || fill.str("value") != Some("") {
+                    return Err(GrammarError::new(
+                        "Go needs a declaration to fill nonempty strings",
+                    ));
+                }
+                return Ok(format!("make([]string, {length})"));
+            }
+            self.stored_element(field(expression, "fill")?, Some("text"))?
+        } else {
+            self.array_value(field(expression, "fill")?, real)?
+        };
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {
             format!("({result})")

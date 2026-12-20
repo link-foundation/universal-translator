@@ -18,6 +18,7 @@ import {
   number,
   offset,
   rewrite,
+  text,
   walk,
 } from '../meta/tree.js';
 
@@ -98,10 +99,7 @@ const constructors = {
     call(expression, 'make', 2) && expression.arguments[0].kind === 'ArrayType'
       ? node('NewArray', {
           length: expression.arguments[1],
-          fill:
-            expression.arguments[0].type === 'array<real>'
-              ? { ...number(0), type: 'real' }
-              : number(0),
+          fill: zeroValue(expression.arguments[0].type),
         })
       : undefined,
   kotlin: (expression) =>
@@ -476,11 +474,25 @@ function storesEachSlot(store, array, variable) {
   );
 }
 
+function zeroValue(type) {
+  if (type === 'array<text>') {
+    return text('');
+  }
+  return type === 'array<real>' ? { ...number(0), type: 'real' } : number(0);
+}
+
+const emptyText = (fill) => fill?.kind === 'Text' && fill.value === '';
+const simpleText = (fill) => ['Name', 'Text'].includes(fill?.kind);
+
+const zeroArray = (created) =>
+  created?.kind === 'NewArray' &&
+  (isNumber(created.fill, 0) || emptyText(created.fill));
+
 function filledArray(declaration, loop) {
   const created = declaration?.value;
   const empty =
     created?.kind === 'ArrayLiteral' && created.elements.length === 0;
-  const zero = created?.kind === 'NewArray' && isNumber(created.fill, 0);
+  const zero = zeroArray(created);
   if (declaration?.kind !== 'Declaration' || !(empty || zero)) {
     return undefined;
   }
@@ -488,6 +500,10 @@ function filledArray(declaration, loop) {
     return undefined;
   }
   const [store] = loop.body.statements;
+  // A call in a loop executes once per slot, not once for the whole array.
+  if (emptyText(created.fill) && !simpleText(store.value)) {
+    return undefined;
+  }
   const array = declaration.name;
   const ends = (end) =>
     (end.kind === 'Length' && end.array.name === array) ||
@@ -636,6 +652,16 @@ const callFree = (expression) => {
   return free;
 };
 
+function needsFillLoop(created, style, to) {
+  if (created?.kind !== 'NewArray') {
+    return false;
+  }
+  if (to === 'go' && created.type === 'array<text>') {
+    return simpleText(created.fill) && !emptyText(created.fill);
+  }
+  return style !== 'nonzero' || !isNumber(created.fill, 0);
+}
+
 // Languages without a filled array constructor (C, Java, Go, Pascal, Lua,
 // Bash and others, as `arrayFill` in languages.js says) create the array
 // and fill it with a counting loop. "always": the new array holds no
@@ -659,10 +685,7 @@ export function expandArrayFills(program, { to, target = to }) {
       }
       const statements = current.statements.flatMap((statement) => {
         const created = statement.kind === 'Declaration' && statement.value;
-        if (
-          created?.kind !== 'NewArray' ||
-          (style === 'nonzero' && isNumber(created.fill, 0))
-        ) {
+        if (!needsFillLoop(created, style, to)) {
           return [statement];
         }
         variable ??= es5
@@ -675,10 +698,7 @@ export function expandArrayFills(program, { to, target = to }) {
             ? node('ArrayLiteral', { elements: [], type: created.type })
             : {
                 ...created,
-                fill:
-                  created.type === 'array<real>'
-                    ? { ...number(0), type: 'real' }
-                    : number(0),
+                fill: zeroValue(created.type),
               },
         };
         const end =

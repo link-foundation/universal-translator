@@ -228,20 +228,17 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
             };
             Some(kind.into())
         }
-        "NewArray" => Some(
-            if expression.str("type") == Some("array<real>")
-                || expression
-                    .node("fill")
-                    .and_then(|item| expression_type(item, scope, signatures))
-                    .as_deref()
-                    == Some("real")
-            {
-                "array<real>"
-            } else {
-                "array"
-            }
-            .into(),
-        ),
+        "NewArray" => {
+            let fill = expression
+                .node("fill")
+                .and_then(|item| expression_type(item, scope, signatures));
+            let kind = match (expression.str("type"), fill.as_deref()) {
+                (Some("array<real>"), _) | (_, Some("real")) => "array<real>",
+                (Some("array<text>"), _) | (_, Some("text")) => "array<text>",
+                _ => "array",
+            };
+            Some(kind.into())
+        }
         "Length" => Some("integer".into()),
         "ProcessArguments" => Some("array<text>".into()),
         "SetLiteral" => Some("set<text>".into()),

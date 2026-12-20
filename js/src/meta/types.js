@@ -107,11 +107,15 @@ const dependentTypes = {
       ? 'array<text>'
       : 'array';
   },
-  NewArray: (expression, scope, signatures) =>
-    expression.type === 'array<real>' ||
-    expressionType(expression.fill, scope, signatures) === 'real'
-      ? 'array<real>'
-      : 'array',
+  NewArray(expression, scope, signatures) {
+    const fill = expressionType(expression.fill, scope, signatures);
+    if (expression.type === 'array<real>' || fill === 'real') {
+      return 'array<real>';
+    }
+    return expression.type === 'array<text>' || fill === 'text'
+      ? 'array<text>'
+      : 'array';
+  },
   Invoke: (expression) =>
     functionSignature(expression.target.type)?.result ?? expression.type,
   FunctionReference: (expression) => expression.type,

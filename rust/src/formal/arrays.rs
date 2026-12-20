@@ -10,7 +10,7 @@ use super::languages::{ArrayFill, Convention, Syntax, language_syntax};
 use super::names::spell_name;
 use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
-use crate::meta::{Node, block, essence, name, number, rewrite, walk};
+use crate::meta::{Node, block, essence, name, number, rewrite, text, walk};
 
 pub use crate::meta::tree::offset;
 
@@ -100,12 +100,7 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         "php" => (call(expression, "array_fill", Some(3)) && arguments[0].is_number(0.0))
             .then(|| new_array(argument(expression, 1), argument(expression, 2))),
         "go" => (call(expression, "make", Some(2)) && arguments[0].is("ArrayType")).then(|| {
-            let fill = number(0.0);
-            let fill = if arguments[0].str("type") == Some("array<real>") {
-                fill.with("type", "real")
-            } else {
-                fill
-            };
+            let fill = zero_value(arguments[0].str("type"));
             new_array(argument(expression, 1), fill)
         }),
         "kotlin" => (call(expression, "intArrayOf", None)
@@ -447,6 +442,18 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
 // Fill loops
 // ---------------------------------------------------------------------------
 
+fn zero_value(kind: Option<&str>) -> Node {
+    match kind {
+        Some("array<text>") => text(""),
+        Some("array<real>") => number(0.0).with("type", "real"),
+        _ => number(0.0),
+    }
+}
+
+fn empty_text(fill: &Node) -> bool {
+    fill.is("Text") && fill.str("value") == Some("")
+}
+
 fn fill_store(loop_: &Node) -> Option<&Node> {
     let statements = loop_.node("body")?.nodes("statements");
     let [store] = statements.as_slice() else {
@@ -465,8 +472,10 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     let declaration = declaration?;
     let created = declaration.node("value")?;
     let empty = created.is("ArrayLiteral") && created.nodes("elements").is_empty();
-    let zero =
-        created.is("NewArray") && created.node("fill").is_some_and(|fill| fill.is_number(0.0));
+    let zero = created.is("NewArray")
+        && created
+            .node("fill")
+            .is_some_and(|fill| fill.is_number(0.0) || empty_text(fill));
     if !declaration.is("Declaration") || !(empty || zero) {
         return None;
     }
@@ -484,7 +493,9 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     };
     let index = store.node("index")?;
     let value = store.node("value")?;
-    if !store.is("IndexAssignment")
+    if (created.node("fill").is_some_and(empty_text)
+        && !matches!(value.kind.as_str(), "Name" | "Text"))
+        || !store.is("IndexAssignment")
         || store.str("name") != Some(array)
         || !index.is_name(variable)
         || mentions(value, variable)
@@ -671,11 +682,24 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     .cloned();
                 let Some(created) = created.filter(|created| {
                     style != ArrayFill::NonZero
-                        || !created.node("fill").is_some_and(|fill| fill.is_number(0.0))
+                        || !created.node("fill").is_some_and(|fill| {
+                            fill.is_number(0.0) || (settings.to == "go" && empty_text(fill))
+                        })
                 }) else {
                     statements.push(statement);
                     continue;
                 };
+                // Keep effectful or computed text outside the loop. The Go
+                // writer rejects a nonempty fill without a valid expansion.
+                if settings.to == "go"
+                    && created.str("type") == Some("array<text>")
+                    && !created
+                        .node("fill")
+                        .is_some_and(|fill| matches!(fill.kind.as_str(), "Name" | "Text"))
+                {
+                    statements.push(statement);
+                    continue;
+                }
                 let variable = variable
                     .get_or_insert_with(|| {
                         if es5 {
@@ -697,14 +721,9 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 let value = if empty {
                     array_literal(Vec::new()).with("type", created.str("type").unwrap_or("array"))
                 } else {
-                    created.clone().with(
-                        "fill",
-                        if created.str("type") == Some("array<real>") {
-                            number(0.0).with("type", "real")
-                        } else {
-                            number(0.0)
-                        },
-                    )
+                    created
+                        .clone()
+                        .with("fill", zero_value(created.str("type")))
                 };
                 let end = if empty || call_free(&length) {
                     length
