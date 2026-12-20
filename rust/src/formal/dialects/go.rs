@@ -1,15 +1,19 @@
-//! Expressionless Go switches evaluate their case expressions in order.
+//! Go conditional initializers and expressionless switches.
 
 use super::ParserDialect;
 use crate::formal::lexer::TokenType;
 use crate::formal::loop_control::reject_switch_break;
+use crate::formal::names::{avoid_reserved, neutral_name};
 use crate::formal::parser::{Parsed, Parser};
-use crate::meta::{GrammarError, Node, binary, block};
+use crate::meta::{GrammarError, Node, binary, block, walk};
 
 pub(crate) struct Go;
 
 impl ParserDialect for Go {
     fn statement(&self, p: &mut Parser) -> Parsed {
+        if p.is("if") && p.is_at(":=", 2) {
+            return initialized_if(p);
+        }
         if p.is("switch") {
             return switch_statement(p);
         }
@@ -22,6 +26,89 @@ impl ParserDialect for Go {
         }
         p.base_statement()
     }
+}
+
+// Hoisting an if initializer requires a fresh binding confined to this if.
+fn check_initializer(
+    p: &Parser,
+    start: usize,
+    condition_start: usize,
+    variable: &str,
+    branch: &Node,
+) -> Parsed<()> {
+    let key = |word: &str| neutral_name(word).replace('-', "");
+    let target = key(variable);
+    let reject = || GrammarError::syntax("Expected a local Go if binding", p.tokens[start].line);
+    if target.is_empty() || avoid_reserved(variable.to_owned(), "go") != variable {
+        return Err(reject());
+    }
+    for (i, token) in p.tokens.iter().enumerate() {
+        if i != start
+            && token.kind == TokenType::Name
+            && key(&token.value) == target
+            && (i < condition_start || i >= p.position || token.value != variable)
+        {
+            return Err(reject());
+        }
+    }
+    let mut used = false;
+    let mut shadowed = false;
+    walk(branch, |item| {
+        let read = if item.is("Name") {
+            item.str("name")
+        } else {
+            item.str("callee")
+        };
+        used |= read.and_then(|name| name.split('.').next()) == Some(variable);
+        shadowed |= (item.is("Declaration") && item.str("name") == Some(variable))
+            || item.str("variable") == Some(variable);
+    });
+    if shadowed || !used {
+        return Err(reject());
+    }
+    Ok(())
+}
+
+fn initialized_if(p: &mut Parser) -> Parsed {
+    p.expect("if")?;
+    let start = p.position;
+    let variable = p.expect_name()?;
+    p.expect(":=")?;
+    let value = p.expression()?;
+    if value.is_name("nil") {
+        return Err(GrammarError::syntax(
+            "Expected a typed Go initializer",
+            p.tokens[start].line,
+        ));
+    }
+    p.expect(";")?;
+    let condition_start = p.position;
+    let condition = p.condition()?;
+    let then = p.block()?;
+    let otherwise = if p.accept("else") {
+        let next = if p.is("if") {
+            p.statement()?
+        } else {
+            p.block()?
+        };
+        Some(if next.is("Statements") {
+            block(next.node_list("statements"))
+        } else {
+            next
+        })
+    } else {
+        None
+    };
+    let branch = Node::new("If")
+        .with("condition", condition)
+        .with("then", then)
+        .with_opt("otherwise", otherwise);
+    check_initializer(p, start, condition_start, &variable, &branch)?;
+    let initial = Node::new("Declaration")
+        .with("name", variable)
+        .with("value", value)
+        .with("mutable", true);
+    Ok(Node::new("Statements").with("statements", vec![initial, branch]))
 }
 
 fn switch_statement(p: &mut Parser) -> Parsed {

@@ -1,13 +1,95 @@
 import { SyntaxError } from '../lexer.js';
-import { block, node } from '../../meta/tree.js';
+import { block, node, walk } from '../../meta/tree.js';
+import { neutralName, reservedWords } from '../names.js';
 import { rejectSwitchBreak } from '../loop-control.js';
 
 const caseStart = ['case', 'default', '}'];
+
+const key = (word) => neutralName(word).replaceAll('-', '');
+
+// Hoisting a Go if initializer is safe only when the name cannot be
+// observed outside this if or shadowed by either branch.
+function checkInitializer(parser, start, conditionStart, variable, branch) {
+  const target = key(variable);
+  const reject = () => {
+    throw new SyntaxError(
+      'Expected a local Go if binding',
+      parser.tokens[start].line
+    );
+  };
+  if (!target || reservedWords.go.has(variable.toLowerCase())) {
+    reject();
+  }
+  parser.tokens.forEach((token, i) => {
+    if (i === start || token.type !== 'name' || key(token.value) !== target) {
+      return;
+    }
+    if (
+      i < conditionStart ||
+      i >= parser.position ||
+      token.value !== variable
+    ) {
+      reject();
+    }
+  });
+  let used = false;
+  walk(branch, (item) => {
+    const read = item.kind === 'Name' ? item.name : item.callee;
+    if (typeof read === 'string' && read.split('.')[0] === variable) {
+      used = true;
+    }
+    if (
+      (item.kind === 'Declaration' && item.name === variable) ||
+      item.variable === variable
+    ) {
+      reject();
+    }
+  });
+  if (!used) {
+    reject();
+  }
+}
+
+function initializedIf(parser) {
+  parser.expect('if');
+  const start = parser.position;
+  const variable = parser.expectName();
+  parser.expect(':=');
+  const value = parser.expression();
+  if (value.kind === 'Name' && value.name === 'nil') {
+    throw new SyntaxError(
+      'Expected a typed Go initializer',
+      parser.tokens[start].line
+    );
+  }
+  parser.expect(';');
+  const conditionStart = parser.position;
+  const condition = parser.condition();
+  const then = parser.block();
+  let otherwise;
+  if (parser.accept('else')) {
+    otherwise = parser.is('if') ? parser.statement() : parser.block();
+    if (otherwise.kind === 'Statements') {
+      otherwise = block(otherwise.statements);
+    }
+  }
+  const branch = node('If', { condition, then, otherwise });
+  checkInitializer(parser, start, conditionStart, variable, branch);
+  return node('Statements', {
+    statements: [
+      node('Declaration', { name: variable, value, mutable: true }),
+      branch,
+    ],
+  });
+}
 
 const parser = (Base) =>
   class GoParser extends Base {
     statement() {
       const current = this.peek();
+      if (this.is('if') && this.is(':=', 2)) {
+        return initializedIf(this);
+      }
       if (this.is('switch')) {
         return this.switchStatement();
       }

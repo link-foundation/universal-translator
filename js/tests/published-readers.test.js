@@ -443,3 +443,30 @@ describe('Rust expression closures', () => {
     }
   });
 });
+
+describe('Go if initializers', () => {
+  it('evaluates once, with the nested initializer restricted to the else branch', () => {
+    const source =
+      'package main\nfunc main(){if x := f(); x<1 {fmt.Println(x)} else if y := next(); y>0 {fmt.Println(y)} else {fmt.Println(x)}}';
+    expect(translator.translate(source, 'go', 'python')).toBe(
+      'x = f()\nif x < 1:\n    print(x)\nelse:\n    y = next()\n    if y > 0:\n        print(y)\n    else:\n        print(x)\n'
+    );
+  });
+
+  it('rejects invalid initializers and escaping or shadowed bindings', () => {
+    for (const body of [
+      'if _ := 1; true {}',
+      'if x := nil; x==nil {}',
+      'if x := 1; true {fmt.Println(obj.x)}',
+      'if x := x; x>0 {}',
+      'if x := 1; x>0 {x:=3; fmt.Println(x)}',
+      'x:=1; if x:=2; x>0 {}',
+      'if x:=1; x>0 {}; fmt.Println(x)',
+      'if x_1:=1; x_1>0 {}; x1:=3',
+    ]) {
+      expect(() =>
+        translator.toMeta(`package main\nfunc main(){${body}}`, 'go')
+      ).toThrow();
+    }
+  });
+});

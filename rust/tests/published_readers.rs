@@ -509,3 +509,32 @@ fn rust_closures_reject_malformed_mutable_and_unsupported_bindings() {
         assert!(translator.to_meta(&source, "rust").is_err(), "{expression}");
     }
 }
+
+#[test]
+fn go_if_initializers_run_once_in_their_branch() {
+    let source = "package main\nfunc main(){if x := f(); x<1 {fmt.Println(x)} else if y := next(); y>0 {fmt.Println(y)} else {fmt.Println(x)}}";
+    assert_eq!(
+        Translator::new()
+            .translate(source, "go", "python", Mode::default())
+            .unwrap(),
+        "x = f()\nif x < 1:\n    print(x)\nelse:\n    y = next()\n    if y > 0:\n        print(y)\n    else:\n        print(x)\n"
+    );
+}
+
+#[test]
+fn go_if_initializers_reject_invalid_escaping_and_shadowed_bindings() {
+    let translator = Translator::new();
+    for body in [
+        "if _ := 1; true {}",
+        "if x := nil; x==nil {}",
+        "if x := 1; true {fmt.Println(obj.x)}",
+        "if x := x; x>0 {}",
+        "if x := 1; x>0 {x:=3; fmt.Println(x)}",
+        "x:=1; if x:=2; x>0 {}",
+        "if x:=1; x>0 {}; fmt.Println(x)",
+        "if x_1:=1; x_1>0 {}; x1:=3",
+    ] {
+        let source = format!("package main\nfunc main(){{{body}}}");
+        assert!(translator.to_meta(&source, "go").is_err(), "{body}");
+    }
+}
