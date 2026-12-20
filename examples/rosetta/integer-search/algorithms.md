@@ -481,3 +481,27 @@ using coverage in fourteenths including half-weight endpoints.
 For any of these three pages, pipe the output into the P3 writer with
 the page number. For example, for the bilinear interpolation output use
 `node examples/rosetta/integer-search/display-tiles.mjs 9614 > enlarged.ppm`.
+
+## Posits, binary fractions and list indexing
+
+Page 20026 decodes the specified 16-bit posit with three exponent bits.
+One program masks fields by decreasing place values, the other normalizes
+the leading regime by doubling. Output is the exact numerator and
+denominator. Page 20084 encodes π in the positive [1, 16) regime of an
+eight-bit posit with two exponent bits. Successive extraction and rounding
+agree with the nearest value found by scanning all 32 codes in that regime.
+
+Page 9907 converts the two given terminating examples. Insert the radix
+point five digits from the right in each result to read 10111.01011 in
+binary and 11.90625 in decimal. One program converts scaled integers by
+place value, the other separates whole and fractional parts and decodes
+with Horner's rule.
+
+Page 10153 maps a list to a binary integer from the low end, representing n
+by n − 1 zeros followed by a one. This is a bijection because each nonzero
+integer ends in a one when read low bit first. Zero denotes the empty list.
+A seeded generator picks the list length and values from 1 through 5.
+Rows give the input list, rank, recovered list and the lists of ranks zero
+through ten. The mapping extends to arbitrary lengths using more storage.
+These integer profiles pack each element into one decimal digit and keep
+the ranks within signed 32-bit range.

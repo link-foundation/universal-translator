@@ -1,3 +1,7 @@
+import { listRank } from './list-rank.mjs';
+import { binaryRadix } from './binary-radix.mjs';
+import { positEncode } from './posit-encode.mjs';
+import { positDecode } from './posit-decode.mjs';
 import { wuRaster } from './wu-raster.mjs';
 import { enlargeTiles } from './enlarge-tiles.mjs';
 import { thresholdTiles } from './threshold-tiles.mjs';
@@ -519,6 +523,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    listRank,
+    binaryRadix,
+    positEncode,
+    positDecode,
     wuRaster,
     enlargeTiles,
     thresholdTiles,
