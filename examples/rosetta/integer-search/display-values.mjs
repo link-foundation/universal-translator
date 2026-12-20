@@ -124,8 +124,21 @@ if (
   for (const row of rows) {
     console.log(String.fromCharCode(...row.match(/../gu).map(Number)));
   }
+} else if (
+  process.argv[2] === '18741' &&
+  rows.length === 106 &&
+  rows.every((s) => /^\d+$/u.test(s))
+) {
+  for (let i = 0; i < 100; i += 10) {
+    console.log(rows.slice(i, i + 10).join(' '));
+  }
+  for (let i = 100; i < 106; i += 3) {
+    console.log(
+      `Term ${rows[i]} = ${rows[i + 1]}, highest prime ${rows[i + 2]}`
+    );
+  }
 } else {
   throw new Error(
-    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478 or 7827'
+    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478, 18741 or 7827'
   );
 }

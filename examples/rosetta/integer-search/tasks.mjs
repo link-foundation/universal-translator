@@ -1,3 +1,4 @@
+import { sisyphus } from './sisyphus.mjs';
 import { seededClusters } from './seededClusters.mjs';
 import { medianTree } from './medianTree.mjs';
 import { parallelRows } from './parallelRows.mjs';
@@ -761,6 +762,7 @@ export const integerGroups = {
     jaccard,
     stack,
     queueDefinition,
+    sisyphus,
     seededClusters,
     medianTree,
     parallelRows,

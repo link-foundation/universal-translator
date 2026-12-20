@@ -999,3 +999,20 @@ For (1,1), (1,3), (3,5) and (9,9), the assignments change from 1122
 to 1112 before stabilizing. Read the result left to right, one cluster
 number per input point. Coordinates scaled by 12 allow exact means for
 every possible cluster size in this example.
+
+### Sisyphus sequence
+
+Page 18741 prints terms 1 to 100 and then triples of index, term and
+largest prime used. The first stream considers candidates one below
+or one above multiples of six after handling 2, 3 and 5. The second
+tests odd candidates and skips multiples of three. An independent
+sieve provides the reference.
+
+Pipe the rows through
+`node examples/rosetta/integer-search/display-values.mjs 18741`
+to display ten terms per line followed by the two milestones. Term
+1000 is 990 with highest prime 2273. Term 10000 is 24975 with highest
+prime 30713. The task allows smaller runs for constrained targets.
+The common example stops at 10000 because the 100000 and 1000000
+runs exceed the SQLite flow budget. At this bound, even the squared
+early-exit divisor (at most 30719 squared) fits a signed 32-bit word.

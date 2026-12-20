@@ -1,3 +1,4 @@
+import { sisyphus } from '../../examples/rosetta/integer-search/sisyphus.mjs';
 import { medianTree } from '../../examples/rosetta/integer-search/medianTree.mjs';
 import {
   classifySource,
@@ -503,4 +504,19 @@ it('specializes the two-argument cluster function without changing assignments',
     'console.log(labels); if (size > 0) {'
   );
   expect(run(trace)).toEqual([1122, 1112, 1112, 1112]);
+});
+
+it('formats ten rows of Sisyphus terms and reports each prime milestone', () => {
+  const lines = displayValues(sisyphus);
+  expect(lines.length).toBe(12);
+  expect(lines.slice(0, 10).every((row) => row.split(' ').length === 10)).toBe(
+    true
+  );
+  expect(lines.slice(0, 10).join(' ').split(' ').map(Number)).toEqual(
+    sisyphus.expected.slice(0, 100)
+  );
+  expect(lines.slice(10)).toEqual([
+    'Term 1000 = 990, highest prime 2273',
+    'Term 10000 = 24975, highest prime 30713',
+  ]);
 });
