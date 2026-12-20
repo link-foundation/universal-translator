@@ -4,7 +4,7 @@
 
 import { privateBindingName } from './loop-parser.js';
 import { neutralName, reservedWords } from './names.js';
-import { block, name, node, walk } from '../meta/tree.js';
+import { block, name, node, number, walk } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 import { sourceType } from './type-metadata.js';
 import {
@@ -535,18 +535,37 @@ export function isFromImport(parser) {
 // type and a terminator. Go can infer a type and insert the semicolon.
 function literalConstant(parser) {
   const { line } = parser.next();
-  const id = parser.syntax.id;
-  const rust = id === 'rust';
+  if (parser.syntax.id === 'go' && parser.accept('(')) {
+    return goConstants(parser);
+  }
+  const variable = constantName(parser, line);
+  const { type, value } = constantValue(parser);
+  if (parser.syntax.id === 'rust') {
+    parser.expect(';');
+  } else {
+    parser.endStatement();
+  }
+  return node('Declaration', { name: variable, type, value, mutable: false });
+}
+
+function constantName(parser, line) {
   const variable = parser.expectName();
   const constants = (parser.literalConstants ??= new Map());
   if (
     variable === '_' ||
-    reservedWords[id].has(variable.toLowerCase()) ||
+    reservedWords[parser.syntax.id].has(variable.toLowerCase()) ||
     constants.has(variable)
   ) {
     throw new SyntaxError('Expected a fresh constant name', line);
   }
   constants.set(variable, line);
+  return variable;
+}
+
+function constantValue(parser, grouped = false) {
+  const { line } = parser.peek();
+  const id = parser.syntax.id;
+  const rust = id === 'rust';
   if (rust) {
     parser.expect(':');
   }
@@ -556,18 +575,85 @@ function literalConstant(parser) {
       : parser.is('=') && !rust
         ? undefined
         : parser.expectName();
+  if (grouped && parser.peek().line !== line) {
+    throw new SyntaxError('Expected "=" after Go constant type', line);
+  }
   parser.expect('=');
   const value = parser.expression();
+  if (
+    grouped &&
+    value.kind === 'Name' &&
+    value.name === 'iota' &&
+    (!spelling || spelling === 'int')
+  ) {
+    return { type: 'integer', iota: true };
+  }
   const type = scalarLiteralType(value, id, spelling);
   if (!type) {
     throw new SyntaxError('Expected a matching scalar constant literal', line);
   }
-  if (rust) {
-    parser.expect(';');
-  } else {
-    parser.endStatement();
+  return { type, value };
+}
+
+// The lexer skips newlines inside parentheses. Go inserts a semicolon
+// after a name or literal at the end of a physical line, even in a group.
+function goConstantEnd(parser) {
+  const previous = parser.tokens[parser.position - 1];
+  const line = previous.line + previous.value.split('\n').length - 1;
+  return (
+    parser.is(')') ||
+    parser.is(';') ||
+    parser.peek().line > line ||
+    (parser.peek().type === 'comment' && !parser.peek().block)
+  );
+}
+
+function goConstants(parser) {
+  const statements = [];
+  let previous;
+  let index = 0;
+  let usesIota = false;
+  while (!parser.accept(')')) {
+    if (parser.peek().type === 'comment') {
+      statements.push(parser.item());
+      continue;
+    }
+    const { line } = parser.peek();
+    const variable = constantName(parser, line);
+    // An omitted initializer repeats the previous expression, with iota
+    // evaluated at this declaration's index, not its previous value.
+    if (!goConstantEnd(parser)) {
+      previous = constantValue(parser, true);
+    }
+    if (!previous || !goConstantEnd(parser)) {
+      throw new SyntaxError('Expected a Go constant specification', line);
+    }
+    usesIota ||= previous.iota;
+    const value = previous.iota ? number(index) : { ...previous.value };
+    statements.push(
+      node('Declaration', {
+        name: variable,
+        type: previous.type,
+        value,
+        mutable: false,
+      })
+    );
+    index += 1;
+    parser.accept(';');
   }
-  return node('Declaration', { name: variable, type, value, mutable: false });
+  if (
+    usesIota &&
+    parser.tokens.some(
+      (token, i) =>
+        token.type === 'name' &&
+        token.value === 'iota' &&
+        parser.tokens[i - 1]?.value !== '='
+    )
+  ) {
+    throw new SyntaxError('Unsupported Go iota binding', parser.peek().line);
+  }
+  parser.endStatement();
+  return node('Statements', { statements });
 }
 
 function scalarLiteralType(value, id, spelling) {

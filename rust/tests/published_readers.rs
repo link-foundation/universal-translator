@@ -961,3 +961,53 @@ fn go_and_rust_choices_require_a_common_result_type() {
         .unwrap();
     assert!(python.contains(r#"1 if True else "no""#));
 }
+
+#[test]
+fn go_grouped_constants_repeat_literals_and_reset_iota() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "package main\nconst (base=8\none int=iota // index\ntwo\nleft=4; right)\nfunc main(){const (first=iota; second); fmt.Println(base,one,two,left,right,first,second)}";
+    let explicit = "package main\nconst base=8\nconst one int=1 // index\nconst two int=2\nconst left=4\nconst right=4\nfunc main(){const first=0; const second=1; fmt.Println(base,one,two,left,right,first,second)}";
+    for to in ["go", "rust", "python", "javascript"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "go"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        assert_eq!(
+            report.translation,
+            translator
+                .translate(explicit, "go", to, Mode::default())
+                .unwrap()
+        );
+        let changed = report.translation.replacen('8', "9", 1);
+        assert!(!check(Some(&changed)).equivalent, "{to}");
+    }
+}
+
+#[test]
+fn go_grouped_constants_reject_missing_separators_unsafe_bindings_and_nonliterals() {
+    let translator = Translator::new();
+    for source in [
+        "const (x; y = 2)",
+        "const (x=1 y=2)",
+        "const (x int\n= 2)",
+        "const (x=`a\nb` y=2)",
+        "const (x=1; x=2)",
+        "const (x=1; y int)",
+        "const (x=read())",
+        "const (x=iota+1)",
+        "const (x bool=iota)",
+        "const iota=9\nconst (x=iota)",
+        "func main(){const (x=1; y); y++}",
+        "const (x=1; y)\nfunc read() int {return y}",
+    ] {
+        assert!(translator.to_meta(source, "go").is_err(), "{source}");
+    }
+}

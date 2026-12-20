@@ -822,3 +822,41 @@ describe('conditional values across languages', () => {
     }
   });
 });
+
+describe('Go grouped scalar constants', () => {
+  it('repeats literals, counts declarations and resets iota at each group', () => {
+    const source =
+      'package main\nconst (base=8\none int=iota // index\ntwo\nleft=4; right)\nfunc main(){const (first=iota; second); fmt.Println(base,one,two,left,right,first,second)}';
+    const explicit =
+      'package main\nconst base=8\nconst one int=1 // index\nconst two int=2\nconst left=4\nconst right=4\nfunc main(){const first=0; const second=1; fmt.Println(base,one,two,left,right,first,second)}';
+    for (const to of ['go', 'rust', 'python', 'javascript']) {
+      const report = checkEquivalence(translator, { source, from: 'go', to });
+      expect(report.equivalent).toBe(true);
+      expect(report.translation).toBe(translator.translate(explicit, 'go', to));
+      const translation = report.translation.replace('8', '9');
+      expect(
+        checkEquivalence(translator, { source, from: 'go', to, translation })
+          .equivalent
+      ).toBe(false);
+    }
+  });
+
+  it('rejects missing separators, unsafe bindings and nonliteral specifications', () => {
+    for (const source of [
+      'const (x; y = 2)',
+      'const (x=1 y=2)',
+      'const (x int\n= 2)',
+      'const (x=`a\nb` y=2)',
+      'const (x=1; x=2)',
+      'const (x=1; y int)',
+      'const (x=read())',
+      'const (x=iota+1)',
+      'const (x bool=iota)',
+      'const iota=9\nconst (x=iota)',
+      'func main(){const (x=1; y); y++}',
+      'const (x=1; y)\nfunc read() int {return y}',
+    ]) {
+      expect(() => translator.toMeta(source, 'go')).toThrow();
+    }
+  });
+});

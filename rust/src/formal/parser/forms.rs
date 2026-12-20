@@ -4,7 +4,7 @@
 use super::{Parsed, Parser, assignment};
 use crate::formal::lexer::TokenType;
 use crate::formal::names::{avoid_reserved, neutral_name};
-use crate::meta::{GrammarError, Node, block, name, walk};
+use crate::meta::{GrammarError, Node, block, name, number, walk};
 use std::collections::{HashMap, HashSet};
 
 /// Built-in hints use shared types; application types retain their spelling.
@@ -36,8 +36,25 @@ impl Parser {
     // type and a terminator. Go can infer a type and insert the semicolon.
     pub(super) fn literal_constant(&mut self) -> Parsed {
         let line = self.next()?.line;
+        if self.syntax.id == "go" && self.accept("(") {
+            return self.go_constants();
+        }
+        let variable = self.constant_name(line)?;
+        let (kind, value) = self.constant_value(false)?;
+        if self.syntax.id == "rust" {
+            self.expect(";")?;
+        } else {
+            self.end_statement()?;
+        }
+        Ok(Node::new("Declaration")
+            .with("name", variable)
+            .with("type", kind)
+            .with("value", value)
+            .with("mutable", false))
+    }
+
+    fn constant_name(&mut self, line: usize) -> Parsed<String> {
         let id = self.syntax.id;
-        let rust = id == "rust";
         let variable = self.expect_name()?;
         if variable == "_"
             || avoid_reserved(variable.clone(), id) != variable
@@ -48,6 +65,13 @@ impl Parser {
         {
             return Err(GrammarError::syntax("Expected a fresh constant name", line));
         }
+        Ok(variable)
+    }
+
+    fn constant_value(&mut self, grouped: bool) -> Parsed<(&'static str, Node)> {
+        let line = self.current().line;
+        let id = self.syntax.id;
+        let rust = id == "rust";
         if rust {
             self.expect(":")?;
         }
@@ -58,21 +82,91 @@ impl Parser {
         } else {
             self.expect_name()?
         };
+        if grouped && self.current().line != line {
+            return Err(GrammarError::syntax(
+                "Expected \"=\" after Go constant type",
+                line,
+            ));
+        }
         self.expect("=")?;
         let value = self.expression()?;
+        if grouped
+            && value.is("Name")
+            && value.str("name") == Some("iota")
+            && matches!(spelling.as_str(), "" | "int")
+        {
+            return Ok(("integer", value));
+        }
         let kind = scalar_literal_type(&value, id, &spelling).ok_or_else(|| {
             GrammarError::syntax("Expected a matching scalar constant literal", line)
         })?;
-        if rust {
-            self.expect(";")?;
-        } else {
-            self.end_statement()?;
+        Ok((kind, value))
+    }
+
+    // The lexer skips newlines inside parentheses. Go inserts a semicolon
+    // after a name or literal at the end of a physical line, even in a group.
+    fn go_constant_end(&self) -> bool {
+        let previous = &self.tokens[self.position - 1];
+        let line = previous.line + previous.value.matches('\n').count();
+        self.is(")")
+            || self.is(";")
+            || self.current().line > line
+            || (self.kind(0) == TokenType::Comment && !self.current().block)
+    }
+
+    fn go_constants(&mut self) -> Parsed {
+        let mut statements = Vec::new();
+        let mut previous = None;
+        let mut index = 0;
+        let mut uses_iota = false;
+        while !self.accept(")") {
+            if self.kind(0) == TokenType::Comment {
+                statements.push(self.item()?);
+                continue;
+            }
+            let line = self.current().line;
+            let variable = self.constant_name(line)?;
+            // An omitted initializer repeats the expression, with iota
+            // evaluated at this declaration's index, not its previous value.
+            if !self.go_constant_end() {
+                previous = Some(self.constant_value(true)?);
+            }
+            let (kind, initializer) = previous
+                .as_ref()
+                .filter(|_| self.go_constant_end())
+                .ok_or_else(|| {
+                    GrammarError::syntax("Expected a Go constant specification", line)
+                })?;
+            let value = if initializer.is("Name") {
+                uses_iota = true;
+                number(f64::from(index))
+            } else {
+                initializer.clone()
+            };
+            statements.push(
+                Node::new("Declaration")
+                    .with("name", variable)
+                    .with("type", *kind)
+                    .with("value", value)
+                    .with("mutable", false),
+            );
+            index += 1;
+            self.accept(";");
         }
-        Ok(Node::new("Declaration")
-            .with("name", variable)
-            .with("type", kind)
-            .with("value", value)
-            .with("mutable", false))
+        if uses_iota
+            && self.tokens.iter().enumerate().any(|(i, token)| {
+                token.kind == TokenType::Name
+                    && token.value == "iota"
+                    && (i == 0 || self.tokens[i - 1].value != "=")
+            })
+        {
+            return Err(GrammarError::syntax(
+                "Unsupported Go iota binding",
+                self.current().line,
+            ));
+        }
+        self.end_statement()?;
+        Ok(Node::new("Statements").with("statements", statements))
     }
 
     // The generic import reader collects text to the newline. Validate the
