@@ -1734,6 +1734,47 @@ console.log(label(4));"#;
 }
 
 #[test]
+fn cpp_decimal_calls_require_a_unique_integer_result_and_matching_arity() {
+    let translator = Translator::new();
+    let read = |part: &str, prefix: &str| {
+        let source = format!(
+            "{prefix}int square(int n) {{return n * n;}}
+             bool truth(int n) {{return n > 0;}}
+             char letter(int n) {{return 'a';}}
+             double half(int n) {{return n / 2.0;}}
+             std::string report(int n) {{return std::to_string({part});}}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        meta.nodes("functions")
+            .last()
+            .unwrap()
+            .node("body")
+            .unwrap()
+            .nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .kind
+            .clone()
+    };
+    for part in ["square(n)", "square(n) + 1"] {
+        assert_eq!(read(part, ""), "Interpolation", "{part}");
+    }
+    for part in [
+        "missing(n)",
+        "truth(n)",
+        "letter(n)",
+        "half(n)",
+        "square(n, n)",
+    ] {
+        assert_eq!(read(part, ""), "Call", "{part}");
+    }
+    assert_eq!(
+        read("square(1.0)", "double square(double x) {return x;}"),
+        "Call"
+    );
+}
+
+#[test]
 fn cpp_native_overloads_pointer_arithmetic_and_nul_truncation_stay_distinct() {
     let translator = Translator::new();
     let read = |expression: &str| {

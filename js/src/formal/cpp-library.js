@@ -40,9 +40,24 @@ function cppCharacterValue(value) {
   );
 }
 
+// Signatures are inferred by name. With an overload, that name alone
+// cannot establish which result std::to_string receives.
+export function cppIntegerCalls(program) {
+  const calls = new Map();
+  for (const fn of program.functions ?? []) {
+    calls.set(
+      fn.name,
+      !calls.has(fn.name) && fn.returnType === 'integer'
+        ? fn.parameters.length
+        : undefined
+    );
+  }
+  return calls;
+}
+
 // A binary result can be integer even when char or bool was promoted.
 // Check both operands before treating a conversion as decimal interpolation.
-function decimalInteger(part) {
+function decimalInteger(part, calls) {
   if (part.type !== 'integer') {
     return false;
   }
@@ -51,23 +66,25 @@ function decimalInteger(part) {
       ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
         part.operator
       ) &&
-      decimalInteger(part.left) &&
-      decimalInteger(part.right)
+      decimalInteger(part.left, calls) &&
+      decimalInteger(part.right, calls)
     );
   }
   return (
+    (part.kind === 'Call' &&
+      calls.get(part.callee) === part.arguments.length) ||
     part.kind === 'Name' ||
     part.kind === 'Number' ||
     (part.kind === 'Index' && part.array.type === 'array')
   );
 }
 
-export function cppDecimalText(call) {
+export function cppDecimalText(call, calls) {
   if (call.callee !== 'std::to_string' || call.arguments.length !== 1) {
     return call;
   }
   const [part] = call.arguments;
-  return decimalInteger(part)
+  return decimalInteger(part, calls)
     ? node('Interpolation', { parts: [part], type: 'text' })
     : call;
 }

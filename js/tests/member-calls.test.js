@@ -570,6 +570,41 @@ describe('C++ integer interpolation and string vectors', () => {
     }
   });
 
+  it('recognizes decimal calls only with a unique integer result and matching arity', () => {
+    const read = (part, prefix = '') =>
+      translator
+        .toMeta(
+          `${prefix}int square(int n) {return n * n;}
+      bool truth(int n) {return n > 0;}
+      char letter(int n) {return 'a';}
+      double half(int n) {return n / 2.0;}
+      std::string report(int n) {return std::to_string(${part});}`,
+          'cpp'
+        )
+        .functions.at(-1).body.statements[0].value;
+    for (const expression of ['square(n)', 'square(n) + 1']) {
+      expect(read(expression).kind).toBe('Interpolation');
+    }
+    for (const expression of [
+      'missing(n)',
+      'truth(n)',
+      'letter(n)',
+      'half(n)',
+      'square(n, n)',
+    ]) {
+      expect(read(expression).kind).toBe('Call');
+    }
+    expect(
+      read('square(1.0)', 'double square(double x) {return x;}').kind
+    ).toBe('Call');
+    const source =
+      'function square(n) { return n * n; }\nfunction label(n) { return `n=${n} square=${square(n)}`; }\nconsole.log(label(3));';
+    expect(
+      checkEquivalence(translator, { source, from: 'javascript', to: 'cpp' })
+        .equivalent
+    ).toBe(true);
+  });
+
   it('keeps native overloads, pointer arithmetic and NUL truncation distinct', () => {
     const read = (expression) =>
       translator.toMeta(

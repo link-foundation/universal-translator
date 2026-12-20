@@ -88,6 +88,7 @@ import {
 import { expandForEach, raiseForEach } from './for-each.js';
 import {
   cppDecimalText,
+  cppIntegerCalls,
   cppStringParts,
   isCppCharacterConcat,
   markCppFileItems,
@@ -1242,9 +1243,10 @@ export const understandingRules = [
 // as one interpolation independent of the target's operator.
 export function concatenationToInterpolation(program, { from } = {}) {
   const cpp = from && splitVersion(from).id === 'cpp';
+  const calls = cpp && cppIntegerCalls(program);
   return rewrite(program, (current) => {
     if (cpp && current.kind === 'Call') {
-      return cppDecimalText(current);
+      return cppDecimalText(current, calls);
     }
     if (current.kind === 'Binary' && current.operator === 'add') {
       if (cpp && isCppCharacterConcat(current.left, current.right)) {

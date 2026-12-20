@@ -1559,9 +1559,14 @@ pub fn concatenation_to_interpolation(program: Node) -> Node {
 }
 
 fn normalize_concatenation(program: Node, cpp: bool) -> Node {
+    let calls = if cpp {
+        super::cpp_library::integer_calls(&program)
+    } else {
+        HashMap::new()
+    };
     rewrite(program, |mut current| {
         if cpp && current.is("Call") {
-            return super::cpp_library::decimal_text(current);
+            return super::cpp_library::decimal_text(current, &calls);
         }
         if !current.is("Binary") || current.str("operator") != Some("add") {
             return current;
