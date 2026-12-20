@@ -55,6 +55,12 @@ export function meshSvg(plot, values) {
 }
 
 function modelLines(points, model) {
+  if (model === 'quads') {
+    return Array.from({ length: points.length / 4 }, (_, i) => [
+      ...points.slice(i * 4, i * 4 + 4),
+      points[i * 4],
+    ]);
+  }
   if (model === 'aircraft') {
     return [
       points.slice(0, points.length / 2),

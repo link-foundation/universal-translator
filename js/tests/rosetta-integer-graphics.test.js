@@ -183,6 +183,17 @@ it('checks integer examples for neutral center and full saturation HSV primaries
 
 function checkMedia(task, stdout) {
   const { plot } = task;
+  if (plot.kind === 'penrose') {
+    expect(stdout.split('<use ').length - 1).toBe(10);
+    let area = 0;
+    for (let i = 0; i < task.expected.length; i += 7) {
+      const [x, y, z, u, v, w] = task.expected.slice(i);
+      area += Math.abs((y - x) * (w - u) - (z - x) * (v - u));
+    }
+    expect(task.expected.length).toBe(34 * 7);
+    expect(Math.abs(area / (951 * 618) - 1) < 0.001).toBe(true);
+    return true;
+  }
   if (plot.kind === 'ticker') {
     expect(stdout.includes('Hello World! </text>')).toBe(true);
     expect(stdout.includes("addEventListener('click'")).toBe(true);
@@ -287,3 +298,23 @@ function checkMotion(task, stdout) {
   }
   return false;
 }
+
+it('matches Hough diagonal peaks and a closed subdivided cube', () => {
+  expect(exampleRows(3125).slice(12, 16)).toEqual([51, 255, 51, 255]);
+  const rows = exampleRows(3058);
+  const vertices = new Set();
+  const edges = new Map();
+  for (let i = 0; i < rows.length; i += 12) {
+    const quad = Array.from({ length: 4 }, (_, j) =>
+      rows.slice(i + j * 3, i + j * 3 + 3).join(',')
+    );
+    for (let j = 0; j < 4; j++) {
+      vertices.add(quad[j]);
+      const edge = [quad[j], quad[(j + 1) % 4]].sort().join('/');
+      edges.set(edge, (edges.get(edge) ?? 0) + 1);
+    }
+  }
+  expect(vertices.size).toBe(26);
+  expect(edges.size).toBe(48);
+  expect([...edges.values()].every((count) => count === 2)).toBe(true);
+});

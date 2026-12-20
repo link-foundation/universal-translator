@@ -1,3 +1,6 @@
+import { penrose } from './penrose.mjs';
+import { roundCube } from './roundCube.mjs';
+import { hough } from './hough.mjs';
 import { lettering } from './lettering.mjs';
 import { dynamics } from './dynamics.mjs';
 import { printMedia } from './printMedia.mjs';
@@ -554,6 +557,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    penrose,
+    roundCube,
+    hough,
     ...lettering,
     ...dynamics,
     ...printMedia,

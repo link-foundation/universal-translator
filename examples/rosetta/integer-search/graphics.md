@@ -411,3 +411,28 @@ label and four stroke masks, units first. The five bits select outer
 and inner horizontal strokes, the two diagonals and the outer vertical.
 The renderer reflects these strokes across the stem and midline.
 The extra number 9876 exercises all four outer vertical combinations.
+
+## Projection, surface refinement and tiling
+
+Page 3125 transforms a five-pixel-square white X on black. Columns
+sample 0, 45, 90 and 135 degrees. Rows give signed distances from −3
+through 3 about the image center. The diagonal projection uses 0.71
+for the sine of 45 degrees. Each bin shows mean brightness rounded
+down, or black where no line pixels exist.
+
+Page 3058 subdivides the closed cube with coordinates ±36 once, using
+the regular valence of three. Each original vertex touches one face
+per normal axis. The first version uses the averages of incident face
+and edge centers, the second the symmetry-reduced weights 5/9 and 3/4
+for corners and edges. The result holds 24 quads in cyclic order,
+four XYZ triples each. The example is specific to the closed cube
+and does not implement boundary rules for open meshes.
+
+Page 11199 subdivides a 36-degree sector four times by the Penrose P3
+triangle rules. Each path selects children by ternary digits, omitting
+the third choice for a thin triangle. The two versions compute the
+golden section with weighted coordinates and scaled displacements
+respectively. The ratio is rounded to 618/1000 and each point to the
+nearest grid unit on a radius of 1000. The output gives three x values,
+three y values and a type for each of 34 triangles. The viewer mirrors
+alternate sectors and clips the resulting decagon to a rectangle.

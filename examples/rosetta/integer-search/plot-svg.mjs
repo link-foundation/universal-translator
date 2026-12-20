@@ -1,3 +1,4 @@
+import { penroseSvg } from './penrose.mjs';
 import { tickerSvg, mayanSvg, cistercianSvg } from './lettering.mjs';
 import { fountainSvg, galtonSvg, radialSvg } from './dynamics.mjs';
 import { windowSvg, sheetSvg } from './printMedia.mjs';
@@ -174,6 +175,7 @@ export function renderPlot(task, input, order = 5) {
     };
   }
   const renderers = {
+    penrose: () => penroseSvg(values),
     ticker: () => tickerSvg(values),
     mayan: () => mayanSvg(values),
     cistercian: () => cistercianSvg(values),
