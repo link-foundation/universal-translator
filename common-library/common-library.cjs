@@ -74,6 +74,100 @@ function writeFileBytes(path, bytes) {
   fs.writeFileSync(path, bufferOf(bytes));
 }
 
+function matchesEntry(path, method, follow) {
+  try {
+    var info = follow ? fs.statSync(path) : fs.lstatSync(path);
+    return info[method]();
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+      return false;
+    }
+    throw error;
+  }
+}
+
+function isFile(path) {
+  return matchesEntry(path, 'isFile', true);
+}
+
+function isDirectory(path) {
+  return matchesEntry(path, 'isDirectory', true);
+}
+
+function isSymlink(path) {
+  return matchesEntry(path, 'isSymbolicLink', false);
+}
+
+// Node 0.10 lacks Buffer.compare. UTF-8 byte order is scalar order.
+function compareNames(a, b) {
+  var left = bufferOf(a);
+  var right = bufferOf(b);
+  for (var i = 0; i < Math.min(left.length, right.length); i++) {
+    if (left[i] !== right[i]) {
+      return left[i] - right[i];
+    }
+  }
+  return left.length - right.length;
+}
+
+function listDirectory(path) {
+  return fs.readdirSync(path).sort(compareNames);
+}
+
+function realPath(path) {
+  return fs.realpathSync(path);
+}
+
+function fileSize(path) {
+  return fs.statSync(path).size;
+}
+
+function makeDirectory(path) {
+  try {
+    fs.mkdirSync(path);
+  } catch (error) {
+    if (error.code !== 'EEXIST' || !isDirectory(path)) {
+      throw error;
+    }
+  }
+}
+
+function removeFile(path) {
+  fs.unlinkSync(path);
+}
+
+function removeDirectory(path) {
+  fs.rmdirSync(path);
+}
+
+function renamePath(path, destination) {
+  fs.renameSync(path, destination);
+}
+
+function tryTruncateFile(path, size) {
+  if (size < 0 || size !== Math.floor(size)) {
+    return false;
+  }
+  try {
+    var fd = fs.openSync(path, 'r+');
+    try {
+      var info = fs.fstatSync(fd);
+      if (!info.isFile() || size >= info.size) {
+        return false;
+      }
+      fs.ftruncateSync(fd, size);
+      return true;
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch (error) {
+    if (!error.code) {
+      throw error;
+    }
+    return false;
+  }
+}
+
 module.exports = {
   readCharacter: readCharacter,
   readLine: readLine,
@@ -81,6 +175,17 @@ module.exports = {
   readFileLines: readFileLines,
   writeFile: writeFile,
   appendFile: appendFile,
+  isFile: isFile,
+  isDirectory: isDirectory,
+  isSymlink: isSymlink,
+  listDirectory: listDirectory,
+  realPath: realPath,
+  fileSize: fileSize,
+  makeDirectory: makeDirectory,
+  removeFile: removeFile,
+  removeDirectory: removeDirectory,
+  renamePath: renamePath,
+  tryTruncateFile: tryTruncateFile,
   readFileBytes: readFileBytes,
   writeFileBytes: writeFileBytes,
 };

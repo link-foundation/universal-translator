@@ -182,7 +182,9 @@ export function scalarSyntax(program, syntax) {
   let multiplies = false;
   let scales = false;
   walk(program, (item) => {
-    if (item.kind === 'Number' && item.type !== 'real') {
+    if (item.kind === 'FileSize') {
+      magnitude = Infinity;
+    } else if (item.kind === 'Number' && item.type !== 'real') {
       magnitude = Math.max(magnitude, Math.abs(item.value));
     }
     // Successive place values can outgrow the largest literal by many orders.
@@ -349,7 +351,9 @@ function nativeSyntax(program, syntax) {
     bounded = 0,
     scale = false;
   walk(program, (n) => {
-    if (n.kind === 'Number' && n.type !== 'real') {
+    if (n.kind === 'FileSize') {
+      magnitude = Infinity;
+    } else if (n.kind === 'Number' && n.type !== 'real') {
       magnitude = Math.max(magnitude, Math.abs(n.value));
     }
     if (n.operator === 'multiply' && n.type === 'integer') {

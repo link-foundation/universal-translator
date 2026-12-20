@@ -115,3 +115,95 @@ function writeFileBytes($path, $contents)
     }
     writeFile($path, $payload);
 }
+
+// Use ut names to avoid collisions with PHP's case-insensitive built-ins.
+function utIsFile($path)
+{
+    clearstatcache();
+    return is_file($path);
+}
+
+function utIsDirectory($path)
+{
+    clearstatcache();
+    return is_dir($path);
+}
+
+function utIsSymlink($path)
+{
+    clearstatcache();
+    return is_link($path);
+}
+
+function utListDirectory($path)
+{
+    $entries = scandir($path, SCANDIR_SORT_NONE);
+    if ($entries === false) {
+        throw new RuntimeException("Cannot list " . $path);
+    }
+    $entries = array_diff($entries, array('.', '..'));
+    sort($entries, SORT_STRING);
+    return $entries;
+}
+
+function utRealPath($path)
+{
+    clearstatcache(true);
+    $target = realpath($path);
+    if ($target === false) {
+        throw new RuntimeException("Cannot resolve " . $path);
+    }
+    return $target;
+}
+
+function utFileSize($path)
+{
+    clearstatcache();
+    $size = filesize($path);
+    if ($size === false) {
+        throw new RuntimeException("Cannot get size of " . $path);
+    }
+    return $size;
+}
+
+function utMakeDirectory($path)
+{
+    if (!utIsDirectory($path) && !mkdir($path)) {
+        throw new RuntimeException("Cannot create " . $path);
+    }
+}
+
+function utRemoveFile($path)
+{
+    if (!unlink($path)) {
+        throw new RuntimeException("Cannot remove file " . $path);
+    }
+}
+
+function utRemoveDirectory($path)
+{
+    if (!rmdir($path)) {
+        throw new RuntimeException("Cannot remove directory " . $path);
+    }
+}
+
+function utRenamePath($path, $destination)
+{
+    if (!rename($path, $destination)) {
+        throw new RuntimeException("Cannot rename " . $path);
+    }
+}
+
+function utTryTruncateFile($path, $size)
+{
+    if ($size < 0 || !utIsFile($path)) {
+        return false;
+    }
+    $file = @fopen($path, 'r+b');
+    if ($file === false) {
+        return false;
+    }
+    $info = fstat($file);
+    $ok = $info !== false && $size < $info['size'] && ftruncate($file, $size);
+    return fclose($file) && $ok;
+}

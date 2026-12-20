@@ -2800,10 +2800,30 @@ removeDirectory("docs");
     let translator = Translator::new();
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
-    for language in ["go", "python", "rust", "typescript", "english"] {
+    for language in [
+        "c",
+        "cpp",
+        "ruby",
+        "java",
+        "php",
+        "php@5",
+        "perl",
+        "javascript@es5",
+        "go",
+        "python",
+        "rust",
+        "typescript",
+        "english",
+    ] {
         let written = translator
             .from_meta(&meta, language, Some("javascript"), Mode::default())
             .unwrap();
+        if language == "java" {
+            assert!(written.contains("long size = CommonLibrary.fileSize("));
+        }
+        if language == "perl" {
+            assert!(written.contains("use utf8;"));
+        }
         let back = translator.to_meta(&written, language).unwrap();
         assert_eq!(
             meaning_difference(&meta, &back),

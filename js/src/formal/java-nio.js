@@ -1,7 +1,7 @@
 import { node, rewrite, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
-import { raiseArgumentCalls } from './io.js';
+import { pathOperations, raiseArgumentCalls } from './io.js';
 
 const imports = new Set([
   'import java.io.IOException',
@@ -148,6 +148,14 @@ function hasShadowingBinding(program, names) {
 }
 
 function runtimeOperation(call) {
+  if (call.callee?.startsWith('CommonLibrary.')) {
+    const operation = pathOperations.get(
+      call.callee.slice('CommonLibrary.'.length)
+    );
+    if (operation && call.arguments.length === operation.parameters.length) {
+      return node(operation.kind, { arguments: call.arguments });
+    }
+  }
   if (
     call.callee === 'CommonLibrary.readCharacter' &&
     call.arguments.length === 0

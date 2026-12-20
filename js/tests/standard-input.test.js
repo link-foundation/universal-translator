@@ -307,8 +307,28 @@ removeDirectory("docs");
 `;
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('filesystem')).toBe(true);
-  for (const target of ['go', 'python', 'rust', 'typescript', 'english']) {
+  for (const target of [
+    'c',
+    'cpp',
+    'ruby',
+    'java',
+    'php',
+    'php@5',
+    'perl',
+    'javascript@es5',
+    'go',
+    'python',
+    'rust',
+    'typescript',
+    'english',
+  ]) {
     const written = translator.translate(program, 'javascript', target);
+    if (target === 'java') {
+      expect(written).toContain('long size = CommonLibrary.fileSize(');
+    }
+    if (target === 'perl') {
+      expect(written).toContain('use utf8;');
+    }
     const back = translator.toMeta(written, target);
     expect(meaningDifference(meta, back)).toBe(undefined);
   }

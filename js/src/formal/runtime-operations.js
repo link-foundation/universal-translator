@@ -384,6 +384,16 @@ const needsDivisionWrapper = (wrapper, current) =>
   current.kind === 'Binary' &&
   ['divide', 'floorDivide'].includes(current.operator);
 
+function preparePathEncoding(emitter, current) {
+  // Perl concatenates decoded arguments and directory entries with literals.
+  if (
+    emitter.id === 'perl' &&
+    ioOperations.get(current.kind)?.parameters[0] === 'path'
+  ) {
+    emitter.uses.add('perl-utf8');
+  }
+}
+
 export function prepareRuntimeOperations(emitter, program) {
   const wrapper = emitter.syntax.integerDivision?.runtimeWrapper;
   const used = new Set();
@@ -391,6 +401,7 @@ export function prepareRuntimeOperations(emitter, program) {
   let readsText = false;
   walk(program, (current) => {
     readsText ||= textReads.has(current.kind);
+    preparePathEncoding(emitter, current);
     if (needsDivisionWrapper(wrapper, current)) {
       used.add(wrapper);
     }

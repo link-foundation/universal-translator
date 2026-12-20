@@ -343,6 +343,13 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             || node.is("ReadLine")
             || node.is("ReadFile")
             || node.is("ReadFileLines");
+        if emitter.id() == "perl"
+            && crate::meta::io::OPERATIONS
+                .get(&node.kind)
+                .is_some_and(|spec| spec.parameters.first().is_some_and(|name| name == "path"))
+        {
+            emitter.uses.insert("perl-utf8");
+        }
         if let Some(IntegerDivision::RuntimeWrapper(kind)) = emitter.syntax.integer_division
             && node.is("Binary")
             && matches!(node.str("operator"), Some("divide" | "floorDivide"))

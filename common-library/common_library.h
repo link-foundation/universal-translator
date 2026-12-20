@@ -2,10 +2,29 @@
 #ifndef COMMON_LIBRARY_H
 #define COMMON_LIBRARY_H
 
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+/* A generated array or string helper can include stdlib.h before this
+ * header. In strict C11 mode glibc has already selected the ISO API then. */
+#if defined(__GLIBC__) && !defined(__USE_XOPEN2K8)
+extern int lstat(const char *, struct stat *);
+extern char *strdup(const char *);
+extern char *realpath(const char *, char *);
+extern int ftruncate(int, off_t);
+#endif
 
 /* Keep declarations at the start of blocks for the Portable Object Compiler.
  * Store one integer per byte, using the same width as local arrays so
@@ -141,17 +160,22 @@ static inline void ut_line_cleanup(void) {
     }
 }
 
+static inline struct ut_input_line *ut_manage_text(char *text) {
+    struct ut_input_line *line = malloc(sizeof(*line));
+    if (text == NULL || line == NULL || (ut_lines == NULL && atexit(ut_line_cleanup) != 0))
+        exit(EXIT_FAILURE);
+    line->text = text;
+    line->next = ut_lines;
+    ut_lines = line;
+    return line;
+}
+
 enum ut_text_mode { UT_FILE, UT_LINE, UT_CHARACTER };
 
 static inline char *ut_read_text(FILE *stream, enum ut_text_mode mode) {
     size_t capacity = mode == UT_CHARACTER ? 5 : 128, length = 0, width = 0;
     int byte;
-    struct ut_input_line *line = malloc(sizeof(*line));
-    if (line == NULL || (ut_lines == NULL && atexit(ut_line_cleanup) != 0)) exit(EXIT_FAILURE);
-    line->text = malloc(capacity);
-    if (line->text == NULL) exit(EXIT_FAILURE);
-    line->next = ut_lines;
-    ut_lines = line;
+    struct ut_input_line *line = ut_manage_text(malloc(capacity));
     while ((byte = fgetc(stream)) != EOF && (mode != UT_LINE || byte != '\n')) {
         if (length == capacity - 1) {
             char *grown;
@@ -240,6 +264,95 @@ static inline void write_file(const char *path, const char *text) {
 
 static inline void append_file(const char *path, const char *text) {
     ut_store_text(path, text, "ab");
+}
+
+static inline int is_file(const char *path) {
+    struct stat info;
+    return stat(path, &info) == 0 && S_ISREG(info.st_mode);
+}
+
+static inline int is_directory(const char *path) {
+    struct stat info;
+    return stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+}
+
+static inline int is_symlink(const char *path) {
+    struct stat info;
+    return lstat(path, &info) == 0 && S_ISLNK(info.st_mode);
+}
+
+static inline int ut_compare_names(const void *left, const void *right) {
+    return strcmp(*(const char *const *)left, *(const char *const *)right);
+}
+
+static inline ut_file_lines list_directory(const char *path) {
+    DIR *directory = opendir(path);
+    struct ut_file_storage *file;
+    size_t capacity = 8;
+    if (directory == NULL) exit(EXIT_FAILURE);
+    file = ut_file_allocate(0);
+    file->lines = malloc(capacity * sizeof(*file->lines));
+    if (file->lines == NULL) exit(EXIT_FAILURE);
+    for (;;) {
+        struct dirent *entry;
+        errno = 0;
+        entry = readdir(directory);
+        if (entry == NULL) {
+            if (errno != 0) exit(EXIT_FAILURE);
+            break;
+        }
+        if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")) continue;
+        if ((size_t)file->length == capacity) {
+            ut_file_lines grown;
+            if (capacity >= INT_MAX) exit(EXIT_FAILURE);
+            capacity = capacity > INT_MAX / 2 ? INT_MAX : capacity * 2;
+            if (capacity > SIZE_MAX / sizeof(*file->lines)) exit(EXIT_FAILURE);
+            grown = realloc(file->lines, capacity * sizeof(*file->lines));
+            if (grown == NULL) exit(EXIT_FAILURE);
+            file->lines = grown;
+        }
+        file->lines[file->length++] = ut_manage_text(strdup(entry->d_name))->text;
+    }
+    if (closedir(directory) != 0) exit(EXIT_FAILURE);
+    qsort(file->lines, (size_t)file->length, sizeof(*file->lines), ut_compare_names);
+    return file->lines;
+}
+
+static inline const char *real_path(const char *path) {
+    return ut_manage_text(realpath(path, NULL))->text;
+}
+
+static inline long long file_size(const char *path) {
+    struct stat info;
+    if (stat(path, &info) != 0) exit(EXIT_FAILURE);
+    return info.st_size;
+}
+
+static inline void make_directory(const char *path) {
+    if (mkdir(path, 0777) != 0 && !(errno == EEXIST && is_directory(path))) exit(EXIT_FAILURE);
+}
+
+static inline void remove_file(const char *path) {
+    if (unlink(path) != 0) exit(EXIT_FAILURE);
+}
+
+static inline void remove_directory(const char *path) {
+    if (rmdir(path) != 0) exit(EXIT_FAILURE);
+}
+
+static inline void rename_path(const char *path, const char *destination) {
+    if (rename(path, destination) != 0) exit(EXIT_FAILURE);
+}
+
+static inline int try_truncate_file(const char *path, long long size) {
+    struct stat info;
+    int fd, shortened;
+    if (size < 0) return 0;
+    fd = open(path, O_WRONLY | O_NONBLOCK);
+    if (fd < 0) return 0;
+    shortened = fstat(fd, &info) == 0 && S_ISREG(info.st_mode) && size < info.st_size
+        && ftruncate(fd, (off_t)size) == 0;
+    return close(fd) == 0 && shortened;
 }
 
 static inline void print_line(const char *text) {

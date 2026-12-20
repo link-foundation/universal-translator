@@ -485,6 +485,7 @@ fn empty_literal(value: &Node) -> bool {
 fn file_buffer(value: &Node, managed: &HashSet<String>) -> bool {
     value.is("ReadFileBytes")
         || value.is("ReadFileLines")
+        || value.is("ListDirectory")
         || (value.is("ProcessArguments") && value.str("callee") == Some("process_arguments"))
         || (empty_literal(value) && value.str("type") != Some("array<text>"))
         || (value.is("Name") && value.str("name").is_some_and(|name| managed.contains(name)))
@@ -586,7 +587,7 @@ pub(super) fn prepare_file_bytes(program: &Node, syntax: &Syntax) -> Result<Opti
     walk(program, |item| {
         needed |= matches!(
             item.kind.as_str(),
-            "ReadFileBytes" | "ReadFileLines" | "WriteFileBytes"
+            "ReadFileBytes" | "ReadFileLines" | "ListDirectory" | "WriteFileBytes"
         ) || (item.is("ProcessArguments") && syntax.id == "c");
     });
     if !needed {

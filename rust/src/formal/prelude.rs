@@ -49,9 +49,10 @@ impl Emitter {
         }
         lines.extend(self.syntax.prelude.iter().map(|line| (*line).to_owned()));
         if self.id() == "perl"
-            && super::names::declared_names(program)
-                .iter()
-                .any(|id| !id.is_ascii())
+            && (self.uses.contains("perl-utf8")
+                || super::names::declared_names(program)
+                    .iter()
+                    .any(|id| !id.is_ascii()))
         {
             lines.push("use utf8;".into());
             lines.push("use open qw(:std :encoding(UTF-8));".into());

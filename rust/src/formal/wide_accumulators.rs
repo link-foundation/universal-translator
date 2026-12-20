@@ -215,7 +215,9 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     let mut multiplies = false;
     let mut scales = false;
     walk(program, |item| {
-        if item.is("Number") && item.str("type") != Some("real") {
+        if item.is("FileSize") {
+            magnitude = f64::INFINITY;
+        } else if item.is("Number") && item.str("type") != Some("real") {
             magnitude = magnitude.max(item.number("value").map_or(f64::INFINITY, f64::abs));
         }
         // Successive place values can outgrow the largest literal by many orders.
@@ -403,7 +405,9 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     let mut magnitude = 0.0_f64;
     let (mut products, mut bounded, mut scale) = (0, 0, false);
     walk(program, |n| {
-        if n.is("Number") && n.str("type") != Some("real") {
+        if n.is("FileSize") {
+            magnitude = f64::INFINITY;
+        } else if n.is("Number") && n.str("type") != Some("real") {
             magnitude = magnitude.max(n.number("value").map_or(f64::INFINITY, f64::abs));
         }
         if n.str("operator") == Some("multiply") && n.str("type") == Some("integer") {

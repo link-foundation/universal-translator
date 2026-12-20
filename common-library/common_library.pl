@@ -12,6 +12,12 @@ sub end_line { print "\n"; }
 
 use Encode ();
 
+# Convert a character path to the byte string expected by system calls.
+# Preserve raw byte literals in older programs compiled without use utf8.
+sub ut_path {
+    return utf8::is_utf8($_[0]) ? Encode::encode('UTF-8', $_[0]) : $_[0];
+}
+
 my $input_ready;
 sub prepare_text_streams {
     if (!$input_ready) {
@@ -49,7 +55,7 @@ sub read_line {
 }
 
 sub file_contents {
-    my ($path) = @_;
+    my $path = ut_path($_[0]);
     open my $handle, '<:raw', $path or die "$path: $!";
     local $/;
     my $data = <$handle>;
@@ -90,10 +96,53 @@ sub write_file_bytes {
 
 sub ut_write_contents {
     my ($path, $bytes, $mode) = @_;
+    $path = ut_path($path);
     $mode //= '>:raw';
     open my $handle, $mode, $path or die "$path: $!";
     print {$handle} $bytes or die "$path: $!";
     close $handle or die "$path: $!";
+}
+
+use Cwd ();
+
+sub is_file { return -f ut_path($_[0]) ? 1 : 0; }
+sub is_directory { return -d ut_path($_[0]) ? 1 : 0; }
+sub is_symlink { return -l ut_path($_[0]) ? 1 : 0; }
+
+sub list_directory {
+    my $path = ut_path($_[0]);
+    prepare_text_streams();
+    opendir my $dir, $path or die "$path: $!";
+    my @names = sort grep { $_ ne '.' && $_ ne '..' } readdir $dir;
+    closedir $dir or die "$path: $!";
+    return [map { Encode::decode('UTF-8', $_, Encode::FB_CROAK) } @names];
+}
+
+sub real_path {
+    my $path = ut_path($_[0]);
+    prepare_text_streams();
+    -e $path or die "$path: $!";
+    my $target = Cwd::abs_path($path) // die "$path: $!";
+    return Encode::decode('UTF-8', $target, Encode::FB_CROAK);
+}
+
+sub file_size {
+    my $path = ut_path($_[0]);
+    return (-s $path) // die "$path: $!";
+}
+
+sub make_directory { -d ut_path($_[0]) || mkdir ut_path($_[0]) or die "$_[0]: $!"; }
+sub remove_file { unlink ut_path($_[0]) or die "$_[0]: $!"; }
+sub remove_directory { rmdir ut_path($_[0]) or die "$_[0]: $!"; }
+sub rename_path { rename ut_path($_[0]), ut_path($_[1]) or die "$_[0]: $!"; }
+
+sub try_truncate_file {
+    my ($path, $size) = @_;
+    $path = ut_path($path);
+    return 0 if $size < 0;
+    open my $file, '+<:raw', $path or return 0;
+    my $ok = -f $file && $size < -s $file && truncate($file, $size);
+    return close($file) && $ok ? 1 : 0;
 }
 
 1;

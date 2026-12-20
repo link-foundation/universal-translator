@@ -1,10 +1,15 @@
 // Common library operations for C++.
 #pragma once
 
+#include <algorithm>
+#include <fcntl.h>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <vector>
 
 inline void print_line(const std::string &text) { std::cout << text << "\n"; }
@@ -14,6 +19,64 @@ inline void write_text(const std::string &text) { std::cout << text; }
 inline void write_integer(long long integer) { std::cout << integer; }
 
 inline void end_line() { std::cout << "\n"; }
+
+inline bool is_file(const std::string &path) {
+    std::error_code error;
+    return std::filesystem::is_regular_file(path, error);
+}
+
+inline bool is_directory(const std::string &path) {
+    std::error_code error;
+    return std::filesystem::is_directory(path, error);
+}
+
+inline bool is_symlink(const std::string &path) {
+    std::error_code error;
+    return std::filesystem::is_symlink(path, error);
+}
+
+inline std::vector<std::string> list_directory(const std::string &path) {
+    std::vector<std::string> names;
+    for (const auto &entry : std::filesystem::directory_iterator(path)) {
+        names.push_back(entry.path().filename().u8string());
+    }
+    std::sort(names.begin(), names.end());
+    return names;
+}
+
+inline std::string real_path(const std::string &path) {
+    return std::filesystem::canonical(path).u8string();
+}
+
+inline long long file_size(const std::string &path) {
+    return std::filesystem::file_size(path);
+}
+
+inline void make_directory(const std::string &path) {
+    std::filesystem::create_directory(path);
+}
+
+inline void remove_file(const std::string &path) {
+    if (unlink(path.c_str()) != 0) throw std::runtime_error("Cannot unlink " + path);
+}
+
+inline void remove_directory(const std::string &path) {
+    if (rmdir(path.c_str()) != 0) throw std::runtime_error("Cannot remove directory " + path);
+}
+
+inline void rename_path(const std::string &path, const std::string &destination) {
+    std::filesystem::rename(path, destination);
+}
+
+inline bool try_truncate_file(const std::string &path, long long size) {
+    if (size < 0) return false;
+    int fd = open(path.c_str(), O_WRONLY | O_NONBLOCK);
+    if (fd < 0) return false;
+    struct stat info;
+    bool shortened = fstat(fd, &info) == 0 && S_ISREG(info.st_mode) && size < info.st_size
+        && ftruncate(fd, static_cast<off_t>(size)) == 0;
+    return close(fd) == 0 && shortened;
+}
 
 inline std::vector<std::string> &ut_argument_values() {
     static std::vector<std::string> values;

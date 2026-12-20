@@ -99,15 +99,11 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         )
 }
 
-pub(crate) fn supports_filesystem(target: &str) -> bool {
-    supports(target)
-        && matches!(
-            split_version(target).0,
-            "javascript" | "typescript" | "python" | "go" | "rust"
-        )
+pub(crate) fn supports_file_append(target: &str) -> bool {
+    split_version(target).0 == "lua" || supports_filesystem(target)
 }
 
-pub(crate) fn supports_file_append(target: &str) -> bool {
+pub(crate) fn supports_filesystem(target: &str) -> bool {
     let (id, version) = split_version(target);
     (id != "python" || version != Some("2"))
         && matches!(
@@ -118,7 +114,6 @@ pub(crate) fn supports_file_append(target: &str) -> bool {
                 | "go"
                 | "rust"
                 | "ruby"
-                | "lua"
                 | "c"
                 | "cpp"
                 | "php"
@@ -304,6 +299,35 @@ pub(super) fn raise_argument_calls(source: Node, language: &str) -> Node {
     })
 }
 
+// The common library uses snake_case in C, C++ and Perl. PHP needs
+// prefixed names because its file functions are case insensitive.
+pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static str, usize)> {
+    use super::languages::Convention;
+    use super::names::spell_name;
+
+    static PATHS: LazyLock<HashMap<String, (&str, usize)>> = LazyLock::new(|| {
+        let mut paths = HashMap::new();
+        for (kind, spec) in OPERATIONS.iter().filter(|(_, op)| op.filesystem) {
+            let item = (kind.as_str(), spec.parameters.len());
+            paths.insert(spell_name(&spec.name, Convention::Snake), item);
+            paths.insert(spell_name(&spec.name, Convention::Camel), item);
+            paths.insert(format!("ut{kind}"), item);
+        }
+        paths
+    });
+    let matches = match language {
+        "php" => callee.starts_with("ut"),
+        "javascript" | "java" => !callee.contains('_') && !callee.starts_with("ut"),
+        "c" | "cpp" | "perl" => callee.contains('_'),
+        _ => false,
+    };
+    if matches {
+        PATHS.get(callee).copied()
+    } else {
+        None
+    }
+}
+
 fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
     static ECMASCRIPT: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"^import\s*\{([^}]*)\}\s*from\s*['"][^'"]*/common-library\.(?:mjs|ts)['"]"#)
@@ -344,59 +368,65 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 && imports.iter().any(|line| line == library);
         }
         "c" => {
-            return matches!(
-                callee,
-                "ut_set_process_arguments"
-                    | "read_character"
-                    | "read_file"
-                    | "read_file_lines"
-                    | "write_file"
-                    | "append_file"
-                    | "read_line"
-                    | "read_file_bytes"
-                    | "write_file_bytes"
-            ) && imports_file_buffer(imports, language);
+            return (path_operation(language, callee).is_some()
+                || matches!(
+                    callee,
+                    "ut_set_process_arguments"
+                        | "read_character"
+                        | "read_file"
+                        | "read_file_lines"
+                        | "write_file"
+                        | "append_file"
+                        | "read_line"
+                        | "read_file_bytes"
+                        | "write_file_bytes"
+                ))
+                && imports_file_buffer(imports, language);
         }
         "objc" => {
             return matches!(callee, "readLine" | "readFileBytes" | "writeFileBytes")
                 && imports_file_buffer(imports, language);
         }
         "perl" => {
-            return matches!(
-                callee,
-                "process_arguments"
-                    | "read_character"
-                    | "read_file"
-                    | "read_file_lines"
-                    | "write_file"
-                    | "append_file"
-                    | "read_line"
-                    | "read_file_bytes"
-                    | "write_file_bytes"
-            ) && imports.iter().any(|line| {
-                static PERL: LazyLock<Regex> = LazyLock::new(|| {
-                    Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
-                        .expect("Perl library import")
+            return (path_operation(language, callee).is_some()
+                || matches!(
+                    callee,
+                    "process_arguments"
+                        | "read_character"
+                        | "read_file"
+                        | "read_file_lines"
+                        | "write_file"
+                        | "append_file"
+                        | "read_line"
+                        | "read_file_bytes"
+                        | "write_file_bytes"
+                ))
+                && imports.iter().any(|line| {
+                    static PERL: LazyLock<Regex> = LazyLock::new(|| {
+                        Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
+                            .expect("Perl library import")
+                    });
+                    PERL.is_match(line)
                 });
-                PERL.is_match(line)
-            });
         }
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
         "rust" => &*RUST,
         "php" => {
-            return matches!(
-                callee,
-                "processArguments"
-                    | "readFileBytes"
-                    | "writeFileBytes"
-                    | "readCharacter"
-                    | "utReadLine"
-                    | "utReadFile"
-                    | "readFileLines"
-                    | "writeFile"
-                    | "appendFile"
-            ) && imports.iter().any(|line| PHP.is_match(line));
+            return (path_operation(language, callee).is_some()
+                || matches!(
+                    callee,
+                    "processArguments"
+                        | "readFileBytes"
+                        | "writeFileBytes"
+                        | "readCharacter"
+                        | "utReadLine"
+                        | "utReadFile"
+                        | "readFileLines"
+                        | "writeFile"
+                        | "appendFile"
+                ))
+                && imports.iter().any(|line| PHP.is_match(line));
         }
         "ada" => {
             return matches!(callee, "Read_File_Bytes" | "Write_File_Bytes")
@@ -417,18 +447,20 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));
         }
         "cpp" => {
-            return matches!(
-                callee,
-                "ut_set_process_arguments"
-                    | "read_character"
-                    | "read_file"
-                    | "read_file_lines"
-                    | "write_file"
-                    | "append_file"
-                    | "read_file_bytes"
-                    | "write_file_bytes"
-                    | "read_line"
-            ) && imports.iter().any(|line| CPP.is_match(line));
+            return (path_operation(language, callee).is_some()
+                || matches!(
+                    callee,
+                    "ut_set_process_arguments"
+                        | "read_character"
+                        | "read_file"
+                        | "read_file_lines"
+                        | "write_file"
+                        | "append_file"
+                        | "read_file_bytes"
+                        | "write_file_bytes"
+                        | "read_line"
+                ))
+                && imports.iter().any(|line| CPP.is_match(line));
         }
         "nim" | "d" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
@@ -503,6 +535,8 @@ pub(crate) fn recognize(
     }
     let operation = if matches!(language, "go" | "kotlin" | "swift") {
         operation.strip_prefix("ut-").unwrap_or(operation)
+    } else if language == "php" && path_operation(language, callee).is_some() {
+        operation.strip_prefix("ut-")?
     } else if language == "php" && callee == "utReadLine" {
         "read-line"
     } else if language == "php" && callee == "utReadFile" {
@@ -514,19 +548,24 @@ pub(crate) fn recognize(
     let arguments_call = (library_arguments(language, false) || language == "rocq")
         && operation == "process-arguments";
     let imported = match (language, call_loaded_library) {
-        ("javascript", true) => matches!(
-            callee.strip_prefix("utCommon."),
-            Some(
-                "readCharacter"
-                    | "readLine"
-                    | "readFile"
-                    | "readFileLines"
-                    | "writeFile"
-                    | "appendFile"
-                    | "readFileBytes"
-                    | "writeFileBytes"
-            )
-        ),
+        ("javascript", true) => {
+            callee
+                .strip_prefix("utCommon.")
+                .is_some_and(|name| path_operation(language, name).is_some())
+                || matches!(
+                    callee.strip_prefix("utCommon."),
+                    Some(
+                        "readCharacter"
+                            | "readLine"
+                            | "readFile"
+                            | "readFileLines"
+                            | "writeFile"
+                            | "appendFile"
+                            | "readFileBytes"
+                            | "writeFileBytes"
+                    )
+                )
+        }
         ("go", _) => spec.is_some_and(|(kind, io)| {
             io.go_linked && callee.strip_prefix("ut") == Some(kind.as_str())
         }),

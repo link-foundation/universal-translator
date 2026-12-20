@@ -1,7 +1,9 @@
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 
 // Standard-output and binary file operations of the common library for Java.
 final class CommonLibrary {
@@ -156,6 +158,123 @@ final class CommonLibrary {
             }
         } catch (IOException error) {
             throw new RuntimeException(error);
+        }
+    }
+
+    static boolean isFile(String path) {
+        return new File(path).isFile();
+    }
+
+    static boolean isDirectory(String path) {
+        return new File(path).isDirectory();
+    }
+
+    static boolean isSymlink(String path) {
+        // Keep this source compilable by the Java 1.4 runner. NIO.2 also
+        // recognizes dangling links, which getCanonicalPath cannot detect.
+        File file = new File(path);
+        try {
+            Class pathType = Class.forName("java.nio.file.Path");
+            Object value = File.class.getMethod("toPath", new Class[0]).invoke(file, new Object[0]);
+            Object result = Class.forName("java.nio.file.Files")
+                .getMethod("isSymbolicLink", new Class[] {pathType})
+                .invoke(null, new Object[] {value});
+            return ((Boolean) result).booleanValue();
+        } catch (ClassNotFoundException legacy) {
+            return legacyIsSymlink(file);
+        } catch (Exception error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    private static boolean legacyIsSymlink(File file) {
+        // POSIX test on Java releases before 7. Pass the absolute path
+        // as a separate argument, without a shell.
+        try {
+            Process test = Runtime.getRuntime().exec(
+                new String[] {"/usr/bin/test", "-L", file.getAbsolutePath()});
+            int status = test.waitFor();
+            if (status > 1) throw new IOException("Cannot check " + file);
+            return status == 0;
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(error);
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static String[] listDirectory(String path) {
+        String[] names = new File(path).list();
+        if (names == null) throw new IllegalArgumentException("Cannot list " + path);
+        // Natural String order is UTF-16. Sort unsigned UTF-8 bytes instead.
+        try {
+            for (int i = 0; i < names.length; i++) {
+                names[i] = new String(names[i].getBytes("UTF-8"), "ISO-8859-1");
+            }
+            java.util.Arrays.sort(names);
+            for (int i = 0; i < names.length; i++) {
+                names[i] = new String(names[i].getBytes("ISO-8859-1"), "UTF-8");
+            }
+            return names;
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static String realPath(String path) {
+        File file = new File(path);
+        if (!file.exists()) throw new IllegalArgumentException("Cannot resolve " + path);
+        try {
+            return file.getCanonicalPath();
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static long fileSize(String path) {
+        File file = new File(path);
+        if (!file.exists()) throw new IllegalArgumentException("Cannot stat " + path);
+        return file.length();
+    }
+
+    static void makeDirectory(String path) {
+        File file = new File(path);
+        if (!file.mkdir() && !file.isDirectory()) throw new IllegalArgumentException(path);
+    }
+
+    static void removeFile(String path) {
+        File file = new File(path);
+        if ((file.isDirectory() && !isSymlink(path)) || !file.delete()) {
+            throw new IllegalArgumentException(path);
+        }
+    }
+
+    static void removeDirectory(String path) {
+        File file = new File(path);
+        if (!file.isDirectory() || isSymlink(path) || !file.delete()) {
+            throw new IllegalArgumentException(path);
+        }
+    }
+
+    static void renamePath(String path, String destination) {
+        if (!new File(path).renameTo(new File(destination))) throw new IllegalArgumentException(path);
+    }
+
+    static boolean tryTruncateFile(String path, long size) {
+        // RandomAccessFile in rw mode would create a missing entry.
+        if (size < 0 || !isFile(path)) return false;
+        try {
+            RandomAccessFile file = new RandomAccessFile(path, "rw");
+            try {
+                if (size >= file.length()) return false;
+                file.setLength(size);
+                return true;
+            } finally {
+                file.close();
+            }
+        } catch (IOException error) {
+            return false;
         }
     }
 }

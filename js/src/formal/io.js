@@ -4,6 +4,7 @@ import { commonLibraryMember } from '../meta/ontology.js';
 import { node, rewrite, walk } from '../meta/tree.js';
 import { writeRuntimeOperation } from './runtime-operations.js';
 import { machineTargetIds } from './machine-targets.js';
+import { spellName } from './names.js';
 import { splitVersion } from './versions.js';
 
 const targets = new Set([
@@ -29,6 +30,12 @@ const argumentTargets = new Set([
 const operationsByName = new Map(
   [...ioOperations].map(([kind, spec]) => [spec.name, { ...spec, kind }])
 );
+
+const paths = [...operationsByName.values()].filter((spec) => spec.filesystem);
+export const pathOperations = new Map(
+  paths.map((spec) => [spellName(spec.name, 'camel'), spec])
+);
+export const pathFunctions = paths.map((spec) => spellName(spec.name, 'snake'));
 
 export const csharpFileBytesPrefix =
   'global::UniversalTranslator.CommonLibrary.FileBytes.';
@@ -66,8 +73,11 @@ export function linkedIoName(kind, id) {
   if (id === 'go') {
     return ioOperations.get(kind)?.goLinked ? `ut${kind}` : undefined;
   }
-  if (kind === 'ReadFile' && id === 'php') {
-    return 'utReadFile';
+  if (
+    id === 'php' &&
+    (kind === 'ReadFile' || ioOperations.get(kind)?.filesystem)
+  ) {
+    return `ut${kind}`;
   }
   if (
     packageIo.has(id) &&
@@ -131,15 +141,11 @@ export function supportsTextFiles(target) {
   );
 }
 
-export function supportsFilesystem(target) {
-  const { id } = splitVersion(target);
-  return (
-    supportsIo(target) &&
-    ['javascript', 'typescript', 'python', 'go', 'rust'].includes(id)
-  );
+export function supportsFileAppend(target) {
+  return splitVersion(target).id === 'lua' || supportsFilesystem(target);
 }
 
-export function supportsFileAppend(target) {
+export function supportsFilesystem(target) {
   const { id, version } = splitVersion(target);
   return (
     (id !== 'python' || version !== '2') &&
@@ -150,7 +156,6 @@ export function supportsFileAppend(target) {
       'go',
       'rust',
       'ruby',
-      'lua',
       'c',
       'cpp',
       'php',
@@ -242,6 +247,7 @@ const libraryBindings = {
       'read_file_lines',
       'write_file',
       'append_file',
+      ...pathFunctions,
       'read_character',
       'read_line',
       'read_file_bytes',
@@ -268,6 +274,7 @@ const libraryBindings = {
       'read_file_lines',
       'write_file',
       'append_file',
+      ...pathFunctions,
       'read_character',
       'read_line',
       'read_file_bytes',
@@ -286,6 +293,7 @@ const libraryBindings = {
       'readFileLines',
       'writeFile',
       'appendFile',
+      ...paths.map(({ kind }) => `ut${kind}`),
     ],
     pattern:
       /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
@@ -296,6 +304,7 @@ const libraryBindings = {
       'read_file_lines',
       'write_file',
       'append_file',
+      ...pathFunctions,
       'read_file_bytes',
       'write_file_bytes',
       'read_character',
@@ -474,8 +483,12 @@ export function raiseArgumentCalls(source, id) {
 
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
-    return /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|appendFile|readFileBytes|writeFileBytes)$/u.test(
-      callee
+    return (
+      (callee.startsWith('utCommon.') &&
+        pathOperations.has(callee.slice('utCommon.'.length))) ||
+      /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|appendFile|readFileBytes|writeFileBytes)$/u.test(
+        callee
+      )
     );
   }
   if (id === 'lua') {

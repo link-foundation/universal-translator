@@ -99,11 +99,15 @@ no extra line.
 
 ## Filesystem operations
 
-JavaScript, TypeScript, Python 3, Rust and Go expose the following operations
-for ordinary local files and directories. Use camel case in JavaScript and
-TypeScript, snake case in Python and Rust, and prefix Go names with `ut`
-as in `utFileSize`. The shared I/O declarations mark these Go bindings with
-`goLinked`.
+Use camel case in JavaScript (including ES5), TypeScript and Java
+(`CommonLibrary.fileSize`). Python 3, Rust, C, C++, Ruby and Perl use
+snake case. Go and PHP prefix names with `ut` as in `utFileSize`.
+The shared I/O declarations mark these operations with `filesystem`.
+
+The C11 and C++17 libraries use POSIX paths and file descriptors. Java
+uses NIO.2 for symbolic link checks when available. On earlier Java
+releases it invokes `/usr/bin/test -L` with the absolute path as a separate
+argument, so a dangling link still counts.
 
 | Operation                                   | Behavior                                                                                                                                        |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |

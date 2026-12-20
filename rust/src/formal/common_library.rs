@@ -78,18 +78,19 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
     }
     if language == "perl"
         && names.iter().any(|name| {
-            matches!(
-                name.as_str(),
-                "read_file"
-                    | "process_arguments"
-                    | "read_file_lines"
-                    | "write_file"
-                    | "append_file"
-                    | "read_character"
-                    | "read_line"
-                    | "read_file_bytes"
-                    | "write_file_bytes"
-            )
+            super::io::path_operation("perl", name).is_some()
+                || matches!(
+                    name.as_str(),
+                    "read_file"
+                        | "process_arguments"
+                        | "read_file_lines"
+                        | "write_file"
+                        | "append_file"
+                        | "read_character"
+                        | "read_line"
+                        | "read_file_bytes"
+                        | "write_file_bytes"
+                )
         })
     {
         return vec![r#"require "common_library.pl";"#.into()];
@@ -612,6 +613,10 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
                         .get(&current.kind)
                         .is_some_and(|spec| spec.go_linked);
                 if go_linked
+                    || (settings.to == "php"
+                        && crate::meta::io::OPERATIONS
+                            .get(&current.kind)
+                            .is_some_and(|spec| spec.filesystem))
                     || (matches!(settings.to.as_str(), "kotlin" | "swift")
                         && matches!(
                             current.kind.as_str(),

@@ -2,6 +2,7 @@ import {
   csharpFileBytesPrefix,
   csharpInputPrefix,
   goLinkedIo,
+  pathOperations,
 } from '../../js/src/formal/io.js';
 // These runners resolve the common-library module next to the executable
 // source, independently of the working directory supplied by a contract.
@@ -28,6 +29,10 @@ export const adjacentLibraryModules = new Set([
   'groovy',
 ]);
 
+const javaCall = new RegExp(
+  `\\bCommonLibrary\\.(?:processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
+  'u'
+);
 const goCall = new RegExp(`\\b(?:${[...goLinkedIo].join('|')})\\s*\\(`, 'u');
 const goDeclaration = new RegExp(`\\bfunc\\s+${goCall.source}`, 'u');
 
@@ -69,9 +74,7 @@ export function usesContractLibrary(base, source) {
     libraryImports[base]?.test(source) ||
     usesCsharpLibrary ||
     (base === 'java' &&
-      /\bCommonLibrary\.(?:processArguments|setProcessArguments|readCharacter|readLine|readFileLines|(?:read|write)File(?:Bytes)?)\s*\(/u.test(
-        source
-      ) &&
+      javaCall.test(source) &&
       !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))
   );
 }

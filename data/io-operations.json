@@ -41,6 +41,7 @@
     "parameters": ["path"],
     "result": "boolean",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "IsDirectory": {
@@ -48,6 +49,7 @@
     "parameters": ["path"],
     "result": "boolean",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "IsSymlink": {
@@ -55,6 +57,7 @@
     "parameters": ["path"],
     "result": "boolean",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "ListDirectory": {
@@ -62,6 +65,7 @@
     "parameters": ["path"],
     "result": "array<text>",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "RealPath": {
@@ -69,6 +73,7 @@
     "parameters": ["path"],
     "result": "text",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "FileSize": {
@@ -76,6 +81,7 @@
     "parameters": ["path"],
     "result": "integer",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "MakeDirectory": {
@@ -83,6 +89,7 @@
     "parameters": ["path"],
     "result": "nothing",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "RemoveFile": {
@@ -90,6 +97,7 @@
     "parameters": ["path"],
     "result": "nothing",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "RemoveDirectory": {
@@ -97,6 +105,7 @@
     "parameters": ["path"],
     "result": "nothing",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "RenamePath": {
@@ -104,6 +113,7 @@
     "parameters": ["path", "destination"],
     "result": "nothing",
     "machine": false,
+    "filesystem": true,
     "goLinked": true
   },
   "TryTruncateFile": {
@@ -111,6 +121,7 @@
     "parameters": ["path", "size"],
     "result": "boolean",
     "machine": false,
+    "filesystem": true,
     "borrows": [0],
     "goLinked": true
   },

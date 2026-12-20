@@ -13,6 +13,8 @@ pub(crate) struct Operation {
     pub rust_type: Option<String>,
     #[serde(default)]
     pub go_linked: bool,
+    #[serde(default)]
+    pub filesystem: bool,
 }
 
 pub(crate) static OPERATIONS: LazyLock<BTreeMap<String, Operation>> = LazyLock::new(|| {

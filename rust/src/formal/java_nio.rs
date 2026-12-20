@@ -140,7 +140,7 @@ fn runtime_operation(call: &Node) -> Option<Node> {
         "CommonLibrary.appendFile" => ("AppendFile", 2),
         "CommonLibrary.readFileBytes" => ("ReadFileBytes", 1),
         "CommonLibrary.writeFileBytes" => ("WriteFileBytes", 2),
-        _ => return None,
+        callee => super::io::path_operation("java", callee.strip_prefix("CommonLibrary.")?)?,
     };
     let arguments = call.node_list("arguments");
     (arguments.len() == arity).then(|| Node::new(kind).with("arguments", arguments))

@@ -1372,7 +1372,8 @@ class BaseEmitter {
     lines.push(...(this.syntax.prelude ?? []));
     if (
       this.id === 'perl' &&
-      [...declaredNames(program)].some((id) => /[^\p{ASCII}]/u.test(id))
+      (this.uses.has('perl-utf8') ||
+        [...declaredNames(program)].some((id) => /[^\p{ASCII}]/u.test(id)))
     ) {
       lines.push('use utf8;', 'use open qw(:std :encoding(UTF-8));');
     }
