@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { offsetPowers } from './offset-powers.mjs';
 import { factorialProportions } from './factorial-proportions.mjs';
 import { jugglerStats } from './juggler-stats.mjs';
 import { specialProducts } from './special-products.mjs';
@@ -810,4 +811,5 @@ export const functions = [
   ...specialProducts,
   ...jugglerStats,
   ...factorialProportions,
+  ...offsetPowers,
 ];
