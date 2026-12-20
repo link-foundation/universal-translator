@@ -1,3 +1,4 @@
+import { rotatingCube, houseAndBars, aircraft } from './models.mjs';
 import { riemannSurface, catenoid, sphere, stadium } from './surfaces.mjs';
 import { pendulum, vibratingRectangles } from './motion.mjs';
 import { pythagorasTree } from './pythagoras-tree.mjs';
@@ -491,6 +492,9 @@ export const integerGroups = {
     catenoid,
     sphere,
     stadium,
+    rotatingCube,
+    houseAndBars,
+    aircraft,
     pythagorasTree,
     chaosGame,
     fern,

@@ -263,3 +263,14 @@ equally spaced angles, closing one turn every eight seconds.
   straight sections of length 100000. The programs compute both
   ends separately or reflect one end through the center, with
   quadratic tier heights obtained directly or by differences.
+- Page 10610 uses an approximately orthonormal transform from cube
+  coordinates to a basis with the body diagonal as its vertical axis.
+  The programs transform each corner or add the basis columns along
+  rows and layers. The camera has no tilt so the diagonal stays vertical.
+- Page 14188 emits eight vertices per block for the house and four
+  bars, then the apex. A cube of side 140 has a roof of height 99
+  (rounded from 70√2). The programs use corner bits or traverse
+  horizontal edges in two layers.
+- Page 22224 traces a swept wing, stabilizer, fin and fuselage.
+  The programs reflect absolute coordinates or accumulate reflected
+  increments to produce the two sides of the aircraft.

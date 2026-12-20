@@ -1386,3 +1386,29 @@ it('checks integer examples for surface equations and track tangents', () => {
     expect(Math.hypot(x, y) + x).toBe(2 * (z / 10) ** 2);
   }
 });
+
+it('checks integer examples for the vertical cube, square roof and wing symmetry', () => {
+  const cube = exampleRows(10610);
+  expect(cube.slice(0, 3)).toEqual([0, 0, -1731]);
+  expect(cube.slice(-3)).toEqual([0, 0, 1731]);
+  for (let i = 0; i < 8; i++) {
+    for (const bit of [1, 2, 4]) {
+      const delta = [0, 1, 2].map(
+        (j) => cube[3 * i + j] - cube[3 * (i ^ bit) + j]
+      );
+      expect(Math.abs(Math.hypot(...delta) - 2000) < 2).toBe(true);
+    }
+  }
+  const house = exampleRows(14188);
+  for (let i = 4; i < 8; i++) {
+    const delta = house.slice(-3).map((value, j) => value - house[i * 3 + j]);
+    expect(Math.abs(Math.hypot(...delta) - 140) < 0.01).toBe(true);
+  }
+  const wings = exampleRows(22224);
+  const half = wings.length / 2;
+  expect(wings.slice(half)).toEqual(
+    wings
+      .slice(0, half)
+      .map((value, i) => (i % 3 === 1 && value !== 0 ? -value : value))
+  );
+});
