@@ -303,3 +303,19 @@ them from bit planes. Page 7134 emits the brightness of each bar from
 0 to 255. The four bands contain 8, 16, 32 and 64 bars with alternating
 gradients. Direct interpolation and repeated addition round to the same
 nearest grey levels. All four pages use the render-plot command above.
+
+## Spline and color separations
+
+Page 13825 uses all twelve control points in the supplied order, with
+two extra copies of each endpoint. Each of the thirteen cubic spans is
+sampled at eighths. The programs use explicit cardinal basis polynomials
+and de Boor interpolation, with the recursive basis definition as an
+independent check. The y coordinates are negated for the SVG adapter
+so the original image coordinates increase downwards.
+
+Page 18939 uses the one-bit-per-channel [tiles.ppm](tiles.ppm) image.
+It returns ten 5 × 5 layers in RGB, CMY and CMYK order. Each sample
+is an RGB index 4R + 2G + B. RGB layers show emitted light on black,
+while the other layers show ink on white. The CMYK conversion replaces
+the common component of cyan, magenta and yellow with black ink.
+The renderer lays out the ten images in three labelled rows.

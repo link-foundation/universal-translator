@@ -1,3 +1,5 @@
+import { separateTiles } from './separate-tiles.mjs';
+import { uniformSpline } from './uniform-spline.mjs';
 import {
   monoStripes,
   colorStripes,
@@ -529,6 +531,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    separateTiles,
+    uniformSpline,
     monoStripes,
     colorStripes,
     colorBars,

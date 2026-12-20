@@ -40,13 +40,32 @@ export function renderPlot(task, input) {
   }
   const ink = '#184d74';
   function raster() {
-    const cells = values.map((value, i) => {
+    function cell(value, i) {
       const fill = palette[value];
       if (!fill) {
         throw new Error('Invalid palette index');
       }
       return `<rect x="${i % width}" y="${Math.floor(i / width)}" width="1" height="1" fill="${fill}"/>`;
-    });
+    }
+    if (task.plot.layers) {
+      let start = 0;
+      const groups = task.plot.layers.flatMap((count, row) =>
+        Array.from({ length: count }, (_, column) => {
+          const label = ['RGB', 'CMY', 'CMYK'][row][column];
+          const x = 1 + (4 - count) * 3 + column * 6;
+          const y = 2 + row * 8;
+          const pixels = values.slice(start, start + width * width).map(cell);
+          start += width * width;
+          return `<g transform="translate(${x} ${y})">
+<text x="2.5" y="-0.5" text-anchor="middle" font-family="sans-serif" font-size="0.9" fill="#184d74">${label}</text>
+<svg width="5" height="5" shape-rendering="crispEdges">${pixels.join('\n')}</svg>
+<path d="M0 0 H5 V5 H0 Z" fill="none" stroke="#7e8d9c" stroke-width="0.03"/>
+</g>`;
+        })
+      );
+      return { box: '0 0 25 25', body: groups.join('\n') };
+    }
+    const cells = values.map(cell);
     return {
       box: `0 0 ${width} ${values.length / width}`,
       body: `<g shape-rendering="crispEdges">${cells.join('\n')}</g>`,
