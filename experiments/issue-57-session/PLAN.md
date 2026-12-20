@@ -13,6 +13,8 @@ record each batch and the differences between input, execution and equivalence c
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
 - [x] Add three anagram problems and shortest word ladders. Verify 1,018 inputs per priority language in the inventory and exercise all four new pages against the full dictionary.
 - [x] Reproduce the ES5 failures on pages 6102 and 6114 and the five missing argument examples. Check the regression cases locally.
+- [x] Check the full word wheel and anadrome inputs. Reproduce the Java emitter state collision and isolate parser and emitter state by type.
+- [ ] Verify the Java golden outputs and mixed argument and closure regression on the hosted Rust build.
 - [ ] Check the Rust and historical argument targets on the hosted runner.
 
 - [x] Recheck recovery, comments, CI timestamps, fixture roots and the two
@@ -26,7 +28,7 @@ record each batch and the differences between input, execution and equivalence c
       bring each of the four languages to 1,014 inputs at dd37716a.
 - [ ] Check the six shards in the hosted environment. Inspect errors per engine
       and profile, reproduce each failure and add regressions to both implementations.
-- [ ] Cover the remaining 775 missing and 392 partial tasks. Reuse shared
+- [ ] Cover the remaining 773 missing and 394 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
 - [ ] Extend the module audit beyond 28 of 469 units, preserving dependencies,

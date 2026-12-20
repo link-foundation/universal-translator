@@ -114,3 +114,71 @@ with the same 33 known gaps. Recheck the two engines in hosted CI.
 The [strict inventory](data/2026-12-20/args45-inventory.log.gz) counts
 1,018 inputs in each of the four languages. The four additions move from
 absent to partial. It still rejects 775 absent and 392 partial contracts.
+
+## Word wheels and unsorted dictionaries
+
+Page 12953 counts words using each tile no more often than supplied.
+For the optional search, group nine-letter entries by sorted letters,
+then extend distinct subsets one tile at a time. When the tile repeats,
+only extend the previous additions. Count an anagram once for each
+possible center in it. The independent check crosses out tiles one at a
+time. The [full run](data/2026-12-20/wheel46-full.log.gz) passed 17 checks.
+The [reference results](data/2026-12-20/wheel46-ref.log.gz) contain
+17 answers to the K puzzle and two best grids with 215 solutions each.
+Both have A in the middle.
+
+Page 14308 needs the unsorted words.txt list. Use case-sensitive equality,
+which preserves the distinction between proper nouns and other entries.
+Each word looks up its reverse in earlier entries. Check the actual string
+in each bucket and skip duplicates before printing a pair. The small cases
+include a palindrome, six-letter reversals, mixed case, punctuation, duplicates
+and an emoji. The [full run](data/2026-12-20/pairs47-full.log.gz) found
+17 pairs among 466,550 entries. It passed all 17 checks through the
+JavaScript engine.
+
+Use the [pinned dictionary instructions](../../../examples/rosetta/priority.md#unix-dictionary-tasks)
+to set `UT_WORDS`, then run the following commands.
+
+```sh
+bun experiments/issue-57-session/dictionary.mjs - .cache/unixdict.txt 12953 14308
+bun experiments/issue-57-session/priority-probes.mjs - 12953 14308
+bun test js/tests/rosetta-progress.test.js -t 'page (12953|14308)$'
+```
+
+The [inventory](data/2026-12-20/state48-inventory.log.gz) records 1,020
+inputs per priority profile. Both pages still need the other profiles.
+
+## Java closure factories and process arguments
+
+The [complete run at a350b0a6](data/2026-12-20/manual-50638929157.log.gz)
+records the two ES5 failures at 106355–106356 and 108730–108731 and the
+argument failures at 108842–108853. The dictionary and text checks passed
+in 454 seconds at line 29039. At 99422d46 the
+[PR pipeline](data/2026-12-20/pipeline-50644003038.log.gz) passed 4,895
+Bun tests at line 19894. Line 20210 reports only the inventory failure.
+The [hosted Rust run](data/2026-12-20/job-156270774620.log.gz) reached
+the grammar tests. Lines 11832–11834 list two Java mismatches for
+closures-value-capture and function-composition.
+
+The Rust emitter registered Java closure factories while writing functions.
+Checking for arguments at the entry point replaced its single state object,
+erasing those factories. In the opposite direction the closures could erase
+the argument setup. The parser used the same storage logic. Keep a separate
+value per type in both. The small reproduction extracts the actual emitter
+methods and interleaves those accesses without building the workspace.
+
+```sh
+bash experiments/issue-57-session/dialect-state.sh 99422d46
+bash experiments/issue-57-session/dialect-state.sh
+bun test js/tests/arrow-functions.test.js
+UT_TRACE_GOLDENS=1 cargo test -j 1 --test grammar matches_every_golden_file_for_all_targets
+```
+
+Compare the [failure](data/2026-12-20/state48-red.log.gz) and
+[corrected access](data/2026-12-20/state48-green.log.gz). Both engines
+have a regression combining a captured value and process arguments.
+All [15 JavaScript tests](data/2026-12-20/state48-js.log.gz) passed, as did
+[native Java execution](data/2026-12-20/state48-native.log.gz) with an
+empty argument, an emoji and a space. The Rust golden test now prints the
+expected and emitted programs on request. The hosted runner checks the
+complete Rust translator.

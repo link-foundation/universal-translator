@@ -439,3 +439,5 @@ Check ordered dictionary output, UTF-8 edits, file extension rules and reverse l
 Preserve command-line argument arrays for C, C++, Java, PHP and Perl, including empty and Unicode entries.
 
 Recover single interpolated fields inside comparisons and call arguments. Check word groups, generated phrases and shortest paths against the full dictionary.
+
+Keep Java closure declarations and process argument initialization together in the Rust translator. Verify word wheels and anadromes against the specified dictionaries.
