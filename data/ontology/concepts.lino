@@ -1924,6 +1924,10 @@ ontology:
     is: node
     surface: javascript
     gloss: 'a module export whose value is an immutable array of text literals'
+  record-factory-export:
+    is: module-export
+    means: EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral
+    gloss: 'an exported function creating a fresh ordered record from scalar values, text bindings and nested arrays or records'
   static-text-export:
     is: module-export
     means: EcmaModuleExport Text

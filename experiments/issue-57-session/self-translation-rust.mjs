@@ -13,6 +13,10 @@ import { questionKey, answerKey } from '../../js/src/meta/questions.js';
 import { ASPECTS } from '../../js/src/meta/question-aspects.js';
 import { blockCommentEnd } from '../../js/src/translation/comment-syntax.js';
 import { wasmLoopAcrossIfs } from '../../js/src/formal/machine-reader-wasm-control.js';
+import {
+  jvmArrayIndex,
+  jvmArrayIndexProcedure,
+} from '../../js/src/formal/machine-reader-jvm-arrays.js';
 import { scanInputs } from './scan-inputs.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
@@ -75,6 +79,40 @@ const search = translateTextModule(
   ),
   'javascript'
 );
+const records = translateTextModule(
+  readFileSync(
+    new URL(
+      '../../js/src/formal/machine-reader-jvm-arrays.js',
+      import.meta.url
+    ),
+    'utf8'
+  ),
+  'javascript'
+);
+// Build independent expectations from the values returned by the real JS
+// module. Check every nested list entry and its type, including field order.
+function expectedValue(value) {
+  if (Array.isArray(value)) {
+    return `Value::List(vec![${value.map(expectedValue).join(', ')}])`;
+  }
+  switch (typeof value) {
+    case 'string':
+      return `Value::Text(String::from(${JSON.stringify(value)}))`;
+    case 'boolean':
+      return `Value::Boolean(${value})`;
+    case 'number':
+      assert.ok(Number.isSafeInteger(value));
+      return `Value::Integer(${value})`;
+    default: {
+      const pairs = Object.entries(value).map(
+        ([key, item]) =>
+          `(String::from(${JSON.stringify(key)}), ${expectedValue(item)})`
+      );
+      return `Value::Record(vec![${pairs.join(', ')}])`;
+    }
+  }
+}
+
 const searchCases = ['', 'i', 'l', 'li', 'libi', 'liilii', 'liib', 'iiii'];
 function searchAssertion(input) {
   const frames = [...input].map((kind) => ({
@@ -95,6 +133,9 @@ function searchAssertion(input) {
 const scalarSlice = (text) =>
   `&${JSON.stringify(text)}.chars().collect::<Vec<_>>()`;
 const program = [
+  `mod records {
+${records.output}}
+use records::Value;`,
   `mod runtimes {
 ${runtimes.output}}`,
   `mod documents {
@@ -115,6 +156,13 @@ ${keyModule.output}}
 use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
   ...functions.map(({ rust }) => rust),
   'fn main() {',
+  `assert_eq!(records::JVM_ARRAY_INDEX, ${JSON.stringify(jvmArrayIndex)});
+  let original = records::jvm_array_index_procedure();
+  assert_eq!(original, ${expectedValue(jvmArrayIndexProcedure())});
+  let Value::Record(mut fields) = records::jvm_array_index_procedure() else { panic!() };
+  let Value::List(code) = &mut fields.last_mut().unwrap().1 else { panic!() };
+  code.clear();
+  assert_eq!(original, records::jvm_array_index_procedure());`,
   'print!("{}", vocabulary::DEFAULT);',
   `let runtimes = &runtimes::OBJPAK_RUNTIME;
   for (key, value) in runtimes.read().unwrap().iter() {
@@ -174,7 +222,7 @@ try {
     Buffer.from(vocabulary + contents)
   );
   console.log(
-    'Rust matches the JavaScript runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    'Rust matches the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });

@@ -17,6 +17,7 @@ import {
 } from '../../js/src/meta/links.js';
 
 import { translateTextExports } from './text-exports.mjs';
+import { translateRecordExports } from './record-exports.mjs';
 import { derivedModules } from '../issue-32/module-paths.mjs';
 import { parseModule } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
@@ -332,18 +333,24 @@ function matchesAspects(items, meta, language, path, load) {
   );
 }
 
-export function translateTextModule(source, language, path, load = readSource) {
-  if (
-    !languages.has(language) ||
-    !source.isWellFormed() ||
-    /[\r\u2028\u2029]/u.test(source) ||
-    !/^(?:\/\/|pub fn |pub\(crate\) |export function |export const |export default |export \{ )/u.test(
+function moduleSource(source, language) {
+  return (
+    languages.has(language) &&
+    source.isWellFormed() &&
+    !/[\r\u2028\u2029]/u.test(source) &&
+    /^(?:#\[derive\(|\/\/|pub fn |pub\(crate\) |export function |export const |export default |export \{ )/u.test(
       source
     )
-  ) {
+  );
+}
+
+export function translateTextModule(source, language, path, load = readSource) {
+  if (!moduleSource(source, language)) {
     return undefined;
   }
-  const constants = translateTextExports(source, language);
+  const constants =
+    translateTextExports(source, language) ??
+    translateRecordExports(source, language);
   if (constants) {
     return constants;
   }
