@@ -1,3 +1,4 @@
+import { bulls, bullsPlayer } from './bulls.mjs';
 import { pairOrder } from './pair-order.mjs';
 import { flips } from './flips.mjs';
 import { ladder } from './ladder.mjs';
@@ -8,16 +9,17 @@ import { reversalGame } from './number-reversal.mjs';
 import { magicBall } from './magic-ball.mjs';
 import runtime from '../../../data/runtime/runtime-operations.json' with { type: 'json' };
 
-// Read one line without treating an empty line as EOF. Keep at most three
-// characters since the valid spellings are the decimal integers 1 through 10.
+// Read one line without treating an empty line as EOF. Allow one extra
+// character for the carriage return in a CRLF terminator.
 // Return -1 at EOF with no input, and 0 for an invalid response.
-const readers = {
-  javascript: `function readGuess() {
+function readers(first, last, width) {
+  return {
+    javascript: `function readGuess() {
   let text = "";
   let size = 0;
   let c = readCharacter();
   while (c !== "" && c !== "\\n") {
-    if (size < 3) {
+    if (size < ${width}) {
       text = \`\${text}\${c}\`;
     }
     size++;
@@ -26,17 +28,17 @@ const readers = {
   if (size === 0 && c === "") {
     return -1;
   }
-  if (size > 3) {
+  if (size > ${width}) {
     return 0;
   }
-  for (let n = 1; n < 11; n++) {
+  for (let n = ${first}; n < ${last + 1}; n++) {
     if (text === \`\${n}\` || (c === "\\n" && text === \`\${n}\\r\`)) {
       return n;
     }
   }
   return 0;
 }`,
-  python: `def read_guess():
+    python: `def read_guess():
     symbol = read_character()
     if symbol == "":
         return -1
@@ -44,15 +46,15 @@ const readers = {
     count = 0
     while symbol != "\\n" and symbol != "":
         count += 1
-        if count <= 3:
+        if count <= ${width}:
             line = f"{line}{symbol}"
         symbol = read_character()
-    if count <= 3:
-        for i in range(10, 0, -1):
+    if count <= ${width}:
+        for i in range(${last}, ${first - 1}, -1):
             if line == f"{i}" or (symbol == "\\n" and line == f"{i}\\r"):
                 return i
     return 0`,
-  go: `func readGuess() int {
+    go: `func readGuess() int {
     ch := utReadCharacter()
     if ch == "" {
         return -1
@@ -60,14 +62,14 @@ const readers = {
     word := ""
     width := 0
     for ch != "" && ch != "\\n" {
-        if width < 3 {
+        if width < ${width} {
             word = fmt.Sprintf("%s%s", word, ch)
         }
         width++
         ch = utReadCharacter()
     }
-    n := 1
-    for n <= 10 && width <= 3 {
+    n := ${first}
+    for n <= ${last} && width <= ${width} {
         if word == fmt.Sprintf("%d", n) || (ch == "\\n" && word == fmt.Sprintf("%d\\r", n)) {
             return n
         }
@@ -75,13 +77,13 @@ const readers = {
     }
     return 0
 }`,
-  rust: `fn read_guess() -> i64 {
+    rust: `fn read_guess() -> i64 {
     let mut symbol = read_character();
     let mut value = String::new();
     let mut length = 0;
     while symbol != "" && symbol != "\\n" {
         length += 1;
-        if length < 4 {
+        if length < ${width + 1} {
             value = format!("{}{}", value, symbol);
         }
         symbol = read_character();
@@ -89,9 +91,9 @@ const readers = {
     if symbol == "" && length == 0 {
         return -1;
     }
-    if length <= 3 {
-        let mut candidate = 10;
-        while candidate > 0 {
+    if length <= ${width} {
+        let mut candidate = ${last};
+        while candidate > ${first - 1} {
             if value == format!("{}", candidate) || (symbol == "\\n" && value == format!("{}\\r", candidate)) {
                 return candidate;
             }
@@ -100,7 +102,8 @@ const readers = {
     }
     return 0;
 }`,
-};
+  };
+}
 
 const prompt = 'Guess 1 to 10:\n';
 function session(secret, input, stdout) {
@@ -333,6 +336,8 @@ export const games = [
   guess,
   feedback,
   player,
+  bulls,
+  bullsPlayer,
   magicBall,
   reversalGame,
   nim,
@@ -347,8 +352,7 @@ export const games = [
 
 function gameSource(task, language) {
   const random = task.runs.some((run) => run.randomDraws !== undefined);
-  const characters =
-    task === guess || task === feedback || task === reversalGame;
+  const characters = [bulls, guess, feedback, reversalGame].includes(task);
   const read = characters ? 'read_character' : 'read_line';
   const lines = [];
   if (language === 'go') {
@@ -378,7 +382,8 @@ function gameSource(task, language) {
     }
   }
   if (characters) {
-    lines.push('', readers[language]);
+    const guesses = task === bulls ? readers(1234, 9876, 5) : readers(1, 10, 3);
+    lines.push('', guesses[language]);
   }
   return [...lines, '', task[language], ''].join('\n');
 }
