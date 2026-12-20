@@ -1027,3 +1027,20 @@ uses n + a² = (a + b)(a + c), looking for a divisor strictly between 2a
 and the square root. A separate oracle marks the arithmetic progression
 for each pair (a, b) starting with c = b + 1. This finite search makes
 no claim about numbers above the demonstrated range.
+
+### Möbius and Mertens functions (12708 and 12707)
+
+Each stream starts at n = 1. The source routine strips candidates from
+the remaining quotient, flipping sign once per distinct prime and stopping
+with zero on repetition. The second program accumulates these signs and
+returns M(x). Its independent Python counterpart counts positive and
+negative contributions separately, checking divisibility by each square
+before division. Both report a crossing only when a nonzero term is
+followed by zero. The reference computes μ by enforcing a divisor sum
+of zero at every n above 1.
+
+Pipe either output through `node examples/rosetta/integer-search/display-values.mjs 12708`
+or use argument `12707` to print the corresponding nine rows of eleven
+terms. The latter also labels the zero count, crossing count and final
+M(1000). The portable examples use small positive integers up to the
+requested endpoints, 99 and 1000, within signed integer arithmetic.

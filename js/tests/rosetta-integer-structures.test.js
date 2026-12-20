@@ -1,3 +1,7 @@
+import {
+  mobius,
+  mertens,
+} from '../../examples/rosetta/integer-search/mobius.mjs';
 import { idoneal } from '../../examples/rosetta/integer-search/idoneal.mjs';
 import { sisyphus } from '../../examples/rosetta/integer-search/sisyphus.mjs';
 import { medianTree } from '../../examples/rosetta/integer-search/medianTree.mjs';
@@ -529,4 +533,32 @@ it('requires strict triples and reaches all 65 known idoneal numbers', () => {
   expect(values.length).toBe(65);
   expect(values[49]).toBe(253);
   expect(values.slice(-3)).toEqual([1320, 1365, 1848]);
+});
+
+it('lays out Möbius terms and their partial sums in corresponding grids', () => {
+  const terms = displayValues(mobius);
+  const sums = displayValues(mertens);
+  expect(terms.length).toBe(9);
+  let total = 0;
+  for (let i = 0; i < 9; i++) {
+    const row = terms[i].trim().split(/\s+/u).map(Number);
+    expect(row.length).toBe(11);
+    expect(sums[i].trim().split(/\s+/u).map(Number)).toEqual(
+      row.map((n) => {
+        total += n;
+        return total;
+      })
+    );
+  }
+  expect(sums.slice(9)).toEqual([
+    'Zeros = 92',
+    'Crossings = 59',
+    'M(1000) = 2',
+  ]);
+});
+
+it('counts one crossing for the consecutive zeros at M(39) and M(40)', () => {
+  const values = run(mertens.js.replace('mertens(1000)', 'mertens(40)'));
+  expect(values.slice(37, 40)).toEqual([-1, 0, 0]);
+  expect(values.slice(-3)).toEqual([3, 2, 0]);
 });

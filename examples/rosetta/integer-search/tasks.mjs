@@ -1,3 +1,4 @@
+import { mobius, mertens } from './mobius.mjs';
 import { idoneal } from './idoneal.mjs';
 import { sisyphus } from './sisyphus.mjs';
 import { seededClusters } from './seededClusters.mjs';
@@ -608,6 +609,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    mobius,
+    mertens,
     idoneal,
     motzkinTerms,
     pellSolutions,

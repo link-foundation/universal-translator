@@ -137,8 +137,26 @@ if (
       `Term ${rows[i]} = ${rows[i + 1]}, highest prime ${rows[i + 2]}`
     );
   }
+} else if (
+  ((process.argv[2] === '12708' && rows.length === 99) ||
+    (process.argv[2] === '12707' && rows.length === 102)) &&
+  rows.every((s) => /^-?\d+$/u.test(s))
+) {
+  for (let offset = 0; offset < 99; offset += 11) {
+    console.log(
+      rows
+        .slice(offset, offset + 11)
+        .map((s) => s.padStart(2, ' '))
+        .join(' ')
+    );
+  }
+  if (rows.length === 102) {
+    console.log(`Zeros = ${rows[99]}`);
+    console.log(`Crossings = ${rows[100]}`);
+    console.log(`M(1000) = ${rows[101]}`);
+  }
 } else {
   throw new Error(
-    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478, 18741 or 7827'
+    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478, 18741, 12708, 12707 or 7827'
   );
 }
