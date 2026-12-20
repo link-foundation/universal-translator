@@ -43,7 +43,9 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Compare cycle entry, checksum filters and UPC-A scans](../../docs/case-studies/issue-57/december-20-files.md#periods-decimal-checks-and-upc). Verify two 123-profile audits, 20 integer and 24 barcode comparisons. Confirm array growth and nested radix checks on hosted Rust.
 - [x] [Compare mixed arrays, interactive text and decimal widths](../../docs/case-studies/issue-57/december-20-files.md#variable-widths-and-interactive-stories). Verify 1,119 priority inputs per language and rerun C and Java for the tape interpreter, station dates and PPM.
 - [ ] Verify mixed C and Java array growth and the three new four-language programs with both hosted translators.
-- [ ] Address 487 partial and 674 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Restore four C callback examples](../../docs/case-studies/issue-57/december-20-files.md#missing-c-examples-and-parity) and check 4,583 parity entries. Reproduce the PHP allocation failure and test the packed sieve, all seven new pages and 1,126 inputs per priority language.
+- [ ] Verify the callback files, Wireworld, endpoints, GB example and prime counts with both hosted translators.
+- [ ] Address 494 partial and 667 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

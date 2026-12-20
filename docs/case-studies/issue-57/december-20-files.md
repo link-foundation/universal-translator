@@ -138,3 +138,68 @@ and [factor](data/2026-12-20/batch91-width-native.log.gz) results.
 The [inventory](data/2026-12-20/batch91-inventory.log.gz) now has 1,119
 programs in each priority language, 632 populated contracts, 487 partial
 and 674 absent. The full gate still fails.
+
+## Missing C examples and parity
+
+The callback declarations enabled C output without adding four corresponding
+example files. At `2bd9edb1` the [requirements and golden tests](data/2026-12-20/job-156418819786.log.gz)
+reported missing files at lines 2320 and 3126. The [Rust job](data/2026-12-20/job-156418819760.log.gz)
+stopped at the same four files on lines 761–765 before running the compiler.
+Reproduce on the parent of `9dd22bde` with
+`bun examples/programs/write-translations.mjs --check`. The [local failure](data/2026-12-20/batch92-golden-before.log.gz)
+lists exactly those four paths. Regenerating them and refreshing the
+inventory restored the [two tests](data/2026-12-20/batch92-golden-unit.log.gz)
+and [4,583 parity entries](data/2026-12-20/batch92-golden-recheck.log.gz).
+All four examples [compiled and ran in C11](data/2026-12-20/batch92-golden-c.log.gz).
+The earlier [first group](data/2026-12-20/job-156416920084.log.gz) at
+`654e8781` also refused the growing binary string array on lines 2208–2212.
+Both [C and Java](data/2026-12-20/batch92-1982-after.log.gz) now pass for
+page 1982 with the JavaScript engine. The draft run at `519e66a5`
+[ended before any steps ran](data/2026-12-20/batch92-cancelled.log.gz).
+
+## Parsing, animation and consecutive primes
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 9399 7853 2635 12088 12161 11037 14009`.
+Each page passed 17 checks with the JavaScript engine. For an additional
+seven targets run `bun experiments/issue-57-session/probe-rosetta-targets.mjs 11037 c,cpp,java,perl,ruby,php,typescript`
+with the desired page number. These comparisons do not supply independent
+inputs for those seven languages.
+
+- [Page 9399](data/2026-12-20/batch92-iban-native.log.gz) checks the
+  fictitious GB example against a BigInt calculation using the
+  [IBAN remainder procedure](https://en.wikipedia.org/wiki/International_Bank_Account_Number#Validating_the_IBAN).
+  The 33 tests cover replacements at all 22 positions and malformed GB
+  fields with recomputed check digits. Only the GB layout is in scope
+  for this example.
+- [Page 7853](data/2026-12-20/batch92-ip-native.log.gz) reads 15 well-formed
+  endpoints. Keeping the address as hexadecimal digits preserves all 128
+  bits. A dash distinguishes a missing port from port zero.
+- [Page 2635](data/2026-12-20/batch92-wire-native.log.gz) reads seven
+  Wireworld files. The expected output uses a list of electron heads to
+  check the four grid scans. Playwright showed the sample advancing by
+  128 pixels every 300 ms and returning to the first of twelve frames
+  after 3.6 seconds.
+
+![Wireworld generations 0, 1, 2 and 7](rosetta-wireworld.png)
+
+- [Pages 12088 and 12161](data/2026-12-20/batch92-packed-native.log.gz)
+  check the prefixes and counts below one and ten million. The
+  [first Rust draft](data/2026-12-20/batch92-prime-native.log.gz) had
+  seven placeholders for six fields. After correcting that mismatch the
+  [PHP run](data/2026-12-20/batch92-12088-more.log.gz) exhausted its 128 MiB
+  limit while allocating 5,000,001 slots. The JavaScript program now
+  stores the two composite flags for 4k+1 and 4k+3 together. Both
+  [partitions](data/2026-12-20/batch92-packed-12088-more.log.gz)
+  [pass](data/2026-12-20/batch92-packed-12161-more.log.gz) at the same limit.
+- [Pages 11037 and 14009](data/2026-12-20/batch92-next-native.log.gz) report
+  exact transition frequencies using 9,999 and 999,999 pairs and the
+  first two qualifying gaps for each power of ten from 10 through a million.
+  The optional 100-million-prime run and larger gap thresholds are outside
+  these observations. Recompute all four prime tasks with
+  `node --max-old-space-size=128 experiments/issue-57-session/prime-neighbors.mjs --check`.
+  The [linear sieve](data/2026-12-20/batch92-reference.log.gz) independently
+  checks the prime ranks and gap bounds.
+
+The [inventory](data/2026-12-20/batch92-inventory.log.gz) reports 1,126
+inputs in each priority language, 632 populated contracts, 494 partial
+and 667 absent. The strict gate still fails on 1,161 tasks.

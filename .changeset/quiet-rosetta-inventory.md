@@ -491,3 +491,5 @@ Distinguish local assignments from imports. Verify inclusion, addresses, UTC dat
 Check Brent cycle detection and decimal and hexadecimal checksum filters across the integer profiles. Decode UPC-A scans in both directions.
 
 Preserve text and real array growth in C and Java. Check Mad Libs, exponential digit sums and factor widths.
+
+Include C callback examples and check GB IBAN, IP endpoints, Wireworld and four consecutive-prime tasks in Python, JavaScript, Rust and Go.
