@@ -92,3 +92,48 @@ describe('closed text modules through nested Links', () => {
     }
   });
 });
+
+describe('text tables through nested Links', () => {
+  it('reconstructs the ordered ontology documents and their binding', async () => {
+    const path = 'js/src/meta/ontology-sources.js';
+    const js = read(path);
+    const rs = translateModule(js, parseModule(js, path), translator);
+    assert.ok(rs);
+    const recovered = translateTextModule(rs, 'rust');
+    assert.equal(recovered.profile, 'text-table-export');
+    assert.equal(recovered.output, js);
+    const table = parseLinks(recovered.meta)[0].values.at(-1);
+    assert.equal(table.id, 'text-table-export');
+    assert.equal(table.values[0].id, 'ontology-sources');
+    const { ontologySources } = await load(recovered.output);
+    assert.deepEqual(
+      table.values.slice(1).map((pair) => pair.values.map((item) => item.id)),
+      Object.entries(ontologySources)
+    );
+    assert.equal(auditSource(path, js, translator).profile, recovered.profile);
+  });
+
+  it('keeps canonical literal tables distinct from accessors and effects', () => {
+    const table = (body) => `export const texts = {\n${body}\n};\n`;
+    const js = table('  "one": "a\\"##",\n  "two": "",');
+    const result = translateTextModule(js, 'javascript');
+    assert.ok(result.output.includes('r###"'));
+    assert.equal(translateTextModule(result.output, 'rust').output, js);
+    assert.equal(
+      translateTextModule(`${result.output}fn act() {}\n`, 'rust'),
+      undefined
+    );
+    for (const body of [
+      '  "b": "second",\n  "a": "first",',
+      '  "a": "one",\n  "a": "two",',
+      '  "__proto__": "object",',
+      '  "1": "numeric",',
+      '  "a": call(),',
+      '  get a() { return "name"; },',
+      '  ["a"]: "computed",',
+      '  ...other,',
+    ]) {
+      assert.equal(translateTextModule(table(body), 'javascript'), undefined);
+    }
+  });
+});

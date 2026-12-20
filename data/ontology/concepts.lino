@@ -1928,6 +1928,10 @@ ontology:
     is: module-export
     means: EcmaModuleExport Text
     gloss: 'a module binding initialized with an immutable text literal'
+  text-table-export:
+    is: module-export
+    means: EcmaModuleExport EcmaKeyedCollection Text
+    gloss: 'an exported table initialized with distinct ordered text keys and literal text values'
   static-text-array-export:
     is: source-capability
     means: EcmaStaticTextArrayExport
