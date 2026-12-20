@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { tokenGroups } from './token-groups.mjs';
 import { textIndexes } from './text-indexes.mjs';
 import { symbolOrders } from './symbol-orders.mjs';
 import { wordRules } from './word-rules.mjs';
@@ -613,4 +614,5 @@ export const functions = [
   ...wordRules,
   ...symbolOrders,
   ...textIndexes,
+  ...tokenGroups,
 ];
