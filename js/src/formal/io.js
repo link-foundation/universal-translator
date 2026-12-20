@@ -305,6 +305,7 @@ const libraryBindings = {
       'write_file',
       'append_file',
       ...pathFunctions,
+      'read_wide_file_bytes',
       'read_file_bytes',
       'write_file_bytes',
       'read_character',
@@ -528,6 +529,17 @@ function recognizeBuffer(current, program, id) {
   return undefined;
 }
 
+function ioName(id, current, operation) {
+  // The prefix also avoids PHP's case-insensitive readline built-in.
+  if (prefixedIo.has(id)) {
+    operation = operation.replace(/^ut-/u, '');
+  }
+  if (id === 'cpp' && current.callee === 'read_wide_file_bytes') {
+    operation = 'read-file-bytes';
+  }
+  return operation;
+}
+
 export function recognizeIo(
   current,
   program,
@@ -541,10 +553,7 @@ export function recognizeIo(
   if (buffer) {
     return buffer;
   }
-  // The prefix also avoids PHP's case-insensitive readline built-in.
-  if (prefixedIo.has(id)) {
-    operation = operation.replace(/^ut-/u, '');
-  }
+  operation = ioName(id, current, operation);
   const spec = operationsByName.get(operation);
   const argumentsCall =
     (libraryArguments(id) || id === 'rocq') &&
@@ -632,7 +641,19 @@ export function writeIo(emitter, expression) {
       ? `&${written}`
       : written;
   });
-  return `${expression.callee}(${values.join(', ')})`;
+  return `${ioCallee(emitter.syntax, expression)}(${values.join(', ')})`;
+}
+
+function ioCallee(syntax, expression) {
+  if (expression.kind === 'ReadFileBytes') {
+    if (syntax.id === 'java' && syntax.types.integer === 'long') {
+      return 'CommonLibrary.readWideFileBytes';
+    }
+    if (syntax.id === 'cpp' && syntax.types.integer === 'std::int64_t') {
+      return 'read_wide_file_bytes';
+    }
+  }
+  return expression.callee;
 }
 
 const isSocket = ({ type }) => type === 'tcp-listener' || type === 'tcp-stream';

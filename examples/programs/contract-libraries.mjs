@@ -30,7 +30,7 @@ export const adjacentLibraryModules = new Set([
 ]);
 
 const javaCall = new RegExp(
-  `\\bCommonLibrary\\.(?:processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
+  `\\bCommonLibrary\\.(?:processArguments|setProcessArguments|readCharacter|readLine|readFileLines|appendFile|readWideFileBytes|(?:read|write)File(?:Bytes)?|${[...pathOperations.keys()].join('|')})\\s*\\(`,
   'u'
 );
 const goCall = new RegExp(`\\b(?:${[...goLinkedIo].join('|')})\\s*\\(`, 'u');

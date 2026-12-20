@@ -457,6 +457,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                         | "write_file"
                         | "append_file"
                         | "read_file_bytes"
+                        | "read_wide_file_bytes"
                         | "write_file_bytes"
                         | "read_line"
                 ))
@@ -535,6 +536,8 @@ pub(crate) fn recognize(
     }
     let operation = if matches!(language, "go" | "kotlin" | "swift") {
         operation.strip_prefix("ut-").unwrap_or(operation)
+    } else if language == "cpp" && callee == "read_wide_file_bytes" {
+        "read-file-bytes"
     } else if language == "php" && path_operation(language, callee).is_some() {
         operation.strip_prefix("ut-")?
     } else if language == "php" && callee == "utReadLine" {
@@ -702,6 +705,15 @@ pub(crate) fn write(e: &mut Emitter, expression: &Node) -> Result<String> {
             )
         })
         .collect::<Result<Vec<_>>>()?;
+    let callee = match (
+        expression.kind.as_str(),
+        e.id(),
+        e.syntax.types.map(|t| t.integer),
+    ) {
+        ("ReadFileBytes", "java", Some("long")) => "CommonLibrary.readWideFileBytes",
+        ("ReadFileBytes", "cpp", Some("std::int64_t")) => "read_wide_file_bytes",
+        _ => callee,
+    };
     Ok(format!("{callee}({})", values.join(", ")))
 }
 

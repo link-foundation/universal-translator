@@ -435,3 +435,38 @@ it('checks wide Java 1.4 array positions using the APIs of that edition', () => 
   assert.doesNotMatch(result.translation, /toIntExact/u);
   assert.ok(result.equivalent, JSON.stringify(result.differences));
 });
+
+it('matches byte array widths in Java and C++ when arithmetic requires 64 bits', () => {
+  const source = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const bytes = readFileBytes("data");
+console.log(bytes[0] + 4294967295);
+writeFileBytes("copy", bytes);`;
+  for (const [to, reader] of [
+    ['java', 'CommonLibrary.readWideFileBytes'],
+    ['cpp', 'read_wide_file_bytes'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.translation.includes(reader), result.translation);
+    assert.ok(result.equivalent, JSON.stringify(result.differences));
+  }
+});
+
+it('checks wide Java random limits and constructs literal array returns', () => {
+  const source = `function draw(seed) {
+  return [seed, seed + 1];
+}
+const pair = draw(Math.floor(Math.random() * 2147483646));
+console.log(pair[0] + 4294967295);`;
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'java',
+  });
+  assert.match(result.translation, /return new long\[\]/u);
+  assert.match(result.translation, /ut_random_below\(2147483646\)/u);
+  assert.ok(result.equivalent, JSON.stringify(result.differences));
+});

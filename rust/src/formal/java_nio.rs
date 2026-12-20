@@ -138,7 +138,7 @@ fn runtime_operation(call: &Node) -> Option<Node> {
         "CommonLibrary.readFile" => ("ReadFile", 1),
         "CommonLibrary.writeFile" => ("WriteFile", 2),
         "CommonLibrary.appendFile" => ("AppendFile", 2),
-        "CommonLibrary.readFileBytes" => ("ReadFileBytes", 1),
+        "CommonLibrary.readFileBytes" | "CommonLibrary.readWideFileBytes" => ("ReadFileBytes", 1),
         "CommonLibrary.writeFileBytes" => ("WriteFileBytes", 2),
         callee => super::io::path_operation("java", callee.strip_prefix("CommonLibrary.")?)?,
     };

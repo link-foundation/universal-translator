@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cstdint>
 #include <fcntl.h>
 #include <filesystem>
 #include <fstream>
@@ -148,6 +149,10 @@ inline std::vector<std::string> read_file_lines(const std::string &path) {
     return lines;
 }
 
+inline std::vector<std::int64_t> read_wide_file_bytes(const std::string &path) {
+    return ut_read_contents<std::vector<std::int64_t>>(path);
+}
+
 inline std::vector<int> read_file_bytes(const std::string &path) {
     return ut_read_contents<std::vector<int>>(path);
 }
@@ -172,10 +177,11 @@ inline void append_file(const std::string &path, const std::string &text) {
     ut_store_text(path, text, std::ios::app);
 }
 
-inline void write_file_bytes(const std::string &path, const std::vector<int> &bytes) {
+template <typename Integer>
+inline void ut_write_file_bytes(const std::string &path, const std::vector<Integer> &bytes) {
     std::string payload;
     payload.reserve(bytes.size());
-    for (const int byte : bytes) {
+    for (const Integer byte : bytes) {
         if (byte < 0 || byte > 255) {
             throw std::out_of_range("File byte values must be integers from 0 to 255");
         }
@@ -183,4 +189,16 @@ inline void write_file_bytes(const std::string &path, const std::vector<int> &by
     }
 
     write_file(path, payload);
+}
+
+inline void write_file_bytes(const std::string &path, const std::vector<int> &bytes) {
+    ut_write_file_bytes(path, bytes);
+}
+
+inline void write_file_bytes(const std::string &path, const std::vector<std::int64_t> &bytes) {
+    ut_write_file_bytes(path, bytes);
+}
+
+inline void write_file_bytes(const std::string &path, std::initializer_list<int> bytes) {
+    ut_write_file_bytes(path, std::vector<int>(bytes));
 }

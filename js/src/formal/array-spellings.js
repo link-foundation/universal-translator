@@ -451,8 +451,49 @@ function arrayDeclaration(emitter, statement) {
   });
 }
 
+function cCompoundLiteral(emitter, value) {
+  if (value.type === 'array<text>') {
+    if (
+      !value.elements.length ||
+      value.elements.some((element) => element.kind !== 'Text')
+    ) {
+      throw new Error('C compound arrays require nonempty text literals');
+    }
+    return `(const char *[])${emitter.expression(value)}`;
+  }
+  const real = value.type === realArray;
+  const wide = emitter.type('integer') === 'long long';
+  if (
+    !value.elements.length ||
+    value.elements.some(
+      (element) =>
+        element.kind !== 'Number' ||
+        !Number.isFinite(Number(element.value)) ||
+        (!real &&
+          (element.type !== 'integer' ||
+            !Number.isSafeInteger(element.value) ||
+            (!wide &&
+              (element.value < -2147483648 || element.value > 2147483647))))
+    )
+  ) {
+    throw new Error('C compound arrays require nonempty numeric literals');
+  }
+  return `(${real ? 'double' : emitter.type('integer')}[])${emitter.expression(value)}`;
+}
+
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
+    returnStatement(statement) {
+      const { value } = statement;
+      if (
+        ['java', 'csharp'].includes(this.id) &&
+        value?.kind === 'ArrayLiteral'
+      ) {
+        return `return ${this.callArgument(value)}${this.terminator()}`;
+      }
+      return super.returnStatement(statement);
+    }
+
     callArgument(value) {
       // A bare braced initializer is only valid in a declaration.
       if (
@@ -462,36 +503,7 @@ export const withArrays = (Base) =>
         return `new ${this.type(value.type ?? 'array')}${this.expression(value)}`;
       }
       if (this.id === 'c' && value.kind === 'ArrayLiteral') {
-        if (value.type === 'array<text>') {
-          if (
-            !value.elements.length ||
-            value.elements.some((element) => element.kind !== 'Text')
-          ) {
-            throw new Error('C compound arrays require nonempty text literals');
-          }
-          return `(const char *[])${this.expression(value)}`;
-        }
-        const real = value.type === realArray;
-        const wide = this.type('integer') === 'long long';
-        if (
-          !value.elements.length ||
-          value.elements.some(
-            (element) =>
-              element.kind !== 'Number' ||
-              !Number.isFinite(Number(element.value)) ||
-              (!real &&
-                (element.type !== 'integer' ||
-                  !Number.isSafeInteger(element.value) ||
-                  (!wide &&
-                    (element.value < -2147483648 ||
-                      element.value > 2147483647))))
-          )
-        ) {
-          throw new Error(
-            'C compound arrays require nonempty numeric literals'
-          );
-        }
-        return `(${real ? 'double' : this.type('integer')}[])${this.expression(value)}`;
+        return cCompoundLiteral(this, value);
       }
       return this.expression(value);
     }

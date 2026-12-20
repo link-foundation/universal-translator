@@ -147,7 +147,7 @@ function hasShadowingBinding(program, names) {
   return shadowed;
 }
 
-function runtimeOperation(call) {
+function pathCall(call) {
   if (call.callee?.startsWith('CommonLibrary.')) {
     const operation = pathOperations.get(
       call.callee.slice('CommonLibrary.'.length)
@@ -155,6 +155,14 @@ function runtimeOperation(call) {
     if (operation && call.arguments.length === operation.parameters.length) {
       return node(operation.kind, { arguments: call.arguments });
     }
+  }
+  return undefined;
+}
+
+function runtimeOperation(call) {
+  const pathOperation = pathCall(call);
+  if (pathOperation) {
+    return pathOperation;
   }
   if (
     call.callee === 'CommonLibrary.readCharacter' &&
@@ -181,7 +189,13 @@ function runtimeOperation(call) {
   if (textWrite.length) {
     return node('WriteFile', { arguments: textWrite });
   }
-  const [path] = argumentsOf(call, 'CommonLibrary.readFileBytes', 1);
+  const [path] = argumentsOf(
+    call,
+    call.callee === 'CommonLibrary.readWideFileBytes'
+      ? call.callee
+      : 'CommonLibrary.readFileBytes',
+    1
+  );
   if (path) {
     return node('ReadFileBytes', { arguments: [path] });
   }

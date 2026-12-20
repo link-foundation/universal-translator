@@ -488,6 +488,13 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 expression.kind, emitter.syntax.id
             ))
         })?;
+    // RandomBelow has a positive int literal even in a widened program.
+    if emitter.id() == "java" && expression.is("RandomBelow") {
+        let bound = expression.nodes("arguments")[0]
+            .number("value")
+            .ok_or_else(|| GrammarError::new("Invalid random bound"))?;
+        return Ok(format!("{binding}({bound})"));
+    }
     if emitter.id() == "fortran" {
         return emitter.expression(
             &Node::new("Call")

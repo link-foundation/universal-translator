@@ -510,6 +510,11 @@ export function writeRuntimeOperation(emitter, expression) {
   ) {
     throw new Error(`Cannot write ${expression.kind} in ${emitter.syntax.id}`);
   }
+  // The ontology requires a positive int literal. Random.nextInt cannot
+  // accept the long suffix of other literals in a widened Java program.
+  if (emitter.id === 'java' && expression.kind === 'RandomBelow') {
+    return `${binding}(${expression.arguments[0].value})`;
+  }
   if (emitter.id === 'fortran') {
     return emitter.expression(
       node('Call', { callee: binding, arguments: expression.arguments })

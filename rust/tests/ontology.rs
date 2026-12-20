@@ -2836,3 +2836,31 @@ removeDirectory("docs");
         .unwrap();
     assert!(rejected.iter().any(|(term, _)| term == "filesystem"));
 }
+
+#[test]
+fn wide_native_byte_arrays_random_bounds_and_literal_results() {
+    let translator = Translator::new();
+    let source = r#"import { readFileBytes, writeFileBytes } from "./common-library.mjs";
+const bytes = readFileBytes("data");
+console.log(bytes[0] + 4294967295);
+writeFileBytes("copy", bytes);"#;
+    let draw = r#"function draw(seed) {
+  return [seed, seed + 1];
+}
+const pair = draw(Math.floor(Math.random() * 2147483646));
+console.log(pair[0] + 4294967295);"#;
+    for (code, language, spelling) in [
+        (source, "java", "CommonLibrary.readWideFileBytes"),
+        (source, "cpp", "read_wide_file_bytes"),
+        (draw, "java", "ut_random_below(2147483646)"),
+        (draw, "java", "return new long[]"),
+    ] {
+        let meta = translator.to_meta(code, "javascript").unwrap();
+        let written = translator
+            .from_meta(&meta, language, Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(written.contains(spelling), "{written}");
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{written}");
+    }
+}

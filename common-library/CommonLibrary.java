@@ -119,6 +119,15 @@ final class CommonLibrary {
         return values;
     }
 
+    static long[] readWideFileBytes(String path) {
+        byte[] bytes = fileContents(path);
+        long[] values = new long[bytes.length];
+        for (int index = 0; index < bytes.length; index++) {
+            values[index] = bytes[index] & 255;
+        }
+        return values;
+    }
+
     static void writeFile(String path, String text) {
         writeTextFile(path, text, false);
     }
@@ -139,6 +148,19 @@ final class CommonLibrary {
         byte[] bytes = new byte[values.length];
         for (int index = 0; index < values.length; index++) {
             int value = values[index];
+            if (value < 0 || value > 255) {
+                throw new IllegalArgumentException("File byte values must be integers from 0 to 255");
+            }
+            bytes[index] = (byte) value;
+        }
+
+        writeContents(path, bytes, false);
+    }
+
+    static void writeFileBytes(String path, long[] values) {
+        byte[] bytes = new byte[values.length];
+        for (int index = 0; index < values.length; index++) {
+            long value = values[index];
             if (value < 0 || value > 255) {
                 throw new IllegalArgumentException("File byte values must be integers from 0 to 255");
             }

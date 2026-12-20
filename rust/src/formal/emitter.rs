@@ -756,6 +756,9 @@ impl Emitter {
         Ok(match statement.node("value") {
             // R's return is a function: a bare `return` would not leave.
             Some(value) if self.id() == "r" => format!("return({})", self.expression(value)?),
+            Some(value) if matches!(self.id(), "java" | "csharp") && value.is("ArrayLiteral") => {
+                format!("return {}{end}", self.array_call_argument(value)?)
+            }
             Some(value) => format!("return {}{end}", self.expression(value)?),
             None if self.id() == "r" => "return(invisible())".to_owned(),
             None => format!("return{end}"),
