@@ -251,6 +251,7 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
     ['javascript@es5', 'swift@1'].includes(target) ||
     ![
       'python',
+      'go',
       'javascript',
       'typescript',
       'lua',

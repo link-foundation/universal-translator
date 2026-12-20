@@ -4,7 +4,8 @@ import { tokenize } from './lexer.js';
 import { libraryEnd, topLevel } from './objpak-reader.js';
 import { namesOf } from './real-printing.js';
 
-const baseName = 'utIntegerRange';
+const rangeName = (language) =>
+  language === 'rust' ? 'ut_integer_range' : 'utIntegerRange';
 
 export const literalSteppedTarget = (id) =>
   ['lua', 'julia', 'kotlin', 'scala', 'swift', 'r', 'ruby', 'rust'].includes(
@@ -160,7 +161,7 @@ export function luaRangeBound(start, bound, step, exclusive = false) {
 }
 
 function rangeRuntime(name, language) {
-  return runtime.source
+  return (runtime[language] ?? runtime.source)
     .replaceAll('$RANGE$', name)
     .replaceAll(
       '$TYPE$',
@@ -173,17 +174,24 @@ export function rangeRuntimeLines(name, language) {
 }
 
 export function rangeRuntimeName(program, syntax) {
-  if (!['javascript', 'typescript'].includes(syntax.id) || !syntax.forEach) {
+  if (
+    !['javascript', 'typescript', 'go', 'rust'].includes(syntax.id) ||
+    !syntax.forEach
+  ) {
     return undefined;
   }
   let stepped = false;
-  walk(program, ({ kind, step }) => {
-    stepped ||= kind === 'CountingLoop' && Boolean(step);
+  walk(program, ({ kind, start, end, step }) => {
+    if (kind === 'CountingLoop' && step) {
+      stepped ||=
+        syntax.id !== 'rust' || ![start, end, step].every(isIntegerLiteral);
+    }
   });
   if (!stepped) {
     return undefined;
   }
   const used = namesOf(program, (name) => name);
+  const baseName = rangeName(syntax.id);
   let candidate = baseName;
   for (let suffix = 2; used.has(candidate); suffix += 1) {
     candidate = `${baseName}${suffix}`;
@@ -191,23 +199,66 @@ export function rangeRuntimeName(program, syntax) {
   return candidate;
 }
 
-// A generated call is the entire expression of a `for (let name of …)` header.
-function loopHeaderCall(tokens, index) {
-  const prefix = ['for', '(', 'let'];
-  if (
-    !prefix.every(
-      (value, offset) => tokens[index - 5 + offset]?.value === value
-    ) ||
-    tokens[index - 2]?.type !== 'name' ||
-    tokens[index - 1]?.value !== 'of' ||
-    tokens[index + 1]?.value !== '('
-  ) {
-    return false;
+export function emitSteppedLoop(writer, loop) {
+  const { start, end, step, variable, body } = loop;
+  const bounds = [start, end, step].map((value) => writer.expression(value));
+  const call = `${writer.rangeIterator}(${bounds.join(', ')})`;
+  const { header, discard } = rangeHeader(writer.id, loop, call);
+  writer.openBlock(header);
+  if (discard) {
+    writer.line(`_ = ${variable}`);
   }
-  return loopHeaderArguments(tokens, index + 2);
+  writer.body(body);
+  writer.closeBlock();
 }
 
-function loopHeaderArguments(tokens, start) {
+function rangeHeader(language, loop, call) {
+  const { variable, body, start, end, step } = loop;
+  if (!['go', 'rust'].includes(language)) {
+    return { header: `for (let ${variable} of ${call})` };
+  }
+  if (
+    [start, end, step].some((value) => value.type && value.type !== 'integer')
+  ) {
+    throw new Error('Stepped ranges require integer controls');
+  }
+  let read = false;
+  let assigned = false;
+  walk(body, (current) => {
+    read ||= current.kind === 'Name' && current.name === variable;
+    assigned ||= current.kind === 'Assignment' && current.name === variable;
+  });
+  return language === 'go'
+    ? { header: `for _, ${variable} := range ${call}`, discard: !read }
+    : { header: `for ${assigned ? 'mut ' : ''}${variable} in ${call}` };
+}
+
+// A generated call must be the entire iterable of a loop header.
+function loopHeaderCall(tokens, index, language) {
+  const pattern =
+    language === 'go'
+      ? ['for', '_', ',', null, ':=', 'range']
+      : language === 'rust'
+        ? ['for', null, 'in']
+        : ['for', '(', 'let', null, 'of'];
+  if (language === 'rust' && tokens[index - 3]?.value === 'mut') {
+    pattern.splice(1, 0, 'mut');
+  }
+  const prefix = pattern.every((value, offset) => {
+    const token = tokens[index - pattern.length + offset];
+    return value === null ? token?.type === 'name' : token?.value === value;
+  });
+  if (!prefix || tokens[index + 1]?.value !== '(') {
+    return false;
+  }
+  return loopHeaderArguments(
+    tokens,
+    index + 2,
+    language === 'go' || language === 'rust' ? '{' : ')'
+  );
+}
+
+function loopHeaderArguments(tokens, start, closing) {
   let depth = 1;
   let separators = 0;
   for (let at = start; at < tokens.length; at += 1) {
@@ -225,7 +276,7 @@ function loopHeaderArguments(tokens, start) {
       depth -= 1;
     }
     if (depth === 0) {
-      return separators === 2 && tokens[at + 1]?.value === ')';
+      return separators === 2 && tokens[at + 1]?.value === closing;
     }
   }
   return false;
@@ -239,19 +290,23 @@ function usedOnlyInLoopHeaders(source, syntax, binding) {
     (token, index) =>
       token.type !== 'name' ||
       token.value !== binding ||
-      loopHeaderCall(tokens, index)
+      loopHeaderCall(tokens, index, syntax.id)
   );
 }
 
 export function rangeRuntimeSource(source, syntax) {
   const unchanged = { source, definitions: [], bindings: [] };
-  if (!['javascript', 'typescript'].includes(syntax.id)) {
+  if (!['javascript', 'typescript', 'go', 'rust'].includes(syntax.id)) {
     return unchanged;
   }
   const heading =
-    /^\/\/ Evaluate integer ranges lazily with exclusive bounds\.\r?\nfunction\* (utIntegerRange\d*)\(/m;
+    /^\/\/ Evaluate integer ranges lazily with exclusive bounds\.\r?\n(?:function\*|func|fn) ((?:utIntegerRange|ut_integer_range)\d*)\(/m;
   const match = heading.exec(source);
-  if (!match || !topLevel(source, match.index, syntax)) {
+  if (
+    !match ||
+    !match[1].startsWith(rangeName(syntax.id)) ||
+    !topLevel(source, match.index, syntax)
+  ) {
     return unchanged;
   }
   const [start, binding] = [match.index, match[1]];
@@ -289,6 +344,21 @@ export function recognizeSteppedRanges(program) {
       return current;
     }
     const [start, end, step] = array.arguments;
-    return node('CountingLoop', { variable, start, end, step, body });
+    const [first, ...remaining] = body.statements;
+    // Go needs a read of an otherwise unused iteration variable.
+    const discard =
+      program.language === 'go' &&
+      first?.kind === 'Assignment' &&
+      first.name === '_' &&
+      first.operator === '=' &&
+      first.value.kind === 'Name' &&
+      first.value.name === variable;
+    return node('CountingLoop', {
+      variable,
+      start,
+      end,
+      step,
+      body: discard ? { ...body, statements: remaining } : body,
+    });
   });
 }

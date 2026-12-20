@@ -6,7 +6,13 @@ use crate::meta::{MAX_SAFE_INTEGER, Node, Settings, rewrite, walk};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-const BASE_NAME: &str = "utIntegerRange";
+fn base_name(language: &str) -> &'static str {
+    if language == "rust" {
+        "ut_integer_range"
+    } else {
+        "utIntegerRange"
+    }
+}
 
 pub(super) const LUA_RANGE_ERROR: &str = "Lua stepped ranges require literal integer bounds, a nonzero literal integer stride, and safe loop arithmetic";
 pub(super) const JULIA_RANGE_ERROR: &str = "Julia stepped ranges require literal safe integer bounds and a nonzero literal safe integer stride";
@@ -153,26 +159,27 @@ pub(super) fn lua_range_bound(
     Some((if exclusive { last } else { end }) as f64)
 }
 
-static TEMPLATE: LazyLock<String> = LazyLock::new(|| {
-    let mut definition: HashMap<String, String> =
-        serde_json::from_str(include_str!("../../../data/runtime/stepped-range.json"))
-            .expect("stepped range runtime data");
-    definition.remove("source").expect("stepped range routine")
+static TEMPLATES: LazyLock<HashMap<String, String>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/stepped-range.json"))
+        .expect("stepped range runtime data")
 });
 
 fn supports(syntax: &Syntax) -> bool {
-    matches!(syntax.id, "javascript" | "typescript") && syntax.for_each.is_some()
+    matches!(syntax.id, "javascript" | "typescript" | "go" | "rust") && syntax.for_each.is_some()
 }
 
 fn template(language: &str) -> String {
-    TEMPLATE.replace(
-        "$TYPE$",
-        if language == "typescript" {
-            ": number | boolean"
-        } else {
-            ""
-        },
-    )
+    TEMPLATES
+        .get(language)
+        .unwrap_or(&TEMPLATES["source"])
+        .replace(
+            "$TYPE$",
+            if language == "typescript" {
+                ": number | boolean"
+            } else {
+                ""
+            },
+        )
 }
 
 pub(super) fn runtime(name: &str, language: &str) -> String {
@@ -185,17 +192,23 @@ pub(super) fn emit_name(program: &Node, syntax: &Syntax) -> Option<String> {
     }
     let mut stepped = false;
     walk(program, |node| {
-        stepped |= node.is("CountingLoop") && node.node("step").is_some();
+        if node.is("CountingLoop") && node.node("step").is_some() {
+            stepped |= syntax.id != "rust"
+                || ["start", "end", "step"]
+                    .iter()
+                    .any(|key| node.node(key).and_then(integer_literal).is_none());
+        }
     });
     if !stepped {
         return None;
     }
     let used = names_of(program, str::to_owned);
-    if !used.contains(BASE_NAME) {
-        return Some(BASE_NAME.to_owned());
+    let base = base_name(syntax.id);
+    if !used.contains(base) {
+        return Some(base.to_owned());
     }
     (2..)
-        .map(|suffix| format!("{BASE_NAME}{suffix}"))
+        .map(|suffix| format!("{base}{suffix}"))
         .find(|candidate| !used.contains(candidate))
 }
 
@@ -205,7 +218,12 @@ pub(super) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
     }
     // The verified routine reader uses this placeholder for the binding name.
     let definition = template(syntax.id).replace("$RANGE$", "$TEXT$");
-    let library = find_runtime(source, syntax, Some(&definition), Some(BASE_NAME));
+    let library = find_runtime(
+        source,
+        syntax,
+        Some(&definition),
+        Some(base_name(syntax.id)),
+    );
     if library.definitions.len() != 1 {
         return LibrarySource::default();
     }
@@ -226,21 +244,68 @@ fn used_only_in_loop_headers(source: &str, syntax: &Syntax, binding: &str) -> bo
         .filter(|token| !matches!(token.kind, TokenType::Comment | TokenType::Newline))
         .collect();
     tokens.iter().enumerate().all(|(index, token)| {
-        token.kind != TokenType::Name || token.value != binding || loop_header_call(&tokens, index)
+        token.kind != TokenType::Name
+            || token.value != binding
+            || loop_header_call(&tokens, index, syntax.id)
     })
 }
 
-// A generated call is the entire expression of a `for (let name of …)` header.
-fn loop_header_call(tokens: &[&Token], index: usize) -> bool {
-    if index < 5
-        || tokens[index - 5].value != "for"
-        || tokens[index - 4].value != "("
-        || tokens[index - 3].value != "let"
-        || tokens[index - 2].kind != TokenType::Name
-        || tokens[index - 1].value != "of"
-        || !tokens.get(index + 1).is_some_and(|next| next.value == "(")
-    {
+pub(super) fn range_header(
+    language: &str,
+    statement: &Node,
+    identifier: &str,
+    call: &str,
+) -> Result<(String, bool), crate::meta::GrammarError> {
+    if !matches!(language, "go" | "rust") {
+        return Ok((format!("for (let {identifier} of {call})"), false));
+    }
+    if ["start", "end", "step"].iter().any(|key| {
+        statement
+            .node(key)
+            .and_then(|value| value.str("type"))
+            .is_some_and(|kind| kind != "integer")
+    }) {
+        return Err(crate::meta::GrammarError::new(
+            "Stepped ranges require integer controls",
+        ));
+    }
+    let mut read = false;
+    let mut assigned = false;
+    if let Some(body) = statement.node("body") {
+        walk(body, |node| {
+            read |= node.is_name(identifier);
+            assigned |= node.is("Assignment") && node.str("name") == Some(identifier);
+        });
+    }
+    let mutable = if assigned { "mut " } else { "" };
+    Ok(if language == "go" {
+        (format!("for _, {identifier} := range {call}"), !read)
+    } else {
+        (format!("for {mutable}{identifier} in {call}"), false)
+    })
+}
+
+// A generated call must be the entire iterable of a loop header.
+fn loop_header_call(tokens: &[&Token], index: usize, language: &str) -> bool {
+    let (pattern, closing): (&[&str], &str) = match language {
+        "go" => (&["for", "_", ",", "", ":=", "range"], "{"),
+        "rust" if index >= 3 && tokens[index - 3].value == "mut" => {
+            (&["for", "mut", "", "in"], "{")
+        }
+        "rust" => (&["for", "", "in"], "{"),
+        _ => (&["for", "(", "let", "", "of"], ")"),
+    };
+    if index < pattern.len() || !tokens.get(index + 1).is_some_and(|next| next.value == "(") {
         return false;
+    }
+    for (token, word) in tokens[index - pattern.len()..index].iter().zip(pattern) {
+        if word.is_empty() {
+            if token.kind != TokenType::Name {
+                return false;
+            }
+        } else if token.value != *word {
+            return false;
+        }
     }
     let mut depth = 1;
     let mut separators = 0;
@@ -255,7 +320,7 @@ fn loop_header_call(tokens: &[&Token], index: usize) -> bool {
             _ => {}
         }
         if depth == 0 {
-            return separators == 2 && tokens.get(at + 1).is_some_and(|next| next.value == ")");
+            return separators == 2 && tokens.get(at + 1).is_some_and(|next| next.value == closing);
         }
     }
     false
@@ -266,6 +331,7 @@ pub(super) fn recognize(mut program: Node, _: &Settings) -> Node {
     if bindings.is_empty() {
         return program;
     }
+    let go = program.str("language") == Some("go");
     program.remove("steppedRangeBindings");
     rewrite(program, |current| {
         if current.is("ForEach")
@@ -277,12 +343,28 @@ pub(super) fn recognize(mut program: Node, _: &Settings) -> Node {
             && let [start, end, step] = array.nodes("arguments").as_slice()
             && let Some(body) = current.node("body")
         {
+            let variable = current.str("variable").unwrap_or_default();
+            let mut body = body.clone();
+            // The writer reads an otherwise unused Go iteration variable.
+            if go
+                && let Some(first) = body.nodes("statements").first()
+                && first.is("Assignment")
+                && first.str("name") == Some("_")
+                && first.str("operator") == Some("=")
+                && first
+                    .node("value")
+                    .is_some_and(|value| value.is_name(variable))
+            {
+                let mut statements = body.node_list("statements");
+                statements.remove(0);
+                body.set("statements", statements);
+            }
             return Node::new("CountingLoop")
-                .with("variable", current.str("variable").unwrap_or_default())
+                .with("variable", variable)
                 .with("start", (*start).clone())
                 .with("end", (*end).clone())
                 .with("step", (*step).clone())
-                .with("body", body.clone());
+                .with("body", body);
         }
         current
     })

@@ -75,6 +75,7 @@ import {
   scalaRangeEnd,
   scalaRangeError,
   swiftRangeError,
+  emitSteppedLoop,
   rangeRuntimeLines,
   rangeRuntimeName,
 } from './stepped-range.js';
@@ -982,13 +983,7 @@ class BaseEmitter {
   countingLoop(loop) {
     const { variable: identifier, start, end, step, body } = loop;
     if (step && this.rangeIterator) {
-      const bounds = [start, end, step].map((value) => this.expression(value));
-      this.openBlock(
-        `for (let ${identifier} of ${this.rangeIterator}(${bounds.join(', ')}))`
-      );
-      this.body(body);
-      this.closeBlock();
-      return;
+      return emitSteppedLoop(this, loop);
     }
     if (this.id === 'r' && !step && !isLiteralRange(start, end)) {
       return this.countingWhile(loop);

@@ -1074,6 +1074,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             matches!(
                 id,
                 "python"
+                    | "go"
                     | "javascript"
                     | "typescript"
                     | "lua"

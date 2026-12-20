@@ -1198,9 +1198,13 @@ impl Emitter {
             let limit = self.expression(end)?;
             let step = self.expression(step)?;
             let iterator = self.range_iterator.as_deref().unwrap_or_default();
-            self.open_block(&format!(
-                "for (let {identifier} of {iterator}({from}, {limit}, {step}))"
-            ));
+            let call = format!("{iterator}({from}, {limit}, {step})");
+            let (header, discard) =
+                super::stepped_range::range_header(self.id(), statement, identifier, &call)?;
+            self.open_block(&header);
+            if discard {
+                self.line(&format!("_ = {identifier}"));
+            }
             self.body(field(statement, "body")?)?;
             self.close_block();
             return Ok(());

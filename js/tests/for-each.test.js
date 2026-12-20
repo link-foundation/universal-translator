@@ -261,9 +261,11 @@ describe('Python stepped range', () => {
     expect(
       meaningDifference(meta, translator.toMeta(written, 'python'))
     ).toBeUndefined();
-    expect(() => translator.fromMeta(meta, 'go')).toThrow(
-      'does not support stepped-range'
-    );
+    const go = translator.fromMeta(meta, 'go');
+    expect(go).toContain('range utIntegerRange(5, 0, -2)');
+    expect(
+      meaningDifference(meta, translator.toMeta(go, 'go'))
+    ).toBeUndefined();
   });
 
   it('reads the variable stride in the independent Python 100 doors program', () => {
@@ -278,7 +280,9 @@ describe('Python stepped range', () => {
       'range(stride, 101, stride)'
     );
   });
+});
 
+describe('Verified stepped range helpers', () => {
   it('writes and reads a lazy signed range in modern JavaScript and TypeScript', () => {
     const meta = translator.toMeta(doors.sources.python, 'python');
     for (const language of ['javascript', 'typescript']) {
@@ -293,6 +297,40 @@ describe('Python stepped range', () => {
     expect(() => translator.fromMeta(meta, 'javascript@es5')).toThrow(
       'does not support stepped-range'
     );
+  });
+
+  it('captures signed controls once and verifies Go and Rust range helpers', () => {
+    const source =
+      'ut_integer_range = 9\nstride = -2\nlimit = 0\nfor term in range(7, limit, stride):\n    print(term)\n    limit = 6\n    stride = 1\n    term = 42\nprint(ut_integer_range)\n';
+    for (const [language, helper] of [
+      ['go', 'utIntegerRange2'],
+      ['rust', 'ut_integer_range2'],
+    ]) {
+      for (const input of [
+        source,
+        doors.sources.python,
+        'stride = 2\nfor term in range(1, 4, stride):\n    print(1)\n',
+      ]) {
+        const meta = translator.toMeta(input, 'python');
+        const written = translator.fromMeta(meta, language);
+        expect(
+          meaningDifference(meta, translator.toMeta(written, language))
+        ).toBeUndefined();
+      }
+      const written = translator.translate(source, 'python', language);
+      expect(written).toContain(`${helper}(7, limit, stride)`);
+      expect(written).toContain('range() arg 3 must not be zero');
+      expect(() =>
+        translator.toMeta(written.replace('step > 0', 'step < 0'), language)
+      ).toThrow();
+      expect(() =>
+        translator.translate(
+          'for term in range(0, 3, 0.5):\n    print(term)\n',
+          'python',
+          language
+        )
+      ).toThrow('integer controls');
+    }
   });
 
   it('only treats the verified helper as a signed range in its own loop header', () => {

@@ -108,10 +108,11 @@ fn keeps_the_signed_step_in_python_ranges_and_preserves_it_on_read_back() {
     assert!(written.contains("range(5, 0, -2)"));
     let read_back = translator.to_meta(&written, "python").unwrap();
     assert!(meaning_difference(&meta, &read_back).is_none());
-    let error = translator
+    let go = translator
         .from_meta(&meta, "go", Some("python"), Mode::ContextDependent)
-        .unwrap_err();
-    assert!(error.to_string().contains("does not support stepped-range"));
+        .unwrap();
+    assert!(go.contains("range utIntegerRange(5, 0, -2)"));
+    assert!(meaning_difference(&meta, &translator.to_meta(&go, "go").unwrap()).is_none());
 }
 
 #[test]
@@ -218,6 +219,46 @@ fn writes_and_reads_a_lazy_signed_range_in_modern_javascript_and_typescript() {
         )
         .unwrap_err();
     assert!(error.to_string().contains("does not support stepped-range"));
+}
+
+#[test]
+fn captures_signed_controls_and_verifies_go_and_rust_helpers() {
+    let source = "ut_integer_range = 9\nstride = -2\nlimit = 0\nfor term in range(7, limit, stride):\n    print(term)\n    limit = 6\n    stride = 1\n    term = 42\nprint(ut_integer_range)\n";
+    let task: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/564.json")).unwrap();
+    let translator = Translator::new();
+    for (language, helper) in [("go", "utIntegerRange2"), ("rust", "ut_integer_range2")] {
+        for input in [
+            source,
+            task["sources"]["python"].as_str().unwrap(),
+            "stride = 2\nfor term in range(1, 4, stride):\n    print(1)\n",
+        ] {
+            let meta = translator.to_meta(input, "python").unwrap();
+            let written = translator
+                .from_meta(&meta, language, Some("python"), Mode::ContextDependent)
+                .unwrap();
+            let read = translator.to_meta(&written, language).unwrap();
+            assert!(meaning_difference(&meta, &read).is_none());
+        }
+        let written = translate(source, "python", language);
+        assert!(written.contains(&format!("{helper}(7, limit, stride)")));
+        assert!(written.contains("range() arg 3 must not be zero"));
+        assert!(
+            translator
+                .to_meta(&written.replace("step > 0", "step < 0"), language)
+                .is_err()
+        );
+        assert!(
+            translator
+                .translate(
+                    "for term in range(0, 3, 0.5):\n    print(term)\n",
+                    "python",
+                    language,
+                    Mode::default()
+                )
+                .is_err()
+        );
+    }
 }
 
 #[test]
