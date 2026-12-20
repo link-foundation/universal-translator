@@ -1,4 +1,5 @@
 import { quadruples } from './quadruples.mjs';
+import { divisorPrefixes } from './divisor-prefixes.mjs';
 import { deconvolution } from './deconvolution.mjs';
 import { weightedSubset } from './weighted-subset.mjs';
 import { sedol } from './sedol.mjs';
@@ -894,6 +895,7 @@ export const functions = [
   loopPrimes,
   zigzag,
   quadruples,
+  divisorPrefixes,
   deconvolution,
   weightedSubset,
   ...diceChecks,
