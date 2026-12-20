@@ -266,7 +266,7 @@ pub(crate) fn normalize_numeric_tests(program: Node, language: &str) -> Node {
 }
 
 // Double negation distinguishes stored Perl predicates from ordinary counters.
-fn map_bindings(mut current: Node, transform: fn(&mut Node)) -> Node {
+fn map_bindings(mut current: Node, transform: impl Fn(&mut Node)) -> Node {
     match current.kind.as_str() {
         "Call" => {
             if let Some(Value::List(arguments)) = current.fields.get_mut("arguments") {
@@ -287,25 +287,22 @@ fn map_bindings(mut current: Node, transform: fn(&mut Node)) -> Node {
     current
 }
 
-pub(crate) fn spell_truth_bindings(program: Node, settings: &super::Settings) -> Node {
-    if settings.to != "perl" {
-        return program;
-    }
-    fn spell(value: &mut Node) {
+pub(crate) fn spell_truth_bindings(program: Node, (yes, no): (&str, &str)) -> Node {
+    let spell = |value: &mut Node| {
         if value.is("Boolean") {
+            let truth = value.flag("value") == Some(true);
+            if (truth && yes != "1") || (!truth && no != "0") {
+                return;
+            }
             let negate = |operand: Node| {
                 Node::new("Unary")
                     .with("operator", "not")
                     .with("operand", operand)
             };
-            let bit = number(if value.flag("value") == Some(true) {
-                1.0
-            } else {
-                0.0
-            });
+            let bit = number(if truth { 1.0 } else { 0.0 });
             *value = crate::source_origins::inherit(negate(negate(bit)), value);
         }
-    }
+    };
     rewrite(program, |current| map_bindings(current, spell))
 }
 

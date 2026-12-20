@@ -36,7 +36,7 @@ import {
   normalizeNumericTests,
   raiseTruthFunctions,
   readTruthBinding,
-  spellTruthBindings,
+  spellTruthBindings as spellNumericTruthBindings,
 } from '../meta/truth.js';
 import { languageSyntax, namingConvention } from './languages.js';
 import { splitVersion } from './versions.js';
@@ -1141,10 +1141,16 @@ export function raiseCountingLoops(program) {
   );
 }
 
-// Perl writes true and false as 1 and 0.
+// A Perl dialect may give one or both Boolean literals their own words.
+function spellTruthBindings(program, { to, target }) {
+  return to === 'perl'
+    ? spellNumericTruthBindings(program, languageSyntax(target ?? to).words)
+    : program;
+}
+
 export function raiseTruthValues(program, context = {}) {
   const words = context.from && languageSyntax(context.from).words;
-  if (words?.true !== '1') {
+  if (words?.true !== '1' && words?.false !== '0') {
     return program;
   }
   return rewrite(raiseTruthFunctions(program), (current) => {

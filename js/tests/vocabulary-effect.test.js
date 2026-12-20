@@ -216,3 +216,35 @@ describe('the vocabulary of a standard of one own', () => {
     expect({}.polluted).toBe(undefined);
   });
 });
+
+it('respects each custom Perl truth word without changing numeric arguments', () => {
+  const program =
+    'let enabled = false; enabled = true; function show(flag, n) { if (flag) { console.log(n); } } show(false, 1); show(true, 0);';
+  for (const [concept, word, yes, no] of [
+    ['words.false', 'disabled', '!(!1)', 'disabled'],
+    ['words.true', 'enabledflag', 'enabledflag', '!(!0)'],
+  ]) {
+    registerLanguageVersion('perl', 'flags', {
+      syntax: vocabularyChanges('perl', [{ concept, words: [word] }]),
+    });
+    try {
+      const result = translator.translateFragment(
+        program,
+        'javascript',
+        'perl@flags'
+      );
+      expect(result).toContain(`my $enabled = ${no};`);
+      expect(result).toContain(`$enabled = ${yes};`);
+      expect(result).toContain(`show(${no}, 1);`);
+      expect(result).toContain(`show(${yes}, 0);`);
+      expect(
+        meaningDifference(
+          translator.toMeta(program, 'javascript'),
+          translator.toMeta(result, 'perl@flags')
+        )
+      ).toBe(undefined);
+    } finally {
+      unregisterLanguageVersion('perl', 'flags');
+    }
+  }
+});

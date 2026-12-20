@@ -225,14 +225,15 @@ function mapBindings(current, transform) {
   return current;
 }
 
-export function spellTruthBindings(program, { to }) {
-  if (to !== 'perl') {
-    return program;
-  }
+export function spellTruthBindings(program, words) {
   const negate = (operand) => node('Unary', { operator: 'not', operand });
   function spell(value) {
-    return value.kind === 'Boolean'
-      ? inheritOrigin(negate(negate(number(Number(value.value)))), value)
+    if (value.kind !== 'Boolean') {
+      return value;
+    }
+    const bit = Number(value.value);
+    return words?.[value.value] === String(bit)
+      ? inheritOrigin(negate(negate(number(bit))), value)
       : value;
   }
   return rewrite(program, (current) => mapBindings(current, spell));

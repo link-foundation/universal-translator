@@ -169,10 +169,15 @@ pub fn context_rules() -> Vec<Rule> {
         rule("lowerTextEquality", |program, settings| {
             super::runtime_operations::lower_equality(program, &settings.to)
         }),
-        rule(
-            "spellTruthBindings",
-            crate::meta::truth::spell_truth_bindings,
-        ),
+        rule("spellTruthBindings", |program, settings| {
+            if settings.to == "perl"
+                && let Ok(syntax) = language_syntax(&settings.target)
+                && let Some(words) = syntax.words
+            {
+                return crate::meta::truth::spell_truth_bindings(program, words);
+            }
+            program
+        }),
         rule("spellNames", spell_names),
         rule("spellCommonLibrary", spell_common_library),
         rule("lowerSocketParameters", super::io::lower_socket_parameters),
@@ -202,7 +207,7 @@ pub fn raise_truth_values(program: Node, settings: &Settings) -> Node {
     let words = language_syntax(&settings.from)
         .ok()
         .and_then(|syntax| syntax.words);
-    if words.is_some_and(|(truth, _)| truth == "1") {
+    if words.is_some_and(|(yes, no)| yes == "1" || no == "0") {
         rewrite(raise_truth_functions(program), |mut current| {
             if matches!(current.kind.as_str(), "If" | "While")
                 && let Some(condition) = current.node("condition")
