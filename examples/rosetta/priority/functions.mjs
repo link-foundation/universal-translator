@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { gapfulRanges } from './gapful-ranges.mjs';
 import { divisorSieves } from './divisor-sieves.mjs';
 import { neighborFactors } from './neighbor-factors.mjs';
 import { estheticRanges } from './esthetic-ranges.mjs';
@@ -726,4 +727,5 @@ export const functions = [
   ...estheticRanges,
   ...neighborFactors,
   ...divisorSieves,
+  ...gapfulRanges,
 ];
