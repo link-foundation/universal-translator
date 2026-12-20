@@ -1,0 +1,27 @@
+{
+  "revision": 415925,
+  "scope": "priority",
+  "runs": [
+    {
+      "directories": [],
+      "emptyDirectories": ["path/to/dir", "path/to/more/café"],
+      "stdout": ""
+    },
+    {
+      "directories": ["path/to"],
+      "emptyDirectories": ["path/to/dir", "path/to/more/café"],
+      "stdout": ""
+    },
+    {
+      "directories": ["path/to/dir"],
+      "emptyDirectories": ["path/to/dir", "path/to/more/café"],
+      "stdout": ""
+    }
+  ],
+  "source": "import { makeDirectory } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nfunction mkdirs(path) {\n  const size = ut_scalar_length(path);\n  for (let i = 1; i < size; i++) {\n    if (ut_scalar_at(path, i) === \"/\") {\n      makeDirectory(ut_scalar_slice(path, 0, i));\n    }\n  }\n  makeDirectory(path);\n}\n\nmkdirs(\"./path/to/dir\");\nmkdirs(\"./path/to/dir\");\nmkdirs(\"path/to/more/café\");\n",
+  "sources": {
+    "python": "from common_library import make_directory\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\ndef make_path(path):\n    part = \"\"\n    for i in range(ut_scalar_length(path)):\n        letter = ut_scalar_at(path, i)\n        if letter == \"/\" and part != \"\":\n            make_directory(part)\n        part += letter\n    make_directory(part)\n\nmake_path(\"./path/to/dir\")\nmake_path(\"./path/to/dir\")\nmake_path(\"path/to/more/café\")\n",
+    "go": "package main\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc parents(path string) {\n    n := ut_scalar_length(path)\n    for i := 1; i <= n; i++ {\n        if i == n || ut_scalar_at(path, i) == \"/\" {\n            prefix := ut_scalar_slice(path, 0, i)\n            utMakeDirectory(prefix)\n        }\n    }\n}\n\nfunc main() {\n    parents(\"./path/to/dir\")\n    parents(\"./path/to/dir\")\n    parents(\"path/to/more/café\")\n}\n",
+    "rust": "mod common_library;\nuse common_library::make_directory;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn create_path(path: &str) {\n    let mut end = 1;\n    let size = ut_scalar_length(path);\n    while end < size {\n        if ut_scalar_at(path, end) == \"/\" {\n            let folder = ut_scalar_slice(path, 0, end);\n            make_directory(&folder);\n        }\n        end += 1;\n    }\n    make_directory(path);\n}\n\nfn main() {\n    create_path(\"./path/to/dir\");\n    create_path(\"./path/to/dir\");\n    create_path(\"path/to/more/café\");\n}\n"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "revision": 418046,
+  "scope": "priority",
+  "runs": [
+    {
+      "rootArgument": true,
+      "stdout": "file\ndirectory\nunusual\nroot file\nroot directory\nroot unusual\n",
+      "directories": ["docs", "root/docs"],
+      "files": {
+        "input.txt": "local\n",
+        "root/input.txt": "café 🍏",
+        "`Abdu'l-Bahá.txt": "",
+        "root/`Abdu'l-Bahá.txt": "x"
+      }
+    },
+    {
+      "rootArgument": true,
+      "stdout": "",
+      "directories": ["input.txt", "root/input.txt", "`Abdu'l-Bahá.txt"],
+      "files": {
+        "docs": "x",
+        "root/docs": ""
+      }
+    },
+    {
+      "rootArgument": true,
+      "stdout": "file\nroot directory\nroot unusual\n",
+      "files": {
+        "input.txt": "",
+        "root/`Abdu'l-Bahá.txt": ""
+      },
+      "directories": ["root/docs"]
+    },
+    {
+      "rootArgument": true,
+      "stdout": ""
+    }
+  ],
+  "source": "import { isFile, isDirectory } from './common-library.mjs';\n\nconst args = process.argv.slice(2);\nconst root = args[0];\nif (isFile(\"input.txt\")) {\n  console.log(\"file\");\n}\nif (isDirectory(\"docs\")) {\n  console.log(\"directory\");\n}\nif (isFile(\"`Abdu'l-Bahá.txt\")) {\n  console.log(\"unusual\");\n}\nif (isFile(root + \"input.txt\")) {\n  console.log(\"root file\");\n}\nif (isDirectory(root + \"docs\")) {\n  console.log(\"root directory\");\n}\nif (isFile(root + \"`Abdu'l-Bahá.txt\")) {\n  console.log(\"root unusual\");\n}\n",
+  "sources": {
+    "python": "import sys\nfrom common_library import is_file, is_directory\n\nparams = sys.argv[1:]\nroot = params[0]\nif is_file(\"input.txt\"):\n    print(\"file\")\nif is_directory(\"docs\"):\n    print(\"directory\")\nif is_file(\"`Abdu'l-Bahá.txt\"):\n    print(\"unusual\")\nother = root + \"input.txt\"\nif is_file(other):\n    print(\"root file\")\nif is_directory(root + \"docs\"):\n    print(\"root directory\")\nif is_file(root + \"`Abdu'l-Bahá.txt\"):\n    print(\"root unusual\")\n",
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\nfunc main() {\n    paths := os.Args[1:]\n    root := paths[0]\n    odd := \"`Abdu'l-Bahá.txt\"\n    if utIsFile(\"input.txt\") {\n        fmt.Println(\"file\")\n    }\n    if utIsDirectory(\"docs\") {\n        fmt.Println(\"directory\")\n    }\n    if utIsFile(odd) {\n        fmt.Println(\"unusual\")\n    }\n    if utIsFile(root + \"input.txt\") {\n        fmt.Println(\"root file\")\n    }\n    if utIsDirectory(root + \"docs\") {\n        fmt.Println(\"root directory\")\n    }\n    if utIsFile(root + odd) {\n        fmt.Println(\"root unusual\")\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::{is_file, is_directory};\n\nfn main() {\n    let args = std::env::args().skip(1).collect::<Vec<String>>();\n    let root = args[0].clone();\n    if is_file(\"input.txt\") {\n        println!(\"file\");\n    }\n    if is_directory(\"docs\") {\n        println!(\"directory\");\n    }\n    if is_file(\"`Abdu'l-Bahá.txt\") {\n        println!(\"unusual\");\n    }\n    if is_file(&format!(\"{}input.txt\", root)) {\n        println!(\"root file\");\n    }\n    if is_directory(&format!(\"{}docs\", root)) {\n        println!(\"root directory\");\n    }\n    if is_file(&format!(\"{}`Abdu'l-Bahá.txt\", root)) {\n        println!(\"root unusual\");\n    }\n}\n"
+  }
+}

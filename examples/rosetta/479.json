@@ -1,0 +1,29 @@
+{
+  "revision": 420053,
+  "scope": "priority",
+  "runs": [
+    {
+      "rootArgument": true,
+      "stdout": "",
+      "files": {
+        "input.txt": "local\n",
+        "root/input.txt": "café 🍏",
+        "docs/content": "left",
+        "root/docs/content": "right"
+      },
+      "absent": ["docs", "root/docs", "input.txt", "root/input.txt"],
+      "written": {
+        "output.txt": "local\n",
+        "root/output.txt": "café 🍏",
+        "mydocs/content": "left",
+        "root/mydocs/content": "right"
+      }
+    }
+  ],
+  "source": "import { renamePath } from './common-library.mjs';\n\nconst args = process.argv.slice(2);\nconst root = args[0];\nrenamePath(\"input.txt\", \"output.txt\");\nrenamePath(\"docs\", \"mydocs\");\nrenamePath(root + \"input.txt\", root + \"output.txt\");\nrenamePath(root + \"docs\", root + \"mydocs\");\n",
+  "sources": {
+    "python": "import sys\nfrom common_library import rename_path\n\nparams = sys.argv[1:]\nroot = params[0]\nrename_path(\"docs\", \"mydocs\")\nrename_path(root + \"docs\", root + \"mydocs\")\nrename_path(\"input.txt\", \"output.txt\")\nrename_path(root + \"input.txt\", root + \"output.txt\")\n",
+    "go": "package main\n\nimport \"os\"\n\nfunc main() {\n    paths := os.Args[1:]\n    root := paths[0]\n    utRenamePath(\"input.txt\", \"output.txt\")\n    utRenamePath(root + \"input.txt\", root + \"output.txt\")\n    utRenamePath(\"docs\", \"mydocs\")\n    utRenamePath(root + \"docs\", root + \"mydocs\")\n}\n",
+    "rust": "mod common_library;\nuse common_library::{rename_path};\n\nfn main() {\n    let args = std::env::args().skip(1).collect::<Vec<String>>();\n    let root = args[0].clone();\n    rename_path(&format!(\"{}docs\", root), &format!(\"{}mydocs\", root));\n    rename_path(&format!(\"{}input.txt\", root), &format!(\"{}output.txt\", root));\n    rename_path(\"docs\", \"mydocs\");\n    rename_path(\"input.txt\", \"output.txt\");\n}\n"
+  }
+}

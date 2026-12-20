@@ -398,6 +398,13 @@ The full inventory still counts every priority-only task as incomplete.
 | [1404](1404.json)   | Scan license records in order and print the highest simultaneous usage and every time it was reached. Cover tied timestamps and replacement of a previous peak.                             |
 | [6683](6683.json)   | Read case-insensitive options, presence flags and comma-separated family members. Preserve case, embedded spaces and Unicode in values.                                                     |
 | [7117](7117.json)   | Rewrite configuration entries. Keep the first occurrence and hash comments, normalize keys, drop controls and check repeated updates.                                                       |
+| [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
+| [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
+| [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |
+| [478](478.json)     | Remove a file and an empty directory in each location while retaining a neighboring file.                                                                                                   |
+| [479](479.json)     | Rename files and populated directories. Verify contents at the destination and absence at the source.                                                                                       |
+| [7456](7456.json)   | Shorten binary files in place. Preserve all prefix bytes and reject negative, equal or increasing lengths and absent files.                                                                 |
+| [10265](10265.json) | Create missing parent directories in order and accept existing directories, repeated calls and a Unicode leaf name.                                                                         |
 | [7796](7796.json)   | Write two user records, append a third in one buffer, then reopen the file to print the last entry. Check all fields and separators.                                                        |
 | [9630](9630.json)   | Add a SUM column to a simple unquoted CSV file and check every output byte. Include signed integer cells, CRLF, a single column and empty input.                                            |
 | [14165](14165.json) | Print only paragraphs containing SystemError after a traceback header. Strip log prefixes from the header and preserve subsequent lines.                                                    |
@@ -596,3 +603,17 @@ may simulate append. When whole records must stay together, serialize all
 writers through one owner or use a lock honored by every producer. The
 [local two-process check](../../experiments/issue-57-session/append-record.mjs)
 compares all 128 short records without assuming an ordering between processes.
+
+## Testing paths
+
+Pages 475–479 take an absolute root with its trailing separator as their
+first argument. They exercise the same operations in the current directory
+and under that root. The [runner](../programs/io-fixtures.mjs) supplies
+a fresh temporary root to each invocation. It verifies files and directories
+independently of the program output. The tests never modify the host root.
+
+Page 7456 uses the native truncate operation on an open handle after
+checking its length. The two-argument routines print 1 for success and 0
+for errors. A failed operation must leave the existing fixture unchanged.
+An absent input must remain absent. Page 10265 implements parent creation
+by walking the slash-separated path and making each prefix in turn.

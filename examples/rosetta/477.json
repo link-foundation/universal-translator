@@ -1,0 +1,30 @@
+{
+  "revision": 418193,
+  "scope": "priority",
+  "runs": [
+    {
+      "rootArgument": true,
+      "stdout": "6\n10\n",
+      "files": {
+        "input.txt": "local\n",
+        "root/input.txt": "café 🍏"
+      }
+    },
+    {
+      "rootArgument": true,
+      "stdout": "3\n0\n",
+      "files": {
+        "input.txt": {
+          "base64": "/wAB"
+        },
+        "root/input.txt": ""
+      }
+    }
+  ],
+  "source": "import { fileSize } from './common-library.mjs';\n\nconst args = process.argv.slice(2);\nconst root = args[0];\nconsole.log(fileSize(\"input.txt\"));\nconsole.log(fileSize(root + \"input.txt\"));\n",
+  "sources": {
+    "python": "import sys\nfrom common_library import file_size\n\nparams = sys.argv[1:]\nroot = params[0]\nsize = file_size(\"input.txt\")\nprint(size)\nprint(file_size(root + \"input.txt\"))\n",
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\nfunc main() {\n    paths := os.Args[1:]\n    root := paths[0]\n    path := root + \"input.txt\"\n    fmt.Println(utFileSize(\"input.txt\"))\n    fmt.Println(utFileSize(path))\n}\n",
+    "rust": "mod common_library;\nuse common_library::{file_size};\n\nfn main() {\n    let args = std::env::args().skip(1).collect::<Vec<String>>();\n    let root = args[0].clone();\n    let local = file_size(\"input.txt\");\n    let other = file_size(&format!(\"{}input.txt\", root));\n    println!(\"{}\", local);\n    println!(\"{}\", other);\n}\n"
+  }
+}

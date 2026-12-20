@@ -1,3 +1,4 @@
+import { filesystem } from './filesystem.mjs';
 import { appendRecord } from './append-record.mjs';
 import { updateConfig } from './update-config.mjs';
 import { traceback } from './traceback.mjs';
@@ -300,6 +301,7 @@ export const fileEdits = [
   config,
   updateConfig,
   appendRecord,
+  ...filesystem,
   csv,
   traceback,
 ];
