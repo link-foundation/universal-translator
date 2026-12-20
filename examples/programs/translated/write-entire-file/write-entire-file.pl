@@ -2,6 +2,8 @@
 
 use strict;
 use warnings;
+use utf8;
+use open qw(:std :encoding(UTF-8));
 require "common_library.pl";
 
 my $contents = read_file("input.txt");
