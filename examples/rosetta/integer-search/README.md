@@ -741,3 +741,11 @@ to select each rank. The Python program strips factors for the first
 twenty terms and enumerates all representable products to confirm the
 last rank. The millionth term requires arbitrary precision, outside
 the shared signed 32-bit profile.
+
+Page 9736 selects the ten ranks of the required vector in descending
+order. Each rank starts from the original values. The first implementation
+takes the leading pivot and builds two partitions. The second takes the
+trailing pivot and packs the lower and upper partitions at opposite ends of
+a single buffer. The pivot leaves at most nine digits to pack. Explicit
+partition lengths preserve the zero. A descending numeric sort supplies
+the expected ten lines.

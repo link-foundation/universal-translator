@@ -1,3 +1,4 @@
+import { quickselect } from './quickselect.mjs';
 // Each case pairs a JavaScript reference with a separately written Python
 // solution. The expected rows come from explicit results or a third method.
 import { rightAdjacent } from './right-adjacent.mjs';
@@ -347,6 +348,7 @@ export const integerGroups = {
     ...sorts.filter(({ pageid }) => !recursive.has(pageid)),
     triples,
     disjoint,
+    quickselect,
   ],
   'rosetta-collections': [...collections, ...lists, ...arrayScans, increasing],
   'rosetta-matrices': [
