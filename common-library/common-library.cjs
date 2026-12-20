@@ -41,6 +41,14 @@ function readFile(path) {
   return fs.readFileSync(path, 'utf8');
 }
 
+function readFileLines(path) {
+  var lines = readFile(path).split(/\r?\n/);
+  if (lines[lines.length - 1] === '') {
+    lines.pop();
+  }
+  return lines;
+}
+
 function readFileBytes(path) {
   return Array.prototype.slice.call(fs.readFileSync(path));
 }
@@ -66,6 +74,7 @@ module.exports = {
   readCharacter: readCharacter,
   readLine: readLine,
   readFile: readFile,
+  readFileLines: readFileLines,
   writeFile: writeFile,
   readFileBytes: readFileBytes,
   writeFileBytes: writeFileBytes,

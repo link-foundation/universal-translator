@@ -16,10 +16,12 @@ typedef long long ut_file_element;
 typedef int ut_file_element;
 #endif
 typedef ut_file_element *ut_file_bytes;
+typedef const char **ut_file_lines;
 
 struct ut_file_storage {
     struct ut_file_storage *next;
     ut_file_bytes data;
+    ut_file_lines lines;
     int length;
 };
 
@@ -30,6 +32,7 @@ static inline void ut_file_cleanup(void) {
         struct ut_file_storage *file = ut_files;
         ut_files = file->next;
         free(file->data);
+        free(file->lines);
         free(file);
     }
 }
@@ -41,16 +44,17 @@ static inline struct ut_file_storage *ut_file_allocate(size_t count) {
     if (file == NULL || (ut_files == NULL && atexit(ut_file_cleanup) != 0)) exit(EXIT_FAILURE);
     file->data = malloc((count ? count : 1) * sizeof(ut_file_element));
     if (file->data == NULL) exit(EXIT_FAILURE);
+    file->lines = NULL;
     file->length = (int)count;
     file->next = ut_files;
     ut_files = file;
     return file;
 }
 
-static inline int ut_file_length(const ut_file_element *values) {
+static inline int ut_file_length(const void *values) {
     struct ut_file_storage *file;
     for (file = ut_files; file; file = file->next)
-        if (file->data == values) return file->length;
+        if (file->data == values || (file->lines && file->lines == values)) return file->length;
     exit(EXIT_FAILURE);
 }
 
@@ -119,7 +123,7 @@ static inline void ut_line_cleanup(void) {
 
 enum ut_text_mode { UT_FILE, UT_LINE, UT_CHARACTER };
 
-static inline const char *ut_read_text(FILE *stream, enum ut_text_mode mode) {
+static inline char *ut_read_text(FILE *stream, enum ut_text_mode mode) {
     size_t capacity = mode == UT_CHARACTER ? 5 : 128, length = 0, width = 0;
     int byte;
     struct ut_input_line *line = malloc(sizeof(*line));
@@ -164,6 +168,33 @@ static inline const char *read_file(const char *path) {
     text = ut_read_text(stream, UT_FILE);
     if (fclose(stream) != 0) exit(EXIT_FAILURE);
     return text;
+}
+
+/* Keep the strings in one owned UTF-8 buffer, including embedded NULs
+ * encoded by ut_read_text. An empty file has a distinct zero-length array. */
+static inline ut_file_lines read_file_lines(const char *path) {
+    FILE *stream = fopen(path, "rb");
+    struct ut_file_storage *file;
+    char *text, *cursor;
+    size_t count = 0;
+    if (stream == NULL) exit(EXIT_FAILURE);
+    text = ut_read_text(stream, UT_FILE);
+    if (fclose(stream) != 0) exit(EXIT_FAILURE);
+    for (cursor = text; *cursor; ++cursor)
+        if (*cursor == '\n' || !cursor[1]) ++count;
+    if (count > INT_MAX || count > SIZE_MAX / sizeof(const char *)) exit(EXIT_FAILURE);
+    file = ut_file_allocate(0);
+    file->lines = malloc((count ? count : 1) * sizeof(const char *));
+    if (file->lines == NULL) exit(EXIT_FAILURE);
+    while (*text) {
+        file->lines[file->length++] = text;
+        for (cursor = text; *cursor && *cursor != '\n'; ++cursor) {}
+        if (!*cursor) break;
+        if (cursor > text && cursor[-1] == '\r') cursor[-1] = 0;
+        *cursor = 0;
+        text = cursor + 1;
+    }
+    return file->lines;
 }
 
 static inline void ut_write_text(FILE *stream, const char *text) {

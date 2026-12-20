@@ -54,6 +54,12 @@ sub read_file {
     return Encode::decode('UTF-8', file_contents(@_));
 }
 
+sub read_file_lines {
+    my @lines = split /\r?\n/, read_file(@_), -1;
+    pop @lines if @lines && $lines[-1] eq '';
+    return \@lines;
+}
+
 sub read_file_bytes {
     return [unpack 'C*', file_contents(@_)];
 }

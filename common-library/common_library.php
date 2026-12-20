@@ -63,6 +63,15 @@ function utReadFile($path)
     return $contents;
 }
 
+function readFileLines($path)
+{
+    $lines = preg_split('/\r?\n/', utReadFile($path));
+    if (end($lines) === '') {
+        array_pop($lines);
+    }
+    return $lines;
+}
+
 function readFileBytes($path)
 {
     return array_values(unpack('C*', utReadFile($path)));

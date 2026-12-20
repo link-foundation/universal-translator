@@ -1458,6 +1458,7 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
     for language in [
         "go",
         "php",
+        "php@5",
         "cpp",
         "c",
         "java",
@@ -1478,13 +1479,11 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
             .unwrap();
         let back = translator.to_meta(&written, language).unwrap();
         assert_eq!(meaning_difference(&copy, &back), None, "{language}");
-        let lines_result =
-            translator.from_meta(&lines, language, Some("javascript"), Mode::default());
-        if language == "go" {
-            assert!(lines_result.unwrap().contains("utReadFileLines("));
-        } else {
-            assert!(lines_result.is_err(), "{language}");
-        }
+        let written = translator
+            .from_meta(&lines, language, Some("javascript"), Mode::default())
+            .unwrap();
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(meaning_difference(&lines, &back), None, "{language}");
     }
 }
 

@@ -78,7 +78,11 @@ in C, C++ and Perl, `CommonLibrary.writeFile` in Java or `utCommon.writeFile`
 in ES5. The ontology checks whole-file reads and writes (`file-io`)
 separately from loading an array of lines (`file-lines`).
 
-Go exposes `utReadFileLines(path)` as a slice of UTF-8 strings. Each LF
+Read a UTF-8 file as a sequence of strings with `utReadFileLines(path)` in
+Go, `read_file_lines(path)` in C, C++ and Perl, `readFileLines(path)` in PHP,
+`CommonLibrary.readFileLines(path)` in Java or `utCommon.readFileLines(path)`
+in ES5. In C, `ut_file_length(lines)` reports the number of strings in a
+managed `ut_file_lines` buffer. Each LF
 ends one line. Remove the CR of a CRLF pair, keep a bare final CR and
 preserve blank lines. An empty file yields no lines and a final LF adds
 no extra line.

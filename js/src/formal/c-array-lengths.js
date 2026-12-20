@@ -240,9 +240,12 @@ function prepareBuffers(body, parameters) {
   const managed = new Set();
   const local = new Set();
   const empty = (value) =>
-    value?.kind === 'ArrayLiteral' && !value.elements.length;
+    value?.kind === 'ArrayLiteral' &&
+    value.type !== 'array<text>' &&
+    !value.elements.length;
   const buffer = (value) =>
     value?.kind === 'ReadFileBytes' ||
+    value?.kind === 'ReadFileLines' ||
     empty(value) ||
     (value?.kind === 'Name' && managed.has(value.name));
   walk(body, (item) => {
@@ -273,10 +276,10 @@ function prepareBuffers(body, parameters) {
       return { ...item, value: bytes(item.value) };
     }
     if (item.kind === 'Declaration' && managed.has(item.name)) {
-      if (types.get(item.name) !== 'array') {
+      if (!['array', 'array<text>'].includes(types.get(item.name))) {
         invalid('a file buffer is shadowed or reassigned');
       }
-      return { ...item, fileBytes: true, value: bytes(item.value) };
+      return { ...item, fileBuffer: true, value: bytes(item.value) };
     }
     if (item.kind === 'Length' && buffer(item.array)) {
       return node('Call', {
@@ -308,7 +311,9 @@ export function prepareFileBytes(program, syntax) {
   }
   let needed = false;
   walk(program, (item) => {
-    needed ||= item.kind === 'ReadFileBytes' || item.kind === 'WriteFileBytes';
+    needed ||= ['ReadFileBytes', 'ReadFileLines', 'WriteFileBytes'].includes(
+      item.kind
+    );
   });
   if (!needed) {
     return program;

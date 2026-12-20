@@ -156,6 +156,10 @@ function runtimeOperation(call) {
   if (call.callee === 'CommonLibrary.readLine' && call.arguments.length === 0) {
     return node('ReadLine', { arguments: [] });
   }
+  const [lines] = argumentsOf(call, 'CommonLibrary.readFileLines', 1);
+  if (lines) {
+    return node('ReadFileLines', { arguments: [lines] });
+  }
   const [file] = argumentsOf(call, 'CommonLibrary.readFile', 1);
   if (file) {
     return node('ReadFile', { arguments: [file] });

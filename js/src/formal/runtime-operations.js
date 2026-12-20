@@ -372,7 +372,12 @@ export function integerFragment(value) {
   );
 }
 
-const textReads = new Set(['ReadCharacter', 'ReadLine', 'ReadFile']);
+const textReads = new Set([
+  'ReadCharacter',
+  'ReadLine',
+  'ReadFile',
+  'ReadFileLines',
+]);
 
 const needsDivisionWrapper = (wrapper, current) =>
   wrapper &&

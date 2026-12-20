@@ -197,6 +197,7 @@ const libraryBindings = {
   c: {
     names: [
       'read_file',
+      'read_file_lines',
       'write_file',
       'read_character',
       'read_line',
@@ -220,6 +221,7 @@ const libraryBindings = {
   perl: {
     names: [
       'read_file',
+      'read_file_lines',
       'write_file',
       'read_character',
       'read_line',
@@ -235,6 +237,7 @@ const libraryBindings = {
       'readCharacter',
       'utReadLine',
       'utReadFile',
+      'readFileLines',
       'writeFile',
     ],
     pattern:
@@ -243,6 +246,7 @@ const libraryBindings = {
   cpp: {
     names: [
       'read_file',
+      'read_file_lines',
       'write_file',
       'read_file_bytes',
       'write_file_bytes',
@@ -336,7 +340,7 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
 
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
-    return /^utCommon\.(?:readCharacter|readLine|readFile|writeFile|readFileBytes|writeFileBytes)$/u.test(
+    return /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|readFileBytes|writeFileBytes)$/u.test(
       callee
     );
   }

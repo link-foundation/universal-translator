@@ -86,6 +86,7 @@ export const commonLibraryAccess = {
           'read_character',
           'read_line',
           'read_file',
+          'read_file_lines',
           'write_file',
           'read_file_bytes',
           'write_file_bytes',

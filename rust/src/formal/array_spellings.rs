@@ -198,7 +198,8 @@ const MUTABLE_CONTAINERS: [&str; 3] = ["rust", "swift", "nim"];
 /// Whether a declaration declares an array.
 pub(crate) fn is_array_declaration(statement: &Node) -> bool {
     statement.is("Declaration")
-        && (matches!(statement.str("type"), Some("array" | "array<real>"))
+        && (statement.flag("fileBuffer") == Some(true)
+            || matches!(statement.str("type"), Some("array" | "array<real>"))
             || statement
                 .node("value")
                 .is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray")))
@@ -520,11 +521,13 @@ impl Emitter {
             return Ok(format!("var {name}: {kind} = {}", self.expression(value)?));
         }
         match self.id() {
-            "c" if statement.flag("fileBytes") == Some(true) => {
-                return Ok(format!(
-                    "ut_file_bytes {name} = {};",
-                    self.expression(value)?
-                ));
+            "c" if statement.flag("fileBuffer") == Some(true) => {
+                let buffer = if kind == "array<text>" {
+                    "ut_file_lines"
+                } else {
+                    "ut_file_bytes"
+                };
+                return Ok(format!("{buffer} {name} = {};", self.expression(value)?));
             }
             "c" if created => {
                 let length = self.expression(field(value, "length")?)?;

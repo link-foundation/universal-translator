@@ -212,6 +212,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 callee,
                 "read_character"
                     | "read_file"
+                    | "read_file_lines"
                     | "write_file"
                     | "read_line"
                     | "read_file_bytes"
@@ -227,6 +228,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 callee,
                 "read_character"
                     | "read_file"
+                    | "read_file_lines"
                     | "write_file"
                     | "read_line"
                     | "read_file_bytes"
@@ -250,6 +252,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     | "readCharacter"
                     | "utReadLine"
                     | "utReadFile"
+                    | "readFileLines"
                     | "writeFile"
             ) && imports.iter().any(|line| PHP.is_match(line));
         }
@@ -276,6 +279,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 callee,
                 "read_character"
                     | "read_file"
+                    | "read_file_lines"
                     | "write_file"
                     | "read_file_bytes"
                     | "write_file_bytes"
@@ -372,6 +376,7 @@ pub(crate) fn recognize(
                 "readCharacter"
                     | "readLine"
                     | "readFile"
+                    | "readFileLines"
                     | "writeFile"
                     | "readFileBytes"
                     | "writeFileBytes"

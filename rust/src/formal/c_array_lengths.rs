@@ -484,7 +484,8 @@ fn empty_literal(value: &Node) -> bool {
 
 fn file_buffer(value: &Node, managed: &HashSet<String>) -> bool {
     value.is("ReadFileBytes")
-        || empty_literal(value)
+        || value.is("ReadFileLines")
+        || (empty_literal(value) && value.str("type") != Some("array<text>"))
         || (value.is("Name") && value.str("name").is_some_and(|name| managed.contains(name)))
 }
 
@@ -538,14 +539,17 @@ fn prepare_buffers(body: &Node, owner: &Node, parameters: &str) -> Result<Node> 
             && let Some(name) = item.str("name")
             && managed.contains(name)
         {
-            if !array(name) {
+            if !matches!(
+                types.get(name).map(String::as_str),
+                Some("array" | "array<text>")
+            ) {
                 return Err(invalid("a file buffer is shadowed or reassigned"));
             }
             item.set(
                 "value",
                 bytes(item.node("value").expect("buffer initializer")),
             );
-            item.set("fileBytes", true);
+            item.set("fileBuffer", true);
         } else if item.is("Length")
             && let Some(value) = item.node("array")
             && file_buffer(value, &managed)
@@ -579,7 +583,7 @@ pub(super) fn prepare_file_bytes(program: &Node, syntax: &Syntax) -> Result<Opti
     }
     let mut needed = false;
     walk(program, |item| {
-        needed |= item.is("ReadFileBytes") || item.is("WriteFileBytes");
+        needed |= item.is("ReadFileBytes") || item.is("ReadFileLines") || item.is("WriteFileBytes");
     });
     if !needed {
         return Ok(None);

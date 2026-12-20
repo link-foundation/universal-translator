@@ -7,7 +7,6 @@ import {
   supportsCharacterInput,
   supportsFileBytes,
   supportsTextFiles,
-  supportsIo,
   supportsStandardInput,
   supportsProcessArguments,
   supportsSystemLibrary,
@@ -287,7 +286,7 @@ defineSupportGroup(
 );
 defineSupportGroup(
   'writer-file-lines',
-  (target) => !isNaturalLanguage(target) && !supportsIo(target)
+  (target) => !isNaturalLanguage(target) && !supportsTextFiles(target)
 );
 defineSupportGroup(
   'writer-io',

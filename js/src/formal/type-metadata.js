@@ -41,7 +41,7 @@ function valueType(spelling) {
     return systemType;
   }
   if (
-    /^(?:[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|(?:List|Array) ?< ?String ?>|Array ?\[ ?String ?\]|seq ?\[ ?string ?\]|String ?\( ?\)|array of String|\[ ?\] ?string|\[ ?String ?\])$/u.test(
+    /^(?:ut_file_lines|[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|(?:List|Array) ?< ?String ?>|Array ?\[ ?String ?\]|seq ?\[ ?string ?\]|String ?\( ?\)|array of String|\[ ?\] ?string|\[ ?String ?\])$/u.test(
       words
     )
   ) {

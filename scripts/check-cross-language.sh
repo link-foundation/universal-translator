@@ -383,6 +383,7 @@ if [[ "$phase" == all || "$phase" == portable ]]; then
   bun examples/programs/collections/verify-native.mjs "$translator"
   bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=user-input-text,read-a-file-line-by-line,write-entire-file,command-line-arguments --translator="$translator" javascript typescript python ruby rust go wat nasm gas llvm
   bun examples/programs/verify-native.mjs --jobs=1 --require-all --tasks=classes,polymorphism,concurrent-computing,sockets --translator="$translator" javascript python rust
+  bun experiments/issue-57-session/file-lines.mjs "$translator"
   bun experiments/verify-host-io.mjs "$translator" wat
   bun examples/translation/dependent-meanings.mjs
 fi

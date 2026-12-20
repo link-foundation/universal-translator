@@ -1216,7 +1216,10 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 "writer-standard-input",
                 missing_io(crate::formal::io::supports_standard_input),
             ),
-            ("writer-file-lines", missing_io(crate::formal::io::supports)),
+            (
+                "writer-file-lines",
+                missing_io(crate::formal::io::supports_text_files),
+            ),
             (
                 "writer-io",
                 missing_io(crate::formal::io::supports_text_files),

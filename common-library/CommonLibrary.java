@@ -86,6 +86,14 @@ final class CommonLibrary {
         }
     }
 
+    static String[] readFileLines(String path) {
+        String[] lines = readFile(path).split("\\r?\\n", -1);
+        if (!lines[lines.length - 1].equals("")) return lines;
+        String[] result = new String[lines.length - 1];
+        System.arraycopy(lines, 0, result, 0, result.length);
+        return result;
+    }
+
     static int[] readFileBytes(String path) {
         byte[] bytes = fileContents(path);
         int[] values = new int[bytes.length];

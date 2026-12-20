@@ -58,6 +58,18 @@ inline std::string read_file(const std::string &path) {
     return ut_read_contents<std::string>(path);
 }
 
+inline std::vector<std::string> read_file_lines(const std::string &path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Could not open file for reading: " + path);
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(input, line);) {
+        if (!input.eof() && !line.empty() && line.back() == '\r') line.pop_back();
+        lines.push_back(line);
+    }
+    if (!input.eof() || input.bad()) throw std::runtime_error("Could not read lines from " + path);
+    return lines;
+}
+
 inline std::vector<int> read_file_bytes(const std::string &path) {
     return ut_read_contents<std::vector<int>>(path);
 }

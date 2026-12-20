@@ -401,6 +401,23 @@ function newArray(emitter, { length, fill, type }, parent) {
   return spelling.createParent && parent > 6 ? `(${result})` : result;
 }
 
+function cArrayDeclaration(emitter, statement, type) {
+  const { name, value } = statement;
+  if (statement.fileBuffer) {
+    const buffer = type === 'array<text>' ? 'ut_file_lines' : 'ut_file_bytes';
+    return `${buffer} ${name} = ${emitter.expression(value)};`;
+  }
+  const element =
+    type === 'array<text>'
+      ? emitter.type('text')
+      : type === realArray
+        ? emitter.type('real')
+        : emitter.type('integer');
+  return value.kind === 'NewArray'
+    ? `${element} ${name}[${emitter.expression(value.length)}];`
+    : `${element} ${name}[] = ${emitter.expression(value)};`;
+}
+
 function arrayDeclaration(emitter, statement) {
   const { name, value } = statement;
   const real = statement.type === realArray;
@@ -418,20 +435,8 @@ function arrayDeclaration(emitter, statement) {
   }
   const mutable = statement.mutable || statement.elementsAssigned;
   switch (emitter.id) {
-    case 'c': {
-      if (statement.fileBytes) {
-        return `ut_file_bytes ${name} = ${emitter.expression(value)};`;
-      }
-      const element =
-        type === 'array<text>'
-          ? emitter.type('text')
-          : real
-            ? emitter.type('real')
-            : emitter.type('integer');
-      return value.kind === 'NewArray'
-        ? `${element} ${name}[${emitter.expression(value.length)}];`
-        : `${element} ${name}[] = ${emitter.expression(value)};`;
-    }
+    case 'c':
+      return cArrayDeclaration(emitter, statement, type);
     case 'rust':
       return `let ${mutable ? 'mut ' : ''}${name}: ${emitter.type(type)} = ${emitter.expression(value)};`;
     default:
@@ -565,7 +570,8 @@ export const withArrays = (Base) =>
       }
       if (
         statement.kind === 'Declaration' &&
-        (statement.type === 'array' ||
+        (statement.fileBuffer ||
+          statement.type === 'array' ||
           statement.type === realArray ||
           statement.value?.kind === 'ArrayLiteral' ||
           statement.value?.kind === 'NewArray')
