@@ -1018,3 +1018,38 @@ also changes the shared file list. After updating the translations, run
 `node scripts/build-parity-inventory.mjs`, inspect the file changes and run
 the same command with `--check`. The [regenerated inventory](data/2026-12-20/parity26-check.log.gz)
 has 4,556 entries including 34 known engine gaps.
+
+## 968 tasks with four source languages
+
+The [complete 1bb429ca run](data/2026-12-20/manual-50624746927.log.gz)
+confirms the two synchronization failures at lines 12694 and 15621 and the
+stale file list at 19034. Both native groups passed. The [380aa0a9 checks](data/2026-12-20/runs26.json.gz)
+then stopped at formatting before Bun or Rust tests ran. See lines
+6249–6252 of the [manual run](data/2026-12-20/manual-50626836915.log.gz)
+and 6729–6732 of the [PR run](data/2026-12-20/pipeline-50626846033.log.gz).
+The formatter flagged two file fixtures. Repeat the
+[failing check](data/2026-12-20/io27-format-red.log.gz) with
+`node_modules/.bin/prettier --check examples/rosetta/{10848,5191}.json`.
+After formatting the JSON, the [style check](data/2026-12-20/io27-stylecheck.log.gz),
+[fixture reconstruction](data/2026-12-20/io27-rebuild.log.gz) and
+[parity inventory](data/2026-12-20/io27-parity.log.gz) pass.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 7423 7826 10463 11585`.
+The [file tasks](data/2026-12-20/io27-first.log.gz) and
+[number tasks](data/2026-12-20/math27-first.log.gz) passed 34 checks each.
+[Repeat runs](data/2026-12-20/io27-second.log.gz) include characters
+that expand to ASCII letters on Unicode uppercasing. Only ASCII letters
+in the input count. All four [source tests](data/2026-12-20/io27-tests.log.gz)
+check the fixtures against the independent programs. The seven additional
+targets also pass for [line seven](data/2026-12-20/io27-7423.log.gz),
+[letter counts](data/2026-12-20/io27-7826-final.log.gz),
+[amicable pairs](data/2026-12-20/math27-10463.log.gz) and
+[CUSIP validation](data/2026-12-20/io27-11585-final.log.gz).
+
+Page 7423 uses a 16-scalar result buffer so the overlength path can be
+tested with a small file. A trailing line separator does not start another
+line. Page 10463 treats 20,000 as an exclusive bound on both members.
+Page 11585 assumes the specified nine-character input format.
+The [full gate](data/2026-12-20/inventory27.log.gz) still reports 345
+partial and 825 missing contracts. Completing four-language inputs does
+not remove the requirement for all profiles and both engines.

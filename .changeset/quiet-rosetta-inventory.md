@@ -415,3 +415,5 @@ Preserve Unicode scalar slice boundaries on 16 more target profiles. Read nested
 Add four-language programs for signed sums, counted text input and loop initialization. Include generated scalar slice examples and schedule large Bun tests first on two workers.
 
 Read and replace complete UTF-8 files, distinguish Boolean Perl arguments from numeric bits and translate consecutive integer appends when the final array size is known.
+
+Exercise seventh-line extraction, letter frequencies, amicable pairs and CUSIP validation on four independent source languages.
