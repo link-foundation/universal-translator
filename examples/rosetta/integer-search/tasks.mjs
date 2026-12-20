@@ -1,3 +1,7 @@
+import { nimbers } from './nimbers.mjs';
+import { harmonicTerms } from './harmonicTerms.mjs';
+import { practical } from './practical.mjs';
+import { repeatedTuples } from './repeatedTuples.mjs';
 import { tinyHeap } from './tinyHeap.mjs';
 import { solveTwentyFour } from './solveTwentyFour.mjs';
 import { numberedDeal } from './numberedDeal.mjs';
@@ -576,6 +580,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    nimbers,
+    harmonicTerms,
+    practical,
+    repeatedTuples,
     tinyHeap,
     solveTwentyFour,
     numberedDeal,

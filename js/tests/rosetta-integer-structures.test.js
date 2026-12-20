@@ -1,3 +1,7 @@
+import { harmonicTerms } from '../../examples/rosetta/integer-search/harmonicTerms.mjs';
+import { nimbers } from '../../examples/rosetta/integer-search/nimbers.mjs';
+import { practical } from '../../examples/rosetta/integer-search/practical.mjs';
+import { repeatedTuples } from '../../examples/rosetta/integer-search/repeatedTuples.mjs';
 import { solveTwentyFour } from '../../examples/rosetta/integer-search/solveTwentyFour.mjs';
 import { tinyHeap } from '../../examples/rosetta/integer-search/tinyHeap.mjs';
 import { dealNumber } from '../../examples/rosetta/integer-search/numberedDeal.mjs';
@@ -236,4 +240,50 @@ it('links the larger key as child regardless of insert order before cutting it',
   expect(run(tinyHeap.js.replace('247;', '274;'))).toEqual([
     4, 4, 2, 2, 2, 7, 4, 1, 1, 1, 0,
   ]);
+});
+
+it('emits every ternary tuple when the stopping sum is unreachable', () => {
+  const rows = run(repeatedTuples.js.replace('sum === 7', 'sum === 10'));
+  expect(rows.length).toBe(27);
+  expect(new Set(rows).size).toBe(27);
+  expect(rows.at(-1)).toBe(333);
+});
+
+it('matches explicit subset unions through 333 and for 666', () => {
+  const result = run(practical.js);
+  expect(result).toEqual(practical.expected);
+  expect(result.slice(-12)).toEqual([
+    288, 294, 300, 304, 306, 308, 312, 320, 324, 330, 77, 1,
+  ]);
+});
+
+it('keeps normalized rational increments and strict harmonic crossings', () => {
+  const rows = run(harmonicTerms.js);
+  let top = 0n;
+  let bottom = 1n;
+  for (let i = 1; i <= 20; i++) {
+    const a = BigInt(rows[2 * i - 2]);
+    const b = BigInt(rows[2 * i - 1]);
+    expect((a * bottom - b * top) * BigInt(i)).toBe(b * bottom);
+    top = a;
+    bottom = b;
+  }
+  expect(rows.slice(40)).toEqual([2, 4, 11, 31, 83]);
+});
+
+it('matches minimum-excluded nim products and checks distributivity on the full table', () => {
+  const rows = run(nimbers.js);
+  expect(rows).toEqual(nimbers.expected);
+  const product = (a, b) => rows[2 * (16 * a + b) + 1];
+  let errors = 0;
+  for (let i = 0; i < 16; i++) {
+    for (let j = 0; j < 16; j++) {
+      for (let k = 0; k < 16; k++) {
+        if (product(i, j ^ k) !== (product(i, j) ^ product(i, k))) {
+          errors++;
+        }
+      }
+    }
+  }
+  expect(errors).toBe(0);
 });

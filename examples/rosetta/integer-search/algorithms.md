@@ -823,3 +823,43 @@ a zero sentinel leaves the same minimum, 1. The final extraction
 prints 1 and leaves an empty heap (0). With three slots, consolidation
 after extraction can link at most one pair. This bounded example
 does not exercise cascading cuts or multiple trees with children.
+
+### Streaming tuples and subset sums
+
+Page 9496 enumerates triples over 1, 2 and 3. It passes each tuple to
+a sum predicate and stops after the first 7 (133). The programs use
+nested carries and base-three decoding, retaining only the current
+tuple. A test raises the threshold to 10 to exercise all 27 triples.
+
+Page 13527 prints all 77 practical numbers through 333, then their
+count and a Boolean for 666. To represent the set of subset sums,
+maintain a contiguous interval from zero through S. Adding divisor d
+unites that interval with its translate by d. If d exceeds S + 1,
+no remaining divisor can fill the gap. Otherwise the union is
+exactly zero through S + d. The reference uses explicit sets.
+
+### Harmonic numbers
+
+Page 13640 prints the first 20 harmonic numbers as reduced numerator
+and denominator pairs. The versions respectively merge denominators
+by least common multiple and use the fixed common denominator 232792560. For each of the five strict crossings, one accumulates
+millionths and the other ten-millionths. Truncation loses less than
+83 millionths in the first 83 terms. At each reported crossing the
+lower bound exceeds the threshold, and the previous upper bound is
+at most the threshold (using the exact first term at 1).
+
+### Nimber arithmetic
+
+Page 12904 interleaves nim-sums and nim-products in row order over
+0 through 15. The last pair uses 65536 and 65537. Distributivity
+reduces the table to products of 1, 2, 4 and 8. The nontrivial
+products with 8 follow by writing 8 as 2 times 4 and substituting
+the nim-squares of 2 and 4 (3 and 6). The Python program packs per-bit
+counts in base 20 because at most 16 terms contribute to each bit.
+The reference calculates minimum excluded values recursively from
+already filled cells.
+
+For the additional pair, F = 65536 is a Fermat power. Its nim-square
+is 3F/2, so the product with F + 1 is the exclusive or of that
+square and F, leaving F/2. These programs cover the table and that
+pair, with no general multiplication rule for intermediate sizes.
