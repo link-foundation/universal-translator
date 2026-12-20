@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { rotationTables } from './rotation-tables.mjs';
 import { pokerHands } from './poker-hands.mjs';
 import { wordScans } from './word-scans.mjs';
 import { englishScales } from './english-scales.mjs';
@@ -621,4 +622,5 @@ export const functions = [
   ...englishScales,
   ...wordScans,
   ...pokerHands,
+  ...rotationTables,
 ];
