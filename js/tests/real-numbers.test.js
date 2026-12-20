@@ -309,6 +309,29 @@ it('carries numeric array lengths through C and Objective-C calls', () => {
   );
 });
 
+it('retains the logical length of a possibly empty variable length array', () => {
+  const source =
+    'function measure(n) { const items = new Array(n).fill(2); return items.length; } console.log(measure(0)); console.log(measure(2));';
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    assert.ok(written.includes('items[n + ut_empty_array]'), written);
+    assert.ok(
+      sameMeaning(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(written, language)
+      )
+    );
+    assert.throws(
+      () =>
+        translator.toMeta(
+          written.replace('sizeof items[0]) - 1', 'sizeof items[0])'),
+          language
+        ),
+      /must exclude its storage element/u
+    );
+  }
+});
+
 it('preserves a named empty array when no function requires a companion count', () => {
   const source = 'const empty = Array(0).fill(3.0); console.log(empty.length);';
   const original = translator.toMeta(source, 'javascript');

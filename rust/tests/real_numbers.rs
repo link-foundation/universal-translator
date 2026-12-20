@@ -181,6 +181,18 @@ fn carries_numeric_array_lengths_through_c_family_calls() {
 }
 
 #[test]
+fn retains_the_logical_length_of_a_possibly_empty_variable_length_array() {
+    let source = "function measure(n) { const items = new Array(n).fill(2); return items.length; } console.log(measure(0)); console.log(measure(2));";
+    for language in ["c", "objc"] {
+        let written = translate(source, "javascript", language);
+        assert!(written.contains("items[n + ut_empty_array]"), "{written}");
+        read_back(source, language);
+        let altered = written.replacen("sizeof items[0]) - 1", "sizeof items[0])", 1);
+        assert!(Translator::new().to_meta(&altered, language).is_err());
+    }
+}
+
+#[test]
 fn preserves_a_named_empty_array_without_a_companion_count() {
     let source = "const empty = Array(0).fill(3.0); console.log(empty.length);";
     for language in ["c", "objc"] {

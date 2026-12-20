@@ -1,6 +1,14 @@
 // C and Objective-C arrays adjust to pointers in parameters. Carry the
 // length as an adjacent argument and reconstruct it only for a verified ABI.
-import { name, node, number, rewrite, subtract, walk } from '../meta/tree.js';
+import {
+  add,
+  name,
+  node,
+  number,
+  rewrite,
+  subtract,
+  walk,
+} from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 const marker = '/* Numeric arrays carry their logical lengths. */';
@@ -54,12 +62,24 @@ function needsLengths(program) {
   });
 }
 
+// A C variable length array needs a positive physical size even if the
+// runtime length is zero. Reserve one extra slot and exclude it from sizeof.
+const mayBeEmpty = (bound) => bound.kind !== 'Number' || zero(bound);
+const markedBound = (bound, storage) =>
+  refersTo(bound, storage) ||
+  (bound.kind === 'Binary' &&
+    bound.operator === 'add' &&
+    refersTo(bound.right, storage));
+const storedArray = (type) => numeric(type) || type === 'array<text>';
+
 function emptyStorage(current, match) {
   return (
     current.kind === 'Declaration' &&
-    numeric(current.type) &&
+    storedArray(current.type) &&
     current.value?.kind === 'NewArray' &&
-    zero(current.value.fill) &&
+    (zero(current.value.fill) ||
+      (current.value.fill?.kind === 'Text' &&
+        current.value.fill.value === '')) &&
     match(current.value.length)
   );
 }
@@ -68,7 +88,7 @@ function emptyBindings(body, local, match) {
   const empty = new Set();
   walk(body, (current) => {
     if (emptyStorage(current, match)) {
-      if (!numeric(local.get(current.name))) {
+      if (!storedArray(local.get(current.name))) {
         invalid('an empty array is shadowed or reassigned');
       }
       empty.add(current.name);
@@ -82,13 +102,17 @@ function withBound(declaration, length) {
 }
 
 function writeEmptyStorage(body, local, storage) {
-  const empty = emptyBindings(body, local, zero);
+  const empty = emptyBindings(body, local, mayBeEmpty);
   if (!empty.size) {
     return body;
   }
   return rewrite(body, (current) => {
-    if (emptyStorage(current, zero)) {
-      return withBound(current, name(storage));
+    if (emptyStorage(current, mayBeEmpty)) {
+      const bound = current.value.length;
+      return withBound(
+        current,
+        zero(bound) ? name(storage) : add(bound, name(storage))
+      );
     }
     if (current.kind === 'Length' && empty.has(current.array.name)) {
       return subtract(current, number(1));
@@ -207,7 +231,7 @@ export function carryCArrayLengths(program, syntax) {
   const needsCounts = needsLengths(program);
   let needsEmpty = false;
   walk(program, (current) => {
-    needsEmpty ||= emptyStorage(current, zero);
+    needsEmpty ||= emptyStorage(current, mayBeEmpty);
   });
   if (!needsCounts && !needsEmpty) {
     return { program, prelude: '' };
@@ -353,10 +377,14 @@ function readEmptyStorage(body, empty, storage) {
   if (!storage) {
     return body;
   }
-  const marked = (bound) => refersTo(bound, storage);
+  const marked = (bound) => markedBound(bound, storage);
   const normalized = rewrite(body, (current) => {
     if (emptyStorage(current, marked)) {
-      return withBound(current, number(0));
+      const bound = current.value.length;
+      return withBound(
+        current,
+        refersTo(bound, storage) ? number(0) : bound.left
+      );
     }
     if (
       current.kind === 'Binary' &&
@@ -477,7 +505,7 @@ export function readCArrayLengths(tree, { alias, storage }) {
     const local = bindingsOf(body, parameters);
     const parameterNames = new Set(parameters.map(({ name }) => name));
     const empty = storage
-      ? emptyBindings(body, local, (bound) => refersTo(bound, storage))
+      ? emptyBindings(body, local, (bound) => markedBound(bound, storage))
       : new Set();
     seenEmpty ||= empty.size > 0;
     const scope = { local, counts, parameterNames, empty };

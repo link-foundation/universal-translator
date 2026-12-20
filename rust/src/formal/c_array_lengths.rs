@@ -114,12 +114,33 @@ fn needs_lengths(program: &Node) -> bool {
     })
 }
 
+// C requires a positive physical bound even at runtime length zero.
+// The reserved slot is excluded from all logical length measurements.
+fn may_be_empty(bound: &Node) -> bool {
+    !bound.is("Number") || bound.is_number(0.0)
+}
+
+fn marked_bound(bound: &Node, storage: &str) -> bool {
+    bound.is_name(storage)
+        || (bound.is("Binary")
+            && bound.str("operator") == Some("add")
+            && bound
+                .node("right")
+                .is_some_and(|right| right.is_name(storage)))
+}
+
+fn stored_array(kind: Option<&str>) -> bool {
+    numeric(kind) || kind == Some("array<text>")
+}
+
 fn empty_storage(node: &Node, matches_bound: impl FnOnce(&Node) -> bool) -> bool {
     node.is("Declaration")
-        && numeric(node.str("type"))
+        && stored_array(node.str("type"))
         && node.node("value").is_some_and(|value| {
             value.is("NewArray")
-                && value.node("fill").is_some_and(|fill| fill.is_number(0.0))
+                && value.node("fill").is_some_and(|fill| {
+                    fill.is_number(0.0) || (fill.is("Text") && fill.str("value") == Some(""))
+                })
                 && value.node("length").is_some_and(matches_bound)
         })
 }
@@ -139,7 +160,7 @@ fn empty_bindings(
     });
     if empty
         .iter()
-        .any(|binding| !numeric(local.get(binding).map(String::as_str)))
+        .any(|binding| !stored_array(local.get(binding).map(String::as_str)))
     {
         return Err(invalid("an empty array is shadowed or reassigned"));
     }
@@ -156,13 +177,25 @@ fn set_bound(declaration: &mut Node, bound: Node) {
 }
 
 fn write_empty_storage(body: Node, local: &Bindings, storage: &str) -> Result<Node> {
-    let empty = empty_bindings(&body, local, |bound| bound.is_number(0.0))?;
+    let empty = empty_bindings(&body, local, may_be_empty)?;
     if empty.is_empty() {
         return Ok(body);
     }
     Ok(rewrite(body, |mut node| {
-        if empty_storage(&node, |bound| bound.is_number(0.0)) {
-            set_bound(&mut node, name(storage));
+        if empty_storage(&node, may_be_empty) {
+            let bound = node
+                .node("value")
+                .and_then(|v| v.node("length"))
+                .expect("array bound");
+            let padded = if bound.is_number(0.0) {
+                name(storage)
+            } else {
+                Node::new("Binary")
+                    .with("operator", "add")
+                    .with("left", bound.clone())
+                    .with("right", name(storage))
+            };
+            set_bound(&mut node, padded);
         } else if node.is("Length")
             && node
                 .node("array")
@@ -411,7 +444,7 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
     let needs_counts = needs_lengths(program);
     let mut needs_empty = false;
     walk(program, |node| {
-        needs_empty |= empty_storage(node, |bound| bound.is_number(0.0));
+        needs_empty |= empty_storage(node, may_be_empty);
     });
     if !needs_counts && !needs_empty {
         return Ok(None);
@@ -582,8 +615,14 @@ fn measured_empty<'a>(node: &'a Node, empty: &HashSet<String>) -> Option<&'a str
 
 fn read_empty_storage(body: &Node, empty: &HashSet<String>, storage: &str) -> Result<Node> {
     let restored = rewrite(body.clone(), |mut node| {
-        if empty_storage(&node, |bound| bound.is_name(storage)) {
-            set_bound(&mut node, number(0.0));
+        if empty_storage(&node, |bound| marked_bound(bound, storage)) {
+            let logical = node
+                .node("value")
+                .and_then(|v| v.node("length"))
+                .and_then(|bound| bound.node("left"))
+                .cloned()
+                .unwrap_or_else(|| number(0.0));
+            set_bound(&mut node, logical);
         } else if let Some(array) = measured_empty(&node, empty) {
             return length(name(array));
         }
@@ -705,7 +744,7 @@ impl Reader<'_> {
             ));
         }
         let (body, empty) = if let Some(storage) = self.storage {
-            let empty = empty_bindings(body, &local, |bound| bound.is_name(storage))?;
+            let empty = empty_bindings(body, &local, |bound| marked_bound(bound, storage))?;
             (read_empty_storage(body, &empty, storage)?, empty)
         } else {
             (body.clone(), HashSet::new())
@@ -799,7 +838,7 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<Node> {
     if let Some(storage) = reader.storage {
         let mut found = false;
         walk(&tree, |node| {
-            found |= empty_storage(node, |bound| bound.is_name(storage));
+            found |= empty_storage(node, |bound| marked_bound(bound, storage));
         });
         if !found {
             return Err(invalid("the empty storage declaration has no empty arrays"));
