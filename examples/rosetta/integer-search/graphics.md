@@ -230,3 +230,13 @@ Page 7979 constructs a Pythagoras tree with seven branching steps.
 Each group of five points closes one square. The programs track
 a base vector or a pair of endpoints and use perpendiculars and
 midpoints to form the two child bases.
+
+Page 2491 approximates a small-angle pendulum using the horizontal
+displacement in units of 1/100000 of the length. The programs use
+centered differences or velocity updates at intervals of 0.1 seconds
+with g/L = 1. The renderer closes the approximate period after 63
+samples and computes the vertical component at constant rod length.
+
+Page 12012 draws 24 nested rectangles. Each triple gives half width,
+half height and the delay in milliseconds for the stroke animation.
+Delays increase by 80 milliseconds from the outside inward.

@@ -1299,6 +1299,10 @@ it('checks integer examples for complete SVG rendering', () => {
     const { expected, plot } = task;
     const stdout = renderPlot(task, expected.join('\n'));
     expect(stdout.includes('NaN')).toBe(false);
+    if (plot.kind === 'rectangles' || plot.kind === 'pendulum') {
+      expect(stdout.includes('repeatCount="indefinite"')).toBe(true);
+      continue;
+    }
     if (plot.kind === 'raster') {
       const fills = [...stdout.matchAll(/<rect [^>]+fill="([^"]+)"/gu)].map(
         (match) => match[1]
@@ -1335,5 +1339,19 @@ it('checks integer examples for space filling paths on complete grids', () => {
       seen.add(x * size + y);
     }
     expect(seen.size).toBe(size * size);
+  }
+});
+
+it('checks integer examples for the pendulum period and fading rectangles', () => {
+  const samples = exampleRows(2491);
+  expect(Math.min(...samples) < -19800).toBe(true);
+  expect(samples.at(-1) > 19800).toBe(true);
+  const rings = exampleRows(12012);
+  for (let i = 3; i < rings.length; i += 3) {
+    expect(
+      rings[i] < rings[i - 3] &&
+        rings[i + 1] < rings[i - 2] &&
+        rings[i + 2] > rings[i - 1]
+    ).toBe(true);
   }
 });

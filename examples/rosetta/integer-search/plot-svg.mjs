@@ -1,3 +1,4 @@
+import { motionSvg } from './motion-svg.mjs';
 export function renderPlot(task, input) {
   const values = input.trim().split(/\s+/u).map(Number);
   if (
@@ -55,6 +56,10 @@ export function renderPlot(task, input) {
         (kind === 'dots' || kind === 'chart' ? points : ''),
     };
   }
-  const { box, body } = kind === 'raster' ? raster() : drawing();
+  const { box, body } = ['pendulum', 'rectangles'].includes(kind)
+    ? motionSvg(kind, values)
+    : kind === 'raster'
+      ? raster()
+      : drawing();
   return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="${box}">\n${body}\n</svg>\n`;
 }

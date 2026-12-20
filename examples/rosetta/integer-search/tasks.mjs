@@ -1,3 +1,4 @@
+import { pendulum, vibratingRectangles } from './motion.mjs';
 import { pythagorasTree } from './pythagoras-tree.mjs';
 import { threePoints, rodrigues } from './curve-rotation.mjs';
 import { babylonian } from './babylonian.mjs';
@@ -483,6 +484,8 @@ export const integerGroups = {
     dragon,
     hilbert,
     fractalTree,
+    pendulum,
+    vibratingRectangles,
     pythagorasTree,
     chaosGame,
     fern,
