@@ -428,6 +428,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [1917](1917.json)   | Compose square and increment both ways, then pass both resulting closures to a third composition.                                                                                           |
 | [10163](10163.json) | Call one procedure three times and a different one once. Observe all four lines in order.                                                                                                   |
 | [10529](10529.json) | Check ISIN structure and expanded decimal Luhn parity. Exercise all seven published cases, invalid sizes and symbols, and both parity lengths.                                              |
+| [11500](11500.json) | Play Snakes and Ladders against the computer. Player 1 controls the die with r, player 2 rolls automatically. Land exactly on 30 to win.                                                    |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |

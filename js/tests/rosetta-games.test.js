@@ -156,3 +156,42 @@ describe('interactive games', () => {
     }
   });
 });
+
+it('applies every snake, ladder and legal roll from each reachable square', () => {
+  const simulate = players(11500);
+  const moves = { 3: 14, 8: 20, 17: 28, 12: 4, 23: 10, 29: 19 };
+  const paths = new Map([[0, []]]);
+  for (const [start, path] of paths) {
+    for (let roll = 1; roll <= 6; roll++) {
+      const landing = start + roll;
+      const end = landing > 30 ? start : (moves[landing] ?? landing);
+      const rolls = [...path, roll];
+      if (end !== 30 && !paths.has(end)) {
+        paths.set(end, rolls);
+      }
+      // Player two always rolls 1 and cannot finish during a shortest path.
+      const dice = rolls.flatMap((face) => [(face - 0.5) / 6, 0]);
+      const commands = Array(rolls.length).fill('r');
+      if (end === 30) {
+        dice.pop();
+      } else {
+        commands.push('q');
+      }
+      for (const play of simulate) {
+        const lines = play(commands, dice);
+        assert.equal(
+          lines.at(end === 30 ? -2 : -3),
+          `Player 1 rolls ${roll} from ${start} to ${end}`
+        );
+        if (end === 30) {
+          assert.equal(lines.at(-1), 'Player 1 wins');
+        }
+      }
+    }
+  }
+  assert.equal(paths.size, 24);
+  for (const play of simulate) {
+    assert.equal(play(['x', 'q']).at(-2), 'Invalid action');
+    assert.equal(play(['']).at(-1), 'r roll, q quit');
+  }
+});

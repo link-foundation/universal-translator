@@ -1,3 +1,4 @@
+import { ladder } from './ladder.mjs';
 import { pig, pigPlayer } from './pig.mjs';
 import { penney } from './penney.mjs';
 import { nim, twentyOne } from './take-away.mjs';
@@ -335,6 +336,7 @@ export const games = [
   nim,
   twentyOne,
   penney,
+  ladder,
   pig,
   pigPlayer,
 ];
