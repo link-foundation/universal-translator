@@ -232,6 +232,81 @@ const kmp = withText({
 }`,
 });
 
+// Both common subsequences and supersequences use these LCS lengths.
+export const suffixScores = {
+  javascript: `  const m = ut_scalar_length(a);
+  const n = ut_scalar_length(b);
+  const stride = n + 1;
+  const dp = new Array((m + 1) * stride).fill(0);
+  for (let i = m - 1; i >= 0; i--) {
+    const letter = ut_scalar_at(a, i);
+    for (let j = n - 1; j >= 0; j--) {
+      const index = i * stride + j;
+      if (ut_scalar_compare(letter, ut_scalar_at(b, j)) === 0) {
+        dp[index] = dp[index + stride + 1] + 1;
+      } else if (dp[index + stride] > dp[index + 1]) {
+        dp[index] = dp[index + stride];
+      } else {
+        dp[index] = dp[index + 1];
+      }
+    }
+  }`,
+  python: `    height = ut_scalar_length(a)
+    width = ut_scalar_length(b)
+    step = height + 1
+    lengths = [0] * (step * (width + 1))
+    col = width
+    while col > 0:
+        col -= 1
+        row = height
+        while row > 0:
+            row -= 1
+            index = col * step + row
+            if ut_scalar_at(a, row) == ut_scalar_at(b, col):
+                lengths[index] = 1 + lengths[index + step + 1]
+            elif lengths[index + step] >= lengths[index + 1]:
+                lengths[index] = lengths[index + step]
+            else:
+                lengths[index] = lengths[index + 1]`,
+  go: `    m := ut_scalar_length(a)
+    n := ut_scalar_length(b)
+    step := n + 1
+    scores := make([]int, (m + 1) * step)
+    for i := m - 1; i >= 0; i-- {
+        for j := n - 1; j >= 0; j-- {
+            k := i * step + j
+            best := scores[k + 1]
+            if scores[k + step] > best {
+                best = scores[k + step]
+            }
+            if ut_scalar_at(a, i) == ut_scalar_at(b, j) {
+                best = 1 + scores[k + step + 1]
+            }
+            scores[k] = best
+        }
+    }`,
+  rust: `    let m = ut_scalar_length(a);
+    let n = ut_scalar_length(b);
+    let width = n + 1;
+    let mut scores = vec![0; ((m + 1) * width) as usize];
+    for u in 0..m {
+        let row = m - 1 - u;
+        for v in 0..n {
+            let col = n - 1 - v;
+            let idx = row * width + col;
+            let right = scores[(idx + 1) as usize];
+            let down = scores[(idx + width) as usize];
+            if ut_scalar_at(a, row) == ut_scalar_at(b, col) {
+                scores[idx as usize] = 1 + scores[(idx + width + 1) as usize];
+            } else if down > right {
+                scores[idx as usize] = down;
+            } else {
+                scores[idx as usize] = right;
+            }
+        }
+    }`,
+};
+
 // Recover a subsequence by following a path through the suffix lengths.
 // Equal-length choices advance the second string.
 const subsequence = withText({
@@ -251,23 +326,7 @@ const subsequence = withText({
   ],
   expected: ['1234', 'tsitest', 'ab', '😀🍏', '', '', '', '', 'aaa'],
   javascript: `function subsequence(a, b) {
-  const m = ut_scalar_length(a);
-  const n = ut_scalar_length(b);
-  const stride = n + 1;
-  const dp = new Array((m + 1) * stride).fill(0);
-  for (let i = m - 1; i >= 0; i--) {
-    const letter = ut_scalar_at(a, i);
-    for (let j = n - 1; j >= 0; j--) {
-      const index = i * stride + j;
-      if (ut_scalar_compare(letter, ut_scalar_at(b, j)) === 0) {
-        dp[index] = dp[index + stride + 1] + 1;
-      } else if (dp[index + stride] > dp[index + 1]) {
-        dp[index] = dp[index + stride];
-      } else {
-        dp[index] = dp[index + 1];
-      }
-    }
-  }
+${suffixScores.javascript}
   let output = "";
   let row = 0;
   let col = 0;
@@ -287,23 +346,7 @@ const subsequence = withText({
   return output;
 }`,
   python: `def subsequence(a, b):
-    height = ut_scalar_length(a)
-    width = ut_scalar_length(b)
-    step = height + 1
-    lengths = [0] * (step * (width + 1))
-    col = width
-    while col > 0:
-        col -= 1
-        row = height
-        while row > 0:
-            row -= 1
-            index = col * step + row
-            if ut_scalar_at(a, row) == ut_scalar_at(b, col):
-                lengths[index] = 1 + lengths[index + step + 1]
-            elif lengths[index + step] >= lengths[index + 1]:
-                lengths[index] = lengths[index + step]
-            else:
-                lengths[index] = lengths[index + 1]
+${suffixScores.python}
     result = ""
     pos = 0
     i = 0
@@ -322,23 +365,7 @@ const subsequence = withText({
             pos += 1
     return result`,
   go: `func subsequence(a string, b string) string {
-    m := ut_scalar_length(a)
-    n := ut_scalar_length(b)
-    step := n + 1
-    scores := make([]int, (m + 1) * step)
-    for i := m - 1; i >= 0; i-- {
-        for j := n - 1; j >= 0; j-- {
-            k := i * step + j
-            best := scores[k + 1]
-            if scores[k + step] > best {
-                best = scores[k + step]
-            }
-            if ut_scalar_at(a, i) == ut_scalar_at(b, j) {
-                best = 1 + scores[k + step + 1]
-            }
-            scores[k] = best
-        }
-    }
+${suffixScores.go}
     result := ""
     x := 0
     y := 0
@@ -357,26 +384,7 @@ const subsequence = withText({
     return result
 }`,
   rust: `fn subsequence(a: &str, b: &str) -> String {
-    let m = ut_scalar_length(a);
-    let n = ut_scalar_length(b);
-    let width = n + 1;
-    let mut scores = vec![0; ((m + 1) * width) as usize];
-    for u in 0..m {
-        let row = m - 1 - u;
-        for v in 0..n {
-            let col = n - 1 - v;
-            let idx = row * width + col;
-            let right = scores[(idx + 1) as usize];
-            let down = scores[(idx + width) as usize];
-            if ut_scalar_at(a, row) == ut_scalar_at(b, col) {
-                scores[idx as usize] = 1 + scores[(idx + width + 1) as usize];
-            } else if down > right {
-                scores[idx as usize] = down;
-            } else {
-                scores[idx as usize] = right;
-            }
-        }
-    }
+${suffixScores.rust}
     let mut answer = String::new();
     let mut i = 0;
     let mut j = 0;
