@@ -288,3 +288,18 @@ A constant HSV value of 240/255 allows exact integer steps. The
 programs use phase-shifted triangular waves or piecewise linear
 ramps in six sectors. The SVG function draws the colored wedges
 from the outside in and caps the center with neutral gray.
+
+## Display test cards
+
+Pages 7128 and 7132 fill the four quarters with vertical stripes of
+width one, two, three and four pixels. Output gives one palette index
+per stripe in a 96-pixel tile, in order from top to bottom and left
+to right. The SVG renderer repeats this tile eight times to cover
+the 768 × 384 display. Use native dimensions to inspect pixel widths.
+
+Page 7130 emits the eight full-height bars in the task's color order.
+The two implementations construct RGB channels separately and extract
+them from bit planes. Page 7134 emits the brightness of each bar from
+0 to 255. The four bands contain 8, 16, 32 and 64 bars with alternating
+gradients. Direct interpolation and repeated addition round to the same
+nearest grey levels. All four pages use the render-plot command above.

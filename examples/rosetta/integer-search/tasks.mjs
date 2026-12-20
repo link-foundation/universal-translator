@@ -1,3 +1,9 @@
+import {
+  monoStripes,
+  colorStripes,
+  colorBars,
+  contrastBars,
+} from './test-cards.mjs';
 import { listRank } from './list-rank.mjs';
 import { binaryRadix } from './binary-radix.mjs';
 import { positEncode } from './posit-encode.mjs';
@@ -523,6 +529,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    monoStripes,
+    colorStripes,
+    colorBars,
+    contrastBars,
     listRank,
     binaryRadix,
     positEncode,

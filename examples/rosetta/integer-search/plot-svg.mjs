@@ -2,6 +2,30 @@ import { wheelSvg } from './colour-wheel.mjs';
 import { voxelSvg } from './voxel-svg.mjs';
 import { meshSvg } from './mesh-svg.mjs';
 import { motionSvg } from './motion-svg.mjs';
+function card({ bands, repeat = 1, palette }, values) {
+  const width = 768 / repeat;
+  const height = 384 / bands.length;
+  let cursor = 0;
+  const bars = bands.flatMap((count, row) =>
+    Array.from({ length: count }, (_, column) => {
+      const fill = palette[values[cursor++]];
+      if (!fill) {
+        throw new Error('Invalid test card color');
+      }
+      const step = width / count;
+      return `<rect x="${column * step}" y="${row * height}" width="${step}" height="${height}" fill="${fill}"/>`;
+    })
+  );
+  const tiles = Array.from(
+    { length: repeat },
+    (_, i) => `<use href="#bars" x="${width * i}"/>`
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="768" height="384" viewBox="0 0 768 384" shape-rendering="crispEdges">
+<defs><g id="bars">${bars.join('\n')}</g></defs>
+${tiles.join('\n')}
+</svg>\n`;
+}
+
 export function renderPlot(task, input) {
   const values = input.trim().split(/\s+/u).map(Number);
   if (
@@ -11,6 +35,9 @@ export function renderPlot(task, input) {
     throw new Error(`Expected ${task.expected.length} integer rows`);
   }
   const { kind, width, palette } = task.plot;
+  if (task.plot.bands) {
+    return card(task.plot, values);
+  }
   const ink = '#184d74';
   function raster() {
     const cells = values.map((value, i) => {
