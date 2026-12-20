@@ -1,3 +1,5 @@
+import { chord } from './chord.mjs';
+import { twelve } from './twelve-statements.mjs';
 import { libcRandom } from './libc-random.mjs';
 import { hourglasses } from './hourglasses.mjs';
 import { sattolo, knuth, randomItem } from './shuffles.mjs';
@@ -419,6 +421,7 @@ export const integerGroups = {
     simplify,
     ray,
     cosineTriples,
+    chord,
     ...overlaps,
     hull,
     centroid,
@@ -541,6 +544,7 @@ export const integerGroups = {
     colouring,
     doubleList,
     hourglasses,
+    twelve,
     monty,
     monteCarlo,
   ],

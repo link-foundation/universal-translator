@@ -1230,3 +1230,17 @@ turns at emptying events. Each pair is a minute and an action. A 1
 flips the four-minute glass, a 2 flips the seven-minute glass and a 3
 flips both. The last output is the measured time. The reference skips
 between events and the second program simulates individual minutes.
+
+## Truth assignments and circle centers
+
+Page 8953 prints each consistent assignment as twelve bits in
+statement order. The solvers choose different sets of five bits,
+derive the remaining bits and retain only self-consistent choices.
+The optional near misses are excluded.
+
+Page 9455 uses the five supplied cases in order. A status of 0 means
+no circle and −1 means infinitely many. Status 1 denotes a diameter
+and −2 denotes collapse to a point. Both are followed by the center
+coordinates scaled by 20,000. Status 2 is followed by six integers
+x, y, a, b, p, q. Its two centers are exactly
+((x, y) ± (a, b)√(p/q)) / 20,000. Their radii are the input radii.
