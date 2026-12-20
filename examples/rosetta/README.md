@@ -1243,3 +1243,32 @@ to regenerate the sources and compare the binaries.
 
 The optional 22-digit permutation and the Disarium extension to 20 results
 are outside these fixtures.
+
+## Identifier case and Unicode names
+
+[Case-sensitivity of identifiers](6667.json) names three dogs with the distinct
+variables `dog`, `Dog` and `DOG`. The output must contain the three assigned
+names in order. [Unicode variable names](7361.json) initializes the Greek
+capital delta `Δ` to one, increments it and prints two. All four reference
+languages are case-sensitive and allow this character at the start of a name.
+
+- [Python identifiers](https://docs.python.org/3/reference/lexical_analysis.html#identifiers)
+  use Unicode XID_Start and XID_Continue with underscore allowed initially.
+  The parser compares names after NFKC normalization.
+- [ECMAScript identifiers](https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html#sec-names-and-keywords)
+  accept Unicode ID_Start and ID_Continue characters. Dollar signs and
+  underscores are also allowed, with join controls permitted after the first character.
+- [Rust identifiers](https://doc.rust-lang.org/reference/identifiers.html)
+  use XID_Start and XID_Continue. An underscore can start a longer name.
+  Names use NFC normalization.
+- [Go identifiers](https://go.dev/ref/spec#Identifiers) start with a Unicode
+  letter or underscore and can also contain Unicode decimal digits after it.
+
+Each file declares `"scope": "priority"` so that `probe-priority` runs the
+four independent programs and translates each directly to the other three
+languages using each engine. This scope affects only the supplemental native
+probe. The full inventory reports both files as incomplete until the other
+119 textual profiles and both binary inputs are present. Case-insensitive
+languages need an independent one-dog observation for the first task, and
+languages limited to ASCII need their identifier restrictions recorded for
+the second. The three-dog observation cannot stand in for either requirement.

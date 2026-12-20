@@ -1,6 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'test-anywhere';
 import {
   checkDirections,
+  javascriptEngine,
+  priorityGroups,
   inventoryProblems,
   inventoryReport,
   remainingTasks,
@@ -210,4 +213,84 @@ it('executes all non-reference pairs and attributes a native mismatch to the cor
   ]);
   expect(failures.length).toBe(1);
   expect(failures[0]).toContain('mock / go → rust');
+});
+
+it('requires current inputs in every selected language while retaining all full inventory gaps', () => {
+  const draft = { ...contract, scope: 'priority', binaries: undefined };
+  const fixtures = new Map([
+    [1, draft],
+    [2, contract],
+  ]);
+  const [regular, partial] = priorityGroups(tasks, fixtures);
+  expect(regular.tasks).toEqual([second]);
+  expect(regular.problems).toEqual(inventoryProblems([second], fixtures));
+  expect(regular.formats).toEqual(['wasm', 'jvm-class']);
+  expect(partial.tasks).toEqual([first]);
+  expect(partial.problems).toEqual([]);
+  expect(partial.formats).toEqual([]);
+  expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([
+    'missing independent source coverage (119/122 non-reference language identifiers)',
+    'missing wasm source fixtures',
+    'missing jvm-class source fixtures',
+  ]);
+  for (const change of [
+    { revision: 1 },
+    { runs: [] },
+    { runs: [{ stdout: false }] },
+    { source: undefined },
+    ...Object.keys(draft.sources).map((id) => ({
+      sources: { ...draft.sources, [id]: undefined },
+    })),
+  ]) {
+    fixtures.set(1, { ...draft, ...change });
+    expect(priorityGroups(tasks, fixtures)[1].problems.length).toBe(1);
+  }
+  expect(
+    verificationReport(
+      [first],
+      () => {},
+      () => {},
+      () => {},
+      priorityLanguages,
+      []
+    ).summary
+  ).toContain('4 textual profiles and 0 binary formats');
+});
+
+it('preserves each identifier in all twelve direct translations for both tasks', async () => {
+  const engine = javascriptEngine();
+  for (const [pageid, revision, names] of [
+    [6667, 415689, ['dog', 'Dog', 'DOG']],
+    [7361, 413955, ['Δ']],
+  ]) {
+    const fixture = JSON.parse(
+      await readFile(
+        new URL(`../../examples/rosetta/${pageid}.json`, import.meta.url),
+        'utf8'
+      )
+    );
+    const task = { pageid, revision, title: String(pageid) };
+    const contracts = new Map([[pageid, fixture]]);
+    expect(priorityGroups([task], contracts)[1].tasks).toEqual([task]);
+    const failures = [];
+    let comparisons = 0;
+    checkDirections(
+      [task],
+      contracts,
+      {
+        ...engine,
+        translate(source, from, to) {
+          const output = engine.translate(source, from, to);
+          for (const name of names) {
+            expect(output.split(name).length).toBeGreaterThanOrEqual(3);
+          }
+          comparisons++;
+          return output;
+        },
+      },
+      (error) => failures.push(error)
+    );
+    expect(failures).toEqual([]);
+    expect(comparisons).toBe(12);
+  }
 });

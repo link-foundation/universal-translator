@@ -151,7 +151,13 @@ function validBinary(test, format) {
   );
 }
 
+// Full inventory always uses every profile. Only supplemental native probes
+// can validate a narrower set of inputs.
 export function caseProblems(test, task) {
+  return inputProblems(test, task, rosettaTargets, binaryFormats);
+}
+
+function inputProblems(test, task, targets, formats) {
   if (!test || test.revision !== task.revision) {
     return ['missing contract for the pinned revision'];
   }
@@ -159,12 +165,12 @@ export function caseProblems(test, task) {
   if (!isString(test.source)) {
     problems.push('missing reference program');
   }
-  const missingSources = rosettaTargets.filter(
+  const missingSources = targets.filter(
     (target) => target !== 'javascript' && !isString(sourceFor(test, target))
   );
   if (missingSources.length) {
     problems.push(
-      `missing independent source coverage (${missingSources.length}/${rosettaTargets.length - 1} non-reference language identifiers)`
+      `missing independent source coverage (${missingSources.length}/${targets.length - 1} non-reference language identifiers)`
     );
   }
   if (
@@ -178,7 +184,7 @@ export function caseProblems(test, task) {
   ) {
     problems.push('missing or malformed behavioral expectations');
   }
-  for (const format of binaryFormats) {
+  for (const format of formats) {
     if (!validBinary(test, format)) {
       problems.push(`missing ${format} source fixtures`);
     }
@@ -678,7 +684,8 @@ export function verificationReport(
   verify,
   report,
   progress,
-  targets = rosettaTargets
+  targets = rosettaTargets,
+  formats = binaryFormats
 ) {
   const counts = verificationCounts();
   let passed = 0;
@@ -707,7 +714,7 @@ export function verificationReport(
   return {
     summary: [
       progressBar(passed, tasks.length, 'passed'),
-      `${tasks.length - passed} failed across ${targets.length} textual profiles and ${binaryFormats.length} binary formats in both engines`,
+      `${tasks.length - passed} failed across ${targets.length} textual profiles and ${formats.length} binary formats in both engines`,
       ...counts.summary(),
     ].join('\n'),
     rows,
@@ -719,7 +726,8 @@ async function verifyTasks(
   contracts,
   binary,
   title,
-  targets = rosettaTargets
+  targets = rosettaTargets,
+  formats = binaryFormats
 ) {
   const engines = [javascriptEngine(), rustEngine(binary)];
   const interactive =
@@ -738,7 +746,7 @@ async function verifyTasks(
         engines,
         report,
         targets,
-        { record, direct: true }
+        { record, direct: true, formats }
       ),
     (message) => {
       clear();
@@ -749,7 +757,8 @@ async function verifyTasks(
         process.stderr.write(`\r${line}`);
       }
     },
-    targets
+    targets,
+    formats
   );
   clear();
   console.log(title);
@@ -855,24 +864,54 @@ export function remainingTasks(tasks, contracts, integers) {
   );
 }
 
+// Keep the full set of binary and source requirements on existing cases.
+// Explicit four-language drafts must still run their independent references,
+// all directed pairs and both engines before the other inputs are available.
+export function priorityGroups(remaining, contracts) {
+  return [false, true].map((draft) => {
+    const tasks = remaining.filter(
+      ({ pageid }) => (contracts.get(pageid)?.scope === 'priority') === draft
+    );
+    const formats = draft ? [] : binaryFormats;
+    const problems = tasks.flatMap((task) => {
+      const fixture = contracts.get(task.pageid);
+      const issues = inputProblems(
+        fixture,
+        task,
+        draft ? priorityLanguages : rosettaTargets,
+        formats
+      );
+      return issues.length ? [{ ...task, problems: issues }] : [];
+    });
+    return { tasks, formats, problems };
+  });
+}
+
 async function probeGroup(mode, tasks, contracts, args) {
   const { tasks: integers, integerGroups } =
     await import('../examples/rosetta/integer-search/tasks.mjs');
   if (mode === 'probe-priority') {
     // The integer groups already cover these languages in their own jobs.
     const remaining = remainingTasks(tasks, contracts, integers);
-    const problems = inventoryProblems(remaining, contracts);
-    if (problems.length) {
-      reportGaps(mode, problems, remaining.length);
-      return;
+    for (const group of priorityGroups(remaining, contracts)) {
+      if (!group.tasks.length) {
+        continue;
+      }
+      if (group.problems.length) {
+        reportGaps(mode, group.problems, group.tasks.length);
+        continue;
+      }
+      await verifyTasks(
+        group.tasks,
+        contracts,
+        args[0],
+        group.formats.length
+          ? 'Rosetta Code native probes outside integer groups'
+          : 'Rosetta Code four-language drafts (text only)',
+        priorityLanguages,
+        group.formats
+      );
     }
-    await verifyTasks(
-      remaining,
-      contracts,
-      args[0],
-      'Rosetta Code native probes outside integer groups',
-      priorityLanguages
-    );
     return;
   }
   const [group, binary] = args;
