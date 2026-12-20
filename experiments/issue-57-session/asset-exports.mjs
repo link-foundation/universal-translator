@@ -6,6 +6,7 @@ import { parseLinks, reference, references } from '../../js/src/meta/links.js';
 import { reaches } from '../../js/src/meta/ontology.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
+import { translateLazyAsset } from './lazy-asset-exports.mjs';
 import { linkModules, readSource } from './module-bindings.mjs';
 
 const profile = 'text-asset-module';
@@ -104,6 +105,18 @@ function validBindings({ name, alias, lines }) {
   );
 }
 
+function snapshot(path, load) {
+  const target = assetPath.exec(path)?.[1];
+  if (!target) {
+    return;
+  }
+  const raw = load(target);
+  const text = JSON.parse(raw);
+  if (supported(text) && raw === `${json(text)}\n`) {
+    return text;
+  }
+}
+
 function read(source, language, load) {
   const js = language === 'javascript';
   const docs = [];
@@ -120,13 +133,11 @@ function read(source, language, load) {
     return;
   }
   const { name, lines, alias, path } = bindings;
-  const target = assetPath.exec(path)?.[1];
-  if (!target || !docs.length || !validBindings(bindings)) {
+  if (!docs.length || !validBindings(bindings)) {
     return;
   }
-  const raw = load(target);
-  const text = js ? JSON.parse(raw) : bindings.text;
-  if (!supported(text) || raw !== `${json(text)}\n`) {
+  const text = snapshot(path, load);
+  if (text === undefined || (!js && text !== bindings.text)) {
     return;
   }
   const tree = [
@@ -225,7 +236,9 @@ export function translateAssetModule(
   try {
     const meta = read(source, language, get);
     if (!meta) {
-      return;
+      return translateLazyAsset(source, language, (path) =>
+        snapshot(path, get)
+      );
     }
     const output = emit(meta, !js);
     const other = js ? 'rust' : 'javascript';
