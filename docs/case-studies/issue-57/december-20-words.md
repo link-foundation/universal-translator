@@ -448,3 +448,53 @@ new coverage test. The [partition check](data/2026-12-20/dict64-shards.log.gz)
 now accounts for every page exactly once and [55 workflow checks](data/2026-12-20/dict64-core.log.gz)
 passed. The runner rejected an [unknown group](data/2026-12-20/dict64-check-name.log.gz)
 and [wrong file content](data/2026-12-20/dict64-check-digest.log.gz).
+
+## File operations and observable changes
+
+At 8717610f the [manual workflow](data/2026-12-20/pipeline-50647228602.log.gz)
+reported stale parity hashes at line 11842 and failed synchronization and
+regeneration at lines 23677 and 26374. The updated hashes in ee8eecf8 passed
+both engine jobs. At 3dafb9b8 [the draft checks](data/2026-12-20/pipeline-50651784608.log.gz)
+passed 4,940 Bun tests (line 19957). The remaining failure was the inventory
+at lines 285 and 483, summarized at 20273.
+
+The [append regression](data/2026-12-20/record65-red.log.gz) failed at
+line 11 because the ontology could express replacement but lacked append.
+Run `bun test js/tests/standard-input.test.js -t append`. Commit 8f92912e
+adds the distinct operation to both engines. The [reader](data/2026-12-20/record65-readers.log.gz)
+checks, [byte comparisons](data/2026-12-20/record65-files.log.gz) and
+[two simultaneous producers](data/2026-12-20/record65-producers-final.log.gz)
+passed. Run `node experiments/issue-57-session/append-record.mjs` to
+compare all 128 records. The [runtime notes](../../../common-library/README.md)
+discuss the limits of concurrent writes. Page 7796 also passed on
+[seven extra targets](data/2026-12-20/record65a-extra-7796.log.gz)
+and [ES5](data/2026-12-20/record65a-es5.log.gz).
+
+The original [fixture validator](data/2026-12-20/fs66-red.log.gz)
+rejected the unusual filename on line 11 and ignored traversal in the
+new fields on line 29. It could observe file bytes but could not distinguish
+an empty directory from a missing one. Commit 67c7eaa3 verifies directory
+entries and absence, including dangling links, and validates paths before
+setup. The [five checks](data/2026-12-20/fs66-fixture2.log.gz) passed.
+We supply an absolute temporary directory as the root argument to keep
+creation, renames and deletion away from the machine's root directory.
+
+Run `bun test js/tests/standard-input.test.js -t 'path operations'`.
+The [missing operations](data/2026-12-20/fs66-readers-red.log.gz) failed
+on line 11 before c3b9c11a. Both engines now share the runtime names and
+Go linkage data. The [focused check](data/2026-12-20/fs66-readers.log.gz)
+and [210 tests](data/2026-12-20/fs66-js2.log.gz) passed. After fixing the
+[standalone warnings](data/2026-12-20/fs66-clippy.log.gz), running
+`clippy-driver --edition=2024 --crate-type lib --emit=metadata --out-dir /tmp -D warnings common-library/common_library.rs`
+exited successfully without diagnostics.
+
+Repeat the [eight programs](../../../examples/rosetta/priority.md#testing-paths)
+with `bun experiments/issue-57-session/priority-probes.mjs - 475 476 477 478 479 7456 10265 7796`.
+The [JavaScript engine](data/2026-12-20/fs66d-run.log.gz) passed 136 comparisons.
+[Native Rust](data/2026-12-20/fs66-map2.log.gz) matched all 25 I/O records
+and both maps. The [module audit](data/2026-12-20/fs66-audit.log.gz) still
+covers 29 of 469 units. The [4,571 parity entries](data/2026-12-20/fs66d-checkbun.log.gz)
+and [393 generated files](data/2026-12-20/fs66-pins.log.gz) matched.
+The [full inventory](data/2026-12-20/fs66-inventory.log.gz) failed with
+626 populated, 413 partial, 754 missing and zero stale tasks.
+Each priority language has 1,039 inputs.
