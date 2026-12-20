@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { markovRules } from './markov-rules.mjs';
 import { leastExponents } from './least-exponents.mjs';
 import { pierpontValues } from './pierpont-values.mjs';
 import { tokenFrequency } from './token-frequency.mjs';
@@ -846,4 +847,5 @@ export const functions = [
   ...tokenFrequency,
   ...pierpontValues,
   ...leastExponents,
+  ...markovRules,
 ];
