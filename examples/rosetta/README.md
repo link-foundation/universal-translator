@@ -1377,6 +1377,18 @@ The complete inventory reports all these four-language files as incomplete.
 | [11320](11320.json) | Sort dotted object identifiers by numeric component, including components too large for machine integers.                                                                                   |
 | [6436](6436.json)   | Shuffle characters to minimize unchanged positions. Check the optimum against the most frequent character’s multiplicity.                                                                   |
 | [10271](10271.json) | Match literal extensions with ASCII case folding, including multipart suffixes such as tar.bz2.                                                                                             |
+| [10666](10666.json) | Break elapsed seconds into weeks, days, hours, minutes and seconds, omitting zero components.                                                                                               |
+| [11844](11844.json) | Extract text between delimiters and preserve adjacent whitespace, testing both forms of the ambiguous third example.                                                                        |
+| [20275](20275.json) | Factor text into Lyndon words in Duval’s left-to-right order, including repeated factors and decreasing input.                                                                              |
+| [9741](9741.json)   | Prepend a literal to a string by assignment and as an expression.                                                                                                                           |
+| [11753](11753.json) | Find the shortest distinguishing prefix width for each row, including empty and Unicode controls.                                                                                           |
+| [11752](11752.json) | Expand command words using upper-case letters to mark the minimum prefix.                                                                                                                   |
+| [11751](11751.json) | Expand command words with explicit prefix lengths and reject unknown or overly short tokens.                                                                                                |
+| [11907](11907.json) | Minimize the scalar multiplication count for a chain of matrices and reconstruct a complete optimal parenthesization.                                                                       |
+| [9524](9524.json)   | Align strings at minimum edit cost, preferring substitution, deletion and insertion in that order on ties.                                                                                  |
+| [11965](11965.json) | Generate Kolakoski prefixes using different symbol cycles. Check the lengths of complete runs.                                                                                              |
+| [20278](20278.json) | Generate Sturmian words by comparing grid crossings. Check bounded irrational prefixes against an independent floor calculation.                                                            |
+| [13556](13556.json) | Find integers whose binary digits consist of two identical blocks.                                                                                                                          |
 
 The [string programs](priority/strings.mjs) include the existing Unicode
 scalar operations each source calls. The expected rows for list order

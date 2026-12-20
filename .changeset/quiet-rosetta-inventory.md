@@ -379,3 +379,5 @@ Read explicit Go parallel assignments, fresh short declarations and lazy JavaScr
 Read a sole Python generator argument and absolute dotted imports. Preserve quoted interpolation arguments and braces inside strings. Normalize integer conditions after type inference so Go and Rust receive boolean tests. Cover additional matrix, graph, automaton, text and numeral operations.
 
 Read scalar constants in Go and Rust with scope and write checks. Preserve boolean arguments through wrappers, distinguish user bindings from Python range calls and infer filled string arrays in Go and Rust. Exercise signed ranges, text boundaries, sorting, sequence generation and numerical examples.
+
+Read bounded JavaScript array keys and Python enumerate loops. Translate shared Rust slices into typed collections and retain text conversion in single-value formatters. Exercise links, queues, trees, abbreviations, alignments and symbolic sequences. Check intermediate arithmetic in both C dice programs.
