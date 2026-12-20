@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { selfNumberBlocks } from './self-number-blocks.mjs';
 import { smoothStreams } from './smooth-streams.mjs';
 import { reverseOrbits } from './reverse-orbits.mjs';
 import { markovRules } from './markov-rules.mjs';
@@ -852,4 +853,5 @@ export const functions = [
   ...markovRules,
   ...reverseOrbits,
   ...smoothStreams,
+  ...selfNumberBlocks,
 ];
