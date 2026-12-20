@@ -1,3 +1,5 @@
+import { iterators } from '../../examples/rosetta/integer-search/iterators.mjs';
+import { compensated } from '../../examples/rosetta/integer-search/compensated.mjs';
 import { harmonicTerms } from '../../examples/rosetta/integer-search/harmonicTerms.mjs';
 import { nimbers } from '../../examples/rosetta/integer-search/nimbers.mjs';
 import { practical } from '../../examples/rosetta/integer-search/practical.mjs';
@@ -286,4 +288,32 @@ it('matches minimum-excluded nim products and checks distributivity on the full 
     }
   }
   expect(errors).toBe(0);
+});
+
+function displayValues(task) {
+  return execFileSync(
+    'node',
+    ['examples/rosetta/integer-search/display-values.mjs', String(task.pageid)],
+    { input: run(task.js).join('\n'), encoding: 'utf8' }
+  )
+    .trim()
+    .split('\n');
+}
+
+it('indexes both ends of a weekday array and a linked list of colors', () => {
+  expect(displayValues(iterators)).toEqual([
+    'Monday Tuesday Wednesday Thursday Friday Saturday Sunday',
+    'Monday Thursday Friday',
+    'Sunday Thursday Wednesday',
+    'Red Orange Yellow Green Blue Indigo Violet',
+    'Red Green Blue',
+    'Violet Green Yellow',
+  ]);
+});
+
+it('carries decimal rounding error and agrees at exact tenths', () => {
+  expect(displayValues(compensated)).toEqual(['10005.8', '10005.9']);
+  expect(
+    run(compensated.js.replace('314159', '310000').replace('271828', '270000'))
+  ).toEqual([100058, 100058]);
 });

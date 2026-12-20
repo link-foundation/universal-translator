@@ -863,3 +863,23 @@ For the additional pair, F = 65536 is a Fermat power. Its nim-square
 is 3F/2, so the product with F + 1 is the exclusive or of that
 square and F, leaving F/2. These programs cover the table and that
 pair, with no general multiplication rule for intermediate sizes.
+
+### Iteration and precision
+
+Page 14129 stores weekdays in a packed array and colors in seven
+linked slots. The iterator follows next pointers from slot three
+until it reaches a requested position. The independent program
+materializes the forward and reverse views in one pass. Each container
+prints all entries, positions 1, 4 and 5, then the same positions from
+the end. Weekdays start at 1 for Monday and colors at 11 for red.
+Pipe the output through
+`node examples/rosetta/integer-search/display-values.mjs 14129`
+for the labels.
+
+Page 10459 emulates six significant decimal digits for this specific
+sequence. The inputs are stored in hundred-thousandths. All nonzero
+partial sums have five digits before the decimal point and round
+to the nearest tenth. The correction and corrected small terms fit
+the working precision exactly. The plain sum gives 10005.8 and the
+compensated sum gives 10005.9. The programs emit tenths, readable with
+`node examples/rosetta/integer-search/display-values.mjs 10459`.

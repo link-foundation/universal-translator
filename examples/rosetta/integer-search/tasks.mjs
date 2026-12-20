@@ -1,3 +1,5 @@
+import { compensated } from './compensated.mjs';
+import { iterators } from './iterators.mjs';
 import { nimbers } from './nimbers.mjs';
 import { harmonicTerms } from './harmonicTerms.mjs';
 import { practical } from './practical.mjs';
@@ -580,6 +582,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    compensated,
+    iterators,
     nimbers,
     harmonicTerms,
     practical,

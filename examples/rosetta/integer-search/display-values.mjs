@@ -68,8 +68,56 @@ if (
   for (let i = 0; i < 52; i += 8) {
     console.log(cards.slice(i, i + 8).join(' '));
   }
+} else if (
+  process.argv[2] === '14129' &&
+  rows.length === 26 &&
+  rows.every((s, i) => (i < 13 ? /^[1-7]$/u.test(s) : /^1[1-7]$/u.test(s)))
+) {
+  const days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  const colors = [
+    'Red',
+    'Orange',
+    'Yellow',
+    'Green',
+    'Blue',
+    'Indigo',
+    'Violet',
+  ];
+  for (const [offset, names] of [
+    [0, days],
+    [13, colors],
+  ]) {
+    for (const [from, to] of [
+      [0, 7],
+      [7, 10],
+      [10, 13],
+    ]) {
+      console.log(
+        rows
+          .slice(offset + from, offset + to)
+          .map((s) => names[(Number(s) % 10) - 1])
+          .join(' ')
+      );
+    }
+  }
+} else if (
+  process.argv[2] === '10459' &&
+  rows.length === 2 &&
+  rows.every((s) => /^\d{6}$/u.test(s))
+) {
+  for (const s of rows) {
+    console.log(`${s.slice(0, -1)}.${s.at(-1)}`);
+  }
 } else {
   throw new Error(
-    'Expected output rows for 10563, 9907, 18107, 8914, 20805 or 7827'
+    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459 or 7827'
   );
 }
