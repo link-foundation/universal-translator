@@ -1,3 +1,8 @@
+import { medianTree } from '../../examples/rosetta/integer-search/medianTree.mjs';
+import {
+  classifySource,
+  seededClusters,
+} from '../../examples/rosetta/integer-search/seededClusters.mjs';
 import { recalledValues } from '../../examples/rosetta/integer-search/recalledValues.mjs';
 import { parallelRows } from '../../examples/rosetta/integer-search/parallelRows.mjs';
 import { motzkinTerms } from '../../examples/rosetta/integer-search/motzkinTerms.mjs';
@@ -439,4 +444,63 @@ it('displays the three parallel rows and omits unmatched tails', () => {
       976549, 986650,
     ]);
   }
+});
+
+it('retains the red-black invariants after every insertion and deletion', () => {
+  const rows = run(medianTree.js.replace('let show = 0;', 'let show = 1;'));
+  let cursor = 0;
+  let key = 1;
+  const keys = new Set();
+  for (let event = 1; event <= 45; event++) {
+    key = (key * 3) % 31;
+    if (event <= 30) {
+      keys.add(key);
+    } else {
+      keys.delete(key);
+    }
+    const boundary = cursor + keys.size * 2;
+    const ordered = [...keys].sort((a, b) => a - b);
+    function check(start, end, parentRed) {
+      if (start === end) {
+        return 1;
+      }
+      const mid = Math.floor((start + end) / 2);
+      const red = rows[cursor + mid * 2 + 1];
+      if (red !== 0 && red !== 1) {
+        throw new Error('Invalid color');
+      }
+      if (rows[cursor + mid * 2] !== ordered[mid] || (parentRed && red)) {
+        throw new Error('Invalid key or red child');
+      }
+      const left = check(start, mid, red);
+      const right = check(mid + 1, end, red);
+      if (left !== right) {
+        throw new Error('Unequal black heights');
+      }
+      return left + 1 - red;
+    }
+    check(0, keys.size, true);
+    cursor = boundary;
+  }
+  expect(cursor).toBe(rows.length);
+});
+
+it('specializes the two-argument cluster function without changing assignments', () => {
+  const cases = [
+    [2, 99351311],
+    [1, 99351311],
+    [2, 89881211],
+    [2, 11889912],
+  ];
+  const calls = cases.map(
+    ([k, data]) => `console.log(classify(${k}, ${data}));`
+  );
+  expect(run([classifySource, ...calls].join('\n'))).toEqual([
+    1112, 1111, 1122, 1221,
+  ]);
+  const trace = seededClusters.js.replace(
+    'if (size > 0) {',
+    'console.log(labels); if (size > 0) {'
+  );
+  expect(run(trace)).toEqual([1122, 1112, 1112, 1112]);
 });

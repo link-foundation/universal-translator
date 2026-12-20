@@ -1,3 +1,5 @@
+import { seededClusters } from './seededClusters.mjs';
+import { medianTree } from './medianTree.mjs';
 import { parallelRows } from './parallelRows.mjs';
 import { recalledValues } from './recalledValues.mjs';
 import { motzkinTerms } from './motzkinTerms.mjs';
@@ -759,6 +761,8 @@ export const integerGroups = {
     jaccard,
     stack,
     queueDefinition,
+    seededClusters,
+    medianTree,
     parallelRows,
     recalledValues,
     queueUsage,

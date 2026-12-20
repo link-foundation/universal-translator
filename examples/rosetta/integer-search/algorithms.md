@@ -965,3 +965,37 @@ through `node examples/rosetta/integer-search/display-values.mjs 2478`
 to print `aA1`, `bB2` and `cC3`. The JavaScript traversal omits any
 unmatched tail when one input ends. Python indexes each of the three
 fixed-length inputs by the same position.
+
+### Median red-black tree
+
+Page 14290 inserts a seeded permutation of the fixed-width keys 1
+through 30, then deletes the first fifteen. A membership bit per key
+eliminates duplicates. Each update implicitly rebuilds the tree by
+choosing the upper median of each interval. Subtree sizes differ by
+at most one. Every level above the deepest is full and black. The
+deepest level is red unless it consists of the root. This gives
+equal black heights with no red parent and child. Rebuilding trades
+the usual logarithmic update cost for a small representation.
+
+One traversal saves subtree sizes and depths on stacks while descending
+left. The other finds each key's depth by following its rank through
+successive median splits. Each key is followed by 0 for black or 1 for
+red. The first 30 pairs represent the full tree, followed by 15 pairs
+after deletion. Tests check all 45 intermediate states.
+
+### K-means++ for four points
+
+Page 7179 supplies a two-argument function as JavaScript source in
+`seededClusters.mjs`. Its first argument is 1 or 2 clusters. The second
+packs four distinct plane points with coordinates from 1 to 9, each
+as a pair of digits xy, first point on the right. The translated example
+binds the two arguments and inlines the body to fit SQLite's function
+size limit. The seeded first choice is uniform over the four points.
+The second choice uses a draw weighted by squared distance to the first.
+Python consumes the corresponding two 16-bit draws directly. Ties in
+assignment favor the first cluster.
+
+For (1,1), (1,3), (3,5) and (9,9), the assignments change from 1122
+to 1112 before stabilizing. Read the result left to right, one cluster
+number per input point. Coordinates scaled by 12 allow exact means for
+every possible cluster size in this example.
