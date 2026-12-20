@@ -1268,3 +1268,75 @@ At 8676e5e8 the [inventory](data/2026-12-20/batch85-inventory.log.gz)
 records 630 populated, 470 incomplete, 693 absent and zero stale contracts.
 Each priority language has 1,100 inputs. There are still 33 known
 [engine gaps](data/2026-12-20/batch85-parity-final.log.gz).
+
+## Vector copies and station measurements
+
+The [checks on 91a06355](data/2026-12-20/manual-50671523272.log.gz)
+finished with all six priority groups passing. Lines 121489, 119144,
+123834, 128455, 13124 and 26208 report 741, 867, 747, 987, 891 and
+1,212 seconds respectively. The last group used 88% of the time
+allowance. This confirms the need to redistribute the load as coverage
+increases. The four calendar checks passed at lines 13045, 26134,
+123729 and 128346. Line 140853 records 5,048 Bun tests passing.
+The inventory at line 172078 and pipeline summary at line 275 still
+report incomplete inputs.
+
+A Rust binding such as `let mut b = a.clone();` must preserve the contents
+of `a` after a write to `b`. Both readers stripped the ownership syntax
+before type inference. The [Python result](data/2026-12-20/batch86-alias.log.gz)
+assigned the original list to both variables. An additional append
+[failed at line 22](data/2026-12-20/batch86-clone-before.log.gz).
+The readers now keep the clone marker on local declarations until the
+element type is available. For a named vector source, they allocate and
+copy each element. A typed fill handles empty vectors. Scalar text and
+the Rust writer's clones on call arguments retain their existing handling.
+The regression covers direct bindings, leaving expression and reassignment
+cases outside this test.
+
+- Run `bun test js/tests/array-growth.test.js` and
+  `cargo test -j 1 --test array_growth --test integration_targets`.
+  [222 focused JavaScript tests](data/2026-12-20/batch86-final.log.gz)
+  and the [binary strings replay](data/2026-12-20/batch86-native.log.gz)
+  passed. The [parity check](data/2026-12-20/batch86-parity-check.log.gz)
+  still lists 33 known differences.
+- At 273c0326 the [hosted Rust check](data/2026-12-20/job-156389782728.log.gz)
+  failed in `integration_targets.rs:41` (lines 12041–12042). Cargo does
+  not discover tests in the nested directory. Comparing
+  `cargo metadata --offline --no-deps --format-version=1` against
+  `rust/tests/*.rs` reproduced [one omission](data/2026-12-20/batch86-before.log.gz).
+  Registering the array growth suite brings the lists to
+  [71 matching files](data/2026-12-20/batch86-after.log.gz).
+
+### Station archive replay
+
+Pages 1440 and 1447 share a [mirror of the station records](https://github.com/thundergnat/rc/blob/master/resouces/readings.zip).
+Reproduce the full comparison using the pinned blob and a local file.
+The probe verifies the extracted file's SHA-256 before running any program.
+
+```sh
+gh api --allow-escape-sequences -H 'Accept: application/vnd.github.raw+json' \
+  repos/thundergnat/rc/git/blobs/15ecbe425a83e4a58d58c1e03842dc2ff9c1435a > readings.zip
+unzip -p readings.zip readings.txt > readings.txt
+UT_READINGS=$PWD/readings.txt bun experiments/issue-57-session/priority-probes.mjs - 1440 1447
+```
+
+[All 34 checks](data/2026-12-20/batch86-nativeb.log.gz) passed with
+the JavaScript engine. The file has 5,471 rows, five distinct duplicate
+dates, 5,017 fully working records and no format errors. In stream order
+the longest invalid run spans 589 readings. The 129,403 valid
+measurements sum to 1,358,393,400 thousandths. Each mean is the exact
+ratio of the sum in thousandths to the valid count. A record with no valid
+measurement reports NA. Format checking covers the shape of the date,
+signed values with up to three fractional places and 24 integer flags.
+It does not validate month lengths. Input must fit exact integer arithmetic.
+
+An [independent AWK count](data/2026-12-20/batch86-independent.log.gz)
+initially included nine extra measurements. Field 49 ended in a carriage
+return. Comparing that field as a string counted nine zero flags as
+positive. Explicit numeric coercion with `($i + 0) > 0` produced
+[the same count as the four programs](data/2026-12-20/batch86-numeric.log.gz).
+The committed examples include CRLF, repeated dates in separate records,
+multiple separators, malformed input, all-invalid days and the six sample
+records. The sample gap crosses the duplicate date and reaches 24.
+The [inventory](data/2026-12-20/batch86-inventory.log.gz) has 630 populated
+tasks, 472 incomplete and 691 absent. Each priority language has 1,102 inputs.

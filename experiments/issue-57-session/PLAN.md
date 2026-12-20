@@ -20,10 +20,10 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Compare every day in three calendar intervals and all Easter years 400–2101](../../docs/case-studies/issue-57/december-20-words.md#calendar-conversions-and-c-decimal-formatting). Correct the July boundary. Check all four programs and 1,073 inputs per priority language.
 - [x] Reproduce the C++ integer call mismatch. Check name, arity, return type and overloads in both readers and refresh parity.
 - [x] Verify the Rust decimal regression on the hosted runner at ea507d36.
-- [ ] Verify the four new calendars on hosted priority runners at ea507d36.
+- [x] Verify the four new calendars on hosted priority runners at 91a06355.
 - [x] [Check the millionth odd prime, five interactive and simulated games and named callbacks](../../docs/case-studies/issue-57/december-20-words.md#named-callbacks-sieves-and-games) and confirm 1,080 inputs per priority language.
 - [x] Reproduce seven callback failures, test direct and nested calls, guard function captures and Java argument order. Refresh both module inventories.
-- [ ] Verify the Rust callback regression and the seven new fixtures on hosted runners.
+- [x] Verify the Rust callback regression and the seven new fixtures on hosted runners at 91a06355.
 - [x] [Check typed closures and procedures, ISIN, two games and pair ordering](../../docs/case-studies/issue-57/december-20-words.md#function-composition-checksums-and-interactive-ordering). Reproduce the standalone panic diagnostic. Compare 1,086 inputs per priority language.
 - [x] [Extend callback readback to C++, Perl, PHP, Ruby and Java](../../docs/case-studies/issue-57/december-20-words.md#reading-closures-in-five-more-languages). Run 174 reader tests and 15 native probes with the JavaScript engine.
 - [x] [Reproduce the Rust block and Java callback failures and the priority timeout](../../docs/case-studies/issue-57/december-20-words.md#distinguishing-blocks-callbacks-and-repeated-executions). Recheck the 57 local tests and all nine shard assignments.
@@ -33,7 +33,9 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Compare normal samples, decimal checksums, integer literals, radix conversions and signed arithmetic](../../docs/case-studies/issue-57/december-20-words.md#signed-arithmetic-integer-radices-and-decimal-checks). Compare 14,350 signed cases with BigInt. Verify 1,096 inputs in each priority language.
 - [x] [Verify tape programs, P6 files and binary strings](../../docs/case-studies/issue-57/december-20-words.md#tape-programs-ppm-and-binary-strings). Reproduce unresolved growth in both readers and check 1,100 inputs per priority language.
 - [ ] Verify the Rust literal and radix checks in CI and measure the nine priority groups.
-- [ ] Address 466 partial and 697 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Check Rust vector copies and two station tasks](../../docs/case-studies/issue-57/december-20-words.md#vector-copies-and-station-measurements). Reproduce aliasing and missing Cargo registration. Verify all 71 suite paths. Replay all 5,471 records through four native sources and their translations with the JavaScript engine.
+- [ ] Verify the Rust vector copy suite and station measurements on hosted runners. Check the SNUSP and HQ9+ interpreter contracts against the pinned requirements.
+- [ ] Address 472 partial and 691 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
