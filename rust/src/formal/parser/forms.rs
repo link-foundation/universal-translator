@@ -105,13 +105,24 @@ impl Parser {
 
     // The lexer skips newlines inside parentheses. Go inserts a semicolon
     // after a name or literal at the end of a physical line, even in a group.
-    fn go_constant_end(&self) -> bool {
+    pub(crate) fn go_specification_end(&self) -> bool {
         let previous = &self.tokens[self.position - 1];
         let line = previous.line + previous.value.matches('\n').count();
         self.is(")")
             || self.is(";")
             || self.current().line > line
             || (self.kind(0) == TokenType::Comment && !self.current().block)
+    }
+
+    pub(crate) fn go_literal_initializer(
+        &mut self,
+        spelling: &str,
+    ) -> Parsed<(&'static str, Node)> {
+        let line = self.current().line;
+        let value = self.expression()?;
+        let kind = scalar_literal_type(&value, "go", spelling)
+            .ok_or_else(|| GrammarError::syntax("Expected a matching Go literal", line))?;
+        Ok((kind, value))
     }
 
     fn go_constants(&mut self) -> Parsed {
@@ -128,12 +139,12 @@ impl Parser {
             let variable = self.constant_name(line)?;
             // An omitted initializer repeats the expression, with iota
             // evaluated at this declaration's index, not its previous value.
-            if !self.go_constant_end() {
+            if !self.go_specification_end() {
                 previous = Some(self.constant_value(true)?);
             }
             let (kind, initializer) = previous
                 .as_ref()
-                .filter(|_| self.go_constant_end())
+                .filter(|_| self.go_specification_end())
                 .ok_or_else(|| {
                     GrammarError::syntax("Expected a Go constant specification", line)
                 })?;

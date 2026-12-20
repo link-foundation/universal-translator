@@ -1375,3 +1375,81 @@ fn java_checks_both_wide_slice_positions() {
             .contains("Math.toIntExact(1L), Math.toIntExact(4L)")
     );
 }
+
+#[test]
+fn simultaneous_go_literal_initializers_outside_a_group() {
+    assert_eq!(
+        Translator::new()
+            .translate(
+                "func main(){var x,y int = 2,4;fmt.Println(x+y)}",
+                "go",
+                "python",
+                Mode::default()
+            )
+            .unwrap(),
+        "x = 2\ny = 4\nprint(x + y)\n"
+    );
+}
+
+#[test]
+fn go_fixed_array_variables_are_zeroed_independently() {
+    let source = "func main(){var a,b [3]int;var words [2]string; a[1]=7; fmt.Println(b[1]); fmt.Println(len(words)); fmt.Println(a[1])}";
+    assert_eq!(
+        Translator::new()
+            .translate(source, "go", "python", Mode::default())
+            .unwrap(),
+        "a = [0] * 3\nb = [0] * 3\nwords = [\"\"] * 2\na[1] = 7\nprint(b[1])\nprint(len(words))\nprint(a[1])\n"
+    );
+}
+
+#[test]
+fn grouped_go_variables_keep_zero_values_literal_lists_and_semicolons() {
+    let source = r#"package main
+import "fmt"
+func main() {
+    var (
+        count int
+        title, other = "ok", "two"
+        x, y int = 2, 4; done bool
+        weights [3]float64
+    )
+    count = x + y
+    fmt.Println(count)
+    fmt.Println(title)
+    fmt.Println(other)
+    fmt.Println(done)
+    fmt.Println(weights[0])
+}"#;
+    assert_eq!(
+        Translator::new()
+            .translate(source, "go", "python", Mode::default())
+            .unwrap(),
+        "count = 0\ntitle = \"ok\"\nother = \"two\"\nx = 2\ny = 4\ndone = False\nweights = [0.0] * 3\ncount = x + y\nprint(count)\nprint(title)\nprint(other)\nprint(done)\nprint(weights[0])\n"
+    );
+}
+
+#[test]
+fn go_variables_reject_malformed_aliased_or_order_sensitive_specs() {
+    let translator = Translator::new();
+    for body in [
+        "var a [3]int;b:=a;fmt.Println(b[0])",
+        "var a [...]int;fmt.Println(a[0])",
+        "var a [-1]int;fmt.Println(a[0])",
+        "var (n int n string)",
+        "var (n int;n bool)",
+        "var (x,y int = 1)",
+        "var x,y = 1,2,3",
+        "var (a bool = 1)",
+        "var (n = f();m = n)",
+        "var (n\nint)",
+        "var (k = 1\n,n = 2)",
+        "var (k int\n= 2)",
+    ] {
+        assert!(
+            translator
+                .to_meta(&format!("func main(){{{body}}}"), "go")
+                .is_err(),
+            "{body}"
+        );
+    }
+}

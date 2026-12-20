@@ -4,6 +4,7 @@ import { neutralName, reservedWords } from '../names.js';
 import { rejectSwitchBreak } from '../loop-control.js';
 import { defaultValues } from './shared.js';
 import { privateBindingName } from '../loop-parser.js';
+import { goSpecificationEnd, scalarLiteralType } from '../function-forms.js';
 import { sourceType } from '../type-metadata.js';
 
 const caseStart = ['case', 'default', '}'];
@@ -103,11 +104,7 @@ function singleZeroVariable(variable, type) {
 
 // Recognize only a complete zero-valued VarSpec. Explicit initializers
 // and compound types belong to the ordinary declaration reader.
-function zeroVariableType(parser) {
-  let offset = 2;
-  while (parser.is(',', offset)) {
-    offset += 2;
-  }
+function zeroVariableType(parser, offset) {
   const type = scalarTypes.get(parser.peek(offset).value);
   if (!type || parser.peek(offset).type !== 'name') {
     return undefined;
@@ -129,39 +126,130 @@ function zeroVariableType(parser) {
   return type;
 }
 
-function zeroVariables(parser) {
-  const type = zeroVariableType(parser);
-  if (!type) {
+// The generic declaration reader treats [N]T as a type with a scalar
+// default. Reuse the fixed-array copy checks for all zero-filled arrays.
+function variableSpecsStart(parser) {
+  let offset = 2;
+  while (parser.is(',', offset)) {
+    offset += 2;
+  }
+  return (
+    parser.is('(', 1) ||
+    zeroVariableType(parser, offset) ||
+    (offset > 2 && (parser.is('=', offset) || parser.is('=', offset + 1))) ||
+    (parser.is('[', offset) && !parser.is(']', offset + 1))
+  );
+}
+
+function variableSpecs(parser) {
+  if (!variableSpecsStart(parser)) {
     return undefined;
   }
   parser.expect('var');
+  const grouped = parser.accept('(');
   const statements = [];
   const seen = new Set();
-  do {
-    const { line } = parser.peek();
-    const variable = parser.expectName();
-    const target = key(variable);
-    if (
-      !target ||
-      seen.has(target) ||
-      reservedWords.go.has(variable.toLowerCase())
-    ) {
-      throw new SyntaxError('Expected distinct Go variable names', line);
+  while (!grouped || !parser.accept(')')) {
+    if (grouped && parser.peek().type === 'comment') {
+      statements.push(parser.item());
+      continue;
     }
-    seen.add(target);
-    const value =
-      type === 'real'
-        ? node('Number', { value: 0, type })
-        : { ...defaultValues[type] };
-    statements.push(
-      node('Declaration', { name: variable, type, value, mutable: true })
-    );
-  } while (parser.accept(','));
-  parser.expectName();
+    const { line } = parser.peek();
+    const reject = () => {
+      throw new SyntaxError('Expected a Go variable specification', line);
+    };
+    const names = variableNames(parser, seen, reject);
+    const read = parser.accept('[') ? zeroArrays : scalarVariables;
+    statements.push(...read(parser, names, reject));
+    if (!grouped) {
+      if (parser.is(',')) {
+        reject();
+      }
+      break;
+    }
+    if (!goSpecificationEnd(parser)) {
+      reject();
+    }
+    parser.accept(';');
+  }
   parser.endStatement();
   return statements.length === 1
     ? statements[0]
     : node('Statements', { statements });
+}
+
+function variableNames(parser, seen, reject) {
+  const names = [];
+  do {
+    const start = parser.position;
+    const variable = parser.expectName();
+    const id = key(variable);
+    if (
+      !id ||
+      seen.has(id) ||
+      reservedWords.go.has(variable.toLowerCase()) ||
+      goSpecificationEnd(parser)
+    ) {
+      reject();
+    }
+    seen.add(id);
+    names.push({ start, variable });
+  } while (parser.accept(','));
+  return names;
+}
+
+function zeroArrays(parser, names, reject) {
+  const statements = [];
+  const bound = parser.next();
+  if (
+    bound.type !== 'number' ||
+    !/^(?:0|[1-9][0-9]*)$/u.test(bound.value) ||
+    Number(bound.value) > 2147483647
+  ) {
+    reject();
+  }
+  parser.expect(']');
+  if (goSpecificationEnd(parser)) {
+    reject();
+  }
+  const element = parser.expectName();
+  if (!['int', 'float64', 'string'].includes(element)) {
+    reject();
+  }
+  for (const { start, variable } of names) {
+    checkArrayUses(parser, start, true);
+    statements.push(
+      arrayDeclaration(variable, element, Number(bound.value), [])
+    );
+  }
+  return statements;
+}
+
+function scalarVariables(parser, names, reject) {
+  const statements = [];
+  const spelling = parser.is('=') ? '' : parser.expectName();
+  const initialized = !goSpecificationEnd(parser) && parser.accept('=');
+  // Literal lists are independent of evaluation order and scope.
+  for (const [i, { variable }] of names.entries()) {
+    let type = scalarTypes.get(spelling);
+    let value;
+    if (initialized) {
+      if (i && (goSpecificationEnd(parser) || !parser.accept(','))) {
+        reject();
+      }
+      value = parser.expression();
+      type = scalarLiteralType(value, 'go', spelling);
+    }
+    if (!type) {
+      reject();
+    }
+    value ??=
+      type === 'real' ? { ...number(0), type } : { ...defaultValues[type] };
+    statements.push(
+      node('Declaration', { name: variable, type, value, mutable: true })
+    );
+  }
+  return statements;
 }
 
 function fixedArrayStart(parser) {
@@ -230,7 +318,7 @@ function arrayScopeEnd({ tokens, position }, declared) {
 }
 
 function arrayUse(tokens, i) {
-  // Any use follows a declaration of at least eight tokens.
+  // Any use follows a declaration of at least six tokens.
   const at = (delta) => tokens[i + delta].value;
   if (at(1) === '[') {
     return 'index';
@@ -337,6 +425,9 @@ function arrayDeclaration(variable, element, length, elements) {
   const initial = declaration(
     node('NewArray', { length: number(length), fill, type })
   );
+  if (!elements.length) {
+    return initial;
+  }
   const stores = elements.map((value, i) =>
     node('IndexAssignment', { name: variable, index: number(i), value })
   );
@@ -351,7 +442,7 @@ const parser = (Base) =>
         return fixedArray(this);
       }
       if (this.is('var')) {
-        return zeroVariables(this) ?? super.statement();
+        return variableSpecs(this) ?? super.statement();
       }
       if (this.is('if') && this.is(':=', 2)) {
         return initializedIf(this);

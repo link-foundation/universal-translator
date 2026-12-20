@@ -1141,3 +1141,64 @@ it('passes both wide slice positions through the checked Java conversion', () =>
     'Math.toIntExact(1L), Math.toIntExact(4L)'
   );
 });
+
+describe('Go variable specifications', () => {
+  it('reads simultaneous literal initializers outside a group', () => {
+    expect(
+      translator.translate(
+        'func main(){var x,y int = 2,4;fmt.Println(x+y)}',
+        'go',
+        'python'
+      )
+    ).toBe('x = 2\ny = 4\nprint(x + y)\n');
+  });
+
+  it('creates independent zero-filled fixed arrays for each name', () => {
+    const source =
+      'func main(){var a,b [3]int;var words [2]string; a[1]=7; fmt.Println(b[1]); fmt.Println(len(words)); fmt.Println(a[1])}';
+    expect(translator.translate(source, 'go', 'python')).toBe(
+      'a = [0] * 3\nb = [0] * 3\nwords = [""] * 2\na[1] = 7\nprint(b[1])\nprint(len(words))\nprint(a[1])\n'
+    );
+  });
+
+  it('keeps zeroes, literal lists and semicolons in grouped declarations', () => {
+    const source = `package main
+import "fmt"
+func main() {
+    var (
+        count int
+        title, other = "ok", "two"
+        x, y int = 2, 4; done bool
+        weights [3]float64
+    )
+    count = x + y
+    fmt.Println(count)
+    fmt.Println(title)
+    fmt.Println(other)
+    fmt.Println(done)
+    fmt.Println(weights[0])
+}`;
+    expect(translator.translate(source, 'go', 'python')).toBe(
+      'count = 0\ntitle = "ok"\nother = "two"\nx = 2\ny = 4\ndone = False\nweights = [0.0] * 3\ncount = x + y\nprint(count)\nprint(title)\nprint(other)\nprint(done)\nprint(weights[0])\n'
+    );
+  });
+
+  it('rejects malformed, aliased or order-sensitive variable lists', () => {
+    for (const body of [
+      'var a [3]int;b:=a;fmt.Println(b[0])',
+      'var a [...]int;fmt.Println(a[0])',
+      'var a [-1]int;fmt.Println(a[0])',
+      'var (n int n string)',
+      'var (n int;n bool)',
+      'var (x,y int = 1)',
+      'var x,y = 1,2,3',
+      'var (a bool = 1)',
+      'var (n = f();m = n)',
+      'var (n\nint)',
+      'var (k = 1\n,n = 2)',
+      'var (k int\n= 2)',
+    ]) {
+      expect(() => translator.toMeta(`func main(){${body}}`, 'go')).toThrow();
+    }
+  });
+});

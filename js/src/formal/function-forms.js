@@ -677,7 +677,7 @@ function constantValue(parser, grouped = false) {
 
 // The lexer skips newlines inside parentheses. Go inserts a semicolon
 // after a name or literal at the end of a physical line, even in a group.
-function goConstantEnd(parser) {
+export function goSpecificationEnd(parser) {
   const previous = parser.tokens[parser.position - 1];
   const line = previous.line + previous.value.split('\n').length - 1;
   return (
@@ -702,10 +702,10 @@ function goConstants(parser) {
     const variable = constantName(parser, line);
     // An omitted initializer repeats the previous expression, with iota
     // evaluated at this declaration's index, not its previous value.
-    if (!goConstantEnd(parser)) {
+    if (!goSpecificationEnd(parser)) {
       previous = constantValue(parser, true);
     }
-    if (!previous || !goConstantEnd(parser)) {
+    if (!previous || !goSpecificationEnd(parser)) {
       throw new SyntaxError('Expected a Go constant specification', line);
     }
     usesIota ||= previous.iota;
@@ -736,7 +736,7 @@ function goConstants(parser) {
   return node('Statements', { statements });
 }
 
-function scalarLiteralType(value, id, spelling) {
+export function scalarLiteralType(value, id, spelling) {
   const go = id === 'go';
   const matches = (word) => spelling === word || (go && !spelling);
   if (value.kind === 'Boolean' && matches('bool')) {

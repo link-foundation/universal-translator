@@ -16,10 +16,8 @@ impl ParserDialect for Go {
         if fixed_array_start(p) {
             return fixed_array(p);
         }
-        if p.is("var")
-            && let Some(declaration) = zero_variables(p)?
-        {
-            return Ok(declaration);
+        if p.is("var") && variable_specs_start(p) {
+            return variable_specs(p);
         }
         if p.is("if") && p.is_at(":=", 2) {
             return initialized_if(p);
@@ -123,21 +121,11 @@ fn initialized_if(p: &mut Parser) -> Parsed {
 
 // Recognize a complete zero-valued VarSpec. Leave explicit initializers
 // and compound types to the ordinary declaration reader.
-fn zero_variable_type(p: &Parser) -> Option<&'static str> {
-    let mut offset = 2;
-    while p.is_at(",", offset) {
-        offset += 2;
-    }
+fn zero_variable_type(p: &Parser, offset: usize) -> Option<&'static str> {
     if p.kind(offset) != TokenType::Name {
         return None;
     }
-    let kind = match p.value(offset) {
-        "int" => "integer",
-        "float64" => "real",
-        "string" => "text",
-        "bool" => "boolean",
-        _ => return None,
-    };
+    let kind = scalar_kind(p.value(offset))?;
     let after = offset + 1;
     if !p.is_at(";", after)
         && !p.is_at("}", after)
@@ -157,49 +145,137 @@ fn zero_variable_type(p: &Parser) -> Option<&'static str> {
     Some(kind)
 }
 
-fn zero_variables(p: &mut Parser) -> Parsed<Option<Node>> {
-    let Some(kind) = zero_variable_type(p) else {
-        return Ok(None);
-    };
+fn scalar_kind(spelling: &str) -> Option<&'static str> {
+    match spelling {
+        "int" => Some("integer"),
+        "float64" => Some("real"),
+        "string" => Some("text"),
+        "bool" => Some("boolean"),
+        _ => None,
+    }
+}
+
+fn zero_value(kind: &str) -> Node {
+    if kind == "real" {
+        default_value(kind).with("type", kind)
+    } else {
+        default_value(kind)
+    }
+}
+
+// Read zero-filled fixed arrays before the ordinary declaration reader
+// can mistake the element type for a scalar default.
+fn variable_specs_start(p: &Parser) -> bool {
+    let mut offset = 2;
+    while p.is_at(",", offset) {
+        offset += 2;
+    }
+    p.is_at("(", 1)
+        || zero_variable_type(p, offset).is_some()
+        || (offset > 2 && (p.is_at("=", offset) || p.is_at("=", offset + 1)))
+        || (p.is_at("[", offset) && !p.is_at("]", offset + 1))
+}
+
+fn variable_specs(p: &mut Parser) -> Parsed {
     p.expect("var")?;
-    let mut seen = HashSet::new();
+    let grouped = p.accept("(");
     let mut statements = Vec::new();
-    loop {
-        let line = p.current().line;
-        let variable = p.expect_name()?;
-        let target = neutral_name(&variable).replace('-', "");
-        if target.is_empty()
-            || !seen.insert(target)
-            || avoid_reserved(variable.clone(), "go") != variable
-        {
-            return Err(GrammarError::syntax(
-                "Expected distinct Go variable names",
-                line,
-            ));
+    let mut seen = HashSet::new();
+    while !grouped || !p.accept(")") {
+        if grouped && p.kind(0) == TokenType::Comment {
+            statements.push(p.item()?);
+            continue;
         }
-        let value = if kind == "real" {
-            default_value(kind).with("type", kind)
+        let line = p.current().line;
+        let reject = || GrammarError::syntax("Expected a Go variable specification", line);
+        let mut names = Vec::new();
+        loop {
+            let start = p.position;
+            let variable = p.expect_name()?;
+            let id = neutral_name(&variable).replace('-', "");
+            if id.is_empty()
+                || !seen.insert(id)
+                || avoid_reserved(variable.clone(), "go") != variable
+                || p.go_specification_end()
+            {
+                return Err(reject());
+            }
+            names.push((start, variable));
+            if !p.accept(",") {
+                break;
+            }
+        }
+        if p.accept("[") {
+            let token = p.next()?;
+            let bound = token
+                .value
+                .parse::<i32>()
+                .ok()
+                .filter(|n| {
+                    token.kind == TokenType::Number && *n >= 0 && n.to_string() == token.value
+                })
+                .ok_or_else(reject)?;
+            p.expect("]")?;
+            if p.go_specification_end() {
+                return Err(reject());
+            }
+            let element = p.expect_name()?;
+            if !matches!(element.as_str(), "int" | "float64" | "string") {
+                return Err(reject());
+            }
+            for (start, variable) in names {
+                check_array_uses(p, start, true)?;
+                statements.push(array_declaration(
+                    &variable,
+                    &element,
+                    bound as usize,
+                    Vec::new(),
+                ));
+            }
         } else {
-            default_value(kind)
-        };
-        statements.push(
-            Node::new("Declaration")
-                .with("name", variable)
-                .with("type", kind)
-                .with("value", value)
-                .with("mutable", true),
-        );
-        if !p.accept(",") {
+            let spelling = if p.is("=") {
+                String::new()
+            } else {
+                p.expect_name()?
+            };
+            let initialized = !p.go_specification_end() && p.accept("=");
+            // A literal list has no cross-initializer dependencies.
+            for (i, (_, variable)) in names.into_iter().enumerate() {
+                let (kind, value) = if initialized {
+                    if i != 0 && (p.go_specification_end() || !p.accept(",")) {
+                        return Err(reject());
+                    }
+                    p.go_literal_initializer(&spelling)?
+                } else {
+                    let kind = scalar_kind(&spelling).ok_or_else(reject)?;
+                    (kind, zero_value(kind))
+                };
+                statements.push(
+                    Node::new("Declaration")
+                        .with("name", variable)
+                        .with("type", kind)
+                        .with("value", value)
+                        .with("mutable", true),
+                );
+            }
+        }
+        if !grouped {
+            if p.is(",") {
+                return Err(reject());
+            }
             break;
         }
+        if !p.go_specification_end() {
+            return Err(reject());
+        }
+        p.accept(";");
     }
-    p.expect_name()?;
     p.end_statement()?;
-    Ok(Some(if statements.len() == 1 {
-        statements.remove(0)
+    if statements.len() == 1 {
+        Ok(statements.remove(0))
     } else {
-        Node::new("Statements").with("statements", statements)
-    }))
+        Ok(Node::new("Statements").with("statements", statements))
+    }
 }
 
 fn fixed_array_start(p: &Parser) -> bool {
@@ -257,7 +333,7 @@ fn array_scope_end(p: &Parser, declared: bool) -> usize {
 }
 
 fn array_use(p: &Parser, i: usize) -> Option<&'static str> {
-    // Any use follows a declaration of at least eight tokens.
+    // Any use follows a declaration of at least six tokens.
     let at = |i: usize| p.tokens[i].value.as_str();
     if at(i + 1) == "[" {
         Some("index")
@@ -383,6 +459,9 @@ fn array_declaration(variable: &str, element: &str, length: usize, elements: Vec
             .with("fill", fill)
             .with("type", kind.as_str()),
     );
+    if elements.is_empty() {
+        return initial;
+    }
     let mut statements = vec![initial];
     statements.extend(elements.into_iter().enumerate().map(|(i, value)| {
         Node::new("IndexAssignment")
