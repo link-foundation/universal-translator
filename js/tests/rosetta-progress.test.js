@@ -10,6 +10,7 @@ import {
   selectTaskShard,
   verificationReport,
   verifyContract,
+  verifySource,
 } from '../../scripts/check-rosetta.mjs';
 import {
   publishedCoverage,
@@ -364,4 +365,21 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
     selectTaskShard(pages, `${index}/${groups.length}`)
   );
   expect(assigned.sort((a, b) => a - b)).toEqual(pages);
+});
+
+it('reproduces independent function programs and expected observations', async () => {
+  const { functions, functionFixture } =
+    await import('../../examples/rosetta/priority/functions.mjs');
+  const engine = javascriptEngine();
+  for (const task of functions) {
+    const file = new URL(
+      `../../examples/rosetta/${task.pageid}.json`,
+      import.meta.url
+    );
+    const contract = JSON.parse(await readFile(file, 'utf8'));
+    expect(contract).toEqual(functionFixture(task));
+    for (const id of priorityLanguages) {
+      verifySource(contract, id, engine);
+    }
+  }
 });

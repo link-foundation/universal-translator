@@ -1275,3 +1275,28 @@ probe. The full inventory reports both files as incomplete until the other
 languages need an independent one-dog observation for the first task, and
 languages limited to ASCII need their identifier restrictions recorded for
 the second. The three-dog observation cannot stand in for either requirement.
+
+## Four-language functions
+
+The [independent functions](priority/functions.mjs) share a list of input
+tuples and expectations. A small generator writes the calls and print
+statements for each language. It never uses the production translator.
+Run the following checks after changing a function.
+
+```sh
+node experiments/issue-57-session/build-priority.mjs --check
+bun test js/tests/rosetta-progress.test.js
+bun experiments/issue-57-session/priority-probes.mjs - 657 1216 1390 1975 11503 14340
+```
+
+Use a built Rust translator in place of the dash to exercise both engines.
+The complete inventory reports all these four-language files as incomplete.
+
+| Page                | Required behavior and input choices                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [657](657.json)     | Return a boolean by trial division. Print 1 or 0 for each result, including negative inputs, zero, one, two, squares of primes and a product of distinct primes. |
+| [1216](1216.json)   | Find the greatest element of a nonempty collection of runtime length. Include a singleton, negative values, ties and both endpoints.                             |
+| [1390](1390.json)   | Compute the Ackermann function on nonnegative arguments through (3, 2). The expected rows for levels 0 through 3 are n+1, n+2, 2n+3 and 2^(n+3)−3.               |
+| [1975](1975.json)   | Alternate Hofstadter female and male terms for indices 0 through 11. Two mutually recursive functions must reproduce a bottom-up table.                          |
+| [11503](11503.json) | Count the water retained by each of the seven bar charts, an empty chart and a pit with a zero floor. Horizontal strips check the vertical scans.                |
+| [14340](14340.json) | Compute the Sudan function on five small tuples, exercising both base cases and nested recursion. The closed form for level one checks the higher-level results. |
