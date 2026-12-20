@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { textIndexes } from './text-indexes.mjs';
 import { symbolOrders } from './symbol-orders.mjs';
 import { wordRules } from './word-rules.mjs';
 import { wordJoins } from './word-joins.mjs';
@@ -611,4 +612,5 @@ export const functions = [
   ...wordJoins,
   ...wordRules,
   ...symbolOrders,
+  ...textIndexes,
 ];
