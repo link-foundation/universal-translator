@@ -6,6 +6,7 @@ import { addressesTask } from './addresses.mjs';
 import { radixInput, radixOutput } from './radices.mjs';
 import { quadruples } from './quadruples.mjs';
 import { isin } from './isin.mjs';
+import { iban } from './iban.mjs';
 import { verhoeff } from './verhoeff.mjs';
 import { sundaram } from './sundaram.mjs';
 import { mayan } from './mayan.mjs';
@@ -918,6 +919,7 @@ export const functions = [
   zigzag,
   quadruples,
   isin,
+  iban,
   upc,
   exponentialSums,
   factorWidths,
