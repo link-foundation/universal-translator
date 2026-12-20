@@ -55,10 +55,11 @@ function recognizeSlice(current, method, nonArrays) {
 }
 
 // PHP array_push and Perl push return the new count. Only a statement discards it.
-function recognizePush(current, call, method, nonArrays) {
+function recognizePush(current, call, method, nonArrays, language) {
   const [array, value] = call.arguments;
   if (
     current.kind === 'Evaluate' &&
+    (language === 'php' || call.perlArrayReference) &&
     call.callee === method &&
     call.arguments.length === 2 &&
     array.kind === 'Name' &&
@@ -140,11 +141,8 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     if (call?.kind !== 'Call') {
       return current;
     }
-    if (language === 'perl' && !call.perlArrayReference) {
-      return current;
-    }
     if (procedural) {
-      return recognizePush(current, call, method, nonArrays);
+      return recognizePush(current, call, method, nonArrays, language);
     }
     if (call.arguments.length !== 1 || !call.callee.endsWith(`.${method}`)) {
       return current;
