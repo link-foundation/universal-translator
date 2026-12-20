@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { digitPaths } from './digit-paths.mjs';
 import { gapfulRanges } from './gapful-ranges.mjs';
 import { divisorSieves } from './divisor-sieves.mjs';
 import { neighborFactors } from './neighbor-factors.mjs';
@@ -728,4 +729,5 @@ export const functions = [
   ...neighborFactors,
   ...divisorSieves,
   ...gapfulRanges,
+  ...digitPaths,
 ];
