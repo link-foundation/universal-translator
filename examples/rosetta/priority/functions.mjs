@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { triangleJumps } from './triangle-jumps.mjs';
 import { chessPositions } from './chess-positions.mjs';
 import { buildOrders } from './build-orders.mjs';
 import { gridModels } from './grid-models.mjs';
@@ -660,4 +661,5 @@ export const functions = [
   ...gridModels,
   ...buildOrders,
   ...chessPositions,
+  ...triangleJumps,
 ];
