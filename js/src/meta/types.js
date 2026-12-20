@@ -203,7 +203,6 @@ function resolveArrayParameter(expression, scope, signatures) {
   return expression;
 }
 
-// A division with a real operand is a true division (C's `7.0 / 2`).
 function refineArrayArguments(current, signatures) {
   if (current.kind === 'Call' && signatures.has(current.callee)) {
     const { parameters } = signatures.get(current.callee);
@@ -215,6 +214,7 @@ function refineArrayArguments(current, signatures) {
   }
 }
 
+// A division with a real operand is a true division (C's `7.0 / 2`).
 function annotate(expression, scope, signatures) {
   expression = resolveArrayParameter(expression, scope, signatures);
   let local =
