@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { cardWeaves } from './card-weaves.mjs';
 import { columnSums } from './column-sums.mjs';
 import { proposalRounds } from './proposal-rounds.mjs';
 import { inputScanners } from './input-scanners.mjs';
@@ -645,4 +646,5 @@ export const functions = [
   ...inputScanners,
   ...proposalRounds,
   ...columnSums,
+  ...cardWeaves,
 ];
