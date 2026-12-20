@@ -23,10 +23,18 @@ static RESULTS: LazyLock<String> = LazyLock::new(|| {
 });
 
 static APPEND: LazyLock<String> = LazyLock::new(|| {
+    serde_json::from_str::<Vec<String>>(include_str!("../../../data/runtime/c-array-grow.json"))
+        .expect("C typed array append runtime")
+        .join("\n")
+});
+// Earlier translations appended integers only. Keep reading their exact prelude.
+static LEGACY_APPEND: LazyLock<String> = LazyLock::new(|| {
     serde_json::from_str::<Vec<String>>(include_str!("../../../data/runtime/c-array-append.json"))
         .expect("C array append runtime")
         .join("\n")
 });
+
+const TYPED: [(&str, &str); 2] = [("array<text>", "strings"), ("array<real>", "reals")];
 
 fn result_routine(prefix: &str, integer: &str) -> String {
     RESULTS
@@ -129,6 +137,19 @@ fn write_body(
         }
         if item.flag("growing") == Some(true) || takes(item, producers) {
             let value = item.node("value").ok_or_else(invalid)?;
+            if let Some((_, suffix)) = TYPED
+                .into_iter()
+                .find(|(kind, _)| item.str("type") == Some(*kind))
+            {
+                let mut args = vec![name(item.str("name").ok_or_else(invalid)?)];
+                args.extend(value.node_list("elements"));
+                let empty = if args.len() == 1 { "empty_" } else { "" };
+                *item = Node::new("Evaluate").with(
+                    "expression",
+                    call(format!("{prefix}_{empty}{suffix}"), args),
+                );
+                return Ok(());
+            }
             let initial = if value.is("ArrayLiteral") {
                 returned(value, prefix, &arrays, &locals)?
             } else {
@@ -325,13 +346,16 @@ pub(super) fn prepare(source: &str, library: &mut LibrarySource) -> Result<()> {
         {
             header.push_str(&extension);
             binding.push_str("-results");
-            let mut append = format!("\n{}", APPEND.replace("$HEAP$", &prefix));
-            if tail.contains("\r\n") {
-                append = append.replace('\n', "\r\n");
-            }
-            if tail[header.len()..].starts_with(&append) {
-                header.push_str(&append);
-                binding.push_str("-grow");
+            for (template, marker) in [(&APPEND, "-typed-grow"), (&LEGACY_APPEND, "-grow")] {
+                let mut append = format!("\n{}", template.replace("$HEAP$", &prefix));
+                if tail.contains("\r\n") {
+                    append = append.replace('\n', "\r\n");
+                }
+                if tail[header.len()..].starts_with(&append) {
+                    header.push_str(&append);
+                    binding.push_str(marker);
+                    break;
+                }
             }
             break;
         }
@@ -394,6 +418,7 @@ fn restore_result(
 struct Storage {
     found: bool,
     growth: bool,
+    typed: bool,
     pushed: bool,
 }
 
@@ -432,6 +457,35 @@ fn read_body(
             return Ok(());
         };
         let kind = match expr.str("callee").and_then(|id| id.strip_prefix(&base)) {
+            Some(op @ ("strings" | "reals" | "empty_strings" | "empty_reals")) if state.typed => {
+                let mut args = expr.node_list("arguments").into_iter();
+                let array = args.next().ok_or_else(invalid)?;
+                let id = array
+                    .str("name")
+                    .filter(|_| array.is("Name"))
+                    .ok_or_else(invalid)?;
+                let elements: Vec<_> = args.collect();
+                if locals.contains(id)
+                    || !arrays.insert(id.to_owned())
+                    || op.starts_with("empty_") != elements.is_empty()
+                {
+                    return Err(invalid());
+                }
+                let (kind, _) = TYPED
+                    .into_iter()
+                    .find(|(_, suffix)| op.ends_with(*suffix))
+                    .ok_or_else(invalid)?;
+                results.insert(id.to_owned());
+                locals.insert(id.to_owned());
+                let value = Node::new("ArrayLiteral")
+                    .with("elements", elements)
+                    .with("type", kind);
+                *item = Node::new("Declaration")
+                    .with("name", id.to_owned())
+                    .with("type", kind)
+                    .with("value", value);
+                return Ok(());
+            }
             Some("take") => {
                 let args = expr.nodes("arguments");
                 let [array, value] = args.as_slice() else {
@@ -558,6 +612,8 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     };
     let growth = prefix.ends_with("-grow");
     let prefix = prefix.strip_suffix("-grow").unwrap_or(prefix);
+    let typed = prefix.ends_with("-typed");
+    let prefix = prefix.strip_suffix("-typed").unwrap_or(prefix);
     let owned = prefix.ends_with("-results");
     let prefix = prefix.strip_suffix("-results").unwrap_or(prefix);
     let result_type = format!("source:{prefix}_result");
@@ -573,6 +629,7 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<(Node, &[String])>
     let mut state = Storage {
         found: owned,
         growth,
+        typed,
         pushed: false,
     };
     let storage = rest.get(1).map(String::as_str);

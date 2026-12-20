@@ -195,3 +195,40 @@ fn java_resize_requires_a_write_to_the_new_slot() {
         }
     }
 }
+
+#[test]
+fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
+    let source = r#"const labels = ["first", "🐝"];
+    const weights = [1.5];
+    const numbers = [7];
+    if (labels.length === 2) {
+      labels.push("São Paulo");
+      weights.push(2.75);
+      numbers.push(8);
+    }
+    console.log(labels[2]);
+    console.log(weights[1]);
+    console.log(numbers[1]);"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for target in ["c", "java"] {
+        let output = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        let marker = if target == "c" {
+            "ut_heap_strings(labels,"
+        } else {
+            "copyOf(labels,"
+        };
+        assert!(output.contains(marker));
+        let read = translator.to_meta(&output, target).unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &read),
+            None
+        );
+        if target == "c" {
+            let edit = output.replace("sizeof(*(a))", "sizeof(int)");
+            assert!(translator.to_meta(&edit, target).is_err());
+        }
+    }
+}

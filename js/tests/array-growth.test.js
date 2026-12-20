@@ -209,3 +209,32 @@ it('matches only Java resizes immediately followed by a write to the new slot', 
     }
   }
 });
+
+it('resizes text, real and integer arrays together without changing element types', () => {
+  const source = `const labels = ["first", "🐝"];
+    const weights = [1.5];
+    const numbers = [7];
+    if (labels.length === 2) {
+      labels.push("São Paulo");
+      weights.push(2.75);
+      numbers.push(8);
+    }
+    console.log(labels[2]);
+    console.log(weights[1]);
+    console.log(numbers[1]);`;
+  const meta = translator.toMeta(source, 'javascript');
+  for (const to of ['c', 'java']) {
+    const output = translator.fromMeta(meta, to);
+    expect(output).toContain(
+      to === 'c' ? 'ut_heap_strings(labels,' : 'copyOf(labels,'
+    );
+    expect(
+      meaningDifference(meta, translator.toMeta(output, to))
+    ).toBeUndefined();
+    if (to === 'c') {
+      expect(() =>
+        translator.toMeta(output.replace('sizeof(*(a))', 'sizeof(int)'), to)
+      ).toThrow();
+    }
+  }
+});

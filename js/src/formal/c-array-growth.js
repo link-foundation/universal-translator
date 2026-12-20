@@ -366,7 +366,7 @@ function excludeReferences(n, excluded, producers) {
   if (n.kind === 'ForEach' && n.array?.kind === 'Name') {
     excluded.add(n.array.name);
   }
-  if (n.kind === 'Call' && n.type === 'array' && !producers.has(n.callee)) {
+  if (n.kind === 'Call' && elementType(n.type) && !producers.has(n.callee)) {
     for (const arg of n.arguments) {
       if (arg.kind === 'Name') {
         excluded.add(arg.name);
@@ -375,10 +375,18 @@ function excludeReferences(n, excluded, producers) {
   }
 }
 
+const elementTypes = new Map([
+  ['array', 'integer'],
+  ['array<text>', 'text'],
+  ['array<real>', 'real'],
+]);
+const elementType = (type) => elementTypes.get(type);
+
 const ownsArray = (n, producers) =>
-  n.type === 'array' &&
-  (n.value?.kind === 'ArrayLiteral' ||
-    (n.value?.kind === 'Call' && producers.has(n.value.callee)));
+  (elementType(n.type) && n.value?.kind === 'ArrayLiteral') ||
+  (n.type === 'array' &&
+    n.value?.kind === 'Call' &&
+    producers.has(n.value.callee));
 
 function growableLocals(body, parameters, producers, reading) {
   const declared = new Set(parameters.map((p) => p.name));
@@ -403,7 +411,7 @@ function growableLocals(body, parameters, producers, reading) {
       const id = n.array.name;
       appended.add(id);
       if (
-        (!reading && n.value.type !== 'integer') ||
+        (!reading && elementType(n.array.type) !== n.value.type) ||
         namesOf(n.value, (s) => s).has(id)
       ) {
         excluded.add(id);
@@ -498,7 +506,7 @@ function writeJavaGrowth(body, locals) {
       const copy = node('Call', {
         callee: javaCopy,
         arguments: [array, integer(add(length, literal(1)))],
-        type: 'array',
+        type: array.type,
       });
       return [
         node('Assignment', { name: array.name, operator: '=', value: copy }),

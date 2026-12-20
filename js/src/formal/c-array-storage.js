@@ -2,15 +2,20 @@
 // Preserve the physical count separately from the logical byte-buffer length.
 import lines from '../../../data/runtime/c-array.json' with { type: 'json' };
 import results from '../../../data/runtime/c-array-results.json' with { type: 'json' };
-import append from '../../../data/runtime/c-array-append.json' with { type: 'json' };
+import legacyAppend from '../../../data/runtime/c-array-append.json' with { type: 'json' };
+import append from '../../../data/runtime/c-array-grow.json' with { type: 'json' };
 import { add, name, node, number, rewrite, text, walk } from '../meta/tree.js';
 import { namesOf } from './real-printing.js';
 
 const base = 'ut_heap';
 const wideBytes = '#define UT_WIDE_FILE_BYTES 1';
 const routine = (prefix) => lines.join('\n').replaceAll('$HEAP$', prefix);
-const appendRoutine = (prefix) =>
-  append.join('\n').replaceAll('$HEAP$', prefix);
+const appendRoutine = (prefix, template = append) =>
+  template.join('\n').replaceAll('$HEAP$', prefix);
+const typedArrays = new Map([
+  ['array<text>', 'strings'],
+  ['array<real>', 'reals'],
+]);
 const resultRoutine = (prefix, type) =>
   results.join('\n').replaceAll('$HEAP$', prefix).replaceAll('$INTEGER$', type);
 const invalid = () => {
@@ -203,10 +208,17 @@ export function heapSource(source, syntax, start) {
       break;
     }
   }
-  const extension = newline + appendRoutine(prefix).replaceAll('\n', newline);
-  const growth = owned && tail.startsWith(extension, header.length);
-  if (growth) {
-    header += extension;
+  const template =
+    owned &&
+    [append, legacyAppend].find((candidate) =>
+      tail.startsWith(
+        newline + appendRoutine(prefix, candidate).replaceAll('\n', newline),
+        header.length
+      )
+    );
+  if (template) {
+    header +=
+      newline + appendRoutine(prefix, template).replaceAll('\n', newline);
   }
   if (!tail.startsWith(header) || !/^\r?\n/u.test(tail.slice(header.length))) {
     return invalid();
@@ -214,7 +226,8 @@ export function heapSource(source, syntax, start) {
   return {
     prefix,
     owned,
-    growth,
+    growth: Boolean(template),
+    typed: template === append,
     end: source.length - tail.length + header.length,
   };
 }
@@ -303,6 +316,23 @@ function restored(value, prefix, arrays, locals) {
   return array;
 }
 
+function typedLiteral(expr, prefix, locals) {
+  const [array, ...elements] = expr.arguments;
+  for (const [type, suffix] of typedArrays) {
+    const operation = elements.length ? suffix : `empty_${suffix}`;
+    if (expr.callee === `${prefix}_${operation}`) {
+      if (array?.kind !== 'Name' || locals.has(array.name)) {
+        return invalid();
+      }
+      return node('Declaration', {
+        name: array.name,
+        type,
+        value: node('ArrayLiteral', { elements, type }),
+      });
+    }
+  }
+}
+
 // Restore only references to arrays declared in this function. The existing
 // array-length reader can then verify the padding and companion arguments.
 export function readHeapArrays(tree, heap, storage) {
@@ -351,6 +381,13 @@ export function readHeapArrays(tree, heap, storage) {
         !expr.callee.startsWith(`${prefix}_`)
       ) {
         return item;
+      }
+      const literal = heap.typed && typedLiteral(expr, prefix, locals);
+      if (literal) {
+        locals.add(literal.name);
+        arrays.add(literal.name);
+        results.add(literal.name);
+        return literal;
       }
       if (expr.callee === `${prefix}_take`) {
         const result = takeResult(
@@ -435,6 +472,17 @@ function writeResult(item, prefix, producers, producer, arrays, locals) {
     return call(`${prefix}_push`, item.arguments);
   }
   if (item.growing || takes(item, producers)) {
+    const suffix = typedArrays.get(item.type);
+    if (suffix) {
+      const { elements } = item.value;
+      const operation = elements.length ? suffix : `empty_${suffix}`;
+      return node('Evaluate', {
+        expression: call(`${prefix}_${operation}`, [
+          name(item.name),
+          ...elements,
+        ]),
+      });
+    }
     const value =
       item.value.kind === 'ArrayLiteral'
         ? returnArray(item.value, prefix, arrays, locals)

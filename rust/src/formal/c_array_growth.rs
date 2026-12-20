@@ -391,6 +391,15 @@ fn owned_result(function: &Node, reading: bool) -> bool {
         })
 }
 
+fn element_type(array: &Node) -> Option<&'static str> {
+    match array.str("type")? {
+        "array" => Some("integer"),
+        "array<text>" => Some("text"),
+        "array<real>" => Some("real"),
+        _ => None,
+    }
+}
+
 fn growable_locals(
     body: &Node,
     parameters: Vec<&Node>,
@@ -416,7 +425,7 @@ fn growable_locals(
         {
             excluded.insert(id);
         }
-        if n.is("Call") && n.str("type") == Some("array") && !produces(n) {
+        if n.is("Call") && element_type(n).is_some() && !produces(n) {
             excluded.extend(n.nodes("arguments").into_iter().filter_map(binding));
         }
         if (n.is("Assignment") || n.is("Declaration"))
@@ -429,16 +438,19 @@ fn growable_locals(
                 if let Some(alias) = binding(value) {
                     excluded.insert(alias);
                 }
-                if n.str("type") == Some("array") && (value.is("ArrayLiteral") || produces(value)) {
+                if (element_type(n).is_some() && value.is("ArrayLiteral"))
+                    || (n.str("type") == Some("array") && produces(value))
+                {
                     local.insert(id.to_owned());
                 }
             }
         }
         if n.is("ArrayAppend")
-            && let Some(id) = n.node("array").and_then(binding)
+            && let Some(array) = n.node("array")
+            && let Some(id) = binding(array)
             && let Some(value) = n.node("value")
         {
-            if (!reading && value.str("type") != Some("integer"))
+            if (!reading && value.str("type") != element_type(array))
                 || names_of(value, str::to_owned).contains(&id)
             {
                 excluded.insert(id.clone());
@@ -559,7 +571,7 @@ fn write_java_growth(body: &Node, locals: &HashSet<String>) -> Node {
                 let copy = Node::new("Call")
                     .with("callee", JAVA_COPY)
                     .with("arguments", vec![array.clone(), size])
-                    .with("type", "array");
+                    .with("type", array.str("type").unwrap_or("array"));
                 statements.push(
                     Node::new("Assignment")
                         .with("name", id.to_owned())
