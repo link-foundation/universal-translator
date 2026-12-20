@@ -1035,10 +1035,10 @@ const commandEmitter = (Base) =>
     // Calls inside a value run first, innermost first; each leaves its
     // value in REPLY, which the next call or the statement reads.
     lift(expression) {
-      if (expression?.kind === 'TextItem') {
+      if (['TextItem', 'TextSlice'].includes(expression?.kind)) {
         return this.lift(
           node('Call', {
-            callee: this.runtimeOperations.get('TextItem'),
+            callee: this.runtimeOperations.get(expression.kind),
             arguments: expression.arguments,
           })
         );

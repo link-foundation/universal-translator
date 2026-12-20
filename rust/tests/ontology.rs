@@ -2278,7 +2278,31 @@ fn scalar_operations_respect_target_text_storage() {
         "{error}"
     );
     for target in [
-        "c", "objc", "wat", "jvm", "cil", "llvm", "arm64", "gas", "nasm",
+        "c",
+        "objc",
+        "scala",
+        "scala@2.9",
+        "groovy",
+        "vb",
+        "d",
+        "nim",
+        "pascal",
+        "fortran",
+        "bash",
+        "ada",
+        "zig",
+        "julia",
+        "matlab",
+        "lean",
+        "rocq",
+        "gml",
+        "wat",
+        "jvm",
+        "cil",
+        "llvm",
+        "arm64",
+        "gas",
+        "nasm",
     ] {
         let output = translator
             .translate(&example("substring"), "javascript", target, Mode::default())

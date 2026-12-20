@@ -330,6 +330,7 @@ function nativeCppLengthReceiver(target, expression) {
 const operationImports = [
   ['ada', 'TextLength', 'ada-utf8-encoding'],
   ['ada', 'TextItem', 'ada-utf8-encoding'],
+  ['ada', 'TextSlice', 'ada-utf8-encoding'],
   ['ada', 'RandomBelow', 'ada-discrete-random'],
   ['go', 'RandomBelow', 'math/rand'],
 ];
@@ -417,9 +418,13 @@ function prepareRuntimeImports(emitter, used, readsLine) {
   if (
     emitter.id === 'pascal' &&
     (readsLine ||
-      ['TextLength', 'TextUtf8Length', 'TextItem', 'TextCompare'].some((kind) =>
-        used.has(kind)
-      ))
+      [
+        'TextLength',
+        'TextUtf8Length',
+        'TextItem',
+        'TextSlice',
+        'TextCompare',
+      ].some((kind) => used.has(kind)))
   ) {
     emitter.uses.add('utf8-strings');
   }
@@ -496,7 +501,7 @@ export function writeRuntimeOperation(emitter, expression) {
   const call = `${binding}(${arguments_.join(', ')})`;
   return emitter.id === 'ada' &&
     emitter.builtText &&
-    expression.kind === 'TextItem'
+    ['TextItem', 'TextSlice'].includes(expression.kind)
     ? emitter.asText(call)
     : call;
 }

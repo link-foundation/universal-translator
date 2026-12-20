@@ -30,6 +30,9 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   for page in 9625 10230 10451; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,kotlin "$translator"
   done
+  for page in 6667 7361 10451; do
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" scala,scala@2.9 "$translator"
+  done
   bun experiments/issue-57-session/ecmascript-stepped-range.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/greatest-common-divisor.mjs "$translator"
   LUA=lua5.3 bun experiments/issue-57-session/lua-brackets.mjs
@@ -58,6 +61,10 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-terminal ]];
   for page in "${pages[@]}"; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,ruby,c,sql,wat,arm64 "$translator"
   done
+fi
+
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-text-scalars ]]; then
+  bun experiments/issue-57-session/scalar-slice-targets.mjs "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-search ]]; then

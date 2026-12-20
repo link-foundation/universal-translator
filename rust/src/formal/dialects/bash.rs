@@ -978,12 +978,12 @@ fn random_call(e: &Emitter, expression: &Node) -> Result<Node> {
 fn lift(e: &mut Emitter, expression: &Node) -> Result<Node> {
     let mut lifted = expression.clone();
     match expression.kind.as_str() {
-        "TextItem" => {
+        "TextItem" | "TextSlice" => {
             let (_, binding) = e
                 .runtime_operations
                 .iter()
-                .find(|(kind, _)| *kind == "TextItem")
-                .ok_or_else(|| GrammarError::new("Missing Bash scalar indexing helper"))?;
+                .find(|(kind, _)| *kind == expression.kind.as_str())
+                .ok_or_else(|| GrammarError::new("Missing Bash scalar text helper"))?;
             let call = Node::new("Call")
                 .with("callee", binding.clone())
                 .with("arguments", expression.node_list("arguments"));

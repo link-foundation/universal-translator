@@ -374,7 +374,9 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
             emitter.runtime_operations.push((kind, binding));
         }
     }
-    if emitter.id() == "ada" && (used.contains("TextLength") || used.contains("TextItem")) {
+    if emitter.id() == "ada"
+        && (used.contains("TextLength") || used.contains("TextItem") || used.contains("TextSlice"))
+    {
         emitter.uses.insert("ada-utf8-encoding");
     }
     if emitter.id() == "ada" && used.contains("RandomBelow") {
@@ -394,9 +396,15 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     }
     if emitter.id() == "pascal"
         && (reads_line
-            || ["TextLength", "TextUtf8Length", "TextItem", "TextCompare"]
-                .iter()
-                .any(|kind| used.contains(*kind)))
+            || [
+                "TextLength",
+                "TextUtf8Length",
+                "TextItem",
+                "TextSlice",
+                "TextCompare",
+            ]
+            .iter()
+            .any(|kind| used.contains(*kind)))
     {
         emitter.uses.insert("utf8-strings");
     }
@@ -503,7 +511,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
         );
     }
     let call = format!("{binding}({})", args.join(", "));
-    if emitter.id() == "ada" && emitter.built_text && expression.is("TextItem") {
+    if emitter.id() == "ada"
+        && emitter.built_text
+        && (expression.is("TextItem") || expression.is("TextSlice"))
+    {
         return Ok(format!(
             "Ada.Strings.Unbounded.To_Unbounded_String ({call})"
         ));

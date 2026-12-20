@@ -69,7 +69,7 @@ describe('Unicode scalar text operations', () => {
     );
   });
 
-  it('reads back scalar slices on C and machine targets', () => {
+  it('reads back scalar slices on native and machine targets', () => {
     const source = 'word = "a😀é"\nprint(word[1])\n';
     const fragment = translator.translateFragment(source, 'python', 'c');
     expect(fragment).toContain('static const char *ut_text(');
@@ -78,7 +78,27 @@ describe('Unicode scalar text operations', () => {
         'text-indexing'
       )
     ).toBe(true);
-    for (const target of ['c', 'objc', ...machineTargetIds]) {
+    for (const target of [
+      'c',
+      'objc',
+      'scala',
+      'scala@2.9',
+      'groovy',
+      'vb',
+      'd',
+      'nim',
+      'pascal',
+      'fortran',
+      'bash',
+      'ada',
+      'zig',
+      'julia',
+      'matlab',
+      'lean',
+      'rocq',
+      'gml',
+      ...machineTargetIds,
+    ]) {
       const written = translator.translate(
         read('substring'),
         'javascript',
