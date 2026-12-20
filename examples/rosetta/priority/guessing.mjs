@@ -1,3 +1,4 @@
+import { madLibs } from './mad-libs.mjs';
 import { bulls, bullsPlayer } from './bulls.mjs';
 import { pairOrder } from './pair-order.mjs';
 import { flips } from './flips.mjs';
@@ -333,6 +334,7 @@ while low <= high and done == 0:
 };
 
 export const games = [
+  madLibs,
   guess,
   feedback,
   player,
