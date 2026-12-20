@@ -1,3 +1,4 @@
+import { quadruples } from './quadruples.mjs';
 import { sedol } from './sedol.mjs';
 import { diceChecks } from './dice-distribution.mjs';
 import { happyPrimes } from './happy-primes.mjs';
@@ -890,6 +891,7 @@ export const functions = [
   heronian,
   loopPrimes,
   zigzag,
+  quadruples,
   ...diceChecks,
   happyPrimes,
   achilles,
