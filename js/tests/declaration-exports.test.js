@@ -9,19 +9,23 @@ const paths = [
   'js/src/formal/languages.d.ts',
   'js/src/translation/concrete-syntax.d.ts',
   'js/src/grammar/tree-sitter-data.d.ts',
+  'js/src/grammar/tree-sitter-coverage.d.ts',
+  'js/src/grammar/tree-sitter-syntax.d.ts',
 ];
 const read = (path) =>
   readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 
-describe('closed TypeScript declaration surfaces through Links', () => {
+describe('resolved TypeScript declaration surfaces through Links', () => {
   for (const path of paths) {
     it(`reconstructs every byte of ${path} through Rust`, () => {
       const row = auditSource(path, read(path), translator);
       expect(row.status).toBe('roundtrip');
       expect(row.profile).toBe('declaration-module');
-      const rust = translateDeclarations(read(path));
-      expect(rust.output).toContain('pub struct ');
-      const returned = translateDeclarations(rust.output, 'rust');
+      const rust = translateDeclarations(read(path), 'typescript', path);
+      expect(rust.output).toContain(
+        path === paths[4] ? 'pub trait Functions' : 'pub struct '
+      );
+      const returned = translateDeclarations(rust.output, 'rust', path);
       expect(returned.meta).toBe(rust.meta);
       expect(returned.output).toBe(read(path));
     });
@@ -54,5 +58,146 @@ describe('closed TypeScript declaration surfaces through Links', () => {
         'blocked'
       );
     }
+  });
+});
+
+describe('linked declaration signatures', () => {
+  const coverage = paths[3];
+  const syntax = paths[4];
+  it('models both properties in a structural union and retains insertion order', () => {
+    const source = read(coverage);
+    const rust = translateDeclarations(source, 'typescript', coverage);
+    expect(rust.output).toContain('Both { concept: String, surface: String }');
+    for (const changed of [
+      rust.output.replace(
+        'Both { concept: String, surface: String }',
+        'Both { concept: String }'
+      ),
+      rust.output.replace(
+        'self.0.push((key, value))',
+        'self.0.insert(0,(key, value))'
+      ),
+      rust.output.replace('tree_sitter_data', 'tree_sitter_missing'),
+    ]) {
+      expect(translateDeclarations(changed, 'rust', coverage)).toBeUndefined();
+    }
+    for (const changed of [
+      source.replace('surface: string }', 'surface?: string }'),
+      source.replace('surface: string }', 'both: string }'),
+      source.replace('surface: string }', 'concept: string }'),
+      source.replace('surface: string }', 'surface: number }'),
+      source.replace('Map<', 'WeakMap<'),
+    ]) {
+      expect(
+        translateDeclarations(changed, 'typescript', coverage)
+      ).toBeUndefined();
+    }
+  });
+  it('resolves dependency APIs with no runtime import or alias fallback', () => {
+    const source = read(syntax);
+    expect(translateDeclarations(source)).toBeUndefined();
+    for (const changed of [
+      source.replace('import type', 'import'),
+      source.replace('{ Parser }', '{ Tree as Parser }'),
+      source.replaceAll('Parser', 'MissingParser'),
+      source.replaceAll('TreeSitterGrammarData', 'OtherData'),
+      source.replace('./tree-sitter-data.d.ts', './wrong.d.ts'),
+      source.replace('read(source', 'read?(source'),
+      source.replace(
+        'read(source: string): ConcreteSyntax',
+        'read(source: string)'
+      ),
+      source.replace('parser: Parser', 'parser: string'),
+      source.replace(
+        'read(source: string): ConcreteSyntax',
+        'read(source: string): Parser'
+      ),
+    ]) {
+      expect(
+        translateDeclarations(changed, 'typescript', syntax)
+      ).toBeUndefined();
+    }
+    for (const load of [
+      (path) =>
+        path === coverage
+          ? read(coverage).replaceAll(
+              'tree-sitter-data.',
+              'tree-sitter-coverage.'
+            )
+          : read(path),
+      (path) =>
+        path === 'node_modules/web-tree-sitter/package.json'
+          ? '{}'
+          : read(path),
+      (path) =>
+        path === 'node_modules/web-tree-sitter/web-tree-sitter.d.ts'
+          ? ''
+          : read(path),
+    ]) {
+      expect(
+        translateDeclarations(source, 'typescript', syntax, load)
+      ).toBeUndefined();
+    }
+  });
+  it('resolves a shared dependency once in each translation and refuses an unavailable module', () => {
+    const source = read(syntax);
+    const reads = [];
+    const load = (path) => {
+      reads.push(path);
+      return read(path);
+    };
+    const rust = translateDeclarations(source, 'typescript', syntax, load);
+    expect(reads.filter((path) => path === paths[2]).length).toBe(1);
+    expect(
+      translateDeclarations(rust.output, 'rust', syntax, load).output
+    ).toBe(source);
+    expect(reads.filter((path) => path === paths[2]).length).toBe(2);
+    expect(
+      translateDeclarations(
+        source.replaceAll('./tree-sitter-data.', './unknown-module.'),
+        'typescript',
+        syntax
+      )
+    ).toBeUndefined();
+  });
+
+  it('keeps type-only dependencies, optional mapping and returned methods distinct', () => {
+    const rust = translateDeclarations(read(syntax), 'typescript', syntax);
+    expect(rust.output).toContain('parser: Self::Parser');
+    expect(rust.output).toContain(
+      'fn write(&self, syntax: ConcreteSyntax) -> String;'
+    );
+    const changed = translateDeclarations(
+      rust.output.replace('Option<TreeSitterMapping>', 'TreeSitterMapping'),
+      'rust',
+      syntax
+    );
+    expect(changed.output).toBe(read(syntax).replace('mapping?:', 'mapping:'));
+    expect(changed.meta).not.toBe(rust.meta);
+    expect(
+      translateDeclarations(
+        rust.output.replace('Functions: WebTreeSitterTypes', 'Functions'),
+        'rust',
+        syntax
+      )
+    ).toBeUndefined();
+  });
+  it('generalizes to different fields and method records', () => {
+    const source = `export type Lookup = Map<
+  string,
+  { keyName: string } | { label: string }
+>;
+
+export declare function createLookupAccessor(
+  entries?: Lookup
+): {
+  size(): number;
+  get(index: string): string;
+};
+`;
+    const rust = translateDeclarations(source);
+    expect(rust.output).toContain('Both { key_name: String, label: String }');
+    expect(rust.output).toContain('fn size(&self) -> f64;');
+    expect(translateDeclarations(rust.output, 'rust').output).toBe(source);
   });
 });

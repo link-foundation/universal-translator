@@ -117,7 +117,7 @@ function auditModule(row, source) {
   const { from, path } = row;
   const module =
     from === 'typescript'
-      ? translateDeclarations(source)
+      ? translateDeclarations(source, from, path)
       : translateTextModule(source, from, path);
   if (!module) {
     return undefined;

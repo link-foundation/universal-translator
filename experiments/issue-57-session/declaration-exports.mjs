@@ -1,5 +1,13 @@
-// Closed API declarations describe shapes and signatures, without supplying
+// Resolved API declarations describe shapes and signatures, without supplying
 // executable bodies. Every referenced interface must already be defined.
+import { runtime } from './mutable-tables.mjs';
+import { readSource } from './module-bindings.mjs';
+import {
+  checkImports,
+  importKind,
+  rustPath,
+  jsPath,
+} from './declaration-bindings.mjs';
 import { Link, formatNested } from 'links-notation';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
@@ -120,34 +128,116 @@ function tsFields(nodes, interfaces, depth = 0) {
   );
 }
 
+function typeName(name, interfaces) {
+  check(
+    typeof name === 'string' &&
+      /^[A-Z][A-Za-z0-9]*$/u.test(name) &&
+      portableRecordName(name) &&
+      !interfaces.has(name) &&
+      !/^(?:Bindings|Functions|String|Vec|Option|Box|Array|Map|Record|(?:Shape|Tags)\d+)$/u.test(
+        name
+      )
+  );
+}
+
+function parameters(nodes, interfaces) {
+  let optional = false;
+  return distinct(
+    nodes.map((p) => {
+      check(p.type === 'Identifier' && (!optional || p.optional));
+      optional = !!p.optional;
+      return term(
+        optional ? 'Optional' : 'Field',
+        binding(p.name),
+        tsType(p.typeAnnotation?.typeAnnotation, interfaces, 1)
+      );
+    })
+  );
+}
+
+function functionResult(node, interfaces) {
+  if (
+    node?.type === 'TSTypeLiteral' &&
+    node.members.length &&
+    node.members.every((m) => m.type === 'TSMethodSignature')
+  ) {
+    return methods(node.members, interfaces);
+  }
+  return tsType(node, interfaces);
+}
+
+function methods(nodes, interfaces) {
+  return term(
+    'Methods',
+    ...distinct(
+      nodes.map((m) => {
+        check(
+          !m.computed && !m.optional && !m.typeParameters && m.kind === 'method'
+        );
+        return term(
+          'Method',
+          binding(m.key.name),
+          tsType(m.typeAnnotation?.typeAnnotation, interfaces, 1),
+          ...parameters(m.parameters, interfaces)
+        );
+      })
+    )
+  );
+}
+
+// A structural union accepts objects carrying both properties. Keep this
+// overlap as a third case, and scope the alias to required string fields.
+function mapAlias(node, interfaces) {
+  const name = node.id.name;
+  typeName(name, interfaces);
+  const type = node.typeAnnotation;
+  check(
+    type.type === 'TSTypeReference' &&
+      type.typeName.name === 'Map' &&
+      type.typeParameters?.params.length === 2
+  );
+  const [key, value] = type.typeParameters.params;
+  check(
+    key.type === 'TSStringKeyword' &&
+      value.type === 'TSUnionType' &&
+      value.types.length === 2
+  );
+  const fields = distinct(
+    value.types.map((arm) => {
+      check(arm.type === 'TSTypeLiteral' && arm.members.length === 1);
+      const [field] = tsFields(arm.members, interfaces);
+      check(
+        field.id === 'Field' &&
+          field.values[1].id === 'Text' &&
+          field.values[0].id !== 'both'
+      );
+      return field;
+    })
+  );
+  interfaces.add(name);
+  return term('MapAlias', name, ...fields);
+}
+
 function declaration(node, interfaces) {
+  if (node?.type === 'TSTypeAliasDeclaration') {
+    return mapAlias(node, interfaces);
+  }
+
   check(node);
   if (node.type === 'TSInterfaceDeclaration') {
     const name = node.id.name;
-    check(
-      /^[A-Z][A-Za-z0-9]*$/u.test(name) &&
-        portableRecordName(name) &&
-        !/^(?:Bindings|Functions|String|Vec|Option|Box|Array|Record|(?:Shape|Tags)\d+)$/u.test(
-          name
-        )
-    );
+    typeName(name, interfaces);
     const fields = tsFields(node.body.body, interfaces);
     interfaces.add(name);
     return term('Interface', name, ...fields);
   }
   if (node.type === 'TSDeclareFunction') {
-    const args = node.params.map((p) =>
-      term(
-        'Field',
-        binding(p.name),
-        tsType(p.typeAnnotation?.typeAnnotation, interfaces)
-      )
-    );
+    const args = parameters(node.params, interfaces);
     return term(
       'Function',
       binding(node.id.name),
-      tsType(node.returnType?.typeAnnotation, interfaces),
-      ...distinct(args)
+      functionResult(node.returnType?.typeAnnotation, interfaces),
+      ...args
     );
   }
   check(
@@ -164,6 +254,20 @@ function declaration(node, interfaces) {
 function readDeclarations(file) {
   const interfaces = new Set();
   const items = file.program.body.map((item) => {
+    if (item.type === 'ImportDeclaration') {
+      const [spec] = item.specifiers;
+      check(
+        item.importKind === 'type' &&
+          item.specifiers.length === 1 &&
+          spec.type === 'ImportSpecifier' &&
+          spec.imported.name === spec.local.name
+      );
+      const name = spec.local.name;
+      typeName(name, interfaces);
+      interfaces.add(name);
+      importKind(item.source.value);
+      return term('TypeImport', name, item.source.value);
+    }
     check(item.type === 'ExportNamedDeclaration');
     return declaration(item.declaration, interfaces);
   });
@@ -178,6 +282,8 @@ function typeText({ id, values }, indent) {
   switch (id) {
     case 'Reference':
       return values[0].id;
+    case 'Methods':
+      return block(values, indent);
     case 'Tags':
       return values.map((value) => `'${value.id}'`).join(' | ');
     case 'Record':
@@ -199,7 +305,10 @@ function typeText({ id, values }, indent) {
   }
 }
 
-function fieldText({ id, values: [name, type] }, indent) {
+function fieldText({ id, values: [name, type, ...args] }, indent) {
+  if (id === 'Method') {
+    return `${camel(name.id)}(${args.map((arg) => fieldText(arg, indent)).join(', ')}): ${typeText(type, indent)}`;
+  }
   return id === 'Extra'
     ? '[property: string]: unknown'
     : `${camel(name.id)}${id === 'Optional' ? '?' : ''}: ${typeText(type, indent)}`;
@@ -216,8 +325,22 @@ function emitDeclarations(meta) {
   const items = parseLinks(meta)[0].values;
   return items
     .map(({ id, values: [name, ...rest] }, index) => {
+      if (id === 'TypeImport') {
+        const spec = rest[0].id;
+        const deno =
+          importKind(spec) === 'local'
+            ? `// @deno-types="${spec.slice(0, -3)}.d.ts"\n`
+            : '';
+        return `${deno}import type { ${name.id} } from '${spec}';\n`;
+      }
       const before =
         index && (id !== 'Constant' || items[index - 1].id !== id) ? '\n' : '';
+      if (id === 'MapAlias') {
+        const union = rest
+          .map((field) => `{ ${fieldText(field, '')} }`)
+          .join(' | ');
+        return `${before}export type ${name.id} = Map<\n  string,\n  ${union}\n>;\n`;
+      }
       if (id === 'Interface') {
         return `${before}export interface ${name.id} ${block(rest, '')}\n`;
       }
@@ -239,12 +362,41 @@ function emitDeclarations(meta) {
     .join('');
 }
 
+function rustMap(name, fields) {
+  const keys = fields.map((field) => field.values[0].id);
+  const members = keys.map((key) => `${snake(key)}: String`);
+  const variants = keys.map(
+    (key, i) => `    ${variant(camel(key))} { ${members[i]} },`
+  );
+  return `pub enum ${name}Value {
+${variants.join('\n')}
+    Both { ${members.join(', ')} },
+}
+pub type ${name} = properties::Entries<${name}Value>;`;
+}
+
 function emitRust(meta) {
+  const items = parseLinks(meta)[0].values;
+  const names = new Set(items.map((item) => item.values[0].id));
+  let external;
+  let parent = '';
   const groups = [];
+  function emitImport(name, spec) {
+    if (importKind(spec) === 'local') {
+      groups.push(`use ${rustPath(spec)}::${name};`);
+    } else {
+      external = name;
+      const trait = `${spec.split('-').map(variant).join('')}Types`;
+      check(!names.has(trait));
+      groups.push(`pub trait ${trait} {\n    type ${name};\n}`);
+      parent = `: ${trait}`;
+    }
+  }
+
   let shapes = 0;
   let tags = 0;
 
-  function rustType({ id, values }) {
+  function rustType({ id, values }, allowExternal = false) {
     if (primitives.has(id)) {
       return primitives.get(id)[2];
     }
@@ -254,7 +406,22 @@ function emitRust(meta) {
       case 'Dictionary':
         return `${dictionary}${rustType(values[0])}>`;
       case 'Reference':
+        if (values[0].id === external) {
+          check(allowExternal);
+          return `Self::${external}`;
+        }
         return values[0].id;
+      case 'Methods': {
+        const name = `Shape${++shapes}`;
+        const methods = values.map(({ values: [id, result, ...params] }) => {
+          const args = ['&self', ...params.map((param) => field(param))].join(
+            ', '
+          );
+          return `    fn ${snake(id.id)}(${args}) -> ${rustType(result)};`;
+        });
+        groups.push(`pub trait ${name} {\n${methods.join('\n')}\n}`);
+        return `Box<dyn ${name}>`;
+      }
       case 'Record': {
         const name = `Shape${++shapes}`;
         struct(name, values);
@@ -279,11 +446,11 @@ ${arms.join('\n')}
     }
   }
 
-  function field({ id, values: [name, type] }) {
+  function field({ id, values: [name, type] }, parameter = false) {
     if (id === 'Extra') {
       return `extra_properties: ${dictionary}Box<dyn std::any::Any>>`;
     }
-    const value = rustType(type);
+    const value = rustType(type, parameter);
     return `${snake(name.id)}: ${id === 'Optional' ? `Option<${value}>` : value}`;
   }
   function struct(name, fields) {
@@ -292,24 +459,33 @@ ${arms.join('\n')}
   }
   const constants = [];
   const functions = [];
-  for (const item of parseLinks(meta)[0].values) {
+  for (const item of items) {
     const [name, ...rest] = item.values;
-    if (item.id === 'Interface') {
+    if (item.id === 'TypeImport') {
+      emitImport(name.id, rest[0].id);
+    } else if (item.id === 'MapAlias') {
+      check(!names.has(`${name.id}Value`));
+      if (!groups.includes(runtime)) {
+        groups.push(runtime);
+      }
+      groups.push(rustMap(name.id, rest));
+    } else if (item.id === 'Interface') {
       struct(name.id, rest);
     } else if (item.id === 'Constant') {
       constants.push(item);
     } else {
       const [result, ...params] = rest;
       functions.push(
-        `    fn ${snake(name.id)}(${params.map(field).join(', ')}) -> ${rustType(result)};`
+        `    fn ${snake(name.id)}(${params.map((param) => field(param, true)).join(', ')}) -> ${rustType(result)};`
       );
     }
   }
   if (constants.length) {
     struct('Bindings', constants);
   }
+  check(!external || functions.length);
   if (functions.length) {
-    groups.push(`pub trait Functions {\n${functions.join('\n')}\n}`);
+    groups.push(`pub trait Functions${parent} {\n${functions.join('\n')}\n}`);
   }
   return `${groups.join('\n\n')}\n`;
 }
@@ -368,6 +544,37 @@ function rustFunction(line, types) {
   );
 }
 
+function rustBinding(header, fields, types) {
+  const use = /^use (super::[\w:]+)::(\w+);$/u.exec(header);
+  if (use) {
+    types.set(use[2], term('Reference', use[2]));
+    return term('TypeImport', use[2], jsPath(use[1]));
+  }
+  const associated = /^pub trait (\w+)Types \{$/u.exec(header);
+  if (associated) {
+    const name = /^ {4}type (\w+);$/u.exec(fields[0])?.[1];
+    check(name);
+    types.set(`Self::${name}`, term('Reference', name));
+    return term('TypeImport', name, neutralName(associated[1]));
+  }
+  const alias = /^pub enum (\w+)Value \{$/u.exec(header);
+  if (alias) {
+    check(fields.length === 4);
+    const keys = fields.slice(0, 2).map((line) => {
+      const key = /\{ (r#type|\w+): String \}/u.exec(line)?.[1];
+      check(key);
+      return term(
+        'Field',
+        key === 'r#type' ? 'type' : neutralName(key),
+        term('Text')
+      );
+    });
+    types.set(alias[1], term('Reference', alias[1]));
+    return term('MapAlias', alias[1], ...keys);
+  }
+  return undefined;
+}
+
 // Rebuild the graph from Rust alone, resolving hoisted anonymous types as
 // they appear. Re-emission checks the entire Rust syntax and tag mapping.
 function readRust(source) {
@@ -376,6 +583,23 @@ function readRust(source) {
   for (const group of source.trimEnd().split('\n\n')) {
     const [header, ...lines] = group.split('\n');
     const fields = lines.slice(0, -1);
+    if (group === runtime) {
+      continue;
+    }
+    const binding = rustBinding(header, fields, types);
+    if (binding) {
+      items.push(binding);
+      continue;
+    }
+    const shape = /^pub trait (Shape\d+) \{$/u.exec(header);
+    if (shape) {
+      const methods = fields.map((line) => {
+        const fn = rustFunction(line.replace(/\(&self(?:, )?/u, '('), types);
+        return term('Method', ...fn.values);
+      });
+      types.set(`Box<dyn ${shape[1]}>`, term('Methods', ...methods));
+      continue;
+    }
     const tags = /^pub enum (Tags\d+) /u.exec(header);
     if (tags) {
       const labels = Array.from(
@@ -384,7 +608,7 @@ function readRust(source) {
       );
       check(labels.length);
       types.set(tags[1], term('Tags', ...labels));
-    } else if (header === 'pub trait Functions {') {
+    } else if (/^pub trait Functions(?:: \w+Types)? \{$/u.test(header)) {
       items.push(...fields.map((line) => rustFunction(line, types)));
     } else {
       const match = /^pub struct (\w+) \{$/u.exec(header);
@@ -410,26 +634,59 @@ function readRust(source) {
   return document(items);
 }
 
-export function translateDeclarations(source, language = 'typescript') {
-  if (!reaches(profile, 'typescript-declaration')) {
+function translate(source, language, path, load, resolved, depth) {
+  check(depth < 12);
+  const ts = language === 'typescript';
+  const meta = ts
+    ? readDeclarations(parseModule(source, 'api.d.ts'))
+    : readRust(source);
+  const rust = emitRust(meta);
+  const declarations = emitDeclarations(meta);
+  check((ts ? declarations : rust) === source);
+  check(
+    (ts
+      ? readRust(rust)
+      : readDeclarations(parseModule(declarations, 'api.d.ts'))) === meta
+  );
+
+  checkImports(parseLinks(meta)[0].values, path, load, (target) => {
+    if (!resolved.has(target)) {
+      check(resolved.size < 64);
+      // Reserve the entry first to reject cyclic imports.
+      resolved.set(target, undefined);
+      resolved.set(
+        target,
+        translate(load(target), 'typescript', target, load, resolved, depth + 1)
+      );
+    }
+    return resolved.get(target);
+  });
+  return { profile, meta, output: ts ? rust : declarations };
+}
+
+export function translateDeclarations(
+  source,
+  language = 'typescript',
+  path,
+  load = readSource
+) {
+  if (
+    !['typescript', 'rust'].includes(language) ||
+    !reaches(profile, 'typescript-declaration')
+  ) {
     return undefined;
   }
   try {
-    const ts = language === 'typescript';
-    const meta = ts
-      ? readDeclarations(parseModule(source, 'api.d.ts'))
-      : readRust(source);
-    const rust = emitRust(meta);
-    const declarations = emitDeclarations(meta);
-    check((ts ? declarations : rust) === source);
-    check(
-      (ts
-        ? readRust(rust)
-        : readDeclarations(parseModule(declarations, 'api.d.ts'))) === meta
+    return translate(
+      source,
+      language,
+      path,
+      load,
+      new Map([[path, undefined]]),
+      0
     );
-    return { profile, meta, output: ts ? rust : declarations };
   } catch (error) {
-    if (error instanceof SyntaxError) {
+    if (error instanceof SyntaxError || error.code === 'ENOENT') {
       return undefined;
     }
     throw error;

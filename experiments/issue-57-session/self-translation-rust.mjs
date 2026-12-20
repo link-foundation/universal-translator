@@ -1,3 +1,4 @@
+import './check-declaration-imports.mjs';
 import './check-ranking-exports.mjs';
 import './check-mutable-tables.mjs';
 import './check-table-exports.mjs';
@@ -14,7 +15,6 @@ import vocabulary from '../../js/src/natural/sources-vocabulary.js';
 import { objpakRuntime } from '../../js/src/formal/objpak-runtime.js';
 import { ontologySources } from '../../js/src/meta/ontology-sources.js';
 import { splitVersion } from '../../js/src/meta/language-id.js';
-import { translateDeclarations } from './declaration-exports.mjs';
 import { translateTextModule } from './text-functions.mjs';
 import { questionKey, answerKey } from '../../js/src/meta/questions.js';
 import { ASPECTS } from '../../js/src/meta/question-aspects.js';
@@ -150,18 +150,7 @@ function searchAssertion(input) {
 }
 const scalarSlice = (text) =>
   `&${JSON.stringify(text)}.chars().collect::<Vec<_>>()`;
-function api(name, file) {
-  const declaration = readFileSync(
-    new URL(`../../js/src/${file}.d.ts`, import.meta.url),
-    'utf8'
-  );
-  return `pub mod ${name} {
-${translateDeclarations(declaration).output}}`;
-}
 const program = [
-  api('language_api', 'formal/languages'),
-  api('concrete_api', 'translation/concrete-syntax'),
-  api('tree_sitter_api', 'grammar/tree-sitter-data'),
   `pub mod targets {
 ${targets.output}}`,
   `mod records {
@@ -198,16 +187,6 @@ use question_keys::{QUESTION_ASPECTS, question_key, answer_key};`,
     targets::MACHINE_TARGET_IDS.write().unwrap().push("other".into());
     assert!(targets::supports_machine_array_parameters("other"));
   }`,
-  `let leaf = concrete_api::ConcreteLeaf {
-    kind: concrete_api::Tags1::Token, r#type: "word".into(),
-    start: 0.0, end: 3.0, text: "abc".into(),
-};
-assert_eq!(leaf.kind.as_str(), "Token");
-let node = tree_sitter_api::TreeSitterGrammarData {
-    name: "test".into(), rules: Default::default(), externals: None,
-    extra_properties: Default::default(),
-};
-assert!(node.externals.is_none());`,
   `assert_eq!(records::JVM_ARRAY_INDEX, ${JSON.stringify(jvmArrayIndex)});
   let original = records::jvm_array_index_procedure();
   assert_eq!(original, ${expectedValue(jvmArrayIndexProcedure())});
@@ -274,7 +253,7 @@ try {
     Buffer.from(vocabulary + contents)
   );
   console.log(
-    'Rust compiles three declaration modules and matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
+    'Rust matches machine target key snapshots, membership, the JavaScript JVM array-index procedure, runtime templates, ontology tables, vocabulary, suffix searches, delimiter scans, version splits, introspection aspects, keys and arithmetic examples.'
   );
 } finally {
   rmSync(directory, { recursive: true, force: true });
