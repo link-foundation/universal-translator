@@ -1315,3 +1315,25 @@ it('checks integer examples for complete SVG rendering', () => {
     }
   }
 });
+
+it('checks integer examples for space filling paths on complete grids', () => {
+  for (const [id, size] of [
+    [11935, 8],
+    [12013, 27],
+  ]) {
+    const values = exampleRows(id);
+    const seen = new Set();
+    for (let i = 0; i < values.length; i += 2) {
+      const x = values[i];
+      const y = values[i + 1];
+      expect(x >= 0 && x < size && y >= 0 && y < size).toBe(true);
+      if (i > 0) {
+        expect(Math.abs(x - values[i - 2]) + Math.abs(y - values[i - 1])).toBe(
+          1
+        );
+      }
+      seen.add(x * size + y);
+    }
+    expect(seen.size).toBe(size * size);
+  }
+});

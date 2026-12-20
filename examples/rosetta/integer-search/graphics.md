@@ -187,3 +187,10 @@ Page 9655 follows the 89-character Fibonacci word. A rational slope
 of 144/377 gives the same floor differences as the inverse square of
 the golden ratio over this prefix. The independent program descends
 through the two shorter words that make up each prefix.
+
+Pages 11935 and 12013 draw order-three Hilbert and Peano curves
+on 8 × 8 and 27 × 27 grids. The two programs for each curve read
+the digits of a point's index in opposite orders. One reflects or
+rotates each partial point into the larger subcell. The other tracks
+orientation while descending into smaller subcells. Tests also check
+that every site is visited once and successive points share an edge.

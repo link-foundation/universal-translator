@@ -1,3 +1,4 @@
+import { hilbert, peano } from './space-filling.mjs';
 import { dragon, fibonacciWord } from './folding-curves.mjs';
 import { koch, arrowhead } from './subdivision.mjs';
 import { archimedean, polyspiral, coordinatePairs } from './spirals.mjs';
@@ -473,6 +474,8 @@ export const integerGroups = {
     voronoi,
     koch,
     dragon,
+    hilbert,
+    peano,
     fibonacciWord,
     arrowhead,
     archimedean,
