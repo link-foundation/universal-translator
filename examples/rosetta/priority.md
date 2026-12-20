@@ -419,6 +419,9 @@ The full inventory still counts every priority-only task as incomplete.
 | [14308](14308.json) | Find case-sensitive anadromes longer than six characters in words.txt. Compare the 17 distinct pairs in file order.                                                                         |
 | [9163](9163.json)   | Test both spelling rules on unixdict and weight each feature by word frequency in the British National Corpus.                                                                              |
 | [12953](12953.json) | Solve the K-centered word wheel. Find all best nine-letter grids, counting each anagram and respecting tile multiplicity. Print sorted tiles, center and score for each tie.                |
+| [21050](21050.json) | Find the first 100 lengths that cannot be measured by contiguous previous intervals and compute the thousandth. [Checks](#sequence-checks)                                                  |
+| [14184](14184.json) | List Achilles and strong Achilles numbers and totals by digit length. [Checks](#sequence-checks)                                                                                            |
+| [21351](21351.json) | List the first 50 happy primes and locate the first crossings of the requested ratios. [Checks](#sequence-checks)                                                                           |
 
 ### File extensions
 
