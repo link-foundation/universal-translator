@@ -59,9 +59,36 @@ const sieve = {
     p += 2;
   }`,
 };
-export function withSieve(sources) {
+// Use one entry per pair of odd candidates in the JavaScript source.
+// The lower bit marks 4k+1 and the upper bit marks 4k+3. This keeps
+// even the millionth prime below PHP's 2^22 packed array boundary.
+// The other three sources use one entry per odd integer.
+const packed = `  const half = Math.floor(limit / 2);
+  const marked = new Array(Math.floor(half / 2) + 1).fill(0);
+  marked[0] = 1;
+  let p = 3;
+  while (p * p < limit) {
+    const flags = marked[Math.floor(p / 4)];
+    if ((p % 4 === 1 && flags % 2 === 0) || (p % 4 === 3 && flags < 2)) {
+      let k = p * p;
+      while (k < limit) {
+        const index = Math.floor(k / 4);
+        const bits = marked[index];
+        if (k % 4 === 1 && bits % 2 === 0) marked[index] = bits + 1;
+        if (k % 4 === 3 && bits < 2) marked[index] = bits + 2;
+        k += 2 * p;
+      }
+    }
+    p += 2;
+  }`;
+
+export function withPackedSieve(sources) {
+  return withSieve(sources, { ...sieve, javascript: packed });
+}
+
+export function withSieve(sources, prelude = sieve) {
   const result = { ...sources };
-  for (const [language, code] of Object.entries(sieve)) {
+  for (const [language, code] of Object.entries(prelude)) {
     const [signature, ...rest] = sources[language].split('\n');
     result[language] = [signature, code, ...rest].join('\n');
   }

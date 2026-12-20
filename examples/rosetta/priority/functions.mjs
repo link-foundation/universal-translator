@@ -1,3 +1,5 @@
+import { primeNeighbors } from './prime-neighbors.mjs';
+import { primePartitions } from './prime-partitions.mjs';
 import { factorWidths } from './factor-widths.mjs';
 import { exponentialSums } from './exponential-sums.mjs';
 import { upc } from './upc.mjs';
@@ -922,6 +924,8 @@ export const functions = [
   isin,
   iban,
   ipAddress,
+  ...primePartitions,
+  ...primeNeighbors,
   upc,
   exponentialSums,
   factorWidths,
