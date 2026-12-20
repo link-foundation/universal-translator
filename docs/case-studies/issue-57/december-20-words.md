@@ -1340,3 +1340,54 @@ multiple separators, malformed input, all-invalid days and the six sample
 records. The sample gap crosses the duplicate date and reaches 24.
 The [inventory](data/2026-12-20/batch86-inventory.log.gz) has 630 populated
 tasks, 472 incomplete and 691 absent. Each priority language has 1,102 inputs.
+
+## Interpreters, UTF-8 and numeric boundaries
+
+At 654e8781 the [draft checks](data/2026-12-20/pipeline-50683165676.log.gz)
+reported 5,105 passing Bun tests at line 20,237. The inventory failed at line
+485 with 1,163 incomplete contracts. The preceding [manual run](data/2026-12-20/manual-50681566298.log.gz)
+had also failed to discover the Rust test file at line 30,592. The
+[draft on that revision](data/2026-12-20/manual-50681575319.log.gz)
+was cancelled during the Bun job at line 9,355.
+
+The four source programs for each of [Core SNUSP](https://esolangs.org/wiki/SNUSP)
+and [HQ9+](https://esolangs.org/wiki/HQ9%2B) exercise grid direction, conditional
+skips, loops, tape and stream behavior, quines, case and all 99 verses.
+[Thirty-four checks](data/2026-12-20/batch87-native.log.gz) covered both
+programs. HQ9+ scans source scalars by index so a C or Perl target does
+not need an allocated array of strings. [UTF-8](data/2026-12-20/batch87-utf8-native.log.gz)
+checks both directions against independent binary files with 29 cases,
+including overlong encodings, surrogates, truncation and the Unicode limit.
+
+On 969a509c, [priority group 6](data/2026-12-20/job-156383129965.log.gz)
+lines 2,245–2,269 found 15 Wilson orders instead of 20. The largest
+constant fit in 32 bits. The product immediately before the remainder
+did not. For q = 2,000, evaluating (q² − 1) × q needs 7,999,998,000
+before reduction to 3,998,000. Both engines now widen computed products
+in this position for C, Objective-C, C++ and Java. Compare [before](data/2026-12-20/batch87-before-native.log.gz)
+and [after](data/2026-12-20/batch87-after-native.log.gz) with
+`bun experiments/issue-57-session/probe-rosetta-targets.mjs 13749 c,cpp,java`.
+This still requires the product to fit the wide type.
+
+The variable radix helpers extend integer formatting and parsing for
+C, Objective-C, C++, Java, Perl, Ruby and PHP. Run
+`bun experiments/issue-57-session/radix-native.mjs c cpp java perl ruby php`
+to compare [1,260 signed observations](data/2026-12-20/batch87-radix-native2.log.gz)
+in bases 2 through 36. A [C++ UTF-8 readback](data/2026-12-20/batch87-cpp-before.log.gz)
+failed on the namespace separator in a range loop. Both parsers now
+consume the qualified element type before the variable.
+
+For pages 722, 1194, 1447, 1548, 1557, 1982 and 11603, C and Java
+previously refused array growth. The C writer grows owned integer storage
+geometrically and checks sizes and lifetime. Java copies the array for
+each append, which costs quadratic time for repeated growth. Both readers
+check the resize and the write to the new slot. Regression suites cover
+a first append followed by a loop, altered indices and borrowed storage.
+Compare [initial readback](data/2026-12-20/batch87-readback.log.gz)
+with [C, C++ and Java](data/2026-12-20/batch87-recheck.log.gz) and
+[five other targets](data/2026-12-20/batch87-extra.log.gz).
+The JavaScript engine recovered 3,799 of 3,800 meanings. The outstanding
+C composition on page 1917 also failed for both engines in
+[priority group 8](data/2026-12-20/job-156383129928.log.gz) lines 2,301–2,302.
+The [inventory](data/2026-12-20/batch87-inventory.log.gz) now records
+630 populated, 475 incomplete, 688 absent and zero stale contracts.

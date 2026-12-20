@@ -34,8 +34,10 @@ record each batch and the differences between input, execution and equivalence c
 - [x] [Verify tape programs, P6 files and binary strings](../../docs/case-studies/issue-57/december-20-words.md#tape-programs-ppm-and-binary-strings). Reproduce unresolved growth in both readers and check 1,100 inputs per priority language.
 - [ ] Verify the Rust literal and radix checks in CI and measure the nine priority groups.
 - [x] [Check Rust vector copies and two station tasks](../../docs/case-studies/issue-57/december-20-words.md#vector-copies-and-station-measurements). Reproduce aliasing and missing Cargo registration. Verify all 71 suite paths. Replay all 5,471 records through four native sources and their translations with the JavaScript engine.
-- [ ] Verify the Rust vector copy suite and station measurements on hosted runners. Check the SNUSP and HQ9+ interpreter contracts against the pinned requirements.
-- [ ] Address 472 partial and 691 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [ ] Verify the Rust vector copy suite and station measurements on hosted runners.
+- [x] [Verify SNUSP, HQ9+, UTF-8, radix operations, Wilson orders and growing arrays](../../docs/case-studies/issue-57/december-20-words.md#interpreters-utf-8-and-numeric-boundaries). Check 1,105 inputs in each priority language and 3,800 round trips.
+- [ ] Fix C composition for page 1917 and verify both engines on hosted runners.
+- [ ] Address 475 partial and 688 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

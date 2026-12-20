@@ -481,3 +481,5 @@ Read suffixed Rust integer literals. Translate signed radix operations and check
 Recognize growth of lists returned by functions and file byte reads. Exercise binary strings, PPM files and tape interpreters in four languages.
 
 Preserve local Rust vector copies and compare daily station measurements, valid counts, data gaps and duplicate dates across four languages.
+
+Grow owned arrays in C and Java, widen integer products before remainder, extend variable radix operations and check SNUSP, HQ9+ and UTF-8.
