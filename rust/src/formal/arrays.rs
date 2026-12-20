@@ -378,7 +378,12 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
     let construction = library_spellings("library-array-construction", "call", Some(language));
+    let shadowed = matches!(language, "javascript" | "typescript")
+        && super::names::declared_names(&program).contains("Array");
     let constructed = rewrite(program, |current| {
+        if shadowed {
+            return current;
+        }
         let callee = current.str("callee").or_else(|| {
             current
                 .node("expression")
@@ -598,6 +603,10 @@ fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
 
 fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
     walk(program, |node| {
+        // Function parameters are visited as nodes, lambda names as text.
+        for parameter in node.texts("parameters") {
+            visit(&parameter);
+        }
         for value in ["name", "variable", "callee"]
             .into_iter()
             .filter_map(|field| node.str(field))

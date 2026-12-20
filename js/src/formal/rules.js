@@ -1054,6 +1054,14 @@ export function neutralNames(program, { from } = {}) {
   const collisions = new Set();
   for (const identifier of declaredNames(program)) {
     const key = neutral(identifier);
+    // The parser keeps "new Array" as one callee. A local constructor
+    // must keep its spelling so that it still shadows the built-in.
+    if (
+      identifier === 'Array' &&
+      ['javascript', 'typescript'].includes(language)
+    ) {
+      collisions.add(key);
+    }
     if (used.has(key)) {
       collisions.add(key);
     }

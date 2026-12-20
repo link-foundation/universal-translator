@@ -1,6 +1,6 @@
 // Neutral identifiers and bindings in the shared tree.
 
-import { rewrite } from './tree.js';
+import { walk } from './tree.js';
 
 export const asciiLowercase = (value) =>
   value.replace(/[A-Z]/gu, (letter) => letter.toLowerCase());
@@ -28,7 +28,7 @@ export function declaredNames(program) {
     names.add(item.name);
     item.parameters.forEach((parameter) => names.add(parameter.name));
   }
-  rewrite(program, (current) => {
+  walk(program, (current) => {
     if (current.kind === 'InstanceMethod') {
       current.parameters.forEach(({ name }) => names.add(name));
     }
@@ -41,7 +41,6 @@ export function declaredNames(program) {
     if (current.kind === 'Lambda' || current.kind === 'BlockLambda') {
       current.parameters.forEach((parameter) => names.add(parameter));
     }
-    return current;
   });
   return names;
 }

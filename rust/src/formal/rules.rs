@@ -1447,6 +1447,10 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
     let mut collisions = HashSet::new();
     for identifier in super::names::declared_names(&program) {
         let key = neutral(&identifier);
+        // "new Array" is one callee, so preserve a local constructor's name.
+        if identifier == "Array" && matches!(language, "javascript" | "typescript") {
+            collisions.insert(key.clone());
+        }
         if !used.insert(key.clone()) {
             collisions.insert(key.clone());
         }

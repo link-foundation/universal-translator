@@ -236,6 +236,10 @@ fn uses_a_private_es5_fill_counter_when_another_function_uses_index() {
 
 #[test]
 fn keeps_sparse_es5_arrays_and_preserves_visible_fill_cursors() {
+    let shadowed = "function build(Array) { return new Array(3).fill(9); }";
+    let output = written(shadowed, "javascript@es5");
+    assert!(output.contains("function build(Array)"));
+    assert!(output.contains("new Array(3).fill(9)"));
     let sparse = "var values = new Array(3);\n";
     let fill = "for (var index = 0; index < 3; index++) values[index] = 7;\n";
     for source in [
@@ -246,6 +250,8 @@ fn keeps_sparse_es5_arrays_and_preserves_visible_fill_cursors() {
         ),
         format!("{sparse}{fill}console.log(index);\n"),
         format!("var Array = constructor;\n{sparse}{fill}"),
+        format!("function build(Array) {{ {sparse}{fill} return values; }}"),
+        format!("function build(index) {{ {sparse}{fill} return values; }}"),
         format!(
             "{sparse}{}console.log(values[0]);\n",
             fill.replace("= 7", "= valueAt()")

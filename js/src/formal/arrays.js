@@ -5,7 +5,7 @@ import { planReduction } from '../meta/real-reductions.js';
 // languages without a filled array constructor write instead.
 
 import { languageSyntax } from './languages.js';
-import { spellName } from './names.js';
+import { declaredNames, spellName } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
@@ -416,7 +416,10 @@ export function recognizeArrays(program, { from } = {}) {
   // A version of a language (python@2) builds arrays like the language,
   // unless it has constructors of its own (GameMaker Language).
   const language = constructors[syntax.id] ? syntax.id : syntax.family;
-  const construct = constructors[language];
+  const shadowed =
+    ['javascript', 'typescript'].includes(language) &&
+    declaredNames(program).has('Array');
+  const construct = !shadowed && constructors[language];
   const bindings = librarySpellings(
     'library-array-construction',
     'call',
@@ -597,6 +600,14 @@ function sparseFill(declaration, loop) {
 
 function forEachNamePart(program, visit) {
   walk(program, (current) => {
+    // Parameters can be plain records or lambda names, so walking child
+    // nodes alone misses a shadowed constructor and a reused counter.
+    for (const parameter of current.parameters ?? []) {
+      const id = typeof parameter === 'string' ? parameter : parameter.name;
+      if (id) {
+        visit(id);
+      }
+    }
     for (const field of ['name', 'variable', 'callee']) {
       const value = current[field];
       if (typeof value === 'string') {

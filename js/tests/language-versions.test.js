@@ -92,6 +92,10 @@ describe('versions of popular languages', () => {
   });
 
   it('keeps sparse arrays and preserves visible fill cursors', () => {
+    const shadowed = 'function build(Array) { return new Array(3).fill(9); }';
+    const output = translate(shadowed, 'javascript', 'javascript@es5');
+    expect(output).toContain('function build(Array)');
+    expect(output).toContain('new Array(3).fill(9)');
     const sparse = 'var values = new Array(3);\n';
     const fill = 'for (var index = 0; index < 3; index++) values[index] = 7;\n';
     for (const source of [
@@ -99,6 +103,8 @@ describe('versions of popular languages', () => {
       `${sparse + fill.replace('< 3', '< 2')}console.log(values[2]);\n`,
       `${sparse + fill}console.log(index);\n`,
       `var Array = constructor;\n${sparse}${fill}`,
+      `function build(Array) { ${sparse}${fill} return values; }`,
+      `function build(index) { ${sparse}${fill} return values; }`,
       `${sparse + fill.replace('= 7', '= valueAt()')}console.log(values[0]);\n`,
     ]) {
       expect(translate(source, 'javascript@es5', 'javascript')).toContain(
