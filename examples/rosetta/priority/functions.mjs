@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { divisorRanks } from './divisor-ranks.mjs';
 import { totientTable } from './totient-table.mjs';
 import { divisorPartitions } from './divisor-partitions.mjs';
 import { summaryOrbits } from './summary-orbits.mjs';
@@ -860,4 +861,5 @@ export const functions = [
   ...summaryOrbits,
   ...divisorPartitions,
   ...totientTable,
+  ...divisorRanks,
 ];
