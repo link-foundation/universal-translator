@@ -1,6 +1,6 @@
 import { arrayValue } from './array-spellings.js';
 import { boundedGrowth, usesFixedAppendStorage } from './c-array-growth.js';
-import { name, node } from '../meta/tree.js';
+import { name, node, walk } from '../meta/tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
 import { isArrayValue } from './arrays.js';
@@ -24,13 +24,87 @@ const emptyRustVec = (value) =>
 const arrayType = (type) => type === 'array' || type?.startsWith('array<');
 
 function arrayReceiver({ value, type }, rust) {
-  // Both operations create growable lists, including Vec<String> in Rust.
-  if (['ReadFileLines', 'ListDirectory'].includes(value?.kind)) {
+  // These operations create growable lists, including Vec<String> in Rust.
+  if (
+    ['ReadFileBytes', 'ReadFileLines', 'ListDirectory'].includes(value?.kind)
+  ) {
     return true;
   }
   return rust
     ? value?.growable === true || emptyRustVec(value)
     : isArrayValue(value) || arrayType(type);
+}
+
+// Growth is recognized before type inference. A return must either have
+// a slice signature or consistently produce a list. Restrict local names
+// to one direct declaration, with no shadowing or reassignment.
+function returnsArray(fn, language) {
+  if (language === 'go') {
+    return arrayType(fn.returnType);
+  }
+  if (fn.body.statements.at(-1)?.kind !== 'Return') {
+    return false;
+  }
+  const rust = language === 'rust';
+  const locals = new Set();
+  const written = new Set(fn.parameters.map((p) => p.name));
+  const results = [];
+  for (const statement of fn.body.statements) {
+    if (statement.kind === 'Declaration' && arrayReceiver(statement, rust)) {
+      locals.add(statement.name);
+    }
+  }
+  walk(fn.body, (item) => {
+    if (item.kind === 'Return') {
+      results.push(item.value);
+    }
+    if (
+      item.kind === 'Assignment' ||
+      (written.has(item.name) && item.kind === 'Declaration')
+    ) {
+      locals.delete(item.name);
+    }
+    if (item.kind === 'Declaration') {
+      written.add(item.name);
+    }
+  });
+  return (
+    results.length > 0 &&
+    results.every((value) =>
+      value?.kind === 'Name'
+        ? locals.has(value.name)
+        : arrayReceiver({ value }, rust)
+    )
+  );
+}
+
+function arrayFunctions(program, language) {
+  const functions = new Map();
+  const seen = new Set();
+  for (const fn of program.functions ?? []) {
+    if (fn.kind !== 'Function' || !fn.body?.statements) {
+      continue;
+    }
+    if (seen.has(fn.name)) {
+      functions.delete(fn.name);
+    } else if (returnsArray(fn, language)) {
+      functions.set(fn.name, fn.parameters.length);
+    }
+    seen.add(fn.name);
+  }
+  if (functions.size) {
+    walk(program, (item) => {
+      if (['Declaration', 'Assignment'].includes(item.kind)) {
+        functions.delete(item.name);
+      }
+      if (item.kind === 'Function' || item.kind === 'BlockLambda') {
+        for (const parameter of item.parameters) {
+          functions.delete(parameter.name ?? parameter);
+        }
+      }
+    });
+  }
+  return functions;
 }
 
 function bindReceiver(nonArrays, binding, nonArray) {
@@ -94,6 +168,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     return program;
   }
   const rust = language === 'rust';
+  const producers = arrayFunctions(program, language);
   const slice = language === 'go';
   const procedural = language === 'php' || language === 'perl';
   if (
@@ -129,7 +204,15 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       ])
     );
     if (source.kind === 'Declaration') {
-      bindReceiver(nonArrays, source.name, !arrayReceiver(source, rust));
+      const { value } = source;
+      const returned =
+        value?.kind === 'Call' &&
+        producers.get(value.callee) === value.arguments.length;
+      bindReceiver(
+        nonArrays,
+        source.name,
+        !returned && !arrayReceiver(source, rust)
+      );
     }
     return inheritOrigin(recognize(current, local), source);
   };

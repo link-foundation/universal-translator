@@ -1,8 +1,8 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use super::emitter::Emitter;
 use super::versions::split_version;
-use crate::meta::{GrammarError, Node, Settings, Value, name};
+use crate::meta::{GrammarError, Node, Settings, Value, name, walk};
 
 fn method(target: &str) -> Option<&'static str> {
     let language = split_version(target).0;
@@ -48,16 +48,126 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     {
         return program;
     }
-    Reader { language, method }.node(program, &mut HashSet::new())
+    Reader {
+        language,
+        method,
+        producers: array_functions(&program, language),
+    }
+    .node(program, &mut HashSet::new())
 }
 
 fn array_type(kind: &str) -> bool {
     kind == "array" || kind.starts_with("array<")
 }
 
+fn array_receiver(value: Option<&Node>, kind: Option<&str>, rust: bool) -> bool {
+    if value.is_some_and(|v| {
+        matches!(
+            v.kind.as_str(),
+            "ReadFileBytes" | "ReadFileLines" | "ListDirectory"
+        )
+    }) {
+        return true;
+    }
+    if rust {
+        return value
+            .is_some_and(|value| value.flag("growable") == Some(true) || empty_rust_vec(value));
+    }
+    value.is_some_and(|value| matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
+        || kind.is_some_and(array_type)
+}
+
+// This pass precedes type inference. Track only a single top-level
+// declaration for each local returned by a function and reject mixed results.
+fn returns_array(function: &Node, body: &Node, language: &str) -> bool {
+    if language == "go" {
+        return function.str("returnType").is_some_and(array_type);
+    }
+    if !body
+        .nodes("statements")
+        .last()
+        .is_some_and(|s| s.is("Return"))
+    {
+        return false;
+    }
+    let rust = language == "rust";
+    let mut locals: HashSet<_> = body
+        .nodes("statements")
+        .into_iter()
+        .filter(|s| s.is("Declaration") && array_receiver(s.node("value"), s.str("type"), rust))
+        .filter_map(|s| s.str("name"))
+        .collect();
+    let mut written: HashSet<_> = function
+        .nodes("parameters")
+        .into_iter()
+        .filter_map(|p| p.str("name").map(str::to_owned))
+        .collect();
+    let mut results = 0;
+    let mut valid = true;
+    let mut returned = HashSet::new();
+    walk(body, |item| {
+        if let Some(name) = item.str("name")
+            && (item.is("Assignment") || item.is("Declaration") && !written.insert(name.to_owned()))
+        {
+            locals.remove(name);
+        }
+        if item.is("Return") {
+            results += 1;
+            let value = item.node("value");
+            if let Some(name) = value.filter(|v| v.is("Name")).and_then(|v| v.str("name")) {
+                returned.insert(name.to_owned());
+            } else {
+                valid &= array_receiver(value, None, rust);
+            }
+        }
+    });
+    valid && results > 0 && returned.iter().all(|name| locals.contains(name.as_str()))
+}
+
+fn array_functions(program: &Node, language: &str) -> HashMap<String, usize> {
+    let mut functions = HashMap::new();
+    let mut seen = HashSet::new();
+    for function in program.nodes("functions") {
+        let (Some(name), Some(body)) = (function.str("name"), function.node("body")) else {
+            continue;
+        };
+        if !function.is("Function") || !body.is("Block") {
+            continue;
+        }
+        if !seen.insert(name) {
+            functions.remove(name);
+        } else if returns_array(function, body, language) {
+            functions.insert(name.to_owned(), function.nodes("parameters").len());
+        }
+    }
+    if !functions.is_empty() {
+        walk(program, |item| {
+            if matches!(item.kind.as_str(), "Declaration" | "Assignment")
+                && let Some(name) = item.str("name")
+            {
+                functions.remove(name);
+            }
+            if item.is("Function") {
+                for parameter in item.nodes("parameters") {
+                    if let Some(name) = parameter.str("name") {
+                        functions.remove(name);
+                    }
+                }
+            }
+            if item.is("BlockLambda") {
+                for name in item.texts("parameters") {
+                    functions.remove(name.as_str());
+                }
+            }
+        });
+    }
+    functions
+}
+
 struct Reader<'a> {
     language: &'a str,
     method: &'static str,
+    producers: HashMap<String, usize>,
 }
 
 // Follow statement order and isolate lexical bindings. An undeclared
@@ -121,16 +231,12 @@ impl Reader<'_> {
 
     fn is_array(&self, declaration: &Node) -> bool {
         let value = declaration.node("value");
-        if value.is_some_and(|v| v.is("ReadFileLines") || v.is("ListDirectory")) {
-            return true;
-        }
-        if self.language == "rust" {
-            return value.is_some_and(|value| {
-                value.flag("growable") == Some(true) || empty_rust_vec(value)
-            });
-        }
-        value.is_some_and(|value| matches!(value.kind.as_str(), "ArrayLiteral" | "NewArray"))
-            || declaration.str("type").is_some_and(array_type)
+        let returned = value.is_some_and(|v| {
+            v.is("Call")
+                && v.str("callee").and_then(|name| self.producers.get(name))
+                    == Some(&v.nodes("arguments").len())
+        });
+        returned || array_receiver(value, declaration.str("type"), self.language == "rust")
     }
 
     fn append(&self, mut current: Node, non_arrays: &HashSet<String>) -> Node {
