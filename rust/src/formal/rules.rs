@@ -132,6 +132,14 @@ pub fn meaning_rules() -> Vec<Rule> {
             "normalizeObjectiveCConditions",
             super::objpak::normalize_objc_conditions,
         ),
+        rule("normalizeIntegerConditions", |program, settings| {
+            let language = split_version(&settings.from).0;
+            if matches!(language, "python" | "javascript" | "typescript") {
+                crate::meta::truth::normalize_numeric_tests(program, language)
+            } else {
+                program
+            }
+        }),
     ]
 }
 

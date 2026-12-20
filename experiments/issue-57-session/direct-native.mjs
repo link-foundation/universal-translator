@@ -22,6 +22,8 @@ for (const [page, from, to] of [
   [780, 'python', 'rust'],
   [5330, 'rust', 'go'],
   [8088, 'rust', 'go'],
+  [8088, 'python', 'go'],
+  [8088, 'python', 'rust'],
   [2641, 'python', 'go'],
   [2641, 'python', 'rust'],
   [13596, 'python', 'go'],

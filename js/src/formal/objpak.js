@@ -1,11 +1,10 @@
 // Interpret the documented Portable Object Compiler string/set messages.
 // Unknown messages remain explicit; they are never guessed from a whole program.
 import { block, name, node, number, rewrite, walk } from '../meta/tree.js';
+import { normalizeNumericTests } from '../meta/truth.js';
 import { usedNames } from '../meta/for-each.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 
-const binary = (operator, left, right) =>
-  node('Binary', { operator, left, right });
 const isMessage = (value, receiver, selector) =>
   value?.kind === 'Message' &&
   value.receiver.kind === 'Name' &&
@@ -357,28 +356,8 @@ export function recognizeObjpak(program, { from } = {}) {
   );
 }
 
-// Type inference must distinguish boolean calls and names from numeric tests.
-// In particular, an arbitrary call is not evidence of an integer condition.
 export function normalizeObjectiveCConditions(program, { from } = {}) {
-  if (from?.split('@')[0] !== 'objc') {
-    return program;
-  }
-  return rewrite(program, (current) => {
-    if (
-      ['While', 'If'].includes(current.kind) &&
-      ['integer', 'real'].includes(current.condition?.type)
-    ) {
-      return {
-        ...current,
-        condition: {
-          ...binary('notEqual', current.condition, {
-            ...number(0),
-            type: 'integer',
-          }),
-          type: 'boolean',
-        },
-      };
-    }
-    return current;
-  });
+  return from?.split('@')[0] === 'objc'
+    ? normalizeNumericTests(program, 'objc')
+    : program;
 }

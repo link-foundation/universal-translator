@@ -5,7 +5,8 @@
 // truth value besides 0 and 1: `return 1` alone is a number. Its literal
 // returns then become false and true.
 
-import { node, rewrite, walk } from './tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
+import { node, number, rewrite, walk } from './tree.js';
 
 const comparisons = new Set([
   'equal',
@@ -173,5 +174,39 @@ export function raiseTruthFunctions(program, { zeroOnly = false } = {}) {
           }
         : item
     ),
+  });
+}
+
+// Test each operand only in a truth context. Replacing the operands of
+// an ordinary Python or JavaScript `a or b` would change its returned value.
+export function normalizeNumericTests(program, language) {
+  function predicate(value) {
+    if (value.kind === 'Binary' && ['and', 'or'].includes(value.operator)) {
+      value.left = predicate(value.left);
+      value.right = predicate(value.right);
+    }
+    if (
+      value.type !== 'integer' &&
+      !(language === 'objc' && value.type === 'real')
+    ) {
+      return value;
+    }
+    return inheritOrigin(
+      node('Binary', {
+        operator: 'notEqual',
+        left: value,
+        right: { ...number(0), type: 'integer' },
+        type: 'boolean',
+      }),
+      value
+    );
+  }
+  return rewrite(program, (current) => {
+    if (['If', 'While', 'Query'].includes(current.kind) && current.condition) {
+      current.condition = predicate(current.condition);
+    } else if (current.kind === 'Unary' && current.operator === 'not') {
+      current.operand = predicate(current.operand);
+    }
+    return current;
   });
 }

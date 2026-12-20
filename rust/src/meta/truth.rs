@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::tree::{Node, rewrite, walk};
+use super::tree::{Node, Value, binary, number, rewrite, walk};
 
 const COMPARISONS: [&str; 6] = [
     "equal",
@@ -233,4 +233,34 @@ fn raise_return(mut current: Node) -> Node {
         );
     }
     current
+}
+
+// Python and JavaScript short-circuit operators return operands. Only
+// convert their operands where the surrounding expression tests truth.
+pub(crate) fn normalize_numeric_tests(program: Node, language: &str) -> Node {
+    fn predicate(parent: &mut Node, key: &str, language: &str) {
+        let Some(Value::Node(mut value)) = parent.remove(key) else {
+            return;
+        };
+        if is_logical(&value) {
+            predicate(&mut value, "left", language);
+            predicate(&mut value, "right", language);
+        }
+        let kind = value.str("type");
+        if kind == Some("integer") || (language == "objc" && kind == Some("real")) {
+            let origin = value.origin.clone();
+            value = binary("notEqual", value, number(0.0).with("type", "integer"))
+                .with("type", "boolean");
+            value.origin = origin;
+        }
+        parent.set(key, value);
+    }
+    rewrite(program, |mut current| {
+        if matches!(current.kind.as_str(), "While" | "If" | "Query") {
+            predicate(&mut current, "condition", language);
+        } else if current.is("Unary") && current.str("operator") == Some("not") {
+            predicate(&mut current, "operand", language);
+        }
+        current
+    })
 }

@@ -25,7 +25,7 @@ import { lowerSocketParameters } from './io.js';
 import { functionScope, counterBindings } from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
-import { raiseTruthFunctions } from '../meta/truth.js';
+import { normalizeNumericTests, raiseTruthFunctions } from '../meta/truth.js';
 import { languageSyntax, namingConvention } from './languages.js';
 import { splitVersion } from './versions.js';
 import { arithmeticOperator, slashOperator } from './numbers.js';
@@ -1131,6 +1131,13 @@ export function concatenationToInterpolation(program, { from } = {}) {
   });
 }
 
+function normalizeIntegerConditions(program, { from } = {}) {
+  const language = from && splitVersion(from).id;
+  return ['python', 'javascript', 'typescript'].includes(language)
+    ? normalizeNumericTests(program, language)
+    : program;
+}
+
 export const meaningRules = [
   recognizeTextReceivers,
   lowerTextRepetition,
@@ -1139,6 +1146,7 @@ export const meaningRules = [
   concatenationToInterpolation,
   raiseBufferedGmlLines,
   normalizeObjectiveCConditions,
+  normalizeIntegerConditions,
 ];
 
 // ---------------------------------------------------------------------------

@@ -266,3 +266,35 @@ fn fresh_names_and_complete_unshadowed_algorithms() {
         );
     }
 }
+
+#[test]
+fn reads_integer_truth_tests_as_explicit_predicates_after_inference() {
+    let translator = Translator::new();
+    for (language, source, count) in [
+        (
+            "python",
+            "def odd(n: int):\n    if n % 2:\n        return 1\n    return 0\nprint(odd(-3))\n",
+            1,
+        ),
+        ("python@2", "n = 2\nwhile n:\n    n -= 1\n", 1),
+        ("python", "x = 2\nif x and not (x % 2):\n    print(x)\n", 2),
+        ("javascript", "let n = 2; while (n) { n -= 1; }", 1),
+        ("python", "x = True\nif x:\n    print(1)\n", 0),
+        ("ruby", "if 0\n  puts(1)\nend\n", 0),
+    ] {
+        let meta = translator.to_meta(source, language).unwrap();
+        assert_eq!(
+            operators(&meta)
+                .iter()
+                .filter(|op| *op == "notEqual")
+                .count(),
+            count,
+            "{source}"
+        );
+        if count > 0 {
+            for target in ["go", "rust"] {
+                equivalent(&translator, &meta, target);
+            }
+        }
+    }
+}
