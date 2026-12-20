@@ -1,3 +1,4 @@
+import { change } from './change.mjs';
 import { lookAndSay, zeckendorf } from './decimal-sequences.mjs';
 import { quickselect } from './quickselect.mjs';
 // Each case pairs a JavaScript reference with a separately written Python
@@ -318,6 +319,7 @@ export const integerGroups = {
     pascal,
     pascalMatrices,
     walsh,
+    change,
     wilson,
     hamming,
     ranges,

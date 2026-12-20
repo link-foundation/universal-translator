@@ -762,3 +762,24 @@ from 0 through 20. Both programs subtract the greatest usable Fibonacci
 number. One walks the sequence backwards and the other recomputes
 the weights. The expected rows enumerate strings of bits that contain
 no adjacent ones.
+
+## Count the coins
+
+[Page 7977](../7977.json) counts 242 ways to make a dollar with
+pennies, nickels, dimes and quarters. The second and third output lines
+give the optional six-coin count for $1,000 in base one billion. Join
+the high word and nine low digits to get 13,398,445,413,854,501. This
+exceeds the range of consecutive integers in a JavaScript number.
+
+The [fixture builder](change.mjs) verifies the answer using a table of
+arbitrary-precision integers. Both portable solutions use the fact that
+each coin divides a dollar. Remove full dollars of each denomination.
+The remaining coins of each type are worth less than a dollar. Convolving
+their possible values gives 1, 287, 985, 325 and 2 choices that total
+0, 1, 2, 3 and 4 dollars respectively. Taking a cumulative sum for each
+of the six denominations restores the full-dollar groups. At whole
+dollars the result is a polynomial of degree five. Each remainder
+of value j contributes the binomial coefficient C(n − j + 5, 5),
+which vanishes for 0 ≤ n < j ≤ 4. The other solution computes the
+first six small counts and advances the difference table to n = 1,000.
+Both solutions propagate carries after each addition.
