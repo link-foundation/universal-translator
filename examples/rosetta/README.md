@@ -1151,6 +1151,15 @@ origin mode. They leave the cursor in the first column of the second row.
 48 rows. Letters and digits appear as glyphs. SPACE, punctuation and DELETE
 appear by name to make each entry readable even in unquoted plain text.
 
+[Draw a cuboid](6439.json) projects a 2 × 3 × 4 box onto a terminal with
+cells twice as high as they are wide. The front spans 16 columns and six
+rows. Each unit of depth adds two columns and one row in the oblique view.
+[Draw a sphere](6812.json) and [Draw a torus](21840.json) use a circular
+profile. The generator samples the surface normal at each visible cell and
+chooses one of seven shades using a light above and to the left. The static
+sphere has radius eight. The torus has major radius seven and tube radius
+three, leaving a hole of radius four.
+
 [Draw a diamond](21846.json) uses three densities of ASCII shading to
 project an inverted pyramid onto a 25-column grid. The top face has four
 corners. Two shaded triangles descend to the bottom point.
@@ -1178,7 +1187,7 @@ inputs for the cursor-positioning program.
 
 ```sh
 bun experiments/issue-57-session/build-terminal-programs.mjs --check
-bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 6452 6803 7349 7396 7753 12043 21846 22292
+bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 6439 6452 6803 6812 7349 7396 7753 12043 21840 21846 22292
 bun scripts/check-rosetta.mjs probe 5909 javascript,python,ruby,c,sql,wat,arm64 target/debug/universal-translator
 ```
 
