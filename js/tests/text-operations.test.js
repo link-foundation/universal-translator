@@ -13,6 +13,28 @@ const native = (source) =>
   });
 const read = (task) => readFileSync(`examples/programs/${task}.js`, 'utf8');
 
+const scalarSliceTargets = [
+  'c',
+  'objc',
+  'scala',
+  'scala@2.9',
+  'groovy',
+  'vb',
+  'd',
+  'nim',
+  'pascal',
+  'fortran',
+  'bash',
+  'ada',
+  'zig',
+  'julia',
+  'matlab',
+  'lean',
+  'rocq',
+  'gml',
+  ...machineTargetIds,
+];
+
 const examples = {
   'reverse-a-string': ['text-character-iteration', '\u0301e😀a\n'],
   'string-length': ['text-length', '4\n0\n'],
@@ -78,27 +100,7 @@ describe('Unicode scalar text operations', () => {
         'text-indexing'
       )
     ).toBe(true);
-    for (const target of [
-      'c',
-      'objc',
-      'scala',
-      'scala@2.9',
-      'groovy',
-      'vb',
-      'd',
-      'nim',
-      'pascal',
-      'fortran',
-      'bash',
-      'ada',
-      'zig',
-      'julia',
-      'matlab',
-      'lean',
-      'rocq',
-      'gml',
-      ...machineTargetIds,
-    ]) {
+    for (const target of scalarSliceTargets) {
       const written = translator.translate(
         read('substring'),
         'javascript',

@@ -10,12 +10,10 @@ const [
   binary,
   targets = 'scala,scala@2.9,groovy,vb,d,nim,pascal,fortran,bash,ada,zig,julia,matlab,lean,rocq,gml',
 ] = process.argv.slice(2);
-const source =
-  readFileSync(
-    new URL('../../examples/programs/substring.js', import.meta.url),
-    'utf8'
-  ) +
-  `
+const source = `${readFileSync(
+  new URL('../../examples/programs/substring.js', import.meta.url),
+  'utf8'
+)}
 console.log(ut_scalar_slice(input, 3, 900));
 console.log(ut_scalar_slice(input, 900, 901));
 console.log(ut_scalar_slice(input, 0, -1));
