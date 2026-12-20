@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, it } from 'test-anywhere';
+import { discordianDate } from '../../examples/rosetta/priority/discordian.mjs';
 import { feasts } from '../../examples/rosetta/priority/easter.mjs';
 import { javascriptEngine } from '../../scripts/check-rosetta.mjs';
 
@@ -23,6 +24,28 @@ function routines(page, name) {
 }
 
 describe('calendar conversions', () => {
+  it('keeps weeks and seasons aligned over a full Gregorian cycle', () => {
+    const convert = routines(5331, 'discordian');
+    assert.equal(discordianDate(2000, 1, 1), 'Sweetmorn, 1 Chaos, YOLD 3166');
+    assert.equal(discordianDate(2000, 2, 29), "St. Tib's Day, YOLD 3166");
+    assert.equal(
+      discordianDate(2000, 3, 1),
+      'Setting Orange, 60 Chaos, YOLD 3166'
+    );
+    const date = new Date(Date.UTC(1900, 0, 1));
+    for (let i = 0; i < 146097; i++) {
+      const year = date.getUTCFullYear();
+      const month = date.getUTCMonth() + 1;
+      const day = date.getUTCDate();
+      const expected = discordianDate(year, month, day);
+      for (const calendar of convert) {
+        assert.equal(calendar(year, month, day), expected);
+      }
+      date.setUTCDate(day + 1);
+    }
+    assert.equal(date.valueOf(), Date.UTC(2300, 0, 1));
+  });
+
   it('finds Easter and the movable feasts across the calendar reform', () => {
     const holidays = routines(5187, 'holidays');
     assert.equal(
