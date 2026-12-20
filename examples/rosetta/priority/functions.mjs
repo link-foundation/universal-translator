@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { primeSubtotals } from './prime-subtotals.mjs';
 import { divisorRuns } from './divisor-runs.mjs';
 import { factorTotals } from './factor-totals.mjs';
 import { latticeNorms } from './lattice-norms.mjs';
@@ -758,4 +759,5 @@ export const functions = [
   ...latticeNorms,
   ...factorTotals,
   ...divisorRuns,
+  ...primeSubtotals,
 ];
