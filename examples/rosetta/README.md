@@ -1123,7 +1123,7 @@ bun scripts/check-rosetta.mjs probe-text 19 swift@1 target/debug/universal-trans
 
 ## Terminal control
 
-The [nine terminal programs](../../experiments/issue-57-session/build-terminal-programs.mjs)
+The [terminal programs](../../experiments/issue-57-session/build-terminal-programs.mjs)
 use the output statements of the independent greeting programs. They emit
 VT control sequences for clearing the screen, moving the cursor, hiding and
 showing it, inverse video and six foreground colours. The bell uses BEL and
@@ -1136,6 +1136,20 @@ terminal or depending on its fonts, palette or bell configuration.
 The spaces to the left of the top faces and the line breaks between rows
 are part of the output. The NASM data section uses byte 10 between rows.
 Jasmin and ILAsm use escaped line breaks inside a single string.
+
+[Preserve screen](6803.json) uses xterm private mode 1049 to save the
+normal screen and cursor attributes. It clears the alternate screen, writes
+`temporary` and switches back. [Cursor movement](7396.json) starts at row 2,
+column 2. It moves left, right, up and down, visits both ends of a line,
+then moves to the top left and bottom right. The terminal clamps coordinate
+9999 to the visible edge. Both programs return home before the final LF so
+it cannot scroll the restored display. These examples assume a VT-compatible
+terminal with at least two rows and columns, full-screen margins and normal
+origin mode. They leave the cursor in the first column of the second row.
+
+[Show ASCII table](12043.json) pairs decimal codes 32–79 with 80–127 in
+48 rows. Letters and digits appear as glyphs. SPACE, punctuation and DELETE
+appear by name to make each entry readable even in unquoted plain text.
 
 [Unicode strings](7349.json) prints `Å Å Ελληνικά 東京 🌍` in UTF-8.
 JavaScript lets the author type Greek and Japanese text directly into the
@@ -1157,7 +1171,7 @@ inputs for the cursor-positioning program.
 
 ```sh
 bun experiments/issue-57-session/build-terminal-programs.mjs --check
-bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 6452 7349 7753
+bun experiments/issue-57-session/audit-contracts.mjs target/debug/universal-translator 5908 5909 5994 6076 6077 6078 6452 6803 7349 7396 7753 12043
 bun scripts/check-rosetta.mjs probe 5909 javascript,python,ruby,c,sql,wat,arm64 target/debug/universal-translator
 ```
 

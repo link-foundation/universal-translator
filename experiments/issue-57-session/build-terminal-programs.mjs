@@ -10,6 +10,78 @@ import { caseProblems } from '../../scripts/check-rosetta.mjs';
 // output statements. No translator output participates in fixture generation.
 const escape = '\x1b';
 const csi = `${escape}[`;
+// Use character names for punctuation, SPACE and DEL so every cell is
+// unambiguous in plain text and no delimiter needs language-specific escapes.
+function asciiTable() {
+  const punctuation = new Map([
+    [
+      32,
+      [
+        'SPACE',
+        'EXCLAMATION MARK',
+        'QUOTATION MARK',
+        'NUMBER SIGN',
+        'DOLLAR SIGN',
+        'PERCENT SIGN',
+        'AMPERSAND',
+        'APOSTROPHE',
+        'LEFT PARENTHESIS',
+        'RIGHT PARENTHESIS',
+        'ASTERISK',
+        'PLUS SIGN',
+        'COMMA',
+        'HYPHEN-MINUS',
+        'FULL STOP',
+        'SOLIDUS',
+      ],
+    ],
+    [
+      58,
+      [
+        'COLON',
+        'SEMICOLON',
+        'LESS-THAN SIGN',
+        'EQUALS SIGN',
+        'GREATER-THAN SIGN',
+        'QUESTION MARK',
+        'COMMERCIAL AT',
+      ],
+    ],
+    [
+      91,
+      [
+        'LEFT SQUARE BRACKET',
+        'REVERSE SOLIDUS',
+        'RIGHT SQUARE BRACKET',
+        'CIRCUMFLEX ACCENT',
+        'LOW LINE',
+        'GRAVE ACCENT',
+      ],
+    ],
+    [
+      123,
+      [
+        'LEFT CURLY BRACKET',
+        'VERTICAL LINE',
+        'RIGHT CURLY BRACKET',
+        'TILDE',
+        'DELETE',
+      ],
+    ],
+  ]);
+  const cells = Array.from({ length: 96 }, (_, i) =>
+    String.fromCharCode(i + 32)
+  );
+  for (const [first, names] of punctuation) {
+    cells.splice(first - 32, names.length, ...names);
+  }
+  const column = (i) => `${String(i + 32).padStart(3)}  ${cells[i]}`;
+  return Array.from(
+    { length: 48 },
+    (_, i) => `${column(i).padEnd(27)}${column(i + 48)}`
+  ).join('\n');
+}
+
 const tasks = [
   [5908, 414173, `${csi}2J${csi}H`],
   [5909, 420338, `${csi}6;3HHello`],
@@ -36,7 +108,19 @@ const tasks = [
       '##########/     ##########/',
     ].join('\n'),
   ],
+  // Return home before the implicit line feed so even a full display
+  // cannot scroll. DECSET 1049 saves the normal screen and cursor state.
+  [6803, 413246, `${csi}?1049h${csi}2J${csi}Htemporary${csi}?1049l${csi}H`],
   [7349, 420483, 'Å A\u030a Ελληνικά 東京 🌍'],
+  // Position away from the edges for all four relative movements.
+  // VT terminals clamp oversized absolute coordinates to the display.
+  [
+    7396,
+    416084,
+    ['2;2H', 'D', 'C', 'A', 'B', '1G', '9999G', 'H', '9999;9999H', 'H']
+      .map((command) => csi + command)
+      .join(''),
+  ],
   [
     7753,
     417718,
@@ -44,6 +128,7 @@ const tasks = [
       [31, 32, 33, 34, 35, 36].map((n) => `${csi + n}mcolour`).join(' ') + csi
     }0m`,
   ],
+  [12043, 419391, asciiTable()],
 ];
 
 function moduleText(bytes) {
