@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { magicPrefixes } from './magic-prefixes.mjs';
 import { riseCounts } from './rise-counts.mjs';
 import { conwayRatios } from './conway-ratios.mjs';
 import { simplexRoots } from './simplex-roots.mjs';
@@ -718,4 +719,5 @@ export const functions = [
   ...simplexRoots,
   ...conwayRatios,
   ...riseCounts,
+  ...magicPrefixes,
 ];
