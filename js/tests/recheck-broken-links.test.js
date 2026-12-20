@@ -44,6 +44,27 @@ function once(fn) {
 }
 
 describe('pinned Rosetta Code URLs', () => {
+  it('pins task and dictionary references to revisions in the catalog', async () => {
+    for (const file of [
+      'README.md',
+      'priority.md',
+      'integer-search/text-scalars.md',
+    ]) {
+      const doc = readFileSync(`examples/rosetta/${file}`, 'utf8');
+      const links = [
+        ...doc.matchAll(/\((https:\/\/rosettacode\.org\/[^)\s]+)\)/gu),
+      ];
+      assert.ok(links.length > 0, file);
+      const failures = parseLycheeFailures(
+        links.map(([, url]) => `- [403] <${url}>`).join('\n')
+      );
+      const review = await recoverRosettaLinks(failures, () => {
+        throw new CatalogChallenge('HTTP 403 (Cloudflare challenge)');
+      });
+      expect(remainingFailures(failures, review)).toEqual([]);
+    }
+  });
+
   it('only recovers a challenged permalink with verified MediaWiki content for its pinned page', async () => {
     const url = 'https://rosettacode.org/wiki/Special:PermanentLink/420285';
     const old = 'https://rosettacode.org/w/index.php?oldid=420285';

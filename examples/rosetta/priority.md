@@ -502,7 +502,7 @@ Pages 13269, 13292, 13402, 13385 and 13294 read all lines from the sorted file. 
 
 Page 20589 also uses [words_alpha.txt](https://github.com/dwyl/english-words/blob/20f5cc9b3f0ccc8ce45d814c532b7c2031bba31c/words_alpha.txt). Each of the six output lines contains all matches in file order or the literal `<none>`. In each file the queries use abc, the and cio, respectively. Their minimum counts are 1, 1, 2 in unixdict and 2, 2, 3 in words_alpha.
 
-For the full check, use the [Rosetta Code dictionary](https://rosettacode.org/wiki/Unixdict.txt). The [archived word list](https://web.archive.org/web/20180611003215id_/http://www.puzzlers.org/pub/wordlists/unixdict.txt) and the pinned mirror below have identical SHA-256 digests. The verifier checks the digest before computing expected results independently of the submitted programs. It compares all matching entries in order on all direct translation paths. Use `-` in place of the compiled translator to check only the JavaScript engine.
+For the full check, use unixdict.txt from the [pinned Semordnilap task](https://rosettacode.org/wiki/Special:PermanentLink/417610). The [archived word list](https://web.archive.org/web/20180611003215id_/http://www.puzzlers.org/pub/wordlists/unixdict.txt) and the pinned mirror below have identical SHA-256 digests. The verifier checks the digest before computing expected results independently of the submitted programs. It compares all matching entries in order on all direct translation paths. Use `-` in place of the compiled translator to check only the JavaScript engine.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/thundergnat/rc-run/b055b009fc6329aeef77c71b37b4385279d3fc05/rc/resources/unixdict.txt -o .cache/unixdict.txt --create-dirs
