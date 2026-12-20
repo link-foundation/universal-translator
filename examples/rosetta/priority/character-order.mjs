@@ -420,6 +420,15 @@ const names = [
   ['MyData', simple],
   ['MyData_v1.0.tar.bz2', extended],
   ['MyData_v1.0.bz2', extended],
+  ['MyData_v1.0.tar.bz2', simple],
+  ['archive.tar.gz', ['tar.gz']],
+  ['archive.gz', ['tar.gz']],
+  ['archive.tar.gz', ['gz']],
+  ['xtar.bz2', extended],
+  ['a.tar.bz2.sig', extended],
+  ['a.7Z.Gz.ZiP', ['7z.gz.zip']],
+  ['a.7zXgz.zip', ['7z.gz.zip']],
+  ['a.雪.β', ['雪.β']],
   ['.ZIP', simple],
   ['xzip', simple],
   ['雪.TAR.bZ2', extended],
@@ -439,7 +448,8 @@ const extension = withText({
       exts.some((ext) => file.toLowerCase().endsWith(`.${ext.toLowerCase()}`))
     )
   ),
-  javascript: `function extension(file, exts) {
+  javascript: `// Dotted extensions are supported. Fold ASCII letters only and compare other scalars literally.
+function extension(file, exts) {
   const lower = "abcdefghijklmnopqrstuvwxyz";
   const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const n = ut_scalar_length(file);
@@ -471,7 +481,8 @@ const extension = withText({
   }
   return false;
 }`,
-  python: `def extension(file, exts):
+  python: `# Dotted extensions are supported. Fold ASCII letters only and compare other scalars literally.
+def extension(file, exts):
     upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     lower = "abcdefghijklmnopqrstuvwxyz"
     n = ut_scalar_length(file)
@@ -494,7 +505,8 @@ const extension = withText({
             if matched == width:
                 return True
     return False`,
-  go: `func extension(file string, exts []string) bool {
+  go: `// Dotted extensions are supported. Fold ASCII letters only and compare other scalars literally.
+func extension(file string, exts []string) bool {
     alphabet := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     n := ut_scalar_length(file)
     for i := 0; i < len(exts); i++ {
@@ -523,7 +535,8 @@ const extension = withText({
     }
     return false
 }`,
-  rust: `fn extension(file: &str, exts: Vec<String>) -> bool {
+  rust: `// Dotted extensions are supported. Fold ASCII letters only and compare other scalars literally.
+fn extension(file: &str, exts: Vec<String>) -> bool {
     let lower = "abcdefghijklmnopqrstuvwxyz";
     let upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     let n = ut_scalar_length(file);
