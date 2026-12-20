@@ -84,3 +84,73 @@ fn shared_branch_locals_remain_unbound_until_written() {
         );
     }
 }
+
+#[test]
+fn conditional_returns_evaluate_the_test_once_before_the_selected_call() {
+    let source = "def pick(): return first() if check() else second()";
+    assert_eq!(
+        Translator::new()
+            .translate(source, "python", "javascript", Mode::default())
+            .unwrap(),
+        "function pick() {\n    if (check()) {\n        return first();\n    } else {\n        return second();\n    }\n}\n"
+    );
+}
+
+#[test]
+fn nested_conditional_returns_associate_to_the_right() {
+    let translator = Translator::new();
+    let translate = |source: &str| {
+        translator
+            .translate(source, "python", "javascript", Mode::default())
+            .unwrap()
+    };
+    let explicit =
+        "def sign(x):\n    if x > 0: return 1\n    elif x < 0: return -1\n    else: return 0";
+    for expression in [
+        "1 if x > 0 else -1 if x < 0 else 0",
+        "(1 if x > 0 else (-1 if x < 0 else 0))",
+    ] {
+        assert_eq!(
+            translate(&format!("def sign(x): return {expression}")),
+            translate(explicit)
+        );
+    }
+}
+
+#[test]
+fn conditional_returns_reject_missing_operands_and_lambda_bodies() {
+    let translator = Translator::new();
+    for expression in [
+        "x if ok",
+        "x if else y",
+        "x if ok else",
+        "if ok else y",
+        "lambda: x if ok else y",
+        "x if a if b else c else y",
+    ] {
+        let source = format!("def f(): return {expression}");
+        assert!(translator.to_meta(&source, "python").is_err(), "{source}");
+    }
+}
+
+#[test]
+fn conditional_returns_preserve_each_branch() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "def sign(x): return 1 if x > 0 else -1 if x < 0 else 0\nprint(sign(7))";
+    for to in ["go", "rust", "javascript"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "python"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{:?}", report.differences);
+        let changed = report.translation.replace("return -1", "return -2");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}

@@ -81,3 +81,59 @@ print(pick(2))
     });
   }
 });
+
+describe('Python conditional returns', () => {
+  it('calls the test and selects one function', () => {
+    const source = 'def pick(): return first() if check() else second()';
+    expect(translate(source)).toBe(
+      'function pick() {\n    if (check()) {\n        return first();\n    } else {\n        return second();\n    }\n}\n'
+    );
+  });
+
+  it('associates nested alternatives to the right, with or without parentheses', () => {
+    const explicit =
+      'def sign(x):\n    if x > 0: return 1\n    elif x < 0: return -1\n    else: return 0';
+    for (const expression of [
+      '1 if x > 0 else -1 if x < 0 else 0',
+      '(1 if x > 0 else (-1 if x < 0 else 0))',
+    ]) {
+      expect(translate(`def sign(x): return ${expression}`)).toBe(
+        translate(explicit)
+      );
+    }
+  });
+
+  it('rejects missing operands and keeps lambda bodies out of the enclosing return', () => {
+    for (const expression of [
+      'x if ok',
+      'x if else y',
+      'x if ok else',
+      'if ok else y',
+      'lambda: x if ok else y',
+      'x if a if b else c else y',
+    ]) {
+      expect(() =>
+        translator.toMeta(`def f(): return ${expression}`, 'python')
+      ).toThrow();
+    }
+  });
+});
+
+it('preserves Python conditional returns and detects a changed branch', () => {
+  const source =
+    'def sign(x): return 1 if x > 0 else -1 if x < 0 else 0\nprint(sign(7))';
+  for (const to of ['go', 'rust', 'javascript']) {
+    const check = (translation) =>
+      checkEquivalence(translator, {
+        source,
+        from: 'python',
+        to,
+        translation,
+      });
+    const report = check();
+    expect(report.equivalent).toBe(true);
+    expect(
+      check(report.translation.replace('return -1', 'return -2')).equivalent
+    ).toBe(false);
+  }
+});

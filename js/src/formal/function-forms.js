@@ -91,7 +91,7 @@ export const withFunctionForms = (Base) =>
 
     expression() {
       if (this.syntax.id === 'python' && this.accept('lambda')) {
-        return this.pythonLambda();
+        return pythonLambda(this);
       }
       const closing = this.closingParenthesis(0);
       const wrapped = closing !== undefined && this.is('=>', closing + 1);
@@ -112,16 +112,14 @@ export const withFunctionForms = (Base) =>
       return super.expression();
     }
 
-    pythonLambda() {
-      const parameters = [];
-      while (!this.is(':')) {
-        parameters.push(this.expectName());
-        if (!this.accept(',')) {
-          break;
-        }
+    returnStatement() {
+      if (this.syntax.id !== 'python' || !hasConditionalReturn(this)) {
+        return super.returnStatement();
       }
-      this.expect(':');
-      return node('Lambda', { parameters, body: this.expression() });
+      this.next();
+      const result = conditionalReturn(this, 0);
+      this.endStatement();
+      return result;
     }
 
     arrowLambda(wrapped, allowsBlock) {
@@ -260,4 +258,77 @@ function multipleAssignment(parser) {
   });
   parser.endStatement();
   return node('Statements', { statements: [...captures, ...writes] });
+}
+
+function pythonLambda(parser) {
+  const parameters = [];
+  while (!parser.is(':')) {
+    parameters.push(parser.expectName());
+    if (!parser.accept(',')) {
+      break;
+    }
+  }
+  parser.expect(':');
+  return node('Lambda', { parameters, body: parser.expression() });
+}
+
+function returnBoundary(parser, offset) {
+  return (
+    ['newline', 'end', 'dedent', 'comment'].includes(
+      parser.peek(offset).type
+    ) || parser.is(';', offset)
+  );
+}
+
+function hasConditionalReturn(parser) {
+  for (let offset = 1; !returnBoundary(parser, offset); offset += 1) {
+    if (parser.is('if', offset)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkConditionalValue(parser) {
+  if (parser.is('lambda') || parser.is('if') || parser.is('else')) {
+    throw new SyntaxError(
+      'Expected a conditional expression operand',
+      parser.peek().line
+    );
+  }
+}
+
+// A conditional return must evaluate the test first and just one arm.
+// A nested conditional on the right becomes an elif, preserving its order.
+function conditionalReturn(parser, depth) {
+  if (depth > 32) {
+    throw new SyntaxError(
+      'Conditional return is nested too deeply',
+      parser.peek().line
+    );
+  }
+  checkConditionalValue(parser);
+  const closing = parser.closingParenthesis(0);
+  if (
+    closing !== undefined &&
+    (returnBoundary(parser, closing + 1) || parser.is(')', closing + 1))
+  ) {
+    parser.expect('(');
+    const inner = conditionalReturn(parser, depth + 1);
+    parser.expect(')');
+    return inner;
+  }
+  const result = node('Return', { value: parser.expression() });
+  if (!parser.accept('if')) {
+    return result;
+  }
+  checkConditionalValue(parser);
+  const condition = parser.expression();
+  parser.expect('else');
+  const other = conditionalReturn(parser, depth + 1);
+  return node('If', {
+    condition,
+    then: block([result]),
+    otherwise: other.kind === 'If' ? other : block([other]),
+  });
 }

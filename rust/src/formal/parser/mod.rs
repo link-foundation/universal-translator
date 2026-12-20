@@ -980,6 +980,11 @@ impl Parser {
 
     pub(crate) fn return_statement(&mut self) -> Parsed {
         self.position += 1;
+        if self.syntax.id == "python" && self.has_conditional_return() {
+            let result = self.conditional_return(0)?;
+            self.end_statement()?;
+            return Ok(result);
+        }
         // R leaves a function without a value by calling `return(invisible())`
         // (or `return()`, which prints NULL at the top level).
         let bare = [&["(", "invisible", "(", ")", ")"][..], &["(", ")"][..]]

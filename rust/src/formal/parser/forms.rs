@@ -4,7 +4,7 @@
 use super::{Parsed, Parser, assignment};
 use crate::formal::lexer::TokenType;
 use crate::formal::names::{avoid_reserved, neutral_name};
-use crate::meta::{GrammarError, Node, name};
+use crate::meta::{GrammarError, Node, block, name};
 use std::collections::HashSet;
 
 /// Built-in hints use shared types; application types retain their spelling.
@@ -28,6 +28,66 @@ const PYTHON_KEYWORDS: [&str; 9] = [
 ];
 
 impl Parser {
+    fn return_boundary(&self, offset: usize) -> bool {
+        matches!(
+            self.kind(offset),
+            TokenType::Newline | TokenType::End | TokenType::Dedent | TokenType::Comment
+        ) || self.is_at(";", offset)
+    }
+
+    pub(super) fn has_conditional_return(&self) -> bool {
+        (0..)
+            .take_while(|&offset| !self.return_boundary(offset))
+            .any(|offset| self.is_at("if", offset))
+    }
+
+    fn check_conditional_value(&self) -> Parsed<()> {
+        if self.is("lambda") || self.is("if") || self.is("else") {
+            return Err(GrammarError::syntax(
+                "Expected a conditional expression operand",
+                self.current().line,
+            ));
+        }
+        Ok(())
+    }
+
+    /// The condition is evaluated first. Only the chosen return executes.
+    /// A nested conditional on the right becomes an elif.
+    pub(super) fn conditional_return(&mut self, depth: usize) -> Parsed {
+        if depth > 32 {
+            return Err(GrammarError::syntax(
+                "Conditional return is nested too deeply",
+                self.current().line,
+            ));
+        }
+        self.check_conditional_value()?;
+        if self.closing_parenthesis(0).is_some_and(|closing| {
+            self.return_boundary(closing + 1) || self.is_at(")", closing + 1)
+        }) {
+            self.expect("(")?;
+            let inner = self.conditional_return(depth + 1)?;
+            self.expect(")")?;
+            return Ok(inner);
+        }
+        let result = Node::new("Return").with("value", self.expression()?);
+        if !self.accept("if") {
+            return Ok(result);
+        }
+        self.check_conditional_value()?;
+        let condition = self.expression()?;
+        self.expect("else")?;
+        let other = self.conditional_return(depth + 1)?;
+        let otherwise = if other.is("If") {
+            other
+        } else {
+            block(vec![other])
+        };
+        Ok(Node::new("If")
+            .with("condition", condition)
+            .with("then", block(vec![result]))
+            .with("otherwise", otherwise))
+    }
+
     /// Evaluate the entire right side before rebinding any target. Only
     /// accept explicit equal-length lists with distinct simple targets.
     pub(super) fn multiple_assignment(&mut self) -> Parsed {
