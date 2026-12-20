@@ -1,0 +1,38 @@
+{
+  "revision": 419977,
+  "scope": "priority",
+  "source": "import { readFileBytes } from \"./common-library.mjs\";\n\nfunction exclusive(left, right) {\n  let power = 1;\n  let value = 0;\n  while (left > 0 || right > 0) {\n    if (left % 2 !== right % 2) value += power;\n    power *= 2;\n    left = Math.floor(left / 2);\n    right = Math.floor(right / 2);\n  }\n  return value;\n}\n\nfunction crc(bytes) {\n  let state = 4294967295;\n  for (let i = 0; i < bytes.length; i++) {\n    state = exclusive(state, bytes[i]);\n    for (let j = 0; j < 8; j++) {\n      const low = state % 2;\n      state = Math.floor(state / 2);\n      if (low === 1) state = exclusive(state, 3988292384);\n    }\n  }\n  return 4294967295 - state;\n}\n\nconst data = readFileBytes(\"data.bin\");\nconsole.log(crc(data));\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes\n\ndef mix(value):\n    taps = 3988292384\n    result = 0\n    weight = 1\n    for i in range(32):\n        result += ((value + taps) % 2) * weight\n        weight *= 2\n        taps = taps // 2\n        value = value // 2\n    return result\n\ndef crc(data):\n    state = 4294967295\n    for i in range(len(data)):\n        byte = data[i]\n        for j in range(8):\n            feedback = (state + byte) % 2\n            state = state // 2\n            byte = byte // 2\n            if feedback == 1:\n                state = mix(state)\n    return 4294967295 - state\n\ncontents = read_file_bytes(\"data.bin\")\nprint(crc(contents))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc exclusive(a int, b int) int {\n  weight := 1\n  total := 0\n  for i := 0; i < 32; i++ {\n    if a % 2 != b % 2 {\n      total += weight\n    }\n    a = a / 2\n    b = b / 2\n    weight *= 2\n  }\n  return total\n}\n\nfunc crc(bytes []int) int {\n  state := 4294967295\n  for i := 0; i < len(bytes); i++ {\n    word := exclusive(state, bytes[i])\n    for j := 0; j < 8; j++ {\n      if word % 2 == 0 {\n        word = word / 2\n      } else {\n        word = exclusive(word / 2, 3988292384)\n      }\n    }\n    state = word\n  }\n  return 4294967295 - state\n}\n\nfunc main() {\n  data := utReadFileBytes(\"data.bin\")\n  fmt.Println(crc(data))\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file_bytes;\n\nfn feedback(mut state: i64) -> i64 {\n  let mut polynomial: i64 = 3988292384;\n  let mut weight = 1;\n  let mut result = 0;\n  for k in 0..32 {\n    if state % 2 != polynomial % 2 {\n      result += weight;\n    }\n    state = state / 2;\n    polynomial = polynomial / 2;\n    weight *= 2;\n  }\n  return result;\n}\n\nfn crc(data: Vec<i64>) -> i64 {\n  let mut state = 4294967295;\n  for i in 0..data.len() as i64 {\n    let mut byte = data[i as usize];\n    for j in 0..8 {\n      let mix = (state + byte) % 2;\n      state = state / 2;\n      if mix != 0 {\n        state = feedback(state);\n      }\n      byte = byte / 2;\n    }\n  }\n  return 4294967295 - state;\n}\n\nfn main() {\n  let data = read_file_bytes(\"data.bin\");\n  println!(\"{}\", crc(data));\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "data.bin": "The quick brown fox jumps over the lazy dog"
+      },
+      "stdout": "1095738169\n"
+    },
+    {
+      "files": {
+        "data.bin": "123456789"
+      },
+      "stdout": "3421780262\n"
+    },
+    {
+      "files": {
+        "data.bin": ""
+      },
+      "stdout": "0\n"
+    },
+    {
+      "files": {
+        "data.bin": {
+          "base64": "AP8BgA=="
+        }
+      },
+      "stdout": "1803508112\n"
+    }
+  ]
+}

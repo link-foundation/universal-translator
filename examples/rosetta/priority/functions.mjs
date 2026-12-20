@@ -1,3 +1,4 @@
+import { sedol } from './sedol.mjs';
 import { diceChecks } from './dice-distribution.mjs';
 import { happyPrimes } from './happy-primes.mjs';
 import { achilles } from './achilles.mjs';
@@ -901,4 +902,5 @@ export const functions = [
   primeSum,
   radicals,
   cusip,
+  sedol,
 ];

@@ -427,6 +427,8 @@ The full inventory still counts every priority-only task as incomplete.
 | [7760](7760.json)   | Choose a line with one-pass reservoir sampling. Check 1,000,000 ten-line trials and shorter one- and three-line cases.                                                                      |
 | [6715](6715.json)   | For each N from 3 to 6, count zeroes and ones in 24 biased and 24 debiased samples. Discard equal pairs and keep the first bit of each unequal pair.                                        |
 | [1598](1598.json)   | Pack the specified 13 bits as 57 50 hexadecimal and read them back. Compress seven-bit ASCII and verify the restored data, including zero and partial bytes.                                |
+| [8170](8170.json)   | Compute the reflected CRC-32 of the quick brown fox sentence, 123456789, an empty file and binary input. Compare unsigned decimal checksums with zlib.                                      |
+| [1304](1304.json)   | Append all eleven specified SEDOL check digits. Reject incorrect lengths, vowels, lowercase letters and punctuation.                                                                        |
 | [9701](9701.json)   | Encode the pinned Rosetta Code icon in Base64, plus all byte values, an empty file and both padding lengths. Compare output files byte for byte.                                            |
 | [12173](12173.json) | Decode each canonical Base64 file from page 9701 and check the complete original bytes, including 15,086 bytes in the icon.                                                                 |
 

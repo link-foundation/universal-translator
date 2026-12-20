@@ -1,3 +1,4 @@
+import { checksum } from './crc32.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
@@ -173,8 +174,12 @@ write_file_bytes("input.bin", data)`,
 }`,
 };
 
-export const binaryTasks = [bitStreams, encode, decode];
+export const binaryTasks = [bitStreams, encode, decode, checksum];
 export function binaryFixture(task) {
+  if (task === checksum) {
+    const { revision, source, sources, runs } = task;
+    return { revision, scope: 'priority', source, sources, runs };
+  }
   const program = (lang) => `${repack[lang]}\n\n${task[lang]}\n`;
   return {
     revision: task.revision,
