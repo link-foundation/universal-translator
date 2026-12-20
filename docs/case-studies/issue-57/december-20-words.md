@@ -828,3 +828,66 @@ still lacked pathlib. The [draft run](data/2026-12-20/pipeline-50664725361.log.g
 was cancelled. The [replacement](data/2026-12-20/pipeline-50665447246.log.gz)
 passed 4,999 Bun tests at line 20266. Only the mandatory task inventory
 failed at line 20582 in that draft run.
+
+## Calendar conversions and C++ decimal formatting
+
+Reproduce the four-program checks with
+`bun experiments/issue-57-session/priority-probes.mjs - 11417 5187 5331 12206`.
+All four pages passed 17 checks each in the JavaScript engine. The probes
+also checked translation into C, C++, Java, PHP, Ruby, Perl and ES5 separately.
+The [calendar tests](data/2026-12-20/dates79d-all.log.gz) execute the local
+JavaScript function and the three other functions translated into JavaScript.
+The large date sweeps use UTC arithmetic and never consult a system calendar
+setting. Native runs use a smaller set of examples and boundary values.
+
+- [French Republican dates](data/2026-12-20/republic79-run.log.gz) encode
+  a date as year × 10000 + month × 100 + day. Test every day from
+  22 September 1792 to 31 December 1805 in both directions. Count
+  complementary days as month 13 and add a sixth day in years III, VII
+  and XI. Return zero outside this historical interval.
+- [Easter and movable feasts](data/2026-12-20/easter79b-run.log.gz) use the
+  Julian rule for the West through 1582 and the Gregorian rule from 1583.
+  The Orthodox dates use the Julian rule throughout. Show them in both
+  calendars and include retrospective offsets for feasts introduced later.
+  See the [three date conventions](https://dateutil.readthedocs.io/en/stable/_modules/dateutil/easter.html).
+  Include the round centuries, the following years and 2010–2020. Searching
+  every year from 400 through 2101 found [June 31 in 1736](data/2026-12-20/dates79-red.log.gz)
+  at lines 13–14. All four programs had assumed that June was the last
+  possible month. All Saints’ Sunday falls 56 days after May 6 that year.
+  They now roll over to July 1. The oracle computes the weekday of the
+  ecclesiastical full moon and advances to the following Sunday.
+- [Discordian dates](data/2026-12-20/discord79-run.log.gz) handle
+  [St. Tib’s Day](https://en.wikipedia.org/wiki/Discordian_calendar)
+  outside both cycles. Compare all 146,097 days of a Gregorian cycle with
+  the corresponding month and day in a common year, treating February 29
+  separately.
+- [Mayan dates](data/2026-12-20/maya79-run.log.gz) use GMT 584283 and the
+  spellings on page 12206. Compare the Calendar Round, night lord and
+  Long Count on every day within 50 years of the rollover. The oracle
+  uses the signed day offset from 4 Ajaw 3 K’ank’in G9, 13.0.0.0.0.
+  It checks the seating of the next month and the five-day Wayeb’ interval.
+
+The first [C++ comparison](data/2026-12-20/easter79-extra.log.gz) on page
+5187 read the generated date fields as binary addition. The
+[trace](data/2026-12-20/cpp79-trace.log.gz) isolated `std::to_string(square(n))`.
+The readers recognized integer names and arithmetic but left calls in place.
+A name alone cannot identify the return type of an overload. Both readers
+now check that a unique integer declaration has matching arity. Run
+`bun test js/tests/member-calls.test.js -t 'unique integer result'` and
+`cargo test -j 1 --test grammar cpp_decimal_calls`. Compare the
+[initial failure](data/2026-12-20/cpp79-red.log.gz) at line 11 with
+[25 passing tests](data/2026-12-20/cpp79-green.log.gz) and the
+[replay](data/2026-12-20/easter79b-extra.log.gz).
+[Bun](data/2026-12-20/cpp79-bun.log.gz) and [Node](data/2026-12-20/cpp79-node.log.gz)
+agree on the 4,572 parity entries, including 33 known gaps.
+
+The [complete f17ae518 log](data/2026-12-20/pipeline-50664715602.log.gz)
+records stale hashes at lines 14847, 17454 and 20843 and the Python import
+failure at 26093. The [replacement jobs](https://github.com/link-foundation/universal-translator/actions/runs/50665438074)
+passed both language suites and both native translation jobs. At 0bd45174
+the [draft workflow](data/2026-12-20/pipeline-50667123065.log.gz) passed
+5,010 Bun tests at line 20244. Lines 287 and 20560 record the outstanding
+inventory failure. After the four calendar additions the
+[inventory](data/2026-12-20/dates79-inventory.log.gz) still rejects 445
+partial and 720 absent contracts. It counts 1,073 inputs in each of the
+four priority languages.

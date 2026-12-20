@@ -14,10 +14,13 @@ record each batch and the differences between input, execution and equivalence c
 - [ ] Verify the hosted Rust build after the Perl golden update and recheck all six priority groups. Compare actual file changes and stream output.
 - [x] Compare two complete number reversal games and early EOF. Check 1,066 inputs in each priority language.
 - [x] Regenerate the parity inventory after correcting both Perl examples. Isolate byte I/O from pathlib and check import failure and recovery.
-- [ ] Verify file byte operations on hosted Python 2.7.
+- [x] Verify file byte operations on hosted Python 2.7 at 2eeadcae.
 - [x] Verify pancake distances, Rhonda numbers and primorial digit counts against independent computations. Recheck 1,069 inputs per priority language.
 - [x] Preserve empty text annotations. [Reconstruct both complete annotation modules](../../docs/case-studies/issue-57/self-translation.md#numeric-annotations) and check 187 tests.
-- [ ] At 44dd629e, address 441 partial and 724 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] [Compare every day in three calendar intervals and all Easter years 400–2101](../../docs/case-studies/issue-57/december-20-words.md#calendar-conversions-and-c-decimal-formatting). Correct the July boundary. Check all four programs and 1,073 inputs per priority language.
+- [x] Reproduce the C++ integer call mismatch. Check name, arity, return type and overloads in both readers and refresh parity.
+- [ ] Verify the four programs and Rust decimal regression on hosted runners.
+- [ ] At 813ce6c3, address 445 partial and 720 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).

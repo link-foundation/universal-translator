@@ -465,3 +465,5 @@ Count Pythagorean triples. Extend filesystem translation to seven targets and pr
 Keep Go slice operations distinct from user bindings and update Perl UTF-8 file examples. Verify subset sums, quadruples, deconvolution, random responses and three integer searches.
 
 Keep Python byte I/O usable on Python 2.7 and test interactive prefix reversals.
+
+Read C++ decimal conversions of integer calls in both engines and check four calendar conversions across leap days and calendar reforms.
