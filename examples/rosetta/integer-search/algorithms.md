@@ -754,3 +754,28 @@ The result gives size 2 and edges 13 and 24. This covers the smallest
 odd-cycle contraction with an external endpoint. It does not handle
 nested blossoms. The second program checks every pair of edges, which
 is sufficient because no matching on four vertices can exceed two.
+
+## Ranked results and streaming samples
+
+Page 10220 enumerates all 729 outcomes of the six matches in a
+four-team group. A decimal digit per team holds its points, with at
+most nine available. A five-comparator network and repeated maximum
+selection independently rank the teams. Each of four consecutive
+ten-bin histograms covers scores 0 through 9 for one position, best
+to worst. Equal scores occupy consecutive places. Each histogram
+contains 729 results, so three base-1000 counters fit in a signed word.
+
+Page 7366 uses the same seeded 16-bit generator as the card examples.
+Samples are hundredths from 0.00 to 0.99. Each triple prints sample
+size, mean and population standard deviation, with the latter two
+truncated to thousandths. At sizes 100, 1000 and 10000 the deviations
+are 0.286, 0.289 and 0.290, near the uniform distribution's 0.289.
+The last five rows are counts for the first 100 samples in intervals
+of width 0.20 starting at zero.
+
+For centered integer samples with sum S and sum of squares Q, an
+integer candidate k is within the standard deviation in thousandths
+when k² × (n / 100) ≤ Q − ceil(S² / n). Here n is divisible by 100.
+The two versions use different centers and linear and binary searches.
+Only running moments, counters and a generator state are needed for
+streaming, though larger inputs would need wider accumulators.

@@ -1,3 +1,5 @@
+import { runningStats } from './runningStats.mjs';
+import { groupStage } from './groupStage.mjs';
 import { blossom } from './blossom.mjs';
 import { cliques } from './cliques.mjs';
 import { splitList } from './splitList.mjs';
@@ -571,6 +573,8 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    runningStats,
+    groupStage,
     blossom,
     cliques,
     splitList,

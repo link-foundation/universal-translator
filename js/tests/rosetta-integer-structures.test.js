@@ -1,3 +1,5 @@
+import { groupStage } from '../../examples/rosetta/integer-search/groupStage.mjs';
+import { runningStats } from '../../examples/rosetta/integer-search/runningStats.mjs';
 import { cliques } from '../../examples/rosetta/integer-search/cliques.mjs';
 import { flower } from '../../examples/rosetta/integer-search/blossom.mjs';
 import { blocks } from '../../examples/rosetta/integer-search/blocks.mjs';
@@ -162,4 +164,22 @@ it('formats both maximal cliques and expands either blossom exit', () => {
   expect(labels).toBe('a, b, c\nd, e, f\n');
   expect(run(flower(2).js)).toEqual([2, 13, 24]);
   expect(run(flower(3).js)).toEqual([2, 12, 34]);
+});
+
+it('accounts for every group-stage result at every place', () => {
+  const rows = run(groupStage.js);
+  expect(rows).toEqual(groupStage.expected);
+  expect(rows.slice(0, 3)).toEqual([0, 0, 0]);
+  expect(rows.slice(10, 12)).toEqual([0, 0]);
+  for (let i = 0; i < 4; i++) {
+    const bins = rows.splice(0, 10);
+    expect(bins[8]).toBe(0);
+    expect(bins.reduce((a, b) => a + b, 0)).toBe(729);
+  }
+});
+
+it('matches streaming moments to a full floating-point sample', () => {
+  const rows = run(runningStats.js);
+  expect(rows).toEqual(runningStats.expected);
+  expect(rows.slice(-5).reduce((a, b) => a + b, 0)).toBe(100);
 });
