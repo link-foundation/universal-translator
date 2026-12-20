@@ -4,6 +4,7 @@ import { updateConfig } from './update-config.mjs';
 import { traceback } from './traceback.mjs';
 import { csv } from './csv.mjs';
 import { readings } from './readings.mjs';
+import { hq9 } from './hq9.mjs';
 import { config } from './config.mjs';
 import { licenseLog } from './license-log.mjs';
 import { withText } from './strings.mjs';
@@ -305,6 +306,7 @@ export const fileEdits = [
   ...filesystem,
   csv,
   ...readings,
+  hq9,
   traceback,
 ];
 

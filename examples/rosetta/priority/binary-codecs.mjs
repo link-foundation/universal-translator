@@ -1,6 +1,7 @@
 import { byteStrings } from './byte-strings.mjs';
 import { readPpm, writePpm } from './ppm.mjs';
 import { tape } from './tape.mjs';
+import { snusp } from './snusp.mjs';
 import { checksum } from './crc32.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -183,6 +184,7 @@ export const binaryTasks = [
   decode,
   checksum,
   tape,
+  snusp,
   byteStrings,
   readPpm,
   writePpm,
