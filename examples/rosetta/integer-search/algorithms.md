@@ -1113,3 +1113,24 @@ recomputes each power and checks divisors with an integer quotient bound.
 An independent sieve supplies primes for verification in descending
 exponent order. The quad case starts at exponent one. The penta case
 also requires n^0 + n + 1 = n + 2 to be prime.
+
+### Giuga numbers (14316)
+
+The test for every prime divisor p of a composite n is that n/p has
+remainder one modulo p. This rules out repeated factors. For the largest
+prime q, the cofactor must be greater than q and congruent to one modulo
+q. Its upper bound is the product of the smaller primes or 70000/q,
+whichever is smaller. One source factors each possible cofactor. The
+other steps through candidate multiples in increments of q². An independent
+sieve marks every composite that fails at any prime and checks all four
+survivors up to 70000.
+
+### Prime reciprocal sum (18634)
+
+For a remaining gap a/b from one, the next prime must be strictly larger
+than b/a. Trial division finds the first prime above this bound. The
+programs maintain the gap and the accumulated sum separately, testing
+the denominator before multiplication. The BigInt reference checks all
+six terms and the stopping point. After six terms the gap is
+79/2139502893234. The next candidate exceeds 27082315104, outside the
+signed 32-bit range of the common profiles.
