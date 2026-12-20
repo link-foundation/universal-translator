@@ -1192,3 +1192,37 @@ The [previous draft run](data/2026-12-20/pipeline-50628969570.log.gz)
 at `0972d1e4` recorded 4,800 passing Bun tests, two skipped and zero
 failures (lines 19780–19784). Lines 482–484 and 20096 show the remaining
 inventory failure. Of 1,793 tasks, 1,167 still lacked full inputs.
+
+## Literals and conditional loops
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 272 2312 2330 634`.
+The [first three cases](data/2026-12-20/basics31-first.log.gz) exercise branch
+selection, assignment, and Boolean operators. The [string literal case](data/2026-12-20/basics31-raw-red.log.gz)
+failed seven checks. Both readers needed to preserve literal backslashes in
+JavaScript raw templates while still evaluating substitutions. Separately,
+comparison retained the Rust character marker after evaluating a cast.
+The marker guides casting. It has no further effect when comparing a
+printed scalar. Tests distinguish a different character and the number 960
+from the string π, and check that casting π to i64 still gives 960.
+
+See the [initial failures](data/2026-12-20/basics31-reg-red.log.gz),
+[159 reader, equivalence and parity tests](data/2026-12-20/basics31-tests-full.log.gz)
+and [new literal results](data/2026-12-20/basics31-raw.log.gz). Seven additional
+targets passed per page in the JavaScript engine for
+[272](data/2026-12-20/basics31-extra-272.log.gz),
+[2312](data/2026-12-20/basics31-extra-2312.log.gz),
+[2330](data/2026-12-20/basics31-extra-2330.log.gz) and
+[634](data/2026-12-20/basics31-extra-634.log.gz).
+The [inventory](data/2026-12-20/inventory31.log.gz) counts 626 populated,
+357 incomplete and 810 absent contracts. Moving Rust literal parsing into
+its own module increased the [self-translation audit](data/2026-12-20/self-audit35.jsonl.gz)
+to 469 modules. Only 28 passed.
+
+At `0972d1e4` the [Scala loop job](data/2026-12-20/job-156230937870.log.gz)
+passed in JavaScript (lines 2191–2192) but failed in Rust (2200–2204).
+Adding Scala to fixed-size array allocation made the Rust translator skip a
+subsequent conditional restart rewrite. Both passes now run in order.
+The new lexical counter tests combine both features and check that only
+the second value prints. [Twelve JavaScript tests](data/2026-12-20/scala31-js.log.gz)
+passed. Reproduce the hosted comparison with
+`bun experiments/issue-57-session/conditional-loop-restart.mjs target/debug/universal-translator`.
