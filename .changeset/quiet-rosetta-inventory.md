@@ -435,3 +435,5 @@ Preserve carriage returns in ECMAScript templates and support UTF-8 file line ar
 Exercise five cross-entry dictionary tasks and distribute native priority comparisons across six groups without increasing their time budgets.
 
 Check ordered dictionary output, UTF-8 edits, file extension rules and reverse line display in Python, JavaScript, Rust and Go.
+
+Preserve command-line argument arrays for C, C++, Java, PHP and Perl, including empty and Unicode entries.

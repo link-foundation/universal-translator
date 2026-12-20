@@ -2,6 +2,9 @@
 
 ## December 20 language coverage
 
+The [argument and dictionary report](december-20-words.md) covers page 403,
+the five native writer failures and the dictionary source.
+
 The [array and numeric regression report](december-20-arrays.md) covers
 1,014 four-language inputs, WebAssembly growth and the open module gaps.
 

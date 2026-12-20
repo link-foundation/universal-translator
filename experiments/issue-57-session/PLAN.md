@@ -9,6 +9,10 @@ The [requirements and investigation](../../docs/case-studies/issue-57/december-2
 and [subsequent evidence](../../docs/case-studies/issue-57/december-20-arrays.md)
 record each batch and the differences between input, execution and equivalence counts.
 
+- [x] Reproduce the five argument failures in priority group 2 and the link
+      regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
+- [ ] Check the Rust and historical argument targets on the hosted runner.
+
 - [x] Recheck recovery, comments, CI timestamps, fixture roots and the two
       checkout tests. Archive the five initial failures and subsequent runs.
 - [x] Expose progress by profile and direction even when the inventory fails.
