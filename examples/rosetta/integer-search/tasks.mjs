@@ -1,3 +1,5 @@
+import { cooling } from './cooling.mjs';
+import { means } from './means.mjs';
 import { unity } from './unity.mjs';
 import { fft, dft } from './fourier.mjs';
 import { cosineTriples } from './cosine-triples.mjs';
@@ -344,6 +346,7 @@ const theory = new Set([13318, 13714, 13720, 13833, 13839, 14054, 14124]);
 export const integerGroups = {
   'rosetta-vectors': [
     mean,
+    means,
     median,
     rms,
     rangeMap,
@@ -478,6 +481,7 @@ export const integerGroups = {
     eulerNumber,
     golden,
     dice,
+    cooling,
   ],
   'rosetta-constrained': [
     ...constrained,

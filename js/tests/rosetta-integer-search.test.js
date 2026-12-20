@@ -841,3 +841,115 @@ it('checks the colour assignment at both endpoints of every graph edge', () => {
   }
   expect(index).toBe(expected.length);
 });
+
+it('bounds each scaled root and the rounded geometric mean by exact powers', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 2446);
+  const cases = [
+    [2, 2],
+    [3, 2],
+    [4, 81],
+    [5, 32],
+    [3, 15.625],
+    [4, 2],
+  ];
+  for (const [index, [degree, value]] of cases.entries()) {
+    const root = expected[2 * index];
+    const scale = expected[2 * index + 1];
+    const target = value * scale ** degree;
+    expect(root ** degree <= target && target < (root + 1) ** degree).toBe(
+      true
+    );
+  }
+  const {
+    expected: [arithmetic, geometric, harmonic, ordered],
+  } = tasks.find(({ pageid }) => pageid === 3835);
+  const target = 3628800n * 200n ** 10n;
+  const midpoint = 2n * BigInt(geometric);
+  expect(
+    (midpoint - 1n) ** 10n < target && target < (midpoint + 1n) ** 10n
+  ).toBe(true);
+  const sum = Array.from({ length: 10 }, (_, i) => 2520 / (i + 1)).reduce(
+    (a, b) => a + b,
+    0
+  );
+  expect([arithmetic, harmonic, ordered]).toEqual([
+    550,
+    Math.round(2520000 / sum),
+    1,
+  ]);
+});
+
+it('reconstructs all eighteen rationals from their continued fractions', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 9231);
+  const inputs = [
+    [1, 2],
+    [3, 1],
+    [23, 8],
+    [13, 11],
+    [22, 7],
+    [-151, 77],
+    [14142, 10000],
+    [141421, 100000],
+    [1414214, 1000000],
+    [14142136, 10000000],
+    [31, 10],
+    [314, 100],
+    [3142, 1000],
+    [31428, 10000],
+    [314285, 100000],
+    [3142857, 1000000],
+    [31428571, 10000000],
+    [314285714, 100000000],
+  ];
+  let start = 0;
+  for (const [n, d] of inputs) {
+    const end = expected.indexOf(-1, start);
+    expect(end > start).toBe(true);
+    let p = 1n;
+    let q = 0n;
+    for (let i = end - 1; i >= start; i--) {
+      [p, q] = [p * BigInt(expected[i]) + q, p];
+    }
+    expect(p * BigInt(d) === q * BigInt(n)).toBe(true);
+    start = end + 1;
+  }
+  expect(start).toBe(expected.length);
+});
+
+it('checks energy of Fourier samples and recovers the real input', () => {
+  const { expected: transformed } = tasks.find(({ pageid }) => pageid === 6674);
+  const inputs = [
+    [1, 2, -3, 1, 0, 2, 2, -1],
+    [2, -1, 0, 1, 3, 2, 0, 0],
+    [1, 0, 0, 0, 0, 0, 0, 0],
+  ];
+  const energy = (values) => values.reduce((sum, n) => sum + n * n, 0);
+  for (const [i, input] of inputs.entries()) {
+    const spectrum = transformed.slice(8 * i, 8 * i + 8);
+    expect(energy(spectrum)).toBe(4 * energy(input));
+  }
+  const { expected } = tasks.find(({ pageid }) => pageid === 13601);
+  expect(expected.slice(8)).toEqual([2, 0, 3, 0, 5, 0, 7, 0]);
+  expect(energy(expected.slice(0, 8))).toBe(4 * energy(expected.slice(8)));
+});
+
+it('compares every Euler cooling curve with the continuous solution', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 6758);
+  let index = 0;
+  for (const step of [2, 5, 10]) {
+    let temperature = 100;
+    for (let time = 0; time <= 100; time += step) {
+      const analytic = 20 + 80 * Math.exp(-0.07 * time);
+      expect(expected.slice(index, index + 4)).toEqual([
+        step,
+        time,
+        Math.round(10 * temperature),
+        Math.round(10 * analytic),
+      ]);
+      expect(temperature <= analytic).toBe(true);
+      temperature -= step * 0.07 * (temperature - 20);
+      index += 4;
+    }
+  }
+  expect(index).toBe(expected.length);
+});

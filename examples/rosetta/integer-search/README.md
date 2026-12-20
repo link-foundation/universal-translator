@@ -1060,3 +1060,19 @@ sequences and an impulse. Page 13601 transforms 2, 3, 5 and 7,
 then applies the inverse to recover those samples. Both pages
 report real and imaginary parts in pairs. The four-point phases
 are quarter turns, so all components are exact integers.
+
+## Means and cooling
+
+Page 3835 computes the arithmetic, geometric and harmonic means of
+1 through 10 in hundredths and prints 1 if they are ordered. Its
+two numerical searches for the geometric mean are checked against
+exact tenth powers at the adjacent rounding boundaries.
+
+Page 6758 applies Euler's method to the supplied cooling problem.
+Each record gives the step size, elapsed seconds, Euler temperature
+and analytical temperature. Temperatures use tenths of a degree
+Celsius. The step sizes are 2, 5 and 10 seconds, with every step
+from zero through 100 seconds included. One analytical calculation
+uses a series and repeated squaring, and the other applies a fixed
+exponential factor at each step. The oracle uses the closed forms
+of the Euler recurrence and the differential equation.
