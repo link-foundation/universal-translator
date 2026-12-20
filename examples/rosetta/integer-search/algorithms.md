@@ -138,3 +138,11 @@ component pairs. The output pairs give their sum and product, then
 the first number's negative, reciprocal in hundredths and conjugate.
 Rotating the arguments of a product component computes the imaginary
 part. The other program uses three real multiplications for the pair.
+
+Page 5397 uses the three given quaternions and the real scalar seven.
+The norm of q is truncated to thousandths. Each subsequent group of
+four gives −q, its original operand's conjugate, q + 7, q₁ + q₂, 7q,
+q₁q₂ and q₂q₁ in order. One program combines component pairs and
+two-dimensional determinants. The other computes the scalar and
+vector parts separately, using the consecutive component spacing
+to simplify each cross product coordinate.

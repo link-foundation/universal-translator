@@ -1,3 +1,4 @@
+import { quaternion } from './quaternion.mjs';
 import { complexArithmetic } from './complex.mjs';
 import { romberg } from './romberg.mjs';
 import { ramsey } from './ramsey.mjs';
@@ -474,6 +475,7 @@ export const integerGroups = {
     faulhaber,
     regression,
     complexArithmetic,
+    quaternion,
     cubicEigenvalues,
     jury,
     routh,
