@@ -1,6 +1,7 @@
 // An array occupies one bounded integer. Each power of the radix is an
 // address. JavaScript indexes octal digits from the low end and Python
 // indexes decimal digits from the high end. Both retain repeated values.
+import { patience } from './patience.mjs';
 import { distributionSorts } from './distribution-sorts.mjs';
 import { rangeSorts } from './range-sorts.mjs';
 import { pack } from './packed.mjs';
@@ -516,6 +517,7 @@ const algorithms = [
   counting,
   comb,
   pancake,
+  patience,
   bead,
   radix,
   cocktail(true),
