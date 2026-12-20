@@ -95,6 +95,7 @@ pub(crate) struct Parser {
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
     binding_source_names: Option<HashSet<String>>,
+    has_rust_characters: bool,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
 }
@@ -154,6 +155,8 @@ impl Parser {
         }
         let dialect = parser_dialect(syntax.id);
         Parser {
+            has_rust_characters: syntax.id == "rust"
+                && tokens.iter().any(|token| token.quote == Some('\'')),
             tokens: dialect.tokens(tokens),
             position: 0,
             syntax,
@@ -1643,6 +1646,9 @@ impl Parser {
             });
         }
         let single = token.quote == Some('\'');
+        if single && self.syntax.id == "rust" {
+            return Ok(text(&token.value).with("rustCharacter", true));
+        }
         if single && self.syntax.id == "cpp" {
             return Ok(Node::new("CppCharacter").with("raw", token.value.clone()));
         }

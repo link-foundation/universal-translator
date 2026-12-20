@@ -324,3 +324,62 @@ fn reads_static_rust_string_lifetime_before_stripping_storage_qualifiers() {
     );
     assert!(meaning_difference(&original, &translator.to_meta(&written, "go").unwrap()).is_none());
 }
+
+#[test]
+fn rust_characters_are_text_until_explicitly_cast() {
+    let translator = Translator::new();
+    for (literal, output) in [
+        ("'π'", "\"π\""),
+        (r"'\x41'", "\"A\""),
+        (r"'\u{1_f600}'", "\"😀\""),
+        (r"'\''", "\"'\""),
+        (r"'\\'", "\"\\\\\""),
+        (r"'\n'", "\"\\n\""),
+        ("'π' as u32", "960"),
+        ("'π' as u8", "192"),
+        ("'π' as i8", "-64"),
+        (r"'\0' as u32", "0"),
+    ] {
+        let source = format!("fn main(){{println!(\"{{}}\", {literal});}}");
+        assert_eq!(
+            translator
+                .translate(&source, "rust", "python", Mode::default())
+                .unwrap(),
+            format!("print({output})\n")
+        );
+    }
+}
+
+#[test]
+fn rust_character_type_and_static_lifetime() {
+    let source = "fn main(){let s: &'static str = \"a\"; let c: char = '❤';}";
+    assert_eq!(
+        rust(source, "rust"),
+        "fn main() {\n    let s = \"a\";\n    let c = '\\u{2764}';\n}\n"
+    );
+}
+
+#[test]
+fn invalid_rust_character_literals_and_unsupported_casts() {
+    let translator = Translator::new();
+    for literal in [
+        "''",
+        "'ab'",
+        r"'\x80'",
+        r"'\u{d800}'",
+        r"'\u{110000}'",
+        r"'\u{0000000}'",
+        r"'\u{_a}'",
+        r"'\a'",
+        "'\t'",
+        "'a' as f32",
+        "'a'; let x = c as u32",
+    ] {
+        assert!(
+            translator
+                .to_meta(&format!("fn main(){{let c = {literal};}}"), "rust")
+                .is_err(),
+            "{literal}"
+        );
+    }
+}

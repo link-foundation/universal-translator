@@ -247,3 +247,52 @@ it('reads a static Rust string lifetime before stripping storage qualifiers', ()
     meaningDifference(original, translator.toMeta(written, 'go'))
   ).toBeUndefined();
 });
+
+describe('Rust character literals', () => {
+  it('distinguishes scalar text from explicit numeric conversions', () => {
+    for (const [literal, output] of [
+      ["'π'", '"π"'],
+      ["'\\x41'", '"A"'],
+      ["'\\u{1_f600}'", '"😀"'],
+      ["'\\''", '"\'"'],
+      ["'\\\\'", '"\\\\"'],
+      ["'\\n'", '"\\n"'],
+      ["'π' as u32", '960'],
+      ["'π' as u8", '192'],
+      ["'π' as i8", '-64'],
+      ["'\\0' as u32", '0'],
+    ]) {
+      const source = `fn main(){println!("{}", ${literal});}`;
+      expect(translator.translate(source, 'rust', 'python')).toBe(
+        `print(${output})\n`
+      );
+    }
+  });
+
+  it('retains the Rust character type alongside a static lifetime', () => {
+    const source = "fn main(){let s: &'static str = \"a\"; let c: char = '❤';}";
+    expect(rust(source, 'rust')).toBe(
+      'fn main() {\n    let s = "a";\n    let c = \'\\u{2764}\';\n}\n'
+    );
+  });
+
+  it('rejects invalid scalar literals and unsupported casts', () => {
+    for (const literal of [
+      "''",
+      "'ab'",
+      "'\\x80'",
+      "'\\u{d800}'",
+      "'\\u{110000}'",
+      "'\\u{0000000}'",
+      "'\\u{_a}'",
+      "'\\a'",
+      "'\t'",
+      "'a' as f32",
+      "'a'; let x = c as u32",
+    ]) {
+      expect(() =>
+        translator.toMeta(`fn main(){let c = ${literal};}`, 'rust')
+      ).toThrow();
+    }
+  });
+});

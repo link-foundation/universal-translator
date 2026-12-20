@@ -113,6 +113,32 @@ const escapes = {
   $: '$',
 };
 
+// Rust char literals contain exactly one Unicode scalar. A hex byte
+// escape is restricted to ASCII, while braced Unicode permits separators.
+function rustCharacter(raw) {
+  if (/^[^\\\r\n\t]$/u.test(raw)) {
+    return /^[\uD800-\uDFFF]$/u.test(raw) ? undefined : raw;
+  }
+  if (/^\\[nrt0\\'"]$/u.test(raw)) {
+    return escapes[raw[1]];
+  }
+  if (/^\\x[0-7][a-fA-F0-9]$/u.test(raw)) {
+    return String.fromCodePoint(parseInt(raw.slice(2), 16));
+  }
+  if (/^\\u\{[a-fA-F0-9][a-fA-F0-9_]*\}$/u.test(raw)) {
+    const digits = raw.slice(3, -1).replaceAll('_', '');
+    const point = parseInt(digits, 16);
+    if (
+      digits.length <= 6 &&
+      point <= 0x10ffff &&
+      !(point >= 0xd800 && point <= 0xdfff)
+    ) {
+      return String.fromCodePoint(point);
+    }
+  }
+  return undefined;
+}
+
 // A Go rune is an integer code point. Octal and two-digit hexadecimal
 // escapes in rune literals denote individual bytes, even outside ASCII.
 function goRune(raw) {
@@ -284,6 +310,7 @@ class Lexer {
       () => this.lineComment(),
       () => this.directive(),
       () => this.goLiteral(),
+      () => this.rustLiteral(),
       () => this.text(),
       () => this.number(),
       () => this.name(),
@@ -630,10 +657,12 @@ class Lexer {
     return true;
   }
 
-  text() {
+  rustLiteral() {
     const character = this.source[this.index];
+    if (this.syntax.id !== 'rust' || character !== "'") {
+      return false;
+    }
     if (
-      this.syntax.id === 'rust' &&
       this.source.startsWith("'static", this.index) &&
       !/[\w']/u.test(this.source[this.index + 7] ?? '')
     ) {
@@ -641,6 +670,24 @@ class Lexer {
       this.index += 7;
       return true;
     }
+    const { raw, end } = readQuoted(
+      this.source,
+      this.index,
+      character,
+      this.line,
+      {}
+    );
+    const value = rustCharacter(raw);
+    if (value === undefined) {
+      throw new SyntaxError('Invalid Rust character literal', this.line);
+    }
+    this.push('text', value, { quote: character, decoded: true });
+    this.index = end;
+    return true;
+  }
+
+  text() {
+    const character = this.source[this.index];
     // A prefix such as Python's f or Nim's fmt marks an interpolated literal.
     const prefixed = (this.syntax.interpolation ?? []).find(
       ({ prefix }) =>

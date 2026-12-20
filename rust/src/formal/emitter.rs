@@ -460,6 +460,13 @@ impl Emitter {
             kind if crate::meta::io::OPERATIONS.contains_key(kind) => {
                 super::io::write(self, expression)
             }
+            "Text" if self.id() == "rust" && expression.flag("rustCharacter") == Some(true) => {
+                let value = expression.str("value").unwrap_or_default();
+                Ok(format!(
+                    "'\\u{{{:x}}}'",
+                    u32::from(value.chars().next().unwrap_or_default())
+                ))
+            }
             "Text" => Ok(self.text_expression(expression.str("value").unwrap_or_default())),
             "Boolean" => {
                 self.type_name("boolean");

@@ -525,9 +525,24 @@ const withArrayExpressions = (Base) =>
         return node('Length', { array: this.unary() });
       }
       const value = super.unary();
-      // Rust: value as i64. The conversion only changes the integer width.
       if (this.syntax.id === 'rust' && this.accept('as')) {
-        this.expectName();
+        const type = this.expectName();
+        if (value.rustCharacter) {
+          return rustCharacterCast(value.value, type, this.peek().line);
+        }
+        // A named value might be a character. Dropping its cast as a
+        // width-only numeric conversion would silently retain text.
+        if (
+          value.kind !== 'Number' &&
+          (this.hasRustCharacters ??= this.tokens.some(
+            (token) => token.quote === "'"
+          ))
+        ) {
+          throw new SyntaxError(
+            'Unsupported Rust character conversion',
+            this.peek().line
+          );
+        }
       }
       return value;
     }
@@ -695,3 +710,23 @@ const withArrayStatements = (Base) =>
 
 export const withArrays = (Base) =>
   withArrayStatements(withArrayExpressions(withArrayConstructors(Base)));
+
+// Rust integer casts truncate a Unicode code point to the target width.
+function rustCharacterCast(value, type, line) {
+  const point = value.codePointAt(0);
+  switch (type) {
+    case 'u8':
+      return number(point & 255);
+    case 'u16':
+      return number(point & 65535);
+    case 'i8':
+      return number((point << 24) >> 24);
+    case 'i16':
+      return number((point << 16) >> 16);
+    default:
+      if (/^[iu](?:32|64|128|size)$/u.test(type)) {
+        return number(point);
+      }
+      throw new SyntaxError('Unsupported Rust character conversion', line);
+  }
+}

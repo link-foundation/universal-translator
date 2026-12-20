@@ -522,9 +522,42 @@ impl Parser {
         if self.syntax.id == "rocq" {
             return Ok(rocq_not_equal(value));
         }
-        // Rust: value as i64. The conversion only changes the integer width.
         if self.syntax.id == "rust" && self.accept("as") {
-            self.expect_name()?;
+            let target = self.expect_name()?;
+            if value.flag("rustCharacter") == Some(true) {
+                let point = u32::from(
+                    value
+                        .str("value")
+                        .unwrap_or_default()
+                        .chars()
+                        .next()
+                        .unwrap_or_default(),
+                );
+                // Narrowing an integer truncates the Unicode code point.
+                let integer = match target.as_str() {
+                    "u8" => f64::from(point as u8),
+                    "u16" => f64::from(point as u16),
+                    "i8" => f64::from(point as i8),
+                    "i16" => f64::from(point as i16),
+                    "u32" | "u64" | "u128" | "usize" | "i32" | "i64" | "i128" | "isize" => {
+                        f64::from(point)
+                    }
+                    _ => {
+                        return Err(GrammarError::syntax(
+                            "Unsupported Rust character conversion",
+                            self.current().line,
+                        ));
+                    }
+                };
+                return Ok(number(integer));
+            }
+            // Avoid dropping a named character conversion as a width-only cast.
+            if !value.is("Number") && self.has_rust_characters {
+                return Err(GrammarError::syntax(
+                    "Unsupported Rust character conversion",
+                    self.current().line,
+                ));
+            }
         }
         Ok(value)
     }

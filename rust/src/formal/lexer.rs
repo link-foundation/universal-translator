@@ -126,6 +126,41 @@ pub(crate) fn bash_delimiter_end(
     None
 }
 
+/// Rust characters contain one Unicode scalar. Hex byte escapes are ASCII.
+fn rust_character(raw: &str) -> Option<char> {
+    let Some(escape) = raw.strip_prefix('\\') else {
+        let mut chars = raw.chars();
+        let value = chars.next()?;
+        return (!matches!(value, '\n' | '\r' | '\t') && chars.next().is_none()).then_some(value);
+    };
+    match escape {
+        "n" => Some('\n'),
+        "r" => Some('\r'),
+        "t" => Some('\t'),
+        "0" => Some('\0'),
+        "\\" => Some('\\'),
+        "'" => Some('\''),
+        "\"" => Some('"'),
+        _ if escape.starts_with('x')
+            && escape.len() == 3
+            && escape[1..].bytes().all(|c| c.is_ascii_hexdigit()) =>
+        {
+            char::from_u32(u32::from_str_radix(&escape[1..], 16).ok()?).filter(char::is_ascii)
+        }
+        _ => {
+            let digits = escape.strip_prefix("u{")?.strip_suffix('}')?;
+            let hex = digits.replace('_', "");
+            if digits.starts_with('_')
+                || hex.len() > 6
+                || !hex.bytes().all(|c| c.is_ascii_hexdigit())
+            {
+                return None;
+            }
+            char::from_u32(u32::from_str_radix(&hex, 16).ok()?)
+        }
+    }
+}
+
 /// A Go rune denotes one integer scalar. Octal escapes are limited to a byte.
 fn go_rune(raw: &str) -> Option<char> {
     let Some(escape) = raw.strip_prefix('\\') else {
@@ -977,6 +1012,28 @@ impl<'a> Lexer<'a> {
         let Some(character) = self.at(0) else {
             return Ok(false);
         };
+        if self.syntax.id == "rust" && character == '\'' {
+            let (raw, end) = read_quoted(
+                &self.source,
+                self.index,
+                character,
+                self.line,
+                false,
+                false,
+                false,
+            )?;
+            let value = rust_character(&raw)
+                .ok_or_else(|| GrammarError::syntax("Invalid Rust character literal", self.line))?;
+            self.push_text(
+                TokenType::Text,
+                &value.to_string(),
+                Some(character),
+                InterpolationStyle::Plain,
+            );
+            self.tokens.last_mut().expect("pushed").decoded = true;
+            self.index = end;
+            return Ok(true);
+        }
         let is_quote = |c: Option<char>| c.is_some_and(|c| self.syntax.quotes.contains(&c));
         // A prefix such as Python's f or Nim's fmt marks an interpolated
         // literal.

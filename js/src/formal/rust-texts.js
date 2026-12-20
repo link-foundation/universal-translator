@@ -178,6 +178,9 @@ export const withOwnedTexts = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (expression.rustCharacter) {
+        return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
+      }
       return expression.kind === 'RustBorrow'
         ? `&${super.expression(expression.operand, 9)}`
         : super.expression(expression, parent);
@@ -267,6 +270,12 @@ export const withOwnedTexts = (Base) =>
 // `&text` and `&mut text` denote the value they borrow.
 export const withBorrows = (Base) =>
   class BorrowParser extends Base {
+    textLiteral(token) {
+      return token.quote === "'"
+        ? { ...text(token.value), rustCharacter: true }
+        : super.textLiteral(token);
+    }
+
     primary() {
       if (this.accept('&')) {
         this.accept('mut');
