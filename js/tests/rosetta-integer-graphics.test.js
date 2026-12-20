@@ -11,6 +11,11 @@ it('checks integer examples for complete SVG rendering', () => {
     const { expected, plot } = task;
     const stdout = renderPlot(task, expected.join('\n'));
     expect(stdout.includes('NaN')).toBe(false);
+    if (plot.kind === 'drift') {
+      expect(stdout.split('<path ').length - 1).toBe(16 * 4 * 48);
+      expect(stdout.includes('<animate')).toBe(false);
+      continue;
+    }
     if (plot.kind === 'pentaflake') {
       for (let order = 1; order <= 5; order++) {
         const svg = renderPlot(task, expected.join('\n'), order);

@@ -338,3 +338,21 @@ without repeating their coordinates. The render-plot command above defaults
 to order five. To display a lower order, pass it after the page number,
 for example `node examples/rosetta/integer-search/render-plot.mjs 10843 3`.
 The renderer sums unused offsets back into the larger leaf vertices.
+
+## Patterns and turtle paths
+
+Page 11013 combines three parabolic waves at horizontal, diagonal and
+radial phases on a 20 × 20 raster. The second program evaluates each
+wave about its vertex. Page 13832 builds a static peripheral drift
+illusion from sixteen disks with four rings each. Each quartet of
+integers supplies a column, row, ring number and packed contrast sequence.
+The renderer repeats that sequence twelve times around the ring.
+
+Page 6831 draws two taijitu symbols of diameters 12 and 20 pixels.
+The programs test squared distances from both lobe centers or select
+the nearer one from the sign of the vertical coordinate. Page 13760
+draws a 60-unit house and a bar chart for 2, 5, 4 and 3 inside a
+100-unit square. The turtle follows commands encoded as headings in
+eighth turns and steps in axis units. Each figure returns to its start
+and resets the heading to east. The second program constructs segments
+from the desired endpoints. All four use the render-plot command above.

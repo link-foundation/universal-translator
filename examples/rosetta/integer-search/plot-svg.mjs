@@ -2,6 +2,27 @@ import { wheelSvg } from './colour-wheel.mjs';
 import { voxelSvg } from './voxel-svg.mjs';
 import { meshSvg } from './mesh-svg.mjs';
 import { motionSvg } from './motion-svg.mjs';
+function drift(values) {
+  const colors = ['#050510', '#2441a5', '#fff', '#ffdb24'];
+  const rings = [];
+  for (let i = 0; i < values.length; i += 4) {
+    const [x, y, level, cycle] = values.slice(i, i + 4);
+    if (cycle !== 123 && cycle !== 321) {
+      throw new Error('Invalid contrast cycle');
+    }
+    const order = String(cycle).padStart(4, '0');
+    const r = level * 20;
+    const wedges = Array.from({ length: 48 }, (_, index) => {
+      const fill = colors[Number(order[index % 4])];
+      return `<path transform="rotate(${index * 7.5})" d="M${r} 0 l${-0.009 * r} ${0.131 * r} L${(r - 20) * 0.991} ${(r - 20) * 0.131} L${r - 20} 0 Z" fill="${fill}" stroke="${fill}" stroke-width="0.35"/>`;
+    });
+    rings.push(
+      `<g transform="translate(${x * 180 + 90} ${y * 180 + 90})">${wedges.join('\n')}</g>`
+    );
+  }
+  return { box: '0 0 720 720', body: rings.join('\n') };
+}
+
 function card({ bands, repeat = 1, palette }, values) {
   const width = 768 / repeat;
   const height = 384 / bands.length;
@@ -144,6 +165,7 @@ export function renderPlot(task, input, order = 5) {
     };
   }
   const renderers = {
+    drift: () => drift(values),
     pentaflake: () => pentagons(values, order),
     voxels: () => voxelSvg(task.plot, values),
     mesh: () => meshSvg(task.plot, values),

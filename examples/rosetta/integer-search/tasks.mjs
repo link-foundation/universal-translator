@@ -1,3 +1,7 @@
+import { turtleHouse } from './turtleHouse.mjs';
+import { duality } from './duality.mjs';
+import { drift } from './drift.mjs';
+import { plasma } from './plasma.mjs';
 import { pentaflake } from './pentaflake.mjs';
 import { superellipse } from './superellipse.mjs';
 import { regularStar } from './regular-star.mjs';
@@ -547,6 +551,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    turtleHouse,
+    duality,
+    drift,
+    plasma,
     pentaflake,
     superellipse,
     regularStar,
