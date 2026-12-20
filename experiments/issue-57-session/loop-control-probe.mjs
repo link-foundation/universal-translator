@@ -120,15 +120,17 @@ for (const engine of engines) {
       ),
     /Unexpected "outer" after statement/u
   );
-  assert.throws(
-    () =>
-      engine.translate(
-        'for (let n = 0; n < 6; n += 2) { continue; }\n',
-        'javascript',
-        'python'
-      ),
-    /requires a loop update/u
-  );
+  const next = `let attempts = 0;
+for (var n = 0; n < 6; n += 2) {
+  attempts++;
+  if (attempts > 3) { break; }
+  if (n === 2) { continue; }
+  console.log(n);
+}
+console.log(attempts);`;
+  const advanced = engine.translate(next, 'javascript', 'python');
+  engine.assertMeaning(next, advanced, 'javascript', 'python');
+  assertBehavior(observeProgram, advanced, 'python', [{ stdout: '0\n4\n3\n' }]);
   assert.throws(
     () =>
       engine.translate(

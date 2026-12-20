@@ -893,7 +893,7 @@ fn classic_loop(
             crate::meta::loop_control::stable_loop_bound(&variable, bound, body.nodes("statements"))
         });
     if !counts {
-        crate::formal::loop_control::reject_continue_before_update(&body)?;
+        crate::formal::loop_control::check_continue_before_update(&body)?;
         let start = if initial.is("Declaration") {
             Node::new("Assignment")
                 .with("name", variable)
@@ -906,8 +906,12 @@ fn classic_loop(
             .with("name", update.name)
             .with("operator", update.operator)
             .with("value", update.value);
+        let mut body = body;
+        crate::meta::loop_control::update_before_continue(&mut body, &step);
         let mut statements = body.node_list("statements");
-        statements.push(step);
+        if !statements.last().is_some_and(|last| last.is("LoopControl")) {
+            statements.push(step);
+        }
         let looped = Node::new("While")
             .with("condition", condition)
             .with("body", block(statements));

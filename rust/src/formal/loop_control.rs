@@ -56,7 +56,24 @@ pub(super) fn action(id: &str, surface: &str) -> Option<&'static str> {
         .find(|control| word(id, control) == Some(surface))
 }
 
-pub(super) fn reject_continue_before_update(node: &Node) -> Result<(), GrammarError> {
+// Do not insert an update across a boundary such as a finally block.
+pub(super) fn check_continue_before_update(node: &Node) -> Result<(), GrammarError> {
+    if matches!(node.kind.as_str(), "Block" | "Statements") {
+        for child in node.nodes("statements") {
+            if !child.is("LoopControl") {
+                check_continue_before_update(child)?;
+            }
+        }
+        return Ok(());
+    }
+    if node.is("If") {
+        for arm in ["then", "otherwise"] {
+            if let Some(child) = node.node(arm) {
+                check_continue_before_update(child)?;
+            }
+        }
+        return Ok(());
+    }
     if let Some(statement) = current_loop_continue(node) {
         return Err(loop_control_error(
             statement,

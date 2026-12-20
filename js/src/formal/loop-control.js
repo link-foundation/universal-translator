@@ -78,7 +78,24 @@ export function readLoopControl(parser, word) {
   return action;
 }
 
-export function rejectContinueBeforeUpdate(value) {
+// Only insert the update on paths handled by updateBeforeContinue.
+// In particular an update must not run ahead of a finally block.
+export function checkContinueBeforeUpdate(value) {
+  if (value.kind === 'Block' || value.kind === 'Statements') {
+    for (const child of value.statements) {
+      if (child.kind !== 'LoopControl') {
+        checkContinueBeforeUpdate(child);
+      }
+    }
+    return;
+  }
+  if (value.kind === 'If') {
+    checkContinueBeforeUpdate(value.then);
+    if (value.otherwise) {
+      checkContinueBeforeUpdate(value.otherwise);
+    }
+    return;
+  }
   const statement = currentLoopContinue(value);
   if (statement) {
     throw loopControlError(

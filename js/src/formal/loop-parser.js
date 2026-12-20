@@ -2,8 +2,8 @@
 // for loops, and Ruby's (first..last).each blocks. Counting loops become
 // CountingLoop nodes; every other C-style loop becomes a while loop.
 
-import { stableLoopBound } from '../meta/loop-control.js';
-import { rejectContinueBeforeUpdate } from './loop-control.js';
+import { stableLoopBound, updateBeforeContinue } from '../meta/loop-control.js';
+import { checkContinueBeforeUpdate } from './loop-control.js';
 import { SyntaxError } from './lexer.js';
 import { neutralName } from '../meta/names.js';
 import { add, block, name, node, number } from '../meta/tree.js';
@@ -364,7 +364,7 @@ export function countingLoop(initial, condition, update, body, scoped = true) {
         : add(condition.right, number(1));
     return node('CountingLoop', { variable, start: initial.value, end, body });
   }
-  rejectContinueBeforeUpdate(body);
+  checkContinueBeforeUpdate(body);
   const start =
     initial.kind === 'Declaration'
       ? node('Assignment', {
@@ -374,10 +374,12 @@ export function countingLoop(initial, condition, update, body, scoped = true) {
         })
       : initial;
   const step = node('Assignment', update);
-  const loop = node('While', {
-    condition,
-    body: block([...body.statements, step]),
-  });
+  updateBeforeContinue(body, () => node('Assignment', update));
+  const statements = [...body.statements];
+  if (statements.at(-1)?.kind !== 'LoopControl') {
+    statements.push(step);
+  }
+  const loop = node('While', { condition, body: block(statements) });
   const setup = start.kind === 'Statements' ? start.statements : [start];
   return node('Statements', { statements: [...setup, loop] });
 }
