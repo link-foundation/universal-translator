@@ -902,3 +902,37 @@ it('finishes reading a fresh local array before replacing its contents in C', ()
     );
   }
 });
+
+it('carries a borrowed C array length across repeated in-place returns', () => {
+  const source =
+    'function shift(a, d) { for (let i=0; i<a.length; i++) { a[i]=a[i]+d; } return a; } function run(data, n) { let values = data; if(n>0){ values=shift(values,n); } values=shift(values,1); return values[0]+values.length; } console.log(run([4,5], 2));';
+  for (const input of [source, source.replace('[4,5]', '[4000000000,5]')]) {
+    const { translation, equivalent } = checkEquivalence(translator, {
+      source: input,
+      from: 'javascript',
+      to: 'c',
+    });
+    const type = input === source ? 'int' : 'long long';
+    assert.ok(translation.includes(`${type}* shift(`), translation);
+    assert.ok(translation.includes(`${type}* values = data;`), translation);
+    assert.match(translation, /shift\(values, ut_count\d*,/u);
+    assert.ok(equivalent);
+    for (const edit of [
+      translation.replace('return a;', 'return values;'),
+      translation.replace(/shift\(values, ut_count\d*,/u, 'shift(values, 0,'),
+      translation.replace('= shift(values,', '= shift(data,'),
+    ]) {
+      assert.notEqual(edit, translation);
+      assert.throws(() => translator.toMeta(edit, 'c'), /array length/u);
+    }
+  }
+  assert.throws(
+    () =>
+      translator.translate(
+        source.replace('return a;', 'if(d>4){return [0];} return a;'),
+        'javascript',
+        'c'
+      ),
+    /array length|array result/u
+  );
+});

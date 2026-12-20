@@ -49,6 +49,81 @@ function bindingsOf(body, parameters = [], retainsType = () => false) {
   return local;
 }
 
+// A returned pointer can reuse its first argument's length only when
+// every exit returns that argument and the binding itself stays fixed.
+const pointer = (type) =>
+  type === 'source:int *' || type === 'source:long long *';
+
+function borrowedResults(functions, reading) {
+  const borrowed = new Set();
+  for (const fn of functions) {
+    const input = fn.parameters?.[0];
+    if (
+      input?.type !== 'array' ||
+      !fn.body ||
+      !(reading ? pointer(fn.returnType) : fn.returnType === 'array')
+    ) {
+      continue;
+    }
+    const last = fn.body.statements.at(-1);
+    let valid = last?.kind === 'Return';
+    walk(fn.body, (n) => {
+      if (n.kind === 'Return' && !refersTo(n.value, input.name)) {
+        valid = false;
+      }
+    });
+    if (
+      valid &&
+      bindingsOf(fn.body, fn.parameters).get(input.name) === 'array'
+    ) {
+      borrowed.add(fn.name);
+    }
+  }
+  return borrowed;
+}
+
+// The original parameter is used exclusively to initialize this alias.
+// This also makes the reverse mapping from a count to its owner unique.
+function borrowedBinding(body, parameters, counts, borrowed, reading) {
+  const first = body.statements?.[0];
+  const input = first?.value?.name;
+  if (
+    !borrowed.size ||
+    first?.kind !== 'Declaration' ||
+    !(reading ? pointer(first.type) : first.type === 'array') ||
+    !refersTo(first.value, input) ||
+    !counts.has(input) ||
+    !parameters.some((p) => p.name === input && p.type === 'array')
+  ) {
+    return;
+  }
+  const id = first.name;
+  let reads = 0,
+    writes = 0;
+  walk(body, (n) => {
+    if (refersTo(n, input)) {
+      reads++;
+    }
+  });
+  const retained = bindingsOf(body, parameters, (n) => {
+    const call = n.value;
+    if (
+      n.name === id &&
+      n.operator === '=' &&
+      call.kind === 'Call' &&
+      borrowed.has(call.callee) &&
+      refersTo(call.arguments[0], id)
+    ) {
+      writes++;
+      return true;
+    }
+    return false;
+  });
+  if (reads === 1 && writes && retained.get(id) === first.type) {
+    return { id, input };
+  }
+}
+
 function needsLengths(program, counted) {
   return program.functions.some((fn) => {
     const arrays = new Set(
@@ -231,7 +306,12 @@ export function carryCArrayLengths(program, syntax) {
     return { program, prelude: '' };
   }
   const counted = syntax.id === 'c' ? storedArray : numeric;
-  const needsCounts = needsLengths(program, counted);
+  const borrowed = borrowedResults(
+    syntax.id === 'c' ? program.functions : [],
+    false
+  );
+  const pointerType = `source:${syntax.types?.integer ?? 'int'} *`;
+  const needsCounts = borrowed.size > 0 || needsLengths(program, counted);
   let needsEmpty = false;
   walk(program, (current) => {
     needsEmpty ||= emptyStorage(current, mayBeEmpty);
@@ -268,7 +348,19 @@ export function carryCArrayLengths(program, syntax) {
         invalid('an array parameter is shadowed or reassigned');
       }
     }
+    const binding = borrowedBinding(body, parameters, counts, borrowed, false);
+    if (binding) {
+      local.set(binding.id, 'array');
+      counts.set(binding.id, counts.get(binding.input));
+    }
     const calls = rewrite(body, (current) => {
+      if (
+        binding &&
+        current.kind === 'Declaration' &&
+        current.name === binding.id
+      ) {
+        return { ...current, type: pointerType };
+      }
       if (current.kind === 'Length' && counts.has(current.array.name)) {
         return { ...name(counts.get(current.array.name)), type: 'integer' };
       }
@@ -301,6 +393,7 @@ export function carryCArrayLengths(program, syntax) {
       ...program,
       functions: program.functions.map((fn) => ({
         ...fn,
+        ...(borrowed.has(fn.name) ? { returnType: pointerType } : {}),
         body: bodyOf(fn.body, fn.parameters, fn.name),
         parameters:
           signatures
@@ -482,6 +575,7 @@ export function readCArrayLengths(tree, { alias, storage }) {
   }
   const signatures = new Map();
   const usedCounts = new Set();
+  const borrowed = borrowedResults(tree.items, true);
   for (const item of tree.items) {
     if (item.kind === 'Function') {
       const signature = readSignature(item.parameters, alias);
@@ -519,8 +613,22 @@ export function readCArrayLengths(tree, { alias, storage }) {
         invalid('an array parameter or its length is shadowed or reassigned');
       }
     }
+    const binding = borrowedBinding(body, parameters, counts, borrowed, true);
+    if (binding) {
+      const count = counts.get(binding.input);
+      local.set(binding.id, 'array');
+      counts.set(binding.id, count);
+      arrays.set(count, binding.id);
+    }
     const arraysRestored = readEmptyStorage(body, empty, storage);
     const calls = rewrite(arraysRestored, (current) => {
+      if (
+        binding &&
+        current.kind === 'Declaration' &&
+        current.name === binding.id
+      ) {
+        return { ...current, type: 'array' };
+      }
       const callee = current.kind === 'Call' && signatures.get(current.callee);
       if (!callee) {
         return current;
@@ -563,6 +671,7 @@ export function readCArrayLengths(tree, { alias, storage }) {
       const signature = signatures.get(item.name);
       return {
         ...item,
+        ...(borrowed.has(item.name) ? { returnType: 'array' } : {}),
         parameters: signature?.map(withoutCount) ?? item.parameters,
         body: read(item.body, item.parameters, signature),
       };

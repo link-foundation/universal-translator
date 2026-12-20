@@ -905,3 +905,43 @@ fn finishes_reading_a_fresh_local_array_before_replacing_its_contents_in_c() {
         );
     }
 }
+
+#[test]
+fn carries_a_borrowed_c_array_length_across_repeated_in_place_returns() {
+    let source = "function shift(a, d) { for (let i=0; i<a.length; i++) { a[i]=a[i]+d; } return a; } function run(data, n) { let values = data; if(n>0){ values=shift(values,n); } values=shift(values,1); return values[0]+values.length; } console.log(run([4,5], 2));";
+    let t = Translator::new();
+    for (input, scalar) in [
+        (source.to_owned(), "int"),
+        (source.replace("[4,5]", "[4000000000,5]"), "long long"),
+    ] {
+        let output = translate(&input, "javascript", "c");
+        assert!(output.contains(&format!("{scalar}* shift(")), "{output}");
+        assert!(
+            output.contains(&format!("{scalar}* values = data;")),
+            "{output}"
+        );
+        assert!(output.contains("shift(values, ut_count"), "{output}");
+        assert!(same_meaning(
+            &t.to_meta(&input, "javascript").unwrap(),
+            &t.to_meta(&output, "c").unwrap()
+        ));
+        for edit in [
+            output.replace("return a;", "return values;"),
+            output.replace("shift(values, ut_count2,", "shift(values, 0,"),
+            output.replacen("= shift(values,", "= shift(data,", 1),
+        ] {
+            assert_ne!(edit, output);
+            let error = t.to_meta(&edit, "c").unwrap_err().to_string();
+            assert!(error.contains("array length"), "{error}");
+        }
+    }
+    let unsafe_call = source.replace("return a;", "if(d>4){return [0];} return a;");
+    let error = t
+        .translate(&unsafe_call, "javascript", "c", Mode::default())
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("array length") || error.contains("array result"),
+        "{error}"
+    );
+}

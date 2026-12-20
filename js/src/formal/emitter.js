@@ -1465,12 +1465,13 @@ export function emitProgram(program, languageId) {
   if (reduction) {
     return reduction;
   }
-  const carried = carryCArrayLengths(program, syntax);
+  const scalar = wide.scalarSyntax(program, syntax);
+  const carried = carryCArrayLengths(program, scalar);
   return (
     carried.prelude +
-    mappedEmitter(
-      new LanguageEmitter(wide.scalarSyntax(carried.program, syntax))
-    ).program(wide.widen(prepareFileBytes(carried.program, syntax), syntax.id))
+    mappedEmitter(new LanguageEmitter(scalar)).program(
+      wide.widen(prepareFileBytes(carried.program, syntax), syntax.id)
+    )
   );
 }
 

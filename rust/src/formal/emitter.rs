@@ -1811,11 +1811,11 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
     if let Some(written) = super::real_reductions::write(program, language) {
         return Ok(written);
     }
+    let syntax = super::wide_accumulators::scalar_syntax(program, syntax);
     let carried = super::c_array_lengths::carry(program, &syntax)?;
     let (program, prelude) = carried
         .as_ref()
         .map_or((program, ""), |(tree, prelude)| (tree, prelude.as_str()));
-    let syntax = super::wide_accumulators::scalar_syntax(program, syntax);
     let files = super::c_array_lengths::prepare_file_bytes(program, &syntax)?;
     let program = files.as_ref().unwrap_or(program);
     let widened = super::wide_accumulators::widen(program, syntax.id);

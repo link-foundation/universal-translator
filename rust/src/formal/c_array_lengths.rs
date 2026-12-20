@@ -55,7 +55,7 @@ fn bindings_retaining(
     body: &Node,
     parameters: &Node,
     field: &str,
-    retains_type: impl Fn(&str, &Node) -> bool,
+    mut retains_type: impl FnMut(&str, &Node) -> bool,
 ) -> Bindings {
     let mut local: Bindings = parameters
         .nodes(field)
@@ -95,6 +95,124 @@ fn counts_of(signature: Option<&Signature>) -> Counts {
 
 fn counted(kind: Option<&str>, syntax: &Syntax) -> bool {
     numeric(kind) || (syntax.id == "c" && kind == Some("array<text>"))
+}
+
+// A returned pointer can reuse its first argument's length only when
+// every exit returns that argument and the binding itself stays fixed.
+fn pointer(kind: Option<&str>) -> bool {
+    matches!(kind, Some("source:int *" | "source:long long *"))
+}
+
+struct Borrowed {
+    results: HashSet<String>,
+    pointer_type: &'static str,
+}
+
+impl Borrowed {
+    fn new(items: Vec<&Node>, reading: bool, wide: bool) -> Self {
+        let results = items
+            .into_iter()
+            .filter_map(|function| {
+                let input = *function.nodes("parameters").first()?;
+                let result = function.str("returnType");
+                if input.str("type") != Some("array")
+                    || !(if reading {
+                        pointer(result)
+                    } else {
+                        result == Some("array")
+                    })
+                {
+                    return None;
+                }
+                let id = input.str("name")?;
+                let body = function.node("body")?;
+                let mut valid = body.nodes("statements").last()?.is("Return");
+                walk(body, |node| {
+                    if node.is("Return") && !node.node("value").is_some_and(|v| v.is_name(id)) {
+                        valid = false;
+                    }
+                });
+                if valid
+                    && bindings_of(body, function, "parameters")
+                        .get(id)
+                        .map(String::as_str)
+                        == Some("array")
+                {
+                    return Some(function.str("name")?.to_owned());
+                }
+                None
+            })
+            .collect();
+        Self {
+            results,
+            pointer_type: if wide {
+                "source:long long *"
+            } else {
+                "source:int *"
+            },
+        }
+    }
+
+    // Only the alias reads the original parameter, so a hidden count has
+    // one unambiguous owner when we restore length expressions.
+    fn binding(
+        &self,
+        body: &Node,
+        owner: &Node,
+        counts: &Counts,
+        reading: bool,
+    ) -> Option<(String, String)> {
+        if self.results.is_empty() {
+            return None;
+        }
+        let first = *body.nodes("statements").first()?;
+        let initial = first.node("value")?;
+        let input = initial.str("name")?;
+        let id = first.str("name")?;
+        let kind = first.str("type");
+        if !first.is("Declaration")
+            || !(if reading {
+                pointer(kind)
+            } else {
+                kind == Some("array")
+            })
+            || !initial.is("Name")
+            || !counts.contains_key(input)
+            || !owner
+                .nodes("parameters")
+                .iter()
+                .any(|p| p.str("name") == Some(input) && p.str("type") == Some("array"))
+        {
+            return None;
+        }
+        let mut reads = 0;
+        walk(body, |node| {
+            if node.is_name(input) {
+                reads += 1;
+            }
+        });
+        let mut writes = false;
+        let retained = bindings_retaining(body, owner, "parameters", |binding, node| {
+            if binding == id
+                && node.str("operator") == Some("=")
+                && let Some(call) = node.node("value")
+                && call.is("Call")
+                && call
+                    .str("callee")
+                    .is_some_and(|name| self.results.contains(name))
+                && call
+                    .nodes("arguments")
+                    .first()
+                    .is_some_and(|v| v.is_name(id))
+            {
+                writes = true;
+                return true;
+            }
+            false
+        });
+        (reads == 1 && writes && retained.get(id).map(String::as_str) == kind)
+            .then(|| (id.to_owned(), input.to_owned()))
+    }
 }
 
 fn needs_lengths(program: &Node, syntax: &Syntax) -> bool {
@@ -269,17 +387,30 @@ fn write_body(
     signatures: &Signatures,
     signature: Option<&Signature>,
     storage: Option<&str>,
+    borrowed: &Borrowed,
 ) -> Result<Node> {
     let body = owner.node(body_field).expect("program block");
-    let counts = counts_of(signature);
-    let local = bindings_of(body, owner, parameter_field);
+    let mut counts = counts_of(signature);
+    let mut local = bindings_of(body, owner, parameter_field);
     if counts
         .keys()
         .any(|array| !stored_array(local.get(array).map(String::as_str)))
     {
         return Err(invalid("an array parameter is shadowed or reassigned"));
     }
+    let binding = borrowed.binding(body, owner, &counts, false);
+    if let Some((id, input)) = &binding {
+        local.insert(id.clone(), "array".into());
+        counts.insert(id.clone(), counts[input].clone());
+    }
     let calls = rewrite_checked(body, |node| {
+        if node.is("Declaration")
+            && binding
+                .as_ref()
+                .is_some_and(|(id, _)| node.str("name") == Some(id.as_str()))
+        {
+            node.set("type", borrowed.pointer_type);
+        }
         if node.is("Length")
             && let Some(count) = node
                 .node("array")
@@ -446,7 +577,16 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
     if !family(syntax) {
         return Ok(None);
     }
-    let needs_counts = needs_lengths(program, syntax);
+    let borrowed = Borrowed::new(
+        if syntax.id == "c" {
+            program.nodes("functions")
+        } else {
+            Vec::new()
+        },
+        false,
+        syntax.number_suffix == Some("LL"),
+    );
+    let needs_counts = !borrowed.results.is_empty() || needs_lengths(program, syntax);
     let mut needs_empty = false;
     walk(program, |node| {
         needs_empty |= empty_storage(node, may_be_empty);
@@ -486,8 +626,15 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
             &signatures,
             signature,
             storage.as_deref(),
+            &borrowed,
         )?;
         let mut function = function.clone().with("body", body);
+        if function
+            .str("name")
+            .is_some_and(|id| borrowed.results.contains(id))
+        {
+            function.set("returnType", borrowed.pointer_type);
+        }
         if let Some(signature) = signature {
             let mut parameters = Vec::new();
             for slot in signature {
@@ -511,6 +658,7 @@ pub(super) fn carry(program: &Node, syntax: &Syntax) -> Result<Option<(Node, Str
         &signatures,
         None,
         storage.as_deref(),
+        &borrowed,
     )?;
     let mut prelude = format!("{MARKER}\ntypedef int {alias};\n");
     if let Some(storage) = storage {
@@ -737,12 +885,13 @@ struct Reader<'a> {
     storage: Option<&'a str>,
     signatures: Signatures,
     used_counts: HashSet<String>,
+    borrowed: Borrowed,
 }
 
 impl Reader<'_> {
     fn body(&self, body: &Node, owner: &Node, signature: Option<&Signature>) -> Result<Node> {
-        let counts = counts_of(signature);
-        let local = bindings_of(body, owner, "parameters");
+        let mut counts = counts_of(signature);
+        let mut local = bindings_of(body, owner, "parameters");
         let parameters = owner
             .nodes("parameters")
             .into_iter()
@@ -762,18 +911,33 @@ impl Reader<'_> {
         } else {
             (body.clone(), HashSet::new())
         };
+        let binding = self.borrowed.binding(&body, owner, &counts, true);
+        if let Some((id, input)) = &binding {
+            local.insert(id.clone(), "array".into());
+            counts.insert(id.clone(), counts[input].clone());
+        }
         let scope = Scope {
             local,
             counts,
             parameters,
             empty,
         };
-        let arrays: HashMap<_, _> = scope
+        let mut arrays: HashMap<_, _> = scope
             .counts
             .iter()
             .map(|(array, count)| (count.as_str(), array.as_str()))
             .collect();
+        if let Some((id, input)) = &binding {
+            arrays.insert(scope.counts[input].as_str(), id.as_str());
+        }
         let calls = rewrite_checked(&body, |node| {
+            if node.is("Declaration")
+                && binding
+                    .as_ref()
+                    .is_some_and(|(id, _)| node.str("name") == Some(id.as_str()))
+            {
+                node.set("type", "array");
+            }
             if node.is("Call")
                 && let Some(callee) = node
                     .str("callee")
@@ -807,6 +971,12 @@ impl Reader<'_> {
         let signature = item.str("name").and_then(|name| self.signatures.get(name));
         let body = self.body(item.node("body").expect("function block"), item, signature)?;
         let mut logical = item.clone().with("body", body);
+        if item
+            .str("name")
+            .is_some_and(|id| self.borrowed.results.contains(id))
+        {
+            logical.set("returnType", "array");
+        }
         if let Some(signature) = signature {
             let parameters = signature
                 .iter()
@@ -827,6 +997,7 @@ pub(super) fn read(tree: Node, bindings: &[String]) -> Result<Node> {
         storage: bindings.get(1).map(String::as_str),
         signatures: Signatures::new(),
         used_counts: HashSet::new(),
+        borrowed: Borrowed::new(tree.nodes("items"), true, false),
     };
     for function in tree
         .nodes("items")
