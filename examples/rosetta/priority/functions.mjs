@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { diatomicRatios } from './diatomic-ratios.mjs';
 import { digitPaths } from './digit-paths.mjs';
 import { gapfulRanges } from './gapful-ranges.mjs';
 import { divisorSieves } from './divisor-sieves.mjs';
@@ -730,4 +731,5 @@ export const functions = [
   ...divisorSieves,
   ...gapfulRanges,
   ...digitPaths,
+  ...diatomicRatios,
 ];
