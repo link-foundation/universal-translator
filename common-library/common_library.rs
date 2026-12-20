@@ -191,7 +191,7 @@ pub fn make_directory(path: &str) {
     match fs::create_dir(path) {
         Ok(()) => (),
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists && is_directory(path) => (),
-        Err(error) => panic!("Create directory: {error}"),
+        Err(error) => panic!("Create directory: {}", error),
     }
 }
 

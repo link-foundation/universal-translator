@@ -32,6 +32,28 @@ fn translate(source: &str, from: &str, to: &str, common_library: bool) -> String
 }
 
 #[test]
+fn standalone_runtime_compiles_with_the_native_runners_default_edition() {
+    // The native examples invoke rustc directly. Cargo's edition does not
+    // apply there, including to the single-argument form of panic!.
+    let output = Command::new("rustc")
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .args([
+            "-Dwarnings",
+            "--crate-type=lib",
+            "--emit=metadata=-",
+            "common-library/common_library.rs",
+        ])
+        .stdout(Stdio::null())
+        .output()
+        .expect("compile the standalone Rust library");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
 fn replaces_prints_with_library_calls_and_imports_the_library() {
     let python = translate(&read("sum-of-squares"), "javascript", "python", true);
     assert!(
