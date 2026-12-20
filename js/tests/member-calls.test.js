@@ -4,6 +4,22 @@ import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createTranslator();
 
+it('distinguishes repeated C++ size reads from a changing vector bound', () => {
+  for (const [body, expected] of [
+    ['sum += v[i] + (int) v.size();', 'CountingLoop'],
+    ['sum += (int) v.size();', 'CountingLoop'],
+    ['v.push_back(i);', 'While'],
+  ]) {
+    const source = `int total(std::vector<int> v) {
+      int sum = 0;
+      for (int i = 0; i < (int) v.size(); i++) { ${body} }
+      return sum;
+    }`;
+    const [fn] = translator.toMeta(source, 'cpp').functions;
+    expect(fn.body.statements.at(-2).kind).toBe(expected);
+  }
+});
+
 describe('member calls on computed receivers', () => {
   it('keeps the receiver before a member call', () => {
     expect(

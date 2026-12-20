@@ -467,6 +467,30 @@ int main() {
 }
 
 #[test]
+fn distinguishes_repeated_cpp_size_reads_from_a_changing_vector_bound() {
+    let translator = Translator::new();
+    for (body, expected) in [
+        ("sum += v[i] + (int) v.size();", "CountingLoop"),
+        ("sum += (int) v.size();", "CountingLoop"),
+        ("v.push_back(i);", "While"),
+    ] {
+        let source = format!(
+            "int total(std::vector<int> v) {{
+            int sum = 0;
+            for (int i = 0; i < (int) v.size(); i++) {{ {body} }}
+            return sum;
+        }}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        let statements = meta.nodes("functions")[0]
+            .node("body")
+            .unwrap()
+            .nodes("statements");
+        assert!(statements[statements.len() - 2].is(expected), "{body}");
+    }
+}
+
+#[test]
 fn cpp_string_length_and_index_keep_native_byte_semantics() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/library/cpp-string-initialization.cpp");

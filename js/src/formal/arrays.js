@@ -221,10 +221,19 @@ function arrayBinding(current) {
 
 // A fragment may index an array it does not declare. Preserve that evidence
 // for overloaded length expressions while leaving declared values to typing.
-function arrayNames(program, fixedArrays) {
+function arrayNames(program, fixedArrays, language) {
   const known = new Set();
   const indexed = new Set();
   const bindings = new Set();
+  // C++ string and vector parameters both support indexing and size().
+  // Parameter records lack a node kind here, so walk cannot collect them.
+  if (language === 'cpp') {
+    for (const fn of program.functions) {
+      for (const parameter of fn.parameters) {
+        bindings.add(parameter.name);
+      }
+    }
+  }
   walk(program, (current) => {
     if (current.cppFixedArray) {
       fixedArrays.add(current.name);
@@ -436,7 +445,7 @@ export function recognizeArrays(program, { from } = {}) {
       })
     : program;
   const fixedArrays = new Set();
-  const arrays = arrayNames(constructed, fixedArrays);
+  const arrays = arrayNames(constructed, fixedArrays, syntax.id);
   const functions = new Set(program.functions.map((item) => item.name));
   const base = arrayBase(syntax);
   return rewrite(constructed, (current) => {

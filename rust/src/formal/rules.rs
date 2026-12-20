@@ -122,6 +122,15 @@ pub fn meaning_rules() -> Vec<Rule> {
         rule("recognizeTextReceivers", |program, settings| {
             super::runtime_operations::recognize_receivers(program, split_version(&settings.from).0)
         }),
+        // A repeated v.size() can look like a mutating method call until
+        // type inference resolves it to a Length.
+        rule("raiseTypedCountingLoops", |program, settings| {
+            if split_version(&settings.from).0 == "cpp" {
+                raise_counting_loops(program)
+            } else {
+                program
+            }
+        }),
         rule("lowerTextRepetition", super::text_repetition::lower),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule(

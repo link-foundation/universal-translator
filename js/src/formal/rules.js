@@ -1240,8 +1240,17 @@ function normalizeIntegerConditions(program, { from } = {}) {
     : program;
 }
 
+// A repeated v.size() can look like a mutating
+// method call until type inference resolves it to a Length.
+function raiseTypedCountingLoops(program, { from } = {}) {
+  return from && splitVersion(from).id === 'cpp'
+    ? raiseCountingLoops(program)
+    : program;
+}
+
 export const meaningRules = [
   recognizeTextReceivers,
+  raiseTypedCountingLoops,
   lowerTextRepetition,
   raiseForEach,
   raiseIntegerArithmetic,
