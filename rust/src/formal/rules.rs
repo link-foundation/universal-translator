@@ -805,9 +805,10 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
         return program;
     };
     let conversions = syntax.text_conversions;
-    let es5 = syntax.version == Some("es5");
-    if conversions.is_empty() || (es5 && super::names::declared_names(&program).contains("String"))
-    {
+    let Some(root) = conversions.first().and_then(|name| name.split('.').next()) else {
+        return program;
+    };
+    if syntax.text_join_concatenation && super::names::declared_names(&program).contains(root) {
         return program;
     }
     let is_conversion = |value: &Node| -> bool {
@@ -859,8 +860,8 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
         Node::new("Interpolation").with("parts", parts)
     };
     rewrite(program, |current| {
-        // A single interpolated field in ES5 has no adjoining literal.
-        if es5
+        // A single field has no literal or second field to signal a join.
+        if syntax.text_join_concatenation
             && matches!(
                 current.kind.as_str(),
                 "Declaration" | "Assignment" | "IndexAssignment" | "Return"

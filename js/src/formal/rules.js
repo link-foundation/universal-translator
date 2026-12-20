@@ -563,9 +563,13 @@ function recognizeRealPrinting(program, settings) {
 // `str(total)` printed or joined to a text converts only what printing and
 // interpolation already convert, so the conversion is dropped there.
 export function dropTextConversions(program, { from } = {}) {
-  const conversions = from ? languageSyntax(from).textConversions : undefined;
-  const es5 = from === 'javascript@es5';
-  if (!conversions || (es5 && declaredNames(program).has('String'))) {
+  const syntax = from && languageSyntax(from);
+  const conversions = syntax?.textConversions;
+  const concatenated = syntax?.textJoin === 'concatenation';
+  if (
+    !conversions?.length ||
+    (concatenated && declaredNames(program).has(conversions[0].split('.')[0]))
+  ) {
     return program;
   }
   const isConversion = (value) =>
@@ -593,10 +597,9 @@ export function dropTextConversions(program, { from } = {}) {
       parts: [...partsOf(current.left), ...partsOf(current.right)],
     });
   return rewrite(program, (current) => {
-    // ES5 spells a single interpolated field as String(value), even when
-    // there is no literal or second field to identify a concatenation.
+    // A single field has no literal or second field to signal a join.
     if (
-      es5 &&
+      concatenated &&
       ['Declaration', 'Assignment', 'IndexAssignment', 'Return'].includes(
         current.kind
       ) &&

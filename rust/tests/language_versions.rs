@@ -174,21 +174,29 @@ fn recognizes_php_array_push_only_for_one_discarded_append() {
 }
 
 #[test]
-fn keeps_single_and_adjacent_fields_in_es5_text_expressions() {
+fn keeps_single_and_adjacent_fields_in_concatenated_text() {
     let source = r#"function digits(n) { return `${n}`; }
 let out = `${3}`;
 const label = "rank";
 out = `${out}${label} - ${digits(4)}`;
 console.log(out);"#;
-    let es5 = written(source, "javascript@es5");
-    let check = check_equivalence(
-        &Translator::new(),
-        (source, "javascript"),
-        (Some(&es5), "javascript@es5"),
-        Options::default(),
-    )
-    .unwrap();
-    assert!(check.equivalent, "{:?}", check.differences);
+    for target in [
+        "javascript@es5",
+        "csharp@5",
+        "python@2",
+        "python@3.5",
+        "scala@2.9",
+    ] {
+        let output = written(source, target);
+        let check = check_equivalence(
+            &Translator::new(),
+            (source, "javascript"),
+            (Some(&output), target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{target}: {:?}", check.differences);
+    }
     let shadowed = "function String(n) { return n + 1; } var v = String(4);";
     assert!(read(shadowed, "javascript@es5").contains("string(4)"));
 }

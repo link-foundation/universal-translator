@@ -229,7 +229,7 @@ it('recognizes PHP array_push only for one discarded append', () => {
 });
 
 describe('ECMAScript 5 expressions and array fill counters', () => {
-  it('keeps single and adjacent fields in ES5 text expressions', () => {
+  it('keeps single and adjacent fields in concatenated text', () => {
     const source = [
       'function digits(n) { return `${n}`; }',
       'let out = `${3}`;',
@@ -237,12 +237,20 @@ describe('ECMAScript 5 expressions and array fill counters', () => {
       'out = `${out}${label} - ${digits(4)}`;',
       'console.log(out);',
     ].join('\n');
-    const { differences } = checkEquivalence(translator, {
-      source,
-      from: 'javascript',
-      to: 'javascript@es5',
-    });
-    expect(differences).toEqual([]);
+    for (const to of [
+      'javascript@es5',
+      'csharp@5',
+      'python@2',
+      'python@3.5',
+      'scala@2.9',
+    ]) {
+      const { differences } = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect(differences).toEqual([]);
+    }
     const shadowed = 'function String(n) { return n + 1; } var v = String(4);';
     expect(translate(shadowed, 'javascript@es5', 'javascript')).toContain(
       'string(4)'

@@ -63,7 +63,7 @@ impl Emitter {
             .map(|part| {
                 if part.is("Text") {
                     Ok(self.quote(part.str("value").unwrap_or_default()))
-                } else if part.str("type") == Some("text") && self.syntax.version != Some("es5") {
+                } else if part.str("type") == Some("text") && !self.syntax.text_join_concatenation {
                     self.expression_in(part, 6.0)
                 } else if self.syntax.id == "gml" && is_real(part) {
                     Ok(format!(
