@@ -1448,3 +1448,13 @@ it('checks integer examples for neutral center and full saturation HSV primaries
     0xf00000, 0xf0f000, 0x00f000, 0x00f0f0, 0x0000f0, 0xf000f0,
   ]);
 });
+
+it('checks integer examples for ignition, diagonal spread, ash and regrowth', () => {
+  const trace = exampleRows(5285);
+  const frame = (t) => trace.slice(t * 9, 9 * (t + 1)).join('');
+  expect(frame(2)).toBe('111111111');
+  expect(frame(3)).toBe('211111111');
+  expect(frame(4)).toBe('021222111');
+  expect(frame(5)).toBe('002000222');
+  expect(frame(6)).toBe('010000000');
+});

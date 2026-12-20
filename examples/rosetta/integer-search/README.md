@@ -1224,6 +1224,15 @@ x, y, a, b, p, q. Its two centers are exactly
 
 ## Cellular automata
 
+Page 5285 prints a three-by-three forest interior at initialization
+and after each of ten simultaneous updates. The boundary remains
+empty. Values 0, 1 and 2 mean empty, tree and fire. The initial tree
+probability is 1/2, growth is 1/4 and spontaneous ignition is 1/10.
+Starting at seed 47, each cell uses the next value of (141s + 97)
+modulo 1000 in row order. The programs use a ternary board with
+squared distances or separate tree and fire masks with row and
+column bounds. Both include diagonal neighbors.
+
 Pages 9970 and 12507 prefix every displayed row with a 1 to preserve
 leading zeros. Page 9970 runs two eight-cell rings for eight displayed
 generations. Rule 30 starts at 10000000 and rule 110 starts at 10010010.

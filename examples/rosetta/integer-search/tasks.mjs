@@ -1,3 +1,4 @@
+import { forest } from './forest.mjs';
 import { colourWheel } from './colour-wheel.mjs';
 import { spongeOne, spongeTwo } from './sponges.mjs';
 import { rotatingCube, houseAndBars, aircraft } from './models.mjs';
@@ -605,6 +606,7 @@ export const integerGroups = {
     automatonBytes,
     sandpile,
     life,
+    forest,
     containsPoint,
     strassen,
     inverse,
