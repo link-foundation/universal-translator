@@ -1,3 +1,6 @@
+import { palindromeTree } from './palindrome-tree.mjs';
+import { suffixEdges } from './suffix-edges.mjs';
+import { rootedBags } from './rooted-bags.mjs';
 import { tanhSinh } from './tanh-sinh.mjs';
 import { minkowskiMap } from './minkowski-map.mjs';
 import { relativeComparison } from './relative-comparison.mjs';
@@ -498,6 +501,9 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    palindromeTree,
+    suffixEdges,
+    rootedBags,
     tanhSinh,
     minkowskiMap,
     relativeComparison,

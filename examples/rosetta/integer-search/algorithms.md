@@ -320,3 +320,27 @@ table contains symmetric exponential sample sums in thousandths and
 transformed weights in hundred-thousandths, including the scale for
 [−3, 3]. One program recomputes each sum and one reuses the interior
 terms. The last estimate in thousandths agrees with exp(3) − exp(−3).
+
+## Rooted, suffix and palindrome trees
+
+Page 10615 emits the nine distinct five-bag trees. In each ten-digit
+word, 1 opens a bag and 0 closes it. Nonincreasing sizes put siblings
+in canonical order. At this size equal siblings have at most two nodes
+each and therefore identical shapes. One implementation compares spans
+directly and the other maintains a stack of sibling size limits. A
+recursive enumeration of smaller forests checks all nine words.
+
+Page 9548 emits the compressed suffix tree of banana$ as triples
+(parent path, edge label, leaf number). Decimal digits 1, 2, 3 and 4
+stand for a, b, n and $. Zero identifies the root in the parent field
+and an internal node in the leaf field. The first solver finds branching
+prefixes by comparing continuations, the other counts longest common
+prefixes of pairs. Both emit each edge at the earliest suffix using it.
+
+Page 11509 encodes e, r and t as 1, 2 and 3. Every new character in
+eertree contributes exactly one new palindrome. The tree stores each
+node by end position and length, together with the length of its longest
+proper palindromic suffix. Traversal by length prints the palindrome,
+its inner parent and its suffix link. A parent of −1 denotes the
+imaginary root and 0 is the empty string. Independent substring checks
+verify distinct labels and compute links from proper borders.
