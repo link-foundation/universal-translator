@@ -53,12 +53,12 @@ fn multiplied(value: &Node, name: &str) -> bool {
     })
 }
 
-fn accumulator(item: &Node) -> Option<&str> {
+fn accumulator<'a>(item: &'a Node, input_type: &str) -> Option<&'a str> {
     if item.str("returnType") != Some("integer")
         || !item
             .nodes("parameters")
             .iter()
-            .any(|p| p.str("type") == Some("text"))
+            .any(|p| p.str("type") == Some(input_type))
     {
         return None;
     }
@@ -162,7 +162,12 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         multiplies |=
             item.str("operator") == Some("multiply") && item.str("type") == Some("integer");
     });
-    if magnitude > f64::from(i32::MAX) || (multiplies && magnitude > 46_340.0) {
+    // Each digit can be tiny even when their positional value exceeds int.
+    let array_fold = program
+        .nodes("functions")
+        .iter()
+        .any(|f| accumulator(f, "array").is_some());
+    if array_fold || magnitude > f64::from(i32::MAX) || (multiplies && magnitude > 46_340.0) {
         syntax.number_suffix = Some("LL");
         if let Some(types) = &mut syntax.types {
             types.integer = "long long";
@@ -206,7 +211,7 @@ pub(super) fn widen(program: &Node, id: &str) -> Option<Node> {
     let mut results = HashSet::new();
     let mut replacements = Vec::new();
     for (i, item) in program.nodes("functions").iter().enumerate() {
-        if let Some(local) = accumulator(item)
+        if let Some(local) = accumulator(item, "text")
             && let Some(bindings) = callers(program, item.str("name")?)
         {
             results.extend(bindings);

@@ -356,3 +356,14 @@ fn resolves_a_forwarded_boolean_before_lowering_integer_conditions() {
         equivalent(&translator, &program, to);
     }
 }
+
+#[test]
+fn widens_integer_array_folds_even_when_every_digit_is_small() {
+    let source = "function digits(a) { let total = 0; for (let i = 0; i < a.length; i++) { total = total * 10 + a[i]; } return total; } console.log(digits([3,0,0,0,0,0,0,0,0,0]));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    assert!(result.translation.contains("long long total = 0LL"));
+    assert!(result.translation.contains("%lld"));
+    assert!(result.equivalent, "{:?}", result.differences);
+}

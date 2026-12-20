@@ -323,3 +323,16 @@ it('resolves a forwarded boolean before lowering integer conditions', () => {
     equivalent(program, to);
   }
 });
+
+it('widens integer array folds even when every digit is small', () => {
+  const source =
+    'function digits(a) { let total = 0; for (let i = 0; i < a.length; i++) { total = total * 10 + a[i]; } return total; } console.log(digits([3,0,0,0,0,0,0,0,0,0]));';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'c',
+  });
+  assert.match(result.translation, /long long total = 0LL/u);
+  assert.match(result.translation, /%lld/u);
+  assert.ok(result.equivalent);
+});

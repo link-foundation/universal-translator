@@ -24,10 +24,10 @@ function multiplied(value, name) {
   );
 }
 
-function accumulator(item) {
+function accumulator(item, inputType) {
   if (
     item.returnType !== 'integer' ||
-    !item.parameters?.some((p) => p.type === 'text')
+    !item.parameters?.some((p) => p.type === inputType)
   ) {
     return;
   }
@@ -136,7 +136,11 @@ export function scalarSyntax(program, syntax) {
     }
     multiplies ||= item.operator === 'multiply' && item.type === 'integer';
   });
-  return magnitude > 2147483647 || (multiplies && magnitude > 46340)
+  // Each digit can be tiny even when their positional value exceeds int.
+  const arrayFold = program.functions?.some((fn) => accumulator(fn, 'array'));
+  return arrayFold ||
+    magnitude > 2147483647 ||
+    (multiplies && magnitude > 46340)
     ? {
         ...syntax,
         numberSuffix: 'LL',
@@ -174,7 +178,7 @@ export function widen(program, id) {
   }
   const results = new Set();
   const functions = program.functions.map((item) => {
-    const local = accumulator(item);
+    const local = accumulator(item, 'text');
     const bindings = local && callers(program, item.name);
     if (!bindings) {
       return item;
