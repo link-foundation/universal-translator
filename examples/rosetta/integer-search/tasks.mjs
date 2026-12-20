@@ -1,3 +1,4 @@
+import { orderedPartitions } from './ordered-partitions.mjs';
 import { decimalPlaces, vanDerCorput } from './radix-points.mjs';
 import { chessRank } from './chess-rank.mjs';
 import { automatonBytes } from './automaton-bytes.mjs';
@@ -581,6 +582,7 @@ export const integerGroups = {
     zeckendorf,
     negativeRadix,
     nestedLists,
+    orderedPartitions,
     treeForms,
     variableLength,
     decimalPlaces,

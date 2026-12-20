@@ -1160,3 +1160,24 @@ it('checks integer examples for Chess960 back ranks and decimal precision', () =
   expect(exampleRows(13001)).toEqual([3, 4, 4, 0, 1]);
   expect(exampleRows(6773).slice(0, 8)).toEqual([0, 2, 1, 2, 1, 4, 3, 4]);
 });
+
+it('checks integer examples for ordered partitions with different block sizes', () => {
+  const { js } = tasks.find(({ pageid }) => pageid === 6670);
+  for (const [sizes, expected] of [
+    [1202, exampleRows(6670)],
+    [1111, [123, 132, 213, 231, 312, 321]],
+    [112, [112, 121, 211]],
+    [12, [11]],
+  ]) {
+    const source = js.replace(
+      'partitions(1202, last)',
+      `partitions(${sizes}, last)`
+    );
+    const { status, stdout } = spawnSync(process.execPath, ['-e', source], {
+      encoding: 'utf8',
+      timeout: 3000,
+    });
+    expect(status).toBe(0);
+    expect(stdout.trim().split(/\r?\n/u).map(Number)).toEqual(expected);
+  }
+});

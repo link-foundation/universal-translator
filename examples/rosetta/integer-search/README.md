@@ -1337,3 +1337,16 @@ Page 13001 reads the spellings `12.345`, `12.3450`, `0.0040`, `17`
 and `0.0` so trailing zeros count toward the precision. The decimal
 point is digit 10 in packed base 11. The forward scan uses a high
 sentinel of 1. The reverse scan counts places before the point.
+
+## Ordered partitions
+
+Page 6670 generates all partitions for the requested sizes (2, 0, 2).
+Each output digit names the block of the corresponding element.
+For example, 1313 places 1 and 3 in the first block, leaves the second
+empty and places 2 and 4 in the third. The reference iterator accepts
+a packed list of sizes, first size in the units place, with a sentinel
+1 above the last digit. It takes the previous result, starting at 0,
+and returns 0 at exhaustion. Use one to eight blocks and one to nine
+elements so labels and counters fit signed 32-bit integers.
+The independent program chooses the two members of the first block
+and assigns the remaining elements to the third.
