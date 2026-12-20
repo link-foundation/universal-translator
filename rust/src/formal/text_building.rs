@@ -24,6 +24,20 @@ fn base_name(id: &str) -> &'static str {
     if id == "zig" { "utText" } else { "ut_text" }
 }
 
+// Keep quotes and backslashes in nested expressions out of Python f-strings.
+// Text segments outside replacement fields can still be escaped normally.
+pub(super) fn requires_concatenation(syntax: &Syntax, parts: &[Node]) -> bool {
+    syntax.text_join_concatenation
+        || (syntax.id == "python"
+            && parts.iter().filter(|part| !part.is("Text")).any(|part| {
+                let mut nested = false;
+                walk(part, |item| {
+                    nested |= item.is("Text") || item.is("Interpolation");
+                });
+                nested
+            }))
+}
+
 pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
     if matches!(e.id(), "pascal" | "ada" | "zig") {
         let (mut interpolations, mut printed) = (0, 0);

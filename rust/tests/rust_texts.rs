@@ -516,3 +516,22 @@ fn empty_slice_argument_uses_the_later_text_list_type() {
         report.translation
     );
 }
+
+#[test]
+fn python_keeps_quotes_escapes_and_braces_outside_f_string_expressions() {
+    let source = r#"function echo(word) { return word; }
+console.log(`Hi ${echo("sky")}!`);
+console.log("test " + echo("a\n}b"));"#;
+    let python = translate(source, "javascript", "python");
+    assert_contains(
+        &python,
+        &[
+            r#"print("Hi " + echo("sky") + "!")"#,
+            r#"print("test " + echo("a\n}b"))"#,
+        ],
+    );
+    let translator = Translator::new();
+    let before = translator.to_meta(source, "javascript").unwrap();
+    let after = translator.to_meta(&python, "python").unwrap();
+    assert!(meaning_difference(&before, &after).is_none());
+}

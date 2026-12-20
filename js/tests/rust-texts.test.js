@@ -389,3 +389,20 @@ it('uses a later text list to type an empty slice argument in Go', () => {
     meaningDifference(program, translator.toMeta(output, 'go'))
   ).toBeUndefined();
 });
+
+describe('Python text with nested literals', () => {
+  it('keeps quotes, escapes and braces outside f-string expressions', () => {
+    const source = `function echo(word) { return word; }
+console.log(\`Hi \${echo("sky")}!\`);
+console.log("test " + echo("a\\n}b"));`;
+    const python = translator.translate(source, 'javascript', 'python');
+    expect(python).toContain('print("Hi " + echo("sky") + "!")');
+    expect(python).toContain('print("test " + echo("a\\n}b"))');
+    expect(
+      meaningDifference(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(python, 'python')
+      )
+    ).toBeUndefined();
+  });
+});

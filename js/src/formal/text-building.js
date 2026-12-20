@@ -7,6 +7,27 @@ import routines from '../../../data/runtime/text-building.json' with { type: 'js
 const runtimeId = (id) => (id === 'objc' ? 'c' : id);
 const runtimeName = (id) => (id === 'zig' ? 'utText' : 'ut_text');
 
+// A literal inside a replacement field can close the Python f-string or
+// introduce a forbidden backslash. Literal segments outside fields are safe.
+export function requiresConcatenation(syntax, parts) {
+  if (syntax.textJoin === 'concatenation') {
+    return true;
+  }
+  if (syntax.id !== 'python') {
+    return false;
+  }
+  return parts.some((part) => {
+    if (part.kind === 'Text') {
+      return false;
+    }
+    let nested = false;
+    walk(part, ({ kind }) => {
+      nested ||= kind === 'Text' || kind === 'Interpolation';
+    });
+    return nested;
+  });
+}
+
 export function nameTextBuilder(program, id) {
   const base = runtimeName(id);
   const names = new Set();

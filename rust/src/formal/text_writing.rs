@@ -79,7 +79,7 @@ impl Emitter {
     }
 
     pub(crate) fn base_interpolation(&mut self, parts: &[Node]) -> Result<String> {
-        if self.syntax.text_join_concatenation {
+        if super::text_building::requires_concatenation(&self.syntax, parts) {
             return self.concatenation(parts);
         }
         if let Some((prefix, open, close, format)) = embedding(self.id()) {

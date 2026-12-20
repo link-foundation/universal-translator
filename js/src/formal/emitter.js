@@ -55,6 +55,7 @@ import {
   cTextInterpolation,
   cTextPrelude,
   prepareCText,
+  requiresConcatenation,
 } from './text-building.js';
 import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
@@ -589,7 +590,7 @@ class BaseEmitter {
 
   // Text built from literal and computed parts, outside of output calls.
   interpolation(parts) {
-    if (this.syntax.textJoin === 'concatenation') {
+    if (requiresConcatenation(this.syntax, parts)) {
       return this.concatenation(parts);
     }
     if (embeddings[this.id]) {
