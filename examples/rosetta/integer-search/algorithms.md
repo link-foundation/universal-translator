@@ -130,3 +130,11 @@ other refines the previous estimate with new midpoints only. Both
 perform Richardson extrapolation and output diagonal estimates in
 hundred-thousandths for 2, 4, 8, 16 and 32 intervals. All five agree
 at that precision with a table using unrounded samples.
+
+## Hypercomplex arithmetic
+
+Page 1043 uses 3 + 4i and 2 − i, represented as real and imaginary
+component pairs. The output pairs give their sum and product, then
+the first number's negative, reciprocal in hundredths and conjugate.
+Rotating the arguments of a product component computes the imaginary
+part. The other program uses three real multiplications for the pair.

@@ -1,3 +1,4 @@
+import { complexArithmetic } from './complex.mjs';
 import { romberg } from './romberg.mjs';
 import { ramsey } from './ramsey.mjs';
 import { cubicEigenvalues } from './cubic-roots.mjs';
@@ -472,6 +473,7 @@ export const integerGroups = {
     pascal,
     faulhaber,
     regression,
+    complexArithmetic,
     cubicEigenvalues,
     jury,
     routh,
