@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { expressionTables } from './expression-tables.mjs';
 import { collectionOrder } from './collection-order.mjs';
 import { recordGroups } from './record-groups.mjs';
 import { rankedTables } from './ranked-tables.mjs';
@@ -594,4 +595,5 @@ export const functions = [
   ...rankedTables,
   ...recordGroups,
   ...collectionOrder,
+  ...expressionTables,
 ];
