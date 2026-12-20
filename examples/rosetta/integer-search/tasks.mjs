@@ -1,3 +1,5 @@
+import { eulerGamma } from './euler-gamma.mjs';
+import { variableLength } from './variable-length.mjs';
 import { monty, monteCarlo } from './simulations.mjs';
 import { attributes, nestedSearch } from './sampling.mjs';
 import { collection, hashArrays, createMap, iterateMap } from './maps.mjs';
@@ -391,6 +393,7 @@ export const integerGroups = {
     nthRoot,
     lagrange,
     quadratic,
+    eulerGamma,
     synthetic,
     longDivision,
     differences,
@@ -534,6 +537,7 @@ export const integerGroups = {
     negativeRadix,
     nestedLists,
     treeForms,
+    variableLength,
     ...representations,
     hexDigits,
     ...validation,

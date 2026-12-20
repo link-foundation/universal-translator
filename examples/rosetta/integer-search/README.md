@@ -1174,3 +1174,16 @@ sized buckets for prize door, first choice and host tie-break.
 Page 1391 samples the 4096 by 4096 grid inside a square centered on
 the circle. Each triple gives sample size, numerator and denominator
 of the estimate of π. The sample sizes are 10, 100 and 1,000.
+
+## Variable-length integers and Euler's constant
+
+Page 5978 encodes 2097152 and 2097151 as big-endian seven-bit groups.
+Each result prints byte count, octets in transmission order, decoded
+integer and 1 for equality. The first octet occupies the low byte of
+storage. This keeps both encodings in range even with four octets.
+
+Page 14019 prints the Euler–Mascheroni constant rounded to five
+decimal places as numerator and scale. The reference corrects a
+32-term harmonic sum and computes log(2) with the inverse hyperbolic
+tangent series. The other program combines harmonic sums at 128 and
+256 terms and computes log(2) with the series for −log(1 − 1/2).
