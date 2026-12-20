@@ -695,3 +695,44 @@ fn rust_text_rejects_bad_delimiters_and_escapes() {
         assert!(translator.to_meta(&source, "rust").is_err());
     }
 }
+
+#[test]
+fn decimal_parts_preserve_fractional_values_and_ranges() {
+    let translator = Translator::new();
+    for (language, source) in [
+        ("python", "print(.5, 2., 1_000, 1_2.3_4e0_1)"),
+        ("javascript", "console.log(.5, 2., 1_000, 1_2.3_4e0_1);"),
+        ("go", "func main(){fmt.Println(.5, 2., 1_000, 1_2.3_4e0_1)}"),
+        (
+            "rust",
+            r#"fn main(){println!("{} {} {} {}", 0.5, 2., 1_000, 1_2.3_4e0_1);}"#,
+        ),
+    ] {
+        assert_eq!(
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap(),
+            "print(f\"{0.5} {2.0} {1000} {123.4}\")\n"
+        );
+    }
+    let source = r#"fn main(){for i in 1_0..1_2 {println!("{}",i);}}"#;
+    assert_eq!(
+        translator
+            .translate(source, "rust", "python", Mode::default())
+            .unwrap(),
+        "for i in range(10, 12):\n    print(i)\n"
+    );
+}
+
+#[test]
+fn decimal_literals_reject_invalid_fractions_separators_octal_and_lossy_integers() {
+    let translator = Translator::new();
+    for (language, source) in [
+        ("python", "x=1__2"),
+        ("javascript", "console.log(9_007_199_254_740_993);"),
+        ("go", "func main(){fmt.Println(0_7)}"),
+        ("rust", "fn main(){let x=.5;}"),
+    ] {
+        assert!(translator.to_meta(source, language).is_err());
+    }
+}

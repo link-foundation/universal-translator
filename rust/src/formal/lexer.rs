@@ -1238,8 +1238,15 @@ impl<'a> Lexer<'a> {
 
     fn number(&mut self) -> bool {
         let rest = &self.source[self.index..];
-        let mut length = rest.iter().take_while(|c| c.is_ascii_digit()).count();
-        if length == 0 {
+        let id = self.syntax.id;
+        let separated = matches!(id, "javascript" | "go" | "python" | "rust");
+        let mut length = decimal_digits(rest, separated);
+        if length == 0
+            && !(separated
+                && id != "rust"
+                && rest.first() == Some(&'.')
+                && rest.get(1).is_some_and(char::is_ascii_digit))
+        {
             return false;
         }
         if let Some((length, value)) = self.hex_integer() {
@@ -1248,18 +1255,35 @@ impl<'a> Lexer<'a> {
             return true;
         }
         if rest.get(length) == Some(&'.') {
-            let fraction = rest[length + 1..]
-                .iter()
-                .take_while(|c| c.is_ascii_digit())
-                .count();
-            if fraction > 0 {
+            let fraction = decimal_digits(&rest[length + 1..], separated);
+            // Do not swallow the start of a range or member access.
+            if fraction > 0
+                || (separated
+                    && !rest
+                        .get(length + 1)
+                        .is_some_and(|c| *c == '.' || is_name_start(*c)))
+            {
                 length += 1 + fraction;
             }
         }
         // Fortran writes the exponent of a double precision real with d: 1.5d-7.
         let fortran = self.syntax.id == "fortran";
-        length += exponent(&rest[length..], fortran);
+        length += exponent(&rest[length..], fortran, separated);
         let mut value = self.slice(self.index, self.index + length);
+        if value.contains('_') {
+            value = value.replace('_', "");
+            if (id != "rust"
+                && value.starts_with('0')
+                && value.as_bytes().get(1).is_some_and(u8::is_ascii_digit))
+                || (id != "python"
+                    && value.bytes().all(|c| c.is_ascii_digit())
+                    && !value
+                        .parse::<u64>()
+                        .is_ok_and(|n| n <= crate::meta::MAX_SAFE_INTEGER as u64))
+            {
+                return false;
+            }
+        }
         if fortran {
             value = value.replacen(['d', 'D'], "e", 1);
         }
@@ -1378,17 +1402,29 @@ fn interpolation_style(syntax: &Syntax, quote: char, prefix: Option<&str>) -> In
         .map_or(InterpolationStyle::Plain, |entry| entry.style)
 }
 
+/// Consume single separators only between decimal digits.
+fn decimal_digits(rest: &[char], separated: bool) -> usize {
+    let mut length = 0;
+    while rest.get(length).is_some_and(char::is_ascii_digit) {
+        length += 1;
+        if separated
+            && rest.get(length) == Some(&'_')
+            && rest.get(length + 1).is_some_and(char::is_ascii_digit)
+        {
+            length += 1;
+        }
+    }
+    length
+}
+
 /// The length of the exponent (`e3`, `E-2`) that starts `rest`, or 0.
-fn exponent(rest: &[char], double: bool) -> usize {
+fn exponent(rest: &[char], double: bool, separated: bool) -> usize {
     if !matches!(rest.first(), Some('e' | 'E'))
         && !(double && matches!(rest.first(), Some('d' | 'D')))
     {
         return 0;
     }
     let sign = usize::from(matches!(rest.get(1), Some('+' | '-')));
-    let digits = rest[1 + sign..]
-        .iter()
-        .take_while(|c| c.is_ascii_digit())
-        .count();
+    let digits = decimal_digits(&rest[1 + sign..], separated);
     if digits == 0 { 0 } else { 1 + sign + digits }
 }

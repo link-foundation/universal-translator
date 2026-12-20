@@ -614,3 +614,36 @@ describe('Rust text literals', () => {
     }
   });
 });
+
+describe('published decimal literals', () => {
+  it('preserves fractional values and separators across decimal parts', () => {
+    for (const [language, source] of [
+      ['python', 'print(.5, 2., 1_000, 1_2.3_4e0_1)'],
+      ['javascript', 'console.log(.5, 2., 1_000, 1_2.3_4e0_1);'],
+      ['go', 'func main(){fmt.Println(.5, 2., 1_000, 1_2.3_4e0_1)}'],
+      [
+        'rust',
+        'fn main(){println!("{} {} {} {}", 0.5, 2., 1_000, 1_2.3_4e0_1);}',
+      ],
+    ]) {
+      expect(translator.translate(source, language, 'python')).toBe(
+        'print(f"{0.5} {2.0} {1000} {123.4}")\n'
+      );
+    }
+    const source = 'fn main(){for i in 1_0..1_2 {println!("{}",i);}}';
+    expect(translator.translate(source, 'rust', 'python')).toBe(
+      'for i in range(10, 12):\n    print(i)\n'
+    );
+  });
+
+  it('rejects invalid fractions and separators, octal and lossy integers', () => {
+    for (const [language, source] of [
+      ['python', 'x=1__2'],
+      ['javascript', 'console.log(9_007_199_254_740_993);'],
+      ['go', 'func main(){fmt.Println(0_7)}'],
+      ['rust', 'fn main(){let x=.5;}'],
+    ]) {
+      expect(() => translator.toMeta(source, language)).toThrow();
+    }
+  });
+});

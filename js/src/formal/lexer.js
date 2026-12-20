@@ -856,28 +856,58 @@ class Lexer {
     return false;
   }
 
+  // The four readers share single separators between decimal digits.
+  // A dot before a member or another dot belongs to the next token.
+  decimal() {
+    const source = this.rest();
+    const id = this.syntax.id;
+    if (!['javascript', 'go', 'python', 'rust'].includes(id)) {
+      const pattern =
+        id === 'fortran'
+          ? /^\d+(\.\d+)?([eEdD][+-]?\d+)?/
+          : /^\d+(\.\d+)?([eE][+-]?\d+)?/;
+      return pattern.exec(source)?.[0];
+    }
+    if (source.startsWith('.') && id === 'rust') {
+      return undefined;
+    }
+    const match =
+      /^(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*|(?![.\p{Alphabetic}_])))?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?/u.exec(
+        source
+      )?.[0];
+    if (!match?.includes('_')) {
+      return match;
+    }
+    const normalized = match.replaceAll('_', '');
+    if (
+      (id !== 'rust' && /^0\d/u.test(normalized)) ||
+      (id !== 'python' &&
+        /^\d+$/u.test(normalized) &&
+        !Number.isSafeInteger(Number(normalized)))
+    ) {
+      throw new SyntaxError('Unsupported separated integer literal', this.line);
+    }
+    return match;
+  }
+
   number() {
     if (this.source[this.index] === '0' && this.hexInteger()) {
       return true;
     }
-    // Fortran writes the exponent of a double precision real with d: 1.5d-7.
-    const pattern =
-      this.syntax.id === 'fortran'
-        ? /^\d+(\.\d+)?([eEdD][+-]?\d+)?/
-        : /^\d+(\.\d+)?([eE][+-]?\d+)?/;
-    const number = pattern.exec(this.rest());
-    if (!number) {
+    const spelling = this.decimal();
+    if (!spelling) {
       return false;
     }
-    this.index += number[0].length;
+    this.index += spelling.length;
+    const number = spelling.replaceAll('_', '').replace(/d/i, 'e');
     const rustSuffix =
-      this.syntax.id === 'rust' && /^\d+$/.test(number[0])
+      this.syntax.id === 'rust' && /^\d+$/.test(number)
         ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
         : undefined;
-    this.push('number', number[0].replace(/d/i, 'e'), { rustSuffix });
+    this.push('number', number, { rustSuffix });
     if (
       this.syntax.id === 'c' &&
-      /^\d+$/u.test(number[0]) &&
+      /^\d+$/u.test(number) &&
       /^(?:LL|ll)(?![\p{Alphabetic}\p{N}_])/u.test(this.rest())
     ) {
       this.index += 2;
