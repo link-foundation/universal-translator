@@ -15,7 +15,9 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Compare two complete number reversal games and early EOF. Check 1,066 inputs in each priority language.
 - [x] Regenerate the parity inventory after correcting both Perl examples. Isolate byte I/O from pathlib and check import failure and recovery.
 - [ ] Verify file byte operations on hosted Python 2.7.
-- [ ] At adad86b7, address 438 partial and 727 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [x] Verify pancake distances, Rhonda numbers and primorial digit counts against independent computations. Recheck 1,069 inputs per priority language.
+- [x] Preserve empty text annotations. [Reconstruct both complete annotation modules](../../docs/case-studies/issue-57/self-translation.md#numeric-annotations) and check 187 tests.
+- [ ] At 44dd629e, address 441 partial and 724 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
@@ -55,7 +57,7 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Count right triangles through 100 million and test the 1,058th priority input.
 - [x] Reproduce the five filesystem group failures. Verify owned C results and file counts on seven cases. Split the stream checks after a 903-second package download.
 - [ ] Verify Rust and legacy targets and both I/O groups on the updated branch.
-- [ ] Extend the module audit beyond 31 of 469 units, preserving dependencies,
+- [ ] Extend the module audit beyond 33 of 469 units, preserving dependencies,
       exports and initialization order. Retest the whole source inventory.
 - [ ] Confirm two-engine conformance for every profile, review all changes and
       check the review queue. Keep the PR in draft while acceptance is incomplete.

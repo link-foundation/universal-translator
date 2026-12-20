@@ -782,3 +782,49 @@ the [import error](data/2026-12-20/py77-red.log.gz) with the module disabled.
 The [library tests](data/2026-12-20/py77-green.log.gz), [byte test](data/2026-12-20/py77-bytes.log.gz)
 and [path case](data/2026-12-20/py77-path.log.gz) pass under local Python 3.
 The legacy runtime needs separate hosted verification.
+
+## Prefix flips, digit products and primorials
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 13100 14139 10673`.
+Each page passed 17 local checks with the JavaScript engine and separate
+checks for ES5, C, C++, Java, PHP, Ruby and Perl.
+
+- [Pancake numbers](data/2026-12-20/cakes78-run.log.gz) use breadth-first
+  search from the sorted stack. Flips are reversible, so first discovery
+  gives the minimum distance. The four programs use decimal stack keys.
+  [An independent string search](data/2026-12-20/cakes78-confirm.log.gz)
+  counts every permutation up to size nine and verifies the maximum and a
+  greedy sort for each witness. Stack 536142 takes nine greedy flips but
+  seven optimal flips. The optional search beyond size 16 remains open.
+- [Rhonda numbers](data/2026-12-20/rhonda78-run.log.gz) compare digit
+  products with the base times the sum of prime factors with multiplicity.
+  The [prime-power sieve](data/2026-12-20/rhonda78-confirm.log.gz) checks
+  the first ten hits for all 24 composite bases through 36. The largest
+  tenth hit is 244713 in base four, inside the search limit of 250000.
+- [Primorials](data/2026-12-20/prim78-run.log.gz) use segmented sieving
+  and outward rounding. Multiplication by the next positive prime preserves
+  both bounds. Scaling the endpoints down rounds the lower endpoint down
+  and the upper endpoint up. A digit count is accepted only if both agree.
+  [Full integer products](data/2026-12-20/prim78-confirm.log.gz) confirm
+  all six counts, including 6,722,809 digits at one million primes.
+
+The [inventory](data/2026-12-20/tags78-inventory.log.gz) now has 1,069
+inputs per priority language. It still rejects 441 partial and 724 absent
+contracts. The [module audit](self-translation.md#numeric-annotations)
+independently checks the annotation correction.
+
+### Hosted checks through 2eeadcae
+
+The [earlier paired run](data/2026-12-20/manual-50655727785.log.gz) failed
+the documentation test at line 138887 and five groups of filesystem
+translations. The [next run](data/2026-12-20/pipeline-50663197396.log.gz)
+recorded the Perl golden drift at lines 26218–26219 and the legacy import
+failure at line 24160. After the golden update, the
+[Bun job](data/2026-12-20/job-156337402680.log.gz) at lines 4976 and 7583
+and the [Rust job](data/2026-12-20/job-156337402710.log.gz) at line 829
+still rejected stale inventory hashes. The
+[native job](data/2026-12-20/job-156337402762.log.gz) at lines 3948–3954
+still lacked pathlib. The [draft run](data/2026-12-20/pipeline-50664725361.log.gz)
+was cancelled. The [replacement](data/2026-12-20/pipeline-50665447246.log.gz)
+passed 4,999 Bun tests at line 20266. Only the mandatory task inventory
+failed at line 20582 in that draft run.

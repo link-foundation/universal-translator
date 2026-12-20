@@ -286,3 +286,31 @@ both trees and the emitted source on a round-trip mismatch. The
 [whole-source audit](data/2026-12-20/freq68-audit.jsonl.gz) recognizes
 17 JavaScript files, 9 Rust files and 5 declarations. The remaining
 438 files are still blocked.
+
+## Numeric annotations
+
+The two imprecision modules exposed a difference before translation.
+JavaScript used a truth test on an existing annotation. Rust checked for
+a string. As a result JavaScript replaced an empty label on a fractional
+value while Rust kept it. Reproduce the [overwrite](data/2026-12-20/tags78-red.log.gz)
+with `bun test js/tests/ranking.test.js -t 'preserves existing text annotations'`
+on the parent of c886c83c. Both versions now keep every existing string,
+including an empty string. Decimal text remains exact. For binary64 values
+typed as integers the classifier distinguishes fractional or nonfinite
+values from integers outside the safe range.
+
+The Links grammar records the tree dependency, integer classifier and
+postorder visitor separately. Every classifier must be called, every call
+must bind locally, and tag names must be safe as both bindings and literal
+keys. Both tree dependencies must resolve to the repository implementations.
+The first [reverse parse](data/2026-12-20/tags78-try.log.gz) lost the target
+path. Deriving it relative to the peer meta directory lets the reader
+check the import again without embedding a list of eligible programs.
+
+Run `bun test js/tests/annotation-modules.test.js` to check both complete
+files, renaming, shared and distinct classifiers, malformed guards, captures
+and imports. The [focused tests](data/2026-12-20/tags78-tests.log.gz) and
+[whole-source audit](data/2026-12-20/tags78-audit.jsonl.gz) verify
+reconstruction of 18 JavaScript files, 10 Rust files and 5 declarations.
+The remaining 436 files still need support. The tree implementation itself
+is a dependency and does not count as a translated file.
