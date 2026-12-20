@@ -1,3 +1,4 @@
+import { arithmetic } from './arithmetic.mjs';
 import { withText } from './strings.mjs';
 
 // Each scanner accepts a count on its own or a space-separated pair of
@@ -243,7 +244,7 @@ print(value)`,
   ],
 };
 
-export const lineTasks = [single, pairs, lines, consoleText];
+export const lineTasks = [single, pairs, lines, consoleText, arithmetic];
 
 export function lineFixture(task) {
   const { revision, runs } = task;
