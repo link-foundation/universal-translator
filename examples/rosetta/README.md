@@ -1308,9 +1308,12 @@ The [line programs](priority/line-input.mjs) share the common library's
 standard input operation. They read a count or signed pairs from the stream.
 The line reader normalizes CRLF and preserves spaces in text. The examples
 use the valid input format specified on each page. Run the following checks
-after changing a function or an input program.
+after changing a function or an input program. Pass page numbers to
+regenerate or check just those files. The builder checks every requested
+page number before writing the first file. Omit the numbers for a full run.
 
 ```sh
+node experiments/issue-57-session/build-priority.mjs --check 657 1216
 node experiments/issue-57-session/build-priority.mjs --check
 bun test js/tests/rosetta-progress.test.js
 bun experiments/issue-57-session/priority-probes.mjs - 657 1216 1390 1975 7959 7961 9920 11503 14340
