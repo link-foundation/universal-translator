@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { decimalWindows } from './decimal-windows.mjs';
 import { alphabetForms } from './alphabet-forms.mjs';
 import { colorfulProducts } from './colorful-products.mjs';
 import { englishNumbers } from './english-numbers.mjs';
@@ -586,4 +587,5 @@ export const functions = [
   ...englishNumbers,
   ...colorfulProducts,
   ...alphabetForms,
+  ...decimalWindows,
 ];
