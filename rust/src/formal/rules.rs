@@ -121,6 +121,7 @@ pub fn understanding_rules() -> Vec<Rule> {
 /// The rules that run after type inference.
 pub fn meaning_rules() -> Vec<Rule> {
     vec![
+        rule("lowerVectorClones", super::rust_texts::lower_vector_clones),
         rule("recognizeTextReceivers", |program, settings| {
             super::runtime_operations::recognize_receivers(program, split_version(&settings.from).0)
         }),

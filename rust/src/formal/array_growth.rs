@@ -190,7 +190,7 @@ impl Reader<'_> {
         let binding = current.is("Declaration").then(|| {
             (
                 current.str("name").unwrap_or_default().to_owned(),
-                self.is_array(&current),
+                self.is_array(&current, non_arrays),
             )
         });
         let mut local;
@@ -229,8 +229,14 @@ impl Reader<'_> {
         self.append(current, scope)
     }
 
-    fn is_array(&self, declaration: &Node) -> bool {
+    fn is_array(&self, declaration: &Node, non_arrays: &HashSet<String>) -> bool {
         let value = declaration.node("value");
+        if self.language == "rust"
+            && declaration.flag("rustClone") == Some(true)
+            && let Some(source) = value.filter(|v| v.is("Name")).and_then(|v| v.str("name"))
+        {
+            return !non_arrays.contains(source);
+        }
         let returned = value.is_some_and(|v| {
             v.is("Call")
                 && v.str("callee").and_then(|name| self.producers.get(name))

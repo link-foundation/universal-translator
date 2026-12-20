@@ -57,3 +57,75 @@ fn leaves_uncertain_results_unresolved() {
         );
     }
 }
+
+#[test]
+fn copies_a_rust_vector_before_a_local_mutation() {
+    let source = r#"fn main() {
+        let index = 0;
+        let a = vec![5, 8];
+        let mut b = a.clone();
+        b[index] = 9;
+        b.push(11);
+        println!("{}", a[index]);
+        println!("{}", b[index]);
+    }"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "rust").unwrap();
+    let statements = meta.node("main").unwrap().nodes("statements");
+    assert!(statements[2].node("value").unwrap().is("NewArray"));
+    assert_ne!(statements[3].str("variable"), Some("index"));
+    for to in ["python", "go", "javascript", "rust"] {
+        let output = translator
+            .translate(source, "rust", to, Mode::default())
+            .unwrap();
+        let reread = translator.to_meta(&output, to).unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &reread),
+            None,
+            "{output}"
+        );
+    }
+    let scalar =
+        r#"fn main() { let s = String::from("a"); let b = s.clone(); println!("{}", b); }"#;
+    assert!(
+        translator
+            .translate(scalar, "rust", "python", Mode::default())
+            .unwrap()
+            .contains("b = s")
+    );
+}
+
+#[test]
+fn copies_empty_text_and_real_vectors_without_shadowing_a_local() {
+    let translator = Translator::new();
+    for (items, vector, kind) in [
+        ("", "Vec<i64>", "array"),
+        (r#"String::from("Hi")"#, "Vec<String>", "array<text>"),
+        ("1.5, 2.7", "Vec<f64>", "array<real>"),
+    ] {
+        let source = format!(
+            r#"fn main() {{
+            let copyindex0 = 0;
+            let a: {vector} = vec![{items}];
+            let b = a.clone();
+            println!("{{}}", b.len());
+            println!("{{}}", copyindex0);
+        }}"#
+        );
+        let meta = translator.to_meta(&source, "rust").unwrap();
+        let statements = meta.node("main").unwrap().nodes("statements");
+        assert_eq!(statements[2].node("value").unwrap().str("type"), Some(kind));
+        assert_ne!(statements[3].str("variable"), Some("copyindex0"));
+        for to in ["python", "go", "javascript", "rust"] {
+            let output = translator
+                .translate(&source, "rust", to, Mode::default())
+                .unwrap();
+            let reread = translator.to_meta(&output, to).unwrap();
+            assert_eq!(
+                universal_translator::translator::meaning_difference(&meta, &reread),
+                None,
+                "{output}"
+            );
+        }
+    }
+}

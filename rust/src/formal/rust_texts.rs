@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet};
 
 use super::versions::split_version;
-use crate::meta::{Node, Settings, name, rewrite, text, walk};
+use crate::meta::{Node, Settings, block, name, number, rewrite, text, walk};
 
 /// The scope of the statements outside every function.
 pub(crate) const MAIN_SCOPE: &str = "";
@@ -286,7 +286,20 @@ pub(super) fn recognize_owned_texts(program: Node, settings: &Settings) -> Node 
             Some((item.str("name")?.to_owned(), parameters))
         })
         .collect();
-    rewrite(program, |current| {
+    // Retain direct clone bindings until we know the element type.
+    // The Rust writer also uses clone on arguments to keep them available.
+    let marked = rewrite(program, |current| {
+        if current.is("Declaration")
+            && let Some(value) = current.node("value")
+            && value.is("Call")
+            && value.str("callee").is_some_and(|c| c.ends_with(".clone"))
+            && owned_text(value.clone()).is("Name")
+        {
+            return current.with("rustClone", true);
+        }
+        current
+    });
+    rewrite(marked, |current| {
         if current.is("Declaration")
             && current
                 .str("type")
@@ -312,5 +325,83 @@ pub(super) fn recognize_owned_texts(program: Node, settings: &Settings) -> Node 
             return owned_text(current);
         }
         appended_text(&current).unwrap_or(current)
+    })
+}
+
+/// Make the separate storage of a local vector clone explicit. A typed fill
+/// also handles the empty case, where element zero cannot be accessed.
+fn vector_copy(statement: &mut Node, variable: &str) -> Option<Node> {
+    statement.remove("rustClone")?;
+    let array = statement.node("value")?;
+    if !array.is("Name") || array.str("name") == statement.str("name") {
+        return None;
+    }
+    let kind = array.str("type")?;
+    let (element, fill) = match kind {
+        "array" => ("integer", number(0.0)),
+        "array<real>" => ("real", number(0.0)),
+        "array<text>" => ("text", text("")),
+        _ => return None,
+    };
+    let length = Node::new("Length")
+        .with("array", array.clone())
+        .with("type", "integer");
+    let storage = Node::new("NewArray")
+        .with("length", length.clone())
+        .with("fill", fill.with("type", element))
+        .with("type", kind);
+    let index = name(variable).with("type", "integer");
+    let value = Node::new("Index")
+        .with("array", array.clone())
+        .with("index", index.clone())
+        .with("type", element);
+    let store = Node::new("IndexAssignment")
+        .with("name", statement.str("name")?)
+        .with("index", index)
+        .with("value", value)
+        .with_opt("type", (element != "integer").then_some(element));
+    statement.set("value", storage);
+    statement.set("elementsAssigned", true);
+    let copy = Node::new("CountingLoop")
+        .with("variable", variable)
+        .with("start", number(0.0).with("type", "integer"))
+        .with("end", length)
+        .with("body", block(vec![store]));
+    Some(crate::source_origins::inherit(copy, statement))
+}
+
+pub(super) fn lower_vector_clones(program: Node, settings: &Settings) -> Node {
+    if split_version(&settings.from).0 != "rust" {
+        return program;
+    }
+    let mut marked = false;
+    walk(&program, |item| {
+        marked |= item.flag("rustClone") == Some(true)
+    });
+    if !marked {
+        return program;
+    }
+    let used = crate::meta::for_each::used_names(&program, &[]);
+    let mut counter = 0;
+    while used.contains(&format!("copyindex{counter}")) {
+        counter += 1;
+    }
+    let variable = format!("copyindex{counter}");
+    rewrite(program, |current| {
+        if !current.is("Block")
+            || !current
+                .nodes("statements")
+                .iter()
+                .any(|s| s.flag("rustClone") == Some(true))
+        {
+            return current;
+        }
+        let mut statements = Vec::new();
+        for mut statement in current.node_list("statements") {
+            let copy = vector_copy(&mut statement, &variable);
+            statements.push(statement);
+            statements.extend(copy);
+        }
+        current.with("statements", statements)
     })
 }

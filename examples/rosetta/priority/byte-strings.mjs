@@ -276,7 +276,7 @@ fn main() {
         status[1] = 1;
     }
     write_file_bytes("compare.bin", &status);
-    let mut duplicate = section(source.clone(), 0, n);
+    let mut duplicate = source.clone();
     duplicate.push(255);
     duplicate[0] = (duplicate[0] + 1) % 256;
     write_file_bytes("copy.bin", &duplicate);

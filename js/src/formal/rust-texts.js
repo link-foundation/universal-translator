@@ -5,7 +5,9 @@
 // ownership (`String::new()`, `String::from`, `.clone()`, `push_str`,
 // `format!`) back to the same meta program.
 
-import { name, node, rewrite, text, walk } from '../meta/tree.js';
+import { block, name, node, rewrite, text, walk } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
+import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
 
@@ -353,7 +355,21 @@ export function recognizeOwnedTexts(program, { from } = {}) {
   const callbacks = new Map(
     program.functions.map((item) => [item.name, item.parameters])
   );
-  return rewrite(program, (current) => {
+  // Mark local clones before removing Rust ownership syntax. Call
+  // arguments cloned by the writer must still read back as arguments.
+  const marked = rewrite(program, (item) => {
+    const call = item.value;
+    if (
+      item.kind === 'Declaration' &&
+      call?.kind === 'Call' &&
+      call.callee.endsWith('.clone') &&
+      ownedText(call).kind === 'Name'
+    ) {
+      return { ...item, rustClone: true };
+    }
+    return item;
+  });
+  return rewrite(marked, (current) => {
     if (
       current.kind === 'Declaration' &&
       current.type?.startsWith('function<') &&
@@ -402,4 +418,77 @@ function callbackValue(value, functions) {
     functions.has(target.name)
     ? target
     : value;
+}
+
+// A Vec clone owns separate storage. Wait for the element type so even
+// an empty list gets a valid fill without reading its first element.
+export function lowerVectorClones(program, { from } = {}) {
+  if (!from || splitVersion(from).id !== 'rust') {
+    return program;
+  }
+  let variable;
+  const copyIndex = () => {
+    const used = usedNames(
+      program,
+      program.functions.flatMap((fn) => fn.parameters ?? [])
+    );
+    let index = 0;
+    while (used.has(`copyindex${index}`)) {
+      index++;
+    }
+    return `copyindex${index}`;
+  };
+  return rewrite(program, (current) => {
+    if (
+      current.kind !== 'Block' ||
+      !current.statements.some((s) => s.rustClone)
+    ) {
+      return current;
+    }
+    const statements = [];
+    for (const statement of current.statements) {
+      statements.push(statement);
+      if (!statement.rustClone) {
+        continue;
+      }
+      delete statement.rustClone;
+      const array = statement.value;
+      const type = array.type;
+      if (
+        array.kind !== 'Name' ||
+        array.name === statement.name ||
+        !['array', 'array<text>', 'array<real>'].includes(type)
+      ) {
+        continue;
+      }
+      variable ??= copyIndex();
+      const element = type === 'array' ? 'integer' : type.slice(6, -1);
+      const length = node('Length', { array, type: 'integer' });
+      const fill =
+        element === 'text'
+          ? node('Text', { value: '', type: element })
+          : node('Number', { value: 0, type: element });
+      statement.value = node('NewArray', { length, fill, type });
+      statement.elementsAssigned = true;
+      const index = node('Name', { name: variable, type: 'integer' });
+      const store = node('IndexAssignment', {
+        name: statement.name,
+        index,
+        value: node('Index', { array, index, type: element }),
+        ...(element === 'integer' ? {} : { type: element }),
+      });
+      statements.push(
+        inheritOrigin(
+          node('CountingLoop', {
+            variable,
+            start: node('Number', { value: 0, type: 'integer' }),
+            end: length,
+            body: block([store]),
+          }),
+          statement
+        )
+      );
+    }
+    return { ...current, statements };
+  });
 }

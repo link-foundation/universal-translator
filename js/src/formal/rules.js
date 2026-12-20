@@ -66,7 +66,7 @@ import { recognizeObjects } from './objects.js';
 import { recognizeArrayGrowth } from './array-growth.js';
 import { collectionOperations } from '../meta/collections.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
-import { recognizeOwnedTexts } from './rust-texts.js';
+import { lowerVectorClones, recognizeOwnedTexts } from './rust-texts.js';
 import { raiseIntegerArithmetic } from '../meta/integer-arithmetic.js';
 import {
   asciiName,
@@ -1289,6 +1289,7 @@ function raiseTypedCountingLoops(program, { from } = {}) {
 }
 
 export const meaningRules = [
+  lowerVectorClones,
   recognizeTextReceivers,
   raiseTypedCountingLoops,
   lowerTextRepetition,

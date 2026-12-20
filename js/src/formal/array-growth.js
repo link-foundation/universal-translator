@@ -177,6 +177,18 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   ) {
     return program;
   }
+  const isReceiver = (source, nonArrays) => {
+    const { value } = source;
+    if (rust && source.rustClone && value?.kind === 'Name') {
+      return !nonArrays.has(value.name);
+    }
+    return (
+      arrayReceiver(source, rust) ||
+      (value?.kind === 'Call' &&
+        producers.get(value.callee) === value.arguments.length)
+    );
+  };
+
   // Follow statement order and isolate lexical bindings. An undeclared
   // receiver can belong to the surrounding program of a statement fragment.
   const visit = (source, nonArrays) => {
@@ -204,15 +216,7 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       ])
     );
     if (source.kind === 'Declaration') {
-      const { value } = source;
-      const returned =
-        value?.kind === 'Call' &&
-        producers.get(value.callee) === value.arguments.length;
-      bindReceiver(
-        nonArrays,
-        source.name,
-        !returned && !arrayReceiver(source, rust)
-      );
+      bindReceiver(nonArrays, source.name, !isReceiver(source, nonArrays));
     }
     return inheritOrigin(recognize(current, local), source);
   };
