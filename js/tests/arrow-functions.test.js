@@ -346,6 +346,9 @@ describe('callback recognition', () => {
     const code = grammar.fromMeta(meta, 'java');
     const call = 'Main.add(arg0, arg1)';
     expect(code).toContain(call);
+    expect(meaningDifference(meta, grammar.toMeta(code, 'java'))).toBe(
+      undefined
+    );
     for (const bad of [
       'Other.add(arg0, arg1)',
       'Main.add(arg1, arg0)',

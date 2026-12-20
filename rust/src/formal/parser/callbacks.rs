@@ -628,7 +628,7 @@ impl JavaClass<'_> {
             .into_iter()
             .filter_map(|p| Some((p.str("name")?.to_owned(), p.str("type")?.to_owned())))
             .collect();
-        rewrite(item.clone(), |mut part| {
+        let body = rewrite(item.clone(), |mut part| {
             if part.is("Call")
                 && let Some(method) = part
                     .str("callee")
@@ -656,6 +656,11 @@ impl JavaClass<'_> {
                     scope.insert(id.to_owned(), ty.to_owned());
                 }
             }
+            part
+        });
+        // rewrite visits arguments before the call. Keep the nominal Java
+        // interface until the caller has checked each forwarding method.
+        rewrite(body, |mut part| {
             for field in ["type", "returnType"] {
                 if let Some(signature) = part.str(field).and_then(|kind| self.interfaces.get(kind))
                 {

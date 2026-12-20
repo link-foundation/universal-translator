@@ -256,6 +256,9 @@ fn distinguishes_plain_php_strings_and_checks_java_forwarding() {
     let code = translate(source, "javascript", "java");
     let call = "Main.add(arg0, arg1)";
     assert!(code.contains(call));
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let actual = translator.to_meta(&code, "java").unwrap();
+    assert_eq!(meaning_difference(&expected, &actual), None);
     for bad in [
         "Other.add(arg0, arg1)",
         "Main.add(arg1, arg0)",
