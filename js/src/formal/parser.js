@@ -768,7 +768,7 @@ class BaseParser {
         }
         const parameterName = this.expectName();
         const type = this.accept(':') ? this.typeExpression() : undefined;
-        parameters.push({ name: parameterName, type });
+        parameters.push(this.finishParameter({ name: parameterName, type }));
       }
       if (!this.accept(',')) {
         break;

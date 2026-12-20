@@ -52,6 +52,7 @@ mod evaluation;
 mod exceptions;
 mod forms;
 mod loops;
+mod python_defaults;
 mod queries;
 mod questions;
 mod records;
@@ -97,6 +98,7 @@ pub(crate) struct Parser {
     binding_source_names: Option<HashSet<String>>,
     go_first_uses: Option<HashMap<String, usize>>,
     literal_constants: HashMap<String, usize>,
+    python_default_count: usize,
     expanded_indices: usize,
     has_rust_characters: bool,
     productions: Vec<Node>,
@@ -171,6 +173,7 @@ impl Parser {
             binding_source_names: None,
             go_first_uses: None,
             literal_constants: HashMap::new(),
+            python_default_count: 0,
             expanded_indices: 0,
             productions: Vec::new(),
             source: None,
@@ -360,7 +363,12 @@ impl Parser {
 
     pub(crate) fn program(&mut self) -> Parsed {
         let dialect = self.dialect;
-        dialect.program(self)
+        let program = dialect.program(self)?;
+        if self.python_default_count > 0 {
+            self.complete_python_defaults(program)
+        } else {
+            Ok(program)
+        }
     }
 
     pub(crate) fn base_program(&mut self) -> Parsed {
@@ -757,7 +765,12 @@ impl Parser {
                     } else {
                         None
                     };
-                    parameters.push(self.annotated_hint(parameter(parameter_name, kind))?);
+                    let mut argument = self.annotated_hint(parameter(parameter_name, kind))?;
+                    if self.syntax.id == "python" && self.accept("=") {
+                        self.python_default_count += 1;
+                        argument.set("defaultValue", self.expression()?);
+                    }
+                    parameters.push(argument);
                 }
             }
             if !self.accept(",") {

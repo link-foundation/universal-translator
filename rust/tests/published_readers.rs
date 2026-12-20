@@ -1011,3 +1011,74 @@ fn go_grouped_constants_reject_missing_separators_unsafe_bindings_and_nonliteral
         assert!(translator.to_meta(source, "go").is_err(), "{source}");
     }
 }
+
+#[test]
+fn python_scalar_defaults_fill_only_omitted_arguments() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "def scale(n, factor=2, offset=1):\n    return n * factor + offset\n\nprint(scale(3))\nprint(scale(4, 3))\nprint(scale(6, offset=4))";
+    let explicit = "def scale(n, factor, offset):\n    return n * factor + offset\n\nprint(scale(3, 2, 1))\nprint(scale(4, 3, 1))\nprint(scale(6, 2, 4))";
+    for to in ["python", "javascript", "go", "rust"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "python"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        assert_eq!(
+            report.translation,
+            translator
+                .translate(explicit, "python", to, Mode::default())
+                .unwrap()
+        );
+        let changed = report.translation.replace("6, 2, 4", "6, 3, 4");
+        assert!(!check(Some(&changed)).equivalent, "{to}");
+    }
+}
+
+#[test]
+fn python_scalar_defaults_preserve_explicit_call_order_and_recursive_overrides() {
+    let translator = Translator::new();
+    let source = "def step(n: int, count: int=0):\n    if n < 1: return count\n    return step(n-1,count+1)\n\nprint(step(4))";
+    let result = translator
+        .translate(source, "python", "javascript", Mode::default())
+        .unwrap();
+    assert!(result.contains("return step(n - 1, count + 1);"));
+    assert!(result.contains("console.log(step(4, 0));"));
+    let call =
+        "def choose(x, label=\"ok\", flag=True):return x\nprint(choose(first(), flag=second()))";
+    let result = translator
+        .translate(call, "python", "python", Mode::default())
+        .unwrap();
+    assert!(result.contains("choose(first(), \"ok\", second())"));
+}
+
+#[test]
+fn python_scalar_defaults_reject_mutable_values_indirect_uses_and_unsafe_bindings() {
+    let translator = Translator::new();
+    for source in [
+        "def f(x=[]):return x\nprint(f())",
+        "def f(x=factory()):return x\nprint(f())",
+        "def f(x=None):return x\nprint(f())",
+        "def f(x=1, y):return y\nprint(f(2,3))",
+        "def f(x, x=1):return x\nprint(f(2))",
+        "def f(x=1):return x",
+        "def f(x=1):return f(x)",
+        "def f(x=1):return x\ng=f\nprint(f())",
+        "def f(x=1):return x\nf=other\nprint(f())",
+        "def outer():\n    def f(x=1):return x\n    return f()\nprint(outer())",
+        "def f(x,y=1):return x\nprint(f())",
+        "def f(x=1):return x\nprint(f(2,x=3))",
+        "def f(x=1):return x\nprint(f(z=2))",
+        "def f(x=1,y=2):return x\nprint(f(y=first(),x=last()))",
+        "print(f())\ndef f(x=1):return x",
+        "@wrap\ndef f(x=1):return x\nprint(f())",
+    ] {
+        assert!(translator.to_meta(source, "python").is_err(), "{source}");
+    }
+}

@@ -2,6 +2,7 @@
 // assignments, which tell the meta type where one fits. (Arrow functions
 // are read by the shared parser itself, see arrowFunctionDefinition in parser.js.)
 
+import { withPythonDefaults } from './python-defaults.js';
 import { privateBindingName } from './loop-parser.js';
 import { neutralName, reservedWords } from './names.js';
 import { block, name, node, number, walk } from '../meta/tree.js';
@@ -52,7 +53,7 @@ const compoundStatements = [
 ];
 
 export const withFunctionForms = (Base) =>
-  class extends Base {
+  class extends withPythonDefaults(Base) {
     // A Python suite can contain several simple statements on one logical
     // line. endStatement consumes separators, including the final newline.
     inlineSuite() {

@@ -860,3 +860,68 @@ describe('Go grouped scalar constants', () => {
     }
   });
 });
+
+describe('Python scalar defaults in closed programs', () => {
+  it('fills only omitted arguments and recognizes changed defaults', () => {
+    const source =
+      'def scale(n, factor=2, offset=1):\n    return n * factor + offset\n\nprint(scale(3))\nprint(scale(4, 3))\nprint(scale(6, offset=4))';
+    const explicit =
+      'def scale(n, factor, offset):\n    return n * factor + offset\n\nprint(scale(3, 2, 1))\nprint(scale(4, 3, 1))\nprint(scale(6, 2, 4))';
+    for (const to of ['python', 'javascript', 'go', 'rust']) {
+      const report = checkEquivalence(translator, {
+        source,
+        from: 'python',
+        to,
+      });
+      expect(report.equivalent).toBe(true);
+      expect(report.translation).toBe(
+        translator.translate(explicit, 'python', to)
+      );
+      const translation = report.translation.replace('6, 2, 4', '6, 3, 4');
+      expect(
+        checkEquivalence(translator, {
+          source,
+          from: 'python',
+          to,
+          translation,
+        }).equivalent
+      ).toBe(false);
+    }
+  });
+
+  it('preserves explicit call order and recursive overrides', () => {
+    const source =
+      'def step(n: int, count: int=0):\n    if n < 1: return count\n    return step(n-1,count+1)\n\nprint(step(4))';
+    const result = translator.translate(source, 'python', 'javascript');
+    expect(result).toContain('return step(n - 1, count + 1);');
+    expect(result).toContain('console.log(step(4, 0));');
+    const call =
+      'def choose(x, label="ok", flag=True):return x\nprint(choose(first(), flag=second()))';
+    expect(translator.translate(call, 'python', 'python')).toContain(
+      'choose(first(), "ok", second())'
+    );
+  });
+
+  it('rejects mutable defaults, indirect uses, reordered arguments and unsafe scopes', () => {
+    for (const source of [
+      'def f(x=[]):return x\nprint(f())',
+      'def f(x=factory()):return x\nprint(f())',
+      'def f(x=None):return x\nprint(f())',
+      'def f(x=1, y):return y\nprint(f(2,3))',
+      'def f(x, x=1):return x\nprint(f(2))',
+      'def f(x=1):return x',
+      'def f(x=1):return f(x)',
+      'def f(x=1):return x\ng=f\nprint(f())',
+      'def f(x=1):return x\nf=other\nprint(f())',
+      'def outer():\n    def f(x=1):return x\n    return f()\nprint(outer())',
+      'def f(x,y=1):return x\nprint(f())',
+      'def f(x=1):return x\nprint(f(2,x=3))',
+      'def f(x=1):return x\nprint(f(z=2))',
+      'def f(x=1,y=2):return x\nprint(f(y=first(),x=last()))',
+      'print(f())\ndef f(x=1):return x',
+      '@wrap\ndef f(x=1):return x\nprint(f())',
+    ]) {
+      expect(() => translator.toMeta(source, 'python')).toThrow();
+    }
+  });
+});
