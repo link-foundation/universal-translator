@@ -1,3 +1,4 @@
+import { traceback } from './traceback.mjs';
 import { csv } from './csv.mjs';
 import { config } from './config.mjs';
 import { licenseLog } from './license-log.mjs';
@@ -289,7 +290,15 @@ const remove = {
   }),
 };
 
-export const fileEdits = [replace, remove, reverse, licenseLog, config, csv];
+export const fileEdits = [
+  replace,
+  remove,
+  reverse,
+  licenseLog,
+  config,
+  csv,
+  traceback,
+];
 
 export function editFixture(task) {
   const { revision, runs, calls } = task;

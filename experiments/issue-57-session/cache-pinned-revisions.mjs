@@ -31,7 +31,15 @@ export async function cachedRevision(task) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await mkdir(root, { recursive: true });
   const missing = [];
-  for (const task of await readCatalog()) {
+  const selected = new Set(process.argv.slice(2).map(Number));
+  const catalog = await readCatalog();
+  const tasks = selected.size
+    ? catalog.filter(({ pageid }) => selected.has(pageid))
+    : catalog;
+  if (selected.size && selected.size !== tasks.length) {
+    throw new Error('Expected catalog page numbers');
+  }
+  for (const task of tasks) {
     try {
       await cachedRevision(task);
     } catch (error) {

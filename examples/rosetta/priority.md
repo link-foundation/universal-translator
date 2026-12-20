@@ -398,6 +398,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [1404](1404.json)   | Scan license records in order and print the highest simultaneous usage and every time it was reached. Cover tied timestamps and replacement of a previous peak.                             |
 | [6683](6683.json)   | Read case-insensitive options, presence flags and comma-separated family members. Preserve case, embedded spaces and Unicode in values.                                                     |
 | [9630](9630.json)   | Add a SUM column to a simple unquoted CSV file and check every output byte. Include signed integer cells, CRLF, a single column and empty input.                                            |
+| [14165](14165.json) | Print only paragraphs containing SystemError after a traceback header. Strip log prefixes from the header and preserve subsequent lines.                                                    |
 | [10608](10608.json) | Return the last period and the ASCII letters and digits that follow it. Reject an empty suffix, punctuation and non-ASCII characters.                                                       |
 | [13289](13289.json) | Select words whose letters all have prime ASCII codes. Include both letter cases in small tests.                                                                                            |
 | [8931](8931.json)   | Count distinct pairs of reversed words, skipping palindromes. Print the first five pairs and the total.                                                                                     |
@@ -548,4 +549,20 @@ curl -fsSL https://raw.githubusercontent.com/thundergnat/rc/fdad784144a8a799ab8a
 echo "f43a3e5e90660b44f8a5613fbcd47441fb309640d5d3d1dcf7cfc343248a936a  .cache/mlijobs.zip" | sha256sum --check
 unzip -p .cache/mlijobs.zip mlijobs.txt > .cache/mlijobs.txt
 UT_MLIJOBS=.cache/mlijobs.txt bun experiments/issue-57-session/priority-probes.mjs target/debug/universal-translator 1404
+```
+
+### Search in paragraph text
+
+Page 14165 selects paragraphs with a traceback header followed by
+`SystemError`. A match before the header or in a neighboring paragraph
+does not qualify. The small runs include CRLF, multiple empty lines,
+a single-line log entry, Unicode prefixes and an unterminated last line.
+
+To repeat the full comparison, fetch only revision 417606 into the
+ignored cache. The probe checks the digest and extracts just the sample
+input and expected four paragraphs, leaving the published programs unused.
+
+```sh
+node experiments/issue-57-session/cache-pinned-revisions.mjs 14165
+UT_TRACEBACK_SAMPLE=1 bun experiments/issue-57-session/priority-probes.mjs target/debug/universal-translator 14165
 ```

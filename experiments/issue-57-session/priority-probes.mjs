@@ -55,6 +55,22 @@ for (const page of pages) {
     });
     console.log('Checking 10,000 license events alongside the short cases');
   }
+  if (task.pageid === 14165 && process.env.UT_TRACEBACK_SAMPLE === '1') {
+    const { cachedRevision } = await import('./cache-pinned-revisions.mjs');
+    const { sha1, wikitext } = await cachedRevision(task);
+    assert.equal(sha1, 'd8bff8b34363f382f2749ee411cbd662f194721f');
+    const [sample, expected] = wikitext.matchAll(/<pre>\n([\s\S]*?)<\/pre>/gu);
+    const prefix = 'cat Traceback.txt :\n\n';
+    assert(sample[1].startsWith(prefix));
+    assert.equal(expected[1].split('----------------\n').length, 5);
+    fixture.runs.push({
+      files: { 'Traceback.txt': sample[1].slice(prefix.length) },
+      stdout: expected[1],
+    });
+    console.log(
+      'Checking all four expected paragraphs from the pinned revision'
+    );
+  }
   const { record, finish } = totals.task();
   let passed = 0;
   let failed = 0;
