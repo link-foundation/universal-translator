@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { twinSums } from './twin-sums.mjs';
 import { aliquotPaths } from './aliquot-paths.mjs';
 import { squareSplits } from './square-splits.mjs';
 import { changedDigits } from './changed-digits.mjs';
@@ -826,4 +827,5 @@ export const functions = [
   ...changedDigits,
   ...squareSplits,
   ...aliquotPaths,
+  ...twinSums,
 ];
