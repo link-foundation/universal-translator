@@ -559,3 +559,20 @@ it('rejects implicit null pointers in partially filled C string arrays', () => {
     /null pointers/
   );
 });
+
+it('appends a Ruby newline even when the value already ends in a newline', () => {
+  const input =
+    'function echo(x) { return x; } console.log(echo("a\\n")); console.log("b\\n");';
+  const output = translator.translate(input, 'javascript', 'ruby');
+  expect(output).toContain('print(echo("a\\n"), "\\n")');
+  expect(output).toContain('print("b\\n", "\\n")');
+  expect(
+    meaningDifference(
+      translator.toMeta(input, 'javascript'),
+      translator.toMeta(output, 'ruby')
+    )
+  ).toBeUndefined();
+  expect(translator.translate('puts "a\\n"', 'ruby', 'javascript')).toBe(
+    'console.log("a");\n'
+  );
+});

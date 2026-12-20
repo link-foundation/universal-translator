@@ -65,8 +65,20 @@ export const printers = {
     emitter.uses.add('sys');
     return `sys.stdout.write(${value.type === 'text' ? single() : `str(${single()})`})`;
   },
-  ruby: (emitter, { newline, single }) => {
+  ruby: (emitter, { value: expression, newline, single }) => {
     const value = single();
+    // puts suppresses the extra newline for an already terminated string.
+    const end =
+      expression.kind === 'Interpolation'
+        ? expression.parts.at(-1)
+        : expression;
+    if (
+      newline &&
+      end?.type === 'text' &&
+      (end.kind !== 'Text' || end.value.endsWith('\n'))
+    ) {
+      return `print(${value}, "\\n")`;
+    }
     return value.startsWith('-')
       ? `${newline ? 'puts' : 'print'}(${value})`
       : `${newline ? 'puts' : 'print'} ${value}`;

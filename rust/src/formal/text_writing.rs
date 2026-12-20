@@ -277,7 +277,16 @@ impl Emitter {
             }
             "ruby" => {
                 let written = self.expression(value)?;
-                if written.starts_with('-') {
+                // puts suppresses the extra newline for an already terminated string.
+                if newline
+                    && parts.last().is_some_and(|part| {
+                        part.str("type") == Some("text")
+                            && (!part.is("Text")
+                                || part.str("value").is_some_and(|s| s.ends_with('\n')))
+                    })
+                {
+                    format!("print({written}, \"\\n\")")
+                } else if written.starts_with('-') {
                     format!("{}({written})", pick("puts", "print"))
                 } else {
                     format!("{} {written}", pick("puts", "print"))

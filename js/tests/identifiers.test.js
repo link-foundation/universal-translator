@@ -181,6 +181,7 @@ describe('case-sensitive declarations', () => {
     'kotlin',
     'swift',
     'csharp',
+    'ruby',
   ]) {
     it(`distinguishes scalar variable names in ${to}`, () => {
       const check = (translation) =>
@@ -199,6 +200,17 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
+  it('keeps capitalized local variables out of the Ruby constant namespace', () => {
+    const input =
+      'function pets(){let dog=1;let Dog=2;let DOG=3;return dog+Dog+DOG;} console.log(pets());';
+    const result = checkEquivalence(translator, {
+      source: input,
+      from: 'javascript',
+      to: 'ruby',
+    });
+    expect(result.translation).toContain('return dog + _Dog + _DOG');
+    expect(result.equivalent).toBe(true);
+  });
   it('preserves a single Unicode symbol even without a competing binding', () => {
     expect(
       translate('Δ = 1\nΔ += 1\nprint(Δ)\n', 'python', 'javascript')

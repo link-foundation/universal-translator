@@ -413,7 +413,16 @@ function printKind(
 // terminator:): an empty end keeps the line open ("" reads as an empty
 // interpolation where quotes interpolate), and any other end is printed
 // after the values, so `end="!"` is not lost.
-function printLine(values, named) {
+function printLine(values, named, rubyPuts) {
+  if (rubyPuts && values.length === 1) {
+    const [value] = values;
+    const { parts, newline } = withoutTrailingNewline(
+      value.kind === 'Interpolation' ? value.parts : [value]
+    );
+    if (newline) {
+      return node('Print', { value: partsToValue(parts), newline });
+    }
+  }
   const separator = named.sep ?? named.separator;
   const joined = values.length ? joinWithSpaces(values, separator) : text('');
   const end = named.end ?? named.terminator;
@@ -455,7 +464,11 @@ function printFromCall(call, syntax) {
     return node('Print', { value: partsToValue(flat), newline: true });
   }
   if (kind === 'line') {
-    return printLine(values, named);
+    return printLine(
+      values,
+      named,
+      syntax.id === 'ruby' && call.callee === 'puts'
+    );
   }
   if (kind === 'text') {
     const flat = values.flatMap((value) =>
@@ -1006,6 +1019,7 @@ export function neutralNames(program, { from } = {}) {
       'kotlin',
       'swift',
       'csharp',
+      'ruby',
     ].includes(language)
   ) {
     return renameDeclared(program, neutral, Boolean(language));
@@ -1025,6 +1039,16 @@ export function neutralNames(program, { from } = {}) {
     program,
     (identifier) => {
       const key = names.get(identifier);
+      if (
+        language === 'ruby' &&
+        /^_+\p{Lu}/u.test(identifier) &&
+        !names.has(identifier.slice(1))
+      ) {
+        const local = identifier.slice(1);
+        if (collisions.has(key) || /^[^\p{ASCII}]$/u.test(local)) {
+          return local;
+        }
+      }
       if (
         collisions.has(key) &&
         rangeBinding(identifier, language) &&
@@ -1341,6 +1365,10 @@ export function spellNames(program, { from, to, target }) {
         to,
         syntax
       );
+      // Ruby treats an initial capital as a constant, even inside a method.
+      if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
+        return `_${name}`;
+      }
       if (rangeBinding(name, to)) {
         return `${name}_`;
       }

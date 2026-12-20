@@ -3,4 +3,4 @@
 require_relative "common_library"
 
 line = read_line()
-puts line
+print(line, "\n")

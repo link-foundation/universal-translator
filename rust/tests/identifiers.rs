@@ -215,6 +215,7 @@ fn distinguishes_case_sensitive_declarations() {
         "kotlin",
         "swift",
         "csharp",
+        "ruby",
     ] {
         let check = |translation: Option<&str>| {
             check_equivalence(
@@ -234,6 +235,17 @@ fn distinguishes_case_sensitive_declarations() {
         changed.replace_range(offset..offset + 'δ'.len_utf8(), "Δ");
         assert!(!check(Some(&changed)).equivalent);
     }
+    let input =
+        "function pets(){let dog=1;let Dog=2;let DOG=3;return dog+Dog+DOG;} console.log(pets());";
+    let result = check_equivalence(
+        &translator,
+        (input, "javascript"),
+        (None, "ruby"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.translation.contains("return dog + _Dog + _DOG"));
+    assert!(result.equivalent);
     for (source, from, to, fragment) in [
         (
             "Δ = 1\nΔ += 1\nprint(Δ)\n",

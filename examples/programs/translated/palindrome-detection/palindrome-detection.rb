@@ -27,6 +27,6 @@ def palindrome(input)
     return "yes"
 end
 
-puts palindrome("😀a😀")
-puts palindrome("😀ab")
-puts palindrome("")
+print(palindrome("😀a😀"), "\n")
+print(palindrome("😀ab"), "\n")
+print(palindrome(""), "\n")

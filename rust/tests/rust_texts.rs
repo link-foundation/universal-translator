@@ -714,3 +714,27 @@ fn rejects_implicit_null_pointers_in_partially_filled_c_string_arrays() {
     let error = Translator::new().to_meta(source, "c").unwrap_err();
     assert!(error.to_string().contains("null pointers"), "{error}");
 }
+
+#[test]
+fn appends_a_ruby_newline_even_when_the_value_ends_in_a_newline() {
+    let source = r#"function echo(x) { return x; } console.log(echo("a\n")); console.log("b\n");"#;
+    let translator = Translator::new();
+    let output = translator
+        .translate(source, "javascript", "ruby", Mode::default())
+        .unwrap();
+    assert!(output.contains(r#"print(echo("a\n"), "\n")"#));
+    assert!(output.contains(r#"print("b\n", "\n")"#));
+    assert!(
+        meaning_difference(
+            &translator.to_meta(source, "javascript").unwrap(),
+            &translator.to_meta(&output, "ruby").unwrap()
+        )
+        .is_none()
+    );
+    assert_eq!(
+        translator
+            .translate(r#"puts "a\n""#, "ruby", "javascript", Mode::default())
+            .unwrap(),
+        "console.log(\"a\");\n"
+    );
+}

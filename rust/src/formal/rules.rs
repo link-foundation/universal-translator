@@ -675,6 +675,12 @@ fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
     if super::rust_print::is_print(callee) {
         return print_from_rust(call, &values, &named);
     }
+    if syntax.is_some_and(|s| s.id == "ruby") && callee == "puts" && values.len() == 1 {
+        let (parts, newline) = without_trailing_newline(spread_interpolations(values.clone()));
+        if newline {
+            return Some(print(parts_to_value(parts), true));
+        }
+    }
     // D's writeln prints its arguments one after another, without spaces.
     let adjacent = syntax.and_then(|syntax| syntax.print_calls);
     if kind == Some(PrintKind::Line) && adjacent.is_some_and(|calls| calls.adjacent) {
@@ -1410,6 +1416,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
             | "kotlin"
             | "swift"
             | "csharp"
+            | "ruby"
     ) {
         return super::names::rename_declared_with_member_spelling(
             program,
@@ -1431,6 +1438,18 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         program,
         |identifier, _| {
             let key = &names[identifier];
+            if language == "ruby"
+                && let Some(local) = identifier.strip_prefix('_')
+                && local
+                    .trim_start_matches('_')
+                    .chars()
+                    .next()
+                    .is_some_and(char::is_uppercase)
+                && !names.contains_key(local)
+                && (collisions.contains(key) || (!local.is_ascii() && local.chars().count() == 1))
+            {
+                return local.to_owned();
+            }
             if collisions.contains(key)
                 && range_binding(identifier, language)
                 && !names.contains_key(identifier.trim_end_matches('_'))
@@ -1743,6 +1762,16 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             return format!("{spelled}_");
         }
         let name = ascii_name(spelled, syntax.id, syntax.machine);
+        // Ruby treats an initial capital as a constant, even inside a method.
+        if syntax.id == "ruby"
+            && name
+                .trim_start_matches('_')
+                .chars()
+                .next()
+                .is_some_and(char::is_uppercase)
+        {
+            return format!("_{name}");
+        }
         if range_binding(&name, syntax.id) {
             return format!("{name}_");
         }
