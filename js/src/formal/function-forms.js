@@ -2,7 +2,9 @@
 // assignments, which tell the meta type where one fits. (Arrow functions
 // are read by the shared parser itself, see arrowFunctionDefinition in parser.js.)
 
-import { block, node } from '../meta/tree.js';
+import { privateBindingName } from './loop-parser.js';
+import { neutralName, reservedWords } from './names.js';
+import { block, name, node } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 import { functionType } from '../meta/callables.js';
 
@@ -57,7 +59,10 @@ export const withFunctionForms = (Base) =>
             this.peek().line
           );
         }
-        statements.push(this.item());
+        const item = this.item();
+        statements.push(
+          ...(item.kind === 'Statements' ? item.statements : [item])
+        );
         this.skipSeparators();
       } while (
         this.tokens[this.position - 1].type !== 'newline' &&
@@ -151,6 +156,9 @@ export const withFunctionForms = (Base) =>
     }
 
     simpleStatement() {
+      if (isMultipleAssignment(this)) {
+        return multipleAssignment(this);
+      }
       return this.isAnnotatedAssignment()
         ? this.annotatedAssignment()
         : super.simpleStatement();
@@ -204,3 +212,52 @@ export const withFunctionForms = (Base) =>
       });
     }
   };
+
+function isMultipleAssignment(parser) {
+  return (
+    parser.syntax.id === 'python' &&
+    parser.peek().type === 'name' &&
+    parser.is(',', 1)
+  );
+}
+
+// Python evaluates each expression left to right before rebinding any target.
+// Restrict unpacking to two explicit lists of equal length and simple names.
+function multipleAssignment(parser) {
+  const targets = new Set();
+  const temporaries = [];
+  const writes = [];
+  do {
+    const line = parser.peek().line;
+    const temp = privateBindingName(parser, 'utAssignment', parser.position);
+    const variable = parser.expectName();
+    const key = neutralName(variable);
+    if (
+      !/^[a-zA-Z_][a-zA-Z_0-9]*$/u.test(variable) ||
+      !key ||
+      variable === '__debug__' ||
+      targets.has(key) ||
+      reservedWords.python.has(variable.toLowerCase())
+    ) {
+      throw new SyntaxError('Expected distinct Python assignment names', line);
+    }
+    targets.add(key);
+    temporaries.push(temp);
+    writes.push(
+      node('Assignment', { name: variable, operator: '=', value: name(temp) })
+    );
+  } while (parser.accept(','));
+  parser.expect('=');
+  const captures = temporaries.map((temp, index) => {
+    if (index > 0) {
+      parser.expect(',');
+    }
+    return node('Declaration', {
+      name: temp,
+      value: parser.expression(),
+      mutable: false,
+    });
+  });
+  parser.endStatement();
+  return node('Statements', { statements: [...captures, ...writes] });
+}

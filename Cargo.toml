@@ -347,3 +347,7 @@ path = "rust/tests/rust_texts.rs"
 [[test]]
 name = "natural_definitions"
 path = "rust/tests/natural_definitions.rs"
+
+[[test]]
+name = "python_assignments"
+path = "rust/tests/python_assignments.rs"

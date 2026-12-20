@@ -59,17 +59,19 @@ pub(crate) struct Update {
 }
 
 impl Parser {
-    fn private_loop_name(&mut self, prefix: &str, position: usize) -> String {
-        let names = self.loop_source_names.get_or_insert_with(|| {
+    pub(super) fn private_binding_name(&mut self, prefix: &str, position: usize) -> String {
+        // Word boundaries disappear in camel case before digits (x_1 becomes x1).
+        let binding_key = |value: &str| neutral_name(value).replace('-', "");
+        let names = self.binding_source_names.get_or_insert_with(|| {
             self.tokens
                 .iter()
                 .filter(|token| token.kind == TokenType::Name)
-                .map(|token| neutral_name(&token.value))
+                .map(|token| binding_key(&token.value))
                 .collect()
         });
         let mut candidate = format!("{prefix}{position}");
         let mut suffix = 1;
-        while names.contains(&neutral_name(&candidate)) {
+        while names.contains(&binding_key(&candidate)) {
             candidate = format!("{prefix}{position}Guard{suffix}");
             suffix += 1;
         }
@@ -97,7 +99,7 @@ impl Parser {
             self.expect(";")?;
         }
 
-        let flag = self.private_loop_name("utDoFirst", first_token);
+        let flag = self.private_binding_name("utDoFirst", first_token);
         let initialize = Node::new("Declaration")
             .with("name", flag.clone())
             .with("value", number(1.0))
@@ -237,7 +239,7 @@ impl Parser {
         self.expect(")")?;
         let mut statements = self.block()?.node_list("statements");
         // The loop variable is a fresh value copy, separate from the cursor.
-        let variable = self.private_loop_name("utDRange", first_token);
+        let variable = self.private_binding_name("utDRange", first_token);
         let copy = Node::new("Declaration")
             .with("name", index)
             .with("value", name(&variable))

@@ -94,7 +94,7 @@ pub(crate) struct Parser {
     /// How many classes enclose the current item.
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
-    loop_source_names: Option<HashSet<String>>,
+    binding_source_names: Option<HashSet<String>>,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
 }
@@ -162,7 +162,7 @@ impl Parser {
             state: Box::new(()),
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
-            loop_source_names: None,
+            binding_source_names: None,
             productions: Vec::new(),
             source: None,
         }
@@ -865,7 +865,12 @@ impl Parser {
                     self.current().line,
                 ));
             }
-            statements.push(self.item()?);
+            let item = self.item()?;
+            if item.is("Statements") {
+                statements.extend(item.node_list("statements"));
+            } else {
+                statements.push(item);
+            }
             self.skip_separators();
             if self.tokens[self.position - 1].kind == TokenType::Newline
                 || self.kind(0) == TokenType::End
@@ -1145,6 +1150,9 @@ impl Parser {
 
     fn plain_simple_statement(&mut self) -> Parsed {
         let starts_with_name = self.kind(0) == TokenType::Name;
+        if self.syntax.id == "python" && starts_with_name && self.is_at(",", 1) {
+            return self.multiple_assignment();
+        }
         if starts_with_name && self.is_at(":=", 1) {
             return self.short_declaration();
         }

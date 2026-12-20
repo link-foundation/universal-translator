@@ -412,14 +412,17 @@ export function controlBody(parser) {
   return block(statements);
 }
 
-function privateLoopName(parser, prefix, position) {
-  const names = (parser.loopSourceNames ??= new Set(
+// Word boundaries disappear in camel case before digits (x_1 becomes x1).
+const bindingKey = (value) => neutralName(value).replaceAll('-', '');
+
+export function privateBindingName(parser, prefix, position) {
+  const names = (parser.bindingSourceNames ??= new Set(
     parser.tokens
       .filter((token) => token.type === 'name')
-      .map((token) => neutralName(token.value))
+      .map((token) => bindingKey(token.value))
   ));
   let candidate = `${prefix}${position}`;
-  for (let suffix = 1; names.has(neutralName(candidate)); suffix += 1) {
+  for (let suffix = 1; names.has(bindingKey(candidate)); suffix += 1) {
     candidate = `${prefix}${position}Guard${suffix}`;
   }
   return candidate;
@@ -443,7 +446,7 @@ function dForRange(parser, iterator, start, inferred, firstToken) {
   parser.expect(')');
   const { statements } = parser.block();
   // The loop variable is a fresh value copy, separate from the cursor.
-  const variable = privateLoopName(parser, 'utDRange', firstToken);
+  const variable = privateBindingName(parser, 'utDRange', firstToken);
   const copy = node('Declaration', {
     name: iterator.name,
     value: name(variable),
@@ -480,7 +483,7 @@ export function doWhileStatement(parser) {
     parser.expect(';');
   }
 
-  const flag = privateLoopName(parser, 'utDoFirst', firstToken);
+  const flag = privateBindingName(parser, 'utDoFirst', firstToken);
   const initialize = node('Declaration', {
     name: flag,
     value: number(1),
