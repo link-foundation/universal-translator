@@ -977,3 +977,11 @@ Page 11514 prints x followed by ten times y for each surviving point.
 Points 2 and 6 tie in the first split, so both implementations keep
 the earlier point. The depth-first version uses a stack of pending
 right endpoints. The other refines the retained segments in passes.
+
+Page 8460 checks six complex 2×2 matrices, including unitary,
+Hermitian and non-normal examples. Each result starts with the
+adjoint in row-major order, with the real part before the imaginary
+part. Three flags follow for Hermitian, normal and unitary input.
+The reference compares the two Gram matrices. The independent
+calculation uses their difference and the fact that unit-length
+vectors over the Gaussian integers have a single nonzero entry.

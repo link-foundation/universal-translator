@@ -1,3 +1,4 @@
+import { adjoint } from './adjoint.mjs';
 import { simplify } from './simplify.mjs';
 import { wheels } from './wheels.mjs';
 import { rms } from './root-mean-square.mjs';
@@ -430,6 +431,7 @@ export const integerGroups = {
     strassen,
     inverse,
     rref,
+    adjoint,
   ],
   'rosetta-modular': [...modular, ...puzzles, queens, lanterns, pegs],
   'rosetta-decimal': [

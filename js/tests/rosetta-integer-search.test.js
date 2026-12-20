@@ -774,3 +774,70 @@ it('preserves both exact dice probabilities across the signed integer boundary',
     10 ** 5 * 7 ** 6,
   ]);
 });
+
+it('checks the inverse identity and interpolation at every supplied point', () => {
+  const { expected: inverse } = tasks.find(({ pageid }) => pageid === 11886);
+  const matrix = [
+    [1, 2, 1],
+    [1, 3, 2],
+    [0, 1, 2],
+  ];
+  for (const [i, row] of matrix.entries()) {
+    for (let j = 0; j < 3; j++) {
+      const entry = row.reduce((sum, n, k) => sum + n * inverse[k * 3 + j], 0);
+      expect(entry).toBe(Number(i === j));
+    }
+  }
+  const { expected: coefficients } = tasks.find(
+    ({ pageid }) => pageid === 19840
+  );
+  const values = [1, 2, 3, 4].map(
+    (x) => coefficients.reduceRight((n, c) => n * x + c, 0) / 6
+  );
+  expect(values).toEqual([1, 4, 1, 5]);
+});
+
+it('checks blinker periodicity and one diagonal glider step', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 1415);
+  expect(expected.slice(0, 6)).toEqual([0, 7, 0, 2, 2, 2]);
+  expect(expected.slice(6, 12)).toEqual(expected.slice(0, 6));
+  const initial = expected.slice(12, 17);
+  expect(initial).toEqual([0, 4, 8, 14, 0]);
+  expect(expected.slice(-5)).toEqual([
+    0,
+    ...initial.slice(0, 4).map((n) => n * 2),
+  ]);
+});
+
+it('checks the colour assignment at both endpoints of every graph edge', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 12781);
+  let index = 0;
+  for (const [vertices, edges, count] of [
+    [4, 3, 3],
+    [8, 12, 2],
+    [8, 12, 4],
+    [8, 12, 2],
+  ]) {
+    expect(expected.slice(index, index + 3)).toEqual([vertices, edges, count]);
+    index += 3;
+    const colours = new Map();
+    const pairs = new Set();
+    for (let i = 0; i < edges; i++) {
+      const [u, v, a, b] = expected.slice(index, index + 4);
+      index += 4;
+      expect(u < v && a !== b).toBe(true);
+      pairs.add(u * 10 + v);
+      for (const [node, colour] of [
+        [u, a],
+        [v, b],
+      ]) {
+        expect(colours.get(node) ?? colour).toBe(colour);
+        colours.set(node, colour);
+      }
+    }
+    expect(pairs.size).toBe(edges);
+    expect(new Set(colours.values()).size).toBe(count);
+    expect(colours.size).toBe(vertices === 4 ? 3 : 8);
+  }
+  expect(index).toBe(expected.length);
+});
