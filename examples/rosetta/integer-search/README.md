@@ -1393,3 +1393,17 @@ scan a marked edge list or pop destinations from adjacency queues
 in the supplied order. Their circuits start at vertex zero and
 contain four and eleven vertex labels including the returning zero.
 The trail uses at most eleven base-seven digits, below 2³¹.
+
+## Truth values and bytes
+
+Page 653 uses integer bits as the logical type shared by all profiles.
+For input pairs 00, 01, 10 and 11 it emits one packed value whose
+bits, starting at weight eight, are AND, OR, NOT of the first bit and
+XOR. The programs use arithmetic identities or conditional branches.
+
+Page 654 takes the bytes 0, 1, 42, 85, 128, 172, 221 and 255 paired
+with counts 0 through 7. Each yields AND, OR, XOR, NOT, left shift,
+logical right shift, arithmetic right shift, left rotation and right
+rotation, all as unsigned byte patterns. Native byte rotations are
+unavailable in the common integer subset. The programs use powers
+of two or repeated one-bit shifts with explicit sign extension.

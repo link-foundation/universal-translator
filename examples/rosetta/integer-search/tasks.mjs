@@ -1,3 +1,5 @@
+import { logicalOperations } from './logic.mjs';
+import { byteOperations } from './byte-operations.mjs';
 import { awakening } from './awakening.mjs';
 import { eulerCircuit } from './euler-circuit.mjs';
 import { pfaffian } from './pfaffian.mjs';
@@ -633,6 +635,8 @@ export const integerGroups = {
     ...decimal,
     ...positions,
     division,
+    byteOperations,
+    logicalOperations,
     transform,
     convergents,
     rationalTerms,
