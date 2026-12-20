@@ -62,6 +62,30 @@ describe('cross-language JavaScript runtime', () => {
 
 describe('Bun coverage verification', () => {
   itUnless(sandboxed)(
+    'starts long suites first with the same worker limit in both modes',
+    () => {
+      const script = readFileSync('scripts/test-bun.sh', 'utf8');
+      const timings = JSON.parse(
+        readFileSync('scripts/bun-test-timings.json', 'utf8')
+      );
+      expect(script).toContain(
+        '--parallel=2 --no-isolate --timings=scripts/bun-test-timings.json'
+      );
+      expect(
+        script.match(/bun test --timeout 30000 "\$\{workers\[@\]\}"/gu)?.length
+      ).toBe(2);
+      expect(timings.version).toBe(1);
+      expect(
+        timings.files['js/tests/rosetta-integer-search.test.js']
+      ).toBeGreaterThan(0);
+      for (const [file, ms] of Object.entries(timings.files)) {
+        expect(ms).toBeGreaterThan(0);
+        expect(readFileSync(file, 'utf8')).toBeTruthy();
+      }
+    }
+  );
+
+  itUnless(sandboxed)(
     'requires both library and CLI coverage at the configured floor',
     () => {
       const directory = mkdtempSync(join(tmpdir(), 'bun-coverage-'));
