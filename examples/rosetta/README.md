@@ -41,6 +41,24 @@ bun scripts/check-rosetta.mjs probe-text 1541 sql
 
 Run `node scripts/check-rosetta.mjs inventory` to see one progress bar for the pinned catalog. Only contracts with current revisions and all required fixtures fill the bar. The counts separate missing files, stale revisions and incomplete current contracts. Use `ROSETTA_VERBOSE=1` to list each page ID, title, status and reason. The GitHub Actions inventory summary includes the same list even when the gate fails.
 
+The source table counts a current input even if other profiles are missing.
+The dated published-example table counts distinct tasks with at least one
+program reaching each stage in that language, under the JavaScript engine.
+A source and its translation can agree with each other while disagreeing
+with published output. Only a paired, byte-exact observation reaches the
+last column. The table excludes stale audits. Published code is never
+passed to a native compiler by these diagnostics.
+
+Run `bun scripts/check-rosetta.mjs directions` to check the twelve directed
+translations between Python, JavaScript, Rust and Go for each available
+contract. Append the Rust CLI path to check the Rust engine. This mode
+reports missing contracts separately and requires recursive read-back for
+each available program. In native CI the integer registry partitions those
+tasks across the `probe-integers` jobs. The `probe-priority` job uses the
+remaining contracts. Both execute the direct translations, check against
+the reviewed runs, and report pass and failure counts by language.
+Go output using range-over-function requires Go 1.23 or later.
+
 When the inventory passes, `verify` updates one terminal line as each task finishes. The final bar counts only tasks that passed every check. Each shard lists its results in the Actions summary. A task with multiple failed checks counts once, and the log retains each error.
 
 Fixture coverage measures readiness for execution. `node scripts/check-rosetta.mjs verify target/debug/universal-translator` checks behavior and runs each engine's own ontology equivalence checker when all contracts are present. See the [case study](../../docs/case-studies/issue-57/README.md) for the current gaps and reproductions.

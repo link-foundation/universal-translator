@@ -1,5 +1,12 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 20 language coverage
+
+The [requirements, investigation and verification plan](december-20.md)
+separate reader progress on 8,665 published examples from native execution
+of reviewed contracts. They trace the new direct translation matrix, the
+two original CI regressions and the outstanding corpus and module gaps.
+
 ## December 19 coverage and recovery
 
 The [retrospective and plan](december-19.md) links the requirements,
