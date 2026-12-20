@@ -186,6 +186,12 @@ impl Parser {
         }
         match token.value.as_str() {
             "from" => self.peek(2).value == "import",
+            "extern" if self.syntax.id == "rust" => {
+                self.is_at("crate", 1)
+                    && self.kind(2) == TokenType::Name
+                    && self.is_at(";", 3)
+                    && self.peek(3).line == token.line
+            }
             "mod" => self.peek(1).kind == TokenType::Name && self.is_at(";", 2),
             other => [
                 "import",
@@ -1073,6 +1079,37 @@ impl Parser {
                 || self.syntax.id == "javascript"
                 || self.syntax.id == "typescript"
         };
+        let writable = keyword != "const" && mutable;
+        let first = self.declarator(writable)?;
+        if !matches!(self.syntax.id, "javascript" | "typescript") || !self.is(",") {
+            self.end_statement()?;
+            return Ok(first);
+        }
+        let mut names =
+            std::collections::HashSet::from([first.str("name").unwrap_or_default().to_owned()]);
+        let mut statements = vec![first];
+        while self.accept(",") {
+            self.skip_newlines();
+            let next = self.declarator(writable)?;
+            if keyword != "var" && !names.insert(next.str("name").unwrap_or_default().to_owned()) {
+                return Err(GrammarError::syntax(
+                    "Duplicate lexical declaration",
+                    self.current().line,
+                ));
+            }
+            statements.push(next);
+        }
+        if keyword == "const" && statements.iter().any(|item| item.node("value").is_none()) {
+            return Err(GrammarError::syntax(
+                "Expected a constant initializer",
+                self.current().line,
+            ));
+        }
+        self.end_statement()?;
+        Ok(Node::new("Statements").with("statements", statements))
+    }
+
+    fn declarator(&mut self, mutable: bool) -> Parsed {
         let variable = self.expect_name()?;
         let mut kind = None;
         if self.accept(":") || (self.syntax.typed == Typed::Suffix && !self.is("=")) {
@@ -1083,12 +1120,11 @@ impl Parser {
         } else {
             None
         };
-        self.end_statement()?;
         Ok(Node::new("Declaration")
             .with("name", variable)
             .with_opt("type", kind)
             .with_opt("value", value)
-            .with("mutable", keyword != "const" && mutable))
+            .with("mutable", mutable))
     }
 
     /// Perl passes arguments in `@_`; a function names them by unpacking it.

@@ -2,7 +2,8 @@
 // assignments, which tell the meta type where one fits. (Arrow functions
 // are read by the shared parser itself, see arrowFunctionDefinition in parser.js.)
 
-import { node } from '../meta/tree.js';
+import { block, node } from '../meta/tree.js';
+import { SyntaxError } from './lexer.js';
 import { functionType } from '../meta/callables.js';
 
 // Built-in hints use shared types; application types retain their spelling.
@@ -32,8 +33,39 @@ const pythonKeywords = new Set([
   'def',
 ]);
 
+const compoundStatements = [
+  'if',
+  'while',
+  'for',
+  'def',
+  'class',
+  'try',
+  'with',
+  'async',
+];
+
 export const withFunctionForms = (Base) =>
   class extends Base {
+    // A Python suite can contain several simple statements on one logical
+    // line. endStatement consumes separators, including the final newline.
+    inlineSuite() {
+      const statements = [];
+      do {
+        if (this.is(';') || compoundStatements.some((word) => this.is(word))) {
+          throw new SyntaxError(
+            'Expected a simple statement',
+            this.peek().line
+          );
+        }
+        statements.push(this.item());
+        this.skipSeparators();
+      } while (
+        this.tokens[this.position - 1].type !== 'newline' &&
+        this.peek().type !== 'end'
+      );
+      return block(statements);
+    }
+
     typeExpression() {
       if (this.syntax.id === 'python') {
         return this.typeHint();

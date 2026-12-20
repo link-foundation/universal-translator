@@ -890,7 +890,13 @@ pub(in crate::formal) fn counting_loop(
         let looped = Node::new("While")
             .with("condition", condition)
             .with("body", block(statements));
-        return Ok(Node::new("Statements").with("statements", vec![start, looped]));
+        let mut setup = if start.is("Statements") {
+            start.node_list("statements")
+        } else {
+            vec![start]
+        };
+        setup.push(looped);
+        return Ok(Node::new("Statements").with("statements", setup));
     }
     let right = condition
         .node("right")

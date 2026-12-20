@@ -372,7 +372,8 @@ export function countingLoop(initial, condition, update, body) {
     condition,
     body: block([...body.statements, step]),
   });
-  return node('Statements', { statements: [start, loop] });
+  const setup = start.kind === 'Statements' ? start.statements : [start];
+  return node('Statements', { statements: [...setup, loop] });
 }
 
 export function isInfiniteLoop(parser, word) {

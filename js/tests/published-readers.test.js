@@ -47,3 +47,41 @@ describe('control flow in published programs', () => {
     }
   });
 });
+
+describe('published declarations', () => {
+  it('reads initializers in order and keeps the declared types', () => {
+    for (const [language, source] of [
+      ['javascript', 'let x = 2,\n y = x + 1; console.log(y);'],
+      ['typescript', 'const x: number = 2, y: number = x + 1; console.log(y);'],
+    ]) {
+      expect(translator.translate(source, language, 'python')).toBe(
+        'x = 2\ny = x + 1\nprint(y)\n'
+      );
+    }
+  });
+
+  it('keeps every initializer outside the repeated body', () => {
+    const source = 'for (let i=0, stop=3; i<stop; i++) console.log(i);';
+    expect(translator.translate(source, 'javascript', 'python')).toBe(
+      'i = 0\nstop = 3\nwhile i < stop:\n    print(i)\n    i += 1\n'
+    );
+  });
+
+  it('checks each lexical binding and keeps comma expressions unsupported', () => {
+    for (const source of [
+      'const a=1, b=2; b=3;',
+      'const a=1, b;',
+      'let x=1, x=2;',
+      'a=1, b=2;',
+    ]) {
+      expect(() => translator.toMeta(source, 'javascript')).toThrow();
+    }
+  });
+
+  it('only treats complete Rust extern crate declarations as imports', () => {
+    expect(translator.toMeta('extern crate core;\n', 'rust').imports).toEqual([
+      'extern crate core',
+    ]);
+    expect(() => translator.toMeta('extern crate core x;', 'rust')).toThrow();
+  });
+});

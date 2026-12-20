@@ -363,6 +363,14 @@ class BaseParser {
     if (token.value === 'from') {
       return this.peek(2).value === 'import';
     }
+    if (token.value === 'extern' && this.syntax.id === 'rust') {
+      return (
+        this.is('crate', 1) &&
+        this.peek(2).type === 'name' &&
+        this.is(';', 3) &&
+        this.peek(3).line === token.line
+      );
+    }
     if (token.value === 'mod') {
       return this.peek(1).type === 'name' && this.is(';', 2);
     }
@@ -835,33 +843,6 @@ class BaseParser {
     return block(statements);
   }
 
-  // A Python suite can contain several simple statements on one logical
-  // line. endStatement consumes separators, including the final newline.
-  inlineSuite() {
-    const compound = [
-      'if',
-      'while',
-      'for',
-      'def',
-      'class',
-      'try',
-      'with',
-      'async',
-    ];
-    const statements = [];
-    do {
-      if (this.is(';') || compound.some((word) => this.is(word))) {
-        throw new SyntaxError('Expected a simple statement', this.peek().line);
-      }
-      statements.push(this.item());
-      this.skipSeparators();
-    } while (
-      this.tokens[this.position - 1].type !== 'newline' &&
-      this.peek().type !== 'end'
-    );
-    return block(statements);
-  }
-
   skipComments() {
     while (this.peek().type === 'comment') {
       this.next();
@@ -1016,6 +997,39 @@ class BaseParser {
       : !['const', 'val', 'let'].includes(keyword) ||
         this.syntax.id === 'javascript' ||
         this.syntax.id === 'typescript';
+    const writable = keyword !== 'const' && mutable;
+    const first = this.declarator(writable);
+    if (!arrowLanguages.has(this.syntax.id) || !this.is(',')) {
+      this.endStatement();
+      return first;
+    }
+    const statements = [first];
+    const names = new Set([first.name]);
+    while (this.accept(',')) {
+      while (this.peek().type === 'newline') {
+        this.next();
+      }
+      const next = this.declarator(writable);
+      if (keyword !== 'var' && names.has(next.name)) {
+        throw new SyntaxError(
+          'Duplicate lexical declaration',
+          this.peek().line
+        );
+      }
+      statements.push(next);
+      names.add(next.name);
+    }
+    if (keyword === 'const' && statements.some((item) => !item.value)) {
+      throw new SyntaxError(
+        'Expected a constant initializer',
+        this.peek().line
+      );
+    }
+    this.endStatement();
+    return node('Statements', { statements });
+  }
+
+  declarator(mutable) {
     const variable = this.expectName();
     let type;
     if (this.accept(':')) {
@@ -1024,13 +1038,7 @@ class BaseParser {
       type = this.typeExpression();
     }
     const value = this.accept('=') ? this.expression() : undefined;
-    this.endStatement();
-    return node('Declaration', {
-      name: variable,
-      type,
-      value,
-      mutable: keyword === 'const' ? false : mutable,
-    });
+    return node('Declaration', { name: variable, type, value, mutable });
   }
 
   // Perl passes arguments in @_; a function names them by unpacking it.

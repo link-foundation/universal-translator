@@ -62,3 +62,58 @@ fn rejects_invalid_statements_and_unsupported_values() {
         assert!(translator.to_meta(source, language).is_err(), "{source}");
     }
 }
+
+#[test]
+fn declaration_lists_keep_initializer_order() {
+    let translator = Translator::new();
+    for (language, source) in [
+        ("javascript", "let x = 2,\n y = x + 1; console.log(y);"),
+        (
+            "typescript",
+            "const x: number = 2, y: number = x + 1; console.log(y);",
+        ),
+    ] {
+        assert_eq!(
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap(),
+            "x = 2\ny = x + 1\nprint(y)\n"
+        );
+    }
+    let source = "for (let i=0, stop=3; i<stop; i++) console.log(i);";
+    assert_eq!(
+        translator
+            .translate(source, "javascript", "python", Mode::default())
+            .unwrap(),
+        "i = 0\nstop = 3\nwhile i < stop:\n    print(i)\n    i += 1\n"
+    );
+}
+
+#[test]
+fn declaration_lists_check_each_binding_and_reject_comma_expressions() {
+    let translator = Translator::new();
+    for source in [
+        "const a=1, b=2; b=3;",
+        "const a=1, b;",
+        "let x=1, x=2;",
+        "a=1, b=2;",
+    ] {
+        assert!(
+            translator.to_meta(source, "javascript").is_err(),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn only_complete_rust_extern_crate_declarations_become_imports() {
+    let translator = Translator::new();
+    assert_eq!(
+        translator
+            .to_meta("extern crate core;\n", "rust")
+            .unwrap()
+            .texts("imports"),
+        ["extern crate core"]
+    );
+    assert!(translator.to_meta("extern crate core x;", "rust").is_err());
+}
