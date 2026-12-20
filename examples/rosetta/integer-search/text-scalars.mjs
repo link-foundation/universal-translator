@@ -1,12 +1,10 @@
 import { lookup, select } from './packed.mjs';
 import { indent } from './primes.mjs';
 
-// Each input cell represents one scalar, even on UTF-16 hosts. A marker
-// outside Unicode keeps empty results distinct from embedded newlines.
-export const endrow = 0x110000;
-export const scalars = (text) => Array.from(text, (c) => c.codePointAt(0));
-export const rows = (...texts) => texts.flatMap((s) => [...scalars(s), endrow]);
+import { endrow, scalars, rows } from './text-rows.mjs';
+import { urlExamples } from './text-urls.mjs';
 
+// Each input cell represents one scalar, even on UTF-16 hosts.
 function input(text) {
   const values = scalars(text);
   if (values.some((n) => n >= 0xd800 && n <= 0xdfff)) {
@@ -290,4 +288,5 @@ export const textScalars = [
   stripControls('\0 🌍A\x7f~\x1f'),
   stripWhitespace('\t a b \n'),
   sortText('bA aAb'),
+  ...urlExamples,
 ];

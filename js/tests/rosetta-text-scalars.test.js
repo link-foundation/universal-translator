@@ -2,7 +2,6 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'test-anywhere';
 import {
-  endrow,
   reverseText,
   removeEnds,
   stripControls,
@@ -14,26 +13,33 @@ import {
   verifySource,
 } from '../../scripts/check-rosetta.mjs';
 
+import { endrow } from '../../examples/rosetta/integer-search/text-rows.mjs';
+import {
+  encodeUrl,
+  decodeUrls,
+} from '../../examples/rosetta/integer-search/text-urls.mjs';
+
 const engine = javascriptEngine();
-function display(input) {
+function display(input, ...args) {
   return spawnSync(
     process.execPath,
     [
       fileURLToPath(
         new URL('../../examples/rosetta/display-text.mjs', import.meta.url)
       ),
+      ...args,
     ],
     { encoding: 'utf8', input }
   );
 }
 
-function check({ js, python, expected }, output) {
+function check({ js, python, expected }, output, ...args) {
   const stdout = [...expected, ''].join('\n');
   const fixture = { source: js, sources: { python }, runs: [{ stdout }] };
   for (const from of ['javascript', 'python']) {
     verifySource(fixture, from, engine);
   }
-  const result = display(stdout);
+  const result = display(stdout, ...args);
   expect(result.status).toBe(0);
   expect(result.stdout).toBe(output);
 }
@@ -68,4 +74,24 @@ it('rejects invalid scalars, unpaired surrogates and unterminated rows', () => {
   ]) {
     expect(display(input).status).not.toBe(0);
   }
+});
+
+it('escapes every non-alphanumeric UTF-8 byte, including URI punctuation', () => {
+  check(
+    encodeUrl("AZaz09-._~!'()* +%\0á🌿"),
+    'AZaz09%2D%2E%5F%7E%21%27%28%29%2A%20%2B%25%00%C3%A1%F0%9F%8C%BF\n'
+  );
+});
+
+it('decodes one level, preserving plus signs, embedded LF and empty records', () => {
+  check(
+    decodeUrls(['%2525', '+%0a', '', '%f0%9f%8C%BF']),
+    '%25\n+\n\n\n🌿\n',
+    '--utf8'
+  );
+  for (const bad of [256, 192, 255]) {
+    expect(display(`${bad}\n${endrow}`, '--utf8').status).not.toBe(0);
+  }
+  expect(() => decodeUrls(['broken%'])).toThrow();
+  expect(() => decodeUrls(['one\ntwo'])).toThrow();
 });

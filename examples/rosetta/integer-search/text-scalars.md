@@ -24,3 +24,23 @@ combining marks. Trimming uses ASCII whitespace (9 through 13 and 32).
 Control removal uses the task's ASCII definition (0 through 31 and 127).
 Lexicographic order compares scalar values numerically and preserves spaces,
 case and duplicates.
+
+## Percent encoding and decoding
+
+[7297](https://rosettacode.org/w/index.php?oldid=419986) converts UTF-8 bytes
+to ASCII. It preserves only A–Z, a–z and 0–9 as required by the task.
+The example `http://foo bar/` becomes `http%3A%2F%2Ffoo%20bar%2F`.
+
+[7298](https://rosettacode.org/w/index.php?oldid=420146) accepts well-formed
+encoded strings and decodes each escape once. Each output integer represents
+one UTF-8 byte or a row marker. Render with
+`node examples/rosetta/display-text.mjs --utf8`. The three test cases produce
+
+```text
+http://foo bar/
+google.com/search?q=`Abdu'l-Bahá
+%25
+```
+
+The input stores up to three bytes per integer. Neither program needs to
+precompute the output or convert through a platform string encoding.
