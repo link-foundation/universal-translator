@@ -1942,6 +1942,10 @@ ontology:
     is: module-export
     means: EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral
     gloss: 'an exported function creating a fresh ordered record from scalar values, text bindings and nested arrays or records'
+  text-asset-module:
+    is: module-export
+    means: EcmaModuleExport ArrayLiteral Text EcmaModuleReexport EcmaModuleAssetImport
+    gloss: 'a text constant joined from literal lines and a public alias of a JSON string asset'
   static-text-export:
     is: module-export
     means: EcmaModuleExport Text

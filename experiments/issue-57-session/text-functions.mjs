@@ -16,6 +16,7 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import { translateAssetModule } from './asset-exports.mjs';
 import { translateTextExports } from './text-exports.mjs';
 import { translateRecordExports } from './record-exports.mjs';
 import { derivedModules } from '../issue-32/module-paths.mjs';
@@ -349,6 +350,7 @@ export function translateTextModule(source, language, path, load = readSource) {
     return undefined;
   }
   const constants =
+    translateAssetModule(source, language, path, load) ??
     translateTextExports(source, language) ??
     translateRecordExports(source, language);
   if (constants) {
