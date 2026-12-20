@@ -1154,3 +1154,23 @@ zero reserved for absence. The second program scans key-value pairs
 newest first. Page 130 pairs two equal-length input arrays, page 144
 updates a key, and page 2457 prints key-value pairs in key order,
 then keys alone and values alone.
+
+## Reproducible simulations
+
+These simulations use seed 14 and the recurrence
+(25173 × state + 13849) modulo 65536. For n outcomes, each accepted
+bucket has width floor(65536 / n). Samples beyond the last complete
+bucket are discarded. Every multiply-add fits signed 32-bit arithmetic.
+
+Page 12014 rolls four dice per attribute, discards the lowest, and
+retries until both requirements hold. It prints the total followed
+by all six attributes in order. The first candidate fails the count
+of scores at least 15. Page 2239 fills two rows of five cells and
+stops both loops at the first 20, including it in the output.
+
+Page 1316 reports the number of games and wins from staying and
+switching on the same 1,000 games. Each draw selects among 18 equally
+sized buckets for prize door, first choice and host tie-break.
+Page 1391 samples the 4096 by 4096 grid inside a square centered on
+the circle. Each triple gives sample size, numerator and denominator
+of the estimate of π. The sample sizes are 10, 100 and 1,000.

@@ -1,3 +1,5 @@
+import { monty, monteCarlo } from './simulations.mjs';
+import { attributes, nestedSearch } from './sampling.mjs';
 import { collection, hashArrays, createMap, iterateMap } from './maps.mjs';
 import { treeForms } from './tree-forms.mjs';
 import { nestedLists } from './nested-lists.mjs';
@@ -378,6 +380,8 @@ export const integerGroups = {
     rightAdjacent,
     singleNode,
     doubleNode,
+    attributes,
+    nestedSearch,
   ],
   'rosetta-algebra': [
     derivative,
@@ -522,6 +526,8 @@ export const integerGroups = {
     banker,
     colouring,
     doubleList,
+    monty,
+    monteCarlo,
   ],
   'rosetta-representations': [
     zeckendorf,
