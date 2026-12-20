@@ -877,6 +877,13 @@ function ownedClosure(parser) {
 }
 
 function scriptLambda(parser) {
+  if (parser.syntax.id === 'ruby' && parser.accept('->')) {
+    const params = parser.parameterList();
+    parser.expect('{');
+    const body = parser.expression();
+    parser.expect('}');
+    return lambda('Lambda', params, body);
+  }
   if (
     parser.syntax.id === 'php' &&
     parser.is('(', 1) &&

@@ -70,6 +70,7 @@ describe('callable values', () => {
         'rust',
         'perl',
         'php',
+        'ruby',
         'cpp',
       ]) {
         const translated = grammar.fromMeta(meta, language);
@@ -304,6 +305,12 @@ describe('callback recognition', () => {
         grammar.toMeta(source.replace('use ($x)', bad), 'php')
       ).toThrow();
     }
+  });
+  it('leaves unrelated Ruby methods intact alongside an invoked lambda', () => {
+    const source = 'f = ->(n) { n + 1 }\nputs f.call(3)\nputs object.call(4)\n';
+    const meta = grammar.toMeta(source, 'ruby');
+    expect(meta.main.statements[1].value.kind).toBe('Invoke');
+    expect(meta.main.statements[2].value.kind).toBe('Call');
   });
   it('rejects altered Java forwarding methods', () => {
     const source =

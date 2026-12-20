@@ -200,27 +200,86 @@ function phpCallbacks(program) {
   });
 }
 
-function methodReceivers(program) {
-  const functions = new Map(program.functions.map((item) => [item.name, item]));
-  const receivers = new Map();
-  walk(program, (part) => {
-    if (part.kind !== 'Call') {
-      return;
-    }
-    const params = functions.get(part.callee)?.parameters;
-    part.arguments.forEach((value, i) => {
-      if (
-        value.kind === 'FunctionReference' &&
-        functions.has(value.name) &&
-        params?.[i]
-      ) {
-        const ids = receivers.get(part.callee) ?? new Set();
-        ids.add(params[i].name);
-        receivers.set(part.callee, ids);
+// Keep ordinary .call and .invoke methods intact. Follow a lambda or method
+// reference through a local binding, a function result or a parameter.
+function isCallback(value, functions, factories, locals) {
+  switch (value?.kind) {
+    case 'Lambda':
+    case 'BlockLambda':
+      return true;
+    case 'FunctionReference':
+      return functions.has(value.name);
+    case 'Name':
+      return locals.has(value.name);
+    case 'Call':
+      return factories.has(value.callee);
+    default:
+      return false;
+  }
+}
+
+function storedCallbacks(body, functions, factories) {
+  const locals = new Set();
+  for (const part of body.statements) {
+    if (['Assignment', 'Declaration'].includes(part.kind)) {
+      if (isCallback(part.value, functions, factories, locals)) {
+        locals.add(part.name);
+      } else {
+        locals.delete(part.name);
       }
+    }
+  }
+  return locals;
+}
+
+function methodReceivers(program, functions, factories) {
+  const receivers = new Map();
+  const scopes = [...program.functions, { name: '', body: program.main }];
+  for (const { name: id, body } of scopes) {
+    const locals = storedCallbacks(body, functions, factories);
+    receivers.set(id, locals);
+  }
+  for (const { name: id, body } of scopes) {
+    walk(body, (part) => {
+      if (part.kind !== 'Call') {
+        return;
+      }
+      const params = functions.get(part.callee)?.parameters;
+      part.arguments.forEach((value, i) => {
+        if (
+          params?.[i] &&
+          isCallback(value, functions, factories, receivers.get(id))
+        ) {
+          receivers.get(part.callee).add(params[i].name);
+        }
+      });
     });
-  });
+  }
   return receivers;
+}
+
+function raiseInvocations(body, suffix, ids, factories) {
+  return rewrite(body, (item) => {
+    if (item.kind !== 'Call' || !item.callee.endsWith(suffix)) {
+      return item;
+    }
+    const target = item.callee.slice(0, -suffix.length);
+    if (ids.has(target)) {
+      return node('Invoke', {
+        target: name(target),
+        arguments: item.arguments,
+      });
+    }
+    const [receiver, ...args] = item.arguments;
+    if (
+      !target &&
+      receiver?.kind === 'Call' &&
+      factories.has(receiver.callee)
+    ) {
+      return node('Invoke', { target: receiver, arguments: args });
+    }
+    return item;
+  });
 }
 
 export function readCallbacks(program, id) {
@@ -230,28 +289,44 @@ export function readCallbacks(program, id) {
   if (id !== 'ruby' && id !== 'java') {
     return program;
   }
-  const receivers = methodReceivers(program);
-  if (!receivers.size) {
+  const functions = new Map(program.functions.map((item) => [item.name, item]));
+  const factories = new Set();
+  for (const fn of program.functions) {
+    const last = fn.body.statements.at(-1);
+    if (
+      last?.kind === 'Return' &&
+      isCallback(
+        last.value,
+        functions,
+        factories,
+        storedCallbacks(fn.body, functions, factories)
+      )
+    ) {
+      factories.add(fn.name);
+    }
+  }
+  const receivers = methodReceivers(program, functions, factories);
+  if (!factories.size && ![...receivers.values()].some((ids) => ids.size)) {
     return program;
   }
   const suffix = id === 'ruby' ? '.call' : '.invoke';
   return rewrite(program, (part) => {
-    const ids = part.kind === 'Function' && receivers.get(part.name);
-    if (!ids) {
-      return part;
+    if (part.kind === 'Function') {
+      part.body = raiseInvocations(
+        part.body,
+        suffix,
+        receivers.get(part.name),
+        factories
+      );
+    } else if (part.kind === 'Program') {
+      part.main = raiseInvocations(
+        part.main,
+        suffix,
+        receivers.get(''),
+        factories
+      );
     }
-    return rewrite(part, (item) => {
-      if (item.kind === 'Call' && item.callee.endsWith(suffix)) {
-        const target = item.callee.slice(0, -suffix.length);
-        if (ids.has(target)) {
-          return node('Invoke', {
-            target: name(target),
-            arguments: item.arguments,
-          });
-        }
-      }
-      return item;
-    });
+    return part;
   });
 }
 

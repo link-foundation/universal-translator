@@ -22,6 +22,13 @@ impl Parser {
         if self.syntax.id == "rust" {
             return self.owned_closure();
         }
+        if self.syntax.id == "ruby" && self.accept("->") {
+            let parameters = self.parameter_list()?;
+            self.expect("{")?;
+            let body = self.expression()?;
+            self.expect("}")?;
+            return Ok(Some(Self::lambda("Lambda", &parameters, body, None)));
+        }
         if self.syntax.id == "php" && self.is_at("(", 1) && self.accept("function") {
             return self.php_lambda().map(Some);
         }

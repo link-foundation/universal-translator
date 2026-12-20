@@ -71,6 +71,7 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "rust",
             "perl",
             "php",
+            "ruby",
             "cpp",
         ] {
             let translated = translator
@@ -319,4 +320,13 @@ fn checks_php_closure_captures_and_keeps_mixed_uses_as_text() {
             "{bad}"
         );
     }
+}
+
+#[test]
+fn leaves_unrelated_ruby_methods_intact() {
+    let source = "f = ->(n) { n + 1 }\nputs f.call(3)\nputs object.call(4)\n";
+    let meta = Translator::new().to_meta(source, "ruby").unwrap();
+    let statements = meta.node("main").unwrap().nodes("statements");
+    assert!(statements[1].node("value").unwrap().is("Invoke"));
+    assert!(statements[2].node("value").unwrap().is("Call"));
 }

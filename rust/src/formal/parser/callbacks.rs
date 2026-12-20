@@ -228,38 +228,124 @@ fn php_callbacks(program: Node) -> Node {
     })
 }
 
-fn method_receivers(program: &Node) -> HashMap<String, HashSet<String>> {
-    let functions: HashMap<_, _> = program
-        .nodes("functions")
-        .into_iter()
-        .filter_map(|f| Some((f.str("name")?, f)))
-        .collect();
-    let mut receivers: HashMap<String, HashSet<String>> = HashMap::new();
-    walk(program, |part| {
-        if part.is("Call")
-            && let Some(id) = part.str("callee")
-            && let Some(function) = functions.get(id)
-        {
-            for (value, param) in part
-                .nodes("arguments")
-                .into_iter()
-                .zip(function.nodes("parameters"))
+// A .call or .invoke method is an invocation only for a known callback.
+struct CallbackMethods<'a> {
+    functions: HashMap<&'a str, &'a Node>,
+    factories: HashSet<String>,
+}
+
+impl CallbackMethods<'_> {
+    fn callable(&self, value: &Node, locals: &HashSet<String>) -> bool {
+        match value.kind.as_str() {
+            "Lambda" | "BlockLambda" => true,
+            "FunctionReference" => value
+                .str("name")
+                .is_some_and(|id| self.functions.contains_key(id)),
+            "Name" => value.str("name").is_some_and(|id| locals.contains(id)),
+            "Call" => value
+                .str("callee")
+                .is_some_and(|id| self.factories.contains(id)),
+            _ => false,
+        }
+    }
+
+    fn stored(&self, body: &Node) -> HashSet<String> {
+        let mut locals = HashSet::new();
+        for part in body.nodes("statements") {
+            if (part.is("Assignment") || part.is("Declaration"))
+                && let Some(id) = part.str("name")
             {
-                if value.is("FunctionReference")
-                    && value
-                        .str("name")
-                        .is_some_and(|name| functions.contains_key(name))
-                    && let Some(parameter) = param.str("name")
+                if part
+                    .node("value")
+                    .is_some_and(|v| self.callable(v, &locals))
                 {
-                    receivers
-                        .entry(id.to_owned())
-                        .or_default()
-                        .insert(parameter.to_owned());
+                    locals.insert(id.to_owned());
+                } else {
+                    locals.remove(id);
                 }
             }
         }
-    });
-    receivers
+        locals
+    }
+
+    fn receivers(&mut self, program: &Node) -> HashMap<String, HashSet<String>> {
+        let mut scopes = Vec::new();
+        for function in program.nodes("functions") {
+            if let (Some(id), Some(body)) = (function.str("name"), function.node("body")) {
+                scopes.push((id, body));
+                if let Some(last) = body.nodes("statements").last()
+                    && last.is("Return")
+                    && let Some(value) = last.node("value")
+                    && self.callable(value, &self.stored(body))
+                {
+                    self.factories.insert(id.to_owned());
+                }
+            }
+        }
+        if let Some(main) = program.node("main") {
+            scopes.push(("", main));
+        }
+        let mut receivers: HashMap<_, _> = scopes
+            .iter()
+            .map(|(id, body)| ((*id).to_owned(), self.stored(body)))
+            .collect();
+        for (scope, body) in scopes {
+            walk(body, |part| {
+                if part.is("Call")
+                    && let Some(id) = part.str("callee")
+                    && let Some(function) = self.functions.get(id)
+                {
+                    for (value, param) in part
+                        .nodes("arguments")
+                        .into_iter()
+                        .zip(function.nodes("parameters"))
+                    {
+                        if self.callable(value, &receivers[scope])
+                            && let Some(parameter) = param.str("name")
+                        {
+                            receivers
+                                .entry(id.to_owned())
+                                .or_default()
+                                .insert(parameter.to_owned());
+                        }
+                    }
+                }
+            });
+        }
+        receivers
+    }
+}
+
+fn raise_invocations(
+    body: &Node,
+    suffix: &str,
+    ids: &HashSet<String>,
+    factories: &HashSet<String>,
+) -> Node {
+    rewrite(body.clone(), |item| {
+        if item.is("Call")
+            && let Some(target) = item.str("callee").and_then(|s| s.strip_suffix(suffix))
+        {
+            if ids.contains(target) {
+                return Node::new("Invoke")
+                    .with("target", name(target))
+                    .with("arguments", item.node_list("arguments"));
+            }
+            if target.is_empty()
+                && let Some(receiver) = item.nodes("arguments").first()
+                && receiver.is("Call")
+                && receiver
+                    .str("callee")
+                    .is_some_and(|id| factories.contains(id))
+            {
+                let mut args = item.node_list("arguments");
+                return Node::new("Invoke")
+                    .with("target", args.remove(0))
+                    .with("arguments", args);
+            }
+        }
+        item
+    })
 }
 
 pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
@@ -269,25 +355,29 @@ pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
         Some("java") => ".invoke",
         _ => return program,
     };
-    let receivers = method_receivers(&program);
-    if receivers.is_empty() {
+    let mut methods = CallbackMethods {
+        functions: program
+            .nodes("functions")
+            .into_iter()
+            .filter_map(|f| Some((f.str("name")?, f)))
+            .collect(),
+        factories: HashSet::new(),
+    };
+    let receivers = methods.receivers(&program);
+    let factories = methods.factories;
+    if factories.is_empty() && receivers.values().all(HashSet::is_empty) {
         return program;
     }
-    rewrite(program, |part| {
-        if part.is("Function")
-            && let Some(ids) = part.str("name").and_then(|id| receivers.get(id))
+    rewrite(program, |mut part| {
+        let (field, id) = match part.kind.as_str() {
+            "Function" => ("body", part.str("name").unwrap_or_default()),
+            "Program" => ("main", ""),
+            _ => return part,
+        };
+        if let Some(ids) = receivers.get(id)
+            && let Some(body) = part.node(field)
         {
-            return rewrite(part, |item| {
-                if item.is("Call")
-                    && let Some(target) = item.str("callee").and_then(|s| s.strip_suffix(suffix))
-                    && ids.contains(target)
-                {
-                    return Node::new("Invoke")
-                        .with("target", name(target))
-                        .with("arguments", item.node_list("arguments"));
-                }
-                item
-            });
+            part.set(field, raise_invocations(body, suffix, ids, &factories));
         }
         part
     })
