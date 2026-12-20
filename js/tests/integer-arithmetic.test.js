@@ -271,3 +271,14 @@ it('reads integer truth tests as explicit boolean predicates after inference', (
     }
   }
 });
+
+it('resolves a forwarded boolean before lowering integer conditions', () => {
+  const input =
+    'function pick(ok) { if (ok) { return 7; } return 3; } function relay(flag) { return pick(flag); } console.log(relay(true));';
+  const program = translator.toMeta(input, 'javascript');
+  assert.equal(program.functions[0].parameters[0].type, 'boolean');
+  assert.deepEqual(operators(program), []);
+  for (const to of ['python', 'go', 'rust']) {
+    equivalent(program, to);
+  }
+});

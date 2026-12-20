@@ -298,3 +298,18 @@ fn reads_integer_truth_tests_as_explicit_predicates_after_inference() {
         }
     }
 }
+
+#[test]
+fn resolves_a_forwarded_boolean_before_lowering_integer_conditions() {
+    let translator = Translator::new();
+    let input = "function pick(ok) { if (ok) { return 7; } return 3; } function relay(flag) { return pick(flag); } console.log(relay(true));";
+    let program = translator.to_meta(input, "javascript").unwrap();
+    assert_eq!(
+        program.nodes("functions")[0].nodes("parameters")[0].str("type"),
+        Some("boolean")
+    );
+    assert!(operators(&program).is_empty());
+    for to in ["python", "go", "rust"] {
+        equivalent(&translator, &program, to);
+    }
+}

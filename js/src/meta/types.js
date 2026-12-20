@@ -539,12 +539,19 @@ function known(type) {
 }
 
 // A wrapper may initially forward provisional integer parameters before
-// its own caller supplies text or a vector. Empty literals start as arrays.
+// its own caller supplies a boolean, text or a vector. Empty literals start as arrays.
 // Explicit parameter declarations still take precedence over this inference.
 const mergeArgumentType = (previous, next) =>
   (previous === 'array' && ['array<real>', 'array<text>'].includes(next)) ||
   (previous === 'integer' &&
-    (['real', 'text', 'array', 'array<real>', 'array<text>'].includes(next) ||
+    ([
+      'real',
+      'boolean',
+      'text',
+      'array',
+      'array<real>',
+      'array<text>',
+    ].includes(next) ||
       systemRustTypes.has(next)))
     ? next
     : (previous ?? next);

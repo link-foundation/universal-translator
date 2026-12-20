@@ -830,7 +830,7 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
 }
 
 /// A wrapper can forward provisional integer parameters before its own
-/// caller supplies text, a real, an array or a system handle.
+/// caller supplies a boolean, text, a real, an array or a system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
     if slot.is_none()
         || (slot.as_deref() == Some("array") && matches!(next, Some("array<real>" | "array<text>")))
@@ -838,7 +838,7 @@ fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
             && next.is_some_and(|kind| {
                 matches!(
                     kind,
-                    "real" | "text" | "array" | "array<real>" | "array<text>"
+                    "real" | "boolean" | "text" | "array" | "array<real>" | "array<text>"
                 ) || super::io::rust_type(kind).is_some()
             }))
     {
