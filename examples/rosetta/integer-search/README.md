@@ -1260,3 +1260,18 @@ grains in the largest case. Grains leaving the grid are lost. One
 program topples as many times as possible at a cell, scanning from
 the top left. The other rotates rows and processes one collapse at a
 time in reverse order. Both stop after a pass without a collapse.
+
+## Raster operations
+
+Each 5 × 5 bitmap uses one bit per RGB channel. Pixels print in row
+order as 4R + 2G + B. On page 1544 the raster routine sets up a plane
+mask from the width and height, fills each plane, writes the center
+pixel and reads the image back. The independent program stores RGB
+triples by row. The background is yellow and the center is cyan.
+
+Pages 1546, 1545 and 1551 draw in the red plane on black. Bresenham's
+line runs from (0, 1) to (4, 4). The quadratic and cubic curves start
+at (0, 4) and end at (4, 4). The quadratic control point is (2, 0)
+and the cubic points are (1, 0) and (3, 0). The reference joins four
+equal parameter intervals with Bresenham segments. The second program
+uses centered polynomials and steps along each segment's vertical axis.

@@ -1,3 +1,5 @@
+import { bezierQuadratic, bezierCubic } from './bezier.mjs';
+import { bitmap, line } from './raster.mjs';
 import { sandpile } from './sandpile.mjs';
 import { elementary } from './elementary.mjs';
 import { chord } from './chord.mjs';
@@ -424,6 +426,10 @@ export const integerGroups = {
     ray,
     cosineTriples,
     chord,
+    bitmap,
+    line,
+    bezierQuadratic,
+    bezierCubic,
     ...overlaps,
     hull,
     centroid,
