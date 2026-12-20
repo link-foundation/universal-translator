@@ -1100,3 +1100,63 @@ it('checks integer examples for wraparound and sandpile conservation', () => {
     expect(grains.reduce((sum, n) => sum + n, 0)).toBe(total);
   }
 });
+
+it('checks integer examples for RGB channels and connected fill', () => {
+  const yellow = Array(25).fill(6);
+  yellow[12] = 3;
+  expect(exampleRows(1544)).toEqual(yellow);
+  const circle = exampleRows(1550);
+  expect(circle.filter((pixel) => pixel === 4).length).toBe(12);
+  const filled = exampleRows(1752);
+  expect(filled.map((pixel) => pixel & 4)).toEqual(circle);
+  expect(filled.filter((pixel) => pixel === 2).length).toBe(9);
+  for (const id of [1545, 1551]) {
+    const curve = exampleRows(id);
+    expect(curve[id === 1545 ? 12 : 7]).toBe(4);
+    expect(curve.slice(20)).toEqual([4, 0, 0, 0, 4]);
+  }
+});
+
+it('checks integer examples for circumcircle and annulus distances', () => {
+  const [x, y, radius] = exampleRows(20308);
+  for (const [a, b] of [
+    [2283, 207],
+    [1439, 3024],
+    [3365, 1731],
+  ]) {
+    expect(Math.abs(Math.hypot(x - a, y - b) - radius) < 1).toBe(true);
+  }
+  const points = exampleRows(5737);
+  expect(points.length).toBe(200);
+  for (let i = 0; i < points.length; i += 2) {
+    const squared = points[i] ** 2 + points[i + 1] ** 2;
+    expect(squared >= 100 && squared <= 225).toBe(true);
+  }
+  expect([...exampleRows(13821)].sort((a, b) => a - b)).toEqual(
+    Array.from({ length: 20 }, (_, i) => i + 1)
+  );
+});
+
+it('checks integer examples for Chess960 back ranks and decimal precision', () => {
+  const boards = exampleRows(13869).map((id) => {
+    const rank = Array(8).fill('');
+    rank[2 * (id % 4) + 1] = 'B';
+    rank[2 * (Math.floor(id / 4) % 4)] = 'B';
+    const free = () => rank.flatMap((piece, file) => (piece ? [] : [file]));
+    rank[free()[Math.floor(id / 16) % 6]] = 'Q';
+    const slots = free();
+    const pair = ['01', '02', '03', '04', '12', '13', '14', '23', '24', '34'][
+      Math.floor(id / 96)
+    ];
+    for (const knight of pair) {
+      rank[slots[Number(knight)]] = 'N';
+    }
+    free().forEach((file, i) => {
+      rank[file] = 'RKR'[i];
+    });
+    return rank.join('');
+  });
+  expect(boards).toEqual(['QNRBBNKR', 'RNBQKBNR', 'RQNBBKRN', 'RNQBBKRN']);
+  expect(exampleRows(13001)).toEqual([3, 4, 4, 0, 1]);
+  expect(exampleRows(6773).slice(0, 8)).toEqual([0, 2, 1, 2, 1, 4, 3, 4]);
+});

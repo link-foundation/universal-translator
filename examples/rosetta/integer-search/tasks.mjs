@@ -1,3 +1,5 @@
+import { decimalPlaces, vanDerCorput } from './radix-points.mjs';
+import { chessRank } from './chess-rank.mjs';
 import { automatonBytes } from './automaton-bytes.mjs';
 import {
   annulus,
@@ -581,7 +583,10 @@ export const integerGroups = {
     nestedLists,
     treeForms,
     variableLength,
+    decimalPlaces,
+    vanDerCorput,
     libcRandom,
+    chessRank,
     ...representations,
     hexDigits,
     ...validation,

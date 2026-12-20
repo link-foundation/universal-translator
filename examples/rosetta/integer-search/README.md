@@ -1313,3 +1313,22 @@ Page 10027 samples the initial live cell on a twelve-cell ring before
 each rule 30 update. The 80 samples form ten bytes, most significant
 bit first. The reference looks up rule bits and the second version
 recognizes neighborhood codes 1 through 4 directly.
+
+## Chess960 and digit positions
+
+Page 13869 maps valid Chess960 back ranks to their Scharnagl numbers.
+The four inputs are QNRBBNKR, RNBQKBNR, RQNBBKRN and RNQBBKRN.
+The last two differ only by a queen and knight swap. The boards use
+base 6 with B, Q, N, R and K encoded as 1 through 5, starting at
+the least significant digit. One program counts preceding knight
+pairs and the other enumerates all ten masks.
+
+Page 6773 prints the first ten van der Corput terms in base 2 and
+then in base 3. Each term occupies two rows, the reversed digits as
+a numerator and the matching power of the base as a denominator.
+The independent solution assigns decreasing weights to the digits.
+
+Page 13001 reads the spellings `12.345`, `12.3450`, `0.0040`, `17`
+and `0.0` so trailing zeros count toward the precision. The decimal
+point is digit 10 in packed base 11. The forward scan uses a high
+sentinel of 1. The reverse scan counts places before the point.
