@@ -8,6 +8,7 @@ import {
   sourceObligations,
 } from '../issue-32/source-obligations.mjs';
 import { translateStaticModule } from '../issue-32/static-module.mjs';
+import { translateDeclarations } from './declaration-exports.mjs';
 import { translateTextModule } from './text-functions.mjs';
 import { reverseStaticModule } from './self-translation.mjs';
 
@@ -107,6 +108,19 @@ function reportedLine(source, line) {
   };
 }
 
+function auditModule(row, source) {
+  const { from, path } = row;
+  const module =
+    from === 'typescript'
+      ? translateDeclarations(source)
+      : translateTextModule(source, from, path);
+  if (!module) {
+    return undefined;
+  }
+  requireOutput(source, module.output);
+  return { ...row, status: 'roundtrip', profile: module.profile };
+}
+
 // With no independent Rust module AST, require the entire returned source
 // to match as well as both effects. Keep layout mismatches distinguishable.
 export function auditSource(path, source, translator) {
@@ -115,10 +129,9 @@ export function auditSource(path, source, translator) {
   let stage = 'module';
   try {
     const file = from === 'rust' ? undefined : parseModule(source, path);
-    const textModule = translateTextModule(source, from, path);
-    if (textModule) {
-      requireOutput(source, textModule.output);
-      return { ...row, status: 'roundtrip', profile: textModule.profile };
+    const api = auditModule(row, source);
+    if (api) {
+      return api;
     }
     const result = auditStatic(row, source, file, translator);
     if (result) {

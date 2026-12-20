@@ -1892,6 +1892,10 @@ ontology:
   typescript-declaration:
     is: source-capability
     means: TypeScriptDeclaration
+  declaration-module:
+    is: typescript-declaration
+    means: TypeScriptDeclaration TypeScriptStructuralType TypeScriptComposedType
+    gloss: 'a closed collection of type definitions, exported binding types and function signatures'
   TypeScriptGeneric:
     is: node
     surface: typescript
