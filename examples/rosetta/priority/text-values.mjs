@@ -148,7 +148,6 @@ const increment = withText({
   return answer;
 }`,
   python: `def increment(text):
-    nextdigits = "123456789"
     size = ut_scalar_length(text)
     change = -1
     for i in range(size):
@@ -161,12 +160,11 @@ const increment = withText({
         result += ut_scalar_slice(text, 0, change)
         for digit in range(9):
             if ut_scalar_at("012345678", digit) == ut_scalar_at(text, change):
-                result += ut_scalar_at(nextdigits, digit)
+                result += ut_scalar_at("123456789", digit)
     for j in range(change + 1, size):
         result += "0"
     return result`,
   go: `func increment(text string) string {
-    digits := "0123456789"
     n := ut_scalar_length(text)
     pos := n - 1
     for pos >= 0 && ut_scalar_at(text, pos) == "9" {
@@ -178,10 +176,10 @@ const increment = withText({
     } else {
         result += ut_scalar_slice(text, 0, pos)
         digit := 0
-        for ut_scalar_at(digits, digit) != ut_scalar_at(text, pos) {
+        for ut_scalar_at("0123456789", digit) != ut_scalar_at(text, pos) {
             digit++
         }
-        result += ut_scalar_at(digits, digit + 1)
+        result += ut_scalar_at("0123456789", digit + 1)
     }
     for k := pos + 1; k < n; k++ {
         result += "0"
@@ -189,7 +187,6 @@ const increment = withText({
     return result
 }`,
   rust: `fn increment(text: &str) -> String {
-    let digits = "123456789";
     let n = ut_scalar_length(text);
     let mut pos = n;
     while pos > 0 && ut_scalar_at(text, pos - 1) == "9" {
@@ -203,7 +200,7 @@ const increment = withText({
         let c = ut_scalar_at(text, pos - 1);
         for d in 0..9 {
             if ut_scalar_at("012345678", d) == c {
-                result.push_str(&ut_scalar_at(digits, d));
+                result.push_str(&ut_scalar_at("123456789", d));
             }
         }
     }
