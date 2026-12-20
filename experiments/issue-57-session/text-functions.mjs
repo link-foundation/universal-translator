@@ -15,6 +15,7 @@ import {
   references,
 } from '../../js/src/meta/links.js';
 
+import { translateMapModule } from './map-exports.mjs';
 import { translateRankingModule } from './ranking-exports.mjs';
 import { translateTableModule } from './table-exports.mjs';
 import { translateSpanModule } from './span-exports.mjs';
@@ -346,8 +347,9 @@ function moduleSource(source, language) {
   );
 }
 
-function closedModule(source, language) {
+function specializedModule(source, language, path, load) {
   return (
+    translateMapModule(source, language, path, load) ??
     translateSpanModule(source, language) ??
     translateTableModule(source, language) ??
     translateRankingModule(source, language)
@@ -361,7 +363,7 @@ export function translateTextModule(
   load = readSource,
   modules = derivedModules
 ) {
-  const specialized = closedModule(source, language);
+  const specialized = specializedModule(source, language, path, load);
   if (specialized) {
     return specialized;
   }

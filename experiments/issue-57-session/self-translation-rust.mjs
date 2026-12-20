@@ -2,6 +2,7 @@ import './check-declaration-imports.mjs';
 import './check-ranking-exports.mjs';
 import './check-mutable-tables.mjs';
 import './check-table-exports.mjs';
+import './check-map-exports.mjs';
 import './check-span-exports.mjs';
 import './check-asset-exports.mjs';
 import './check-line-exports.mjs';

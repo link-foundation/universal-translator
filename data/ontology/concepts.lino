@@ -1959,6 +1959,22 @@ ontology:
     is: module-export
     means: EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral
     gloss: 'an exported function creating a fresh ordered record from scalar values, text bindings and nested arrays or records'
+  ordered-map-module:
+    is: module-export
+    means: EcmaModuleExport EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
+    gloss: 'a module exporting an ordered map of shared records and maps computed when the dependency is loaded'
+  ordered-map-entries:
+    is: keyed-collection
+    means: RecordKeys RecordFieldRead EcmaKeyedCollection
+    gloss: 'copy an ordered list of own keys and their current values into a fresh map without cloning records'
+  filtered-field-snapshot:
+    is: keyed-collection
+    means: EcmaKeyedCollection RecordFieldRead If
+    gloss: 'visit records in order and set the projected key and value for each nonempty text value, retaining the first position of a repeated key'
+  inverse-snapshot:
+    is: keyed-collection
+    means: EcmaKeyedCollection
+    gloss: 'visit entries in order and use each value as the key in a fresh map, replacing the value at an existing key'
   text-asset-module:
     is: module-export
     means: EcmaModuleExport ArrayLiteral Text EcmaModuleReexport EcmaModuleAssetImport
