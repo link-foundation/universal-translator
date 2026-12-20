@@ -3,6 +3,28 @@
 Objective: implement and verify every issue 57 requirement in PR 58 on
 `issue-57-e3577fb80f73`, with no reduction of the strict conformance gate.
 
+## December 20 continuation
+
+The [requirements and investigation](../../docs/case-studies/issue-57/december-20.md)
+and [subsequent evidence](../../docs/case-studies/issue-57/december-20-arrays.md)
+record each batch and the differences between input, execution and equivalence counts.
+
+- [x] Recheck recovery, comments, CI timestamps, fixture roots and the two
+      checkout tests. Archive the five initial failures and subsequent runs.
+- [x] Expose progress by profile and direction even when the inventory fails.
+      Distribute the additional checks across six shards. Keep the time budget.
+- [x] Check the 1,004th priority input. Compare ordered output on all 25,104
+      entries, with focused boundary cases and additional native targets.
+- [ ] Check the six shards in the hosted environment. Inspect errors per engine
+      and profile, reproduce each failure and add regressions to both implementations.
+- [ ] Cover the remaining 789 missing and 378 partial tasks. Reuse shared
+      input operations, keep independent reference algorithms and compare both
+      native output and recursive meaning. The mandatory cryptanalysis task is blocked.
+- [ ] Extend the module audit beyond 28 of 469 units, preserving dependencies,
+      exports and initialization order. Retest the whole source inventory.
+- [ ] Confirm two-engine conformance for every profile, review all changes and
+      check the review queue. Keep the PR in draft while acceptance is incomplete.
+
 ## December 18 continuation
 
 - [x] Verify NASM macro names, section names and scaled operands against 22 cases and all 203 populated programs.

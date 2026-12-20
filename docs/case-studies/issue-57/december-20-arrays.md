@@ -1346,3 +1346,45 @@ failed (lines 283–284 and 19997). The [new local inventory](data/2026-12-20/in
 reaches 999 inputs per priority language. Of 1,793 tasks, 626 have complete
 input sets, 373 have incomplete sets and 794 have none. Native verification
 of all languages and whole-module self-translation remain open.
+
+## Looking up words in the same file
+
+The first eight dictionary programs can process an entry and forget it.
+An alternade needs two further lookups, sometimes at opposite ends of
+the file. The pinned dictionary contains 25,104 sorted, distinct entries.
+Using that order lets each program perform binary search in the loaded
+array. Each language keeps the array in the caller to avoid a whole-file
+copy for every search. The reference checks membership with a set.
+
+[Reproduce](../../../examples/rosetta/priority.md#unix-dictionary-tasks)
+with page numbers `13269 13292 13402 13385 13294`. The [full run](data/2026-12-20/lookup37-full.log.gz)
+found 58 alternades, 14 odd-position matches (one-based), 26 e-to-i
+changes, 31 diagonal matches and 26 unordered pairs differing at one
+position. Repeated results matter. Both salvation and siltation give
+slain. Filtering the short words before forming the windows also matters.
+The smaller cases include an intervening short word and an odd-length
+alternade. The [fixture tests](data/2026-12-20/lookup37-test2.log.gz)
+and [85 comparisons](data/2026-12-20/lookup37-run2.log.gz) passed.
+All five [sets](data/2026-12-20/lookup37-extra-13269.log.gz) of seven
+additional target checks passed through JavaScript. An [unknown page](data/2026-12-20/lookup37-invalid.log.gz)
+must fail even when there would otherwise be zero programs to check.
+
+### Investigating the fourth native shard
+
+Run [50628961775](data/2026-12-20/manual-50628961775.log.gz) at 0972d1e4
+took 1,353, 1,219 and 1,005 seconds in three groups (lines 92188, 110897
+and 113338). The [fourth](data/2026-12-20/job-156230937848.log.gz) failed
+on left factorials and the juggler sequence (2299 and 2379), then stalled
+on triangular numbers (2389–2403). Its bisection starts with an upper
+bound of six trillion. Coercing the midpoint to a signed 32-bit integer
+can move it outside the interval and prevent convergence. With the ES5
+division change [all three cases](data/2026-12-20/lookup37-es5.log.gz)
+passed in Bun. Pinned Node 0.10 execution requires the hosted runner.
+
+Six groups now share the pages at the same 1,380 second limit. The
+[workflow tests](data/2026-12-20/lookup37-shards.log.gz) and [partition check](data/2026-12-20/lookup37-shards2.log.gz)
+cover job budgets and ensure every page is assigned once. At 9bc4f97c the
+[Scala errors](data/2026-12-20/job-156236195616.log.gz) at lines 2640 and
+2644 still predate ea3defbf. The [inventory](data/2026-12-20/inventory37.log.gz)
+counts 1,004 inputs per priority language, 626 complete sets, 378 partial
+sets and 789 missing tasks. The strict acceptance condition remains open.
