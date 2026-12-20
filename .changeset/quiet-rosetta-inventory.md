@@ -407,3 +407,5 @@ Preserve ES5 array sizes, shadowed constructors and interpolated text. Translate
 Preserve PHP and Perl names and text fields, recognize PHP array growth, and avoid PHP library function collisions. Recover C++ vector counting loops and JVM cycles with a shared exit. Exercise native PHP on four-language Rosetta programs.
 
 Keep Perl subroutine names distinct from built-ins, preserve stored predicates and translate pushes onto array references. Check Perl natively in the four Rosetta priority jobs. Fix the Rust reader for ES5 array fills.
+
+Handle C# and Kotlin nested text fields and bounded integer appends. Preserve text arrays in typed calls and widen indexed integer accumulators. Verify additional arithmetic and text examples and round-trip two more TypeScript declaration files.

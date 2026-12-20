@@ -1,4 +1,4 @@
-# December 20 · Array results and 906 four-language programs
+# December 20 · Array results and 956 four-language programs
 
 This continues the [requirements and investigation](december-20.md) for
 [issue 57](https://github.com/link-foundation/universal-translator/issues/57)
@@ -734,3 +734,118 @@ failed before native checks. Lines 11329–11348 report E0308 in
 owned length. Borrow it for the completeness predicate before moving it
 into the new array. Reproduce with `cargo test --test language_versions`.
 The C++ fix and the new Perl rules still require hosted Rust verification.
+
+## 956 tasks with four source languages
+
+The [inventory](data/2026-12-20/inventory23.log.gz) has 623 populated,
+333 partial, 837 absent and zero stale contracts. Each priority language
+has 956 inputs. These counts measure the presence of fixtures.
+Conformance requires successful native runs and recursive comparisons
+across both engines and every profile. Keep the gate failing and the PR
+unmerged while any required case is missing.
+
+### Coverage and independent checks
+
+The JavaScript engine checked 123 textual profiles and both binary
+formats for [Zsigmondy numbers](data/2026-12-20/audit23.jsonl.gz),
+[cubefree ranks](data/2026-12-20/audit23b.jsonl.gz),
+[prime partitions and power seeds](data/2026-12-20/audit23c.jsonl.gz)
+and [Giuga numbers and reciprocal sums](data/2026-12-20/audit23d.jsonl.gz).
+The [algorithm notes](../../../examples/rosetta/integer-search/algorithms.md)
+explain the bounds, including the cases where larger requested terms
+exceed the shared signed integer range. These audits include selected
+executions. The full hosted native matrix is still required.
+
+Eight [four-language examples](../../../examples/rosetta/priority.md)
+cover totients, divisor ranks, S-expressions, balanced ternary, numeric
+suffixes in both directions, taxicab numbers and Hickerson numbers. Each
+passed 17 checks with the JavaScript engine, including the 12 direct
+language pairs. The [C++ and Java checks](data/2026-12-20/cpp-java23-native.log.gz)
+covered all eight programs.
+
+The [whole-file audit](data/2026-12-20/self-audit34.jsonl.gz) reports
+28 round trips out of 468 files. Five are TypeScript declaration files,
+15 are JavaScript modules and eight are Rust modules. The new declarations
+exercise imports from both tree-sitter modules, ordered maps and method
+signatures. The [native check](data/2026-12-20/round34-reader-native.log.gz)
+verifies the Rust declarations with warnings denied and the
+[35 tests](data/2026-12-20/round34-reader-test.log.gz) check forward and
+reverse projections separately. Translating an interface leaves the
+implementation as a separate, unverified requirement.
+
+### Arithmetic and storage
+
+The [base-10000 variant](data/2026-12-20/round30-priority-9850-red.json.gz)
+passed the priority checks and then returned incorrect digits at term 13
+in [generated C](data/2026-12-20/round30-priority-9850-red-pair.log.gz).
+At [line 98](data/2026-12-20/work23-red.c.gz) the
+[sanitizer](data/2026-12-20/work23-ubsan.log.gz) found the signed sum
+1959952800 + 298931760. The widening rule recognized scalar products
+but missed multiply-adds stored back in an indexed array. The new tests
+accumulate three products of 30000 by 30000. Both engines now widen
+indexed accumulations. The [repeat run](data/2026-12-20/work23-ubsan-after.log.gz)
+matched the reference and the [native regression](data/2026-12-20/work23-native.log.gz)
+checks the same input in C, Objective-C, C++ and Java. Keep this regression
+independent of the base-1000 program in the live fixture.
+
+Page 10451 needs a bounded append loop in C# and Kotlin. The
+[first test](data/2026-12-20/fill23-red.log.gz) failed during target
+selection. Lowering to a fixed array needs a separate used length.
+Kotlin's inferred declarations had no types at the point where the
+reader looked for this pair. The [trace](data/2026-12-20/fill23-trace.log.gz)
+shows the missed reconstruction. Recover the pair only when the
+initialization, bounds and uses establish this pattern.
+[Native runs](data/2026-12-20/cs-kt23-10451.log.gz) cover C#, C# 5 and Kotlin.
+
+### Text fields and array calls
+
+The [nested quotes regression](data/2026-12-20/quotes23-red.log.gz)
+caught a string argument closing the surrounding field too early.
+The lexer and the field parser now share the nested scanner for C# and
+Kotlin. They track quotes, escaped braces and comments in a field.
+[Page 9625](data/2026-12-20/cs-kt23-9625.log.gz) exercises native output.
+Older profiles also need explicit conversions around single fields and
+adjacent text. Compare the [C# 5 failures](data/2026-12-20/readback23.err.gz)
+with the [C# 5 and Python results](data/2026-12-20/readback23b.err.gz)
+after preserving those conversions.
+
+A successful round trip still admitted invalid code. In the
+[first trace](data/2026-12-20/text-params23-red.log.gz), C# passed bare
+braces as an argument and Kotlin passed strings to an integer constructor.
+Both [failed to compile](data/2026-12-20/text-params23-native-red.log.gz).
+Other writers emitted scalar parameters for lists of text. Use explicit
+array construction at C# call sites, Kotlin's arrayOf and target-specific
+signatures. Pascal requires const on open array parameters. The
+[second trace](data/2026-12-20/text-params23-trace.log.gz) shows Scala
+recovering the index and length operations on page 1535.
+[Page 10230](data/2026-12-20/text-params23-native-first.log.gz) and a
+[small call](data/2026-12-20/text-params23-native-local.log.gz) now run
+natively. The [187 focused tests](data/2026-12-20/text-params23-tests-after.log.gz)
+also inspect parameter types and constructor syntax. Run
+`bun experiments/issue-57-session/text-array-arguments.mjs` with the
+Rust binary on a machine with the native toolchains.
+
+The [333-program survey](data/2026-12-20/readback23c.jsonl.gz) now
+passes structural comparisons in C#, C# 5 and Kotlin. Scala 2.9 improved
+from 246 to 281. Of the 52 remaining failures, 49 need scalar substring
+handling, two lose identifier case and one needs bounded array growth.
+Verify the remaining emitters with the same small native checks before
+counting output coverage.
+
+### CI evidence
+
+At 34eeeeb7 the [manual workflow](data/2026-12-20/manual-50618004469.log.gz)
+failed on the missing Rust borrow and incomplete inventory. The
+[PR pipeline](data/2026-12-20/pipeline-50618011918.log.gz) also records
+the cancellation of a superseded check. At 12f24962 the
+[Rust test](data/2026-12-20/job-156196541414.log.gz) at lines 11805–11819
+and [Bun test](data/2026-12-20/job-156196541429.log.gz) at lines
+2352–2356 and 5984–5992 both expected the context pipeline to omit
+spellTruthBindings. The tests now require the rule between text equality
+and name spelling. See the [failure](data/2026-12-20/grammar23-red.log.gz)
+and [rerun](data/2026-12-20/grammar23-after.log.gz).
+The [older algebra job](data/2026-12-20/job-156179609389.log.gz)
+at 64639e6e reached 119 of 140 tasks at lines 2283–2285 before its
+1380-second limit. Commit f66900f5 already redistributed the group.
+The current algebra group has 45 tasks and the scheduling regression
+requires every integer contract to run exactly once.
