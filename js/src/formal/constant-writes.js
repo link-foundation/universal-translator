@@ -1,5 +1,6 @@
 // Check the source bindings before mutability is inferred from usage.
 // A const binding is immutable, even when its array elements are writable.
+import { neutralName } from '../meta/names.js';
 import { SyntaxError } from '../translation/source-syntax.js';
 import { sourceOrigin } from '../translation/source-origins.js';
 
@@ -60,4 +61,74 @@ export function validateConstantWrites(tree, language) {
     }
   }
   visit(tree);
+}
+
+// A file declaration becomes a local of main. Only allow reads where the
+// declaration will still be visible, and reject rebinding in any scope.
+export function validateLiteralConstants(tree, constants, tokens) {
+  if (!constants) {
+    return;
+  }
+  const owner = (spelling) => spelling?.split('.')[0];
+  const seen = new Set();
+  const reject = (line = constants.values().next().value) => {
+    throw new SyntaxError(
+      'Unsupported constant write, shadowing or scope',
+      line
+    );
+  };
+  const names = new Map(
+    Array.from(constants.keys(), (key) => [neutralName(key), key])
+  );
+  for (const token of tokens) {
+    if (token.type === 'name') {
+      const expected = names.get(neutralName(token.value));
+      if (expected !== undefined && expected !== token.value) {
+        reject(token.line);
+      }
+    }
+  }
+  function statements(lines, visible) {
+    const local = new Set(visible);
+    for (const statement of lines) {
+      if (statement.kind === 'Declaration' && constants.has(statement.name)) {
+        if (seen.has(statement.name)) {
+          reject(constants.get(statement.name));
+        }
+        seen.add(statement.name);
+        local.add(statement.name);
+      } else {
+        visit(statement, local);
+      }
+    }
+  }
+  function visit(current, visible) {
+    if (!current || typeof current !== 'object') {
+      return;
+    }
+    if (['SourceProgram', 'Block'].includes(current.kind)) {
+      statements(current.items ?? current.statements, visible);
+      return;
+    }
+    if (
+      constants.has(current.variable) ||
+      constants.has(owner(current.callee)) ||
+      (constants.has(owner(current.name)) &&
+        (current.kind !== 'Name' || !visible.has(current.name)))
+    ) {
+      const line = sourceOrigin(current)?.lines[0];
+      reject(line === undefined ? undefined : line + 1);
+    }
+    const scope =
+      current.kind === 'Function' && current.name !== 'main'
+        ? new Set()
+        : visible;
+    for (const part of Object.values(current)) {
+      visit(part, scope);
+    }
+  }
+  visit(tree, new Set());
+  if (seen.size !== constants.size) {
+    reject();
+  }
 }

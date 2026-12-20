@@ -327,3 +327,58 @@ fn malformed_dotted_python_imports_are_rejected() {
         assert!(translator.to_meta(source, "python").is_err(), "{source}");
     }
 }
+
+#[test]
+fn scalar_constants_keep_file_and_local_values_in_declaration_order() {
+    let translator = Translator::new();
+    let go = "package main\nconst limit=4\nfunc main(){const label string=\"count\"; fmt.Println(label); fmt.Println(limit)}";
+    let rust = r#"const LIMIT:usize=4; fn main(){const LABEL:&str="count"; println!("{}",LABEL); println!("{}",LIMIT);}"#;
+    for (language, source) in [("go", go), ("rust", rust)] {
+        assert_eq!(
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap(),
+            "limit = 4\nlabel = \"count\"\nprint(label)\nprint(limit)\n"
+        );
+    }
+}
+
+#[test]
+fn scalar_constants_keep_boolean_conditions_and_real_values() {
+    let translator = Translator::new();
+    let go = "func main(){const scale float64=1.5; const flag=true; if flag {fmt.Println(scale)}}";
+    let rust =
+        r#"fn main(){const SCALE:f64=1.5; const FLAG:bool=true; if FLAG {println!("{}",SCALE);}}"#;
+    for (language, source) in [("go", go), ("rust", rust)] {
+        assert_eq!(
+            translator
+                .translate(source, language, "python", Mode::default())
+                .unwrap(),
+            "scale = 1.5\nflag = True\nif flag:\n    print(scale)\n"
+        );
+    }
+}
+
+#[test]
+fn scalar_constants_reject_invalid_initializers_writes_and_scope_changes() {
+    let translator = Translator::new();
+    for (language, source) in [
+        ("go", "const limit int"),
+        ("go", "const limit = read()"),
+        ("go", "const limit bool = 1"),
+        ("go", "func main(){const n=4; n++}"),
+        ("go", "func main(){const x=1; x := 2}"),
+        ("go", "func main(){if true {const x=1};fmt.Println(x)}"),
+        ("go", "const limit=4\nfunc read() int {return limit}"),
+        ("rust", "const LIMIT=2;"),
+        ("rust", "const LIMIT:i64=2"),
+        ("rust", "const LIMIT:usize=-1;"),
+        ("rust", "const LABEL:&str='a';"),
+        ("rust", "const LIMIT:i32=2147483648;"),
+        ("rust", "fn main(){const N:i64=1; N+=1;}"),
+        ("rust", "const N:i64=1; fn main(){let n=2;}"),
+        ("rust", "const N:i64=1; fn read()->i64{return N;}"),
+    ] {
+        assert!(translator.to_meta(source, language).is_err(), "{source}");
+    }
+}

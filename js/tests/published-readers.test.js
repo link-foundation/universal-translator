@@ -276,3 +276,57 @@ describe('absolute dotted Python imports', () => {
     }
   });
 });
+
+describe('Go and Rust scalar constants', () => {
+  it('keeps visible file and local constants in declaration order', () => {
+    const go =
+      'package main\nconst limit=4\nfunc main(){const label string="count"; fmt.Println(label); fmt.Println(limit)}';
+    const rust =
+      'const LIMIT:usize=4; fn main(){const LABEL:&str="count"; println!("{}",LABEL); println!("{}",LIMIT);}';
+    for (const [language, source] of [
+      ['go', go],
+      ['rust', rust],
+    ]) {
+      expect(translator.translate(source, language, 'python')).toBe(
+        'limit = 4\nlabel = "count"\nprint(label)\nprint(limit)\n'
+      );
+    }
+  });
+
+  it('keeps boolean conditions and typed real values', () => {
+    const go =
+      'func main(){const scale float64=1.5; const flag=true; if flag {fmt.Println(scale)}}';
+    const rust =
+      'fn main(){const SCALE:f64=1.5; const FLAG:bool=true; if FLAG {println!("{}",SCALE);}}';
+    for (const [language, source] of [
+      ['go', go],
+      ['rust', rust],
+    ]) {
+      expect(translator.translate(source, language, 'python')).toBe(
+        'scale = 1.5\nflag = True\nif flag:\n    print(scale)\n'
+      );
+    }
+  });
+
+  it('rejects invalid initializers, writes and unsupported scope changes', () => {
+    for (const [language, source] of [
+      ['go', 'const limit int'],
+      ['go', 'const limit = read()'],
+      ['go', 'const limit bool = 1'],
+      ['go', 'func main(){const n=4; n++}'],
+      ['go', 'func main(){const x=1; x := 2}'],
+      ['go', 'func main(){if true {const x=1};fmt.Println(x)}'],
+      ['go', 'const limit=4\nfunc read() int {return limit}'],
+      ['rust', 'const LIMIT=2;'],
+      ['rust', 'const LIMIT:i64=2'],
+      ['rust', 'const LIMIT:usize=-1;'],
+      ['rust', "const LABEL:&str='a';"],
+      ['rust', 'const LIMIT:i32=2147483648;'],
+      ['rust', 'fn main(){const N:i64=1; N+=1;}'],
+      ['rust', 'const N:i64=1; fn main(){let n=2;}'],
+      ['rust', 'const N:i64=1; fn read()->i64{return N;}'],
+    ]) {
+      expect(() => translator.toMeta(source, language)).toThrow();
+    }
+  });
+});

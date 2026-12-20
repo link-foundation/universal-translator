@@ -153,6 +153,9 @@ export const withFunctionForms = (Base) =>
     }
 
     simpleStatement() {
+      if (['go', 'rust'].includes(this.syntax.id) && this.is('const')) {
+        return literalConstant(this);
+      }
       if (isMultipleAssignment(this)) {
         return multipleAssignment(this);
       }
@@ -471,4 +474,76 @@ export function isFromImport(parser) {
     parser.is(';', offset) ||
     ['newline', 'end'].includes(parser.peek(offset).type)
   );
+}
+
+// Limit const declarations to scalar literals. Rust requires an explicit
+// type and a terminator. Go can infer a type and insert the semicolon.
+function literalConstant(parser) {
+  const { line } = parser.next();
+  const id = parser.syntax.id;
+  const rust = id === 'rust';
+  const variable = parser.expectName();
+  const constants = (parser.literalConstants ??= new Map());
+  if (
+    variable === '_' ||
+    reservedWords[id].has(variable.toLowerCase()) ||
+    constants.has(variable)
+  ) {
+    throw new SyntaxError('Expected a fresh constant name', line);
+  }
+  constants.set(variable, line);
+  if (rust) {
+    parser.expect(':');
+  }
+  const spelling =
+    rust && parser.accept('&')
+      ? `&${parser.expectName()}`
+      : parser.is('=') && !rust
+        ? undefined
+        : parser.expectName();
+  parser.expect('=');
+  const value = parser.expression();
+  const type = scalarLiteralType(value, id, spelling);
+  if (!type) {
+    throw new SyntaxError('Expected a matching scalar constant literal', line);
+  }
+  if (rust) {
+    parser.expect(';');
+  } else {
+    parser.endStatement();
+  }
+  return node('Declaration', { name: variable, type, value, mutable: false });
+}
+
+function scalarLiteralType(value, id, spelling) {
+  const go = id === 'go';
+  const matches = (word) => spelling === word || (go && !spelling);
+  if (value.kind === 'Boolean' && matches('bool')) {
+    return 'boolean';
+  }
+  if (
+    value.kind === 'Text' &&
+    !value.rustCharacter &&
+    matches(go ? 'string' : '&str')
+  ) {
+    return 'text';
+  }
+  if (value.kind !== 'Number' || !Number.isFinite(value.value)) {
+    return undefined;
+  }
+  if (value.type === 'real') {
+    return matches(go ? 'float64' : 'f64') ? 'real' : undefined;
+  }
+  return integerLiteralType(value.value, go, spelling);
+}
+
+function integerLiteralType(value, go, spelling) {
+  const signed = go
+    ? !spelling || spelling === 'int'
+    : ['i32', 'i64', 'isize'].includes(spelling);
+  const unsigned = !go && ['u32', 'u64', 'usize'].includes(spelling);
+  return ((signed && value >= -2147483648) || (unsigned && value >= 0)) &&
+    value <= 2147483647
+    ? 'integer'
+    : undefined;
 }

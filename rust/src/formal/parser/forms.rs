@@ -32,6 +32,49 @@ fn go_key(variable: &str) -> String {
 }
 
 impl Parser {
+    // Limit const declarations to scalar literals. Rust requires an explicit
+    // type and a terminator. Go can infer a type and insert the semicolon.
+    pub(super) fn literal_constant(&mut self) -> Parsed {
+        let line = self.next()?.line;
+        let id = self.syntax.id;
+        let rust = id == "rust";
+        let variable = self.expect_name()?;
+        if variable == "_"
+            || avoid_reserved(variable.clone(), id) != variable
+            || self
+                .literal_constants
+                .insert(variable.clone(), line)
+                .is_some()
+        {
+            return Err(GrammarError::syntax("Expected a fresh constant name", line));
+        }
+        if rust {
+            self.expect(":")?;
+        }
+        let spelling = if rust && self.accept("&") {
+            format!("&{}", self.expect_name()?)
+        } else if !rust && self.is("=") {
+            String::new()
+        } else {
+            self.expect_name()?
+        };
+        self.expect("=")?;
+        let value = self.expression()?;
+        let kind = scalar_literal_type(&value, id, &spelling).ok_or_else(|| {
+            GrammarError::syntax("Expected a matching scalar constant literal", line)
+        })?;
+        if rust {
+            self.expect(";")?;
+        } else {
+            self.end_statement()?;
+        }
+        Ok(Node::new("Declaration")
+            .with("name", variable)
+            .with("type", kind)
+            .with("value", value)
+            .with("mutable", false))
+    }
+
     // The generic import reader collects text to the newline. Validate the
     // complete dotted form first so an invalid statement isn't swallowed.
     pub(super) fn is_from_import(&self) -> bool {
@@ -320,4 +363,33 @@ impl Parser {
             .with("value", value)
             .with_opt("type", kind))
     }
+}
+
+fn scalar_literal_type(value: &Node, id: &str, spelling: &str) -> Option<&'static str> {
+    let go = id == "go";
+    let matches = |word: &str| spelling == word || (go && spelling.is_empty());
+    if value.is("Boolean") && matches("bool") {
+        return Some("boolean");
+    }
+    if value.is("Text")
+        && value.flag("rustCharacter") != Some(true)
+        && matches(if go { "string" } else { "&str" })
+    {
+        return Some("text");
+    }
+    if !value.is("Number") {
+        return None;
+    }
+    let n = value.number("value").filter(|n| n.is_finite())?;
+    if value.str("type") == Some("real") {
+        return matches(if go { "float64" } else { "f64" }).then_some("real");
+    }
+    let signed = if go {
+        matches("int")
+    } else {
+        matches!(spelling, "i32" | "i64" | "isize")
+    };
+    let unsigned = !go && matches!(spelling, "u32" | "u64" | "usize");
+    (((signed && n >= -2147483648.0) || (unsigned && n >= 0.0)) && n <= 2147483647.0)
+        .then_some("integer")
 }
