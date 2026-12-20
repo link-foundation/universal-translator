@@ -607,3 +607,68 @@ The [index and six pages](data/2026-12-20/dir71-all.log.gz) passed,
 the [inventory](data/2026-12-20/dir71-inventory.log.gz) counts 1,057 inputs
 per priority language, 626 complete sets, 431 partial and 736 absent.
 The hosted Rust translations for these six pages still need verification.
+
+## Right triangles, file operations and owned C results
+
+[3dafb9b8](data/2026-12-20/manual-50651775384.log.gz) passed all six
+priority groups. File I/O hit the 35-minute runner limit at line 4533.
+Package downloads alone took 903 seconds for 227 MB (line 3282). The
+comparison started at 17:42:15 UTC (3865), reached the binary tests at
+17:46:59 (3974), and was still passing at 18:01:02. The same group passed
+at 8af9db8c. Stream comparisons now have a separate job. Both groups
+retain the same runtime installation and the 35-minute limit. Run
+`bun test js/tests/{workflow-reliability,ci-timeouts}.test.js` to check the
+[previous grouping](data/2026-12-20/path74-ci-red.log.gz) and
+[55 passing assertions](data/2026-12-20/path74-ci-green.log.gz).
+
+At [8af9db8c](data/2026-12-20/manual-50654049276.log.gz), five groups
+rejected filesystem operations in both translators. The relevant job logs
+show [rename](data/2026-12-20/job-156312798517.log.gz) at line 2197,
+[file tests and directory creation](data/2026-12-20/job-156312798541.log.gz)
+at 2204 and 2247, [creation and truncation](data/2026-12-20/job-156312798520.log.gz)
+at 2198 and 2228, [size](data/2026-12-20/job-156312798540.log.gz) at 2206
+and [directory removal](data/2026-12-20/job-156312798560.log.gz) at 2211.
+The [draft run at 5166d533](data/2026-12-20/pipeline-50659143826.log.gz)
+passed 4,985 Bun tests at line 20036. The inventory failed at line 779.
+
+The [reproduction](data/2026-12-20/path73-red.log.gz) at line 11 exercised
+a vocabulary that had been available to five targets. C, C++, Java,
+JavaScript ES5, PHP, Perl and Ruby now use the same eleven operations.
+[Perl](data/2026-12-20/path73-perl.log.gz) mixed decoded text with byte paths.
+Encoding system paths and decoding standard streams fixed the non-ASCII
+filename in [18 comparisons](data/2026-12-20/path73-perl2.log.gz).
+[Java](data/2026-12-20/path73-java.log.gz) narrowed file sizes and
+[additional examples](data/2026-12-20/path73-extra.log.gz) mixed element
+widths, array literals and scalar types. The emitters now preserve wide
+file sizes and use matching byte arrays. Check [Java](data/2026-12-20/path73-java2.log.gz),
+[C++](data/2026-12-20/path73-cpp.log.gz), [binary I/O](data/2026-12-20/path73-bytes.log.gz)
+and [random draws](data/2026-12-20/path73-java3.log.gz).
+[Bun ran 26 ES5 outputs](data/2026-12-20/path73-es5c.log.gz). The local
+[Node 0.10 executable](data/2026-12-20/path73-es5b.log.gz) could not start.
+The historical runtime still requires a hosted check.
+
+The [C regression](data/2026-12-20/path74-red.log.gz) at lines 13–18
+returned a list from a scalar function and used the call to initialize
+an array. Returning pointers to stack arrays or scoped allocations would
+leave dangling references. The C runtime copies the logical elements into
+a result owned by the caller. The reader verifies storage declarations and
+the length passed for a file buffer. The [zero-length check](data/2026-12-20/path74-zero.log.gz)
+returned zero with C11 pedantic errors enabled. Repeat the
+[seven native comparisons](data/2026-12-20/path74-c2.log.gz) with
+`bun experiments/issue-57-session/probe-rosetta-targets.mjs 11404 c`
+and pages 1598, 9701, 12173, 2501, 2502 and 8170. Run
+`bun test js/tests/{real-numbers,standard-input,translation,integer-arithmetic,rust-texts,rosetta-conformance,io}.test.js`
+for [258 passing tests](data/2026-12-20/path74b-test.log.gz). The corresponding
+Rust cases are in `rust/tests/ontology.rs`.
+
+Page 7335 counts primitive triangles and all perimeter multiples.
+The side enumeration checks a small independent case. Run
+`node examples/rosetta/count-right-triangles.mjs` to compare Euclid's
+construction with an enumeration by factors of the half perimeter.
+[Both counts](data/2026-12-20/int72b-extra.log.gz) agree through 100 million
+(113,236,940 triples of which 7,023,027 are primitive).
+[Ten textual targets and two binaries](data/2026-12-20/int72b-run.log.gz)
+were probed through the JavaScript engine. The
+[inventory](data/2026-12-20/path73-inventory.log.gz) has 627 populated
+sets, 431 incomplete, 735 absent, none stale and 1,058 inputs per priority
+language. Native verification of every profile remains open.

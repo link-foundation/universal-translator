@@ -44,7 +44,10 @@ record each batch and the differences between input, execution and equivalence c
 - [x] Add nine sampling, binary and checksum tasks. Reproduce the Rust string method error and cover it in both engines. Check 405 generated cases and 1,051 inputs per priority language.
 - [x] Verify directory operations against temporary trees and cover path resolution, links and Unicode names. Check 411 generated cases and 1,057 inputs per priority language.
 - [ ] Verify the six new directory tasks in the Rust engine and expand all-profile coverage.
-- [ ] Cover the remaining 736 missing and 431 partial tasks. Reuse shared
+- [x] Count right triangles through 100 million and test the 1,058th priority input.
+- [x] Reproduce the five filesystem group failures. Verify owned C results and file counts on seven cases. Split the stream checks after a 903-second package download.
+- [ ] Verify Rust and legacy targets and both I/O groups on the updated branch.
+- [ ] Cover the remaining 735 missing and 431 partial tasks. Reuse shared
       input operations, keep independent reference algorithms and compare both
       native output and recursive meaning. The mandatory cryptanalysis task is blocked.
 - [ ] Extend the module audit beyond 31 of 469 units, preserving dependencies,

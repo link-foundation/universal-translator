@@ -459,3 +459,5 @@ Use only stored keys for corpus frequencies. Verify both lookup modules, the pub
 Read Rust to_string on text and integers. Check sampling, bit streams, Base64, SEDOL and CRC-32 in four languages.
 
 List directory entries in Unicode order, identify symbolic links and resolve paths. Check six filesystem tasks with isolated fixture trees.
+
+Count Pythagorean triples. Extend filesystem translation to seven targets and preserve ownership of C array results and lengths of byte buffers.
