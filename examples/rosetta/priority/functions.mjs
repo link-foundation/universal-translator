@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { gapWindows } from './gap-windows.mjs';
 import { sievedOrders } from './sieved-orders.mjs';
 import { integerPaths } from './integer-paths.mjs';
 import { diatomicRatios } from './diatomic-ratios.mjs';
@@ -736,4 +737,5 @@ export const functions = [
   ...diatomicRatios,
   ...integerPaths,
   ...sievedOrders,
+  ...gapWindows,
 ];
