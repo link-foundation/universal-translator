@@ -38,8 +38,6 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-priority ]];
   failed=0
   bun scripts/check-rosetta.mjs directions "$translator" || failed=1
   bun scripts/check-rosetta.mjs probe-priority "$translator" || failed=1
-  bun experiments/issue-57-session/direct-native.mjs || failed=1
-  bun experiments/issue-57-session/direct-native.mjs "$translator" || failed=1
   if (( failed )); then exit 1; fi
 fi
 

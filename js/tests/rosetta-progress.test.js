@@ -173,3 +173,41 @@ describe('Rosetta language progress', () => {
     );
   });
 });
+
+it('executes all non-reference pairs and attributes a native mismatch to the correct direction', () => {
+  const compared = [];
+  const failures = [];
+  const mock = {
+    name: 'mock',
+    translate: (source, from, to) => `${from}-${to}`,
+    assertMeaning: () => {},
+  };
+  verifyContract(
+    contract,
+    first,
+    [mock],
+    (problem) => failures.push(problem),
+    priorityLanguages,
+    {
+      formats: [],
+      direct: true,
+      observe: (code, target) => {
+        if (/^(python|rust|go)-(python|rust|go)$/u.test(code)) {
+          compared.push(code);
+          expect(code.endsWith(target)).toBe(true);
+        }
+        return { stdout: code === 'go-rust' ? 'wrong' : 'ok', files: [] };
+      },
+    }
+  );
+  expect(compared.sort()).toEqual([
+    'go-python',
+    'go-rust',
+    'python-go',
+    'python-rust',
+    'rust-go',
+    'rust-python',
+  ]);
+  expect(failures.length).toBe(1);
+  expect(failures[0]).toContain('mock / go → rust');
+});

@@ -546,13 +546,40 @@ function verifyBinaryFixtures(
   }
 }
 
+// verifyPair and verifySource already observe both directions involving JS.
+// Exercise the other six paths directly, including the target compiler.
+function verifyDirect(test, targets, engine, check, observe) {
+  const others = priorityLanguages.filter(
+    (id) => id !== 'javascript' && targets.includes(id)
+  );
+  for (const from of others) {
+    for (const to of others) {
+      if (from !== to) {
+        check(to, `${engine.name} / ${from} → ${to}`, () => {
+          const source = sourceFor(test, from);
+          if (!isString(source)) {
+            throw new Error(`Missing independent ${from} source fixture`);
+          }
+          const generated = checkedTranslation(engine, source, from, to);
+          assertBehavior(observe, generated, to, test.runs);
+        });
+      }
+    }
+  }
+}
+
 export function verifyContract(
   test,
   { title },
   engines,
   report,
   targets = rosettaTargets,
-  { observe = observeProgram, formats = binaryFormats, record = () => {} } = {}
+  {
+    observe = observeProgram,
+    formats = binaryFormats,
+    record = () => {},
+    direct = false,
+  } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
   const check = (target, label, run) => {
@@ -592,6 +619,9 @@ export function verifyContract(
     record,
   });
   for (const engine of engines) {
+    if (direct) {
+      verifyDirect(test, targets, engine, check, observe);
+    }
     for (const target of targets) {
       check(target, `${engine.name} → ${target}`, () =>
         verifyPair(test, target, engine, observe)
@@ -708,7 +738,7 @@ async function verifyTasks(
         engines,
         report,
         targets,
-        { record }
+        { record, direct: true }
       ),
     (message) => {
       clear();
