@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { gridWalkers } from './grid-walkers.mjs';
 import { randomStreams } from './random-streams.mjs';
 import { percolationModels } from './percolation-models.mjs';
 import { triangleJumps } from './triangle-jumps.mjs';
@@ -666,4 +667,5 @@ export const functions = [
   ...triangleJumps,
   ...percolationModels,
   ...randomStreams,
+  ...gridWalkers,
 ];
