@@ -1,3 +1,4 @@
+import { bogosort, cardShuffles } from './random-sorts.mjs';
 import { callbackArray, orderedRecords, mergeMaps } from './record-arrays.mjs';
 import { priceFraction } from './price-fraction.mjs';
 import { convolution } from './convolution.mjs';
@@ -490,6 +491,8 @@ export const integerGroups = {
     reversal,
     sattolo,
     knuth,
+    bogosort,
+    cardShuffles,
     randomItem,
     collection,
     hashArrays,

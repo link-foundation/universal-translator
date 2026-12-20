@@ -1410,3 +1410,18 @@ literal years and tokens 1, 2 and 3 for Rocket Skates, yellow and red.
 The merged key and value occupy successive rows. The reference writes
 a fresh table indexed by key and the independent program searches the
 update map before consulting the base.
+
+## Random reorderings
+
+Page 1201 sorts 4, 1, 3 with bogosort. The reference repeatedly
+applies a Fisher–Yates shuffle until the order check passes.
+The second program samples a rotation and a possible swap of the
+last two elements. It also checks the ordering after each shuffle.
+
+Page 10590 deals two copies of ranks 1 through 5, in order.
+The first ten rows follow three riffles. Each choice takes the top
+card from one half in proportion to its remaining size. The next
+ten follow three overhand shuffles of the original deck, moving
+one or two cards per group. The samples use the same seeded generator
+as the earlier shuffles. The independent program preserves each
+input deck, advancing read cursors and writing to output positions.
