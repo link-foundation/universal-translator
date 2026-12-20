@@ -311,6 +311,7 @@ describe('grammar translator: replaceable rule layers', () => {
       'expandArrayFills',
       'expandForEach',
       'lowerTextEquality',
+      'spellTruthBindings',
       'spellNames',
       'spellCommonLibrary',
       'lowerSocketParameters',

@@ -1403,6 +1403,7 @@ fn lets_callers_remove_or_decorate_a_rule() {
             "expandArrayFills",
             "expandForEach",
             "lowerTextEquality",
+            "spellTruthBindings",
             "spellNames",
             "spellCommonLibrary",
             "lowerSocketParameters"
