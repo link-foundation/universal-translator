@@ -7,6 +7,7 @@ import {
   inventoryProblems,
   inventoryReport,
   remainingTasks,
+  selectTaskShard,
   verificationReport,
   verifyContract,
 } from '../../scripts/check-rosetta.mjs';
@@ -293,4 +294,74 @@ it('preserves each identifier in all twelve direct translations for both tasks',
     expect(failures).toEqual([]);
     expect(comparisons).toBe(12);
   }
+});
+
+it('reports every directed pair for both engines during native verification', () => {
+  const mock = (name) => ({
+    name,
+    translate: (_source, from, to) => `${name}-${from}-${to}`,
+    assertMeaning: () => {},
+  });
+  const errors = [];
+  const { summary } = verificationReport(
+    tasks,
+    (task, report, record) =>
+      verifyContract(
+        contract,
+        task,
+        [mock('JavaScript'), mock('Rust')],
+        report,
+        priorityLanguages,
+        {
+          record,
+          direct: true,
+          formats: [],
+          observe: (code) => ({
+            stdout: code === 'Rust-python-go' ? 'wrong' : 'ok',
+            files: [],
+          }),
+        }
+      ),
+    (err) => errors.push(err),
+    () => {},
+    priorityLanguages,
+    []
+  );
+  expect(errors.length).toBe(2);
+  const rows = summary
+    .split('\n')
+    .filter((line) => /^(JavaScript|Rust) \/ /u.test(line));
+  expect(rows.length).toBe(24);
+  for (const engine of ['JavaScript', 'Rust']) {
+    for (const from of priorityLanguages) {
+      for (const to of priorityLanguages) {
+        if (from === to) {
+          continue;
+        }
+        const label = `${engine} / ${from} → ${to}`;
+        const row = rows.find((line) => line.startsWith(label));
+        expect(row.slice(label.length).trim().split(/\s+/u)).toEqual(
+          label === 'Rust / python → go' ? ['0', '2', '2'] : ['2', '2', '0']
+        );
+      }
+    }
+  }
+});
+
+it('assigns every noninteger page to exactly one active CI shard', async () => {
+  const read = (name) =>
+    readFile(new URL(`../../${name}`, import.meta.url), 'utf8');
+  const matrix = await read('.github/workflows/cross-language.yml');
+  const script = await read('scripts/check-cross-language.sh');
+  const groups = [...matrix.matchAll(/- group: rosetta-priority-(\d+)/gu)].map(
+    (match) => match[1]
+  );
+  expect(groups).toEqual(['1', '2', '3']);
+  expect(script).toContain('rosetta-priority-[123])');
+  expect(script).toContain('probe-priority "$translator" "${phase##*-}/3"');
+  const pages = Array.from({ length: 53 }, (_, index) => index);
+  const assigned = groups.flatMap((index) =>
+    selectTaskShard(pages, `${index}/${groups.length}`)
+  );
+  expect(assigned.sort((a, b) => a - b)).toEqual(pages);
 });

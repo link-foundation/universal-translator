@@ -197,9 +197,18 @@ export function publishedReport({ languages, matched }, total, ids) {
 // language from the text of a compiler error or a task title.
 export function verificationCounts() {
   const totals = new Map();
+  const directions = new Map();
   function task() {
     const failures = new Map();
-    function record(target, stage, passed) {
+    function record(target, stage, passed, pair) {
+      if (pair) {
+        const row = directions.get(pair) ?? { passed: 0, checked: 0 };
+        row.checked++;
+        if (passed) {
+          row.passed++;
+        }
+        directions.set(pair, row);
+      }
       if (!totals.has(target)) {
         totals.set(target, { tasks: 0, passed: 0, failed: new Map() });
       }
@@ -239,6 +248,17 @@ export function verificationCounts() {
           row.tasks - row.passed,
         ])
       ),
+      ...(directions.size
+        ? table(
+            ['Engine / direction', 'Passed', 'Checked', 'Failed'],
+            [...directions].map(([pair, { passed, checked }]) => [
+              pair,
+              passed,
+              checked,
+              checked - passed,
+            ])
+          )
+        : []),
       ...[...totals].flatMap(([id, row]) =>
         [...row.failed].map(
           ([stage, n]) => `  ${id} / ${stage} failed on ${n} task(s)`

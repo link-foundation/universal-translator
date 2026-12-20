@@ -24,7 +24,11 @@ jobs:
         include:
           - group: rosetta-core
             budget: 1380
-          - group: rosetta-priority
+          - group: rosetta-priority-1
+            budget: 1380
+          - group: rosetta-priority-2
+            budget: 1380
+          - group: rosetta-priority-3
             budget: 1380
           - group: rosetta-vectors
             budget: 1380

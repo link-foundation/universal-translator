@@ -542,7 +542,9 @@ describe('release workflow change gates', () => {
 
 const translationGroups = [
   'group: rosetta-core',
-  'group: rosetta-priority',
+  'group: rosetta-priority-1',
+  'group: rosetta-priority-2',
+  'group: rosetta-priority-3',
   'group: rosetta-vectors',
   'group: rosetta-algebra',
   'group: rosetta-text-scalars',

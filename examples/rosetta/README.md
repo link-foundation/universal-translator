@@ -54,9 +54,12 @@ translations between Python, JavaScript, Rust and Go for each available
 contract. Append the Rust CLI path to check the Rust engine. This mode
 reports missing contracts separately and requires recursive read-back for
 each available program. In native CI the integer registry partitions those
-tasks across the `probe-integers` jobs. The `probe-priority` job uses the
-remaining contracts. Both execute the direct translations, check against
-the reviewed runs, and report pass and failure counts by language.
+tasks across the `probe-integers` jobs. Three `probe-priority` jobs divide
+the remaining contracts in catalog order. Append `1/3`, `2/3` or `3/3` after
+the Rust CLI path to replay a shard. Each group checks all twelve directions
+during native verification. The results count successes and failures for
+each engine and language pair, including any round-trip failures for
+translations from JavaScript.
 Go output using range-over-function requires Go 1.23 or later.
 
 When the inventory passes, `verify` updates one terminal line as each task finishes. The final bar counts only tasks that passed every check. Each shard lists its results in the Actions summary. A task with multiple failed checks counts once, and the log retains each error.

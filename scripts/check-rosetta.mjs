@@ -552,6 +552,14 @@ function verifyBinaryFixtures(
   }
 }
 
+function direction(engine, from, to) {
+  return from !== to &&
+    priorityLanguages.includes(from) &&
+    priorityLanguages.includes(to)
+    ? `${engine.name} / ${from} → ${to}`
+    : undefined;
+}
+
 // verifyPair and verifySource already observe both directions involving JS.
 // Exercise the other six paths directly, including the target compiler.
 function verifyDirect(test, targets, engine, check, observe) {
@@ -561,14 +569,19 @@ function verifyDirect(test, targets, engine, check, observe) {
   for (const from of others) {
     for (const to of others) {
       if (from !== to) {
-        check(to, `${engine.name} / ${from} → ${to}`, () => {
-          const source = sourceFor(test, from);
-          if (!isString(source)) {
-            throw new Error(`Missing independent ${from} source fixture`);
-          }
-          const generated = checkedTranslation(engine, source, from, to);
-          assertBehavior(observe, generated, to, test.runs);
-        });
+        check(
+          to,
+          `${engine.name} / ${from} → ${to}`,
+          () => {
+            const source = sourceFor(test, from);
+            if (!isString(source)) {
+              throw new Error(`Missing independent ${from} source fixture`);
+            }
+            const generated = checkedTranslation(engine, source, from, to);
+            assertBehavior(observe, generated, to, test.runs);
+          },
+          direction(engine, from, to)
+        );
       }
     }
   }
@@ -588,19 +601,19 @@ export function verifyContract(
   } = {}
 ) {
   const verbose = process.env.ROSETTA_VERBOSE === '1';
-  const check = (target, label, run) => {
+  const check = (target, label, run, pair) => {
     const stage = `${title} / ${label}`;
     if (verbose) {
       console.error(`CHECK ${stage}`);
     }
     try {
       run();
-      record(target, label, true);
+      record(target, label, true, pair);
       if (verbose) {
         console.error(`PASS ${stage}`);
       }
     } catch (error) {
-      record(target, label, false);
+      record(target, label, false, pair);
       report(`${stage}: ${error.stderr?.trim() || error.message}`);
     }
   };
@@ -629,12 +642,18 @@ export function verifyContract(
       verifyDirect(test, targets, engine, check, observe);
     }
     for (const target of targets) {
-      check(target, `${engine.name} → ${target}`, () =>
-        verifyPair(test, target, engine, observe)
+      check(
+        target,
+        `${engine.name} → ${target}`,
+        () => verifyPair(test, target, engine, observe),
+        direction(engine, 'javascript', target)
       );
       if (target !== 'javascript') {
-        check(target, `${engine.name} ← independent ${target} source`, () =>
-          verifySource(test, target, engine, observe)
+        check(
+          target,
+          `${engine.name} ← independent ${target} source`,
+          () => verifySource(test, target, engine, observe),
+          direction(engine, target, 'javascript')
         );
       }
     }
@@ -709,7 +728,7 @@ export function verificationReport(
       ? `failed (${failures} error${failures === 1 ? '' : 's'})`
       : 'passed';
     rows.push(`${status} ${task.pageid} ${task.title}`);
-    progress(progressBar(rows.length, tasks.length, 'checked'));
+    progress(progressBar(rows.length, tasks.length, 'checked'), rows.at(-1));
   }
   return {
     summary: [
@@ -752,9 +771,11 @@ async function verifyTasks(
       clear();
       reportFailure(message);
     },
-    (line) => {
+    (line, result) => {
       if (interactive) {
         process.stderr.write(`\r${line}`);
+      } else if (process.env.CI || process.env.ROSETTA_VERBOSE === '1') {
+        console.error(`${line} ${result}`);
       }
     },
     targets,
@@ -851,7 +872,7 @@ export function checkDirections(
 
 const usage = `Usage: node scripts/check-rosetta.mjs inventory
        node scripts/check-rosetta.mjs directions [Rust translator]
-       node scripts/check-rosetta.mjs probe-priority <Rust translator>
+       node scripts/check-rosetta.mjs probe-priority <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs verify <Rust translator> [INDEX/COUNT]
        node scripts/check-rosetta.mjs probe-integers <group> <Rust translator>
        node scripts/check-rosetta.mjs probe <page ID> <target[,target...]> [Rust translator]
@@ -892,7 +913,10 @@ async function probeGroup(mode, tasks, contracts, args) {
     await import('../examples/rosetta/integer-search/tasks.mjs');
   if (mode === 'probe-priority') {
     // The integer groups already cover these languages in their own jobs.
-    const remaining = remainingTasks(tasks, contracts, integers);
+    const remaining = selectTaskShard(
+      remainingTasks(tasks, contracts, integers),
+      args[1]
+    );
     for (const group of priorityGroups(remaining, contracts)) {
       if (!group.tasks.length) {
         continue;
@@ -901,13 +925,14 @@ async function probeGroup(mode, tasks, contracts, args) {
         reportGaps(mode, group.problems, group.tasks.length);
         continue;
       }
+      const scope = args[1] ? ` (shard ${args[1]})` : '';
       await verifyTasks(
         group.tasks,
         contracts,
         args[0],
         group.formats.length
-          ? 'Rosetta Code native probes outside integer groups'
-          : 'Rosetta Code four-language drafts (text only)',
+          ? `Rosetta Code native probes outside integer groups${scope}`
+          : `Rosetta Code four-language drafts (text only)${scope}`,
         priorityLanguages,
         group.formats
       );
@@ -948,7 +973,7 @@ async function main(mode, ...args) {
   const arities = new Map([
     ['inventory', [0]],
     ['directions', [0, 1]],
-    ['probe-priority', [1]],
+    ['probe-priority', [1, 2]],
     ['verify', [1, 2]],
     ['probe-integers', [2]],
     ['probe', [2, 3]],
