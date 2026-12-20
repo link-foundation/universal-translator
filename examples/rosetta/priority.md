@@ -409,6 +409,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [3847](3847.json)   | Solve both published convolution systems and check leading and trailing zeros, rational coefficients and singular kernels.                                                                  |
 | [11933](11933.json) | Answer one question per line with a random reply. Replay all 20 faces and check blank lines, Unicode and EOF.                                                                               |
 | [14386](14386.json) | Find eight Erdős–Nicolas numbers with prefix lengths through 1,600,000. Check a perfect number and the first overshoot.                                                                     |
+| [21122](21122.json) | Start at one and exclude all prime subset sums. Check eight terms for unrestricted, odd and even additions. [Time ten terms](no-prime-sums.mjs).                                            |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |
