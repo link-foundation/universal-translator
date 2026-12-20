@@ -1,3 +1,4 @@
+import { rockPaperScissors } from './rock-paper-scissors.mjs';
 import { madLibs } from './mad-libs.mjs';
 import { bulls, bullsPlayer } from './bulls.mjs';
 import { pairOrder } from './pair-order.mjs';
@@ -341,6 +342,7 @@ export const games = [
   bulls,
   bullsPlayer,
   magicBall,
+  rockPaperScissors,
   reversalGame,
   nim,
   twentyOne,

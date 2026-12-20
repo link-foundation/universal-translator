@@ -416,6 +416,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [8305](8305.json)   | Recover a zero-weight nonempty subset of 31 words, with repeated weights, opposite limits and an impossible case.                                                                           |
 | [3847](3847.json)   | Solve both published convolution systems and check leading and trailing zeros, rational coefficients and singular kernels.                                                                  |
 | [11933](11933.json) | Answer one question per line with a random reply. Replay all 20 faces and check blank lines, Unicode and EOF.                                                                               |
+| [7373](7373.json)   | Predict the next move from previous choices in both rock-paper-scissors and the five-weapon variant. Replay rejected draws, invalid weapons, quit and EOF.                                  |
 | [14386](14386.json) | Find eight Erdős–Nicolas numbers with prefix lengths through 1,600,000. Check a perfect number and the first overshoot.                                                                     |
 | [21122](21122.json) | Start at one and exclude all prime subset sums. Check eight terms for unrestricted, odd and even additions. [Time ten terms](no-prime-sums.mjs).                                            |
 | [4426](4426.json)   | Reverse a requested prefix of the nine digits until sorted. Compare each board and score for two transcripts, including a one-digit move, CRLF and early EOF.                               |

@@ -1,0 +1,99 @@
+{
+  "revision": 416018,
+  "scope": "priority",
+  "source": "import { readLine } from './common-library.mjs';\n\nconst weapons = [\"rock\", \"paper\", \"scissors\", \"rock\", \"Spock\", \"paper\", \"lizard\", \"scissors\"];\nconsole.log(\"Classic or extended?\");\nconst variant = readLine();\nlet count = 3;\nlet base = 0;\nif (variant === \"extended\") {\n  count = 5;\n  base = 3;\n}\nconst frequencies = [1,1,1,1,1];\nlet total = count;\nlet playing = 1;\nwhile (playing === 1) {\n  let ticket = total;\n  while (ticket >= total) {\n    ticket = 0;\n    let span = 1;\n    while (span < total) {\n      ticket = ticket * 2 + Math.floor(Math.random() * 2);\n      span *= 2;\n    }\n  }\n  let guess = 0;\n  while (ticket >= frequencies[guess]) {\n    ticket -= frequencies[guess];\n    guess++;\n  }\n  const cpu = (guess + 1) % count;\n  console.log(\"Choose a weapon or quit\");\n  const line = readLine();\n  if (line === \"\" || line === \"quit\") {\n    playing = 0;\n  } else {\n    let move = 0;\n    while (move < count && weapons[base + move] !== line) move++;\n    if (move === count) {\n      console.log(\"Invalid\");\n    } else {\n      console.log(`Computer ${weapons[base + cpu]}`);\n      const delta = (move + count - cpu) % count;\n      if (delta === 0) console.log(\"Draw\");\n      else if (delta * 2 < count) console.log(\"You win\");\n      else console.log(\"Computer wins\");\n      frequencies[move]++;\n      total++;\n    }\n  }\n}\n",
+  "sources": {
+    "python": "from common_library import read_line\nfrom random import randrange\n\nsymbols = [\"rock\", \"paper\", \"scissors\", \"rock\", \"Spock\", \"paper\", \"lizard\", \"scissors\"]\nprint(\"Classic or extended?\")\nsize = 3\noffset = 0\nif read_line() == \"extended\":\n    size = 5\n    offset = 3\nweights = [1,1,1,1,1]\nactive = 1\nwhile active == 1:\n    tickets = 0\n    for i in range(size):\n        tickets += weights[i]\n    capacity = 1\n    while capacity < tickets:\n        capacity *= 2\n    slot = tickets\n    while slot >= tickets:\n        slot = 0\n        place = capacity\n        while place > 1:\n            place = place // 2\n            slot += randrange(2) * place\n    counter = 0\n    end = 0\n    for j in range(size):\n        if end <= slot:\n            counter = (j + 1) % size\n        end += weights[j]\n    print(\"Choose a weapon or quit\")\n    word = read_line()\n    chosen = -1\n    for k in range(size):\n        if word == symbols[offset+k]:\n            chosen = k\n    if word == \"\" or word == \"quit\":\n        active = 0\n    elif chosen < 0:\n        print(\"Invalid\")\n    else:\n        weights[chosen] += 1\n        print(f\"Computer {symbols[offset+counter]}\")\n        if chosen == counter:\n            print(\"Draw\")\n        elif counter == (chosen+1) % size or (size == 5 and counter == (chosen+2) % size):\n            print(\"Computer wins\")\n        else:\n            print(\"You win\")\n",
+    "go": "package main\n\nimport \"fmt\"\nimport \"math/rand\"\n\n// Universal Translator bounded random operation: ut_random_below\nvar ut_random_below = rand.Intn\n\nfunc main() {\n    options := []string{\"rock\", \"paper\", \"scissors\", \"rock\", \"Spock\", \"paper\", \"lizard\", \"scissors\"}\n    fmt.Println(\"Classic or extended?\")\n    width := 3\n    first := 0\n    if utReadLine() == \"extended\" {\n        first = 3\n        width = 5\n    }\n    cuts := []int{1,2,3,4,5}\n    done := 0\n    for done == 0 {\n        limit := cuts[width-1]\n        draw := limit\n        for draw >= limit {\n            draw = 0\n            for scale := 1; scale < limit; scale *= 2 {\n                draw = draw * 2 + ut_random_below(2)\n            }\n        }\n        predicted := 0\n        for cuts[predicted] <= draw {\n            predicted++\n        }\n        computer := (predicted + 1) % width\n        fmt.Println(\"Choose a weapon or quit\")\n        input := utReadLine()\n        if input == \"\" || input == \"quit\" {\n            done = 1\n        } else {\n            choice := width\n            for i := 0; i < width; i++ {\n                if options[first+i] == input {\n                    choice = i\n                }\n            }\n            if choice == width {\n                fmt.Println(\"Invalid\")\n            } else {\n                for j := choice; j < width; j++ {\n                    cuts[j]++\n                }\n                fmt.Println(fmt.Sprintf(\"Computer %v\",options[first+computer]))\n                if computer == choice {\n                    fmt.Println(\"Draw\")\n                } else if (computer+width-choice)%width <= width/2 {\n                    fmt.Println(\"Computer wins\")\n                } else {\n                    fmt.Println(\"You win\")\n                }\n            }\n        }\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_line;\n\n// Universal Translator bounded random operation: ut_random_below\n#[cfg(ut_replay_random)]\nfn ut_random_below(limit: i64) -> i64 {\n    unsafe extern \"C\" {\n        fn ut_host_random_below(bound: u64) -> u64;\n    }\n    // The replay host takes and returns integers of this width.\n    unsafe { ut_host_random_below(limit as u64) as i64 }\n}\n\n#[cfg(not(ut_replay_random))]\nfn ut_random_below(limit: i64) -> i64 {\n    use std::collections::hash_map::RandomState;\n    use std::hash::{BuildHasher, Hasher};\n    use std::sync::OnceLock;\n    use std::sync::atomic::{AtomicU64, Ordering};\n\n    static STATE: OnceLock<AtomicU64> = OnceLock::new();\n    assert!((1..=2147483647).contains(&limit), \"invalid bounded random draw\");\n    let bound = limit as u64;\n    let threshold = bound.wrapping_neg() % bound;\n    let state = STATE.get_or_init(|| AtomicU64::new(RandomState::new().build_hasher().finish()));\n    loop {\n        // SplitMix64 produces a full-width word before rejection sampling.\n        let step = 0x9e3779b97f4a7c15;\n        let mut word = state.fetch_add(step, Ordering::Relaxed).wrapping_add(step);\n        word = (word ^ (word >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);\n        word = (word ^ (word >> 27)).wrapping_mul(0x94d049bb133111eb);\n        word ^= word >> 31;\n        if word >= threshold {\n            return (word % bound) as i64;\n        }\n    }\n}\n\nfn main() {\n    let labels = vec![String::from(\"rock\"), String::from(\"paper\"), String::from(\"scissors\"), String::from(\"rock\"), String::from(\"Spock\"), String::from(\"paper\"), String::from(\"lizard\"), String::from(\"scissors\")];\n    println!(\"Classic or extended?\");\n    let mut origin = 0;\n    let mut n = 3;\n    if read_line() == \"extended\" {\n        n = 5;\n        origin = 3;\n    }\n    let mut freq = vec![1,1,1,1,1];\n    let mut rounds = 0;\n    let mut running = 1;\n    while running == 1 {\n        let bound = rounds + n;\n        let mut pick = bound;\n        while pick >= bound {\n            pick = 0;\n            let mut range = 1;\n            while range < bound {\n                pick *= 2;\n                pick += ut_random_below(2);\n                range *= 2;\n            }\n        }\n        let mut remaining = bound;\n        let mut expected = n - 1;\n        while pick < remaining - freq[expected as usize] {\n            remaining -= freq[expected as usize];\n            expected -= 1;\n        }\n        let reply = (expected + 1) % n;\n        println!(\"Choose a weapon or quit\");\n        let line = read_line();\n        if line == \"quit\" || line == \"\" {\n            running = 0;\n        } else {\n            let mut player = 0;\n            while player < n && labels[(origin+player) as usize] != line {\n                player += 1;\n            }\n            if player == n {\n                println!(\"Invalid\");\n            } else {\n                println!(\"Computer {}\", labels[(origin+reply) as usize]);\n                if reply == player {\n                    println!(\"Draw\");\n                } else if (reply+1)%n == player || (n == 5 && (reply+2)%n == player) {\n                    println!(\"You win\");\n                } else {\n                    println!(\"Computer wins\");\n                }\n                rounds += 1;\n                freq[player as usize] += 1;\n            }\n        }\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "input": "classic\nrock\nrock\nlizard\npaper\nscissors\nrock\nquit",
+      "randomDraws": {
+        "bound": 2,
+        "values": [
+          1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 1, 1, 0, 0,
+          0, 1, 1, 1, 0, 1, 1, 1, 1, 0
+        ]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer rock\nDraw\nChoose a weapon or quit\nComputer paper\nComputer wins\nChoose a weapon or quit\nInvalid\nChoose a weapon or quit\nComputer rock\nYou win\nChoose a weapon or quit\nComputer paper\nYou win\nChoose a weapon or quit\nComputer scissors\nYou win\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "extended\nSpock\nrock\nlizard\npaper\nscissors\nSpock\nrock",
+      "randomDraws": {
+        "bound": 2,
+        "values": [
+          1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 1, 1,
+          1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1,
+          1, 1, 1, 1, 0, 1, 0
+        ]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer Spock\nDraw\nChoose a weapon or quit\nComputer rock\nDraw\nChoose a weapon or quit\nComputer lizard\nDraw\nChoose a weapon or quit\nComputer paper\nDraw\nChoose a weapon or quit\nComputer rock\nComputer wins\nChoose a weapon or quit\nComputer scissors\nYou win\nChoose a weapon or quit\nComputer lizard\nYou win\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "classic\nrock\npaper\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer paper\nComputer wins\nChoose a weapon or quit\nComputer paper\nDraw\nChoose a weapon or quit\nComputer paper\nYou win\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "classic\nrock\npaper\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [0, 1, 1, 0, 0, 1, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer scissors\nYou win\nChoose a weapon or quit\nComputer scissors\nComputer wins\nChoose a weapon or quit\nComputer scissors\nDraw\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "classic\nrock\npaper\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [1, 0, 1, 1, 1, 0, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer rock\nDraw\nChoose a weapon or quit\nComputer rock\nYou win\nChoose a weapon or quit\nComputer rock\nComputer wins\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "extended\nrock\nSpock\npaper\nlizard\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer Spock\nComputer wins\nChoose a weapon or quit\nComputer Spock\nDraw\nChoose a weapon or quit\nComputer Spock\nYou win\nChoose a weapon or quit\nComputer Spock\nYou win\nChoose a weapon or quit\nComputer Spock\nComputer wins\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "extended\nrock\nSpock\npaper\nlizard\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer paper\nComputer wins\nChoose a weapon or quit\nComputer paper\nComputer wins\nChoose a weapon or quit\nComputer paper\nDraw\nChoose a weapon or quit\nComputer paper\nYou win\nChoose a weapon or quit\nComputer paper\nYou win\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "extended\nrock\nSpock\npaper\nlizard\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer lizard\nYou win\nChoose a weapon or quit\nComputer lizard\nComputer wins\nChoose a weapon or quit\nComputer lizard\nComputer wins\nChoose a weapon or quit\nComputer lizard\nDraw\nChoose a weapon or quit\nComputer lizard\nYou win\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "extended\nrock\nSpock\npaper\nlizard\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer scissors\nYou win\nChoose a weapon or quit\nComputer scissors\nYou win\nChoose a weapon or quit\nComputer scissors\nComputer wins\nChoose a weapon or quit\nComputer scissors\nComputer wins\nChoose a weapon or quit\nComputer scissors\nDraw\nChoose a weapon or quit\n"
+    },
+    {
+      "input": "extended\nrock\nSpock\npaper\nlizard\nscissors",
+      "randomDraws": {
+        "bound": 2,
+        "values": [1, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
+      },
+      "stdout": "Classic or extended?\nChoose a weapon or quit\nComputer rock\nDraw\nChoose a weapon or quit\nComputer rock\nYou win\nChoose a weapon or quit\nComputer rock\nYou win\nChoose a weapon or quit\nComputer rock\nComputer wins\nChoose a weapon or quit\nComputer rock\nComputer wins\nChoose a weapon or quit\n"
+    }
+  ]
+}
