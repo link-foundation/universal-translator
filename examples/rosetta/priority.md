@@ -397,6 +397,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [1392](1392.json)   | Find every largest anagram group, preserving dictionary order. Require at least two words.                                                                                                  |
 | [7030](7030.json)   | Find the longest pair of anagrams with no matching position. Choose the first pair in dictionary order among ties.                                                                          |
 | [14324](14324.json) | Generate one two-word phrase per solvable seed. Maximize the shorter word, allow repeated words and break ties in file order.                                                               |
+| [13666](13666.json) | Find the shortest single-letter ladders from boy to man, girl to lady, john to jane and child to adult. Check disconnected endpoints and missing words.                                     |
 
 ### File extensions
 
