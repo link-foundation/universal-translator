@@ -1216,3 +1216,17 @@ through 22. Knuth allows a self-swap and Sattolo excludes it. The
 reference swaps positions directly. The second program records the
 swap partners in mixed radix and traces each output position back to
 its input. Even the largest swap code is below 12 factorial.
+
+## Historical sequences and hourglasses
+
+Page 7355 prints ten outputs each from the specified BSD and Microsoft
+recurrences, both seeded with 1. One implementation splits the state
+at bit 15 and the other uses three base-2048 digits. Both reduce the
+products before reconstructing the 31-bit state. The oracle computes
+the recurrences directly with arbitrary-precision integers.
+
+Page 13332 starts both hourglasses and searches up to three further
+turns at emptying events. Each pair is a minute and an action. A 1
+flips the four-minute glass, a 2 flips the seven-minute glass and a 3
+flips both. The last output is the measured time. The reference skips
+between events and the second program simulates individual minutes.

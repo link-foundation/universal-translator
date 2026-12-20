@@ -1,3 +1,5 @@
+import { libcRandom } from './libc-random.mjs';
+import { hourglasses } from './hourglasses.mjs';
 import { sattolo, knuth, randomItem } from './shuffles.mjs';
 import { cramer } from './cramer.mjs';
 import { gaussian, detPerm } from './matrix-products.mjs';
@@ -538,6 +540,7 @@ export const integerGroups = {
     banker,
     colouring,
     doubleList,
+    hourglasses,
     monty,
     monteCarlo,
   ],
@@ -547,6 +550,7 @@ export const integerGroups = {
     nestedLists,
     treeForms,
     variableLength,
+    libcRandom,
     ...representations,
     hexDigits,
     ...validation,
