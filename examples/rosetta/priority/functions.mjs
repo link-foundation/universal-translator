@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { estheticRanges } from './esthetic-ranges.mjs';
 import { magicPrefixes } from './magic-prefixes.mjs';
 import { riseCounts } from './rise-counts.mjs';
 import { conwayRatios } from './conway-ratios.mjs';
@@ -720,4 +721,5 @@ export const functions = [
   ...conwayRatios,
   ...riseCounts,
   ...magicPrefixes,
+  ...estheticRanges,
 ];
