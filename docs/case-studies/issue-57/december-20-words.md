@@ -1220,8 +1220,7 @@ counts 630 populated, 466 incomplete and 697 missing tasks at 469aea72.
 Each of the four languages has 1,096 inputs.
 
 The complete [ea507d36 log](data/2026-12-20/manual-50668839457.log.gz)
-records the priority timeout at lines 111868–111869 and inventory at
-171941. The [f3bae470 log](data/2026-12-20/manual-50675397490.log.gz)
+records the priority timeout at lines 111868–111869 and inventory at 171941. The [f3bae470 log](data/2026-12-20/manual-50675397490.log.gz)
 records the three Java failures at 11956–11989, native readback at 16349,
 Objpak at 24813–25034 and inventory at 38195. The rerun on 969a509c
 passed Rust translation and parity and the manual Bun job.
