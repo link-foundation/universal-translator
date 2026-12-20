@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { arrayProducts } from './array-products.mjs';
 import { setDeals } from './set-deals.mjs';
 import { allocationPlans } from './allocation-plans.mjs';
 import { houseClues } from './house-clues.mjs';
@@ -684,4 +685,5 @@ export const functions = [
   ...houseClues,
   ...allocationPlans,
   ...setDeals,
+  ...arrayProducts,
 ];
