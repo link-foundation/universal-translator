@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { sievedOrders } from './sieved-orders.mjs';
 import { integerPaths } from './integer-paths.mjs';
 import { diatomicRatios } from './diatomic-ratios.mjs';
 import { digitPaths } from './digit-paths.mjs';
@@ -734,4 +735,5 @@ export const functions = [
   ...digitPaths,
   ...diatomicRatios,
   ...integerPaths,
+  ...sievedOrders,
 ];
