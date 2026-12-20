@@ -1,0 +1,87 @@
+import { expect, it } from 'test-anywhere';
+import { observeProgram } from '../../examples/programs/verify-native.mjs';
+import {
+  checkedTranslation,
+  javascriptEngine,
+  assertBehavior,
+} from '../../scripts/check-rosetta.mjs';
+
+const engine = javascriptEngine();
+function roundTrip(source, stdout) {
+  const translations = new Set();
+  for (const target of [
+    'r',
+    'zig',
+    'nasm',
+    'gas',
+    'arm64',
+    'cil',
+    'jvm',
+    'llvm',
+    'wat',
+  ]) {
+    const machine = checkedTranslation(engine, source, 'javascript', target);
+    translations.add(checkedTranslation(engine, machine, target, 'javascript'));
+  }
+  for (const back of translations) {
+    assertBehavior(observeProgram, back, 'javascript', [{ stdout }]);
+  }
+}
+
+it('separates a loop index from a later local with the same spelling', () => {
+  roundTrip(
+    `for (let i = 0; i < 2; i++) {
+  console.log(i);
+}
+for (let j = 0; j < 2; j++) {
+  let start = 3;
+  let stop = 5;
+  let i = start;
+  while (i < stop) {
+    console.log(i);
+    i++;
+  }
+}
+`,
+    '0\n1\n3\n4\n3\n4\n'
+  );
+});
+
+it('preserves shadowed outer variables and avoids collisions with user identifiers', () => {
+  roundTrip(
+    `let iCounter = 9;
+let i = 12;
+for (let i = 0; i < 2; i++) {
+  for (let i = 3; i < 5; i++) {
+    console.log(i);
+  }
+  console.log(i);
+}
+i = i + 1;
+console.log(iCounter);
+console.log(i);
+`,
+    '3\n4\n0\n3\n4\n1\n9\n13\n'
+  );
+});
+
+it('keeps a counter assigned before the loop and read afterwards live', () => {
+  for (const init of ['i = 0', 'var i = 0']) {
+    const source = `var i = 9;
+for (${init}; i < 2; i++) {
+  console.log(i);
+}
+console.log(i);
+`;
+    const js = engine.translate(source, 'javascript', 'javascript');
+    expect(js).toContain('while (');
+    roundTrip(source, '0\n1\n2\n');
+  }
+});
+
+it('retains the shared index spelling in consecutive Python loops', () => {
+  const source =
+    'for i in range(2):\n    print(i)\nfor i in range(2, 5):\n    print(i)\n';
+  const js = checkedTranslation(engine, source, 'python', 'javascript');
+  expect(js).not.toContain('iCounter');
+});

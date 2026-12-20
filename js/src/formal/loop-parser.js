@@ -339,10 +339,11 @@ export const assignmentSymbols = [
 // `for (i = a; i < b; i++)` is a counting loop. Every other C-style loop
 // becomes its initial assignment followed by a while loop that ends with
 // the update.
-export function countingLoop(initial, condition, update, body) {
+export function countingLoop(initial, condition, update, body, scoped = true) {
   const variable = initial.name;
   const counting =
-    (initial.kind === 'Declaration' || initial.kind === 'Assignment') &&
+    scoped &&
+    ['Declaration', 'Assignment'].includes(initial.kind) &&
     condition.kind === 'Binary' &&
     ['less', 'lessOrEqual'].includes(condition.operator) &&
     condition.left.kind === 'Name' &&
@@ -532,6 +533,12 @@ const withLoopStatements = (Base) =>
       // C family: for (init; condition; update)
       const isClassic = this.hasForSeparators(parenthesized);
       if (isClassic) {
+        // A reassignment or var can remain live after a JS loop. Let
+        // the usual liveness check raise the resulting while if safe.
+        const scoped =
+          this.syntax.version === 'es5' ||
+          !['javascript', 'typescript'].includes(this.syntax.id) ||
+          this.is('let');
         const initial = this.statement();
         const condition = this.expression();
         this.expect(';');
@@ -540,7 +547,7 @@ const withLoopStatements = (Base) =>
           this.expect(')');
         }
         const body = controlBody(this);
-        return countingLoop(initial, condition, update, body);
+        return countingLoop(initial, condition, update, body, scoped);
       }
       if (this.syntax.id === 'go') {
         return this.goFor();

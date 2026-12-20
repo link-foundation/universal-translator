@@ -1,0 +1,104 @@
+//! Twin of js/tests/lexical-counters.test.js.
+use universal_translator::{Options, Translator, check_equivalence};
+
+fn round_trip(source: &str) -> String {
+    let translator = Translator::new();
+    let mut last = String::new();
+    for target in [
+        "r", "zig", "nasm", "gas", "arm64", "cil", "jvm", "llvm", "wat",
+    ] {
+        let out = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{target} {:?}", out.differences);
+        let back = check_equivalence(
+            &translator,
+            (&out.translation, target),
+            (None, "javascript"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(back.equivalent, "{target} {:?}", back.differences);
+        last = back.translation;
+    }
+    last
+}
+
+#[test]
+fn separates_a_counter_from_a_later_local() {
+    let result = round_trip(
+        "for (let i = 0; i < 2; i++) {
+  console.log(i);
+}
+for (let j = 0; j < 2; j++) {
+  let start = 3;
+  let stop = 5;
+  let i = start;
+  while (i < stop) {
+    console.log(i);
+    i++;
+  }
+}
+",
+    );
+    assert!(result.contains("console.log(iCounter);"));
+    assert!(result.contains("console.log(i);"));
+}
+
+#[test]
+fn preserves_outer_bindings_and_avoids_existing_names() {
+    let result = round_trip(
+        "let iCounter = 9;
+let i = 12;
+for (let i = 0; i < 2; i++) {
+  for (let i = 3; i < 5; i++) {
+    console.log(i);
+  }
+  console.log(i);
+}
+i = i + 1;
+console.log(iCounter);
+console.log(i);
+",
+    );
+    for name in ["i", "iCounter", "iCounter2", "iCounter3"] {
+        assert!(
+            result.contains(&format!("console.log({name});")),
+            "{result}"
+        );
+    }
+}
+
+#[test]
+fn assignments_and_var_remain_live_after_the_loop() {
+    for init in ["i = 0", "var i = 0"] {
+        let result = round_trip(&format!(
+            "var i = 9;
+for ({init}; i < 2; i++) {{
+  console.log(i);
+}}
+console.log(i);
+"
+        ));
+        assert!(result.contains("while ("), "{result}");
+        assert!(result.trim_end().ends_with("console.log(i);"), "{result}");
+    }
+}
+
+#[test]
+fn sibling_python_loops_keep_their_index_name() {
+    let source = "for i in range(2):\n    print(i)\nfor i in range(2, 5):\n    print(i)\n";
+    let out = check_equivalence(
+        &Translator::new(),
+        (source, "python"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(out.equivalent, "{:?}", out.differences);
+    assert!(!out.translation.contains("iCounter"));
+}

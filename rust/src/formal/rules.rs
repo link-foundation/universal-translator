@@ -13,6 +13,7 @@ use super::arrays::{expand_array_fills, raise_array_fills, recognize_arrays};
 use super::common_library::{recognize_common_library, spell_common_library};
 use super::documentation::recognize_documentation;
 use super::for_each::{expand_for_each, raise_for_each};
+use super::function_scope::CounterBindings;
 use super::languages::{Blocks, ImmutableParameters, IntegerDivision, Syntax, language_syntax};
 use super::lifting::counting_loops;
 use super::names::{
@@ -84,8 +85,10 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("dropParameterCopies", |program, _| {
             drop_parameter_copies(program)
         }),
-        rule("declareOnFirstAssignment", |program, _| {
-            declare_on_first_assignment(program)
+        rule("declareOnFirstAssignment", |program, settings| {
+            let (id, version) = split_version(&settings.from);
+            let lexical = version != Some("es5") && matches!(id, "javascript" | "typescript");
+            declare_bindings(program, lexical)
         }),
         rule("raiseCountingLoops", |program, _| {
             raise_counting_loops(program)
@@ -886,13 +889,19 @@ fn add_read_names(tree: &Node, names: &mut HashSet<String>) {
 /// `read` holds the names read so far: a variable read before its first
 /// assignment comes from outside and is not declared there.
 struct Declarer {
+    counters: Option<CounterBindings>,
     scope: HashSet<String>,
     read: HashSet<String>,
 }
 
 impl Declarer {
-    fn new(scope: HashSet<String>) -> Self {
+    fn new(scope: HashSet<String>, body: &Node, lexical: bool) -> Self {
         Declarer {
+            counters: if lexical {
+                CounterBindings::new(body, &scope)
+            } else {
+                None
+            },
             scope,
             read: HashSet::new(),
         }
@@ -963,6 +972,9 @@ impl Declarer {
                     self.scope.insert(variable.to_owned());
                 }
                 self.visit_field(&mut statement, "body");
+                if let Some(counters) = &mut self.counters {
+                    counters.separate(&mut statement);
+                }
                 return statement;
             }
             "ForEach" => {
@@ -1006,8 +1018,12 @@ impl Declarer {
 /// assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
 /// there: it comes from outside, as in a statement translated on its own.
 pub fn declare_on_first_assignment(program: Node) -> Node {
+    declare_bindings(program, false)
+}
+
+fn declare_bindings(program: Node, lexical: bool) -> Node {
     let mut program = map_bodies(program, |item, body| {
-        Declarer::new(parameter_names(item).into_iter().collect()).visit_block(body)
+        Declarer::new(parameter_names(item).into_iter().collect(), &body, lexical).visit_block(body)
     });
     if let Some(main) = program.node("main").cloned() {
         let scope = program
@@ -1015,7 +1031,7 @@ pub fn declare_on_first_assignment(program: Node) -> Node {
             .into_iter()
             .filter_map(|parameter| parameter.str("name").map(str::to_owned))
             .collect();
-        let main = Declarer::new(scope).visit_block(main);
+        let main = Declarer::new(scope, &main, lexical).visit_block(main);
         program.set("main", main);
     }
     program

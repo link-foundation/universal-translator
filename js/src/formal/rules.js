@@ -22,7 +22,7 @@ import {
   spellCommonLibrary,
 } from './common-library.js';
 import { lowerSocketParameters } from './io.js';
-import { functionScope } from './function-scope.js';
+import { functionScope, counterBindings } from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
@@ -599,8 +599,12 @@ function addReadNames(tree, names) {
 // assigning it for the first time. A variable read before its first
 // assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
 // there: it comes from outside, as in a statement translated on its own.
-export function declareOnFirstAssignment(program) {
+export function declareOnFirstAssignment(program, { from } = {}) {
+  const { id, version } = splitVersion(from ?? '');
+  const lexical =
+    version !== 'es5' && ['javascript', 'typescript'].includes(id);
   const declareIn = (body, known) => {
+    const counter = lexical ? counterBindings(body, known) : undefined;
     const scope = new Set(known);
     const read = new Set();
     const visitBlock = (current) => {
@@ -640,7 +644,8 @@ export function declareOnFirstAssignment(program) {
       if (statement.kind === 'CountingLoop') {
         addReadNames([statement.start, statement.end, statement.step], read);
         scope.add(statement.variable);
-        return { ...statement, body: visitBlock(statement.body) };
+        const loop = { ...statement, body: visitBlock(statement.body) };
+        return counter ? counter(loop) : loop;
       }
       if (statement.kind === 'ForEach') {
         addReadNames(statement.array, read);

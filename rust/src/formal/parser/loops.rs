@@ -128,6 +128,11 @@ impl Parser {
         }
         // C family: for (init; condition; update)
         if self.has_for_separators(parenthesized) {
+            // Assignments and var may stay live after a JS loop. Only
+            // raise them from a while when the liveness check permits.
+            let scoped = self.syntax.version == Some("es5")
+                || !matches!(self.syntax.id, "javascript" | "typescript")
+                || self.is("let");
             let initial = self.statement()?;
             let condition = self.expression()?;
             self.expect(";")?;
@@ -136,7 +141,7 @@ impl Parser {
                 self.expect(")")?;
             }
             let body = self.control_body()?;
-            return counting_loop(initial, condition, update, body);
+            return classic_loop(initial, condition, update, body, scoped);
         }
         if self.syntax.id == "go" {
             return self.go_for();
@@ -860,10 +865,21 @@ pub(in crate::formal) fn counting_loop(
     update: Update,
     body: Node,
 ) -> Parsed {
+    classic_loop(initial, condition, update, body, true)
+}
+
+fn classic_loop(
+    initial: Node,
+    condition: Node,
+    update: Update,
+    body: Node,
+    scoped: bool,
+) -> Parsed {
     let variable = initial.str("name").unwrap_or_default().to_owned();
     let declares = initial.is("Declaration") || initial.is("Assignment");
     let operator = condition.str("operator").unwrap_or_default();
-    let counts = declares
+    let counts = scoped
+        && declares
         && condition.is("Binary")
         && ["less", "lessOrEqual"].contains(&operator)
         && condition
