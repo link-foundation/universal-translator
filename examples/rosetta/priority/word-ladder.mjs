@@ -12,12 +12,14 @@ const requests = [
 // individual neighbours and use binary search in the sorted word file.
 function shortest(words, from, to) {
   const edges = new Map();
-  const pattern = (word, i) => word.slice(0, i) + '*' + word.slice(i + 1);
+  const pattern = (word, i) => `${word.slice(0, i)}*${word.slice(i + 1)}`;
   for (const word of words) {
     if (word.length === from.length && /^[a-z]+$/u.test(word)) {
       for (let i = 0; i < word.length; i++) {
         const key = pattern(word, i);
-        if (!edges.has(key)) edges.set(key, []);
+        if (!edges.has(key)) {
+          edges.set(key, []);
+        }
         edges.get(key).push(word);
       }
     }
@@ -26,7 +28,9 @@ function shortest(words, from, to) {
   const seen = new Set([from]);
   for (const path of queue) {
     const current = path.at(-1);
-    if (current === to) return path.join(' -> ');
+    if (current === to) {
+      return path.join(' -> ');
+    }
     for (let i = 0; i < current.length; i++) {
       for (const next of edges.get(pattern(current, i)) ?? []) {
         if (!seen.has(next)) {
