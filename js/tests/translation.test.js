@@ -38,7 +38,12 @@ describe('public translation API', () => {
         .map(({ id }) => id)
     ).toEqual(grammarLanguageIds);
     expect(Object.keys(commonLibrary)).toEqual([
+      'appendFile',
       'endLine',
+      'fileSize',
+      'isDirectory',
+      'isFile',
+      'makeDirectory',
       'mapCreate',
       'mapGet',
       'mapHas',
@@ -57,11 +62,15 @@ describe('public translation API', () => {
       'readFileBytes',
       'readFileLines',
       'readLine',
+      'removeDirectory',
+      'removeFile',
+      'renamePath',
       'stackCreate',
       'stackPeek',
       'stackPop',
       'stackPush',
       'stackSize',
+      'tryTruncateFile',
       'writeFile',
       'writeFileBytes',
       'writeInteger',
