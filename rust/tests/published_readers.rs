@@ -1272,3 +1272,106 @@ fn preserve_java_casts_that_truncate_or_narrow() {
         assert_eq!(value.str("callee"), Some("int"));
     }
 }
+
+#[test]
+fn wide_arithmetic_across_function_and_array_boundaries() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "function scale(items,n){const slots=new Array(n).fill(0);slots[n-1]=Math.floor(items[0] * n / 3);return slots[n-1];}console.log(scale([6000000000],3));";
+    for (to, expected) in [
+        (
+            "cpp",
+            [
+                "#include <cstdint>",
+                "std::int64_t ut_integer_floor_divide",
+                "std::vector<std::int64_t> slots",
+                "6000000000LL",
+            ],
+        ),
+        (
+            "java",
+            [
+                "long utIntegerFloorDivide",
+                "new long[]{6000000000L}",
+                "new long[Math.toIntExact(n)]",
+                "slots[Math.toIntExact(n - 1L)]",
+            ],
+        ),
+    ] {
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        for written in expected {
+            assert!(
+                report.translation.contains(written),
+                "{}",
+                report.translation
+            );
+        }
+    }
+}
+
+#[test]
+fn constant_products_widen_before_evaluation_and_small_integers_remain_narrow() {
+    let translator = Translator::new();
+    let source = "function area(){return 50000 * 50000;}console.log(area());";
+    for (to, suffix) in [("cpp", "LL"), ("java", "L")] {
+        let wide = translator
+            .translate(source, "javascript", to, Mode::default())
+            .unwrap();
+        assert!(wide.contains(&format!("50000{suffix} * 50000{suffix}")));
+        let narrow = translator
+            .translate(
+                &source.replace("50000", "50"),
+                "javascript",
+                to,
+                Mode::default(),
+            )
+            .unwrap();
+        assert!(narrow.contains("int area("));
+    }
+}
+
+#[test]
+fn java_preserves_non_index_narrowing_and_rejects_real_long_elements() {
+    let translator = Translator::new();
+    let program = translator
+        .to_meta("long x=4000000000L; int k=Math.toIntExact(x);", "java")
+        .unwrap();
+    let value = program.node("main").unwrap().nodes("statements")[1]
+        .node("value")
+        .unwrap();
+    assert_eq!(value.str("callee"), Some("Math.toIntExact"));
+    assert!(
+        translator
+            .to_meta("show(new long[]{1.5});", "java")
+            .is_err()
+    );
+}
+
+#[test]
+fn java_checks_both_wide_slice_positions() {
+    use universal_translator::{Options, check_equivalence};
+    let source = concat!(
+        include_str!("../../examples/programs/substring.js"),
+        "\nconsole.log(6000000000);"
+    );
+    let report = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "java"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(
+        report
+            .translation
+            .contains("Math.toIntExact(1L), Math.toIntExact(4L)")
+    );
+}

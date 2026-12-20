@@ -222,7 +222,7 @@ function readCNumericArray(parser) {
 function javaArrayConstructor(parser, element) {
   const type = sourceType(`${element}[]`);
   if (parser.accept(']')) {
-    if (!['int', 'double', 'String'].includes(element)) {
+    if (!['int', 'long', 'double', 'String'].includes(element)) {
       throw new SyntaxError(
         'Unsupported Java array element type',
         parser.peek().line
@@ -237,7 +237,7 @@ function javaArrayConstructor(parser, element) {
           (part.kind === 'Text' && element !== 'String') ||
           (part.kind === 'Number' &&
             (element === 'String' ||
-              (element === 'int' && part.type === 'real')))
+              (['int', 'long'].includes(element) && part.type === 'real')))
       )
     ) {
       throw new SyntaxError(
@@ -754,6 +754,13 @@ const withArrayStatements = (Base) =>
         if (['int', 'double'].includes(this.peek(4).value) && this.is('>', 5)) {
           return 'vector';
         }
+        if (
+          ['std', '::', 'int64_t', '>'].every((word, index) =>
+            this.is(word, index + 4)
+          )
+        ) {
+          return 'wideVector';
+        }
         if (isCppStringVector(this)) {
           return 'textVector';
         }
@@ -781,8 +788,8 @@ const withArrayStatements = (Base) =>
       let variable;
       let length;
       const type = declaredArrayType(this, start);
-      if (['vector', 'textVector'].includes(start)) {
-        this.position += start === 'textVector' ? 8 : 6;
+      if (['vector', 'wideVector', 'textVector'].includes(start)) {
+        this.position += start === 'vector' ? 6 : 8;
         variable = this.expectName();
         if (this.accept('(')) {
           const length = this.expression();

@@ -555,7 +555,7 @@ class BaseEmitter {
       }
     } else {
       const operator = operatorSpelling(this.syntax, expression.operator);
-      result = wide.operation(this.id, expression, left, operator, right);
+      result = wide.operation(this.syntax, expression, left, operator, right);
     }
     return level < parent ? `(${result})` : result;
   }
@@ -1006,9 +1006,9 @@ class BaseEmitter {
     const target = this.variable(identifier);
     const headers = {
       c: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
-      cpp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      cpp: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       csharp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
-      java: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      java: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       javascript: `for (${this.syntax.declarationKeyword ?? 'let'} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       typescript: `for (let ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       php: `for (${target} = ${from}; ${target} < ${to}; ${target}++)`,
@@ -1470,7 +1470,7 @@ export function emitProgram(program, languageId) {
   return (
     carried.prelude +
     mappedEmitter(new LanguageEmitter(scalar)).program(
-      wide.widen(prepareFileBytes(carried.program, syntax), syntax.id)
+      wide.widen(prepareFileBytes(carried.program, syntax), scalar)
     )
   );
 }

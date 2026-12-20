@@ -223,6 +223,15 @@ impl Emitter {
     /// written type.
     pub(crate) fn array_type_name(&mut self, kind: &str) -> Option<String> {
         let written = match (kind, self.id()) {
+            ("array", "cpp")
+                if self
+                    .syntax
+                    .types
+                    .is_some_and(|t| t.integer == "std::int64_t") =>
+            {
+                "std::vector<std::int64_t>"
+            }
+            ("array", "java") if self.syntax.types.is_some_and(|t| t.integer == "long") => "long[]",
             ("array", id) => array_type(id, false)?,
             ("array<real>", id) => array_type(id, true)?,
             ("array<text>", "cpp") => {
@@ -371,6 +380,13 @@ impl Emitter {
             conversion_parent(id).or(create_parent(id)).unwrap_or(0.0)
         };
         let length = self.expression_in(field(expression, "length")?, binding)?;
+        if id == "java"
+            && !real
+            && expression.str("type") != Some("array<text>")
+            && self.syntax.types.is_some_and(|t| t.integer == "long")
+        {
+            return Ok(format!("new long[{length}]"));
+        }
         let fill = if expression.str("type") == Some("array<text>") {
             if id == "java" {
                 if !field(expression, "fill")?.is("Null") {
@@ -550,7 +566,8 @@ impl Emitter {
     /// The prelude lines arrays need: `#include <vector>` after the other
     /// includes, `import std/sequtils` after the other imports.
     pub(crate) fn array_prelude(&self, lines: &mut Vec<String>) {
-        let extra: [(&str, &str, &[&str]); 2] = [
+        let extra: [(&str, &str, &[&str]); 3] = [
+            ("cstdint", "#include <cstdint>", &["#include ", "#import "]),
             ("vector", "#include <vector>", &["#include ", "#import "]),
             ("sequtils", "import std/sequtils", &["import "]),
         ];

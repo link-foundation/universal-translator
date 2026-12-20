@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'test-anywhere';
 import { checkEquivalence, createTranslator } from '../src/index.js';
 
@@ -1064,4 +1065,79 @@ describe('wide intermediate integer products', () => {
       expect(value.callee).toBe('int');
     }
   });
+});
+
+describe('wide arithmetic across function and array boundaries', () => {
+  it('keeps array arguments, storage, and floor division at the same width', () => {
+    const source =
+      'function scale(items,n){const slots=new Array(n).fill(0);slots[n-1]=Math.floor(items[0] * n / 3);return slots[n-1];}console.log(scale([6000000000],3));';
+    for (const [to, expected] of [
+      [
+        'cpp',
+        [
+          '#include <cstdint>',
+          'std::int64_t ut_integer_floor_divide',
+          'std::vector<std::int64_t> slots',
+          '6000000000LL',
+        ],
+      ],
+      [
+        'java',
+        [
+          'long utIntegerFloorDivide',
+          'new long[]{6000000000L}',
+          'new long[Math.toIntExact(n)]',
+          'slots[Math.toIntExact(n - 1L)]',
+        ],
+      ],
+    ]) {
+      const report = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect(report.equivalent).toBe(true);
+      for (const written of expected) {
+        expect(report.translation).toContain(written);
+      }
+    }
+  });
+
+  it('widens constant products before evaluation but keeps small integers narrow', () => {
+    for (const to of ['cpp', 'java']) {
+      const suffix = to === 'cpp' ? 'LL' : 'L';
+      const source =
+        'function area(){return 50000 * 50000;}console.log(area());';
+      expect(translator.translate(source, 'javascript', to)).toContain(
+        `50000${suffix} * 50000${suffix}`
+      );
+      expect(
+        translator.translate(source.replaceAll('50000', '50'), 'javascript', to)
+      ).toContain('int area(');
+    }
+  });
+
+  it('retains explicit Java narrowing outside index positions and rejects real long elements', () => {
+    const source = 'long x=4000000000L; int k=Math.toIntExact(x);';
+    expect(
+      translator.toMeta(source, 'java').main.statements[1].value.callee
+    ).toBe('Math.toIntExact');
+    expect(() => translator.toMeta('show(new long[]{1.5});', 'java')).toThrow();
+  });
+});
+
+it('passes both wide slice positions through the checked Java conversion', () => {
+  const source = `${readFileSync(
+    'examples/programs/substring.js',
+    'utf8'
+  )}\nconsole.log(6000000000);`;
+  const report = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'java',
+  });
+  expect(report.equivalent).toBe(true);
+  expect(report.translation).toContain(
+    'Math.toIntExact(1L), Math.toIntExact(4L)'
+  );
 });

@@ -150,6 +150,9 @@ fn mark(body: &Node, names: &HashSet<String>) -> Node {
 // Scalar parameters, products and arithmetic helpers must agree on width.
 // 46340 is the largest integer whose square fits a signed 32-bit int.
 pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
+    if matches!(syntax.id, "cpp" | "java") && syntax.version.is_none() {
+        return native_syntax(program, syntax);
+    }
     if syntax.id != "c" {
         return syntax;
     }
@@ -219,6 +222,9 @@ pub(crate) fn check_casts(program: Node, id: &str) -> Result<Node, GrammarError>
         {
             return (**value).clone();
         }
+        if id == "java" {
+            return index_conversion(item, false);
+        }
         if item.remove("cWideCast").is_some() && item.str("type") != Some("integer") {
             invalid = true;
         }
@@ -232,7 +238,16 @@ pub(crate) fn check_casts(program: Node, id: &str) -> Result<Node, GrammarError>
     Ok(checked)
 }
 
-pub(super) fn widen(program: &Node, id: &str) -> Option<Node> {
+pub(super) fn widen(program: &Node, syntax: &Syntax) -> Option<Node> {
+    let id = syntax.id;
+    if id == "java" && syntax.types.is_some_and(|t| t.integer == "long") {
+        return Some(rewrite(program.clone(), |item| {
+            index_conversion(item, true)
+        }));
+    }
+    if id == "cpp" && syntax.types.is_some_and(|t| t.integer == "std::int64_t") {
+        return None;
+    }
     width(id)?;
     let mut results = HashSet::new();
     let mut replacements = Vec::new();
@@ -286,13 +301,14 @@ fn bounded_remainder(n: &Node) -> bool {
 }
 
 pub(super) fn operation(
-    id: &str,
+    syntax: &Syntax,
     expression: &Node,
     left: &str,
     operator: &str,
     right: &str,
 ) -> String {
-    if matches!(id, "java" | "cpp") {
+    let id = syntax.id;
+    if syntax.number_suffix.is_none() && matches!(id, "java" | "cpp") {
         let suffix = if id == "java" { "L" } else { "LL" };
         if bounded_remainder(expression) {
             let result = format!("{left}{suffix} % {right}");
@@ -321,4 +337,94 @@ pub(super) fn operation(
         }
     }
     format!("{left} {operator} {right}")
+}
+
+// Keep the same width through synthesized arithmetic helpers and calls.
+// Small bounded products can still use operation() with native int storage.
+fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
+    let mut magnitude = 0.0_f64;
+    let (mut products, mut bounded, mut scale) = (0, 0, false);
+    walk(program, |n| {
+        if n.is("Number") && n.str("type") != Some("real") {
+            magnitude = magnitude.max(n.number("value").map_or(f64::INFINITY, f64::abs));
+        }
+        if n.str("operator") == Some("multiply") && n.str("type") == Some("integer") {
+            products += 1;
+        }
+        if bounded_remainder(n) {
+            bounded += 1;
+        }
+        if n.str("operator").is_some_and(super::lowering::is_relation) {
+            for side in ["left", "right"] {
+                if n.node(side).is_some_and(scaled) {
+                    bounded += 1;
+                }
+            }
+        }
+        if n.is("Assignment")
+            && let (Some(value), Some(name)) = (n.node("value"), n.str("name"))
+            && value.str("operator") == Some("multiply")
+            && multiplied(value, name)
+        {
+            scale |= ["left", "right"].iter().any(|side| {
+                value.node(side).is_some_and(|factor| {
+                    positive_int(factor) && factor.number("value").is_some_and(|v| v >= 2.0)
+                })
+            });
+        }
+    });
+    let array_fold = program
+        .nodes("functions")
+        .iter()
+        .any(|f| accumulator(f, "array").is_some());
+    if !scale
+        && magnitude <= f64::from(i32::MAX)
+        && (products <= bounded || magnitude <= 46_340.0)
+        && !array_fold
+    {
+        return syntax;
+    }
+    let java = syntax.id == "java";
+    syntax.number_suffix = Some(if java { "L" } else { "LL" });
+    if let Some(types) = &mut syntax.types {
+        types.integer = if java { "long" } else { "std::int64_t" };
+    }
+    syntax
+}
+
+// Java array positions are int even when their elements are long.
+fn index_conversion(mut item: Node, writing: bool) -> Node {
+    let convert = |value: &Node| {
+        if writing {
+            return Node::new("Call")
+                .with("callee", "Math.toIntExact")
+                .with("arguments", vec![value.clone()])
+                .with("type", "integer");
+        }
+        if value.is("Call")
+            && value.str("callee") == Some("Math.toIntExact")
+            && let [arg] = value.nodes("arguments").as_slice()
+            && arg.str("type") == Some("integer")
+        {
+            return (**arg).clone();
+        }
+        value.clone()
+    };
+    let field = match item.kind.as_str() {
+        "Index" | "IndexAssignment" => "index",
+        "NewArray" => "length",
+        "TextItem" | "TextSlice" => {
+            let mut args = item.node_list("arguments");
+            for index in args.iter_mut().skip(1) {
+                *index = convert(index);
+            }
+            item.set("arguments", args);
+            return item;
+        }
+        _ => return item,
+    };
+    if let Some(value) = item.node(field) {
+        item.set(field, convert(value));
+    }
+    item
 }

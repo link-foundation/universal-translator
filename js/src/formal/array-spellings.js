@@ -89,7 +89,8 @@ const spellings = {
   },
   java: {
     literal: (elements) => `{${elements}}`,
-    create: (length) => `new int[${length}]`,
+    create: (length, fill, emitter) =>
+      `new ${emitter.syntax.types.integer}[${length}]`,
     length: (array) => `${array}.length`,
   },
   go: {
@@ -265,6 +266,12 @@ function arrayType(emitter, meta) {
       emitter.uses.add('string');
     }
   }
+  if (meta === 'array' && emitter.id === 'cpp') {
+    return `std::vector<${emitter.syntax.types.integer}>`;
+  }
+  if (meta === 'array' && emitter.id === 'java') {
+    return `${emitter.syntax.types.integer}[]`;
+  }
   return written;
 }
 
@@ -377,7 +384,8 @@ function newArray(emitter, { length, fill, type }, parent) {
       length,
       spelling.lengthParent ?? spelling.createParent ?? 0
     ),
-    arrayValue(emitter, fill, type)
+    arrayValue(emitter, fill, type),
+    emitter
   );
   return spelling.createParent && parent > 6 ? `(${result})` : result;
 }
@@ -567,7 +575,11 @@ export const withArrays = (Base) =>
 
     prelude(program) {
       const lines = super.prelude(program);
+      if (this.id === 'cpp' && this.syntax.types.integer === 'std::int64_t') {
+        this.uses.add('cstdint');
+      }
       const extra = {
+        cstdint: ['#include <cstdint>', /^#(include|import) /],
         vector: ['#include <vector>', /^#(include|import) /],
         sequtils: ['import std/sequtils', /^import /],
       };

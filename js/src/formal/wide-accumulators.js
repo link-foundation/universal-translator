@@ -125,6 +125,9 @@ function mark(body, names) {
 // results. Select a consistent scalar width for the C translation unit.
 // 46340 is the largest integer whose square fits a signed 32-bit int.
 export function scalarSyntax(program, syntax) {
+  if (['cpp', 'java'].includes(syntax.id) && !syntax.version) {
+    return nativeSyntax(program, syntax);
+  }
   if (syntax.id !== 'c') {
     return syntax;
   }
@@ -181,6 +184,9 @@ export function checkCasts(program, id) {
     ) {
       return item.arguments[0];
     }
+    if (id === 'java') {
+      return indexConversion(item, false);
+    }
     if (!item.cWideCast) {
       return item;
     }
@@ -193,7 +199,14 @@ export function checkCasts(program, id) {
   });
 }
 
-export function widen(program, id) {
+export function widen(program, syntax) {
+  const { id } = syntax;
+  if (id === 'java' && syntax.types.integer === 'long') {
+    return rewrite(program, (item) => indexConversion(item, true));
+  }
+  if (id === 'cpp' && syntax.types.integer === 'std::int64_t') {
+    return program;
+  }
   const wideType = widths[id];
   if (!wideType) {
     return program;
@@ -260,8 +273,9 @@ function boundedRemainder(n) {
   return n?.operator === 'remainder' && scaled(n.left) && positiveInt(n.right);
 }
 
-export function operation(id, expression, left, operator, right) {
-  if (id === 'java' || id === 'cpp') {
+export function operation(syntax, expression, left, operator, right) {
+  const { id } = syntax;
+  if (!syntax.numberSuffix && (id === 'java' || id === 'cpp')) {
     const suffix = id === 'java' ? 'L' : 'LL';
     if (boundedRemainder(expression)) {
       const result = `${left}${suffix} % ${right}`;
@@ -272,4 +286,84 @@ export function operation(id, expression, left, operator, right) {
     }
   }
   return `${left} ${operator} ${right}`;
+}
+
+// Program-wide arithmetic must use the same integer width at call boundaries,
+// including synthesized division helpers. Small bounded products can use
+// operation() instead, leaving the rest of the program at native int width.
+function nativeSyntax(program, syntax) {
+  let magnitude = 0,
+    products = 0,
+    bounded = 0,
+    scale = false;
+  walk(program, (n) => {
+    if (n.kind === 'Number' && n.type !== 'real') {
+      magnitude = Math.max(magnitude, Math.abs(n.value));
+    }
+    if (n.operator === 'multiply' && n.type === 'integer') {
+      products++;
+    }
+    if (boundedRemainder(n)) {
+      bounded++;
+    }
+    if (comparisons.has(n.operator)) {
+      bounded += Number(scaled(n.left)) + Number(scaled(n.right));
+    }
+    if (
+      n.kind === 'Assignment' &&
+      n.value?.operator === 'multiply' &&
+      multiplied(n.value, n.name)
+    ) {
+      const factor = named(n.value.left, n.name) ? n.value.right : n.value.left;
+      scale ||= positiveInt(factor) && factor.value >= 2;
+    }
+  });
+  if (
+    !scale &&
+    magnitude <= 2147483647 &&
+    (products <= bounded || magnitude <= 46340) &&
+    !program.functions.some((f) => accumulator(f, 'array'))
+  ) {
+    return syntax;
+  }
+  const java = syntax.id === 'java';
+  return {
+    ...syntax,
+    numberSuffix: java ? 'L' : 'LL',
+    types: { ...syntax.types, integer: java ? 'long' : 'std::int64_t' },
+  };
+}
+
+// A Java array is indexed by int even when its elements are long. Check the
+// conversion so that oversized positions cannot wrap to an unrelated slot.
+function indexConversion(item, writing) {
+  const convert = (value) => {
+    if (writing) {
+      return {
+        kind: 'Call',
+        callee: 'Math.toIntExact',
+        arguments: [value],
+        type: 'integer',
+      };
+    }
+    return value?.kind === 'Call' &&
+      value.callee === 'Math.toIntExact' &&
+      value.arguments.length === 1 &&
+      value.arguments[0].type === 'integer'
+      ? value.arguments[0]
+      : value;
+  };
+  if (item.kind === 'Index' || item.kind === 'IndexAssignment') {
+    return { ...item, index: convert(item.index) };
+  }
+  if (item.kind === 'NewArray') {
+    return { ...item, length: convert(item.length) };
+  }
+  if (item.kind === 'TextItem' || item.kind === 'TextSlice') {
+    return {
+      ...item,
+      arguments: [item.arguments[0], ...item.arguments.slice(1).map(convert)],
+    };
+  }
+  return item;
 }

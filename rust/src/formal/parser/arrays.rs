@@ -126,6 +126,7 @@ enum ArrayStart {
     Text,
     /// std::vector<int> a = ..., std::vector<int> a(n, v);
     Vector,
+    WideVector,
     TextVector,
 }
 
@@ -360,7 +361,7 @@ impl Parser {
             let real = source_type(&element).as_deref() == Some("real");
             self.position += 3;
             if self.syntax.id == "java" && self.accept("]") {
-                if !matches!(element.as_str(), "int" | "double" | "String") {
+                if !matches!(element.as_str(), "int" | "long" | "double" | "String") {
                     return Err(GrammarError::syntax(
                         "Unsupported Java array element type",
                         self.current().line,
@@ -373,7 +374,8 @@ impl Parser {
                         || (part.is("Text") && element != "String")
                         || (part.is("Number")
                             && (element == "String"
-                                || (element == "int" && part.str("type") == Some("real"))))
+                                || (matches!(element.as_str(), "int" | "long")
+                                    && part.str("type") == Some("real"))))
                 }) {
                     return Err(GrammarError::syntax(
                         "Incompatible Java array literal",
@@ -694,6 +696,13 @@ impl Parser {
             if matches!(self.value(4), "int" | "double") && self.is_at(">", 5) {
                 return Some(ArrayStart::Vector);
             }
+            if ["std", "::", "int64_t", ">"]
+                .iter()
+                .enumerate()
+                .all(|(i, word)| self.is_at(word, i + 4))
+            {
+                return Some(ArrayStart::WideVector);
+            }
             if self.cpp_string_vector() {
                 return Some(ArrayStart::TextVector);
             }
@@ -749,12 +758,11 @@ impl Parser {
         } else {
             "array"
         };
-        if matches!(start, ArrayStart::Vector | ArrayStart::TextVector) {
-            self.position += if start == ArrayStart::TextVector {
-                8
-            } else {
-                6
-            };
+        if matches!(
+            start,
+            ArrayStart::Vector | ArrayStart::WideVector | ArrayStart::TextVector
+        ) {
+            self.position += if start != ArrayStart::Vector { 8 } else { 6 };
             variable = self.expect_name()?;
             if self.accept("(") {
                 let length = self.expression()?;

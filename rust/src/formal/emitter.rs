@@ -733,7 +733,7 @@ impl Emitter {
                     operator
                 })
                 .unwrap_or_else(|| symbol(operator));
-            super::wide_accumulators::operation(self.id(), expression, &left, spelled, &right)
+            super::wide_accumulators::operation(&self.syntax, expression, &left, spelled, &right)
         };
         Ok(if level < parent {
             format!("({result})")
@@ -1232,8 +1232,8 @@ impl Emitter {
             format!("for ({keyword} {identifier} = {from}; {identifier} < {to}; {identifier}++)")
         };
         let header = match self.id() {
-            "c" => c_style(self.syntax.types.map_or("int", |t| t.integer)),
-            "cpp" | "csharp" | "java" => c_style("int"),
+            "c" | "cpp" | "java" => c_style(self.syntax.types.map_or("int", |t| t.integer)),
+            "csharp" => c_style("int"),
             "javascript" | "typescript" => {
                 c_style(self.syntax.declaration_keyword.unwrap_or("let"))
             }
@@ -1818,9 +1818,17 @@ pub fn emit_program(program: &Node, language: &str) -> Result<String> {
         .map_or((program, ""), |(tree, prelude)| (tree, prelude.as_str()));
     let files = super::c_array_lengths::prepare_file_bytes(program, &syntax)?;
     let program = files.as_ref().unwrap_or(program);
-    let widened = super::wide_accumulators::widen(program, syntax.id);
+    let widened = super::wide_accumulators::widen(program, &syntax);
     let program = widened.as_ref().unwrap_or(program);
     let mut emitter = Emitter::new(syntax);
+    if emitter.id() == "cpp"
+        && emitter
+            .syntax
+            .types
+            .is_some_and(|t| t.integer == "std::int64_t")
+    {
+        emitter.uses.insert("cstdint");
+    }
     super::objpak_writer::prepare(&mut emitter, program);
     super::sql_values::prepare_emitter(&mut emitter, program);
     super::real_printing::prepare_emitter(&mut emitter, program);

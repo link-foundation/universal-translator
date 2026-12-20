@@ -48,7 +48,7 @@ function valueType(spelling) {
     return 'array<text>';
   }
   if (
-    /^(int|long|long long|short|i8|i16|i32|i64|isize|u8|u16|u32|u64|usize|Int|Long|number|integer)$/.test(
+    /^(std ?:: ?int64_t|int|long|long long|short|i8|i16|i32|i64|isize|u8|u16|u32|u64|usize|Int|Long|number|integer)$/.test(
       words
     )
   ) {
@@ -59,7 +59,7 @@ function valueType(spelling) {
   }
   if (
     words === 'ut_file_bytes' ||
-    /^((int|long|long long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?int ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
+    /^((int|long|long long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?(int|std ?:: ?int64_t) ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
       words
     )
   ) {
