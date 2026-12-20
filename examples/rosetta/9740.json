@@ -1,0 +1,15 @@
+{
+  "revision": 420026,
+  "scope": "priority",
+  "source": "function appendmark(text) {\n  let message = text;\n  message += \"!\";\n  return message;\n}\n\nconsole.log(appendmark(\"\"));\nconsole.log(appendmark(\"Hello\"));\nconsole.log(appendmark(\"🍏 and 🍊\"));\nconsole.log(appendmark(\"  \"));\nconsole.log(appendmark(\"λ\"));\nconsole.log(appendmark(\"a!\"));\n",
+  "sources": {
+    "python": "def appendmark(text):\n    message = text\n    message += \"!\"\n    return message\n\nprint(appendmark(\"\"))\nprint(appendmark(\"Hello\"))\nprint(appendmark(\"🍏 and 🍊\"))\nprint(appendmark(\"  \"))\nprint(appendmark(\"λ\"))\nprint(appendmark(\"a!\"))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc appendmark(text string) string {\n    message := text\n    message += \"!\"\n    return message\n}\n\nfunc main() {\n    fmt.Println(appendmark(\"\"))\n    fmt.Println(appendmark(\"Hello\"))\n    fmt.Println(appendmark(\"🍏 and 🍊\"))\n    fmt.Println(appendmark(\"  \"))\n    fmt.Println(appendmark(\"λ\"))\n    fmt.Println(appendmark(\"a!\"))\n}\n",
+    "rust": "// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn appendmark(text: &str) -> String {\n    let mut message = ut_scalar_slice(text, 0, ut_scalar_length(text));\n    message.push_str(\"!\");\n    return message;\n}\n\nfn main() {\n    println!(\"{}\", appendmark(\"\"));\n    println!(\"{}\", appendmark(\"Hello\"));\n    println!(\"{}\", appendmark(\"🍏 and 🍊\"));\n    println!(\"{}\", appendmark(\"  \"));\n    println!(\"{}\", appendmark(\"λ\"));\n    println!(\"{}\", appendmark(\"a!\"));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "!\nHello!\n🍏 and 🍊!\n  !\nλ!\na!!\n"
+    }
+  ]
+}

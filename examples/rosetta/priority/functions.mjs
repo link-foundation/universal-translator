@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { textValues } from './text-values.mjs';
 import { textSearch } from './text-search.mjs';
 import { textPatterns } from './text-patterns.mjs';
 import { textOperations } from './text-operations.mjs';
@@ -534,4 +535,5 @@ export const functions = [
   ...textSearch,
   ...textPatterns,
   ...textOperations,
+  ...textValues,
 ];
