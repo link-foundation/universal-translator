@@ -1,3 +1,4 @@
+import { factorWidths } from './factor-widths.mjs';
 import { exponentialSums } from './exponential-sums.mjs';
 import { upc } from './upc.mjs';
 import { dateManipulation } from './date-manipulation.mjs';
@@ -919,6 +920,7 @@ export const functions = [
   isin,
   upc,
   exponentialSums,
+  factorWidths,
   addressesTask,
   dateManipulation,
   radixInput,
