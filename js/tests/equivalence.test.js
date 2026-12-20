@@ -451,3 +451,41 @@ it('compares integer predicates read back as booleans only for explicit zero tes
     ).equivalent
   ).toBe(false);
 });
+
+it('keeps checked batches in order and reports a bad program without dropping its neighbours', () => {
+  function batch(input) {
+    let output = '';
+    const status = runCli(['translate-checked-batch', '-'], {
+      read: () => JSON.stringify(input),
+      write: (text) => {
+        output += text;
+      },
+      stderr: () => {},
+    });
+    return { status, output };
+  }
+  const task = { from: 'javascript', to: 'python', source: SUM };
+  const reverse = { from: 'python', to: 'javascript', source: 'print(3)\n' };
+  const result = batch([task, { ...task, source: 'const x = ;' }, reverse]);
+  expect(result.status).toBe(0);
+  const rows = JSON.parse(result.output);
+  expect(rows.length).toBe(3);
+  for (const [index, { source, from, to }] of [
+    [0, task],
+    [2, reverse],
+  ]) {
+    expect(rows[index]).toEqual({
+      translation: translate(source, from, to, { mode: 'literal' }),
+    });
+  }
+  expect(typeof rows[1].error).toBe('string');
+  expect(Object.hasOwn(rows[1], 'translation')).toBe(false);
+  for (const malformed of [
+    task,
+    [task, { to: 'python' }],
+    [[SUM, 'javascript', 'python']],
+    [{ ...task, source: 1 }],
+  ]) {
+    expect(batch(malformed)).toEqual({ status: 1, output: '' });
+  }
+});

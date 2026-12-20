@@ -45,6 +45,7 @@ const SOURCE_COMMANDS = [
   ...GRAMMAR_COMMANDS,
   ...TRANSLATION_COMMANDS,
   'check-equivalence',
+  'translate-checked-batch',
   'sync',
 ];
 
@@ -82,6 +83,7 @@ function usage() {
     '            --json prints it as JSON instead',
     '            comments and strings are read with the grammars they are written in',
     '            (prose, quoted code); --shallow leaves them as plain text',
+    '  translate-checked-batch [file|-]  Check a JSON array of {source, from, to} in literal mode',
     '  check-equivalence <from> <to> [file|-] [translation] [--json]  Check that a translation',
     '            does what its source does: both read into the same meta program once',
     '            comments, imports, blank lines, types and mutability are left out',
@@ -276,6 +278,38 @@ function validateWholeProgram(options, binary) {
   }
 }
 
+function checkedOutput(translator, source, from, to, options) {
+  const result = checkEquivalence(translator, { source, from, to, options });
+  if (!result.equivalent) {
+    throw new Error(
+      `Ontology read-back differs: ${JSON.stringify(result.differences)}`
+    );
+  }
+  return result.translation;
+}
+
+function checkedBatch(input) {
+  const tasks = JSON.parse(input);
+  const fields = ['source', 'from', 'to'];
+  if (
+    !Array.isArray(tasks) ||
+    tasks.some((task) => fields.some((key) => typeof task?.[key] !== 'string'))
+  ) {
+    throw new Error('Expected an array of {source, from, to} strings');
+  }
+  const translator = createTranslator();
+  return tasks.map(({ source, from, to }) => {
+    try {
+      const translation = checkedOutput(translator, source, from, to, {
+        mode: 'literal',
+      });
+      return { translation };
+    } catch (error) {
+      return { error: error.message };
+    }
+  });
+}
+
 // --fragment translates statements, definitions or a
 // whole program into the same kind of fragment. By default every part that
 // can be translated is, and the others are marked and listed on standard
@@ -300,18 +334,7 @@ function translateCommand(
   const binary = binaryTranslation.get(from);
   validateWholeProgram(options, binary);
   function writeChecked(source, language) {
-    const result = checkEquivalence(translator, {
-      source,
-      from: language,
-      to,
-      options: settings,
-    });
-    if (!result.equivalent) {
-      throw new Error(
-        `Ontology read-back differs: ${JSON.stringify(result.differences)}`
-      );
-    }
-    write(result.translation);
+    write(checkedOutput(translator, source, language, to, settings));
   }
   if (binary) {
     const [method] = binary;
@@ -581,6 +604,8 @@ function runSourceCommand(
     runGrammarCommand(command, args, read, write, grammarEngine);
   } else if (TRANSLATION_COMMANDS.includes(command)) {
     runTranslation(command, args, { read, write, stderr });
+  } else if (command === 'translate-checked-batch' && args.length <= 1) {
+    write(`${JSON.stringify(checkedBatch(read(language)))}\n`);
   } else if (command === 'check-equivalence') {
     runEquivalence(args, read, write);
   } else {

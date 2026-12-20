@@ -556,3 +556,55 @@ fn integer_predicates_compare_as_booleans_only_for_zero_tests() {
     .unwrap();
     assert!(!compare(&number, "perl", Some(&changed)));
 }
+
+#[test]
+fn cli_keeps_checked_batches_in_order_across_a_read_failure() {
+    use serde_json::{Value, json};
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    let checked = |tasks: Value| {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_universal-translator"))
+            .args(["translate-checked-batch", "-"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(tasks.to_string().as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    };
+    let task = json!({"from": "javascript", "to": "python", "source": SUM});
+    let reverse = json!({"from": "python", "to": "javascript", "source": "print(3)\n"});
+    let mut broken = task.clone();
+    broken["source"] = json!("const x = ;");
+    let output = checked(json!([task, broken, reverse]));
+    assert!(output.status.success(), "{:?}", output.stderr);
+    let rows: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(rows.len(), 3);
+    for (index, source, from, to) in [
+        (0, SUM, "javascript", "python"),
+        (2, "print(3)\n", "python", "javascript"),
+    ] {
+        assert_eq!(
+            rows[index],
+            json!({"translation": translate(source, from, to, Mode::Literal).unwrap()})
+        );
+    }
+    assert!(rows[1]["error"].is_string());
+    assert!(rows[1].get("translation").is_none());
+    for input in [
+        task.clone(),
+        json!([task, {"to": "python"}]),
+        json!([[SUM, "javascript", "python"]]),
+        json!([{"from": "go", "to": "python", "source": 1}]),
+    ] {
+        let bad = checked(input);
+        assert!(!bad.status.success());
+        assert!(bad.stdout.is_empty());
+    }
+}
