@@ -13,7 +13,10 @@ import {
   rustEngine,
   verifyContract,
 } from '../../scripts/check-rosetta.mjs';
-import { priorityLanguages } from '../../scripts/rosetta-coverage.mjs';
+import {
+  priorityLanguages,
+  verificationCounts,
+} from '../../scripts/rosetta-coverage.mjs';
 
 const [binary, file, ...pages] = process.argv.slice(2);
 if (!binary || !file) {
@@ -40,6 +43,7 @@ const engines = [javascriptEngine()];
 if (binary !== '-') {
   engines.push(rustEngine(binary));
 }
+const totals = verificationCounts();
 for (const task of dictionaries) {
   if (pages.length && !pages.includes(String(task.pageid))) {
     continue;
@@ -69,7 +73,11 @@ for (const task of dictionaries) {
   }
   const words = run.stdout.trimEnd().split('\n');
   assert.equal(words.length, task.count, title);
-  console.log(title, words.length, 'expected output rows', words.join(' '));
+  console.log(title, words.length, 'expected output rows');
+  if (process.env.ROSETTA_VERBOSE === '1') {
+    console.log(run.stdout);
+  }
+  const { record, finish } = totals.task();
   let passed = 0;
   let failed = 0;
   verifyContract(
@@ -84,7 +92,8 @@ for (const task of dictionaries) {
     {
       direct: true,
       formats: [],
-      record: (_target, _label, ok) => {
+      record: (target, label, ok, pair) => {
+        record(target, label, ok, pair);
         if (ok) {
           passed++;
         } else {
@@ -93,5 +102,7 @@ for (const task of dictionaries) {
       },
     }
   );
+  finish();
   console.log(title, passed, 'passed,', failed, 'failed');
 }
+console.log(totals.summary().join('\n'));
