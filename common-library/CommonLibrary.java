@@ -118,8 +118,16 @@ final class CommonLibrary {
     }
 
     static void writeFile(String path, String text) {
+        writeTextFile(path, text, false);
+    }
+
+    static void appendFile(String path, String text) {
+        writeTextFile(path, text, true);
+    }
+
+    private static void writeTextFile(String path, String text, boolean append) {
         try {
-            writeContents(path, text.getBytes("UTF-8"));
+            writeContents(path, text.getBytes("UTF-8"), append);
         } catch (java.io.UnsupportedEncodingException error) {
             throw new RuntimeException(error);
         }
@@ -135,12 +143,12 @@ final class CommonLibrary {
             bytes[index] = (byte) value;
         }
 
-        writeContents(path, bytes);
+        writeContents(path, bytes, false);
     }
 
-    private static void writeContents(String path, byte[] bytes) {
+    private static void writeContents(String path, byte[] bytes, boolean append) {
         try {
-            FileOutputStream output = new FileOutputStream(path);
+            FileOutputStream output = new FileOutputStream(path, append);
             try {
                 output.write(bytes);
             } finally {

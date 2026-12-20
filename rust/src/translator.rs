@@ -1225,6 +1225,10 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 missing_io(crate::formal::io::supports_text_files),
             ),
             (
+                "writer-file-append",
+                missing_io(crate::formal::io::supports_file_append),
+            ),
+            (
                 "writer-file-bytes",
                 missing_io(crate::formal::io::supports_file_bytes),
             ),

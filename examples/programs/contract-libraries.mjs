@@ -30,8 +30,10 @@ export const adjacentLibraryModules = new Set([
 function usesLinkedIo(base, source) {
   if (
     base === 'go' &&
-    /\but(?:ReadCharacter|ReadFile(?:Lines)?|WriteFile)\s*\(/u.test(source) &&
-    !/\bfunc\s+ut(?:ReadCharacter|ReadFile(?:Lines)?|WriteFile)\s*\(/u.test(
+    /\but(?:ReadCharacter|ReadFile(?:Lines)?|WriteFile|AppendFile)\s*\(/u.test(
+      source
+    ) &&
+    !/\bfunc\s+ut(?:ReadCharacter|ReadFile(?:Lines)?|WriteFile|AppendFile)\s*\(/u.test(
       source
     )
   ) {

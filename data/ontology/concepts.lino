@@ -286,6 +286,10 @@ ontology:
     is: library-member
     means: WriteFile
     binding: common-call write-file
+  library-append-file:
+    is: library-member
+    means: AppendFile
+    binding: common-call append-file
   library-read-file-bytes:
     is: library-member
     means: ReadFileBytes
@@ -1315,6 +1319,11 @@ ontology:
     signatureParameters: text text
     yields: nothing
     gloss: 'create or replace the file at the first given path with the second given text encoded as UTF-8'
+  AppendFile:
+    is: IOOperation
+    signatureParameters: text text
+    yields: nothing
+    gloss: 'open the file in append mode, creating it if absent, and write the given UTF-8 text without an extra terminator'
   ReadFileBytes:
     is: IOOperation
     signatureParameters: text
@@ -1568,6 +1577,9 @@ ontology:
   file-io:
     is: capability
     means: ReadFile WriteFile
+  file-append:
+    is: capability
+    means: AppendFile
   file-lines:
     is: capability
     means: ReadFileLines

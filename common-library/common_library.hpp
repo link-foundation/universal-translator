@@ -89,8 +89,8 @@ inline std::vector<int> read_file_bytes(const std::string &path) {
     return ut_read_contents<std::vector<int>>(path);
 }
 
-inline void write_file(const std::string &path, const std::string &text) {
-    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+inline void ut_store_text(const std::string &path, const std::string &text, std::ios::openmode mode) {
+    std::ofstream output(path, std::ios::binary | mode);
     if (!output) {
         throw std::runtime_error("Could not open file for writing: " + path);
     }
@@ -99,6 +99,14 @@ inline void write_file(const std::string &path, const std::string &text) {
     if (!output) {
         throw std::runtime_error("Could not write bytes to " + path);
     }
+}
+
+inline void write_file(const std::string &path, const std::string &text) {
+    ut_store_text(path, text, std::ios::trunc);
+}
+
+inline void append_file(const std::string &path, const std::string &text) {
+    ut_store_text(path, text, std::ios::app);
 }
 
 inline void write_file_bytes(const std::string &path, const std::vector<int> &bytes) {

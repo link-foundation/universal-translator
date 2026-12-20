@@ -40,6 +40,10 @@ natural-syntax:
       means: WriteFile
       required: no
       captures: (path: expression) (contents: expression)
+    append-file:
+      means: AppendFile
+      required: no
+      captures: (path: expression) (contents: expression)
     write-file-bytes:
       means: WriteFileBytes
       required: no

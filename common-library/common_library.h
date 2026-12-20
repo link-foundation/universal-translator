@@ -227,11 +227,19 @@ static inline void write_text(const char *text) {
     ut_write_text(stdout, text);
 }
 
-static inline void write_file(const char *path, const char *text) {
-    FILE *stream = fopen(path, "wb");
+static inline void ut_store_text(const char *path, const char *text, const char *mode) {
+    FILE *stream = fopen(path, mode);
     if (stream == NULL) exit(EXIT_FAILURE);
     ut_write_text(stream, text);
     if (fclose(stream) != 0) exit(EXIT_FAILURE);
+}
+
+static inline void write_file(const char *path, const char *text) {
+    ut_store_text(path, text, "wb");
+}
+
+static inline void append_file(const char *path, const char *text) {
+    ut_store_text(path, text, "ab");
 }
 
 static inline void print_line(const char *text) {

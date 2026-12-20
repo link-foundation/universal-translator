@@ -138,6 +138,16 @@ pub fn write_file(path: &str, contents: &str) {
     fs::write(path, contents).expect("Write UTF-8 file");
 }
 
+pub fn append_file(path: &str, contents: &str) {
+    fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(path)
+        .expect("Open UTF-8 file for append")
+        .write_all(contents.as_bytes())
+        .expect("Append UTF-8 text");
+}
+
 pub fn read_file_bytes(path: &str) -> Vec<i64> {
     fs::read(path)
         .expect("Read file bytes")

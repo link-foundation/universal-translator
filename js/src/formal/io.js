@@ -57,11 +57,11 @@ function supportsLinkedIo(target) {
 }
 
 export function linkedIoName(kind, id) {
-  if (id === 'go' && ['ReadCharacter', 'ReadFileLines'].includes(kind)) {
+  if (
+    id === 'go' &&
+    ['ReadCharacter', 'ReadFileLines', 'WriteFile', 'AppendFile'].includes(kind)
+  ) {
     return `ut${kind}`;
-  }
-  if (id === 'go' && kind === 'WriteFile') {
-    return 'utWriteFile';
   }
   if (kind === 'ReadFile' && (id === 'go' || id === 'php')) {
     return 'utReadFile';
@@ -125,6 +125,27 @@ export function supportsTextFiles(target) {
     supportsIo(target) ||
     target === 'javascript@es5' ||
     ['c', 'cpp', 'php', 'perl', 'java'].includes(splitVersion(target).id)
+  );
+}
+
+export function supportsFileAppend(target) {
+  const { id, version } = splitVersion(target);
+  return (
+    (id !== 'python' || version !== '2') &&
+    [
+      'javascript',
+      'typescript',
+      'python',
+      'go',
+      'rust',
+      'ruby',
+      'lua',
+      'c',
+      'cpp',
+      'php',
+      'perl',
+      'java',
+    ].includes(id)
   );
 }
 
@@ -209,6 +230,7 @@ const libraryBindings = {
       'read_file',
       'read_file_lines',
       'write_file',
+      'append_file',
       'read_character',
       'read_line',
       'read_file_bytes',
@@ -234,6 +256,7 @@ const libraryBindings = {
       'read_file',
       'read_file_lines',
       'write_file',
+      'append_file',
       'read_character',
       'read_line',
       'read_file_bytes',
@@ -251,6 +274,7 @@ const libraryBindings = {
       'utReadFile',
       'readFileLines',
       'writeFile',
+      'appendFile',
     ],
     pattern:
       /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
@@ -260,6 +284,7 @@ const libraryBindings = {
       'read_file',
       'read_file_lines',
       'write_file',
+      'append_file',
       'read_file_bytes',
       'write_file_bytes',
       'read_character',
@@ -321,10 +346,13 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
   }
   if (
     id === 'go' &&
-    (callee === 'utReadFile' ||
-      callee === 'utReadFileLines' ||
-      callee === 'utWriteFile' ||
-      callee === 'utReadCharacter')
+    [
+      'utReadFile',
+      'utReadFileLines',
+      'utWriteFile',
+      'utAppendFile',
+      'utReadCharacter',
+    ].includes(callee)
   ) {
     return true;
   }
@@ -444,12 +472,12 @@ export function raiseArgumentCalls(source, id) {
 
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
-    return /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|readFileBytes|writeFileBytes)$/u.test(
+    return /^utCommon\.(?:readCharacter|readLine|readFile|readFileLines|writeFile|appendFile|readFileBytes|writeFileBytes)$/u.test(
       callee
     );
   }
   if (id === 'lua') {
-    return /^common_library\.(read_line|read_file|read_file_lines|write_file|read_file_bytes|write_file_bytes)$/u.test(
+    return /^common_library\.(read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
       callee
     );
   }

@@ -89,6 +89,13 @@ function writeFile($path, $text)
     }
 }
 
+function appendFile($path, $text)
+{
+    if (file_put_contents($path, $text, FILE_APPEND | LOCK_EX) !== strlen($text)) {
+        throw new RuntimeException("Could not append bytes to " . $path);
+    }
+}
+
 function writeFileBytes($path, $contents)
 {
     if (!is_array($contents)) {

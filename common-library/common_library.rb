@@ -101,6 +101,11 @@ def write_file(path, contents)
   nil
 end
 
+def append_file(path, contents)
+  File.open(path, 'ab') { |file| file.write(contents.encode(Encoding::UTF_8)) }
+  nil
+end
+
 def read_file_bytes(path)
   File.binread(path).bytes
 end

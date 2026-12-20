@@ -84,6 +84,7 @@ pub fn library_imports(language: &str, names: &[String]) -> Vec<String> {
                     | "process_arguments"
                     | "read_file_lines"
                     | "write_file"
+                    | "append_file"
                     | "read_character"
                     | "read_line"
                     | "read_file_bytes"
@@ -615,14 +616,13 @@ pub fn spell_common_library(program: Node, settings: &Settings) -> Node {
                     let callee = format!("ut{}", current.kind);
                     return current.with("callee", callee);
                 }
-                if matches!(current.kind.as_str(), "ReadCharacter" | "ReadFileLines")
-                    && settings.to == "go"
+                if matches!(
+                    current.kind.as_str(),
+                    "ReadCharacter" | "ReadFileLines" | "WriteFile" | "AppendFile"
+                ) && settings.to == "go"
                 {
                     let callee = format!("ut{}", current.kind);
                     return current.with("callee", callee);
-                }
-                if current.is("WriteFile") && settings.to == "go" {
-                    return current.with("callee", "utWriteFile");
                 }
                 if current.is("ReadFile") && matches!(settings.to.as_str(), "go" | "php") {
                     return current.with("callee", "utReadFile");

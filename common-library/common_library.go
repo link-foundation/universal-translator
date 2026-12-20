@@ -90,6 +90,21 @@ func utWriteFile(path string, text string) {
 	utWriteContents(path, []byte(text))
 }
 
+func utAppendFile(path string, text string) {
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0666)
+	if err != nil {
+		panic(err)
+	}
+	_, writeErr := file.WriteString(text)
+	closeErr := file.Close()
+	if writeErr != nil {
+		panic(writeErr)
+	}
+	if closeErr != nil {
+		panic(closeErr)
+	}
+}
+
 func utWriteFileBytes(path string, values []int) {
 	data := make([]byte, len(values))
 	for index, value := range values {

@@ -89,6 +89,7 @@ export const commonLibraryAccess = {
           'read_file',
           'read_file_lines',
           'write_file',
+          'append_file',
           'read_file_bytes',
           'write_file_bytes',
         ].includes(name)

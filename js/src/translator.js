@@ -6,6 +6,7 @@ import {
 import {
   supportsCharacterInput,
   supportsFileBytes,
+  supportsFileAppend,
   supportsTextFiles,
   supportsStandardInput,
   supportsProcessArguments,
@@ -291,6 +292,10 @@ defineSupportGroup(
 defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsTextFiles(target)
+);
+defineSupportGroup(
+  'writer-file-append',
+  (target) => !isNaturalLanguage(target) && !supportsFileAppend(target)
 );
 defineSupportGroup(
   'writer-file-bytes',

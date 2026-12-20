@@ -24,6 +24,12 @@
     "parameters": ["path", "contents"],
     "result": "nothing"
   },
+  "AppendFile": {
+    "name": "append-file",
+    "parameters": ["path", "contents"],
+    "result": "nothing",
+    "machine": false
+  },
   "ReadFileBytes": {
     "name": "read-file-bytes",
     "parameters": ["path"],

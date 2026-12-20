@@ -2735,3 +2735,49 @@ fn sqlite_stream_queries_preserve_comparisons_and_early_returns() {
         assert!(translator.to_meta(&changed, "sql").is_err(), "{from}");
     }
 }
+
+#[test]
+fn distinguishes_utf8_append_from_replacement_across_the_file_writers() {
+    let source = r#"import { appendFile, writeFile } from './common-library.mjs';
+writeFile("history.txt", "first");
+appendFile("history.txt", "last");
+"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    assert!(terms_of(&meta).contains("file-append"));
+    for language in [
+        "python",
+        "go",
+        "rust",
+        "javascript@es5",
+        "typescript",
+        "ruby",
+        "lua",
+        "c",
+        "cpp",
+        "php",
+        "php@5",
+        "perl",
+        "java",
+        "java@1.4",
+        "english",
+    ] {
+        let written = translator
+            .from_meta(&meta, language, Some("javascript"), Mode::default())
+            .unwrap();
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(
+            meaning_difference(&meta, &back),
+            None,
+            "{language} {written}"
+        );
+    }
+    let rejected = translator
+        .unsupported_concepts(source, "javascript", "wat", Options::default())
+        .unwrap();
+    assert!(rejected.iter().any(|(term, _)| term == "file-append"));
+    let other = translator
+        .to_meta(r#"appendFile("a", "b");"#, "javascript")
+        .unwrap();
+    assert!(!terms_of(&other).contains("file-append"));
+}

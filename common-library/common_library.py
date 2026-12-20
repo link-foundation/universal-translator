@@ -116,6 +116,11 @@ def write_file(path, contents):
         file.write(contents.encode("utf-8"))
 
 
+def append_file(path, contents):
+    with open(path, "ab") as file:
+        file.write(contents.encode("utf-8"))
+
+
 def read_file_bytes(path):
     with open(path, "rb") as file:
         return list(bytearray(file.read()))

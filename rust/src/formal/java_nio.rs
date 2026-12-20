@@ -137,6 +137,7 @@ fn runtime_operation(call: &Node) -> Option<Node> {
         "CommonLibrary.readFileLines" => ("ReadFileLines", 1),
         "CommonLibrary.readFile" => ("ReadFile", 1),
         "CommonLibrary.writeFile" => ("WriteFile", 2),
+        "CommonLibrary.appendFile" => ("AppendFile", 2),
         "CommonLibrary.readFileBytes" => ("ReadFileBytes", 1),
         "CommonLibrary.writeFileBytes" => ("WriteFileBytes", 2),
         _ => return None,

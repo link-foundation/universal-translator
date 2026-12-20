@@ -129,6 +129,8 @@ support:
     writer-standard-input: 'The target has no runtime binding for reading standard input'
   file-io:
     writer-io: 'The target has no runtime bindings for reading and writing UTF-8 files'
+  file-append:
+    writer-file-append: 'The target has no runtime binding for appending UTF-8 text to a file'
   file-lines:
     writer-file-lines: 'The target has no runtime binding for reading a UTF-8 file as lines'
   file-bytes:

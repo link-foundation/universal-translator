@@ -39,6 +39,7 @@ export {
   readFile,
   readFileLines,
   writeFile,
+  appendFile,
   readFileBytes,
   writeFileBytes,
   processArguments,

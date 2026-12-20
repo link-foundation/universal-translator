@@ -49,6 +49,10 @@ function readFileLines(path) {
   return lines;
 }
 
+function appendFile(path, text) {
+  fs.appendFileSync(path, text, 'utf8');
+}
+
 function readFileBytes(path) {
   return Array.prototype.slice.call(fs.readFileSync(path));
 }
@@ -76,6 +80,7 @@ module.exports = {
   readFile: readFile,
   readFileLines: readFileLines,
   writeFile: writeFile,
+  appendFile: appendFile,
   readFileBytes: readFileBytes,
   writeFileBytes: writeFileBytes,
 };

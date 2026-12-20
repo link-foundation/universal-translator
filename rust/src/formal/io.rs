@@ -99,6 +99,26 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         )
 }
 
+pub(crate) fn supports_file_append(target: &str) -> bool {
+    let (id, version) = split_version(target);
+    (id != "python" || version != Some("2"))
+        && matches!(
+            id,
+            "javascript"
+                | "typescript"
+                | "python"
+                | "go"
+                | "rust"
+                | "ruby"
+                | "lua"
+                | "c"
+                | "cpp"
+                | "php"
+                | "perl"
+                | "java"
+        )
+}
+
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
     if supports_linked_io(target) {
         return true;
@@ -323,6 +343,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     | "read_file"
                     | "read_file_lines"
                     | "write_file"
+                    | "append_file"
                     | "read_line"
                     | "read_file_bytes"
                     | "write_file_bytes"
@@ -340,6 +361,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     | "read_file"
                     | "read_file_lines"
                     | "write_file"
+                    | "append_file"
                     | "read_line"
                     | "read_file_bytes"
                     | "write_file_bytes"
@@ -365,6 +387,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     | "utReadFile"
                     | "readFileLines"
                     | "writeFile"
+                    | "appendFile"
             ) && imports.iter().any(|line| PHP.is_match(line));
         }
         "ada" => {
@@ -393,6 +416,7 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     | "read_file"
                     | "read_file_lines"
                     | "write_file"
+                    | "append_file"
                     | "read_file_bytes"
                     | "write_file_bytes"
                     | "read_line"
@@ -490,6 +514,7 @@ pub(crate) fn recognize(
                     | "readFile"
                     | "readFileLines"
                     | "writeFile"
+                    | "appendFile"
                     | "readFileBytes"
                     | "writeFileBytes"
             )
@@ -497,7 +522,11 @@ pub(crate) fn recognize(
         ("go", _)
             if matches!(
                 callee,
-                "utReadCharacter" | "utReadFile" | "utReadFileLines" | "utWriteFile"
+                "utReadCharacter"
+                    | "utReadFile"
+                    | "utReadFileLines"
+                    | "utWriteFile"
+                    | "utAppendFile"
             ) =>
         {
             true
@@ -531,6 +560,7 @@ pub(crate) fn recognize(
                 | "common_library.read_file"
                 | "common_library.read_file_lines"
                 | "common_library.write_file"
+                | "common_library.append_file"
                 | "common_library.read_file_bytes"
                 | "common_library.write_file_bytes"
         ),

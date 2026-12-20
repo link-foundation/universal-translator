@@ -1,4 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  appendFile,
+  readFile,
+  writeFile,
+} from '../../common-library/common-library.mjs';
 import { describe, expect, it } from 'test-anywhere';
 
 import {
@@ -112,4 +119,21 @@ describe('common library route', () => {
     expect(output).toContain('require_relative "common_library"');
     expect(output).toContain('print_line("Hi")');
   });
+});
+
+it('creates an empty file on append and adds UTF-8 bytes without separators', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ut-append-'));
+  try {
+    const path = join(dir, 'records');
+    appendFile(path, '');
+    expect(readFile(path)).toBe('');
+    appendFile(path, 'α\0');
+    appendFile(path, '🍏\r\n');
+    expect(readFile(path)).toBe('α\0🍏\r\n');
+    writeFile(path, 'replacement');
+    appendFile(path, '!');
+    expect(readFile(path)).toBe('replacement!');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

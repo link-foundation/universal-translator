@@ -78,6 +78,16 @@ in C, C++ and Perl, `CommonLibrary.writeFile` in Java or `utCommon.writeFile`
 in ES5. The ontology checks whole-file reads and writes (`file-io`)
 separately from loading an array of lines (`file-lines`).
 
+Use `append-file(path, text)` to open a file in append mode, creating it
+if absent. It writes UTF-8 with no extra separator. Call `appendFile` in
+JavaScript, TypeScript and PHP, `utAppendFile` in Go, `CommonLibrary.appendFile`
+in Java, `utCommon.appendFile` in ES5 and `append_file` in C, C++, Ruby, Perl,
+Python and Rust. Lua uses `common_library.append_file`. The separate
+`file-append` capability requires native append behavior. See the
+[record example](../examples/rosetta/priority.md#appending-a-record),
+[Linux append semantics](https://man7.org/linux/man-pages/man2/open.2.html)
+and [Rust's advice about short writes](https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.append).
+
 Read a UTF-8 file as a sequence of strings with `utReadFileLines(path)` in
 Go, `read_file_lines(path)` in C, C++ and Perl, `readFileLines(path)` in PHP,
 `CommonLibrary.readFileLines(path)` in Java or `utCommon.readFileLines(path)`

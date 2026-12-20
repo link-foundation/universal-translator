@@ -1,6 +1,6 @@
 // Input, output and collection operations of the common library for JavaScript.
 import { Buffer } from 'node:buffer';
-import { readFileSync, readSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import process from 'node:process';
 
 export function printLine(text) {
@@ -159,6 +159,10 @@ export function readFileLines(path) {
 
 export function writeFile(path, contents) {
   writeFileSync(path, contents, 'utf8');
+}
+
+export function appendFile(path, contents) {
+  appendFileSync(path, contents, 'utf8');
 }
 
 export function readFileBytes(path) {

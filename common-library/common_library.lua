@@ -56,12 +56,20 @@ function common_library.read_file_lines(path)
   return lines
 end
 
-function common_library.write_file(path, contents)
-  local file = assert(io.open(path, "wb"))
+local function write_contents(path, contents, mode)
+  local file = assert(io.open(path, mode))
   local written, write_error = file:write(contents)
   local closed, close_error = file:close()
   assert(written, write_error)
   assert(closed, close_error)
+end
+
+function common_library.write_file(path, contents)
+  write_contents(path, contents, "wb")
+end
+
+function common_library.append_file(path, contents)
+  write_contents(path, contents, "ab")
 end
 
 function common_library.read_file_bytes(path)

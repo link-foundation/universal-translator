@@ -256,3 +256,37 @@ for (const line of lines) {
     expect(meaningDifference(meta, back)).toBe(undefined);
   });
 }
+
+it('distinguishes UTF-8 append from replacement across the file writers', () => {
+  const program = `import { appendFile, writeFile } from './common-library.mjs';
+writeFile("history.txt", "first");
+appendFile("history.txt", "last");
+`;
+  const meta = translator.toMeta(program, 'javascript');
+  expect(termsOf(meta).has('file-append')).toBe(true);
+  for (const target of [
+    'python',
+    'go',
+    'rust',
+    'javascript@es5',
+    'typescript',
+    'ruby',
+    'lua',
+    'c',
+    'cpp',
+    'php',
+    'php@5',
+    'perl',
+    'java',
+    'java@1.4',
+    'english',
+  ]) {
+    const output = translator.translate(program, 'javascript', target);
+    const back = translator.toMeta(output, target);
+    expect(meaningDifference(meta, back)).toBe(undefined);
+  }
+  const rejected = translator.unsupportedConcepts(program, 'javascript', 'wat');
+  expect(rejected.map(({ concept }) => concept)).toContain('file-append');
+  const unrelated = translator.toMeta('appendFile("a", "b");', 'javascript');
+  expect(termsOf(unrelated).has('file-append')).toBe(false);
+});

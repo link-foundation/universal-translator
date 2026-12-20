@@ -165,6 +165,10 @@ function runtimeOperation(call) {
   if (file) {
     return node('ReadFile', { arguments: [file] });
   }
+  const appended = argumentsOf(call, 'CommonLibrary.appendFile', 2);
+  if (appended.length) {
+    return node('AppendFile', { arguments: appended });
+  }
   const textWrite = argumentsOf(call, 'CommonLibrary.writeFile', 2);
   if (textWrite.length) {
     return node('WriteFile', { arguments: textWrite });
