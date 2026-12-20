@@ -4,7 +4,10 @@ export const vectorProducts = {
   pageid: 6845,
   revision: 419219,
   expected: [49, 5, 5, -7, 6, -267, 204, -3],
-  js: `function dotAndCross(component, x, y, z, u, v, w) {
+  js: `function dotAndCross(component, vector, u, v, w) {
+  const x = Math.trunc(vector / 100);
+  const y = Math.trunc(vector / 10) % 10;
+  const z = vector % 10;
   let answer = x * u + y * v + z * w;
   if (component === 1) {
     answer = y * w - z * v;
@@ -41,7 +44,7 @@ for (let phase = 0; phase < 3; phase++) {
     f = third;
   }
   for (let index = 0; index < 4; index++) {
-    const value = dotAndCross(index, a, b, c, d, e, f);
+    const value = dotAndCross(index, 100 * a + 10 * b + c, d, e, f);
     if (phase > 0) {
       console.log(value);
     }

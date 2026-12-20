@@ -1291,8 +1291,13 @@ selects the dot product at index 0 and the cross product components at
 indices 1 to 3. It prints the scalar and vector products of a and b,
 then of a and b × c. The other solution applies the triple product
 identities directly.
+The reference packs the first operand as three decimal digits.
+The other operand can have signed multi-digit components.
 
 Page 20308 reports the center coordinates and radius in hundredths.
+The reference stores each point as 10000x + y with nonnegative
+coordinates below 10000. Both helpers fit the six-parameter limit
+of the assembly profiles.
 Both programs solve perpendicular bisectors in translated coordinates
 and cancel an exact common factor of 25 on this input to keep the
 products in range. The first uses the first point as origin and the

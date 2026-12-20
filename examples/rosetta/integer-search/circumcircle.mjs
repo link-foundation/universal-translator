@@ -4,7 +4,13 @@ export const circumcircle = {
   pageid: 20308,
   revision: 418411,
   expected: [1898, 1627, 1471],
-  js: `function circlePart(index, a, b, c, d, e, f) {
+  js: `function circlePart(index, start, middle, end) {
+  const a = Math.trunc(start / 10000);
+  const b = start % 10000;
+  const c = Math.trunc(middle / 10000);
+  const d = middle % 10000;
+  const e = Math.trunc(end / 10000);
+  const f = end % 10000;
   const x = e - a;
   const y = f - b;
   const u = c - a;
@@ -31,7 +37,7 @@ export const circumcircle = {
   return result;
 }
 for (let part = 0; part < 3; part++) {
-  console.log(circlePart(part, 2283, 207, 1439, 3024, 3365, 1731));
+  console.log(circlePart(part, 22830207, 14393024, 33651731));
 }`,
   // Translate to the third point, construct the perpendicular bisectors
   // in reverse cyclic order, and bisect to obtain the rounded radius.
