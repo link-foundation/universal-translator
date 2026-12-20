@@ -365,6 +365,7 @@ const crossLanguageGroups = [
   'rosetta-algebra',
   'rosetta-text-scalars',
   'rosetta-geometry',
+  'rosetta-array-methods',
   'rosetta-terminal',
   'rosetta-integer-search',
   'rosetta-prime-sequences',

@@ -34,6 +34,8 @@ jobs:
             budget: 1380
           - group: rosetta-geometry
             budget: 1380
+          - group: rosetta-array-methods
+            budget: 1380
           - group: rosetta-terminal
             budget: 1380
           - group: rosetta-integer-search
