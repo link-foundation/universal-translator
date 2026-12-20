@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { divisorPartitions } from './divisor-partitions.mjs';
 import { summaryOrbits } from './summary-orbits.mjs';
 import { selfNumberBlocks } from './self-number-blocks.mjs';
 import { smoothStreams } from './smooth-streams.mjs';
@@ -856,4 +857,5 @@ export const functions = [
   ...smoothStreams,
   ...selfNumberBlocks,
   ...summaryOrbits,
+  ...divisorPartitions,
 ];
