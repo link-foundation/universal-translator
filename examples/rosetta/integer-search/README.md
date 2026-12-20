@@ -854,3 +854,23 @@ J(∅,∅) = 1, encoded as 1/1.
 Page 14318 prints the arithmetic derivatives of −99 through 100.
 Each repeated prime contributes a separate term. The expected rows
 come from a table built with the product rule.
+
+## Puzzle and probability calculations
+
+Page 10337 emits one peg number per hole, A through H. Consecutive
+pegs form a path using only unconnected pairs. D and E each have only
+one available neighbor, so they must be endpoints. The JavaScript
+search starts at D. The second program fixes both endpoints and their
+neighbors, then searches the remaining assignments.
+
+Page 10496 emits four integers per dice game. The first pair represents
+the number of strict wins for player one and the second pair represents
+the total possible outcomes, including ties. Recover each count with
+`10000 * high + low` to obtain the exact probability as a fraction.
+The expected rows come from convolving individual die distributions.
+
+Page 9237 emits the continued fraction terms of 37/22, 51/14 and 11/14
+in blocks of 4, 5 and 5, followed by ten terms each for 1/√2 and
+(1 + 1/√2)/2. The reference transforms one input term at a time.
+The independent program transforms adjacent convergents and checks
+that both endpoints agree on every reported term.

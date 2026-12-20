@@ -1,3 +1,6 @@
+import { dice } from './dice.mjs';
+import { transform } from './continued-transform.mjs';
+import { pegs } from './pegs.mjs';
 import { jaccard, brackets } from './sets-and-brackets.mjs';
 import { arithmeticDerivative } from './arithmetic-derivative.mjs';
 import { traversal, missing } from './traversals.mjs';
@@ -394,11 +397,17 @@ export const integerGroups = {
     cantor,
     containsPoint,
   ],
-  'rosetta-modular': [...modular, ...puzzles, queens, lanterns],
-  'rosetta-decimal': [...decimal, ...positions, division],
+  'rosetta-modular': [...modular, ...puzzles, queens, lanterns, pegs],
+  'rosetta-decimal': [...decimal, ...positions, division, transform],
   'rosetta-prime-patterns': [...primePatterns, mersenne],
   'rosetta-numeric-puzzles': [...arithmetic, ...calendar, dwelling, missing],
-  'rosetta-recurrences': [...recurrences, ...products, ...rows, lookAndSay],
+  'rosetta-recurrences': [
+    ...recurrences,
+    ...products,
+    ...rows,
+    lookAndSay,
+    dice,
+  ],
   'rosetta-constrained': [
     ...constrained,
     ...selections,

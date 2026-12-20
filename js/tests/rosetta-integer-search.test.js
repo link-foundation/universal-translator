@@ -741,3 +741,36 @@ it('displays the consolidated sets and intervals and each queue step', () => {
     '621',
   ]);
 });
+
+it('separates all fifteen connected pairs in the eight-hole puzzle', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 10337);
+  expect([...expected].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  const [a, b, c, d, e, f, g, h] = expected;
+  for (const [peg, neighbors] of [
+    [a, [c, d, e]],
+    [b, [d, e, f]],
+    [c, [d, g]],
+    [d, [e, g, h]],
+    [e, [f, g, h]],
+    [f, [h]],
+  ]) {
+    for (const neighbor of neighbors) {
+      expect(Math.abs(peg - neighbor) > 1).toBe(true);
+    }
+  }
+});
+
+it('preserves both exact dice probabilities across the signed integer boundary', () => {
+  const { expected } = tasks.find(({ pageid }) => pageid === 10496);
+  const counts = [];
+  for (let i = 0; i < expected.length; i += 2) {
+    expect(expected[i + 1] >= 0 && expected[i + 1] < 10000).toBe(true);
+    counts.push(expected[i] * 10000 + expected[i + 1]);
+  }
+  expect(counts).toEqual([
+    7009890480,
+    4 ** 9 * 6 ** 6,
+    7562343938,
+    10 ** 5 * 7 ** 6,
+  ]);
+});
