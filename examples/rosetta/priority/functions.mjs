@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { sequenceWindows } from './sequence-windows.mjs';
 import { arraySorts } from './array-sorts.mjs';
 import { textStreams } from './text-streams.mjs';
 import { numerals } from './numerals.mjs';
@@ -548,4 +549,5 @@ export const functions = [
   ...numerals,
   ...textStreams,
   ...arraySorts,
+  ...sequenceWindows,
 ];
