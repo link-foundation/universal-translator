@@ -27,7 +27,7 @@ const PYTHON_KEYWORDS: [&str; 9] = [
     "else", "elif", "try", "except", "finally", "with", "lambda", "class", "def",
 ];
 
-fn go_key(variable: &str) -> String {
+fn binding_key(variable: &str) -> String {
     neutral_name(variable).replace('-', "")
 }
 
@@ -419,9 +419,9 @@ impl Parser {
             .with("arguments", Vec::<Node>::new()))
     }
 
-    /// Only accept fresh short declarations without shadowing and ordinary
+    /// Only accept fresh declarations without shadowing and ordinary
     /// writes to previously seen names. Cache first uses across swaps.
-    fn check_go_targets(
+    fn check_binding_targets(
         &mut self,
         variables: &[String],
         targets: &HashSet<String>,
@@ -429,21 +429,21 @@ impl Parser {
         rhs: usize,
         declares: bool,
     ) -> Parsed<()> {
-        let first = self.go_first_uses.get_or_insert_with(|| {
+        let first = self.binding_first_uses.get_or_insert_with(|| {
             let mut first = HashMap::new();
             for (index, token) in self.tokens.iter().enumerate() {
                 if token.kind == TokenType::Name {
-                    first.entry(go_key(&token.value)).or_insert(index);
+                    first.entry(binding_key(&token.value)).or_insert(index);
                 }
             }
             first
         });
         let line = self.tokens[start].line;
         for variable in variables {
-            let index = first[&go_key(variable)];
+            let index = first[&binding_key(variable)];
             if declares && index < start {
                 return Err(GrammarError::syntax(
-                    "Expected fresh Go declaration names",
+                    "Expected fresh declaration names",
                     line,
                 ));
             }
@@ -456,30 +456,69 @@ impl Parser {
         }
         if declares
             && self.tokens[rhs..self.position].iter().any(|token| {
-                token.kind == TokenType::Name && targets.contains(&go_key(&token.value))
+                (token.kind == TokenType::Name && targets.contains(&binding_key(&token.value)))
+                    || (matches!(self.syntax.id, "javascript" | "typescript")
+                        && (token.quote == Some('`') || token.value == "eval"))
             })
         {
             return Err(GrammarError::syntax(
-                "Go declaration shadows an initializer name",
+                "Declaration shadows an initializer name",
                 line,
             ));
         }
         Ok(())
     }
 
+    pub(super) fn starts_list_declaration(&self) -> bool {
+        match self.syntax.id {
+            "rust" => self.is("let") && self.is_at("(", 1),
+            "javascript" | "typescript" => {
+                (self.is("let") || self.is("const")) && self.is_at("[", 1)
+            }
+            _ => false,
+        }
+    }
+
     /// Evaluate the entire right side before rebinding any target. Only
     /// accept explicit equal-length lists with distinct simple targets.
     pub(super) fn multiple_assignment(&mut self) -> Parsed {
         let start = self.position;
+        let keyword = if self.starts_list_declaration() {
+            Some(self.next_value()?)
+        } else {
+            None
+        };
+        let delimiter = if keyword.is_some() {
+            Some(self.next_value()?)
+        } else {
+            None
+        };
+        let grouped = delimiter.is_some() || (self.syntax.id == "python" && self.accept("("));
+        let close = if delimiter.as_deref() == Some("[") {
+            "]"
+        } else {
+            ")"
+        };
+        let mut mutabilities = Vec::new();
         let mut targets = HashSet::new();
         let mut temporaries = Vec::new();
         let mut variables = Vec::new();
         loop {
             let line = self.current().line;
+            let mutable = if self.syntax.id == "rust" {
+                self.accept("mut")
+            } else {
+                keyword.as_deref() != Some("const")
+            };
+            mutabilities.push(mutable);
             let temp = self.private_binding_name("utAssignment", self.position);
-            let variable = self.expect_name()?;
-            let key = if self.syntax.id == "go" {
-                go_key(&variable)
+            let variable = if self.syntax.id == "rust" && !mutable {
+                self.constant_name(line)?
+            } else {
+                self.expect_name()?
+            };
+            let key = if self.syntax.id != "python" {
+                binding_key(&variable)
             } else {
                 neutral_name(&variable)
             };
@@ -489,6 +528,8 @@ impl Parser {
                 || variable.starts_with(|c: char| c.is_ascii_digit())
                 || key.is_empty()
                 || (self.syntax.id == "python" && variable == "__debug__")
+                || (matches!(self.syntax.id, "javascript" | "typescript")
+                    && matches!(variable.as_str(), "eval" | "arguments"))
                 || !targets.insert(key)
                 || avoid_reserved(variable.clone(), self.syntax.id) != variable
             {
@@ -499,15 +540,33 @@ impl Parser {
             }
             variables.push(variable);
             temporaries.push(temp);
-            if !self.accept(",") {
+            if !self.accept(",") || (grouped && self.is(close)) {
                 break;
             }
         }
-        let declares = self.syntax.id == "go" && self.accept(":=");
-        if !declares {
+        if grouped {
+            self.expect(close)?;
+            if variables.len() < 2 {
+                return Err(GrammarError::syntax(
+                    "Expected multiple bindings",
+                    self.current().line,
+                ));
+            }
+        }
+        let short = self.syntax.id == "go" && self.accept(":=");
+        if !short {
             self.expect("=")?;
         }
         let rhs = self.position;
+        let declares = keyword.is_some() || short;
+        let wrapped = delimiter.is_some()
+            || (self.syntax.id == "python"
+                && self
+                    .closing_parenthesis(0)
+                    .is_some_and(|closing| self.return_boundary(closing + 1)));
+        if wrapped {
+            self.expect(delimiter.as_deref().unwrap_or("("))?;
+        }
         let mut statements = Vec::new();
         for (index, temp) in temporaries.iter().enumerate() {
             if index > 0 {
@@ -520,16 +579,25 @@ impl Parser {
                     .with("mutable", false),
             );
         }
-        if self.syntax.id == "go" {
-            self.check_go_targets(&variables, &targets, start, rhs, declares)?;
+        if wrapped {
+            self.accept(",");
+            self.expect(close)?;
         }
-        self.end_statement()?;
-        for (variable, temp) in variables.into_iter().zip(temporaries) {
+        if self.syntax.id != "python" {
+            self.check_binding_targets(&variables, &targets, start, rhs, declares)?;
+        }
+        if self.syntax.id == "rust" {
+            self.expect(";")?;
+        } else {
+            self.end_statement()?;
+        }
+        for ((variable, temp), mutable) in variables.into_iter().zip(temporaries).zip(mutabilities)
+        {
             let value = name(temp);
             statements.push(if declares {
                 Node::new("Declaration")
                     .with("name", variable)
-                    .with("mutable", true)
+                    .with("mutable", mutable)
                     .with("value", value)
             } else {
                 assignment(variable, "=", value)

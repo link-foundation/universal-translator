@@ -96,7 +96,7 @@ pub(crate) struct Parser {
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
     binding_source_names: Option<HashSet<String>>,
-    go_first_uses: Option<HashMap<String, usize>>,
+    binding_first_uses: Option<HashMap<String, usize>>,
     literal_constants: HashMap<String, usize>,
     python_default_count: usize,
     expanded_indices: usize,
@@ -171,7 +171,7 @@ impl Parser {
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
             binding_source_names: None,
-            go_first_uses: None,
+            binding_first_uses: None,
             literal_constants: HashMap::new(),
             python_default_count: 0,
             expanded_indices: 0,
@@ -1102,6 +1102,9 @@ impl Parser {
     }
 
     fn plain_declaration(&mut self) -> Parsed {
+        if self.starts_list_declaration() {
+            return self.multiple_assignment();
+        }
         if self.syntax.unpacked_parameters && self.is_at("(", 1) {
             return self.unpacked_parameters();
         }
@@ -1184,7 +1187,11 @@ impl Parser {
             return self.literal_constant();
         }
         let starts_with_name = self.kind(0) == TokenType::Name;
-        if matches!(self.syntax.id, "python" | "go") && starts_with_name && self.is_at(",", 1) {
+        let offset = usize::from(self.syntax.id == "python" && self.is("("));
+        if matches!(self.syntax.id, "python" | "go")
+            && self.kind(offset) == TokenType::Name
+            && self.is_at(",", offset + 1)
+        {
             return self.multiple_assignment();
         }
         if starts_with_name && self.is_at(":=", 1) {

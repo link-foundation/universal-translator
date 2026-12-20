@@ -929,3 +929,57 @@ describe('Python scalar defaults in closed programs', () => {
     }
   });
 });
+
+describe('explicit parallel bindings', () => {
+  it('preserves independent writes and rejects a changed captured value', () => {
+    for (const [from, source] of [
+      ['javascript', 'let [a,b]=[41,1]; a+=b; console.log(a);'],
+      ['typescript', 'const [a,b,]=[41,1,];console.log(a+b);'],
+      ['rust', 'fn main(){let (mut a,b,)=(41,1,);a+=b;println!("{}",a);}'],
+      ['python', 'a,b=(41),1\n(a,b)=(b,a+b)\nprint(b)'],
+    ]) {
+      for (const to of ['python', 'javascript', 'go', 'rust']) {
+        const check = (translation) =>
+          checkEquivalence(translator, { from, source, to, translation });
+        const report = check();
+        expect(report.equivalent).toBe(true);
+        expect(check(report.translation.replace('41', '42')).equivalent).toBe(
+          false
+        );
+      }
+    }
+  });
+
+  it('evaluates every initializer once before exposing either target', () => {
+    expect(
+      translator.translate(
+        'let [a,b]=[first(),second()];',
+        'javascript',
+        'python'
+      )
+    ).toBe(
+      'ut_assignment2 = first()\nut_assignment4 = second()\na = ut_assignment2\nb = ut_assignment4\n'
+    );
+  });
+
+  it('rejects unknown shapes, holes, shadowing and writes to immutable names', () => {
+    for (const [language, source] of [
+      ['javascript', 'let [x,y]=pair;'],
+      ['javascript', 'let [x,,y]=[1,2,3];'],
+      ['javascript', 'let [x,...y]=[1,2];'],
+      ['javascript', 'const [x,x]=[1,2];'],
+      ['javascript', 'const [x,y]=[1,2];y++;'],
+      ['javascript', 'let [x,y]=[1,y];'],
+      ['javascript', 'let [x,y]=[1,`${x}`];'],
+      ['typescript', 'let [x,y]=[1];'],
+      ['rust', 'let (x,y)=pair();'],
+      ['rust', 'let (x,y)=(1,2); x=3;'],
+      ['rust', 'let x=2;let (x,y)=(3,4);'],
+      ['rust', 'let (x,y)=(1,2)'],
+      ['python', '(x,y)=(1,2,3)'],
+      ['python', '(x,x)=(1,2)'],
+    ]) {
+      expect(() => translator.toMeta(source, language)).toThrow();
+    }
+  });
+});

@@ -155,6 +155,10 @@ export const withFunctionForms = (Base) =>
         : lambda('BlockLambda', parameters, body, returnType);
     }
 
+    declaration() {
+      return listDeclaration(this) ?? super.declaration();
+    }
+
     simpleStatement() {
       if (['go', 'rust'].includes(this.syntax.id) && this.is('const')) {
         return literalConstant(this);
@@ -216,25 +220,39 @@ export const withFunctionForms = (Base) =>
     }
   };
 
-function isMultipleAssignment(parser) {
+function listDeclaration(parser) {
+  return startsListDeclaration(parser) ? multipleAssignment(parser) : undefined;
+}
+
+function startsListDeclaration(parser) {
+  if (parser.syntax.id === 'rust') {
+    return parser.is('let') && parser.is('(', 1);
+  }
   return (
-    ['python', 'go'].includes(parser.syntax.id) &&
-    parser.peek().type === 'name' &&
-    parser.is(',', 1)
+    ['javascript', 'typescript'].includes(parser.syntax.id) &&
+    (parser.is('let') || parser.is('const')) &&
+    parser.is('[', 1)
   );
 }
 
-// A Go short declaration may rebind existing names. Accept only fresh
-// targets with no references in their initializers. For ordinary writes
-// require a previous occurrence with the same spelling. Cache first uses
-// so a sequence of swaps scans the token stream only once.
-const goKey = (variable) => neutralName(variable).replaceAll('-', '');
+function isMultipleAssignment(parser) {
+  const offset = parser.syntax.id === 'python' && parser.is('(') ? 1 : 0;
+  return (
+    ['python', 'go'].includes(parser.syntax.id) &&
+    parser.peek(offset).type === 'name' &&
+    parser.is(',', offset + 1)
+  );
+}
 
-function firstGoUses(tokens) {
+// Require fresh names in declarations and no reads of the new bindings
+// in their initializers. For ordinary Go writes require an earlier spelling.
+const bindingKey = (variable) => neutralName(variable).replaceAll('-', '');
+
+function firstBindingUses(tokens) {
   const first = new Map();
   tokens.forEach((token, index) => {
     if (token.type === 'name') {
-      const key = goKey(token.value);
+      const key = bindingKey(token.value);
       if (!first.has(key)) {
         first.set(key, index);
       }
@@ -243,13 +261,13 @@ function firstGoUses(tokens) {
   return first;
 }
 
-function checkGoTargets(parser, variables, targets, start, rhs, declares) {
-  const first = (parser.goFirstUses ??= firstGoUses(parser.tokens));
+function checkBindingTargets(parser, variables, targets, start, rhs, declares) {
+  const first = (parser.bindingFirstUses ??= firstBindingUses(parser.tokens));
   const line = parser.tokens[start].line;
   for (const variable of variables) {
-    const index = first.get(goKey(variable));
+    const index = first.get(bindingKey(variable));
     if (declares && index < start) {
-      throw new SyntaxError('Expected fresh Go declaration names', line);
+      throw new SyntaxError('Expected fresh declaration names', line);
     }
     if (
       !declares &&
@@ -261,48 +279,72 @@ function checkGoTargets(parser, variables, targets, start, rhs, declares) {
   if (declares) {
     for (let index = rhs; index < parser.position; index += 1) {
       const token = parser.tokens[index];
-      if (token.type === 'name' && targets.has(goKey(token.value))) {
-        throw new SyntaxError(
-          'Go declaration shadows an initializer name',
-          line
-        );
+      if (
+        (token.type === 'name' && targets.has(bindingKey(token.value))) ||
+        (['javascript', 'typescript'].includes(parser.syntax.id) &&
+          (token.quote === '`' || token.value === 'eval'))
+      ) {
+        throw new SyntaxError('Declaration shadows an initializer name', line);
       }
     }
   }
 }
 
-// Capture all right-hand sides before rebinding any target.
-// Restrict unpacking to two explicit lists of equal length and simple names.
-function multipleAssignment(parser) {
-  const language = parser.syntax.id;
-  const start = parser.position;
+function addTarget(targets, variable, id, line) {
+  const key = id === 'python' ? neutralName(variable) : bindingKey(variable);
+  if (
+    !/^[a-zA-Z_][a-zA-Z_0-9]*$/u.test(variable) ||
+    !key ||
+    (id === 'python' && variable === '__debug__') ||
+    (['javascript', 'typescript'].includes(id) &&
+      ['eval', 'arguments'].includes(variable)) ||
+    targets.has(key) ||
+    reservedWords[id].has(variable.toLowerCase())
+  ) {
+    throw new SyntaxError('Expected distinct assignment names', line);
+  }
+  targets.add(key);
+}
+
+function listTargets(parser, keyword, close) {
+  const { id } = parser.syntax;
   const targets = new Set();
-  const temporaries = [];
-  const variables = [];
+  const bindings = [];
   do {
     const line = parser.peek().line;
+    const mutable =
+      id === 'rust' ? Boolean(parser.accept('mut')) : keyword !== 'const';
     const temp = privateBindingName(parser, 'utAssignment', parser.position);
-    const variable = parser.expectName();
-    const key = language === 'go' ? goKey(variable) : neutralName(variable);
-    if (
-      !/^[a-zA-Z_][a-zA-Z_0-9]*$/u.test(variable) ||
-      !key ||
-      (language === 'python' && variable === '__debug__') ||
-      targets.has(key) ||
-      reservedWords[language].has(variable.toLowerCase())
-    ) {
-      throw new SyntaxError('Expected distinct assignment names', line);
+    const variable =
+      id === 'rust' && !mutable
+        ? constantName(parser, line)
+        : parser.expectName();
+    addTarget(targets, variable, id, line);
+    bindings.push({ variable, mutable, temp });
+  } while (parser.accept(',') && !(close && parser.is(close)));
+  if (close) {
+    parser.expect(close);
+    if (bindings.length < 2) {
+      throw new SyntaxError('Expected multiple bindings', parser.peek().line);
     }
-    targets.add(key);
-    temporaries.push(temp);
-    variables.push(variable);
-  } while (parser.accept(','));
-  const declares = language === 'go' && parser.accept(':=');
-  if (!declares) {
-    parser.expect('=');
   }
-  const rhs = parser.position;
-  const captures = temporaries.map((temp, index) => {
+  return { targets, bindings };
+}
+
+// A leading parenthesis can also group just the first operand in a,b=(x),y.
+function listValues(parser, bindings, delimiter) {
+  const closing = parser.closingParenthesis(0);
+  const wrapped =
+    delimiter ||
+    (parser.syntax.id === 'python' &&
+    closing !== undefined &&
+    returnBoundary(parser, closing + 1)
+      ? '('
+      : undefined);
+  if (wrapped) {
+    parser.expect(wrapped);
+  }
+  const captures = bindings.map(({ temp }, index) => {
     if (index > 0) {
       parser.expect(',');
     }
@@ -312,14 +354,51 @@ function multipleAssignment(parser) {
       mutable: false,
     });
   });
-  if (language === 'go') {
-    checkGoTargets(parser, variables, targets, start, rhs, declares);
+  if (wrapped) {
+    parser.accept(',');
+    parser.expect(wrapped === '(' ? ')' : ']');
   }
-  parser.endStatement();
-  const writes = variables.map((variable, index) => {
-    const value = name(temporaries[index]);
+  return captures;
+}
+
+// Capture all right-hand sides before rebinding any target. Only accept
+// explicit equal-length lists with distinct simple bindings on the left.
+function multipleAssignment(parser) {
+  const language = parser.syntax.id;
+  const start = parser.position;
+  const keyword = startsListDeclaration(parser)
+    ? parser.next().value
+    : undefined;
+  const delimiter = keyword ? parser.next().value : undefined;
+  const grouped = delimiter || (language === 'python' && parser.accept('('));
+  const close = grouped ? (delimiter === '[' ? ']' : ')') : undefined;
+  const { bindings, targets } = listTargets(parser, keyword, close);
+  const short = language === 'go' && parser.accept(':=');
+  if (!short) {
+    parser.expect('=');
+  }
+  const declares = Boolean(keyword || short);
+  const rhs = parser.position;
+  const captures = listValues(parser, bindings, delimiter);
+  if (language !== 'python') {
+    checkBindingTargets(
+      parser,
+      bindings.map(({ variable }) => variable),
+      targets,
+      start,
+      rhs,
+      declares
+    );
+  }
+  if (language === 'rust') {
+    parser.expect(';');
+  } else {
+    parser.endStatement();
+  }
+  const writes = bindings.map(({ variable, mutable, temp }) => {
+    const value = name(temp);
     return declares
-      ? node('Declaration', { name: variable, mutable: true, value })
+      ? node('Declaration', { name: variable, mutable, value })
       : node('Assignment', { name: variable, operator: '=', value });
   });
   return node('Statements', { statements: [...captures, ...writes] });

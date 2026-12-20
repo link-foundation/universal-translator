@@ -1086,3 +1086,72 @@ fn python_scalar_defaults_reject_mutable_values_indirect_uses_and_unsafe_binding
         assert!(translator.to_meta(source, "python").is_err(), "{source}");
     }
 }
+
+#[test]
+fn explicit_parallel_bindings_preserve_writes_and_detect_a_changed_value() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    for (from, source) in [
+        ("javascript", "let [a,b]=[41,1]; a+=b; console.log(a);"),
+        ("typescript", "const [a,b,]=[41,1,];console.log(a+b);"),
+        (
+            "rust",
+            r#"fn main(){let (mut a,b,)=(41,1,);a+=b;println!("{}",a);}"#,
+        ),
+        ("python", "a,b=(41),1\n(a,b)=(b,a+b)\nprint(b)"),
+    ] {
+        for to in ["python", "javascript", "go", "rust"] {
+            let check = |translation: Option<&str>| {
+                check_equivalence(
+                    &translator,
+                    (source, from),
+                    (translation, to),
+                    Options::default(),
+                )
+                .unwrap()
+            };
+            let report = check(None);
+            assert!(report.equivalent, "{from} {to}: {:?}", report.differences);
+            let changed = report.translation.replace("41", "42");
+            assert!(!check(Some(&changed)).equivalent, "{from} {to}");
+        }
+    }
+}
+
+#[test]
+fn capture_each_initializer_once_before_exposing_either_target() {
+    assert_eq!(
+        Translator::new()
+            .translate(
+                "let [a,b]=[first(),second()];",
+                "javascript",
+                "python",
+                Mode::default()
+            )
+            .unwrap(),
+        "ut_assignment2 = first()\nut_assignment4 = second()\na = ut_assignment2\nb = ut_assignment4\n"
+    );
+}
+
+#[test]
+fn parallel_bindings_reject_unknown_shapes_holes_shadowing_and_immutable_writes() {
+    let translator = Translator::new();
+    for (language, source) in [
+        ("javascript", "let [x,y]=pair;"),
+        ("javascript", "let [x,,y]=[1,2,3];"),
+        ("javascript", "let [x,...y]=[1,2];"),
+        ("javascript", "const [x,x]=[1,2];"),
+        ("javascript", "const [x,y]=[1,2];y++;"),
+        ("javascript", "let [x,y]=[1,y];"),
+        ("javascript", "let [x,y]=[1,`${x}`];"),
+        ("typescript", "let [x,y]=[1];"),
+        ("rust", "let (x,y)=pair();"),
+        ("rust", "let (x,y)=(1,2); x=3;"),
+        ("rust", "let x=2;let (x,y)=(3,4);"),
+        ("rust", "let (x,y)=(1,2)"),
+        ("python", "(x,y)=(1,2,3)"),
+        ("python", "(x,x)=(1,2)"),
+    ] {
+        assert!(translator.to_meta(source, language).is_err(), "{source}");
+    }
+}
