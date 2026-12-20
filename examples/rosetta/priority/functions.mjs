@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { changedDigits } from './changed-digits.mjs';
 import { rotationLeaders } from './rotation-leaders.mjs';
 import { truncatedDigits } from './truncated-digits.mjs';
 import { padovanWords } from './padovan-words.mjs';
@@ -820,4 +821,5 @@ export const functions = [
   ...padovanWords,
   ...truncatedDigits,
   ...rotationLeaders,
+  ...changedDigits,
 ];
