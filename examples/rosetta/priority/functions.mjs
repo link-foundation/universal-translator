@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { rpnTraces } from './rpn-traces.mjs';
 import { exactCents } from './exact-cents.mjs';
 import { crossedDigits } from './crossed-digits.mjs';
 import { signedDigits } from './signed-digits.mjs';
@@ -838,4 +839,5 @@ export const functions = [
   ...signedDigits,
   ...crossedDigits,
   ...exactCents,
+  ...rpnTraces,
 ];
