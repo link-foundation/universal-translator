@@ -411,3 +411,5 @@ Keep Perl subroutine names distinct from built-ins, preserve stored predicates a
 Handle C# and Kotlin nested text fields and bounded integer appends. Preserve text arrays in typed calls and widen indexed integer accumulators. Verify additional arithmetic and text examples and round-trip two more TypeScript declaration files.
 
 Preserve Unicode scalar slice boundaries on 16 more target profiles. Read nested Scala, Dart and Groovy interpolations, preserve Dart names and extend bounded integer array growth.
+
+Add four-language programs for signed sums, counted text input and loop initialization. Include generated scalar slice examples and schedule large Bun tests first on two workers.

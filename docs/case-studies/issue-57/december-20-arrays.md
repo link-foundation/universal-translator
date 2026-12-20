@@ -898,3 +898,65 @@ failure. The [Rust job](data/2026-12-20/job-156204093412.log.gz) at
 lines 11367–11377 caught an unused tokenize import after field scanning
 moved. Commit 0c6a4345 removes the import. Recheck both the Rust build
 and native executions before relying on the wider survey.
+
+## 960 tasks with four source languages
+
+The [input audit](data/2026-12-20/inventory25.log.gz) finds 623 populated,
+337 incomplete and 833 absent tasks. Four new inputs exercise the shared
+library and loop scoping in all four languages. The [counted streams](data/2026-12-20/line25.log.gz)
+and [loop reset](data/2026-12-20/reset25.log.gz) pass all 68 reference,
+translation and return checks with the JavaScript engine. The
+[generation check](data/2026-12-20/check25.log.gz) and
+[regressions](data/2026-12-20/line25-tests.log.gz) reproduce the four programs
+per task. Recheck with the Rust binary as the first argument to
+`experiments/issue-57-session/priority-probes.mjs` followed by
+`4486 9809 9863 14232`.
+
+- Page 4486 separates spaces from unary signs, including the limits ±1000.
+  Page 9809 uses the same scanner on a count and on each subsequent pair.
+  Page 9863 passes the entire line to a function. Embedded blanks, trailing
+  spaces and a last line without a terminator are observable. The count makes
+  it possible to distinguish blank input from the end of the run. A different
+  task that reads until EOF needs an explicit stream state.
+- Page 14232 contrasts a persistent local with initialization on each
+  iteration. The positive sample excludes the sentinel. Python assignment
+  resets the value despite the lack of a separate scope for the loop body.
+- The [stream](data/2026-12-20/line25-targets.log.gz) and
+  [loop](data/2026-12-20/reset25-targets.log.gz) probes pass on C, C++, Java,
+  PHP, Perl, Ruby and TypeScript. The pinned x86-64 Node 0.10 executable
+  could not load its dynamic linker [locally](data/2026-12-20/line25-es5.log.gz).
+  Hosted ES5 and Rust engine results are still required.
+
+### Keeping the Bun checks within budget
+
+The [coverage job](data/2026-12-20/job-156204093378.log.gz) on 9aff97a6
+reached the 540-second limit at line 3192 while checking four-language
+programs. The grammar catalog started at line 1514 and the integer search
+file at line 2286. The 578 integer page checks alone took 244 seconds.
+The next long file, Rosetta progress, started at line 3004 with about
+59 seconds left. The same commit completed the serial PR run without
+coverage in 432.70 seconds.
+
+Preserve the deadline, 30-second per-test cap, coverage floors and discovery.
+Use two Bun workers with a shared module registry within each worker and
+give the scheduler the observed durations of the six longest files. Start
+the two largest files first to avoid leaving both behind short tests.
+Compare [serial](data/2026-12-20/serial25.log.gz) and
+[parallel](data/2026-12-20/parallel25.log.gz) runs of the identifiers,
+real-numbers and text-operations suites. The 140 checks have
+[identical LCOV totals](data/2026-12-20/workers25-metrics.log.gz) for
+source and CLI lines and functions. The [scheduling regression](data/2026-12-20/workers25-red.log.gz)
+and [628 CI assertions](data/2026-12-20/workers25.log.gz) cover both modes.
+Full-suite timing and coverage still depend on the hosted runner.
+
+The [complete older run](data/2026-12-20/manual-50612986221.log.gz)
+records the algebra deadline at 59648 and Rust to C++ read-back failures
+at 75551, 75588, 75662 and 80722. The
+[80b811d2 Rust job](data/2026-12-20/job-156207847067.log.gz) stopped at
+lines 754–784 before compiling. The scalar extension opened two more
+example outputs on 15 targets. Run
+`bun examples/programs/write-translations.mjs --check` to reproduce
+[30 missing files](data/2026-12-20/slice25-red.log.gz).
+Regenerating the [two sets of translations](data/2026-12-20/slice25-commit.log.gz)
+restores both the translation and fragment checks. Run those checks
+alongside parity whenever the set of supported operations expands.
