@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { riordanBounds } from './riordan-bounds.mjs';
 import { uniqueSums } from './unique-sums.mjs';
 import { armstrongSums } from './armstrong-sums.mjs';
 import { powerFragments } from './power-fragments.mjs';
@@ -706,4 +707,5 @@ export const functions = [
   ...powerFragments,
   ...armstrongSums,
   ...uniqueSums,
+  ...riordanBounds,
 ];
