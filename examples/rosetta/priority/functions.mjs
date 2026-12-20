@@ -1,3 +1,4 @@
+import { topswops } from './topswops.mjs';
 import { legendre } from './legendre.mjs';
 import { primeNeighbors } from './prime-neighbors.mjs';
 import { primePartitions } from './prime-partitions.mjs';
@@ -928,6 +929,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  topswops,
   upc,
   exponentialSums,
   factorWidths,
