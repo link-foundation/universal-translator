@@ -411,3 +411,37 @@ describe('selection data, scopes and execution', () => {
     assert.deepEqual(javascriptResult, sqlite);
   });
 });
+
+describe('Python generator arguments', () => {
+  it('shares the call parentheses only for a sole deferred argument', () => {
+    const source = 'sum(x * 2 for x in xs if x > 0)';
+    const explicit = 'sum((x * 2 for x in xs if x > 0))';
+    const call = query(source, 'python');
+    assert.equal(call.arguments[0].eager, false);
+    assert.ok(sameMeaning(call, query(explicit, 'python')));
+    assert.equal(
+      query('sum([x for x in xs])', 'python').arguments[0].eager,
+      true
+    );
+    assert.equal(
+      query('sum((x for x in xs), 0)', 'python').arguments.length,
+      2
+    );
+    assert.equal(query('f("for", ")", "(")', 'python').arguments.length, 3);
+    assert.equal(
+      translator.translate(`print(${source})`, 'python', 'python'),
+      `print(${explicit})\n`
+    );
+  });
+
+  it('rejects shared parentheses with a comma or a keyword argument', () => {
+    for (const source of [
+      'sum(x for x in xs, 0)',
+      'sum(x for x in xs,)',
+      'sum(1, x for x in xs)',
+      'f(v=x for x in xs)',
+    ]) {
+      assert.throws(() => query(source, 'python'));
+    }
+  });
+});

@@ -163,11 +163,14 @@ function containsFor(parser, closing) {
   let depth = 0;
   for (let offset = 1; ; offset++) {
     const token = parser.peek(offset);
-    if (token.type === 'end' || (!depth && token.value === closing)) {
+    if (token.type === 'end' || (!depth && parser.is(closing, offset))) {
       return false;
     }
-    if (!depth && token.value === 'for') {
+    if (!depth && parser.is('for', offset)) {
       return true;
+    }
+    if (token.type !== 'symbol') {
+      continue;
     }
     if (['(', '[', '{'].includes(token.value)) {
       depth++;
@@ -189,6 +192,16 @@ function linqProjection(parser) {
 
 export const withQueryParser = (Base) =>
   class QueryParser extends Base {
+    // A single generator argument shares its parentheses with the call.
+    // The comprehension must consume the closing delimiter itself.
+    callArguments() {
+      if (this.syntax.id === 'python' && containsFor(this, ')')) {
+        this.expect('(');
+        return [comprehension(this, ')', false)];
+      }
+      return super.callArguments();
+    }
+
     primary() {
       if (this.syntax.id === 'csharp' && this.is('from') && this.is('in', 2)) {
         this.next();

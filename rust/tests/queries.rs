@@ -440,3 +440,52 @@ fn deferred_queries_and_unsupported_targets_are_explicit() {
             .is("Query")
     );
 }
+
+#[test]
+fn python_generator_shares_call_parentheses_only_for_a_sole_deferred_argument() {
+    let source = "sum(x * 2 for x in xs if x > 0)";
+    let explicit = "sum((x * 2 for x in xs if x > 0))";
+    let call = expression(source, "python");
+    assert_eq!(call.nodes("arguments")[0].flag("eager"), Some(false));
+    assert!(same_meaning(&call, &expression(explicit, "python")));
+    assert_eq!(
+        expression("sum([x for x in xs])", "python").nodes("arguments")[0].flag("eager"),
+        Some(true)
+    );
+    assert_eq!(
+        expression("sum((x for x in xs), 0)", "python")
+            .nodes("arguments")
+            .len(),
+        2
+    );
+    assert_eq!(
+        expression(r#"f("for", ")", "(")"#, "python")
+            .nodes("arguments")
+            .len(),
+        3
+    );
+    assert_eq!(
+        Translator::new()
+            .translate(
+                &format!("print({source})"),
+                "python",
+                "python",
+                Mode::default()
+            )
+            .unwrap(),
+        format!("print({explicit})\n")
+    );
+}
+
+#[test]
+fn python_generator_rejects_shared_parentheses_with_a_comma_or_keyword_argument() {
+    let translator = Translator::new();
+    for source in [
+        "sum(x for x in xs, 0)",
+        "sum(x for x in xs,)",
+        "sum(1, x for x in xs)",
+        "f(v=x for x in xs)",
+    ] {
+        assert!(translator.to_meta(source, "python").is_err(), "{source}");
+    }
+}

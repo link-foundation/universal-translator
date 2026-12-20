@@ -1497,6 +1497,43 @@ impl Parser {
         })
     }
 
+    fn call_arguments(&mut self) -> Parsed<Vec<Node>> {
+        // A sole Python generator argument shares the call parentheses.
+        if self.syntax.id == "python"
+            && let Some(generator) = self.query_primary()?
+        {
+            return Ok(vec![generator]);
+        }
+        self.expect("(")?;
+        let mut values = Vec::new();
+        while !self.is(")") {
+            // Where "=" compares (Pascal, Ada, Visual Basic),
+            // `f(a = b)` passes a truth value, not a named argument.
+            // Swift labels an argument with ":", print(x,
+            // terminator: "").
+            if self.kind(0) == TokenType::Name
+                && ((self.syntax.operators.equal != Some("=") && self.is_at("=", 1))
+                    || (self.syntax.id == "swift" && self.is_at(":", 1)))
+            {
+                let label = self.next_value()?;
+                self.position += 1;
+                let value = self.expression()?;
+                values.push(
+                    Node::new("NamedArgument")
+                        .with("name", label)
+                        .with("value", value),
+                );
+            } else {
+                values.push(self.expression()?);
+            }
+            if !self.accept(",") {
+                break;
+            }
+        }
+        self.expect(")")?;
+        Ok(values)
+    }
+
     pub(crate) fn base_postfix(&mut self) -> Parsed {
         let mut expression = self.primary()?;
         loop {
@@ -1526,33 +1563,8 @@ impl Parser {
                 .is_none()
                 .then(|| self.cpp_string_pointer_argument(&expression))
                 .flatten();
-            if self.accept("(") {
-                let mut values = Vec::new();
-                while !self.is(")") {
-                    // Where "=" compares (Pascal, Ada, Visual Basic),
-                    // `f(a = b)` passes a truth value, not a named argument.
-                    // Swift labels an argument with ":", print(x,
-                    // terminator: "").
-                    if self.kind(0) == TokenType::Name
-                        && ((self.syntax.operators.equal != Some("=") && self.is_at("=", 1))
-                            || (self.syntax.id == "swift" && self.is_at(":", 1)))
-                    {
-                        let label = self.next_value()?;
-                        self.position += 1;
-                        let value = self.expression()?;
-                        values.push(
-                            Node::new("NamedArgument")
-                                .with("name", label)
-                                .with("value", value),
-                        );
-                    } else {
-                        values.push(self.expression()?);
-                    }
-                    if !self.accept(",") {
-                        break;
-                    }
-                }
-                self.expect(")")?;
+            if self.is("(") {
+                let mut values = self.call_arguments()?;
                 if let Some(argument) = pointer_argument {
                     if argument.is("Text") {
                         expression = argument;
