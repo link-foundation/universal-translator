@@ -371,6 +371,14 @@ The full inventory still counts every priority-only task as incomplete.
 | [6102](6102.json)   | Replay a single draw from 1 through 10 and prompt until success, including retries, EOF and both endpoints.                                                                                 |
 | [6114](6114.json)   | Give feedback on each guess. Accept only the decimal spellings 1 through 10, handle CRLF, and distinguish blank input from EOF.                                                             |
 | [6116](6116.json)   | Guess a number from 1 through 100 by binary search. Scores high, low and equal describe the computer's guess. An unknown score repeats the guess.                                           |
+| [6175](6175.json)   | Print all longest words in nondecreasing character order. Reset earlier ties on finding a longer ordered word.                                                                              |
+| [13291](13291.json) | Compare the first positions of a, b and c. Later repetitions cannot repair a wrong first occurrence.                                                                                        |
+| [13296](13296.json) | Print words longer than eleven letters containing the substring `the`, even at the start or end.                                                                                            |
+| [13339](13339.json) | Alternate vowels and consonants in either order in words longer than nine letters.                                                                                                          |
+| [13394](13394.json) | Require more than three e characters and no other vowels.                                                                                                                                   |
+| [13399](13399.json) | Match the first three characters to the last three in words longer than five letters.                                                                                                       |
+| [13411](13411.json) | Maximize the number of consonants without repeating any, in words longer than ten letters.                                                                                                  |
+| [13412](13412.json) | Require exactly one of each vowel in words longer than ten letters.                                                                                                                         |
 
 ### Comment forms
 
@@ -453,3 +461,14 @@ false. Empty arrays and ordinary JavaScript objects test true.
 
 These languages use multiline literals in place of a separate shell-style
 here-document delimiter.
+
+### Unix dictionary tasks
+
+Each program reads a dictionary of nonempty lowercase entries. The five vowels are a, e, i, o and u. The small cases cover empty files, CRLF, a final line without a newline, both sides of length thresholds, multiple matches and near misses.
+
+For the full check, use the [Rosetta Code dictionary](https://rosettacode.org/wiki/Unixdict.txt). The [archived word list](https://web.archive.org/web/20180611003215id_/http://www.puzzlers.org/pub/wordlists/unixdict.txt) and the pinned mirror below have identical SHA-256 digests. The verifier checks the digest before computing expected results independently of the submitted programs. It compares all matching entries in order on all direct translation paths. Use `-` in place of the compiled translator to check only the JavaScript engine.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/thundergnat/rc-run/b055b009fc6329aeef77c71b37b4385279d3fc05/rc/resources/unixdict.txt -o .cache/unixdict.txt --create-dirs
+bun experiments/issue-57-session/dictionary.mjs target/debug/universal-translator .cache/unixdict.txt
+```

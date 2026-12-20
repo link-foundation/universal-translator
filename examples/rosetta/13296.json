@@ -1,0 +1,33 @@
+{
+  "revision": 416121,
+  "scope": "priority",
+  "source": "import { readLine } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nfunction accepts(word) {\n  const size = ut_scalar_length(word);\n  if (size > 11) {\n    for (let i = 0; i <= size - 3; i++) {\n      if (ut_scalar_slice(word, i, i + 3) === \"the\") {\n        return 1;\n      }\n    }\n  }\n  return 0;\n}\n\nlet entry = readLine();\nwhile (entry !== \"\") {\n  if (accepts(entry) === 1) {\n    console.log(entry);\n  }\n  entry = readLine();\n}\n",
+  "sources": {
+    "python": "from common_library import read_line\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\ndef accepts(word):\n    size = ut_scalar_length(word)\n    if size < 12:\n        return 0\n    for end in range(size, 2, -1):\n        if ut_scalar_slice(word, end - 3, end) == \"the\":\n            return 1\n    return 0\n\nentry = read_line()\nwhile entry != \"\":\n    if accepts(entry) == 1:\n        print(entry)\n    entry = read_line()\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\nfunc accepts(word string) int {\n    n := ut_scalar_length(word)\n    if n <= 11 {\n        return 0\n    }\n    for i := 1; i < n - 1; i++ {\n        if ut_scalar_at(word, i) == \"h\" && ut_scalar_at(word, i - 1) == \"t\" && ut_scalar_at(word, i + 1) == \"e\" {\n            return 1\n        }\n    }\n    return 0\n}\n\nfunc main() {\n    line := utReadLine()\n    for line != \"\" {\n        if accepts(line) == 1 {\n            fmt.Println(line)\n        }\n        line = utReadLine()\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_line;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn accepts(word: &str) -> i64 {\n    let length = ut_scalar_length(word);\n    let mut i = 2;\n    while length >= 12 && i < length {\n        if ut_scalar_at(word, i) == \"e\" && ut_scalar_slice(word, i - 2, i) == \"th\" {\n            return 1;\n        }\n        i += 1;\n    }\n    return 0;\n}\n\nfn main() {\n    let mut line = read_line();\n    while line != \"\" {\n        if accepts(&line) == 1 {\n            println!(\"{}\", line);\n        }\n        line = read_line();\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": ""
+      },
+      "stdout": ""
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "the\ntheabcdefgh\nabcdefghithe\ntheabcdefghi\nabcthedefghi\nabcthedefgh\nabcdefghijkl\nthethethethe"
+      },
+      "stdout": "abcdefghithe\ntheabcdefghi\nabcthedefghi\nthethethethe\n"
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "thethethethe\r\nabcdefghijkl\r\nabcthedefgh\r\nabcthedefghi\r\ntheabcdefghi\r\nabcdefghithe\r\ntheabcdefgh\r\nthe\r\n"
+      },
+      "stdout": "thethethethe\nabcthedefghi\ntheabcdefghi\nabcdefghithe\n"
+    }
+  ]
+}

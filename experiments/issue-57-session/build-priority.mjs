@@ -15,6 +15,10 @@ import {
   gameFixture,
 } from '../../examples/rosetta/priority/guessing.mjs';
 import {
+  dictionaries,
+  dictionaryFixture,
+} from '../../examples/rosetta/priority/dictionary.mjs';
+import {
   lineTasks,
   lineFixture,
 } from '../../examples/rosetta/priority/line-input.mjs';
@@ -28,6 +32,7 @@ for (const [tasks, build] of [
   [functions, functionFixture],
   [lineTasks, lineFixture],
   [games, gameFixture],
+  [dictionaries, dictionaryFixture],
   [characterTasks, characterFixture],
   [fileTasks, fileFixture],
 ]) {

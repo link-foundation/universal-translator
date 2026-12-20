@@ -1,0 +1,33 @@
+{
+  "revision": 420661,
+  "scope": "priority",
+  "source": "import { readLine } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nfunction accepts(word) {\n  const n = ut_scalar_length(word);\n  if (n >= 6 && ut_scalar_slice(word, 0, 3) === ut_scalar_slice(word, n - 3, n)) {\n    return 1;\n  }\n  return 0;\n}\n\nlet entry = readLine();\nwhile (entry !== \"\") {\n  if (accepts(entry) === 1) {\n    console.log(entry);\n  }\n  entry = readLine();\n}\n",
+  "sources": {
+    "python": "from common_library import read_line\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\ndef accepts(word):\n    offset = ut_scalar_length(word) - 3\n    if offset < 3:\n        return 0\n    for index in range(3):\n        if ut_scalar_at(word, index) != ut_scalar_at(word, index + offset):\n            return 0\n    return 1\n\nentry = read_line()\nwhile entry != \"\":\n    if accepts(entry) == 1:\n        print(entry)\n    entry = read_line()\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc accepts(word string) int {\n    width := ut_scalar_length(word)\n    if width <= 5 {\n        return 0\n    }\n    start := ut_scalar_slice(word, 0, 3)\n    end := ut_scalar_slice(word, width - 3, width)\n    if start == end {\n        return 1\n    }\n    return 0\n}\n\nfunc main() {\n    line := utReadLine()\n    for line != \"\" {\n        if accepts(line) == 1 {\n            fmt.Println(line)\n        }\n        line = utReadLine()\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_line;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\nfn accepts(word: &str) -> i64 {\n    let size = ut_scalar_length(word);\n    if size < 6 {\n        return 0;\n    }\n    let mut i = 3;\n    while i > 0 {\n        if ut_scalar_at(word, size - i) != ut_scalar_at(word, 3 - i) {\n            return 0;\n        }\n        i -= 1;\n    }\n    return 1;\n}\n\nfn main() {\n    let mut line = read_line();\n    while line != \"\" {\n        if accepts(&line) == 1 {\n            println!(\"{}\", line);\n        }\n        line = read_line();\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": ""
+      },
+      "stdout": ""
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "aa\nabc\naaaaa\nabcabc\nabcdefabc\nhotshot\nabcdefab\nababab\naaaaaa"
+      },
+      "stdout": "abcabc\nabcdefabc\nhotshot\naaaaaa\n"
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "aaaaaa\r\nababab\r\nabcdefab\r\nhotshot\r\nabcdefabc\r\nabcabc\r\naaaaa\r\nabc\r\naa\r\n"
+      },
+      "stdout": "aaaaaa\nhotshot\nabcdefabc\nabcabc\n"
+    }
+  ]
+}

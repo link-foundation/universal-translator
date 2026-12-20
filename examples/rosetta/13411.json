@@ -1,0 +1,33 @@
+{
+  "revision": 420660,
+  "scope": "priority",
+  "source": "import { readLine } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\nfunction rank(word) {\n  const size = ut_scalar_length(word);\n  if (size <= 10) {\n    return 0;\n  }\n  let total = 0;\n  for (let i = 0; i < size; i++) {\n    const letter = ut_scalar_at(word, i);\n    if (letter !== \"a\" && letter !== \"e\" && letter !== \"i\" && letter !== \"o\" && letter !== \"u\") {\n      for (let j = 0; j < i; j++) {\n        if (ut_scalar_at(word, j) === letter) {\n          return 0;\n        }\n      }\n      total++;\n    }\n  }\n  return total;\n}\n\nlet best = 0;\nlet output = \"\";\nlet entry = readLine();\nwhile (entry !== \"\") {\n  const score = rank(entry);\n  if (score > best) {\n    best = score;\n    output = \"\";\n  }\n  if (score === best && score > 0) {\n    output = `${output}${entry}\\n`;\n  }\n  entry = readLine();\n}\nprocess.stdout.write(output);\n",
+  "sources": {
+    "python": "from common_library import read_line\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\ndef rank(word):\n    width = ut_scalar_length(word)\n    if width < 11:\n        return 0\n    total = width\n    for i in range(width):\n        ch = ut_scalar_at(word, i)\n        if ch == \"a\" or ch == \"e\" or ch == \"i\" or ch == \"o\" or ch == \"u\":\n            total -= 1\n        else:\n            for j in range(i + 1, width):\n                if ut_scalar_at(word, j) == ch:\n                    return 0\n    return total\n\nbest = 1\nmatches = \"\"\nentry = read_line()\nwhile entry != \"\":\n    size = rank(entry)\n    if size >= best:\n        if size > best:\n            matches = \"\"\n            best = size\n        matches = f\"{matches}{entry}\\n\"\n    entry = read_line()\nprint(matches, end=\"\")\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\nfunc rank(word string) int {\n    size := ut_scalar_length(word)\n    if size < 11 {\n        return 0\n    }\n    result := 0\n    for i := 0; i < 21; i++ {\n        letter := ut_scalar_at(\"bcdfghjklmnpqrstvwxyz\", i)\n        hits := 0\n        for j := 0; j < size; j++ {\n            if ut_scalar_at(word, j) == letter {\n                hits++\n            }\n        }\n        if hits > 1 {\n            return 0\n        }\n        result += hits\n    }\n    return result\n}\n\nfunc main() {\n    line := utReadLine()\n    longest := 1\n    found := \"\"\n    for line != \"\" {\n        result := rank(line)\n        if result > longest {\n            longest = result\n            found = fmt.Sprintf(\"%s\\n\", line)\n        } else if result == longest {\n            found = fmt.Sprintf(\"%s%s\\n\", found, line)\n        }\n        line = utReadLine()\n    }\n    fmt.Print(found)\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_line;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\nfn rank(word: &str) -> i64 {\n    let mut end = ut_scalar_length(word);\n    if end <= 10 {\n        return 0;\n    }\n    let mut count = 0;\n    while end > 0 {\n        end -= 1;\n        let c = ut_scalar_at(word, end);\n        if c != \"u\" && c != \"o\" && c != \"i\" && c != \"e\" && c != \"a\" {\n            let mut j = end;\n            while j > 0 {\n                j -= 1;\n                if c == ut_scalar_at(word, j) {\n                    return 0;\n                }\n            }\n            count += 1;\n        }\n    }\n    return count;\n}\n\nfn main() {\n    let mut line = read_line();\n    let mut best = 0;\n    let mut output = String::new();\n    while line != \"\" {\n        let score = rank(&line);\n        if score > 0 {\n            if score > best {\n                output = String::new();\n                best = score;\n            }\n            if score == best {\n                output = format!(\"{}{}\\n\", output, line);\n            }\n        }\n        line = read_line();\n    }\n    print!(\"{}\", output);\n}\n"
+  },
+  "runs": [
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": ""
+      },
+      "stdout": ""
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "bcdfghjklm\nabcdefghijk\nbcdfghjklma\nbcdfghjklmm\nacdfghjklmb\ncomprehensible\nonomatopoeia\naeiouaeioua"
+      },
+      "stdout": "bcdfghjklma\nacdfghjklmb\n"
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "aeiouaeioua\r\nonomatopoeia\r\ncomprehensible\r\nacdfghjklmb\r\nbcdfghjklmm\r\nbcdfghjklma\r\nabcdefghijk\r\nbcdfghjklm\r\n"
+      },
+      "stdout": "acdfghjklmb\nbcdfghjklma\n"
+    }
+  ]
+}
