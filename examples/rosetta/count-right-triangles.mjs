@@ -16,7 +16,7 @@ for (const bound of [100, 1_000_000, 10_000_000, 100_000_000]) {
     output
   );
   if (bound === 100) {
-    assert.equal(output, rightTriangles.expected.join('\n') + '\n');
+    assert.equal(output, `${rightTriangles.expected.join('\n')}\n`);
   }
   console.log(bound, ...output.trim().split('\n'));
 }
