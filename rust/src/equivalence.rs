@@ -199,6 +199,11 @@ pub fn check_equivalence(
         split_version(from).0,
         split_version(to).0,
     );
+    let program = crate::formal::function_scope::lower_branch_locals(
+        program,
+        split_version(from).0,
+        split_version(to).0,
+    );
     let program = if matches!(split_version(to).0, "sql" | "bash")
         && let Some(plan) = crate::meta::real_reductions::plan(&program)
     {

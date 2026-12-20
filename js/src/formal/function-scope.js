@@ -3,7 +3,8 @@
 // function scope only for bindings which cross a block boundary.
 import { mapOrigins } from '../translation/source-origins.js';
 import { neutralName } from '../meta/names.js';
-import { rewrite, walk } from '../meta/tree.js';
+import { inferTypes } from '../meta/types.js';
+import { node, number, rewrite, walk } from '../meta/tree.js';
 import { machineTargets } from './machine-targets.js';
 
 const flatScopes = new Set([
@@ -19,7 +20,7 @@ const flatScopes = new Set([
   ...Object.keys(machineTargets),
 ]);
 
-function mark(body) {
+function sharedLocals(body) {
   const closed = new Set();
   const shared = new Set();
   // walk visits a block after its statements. A fresh declaration in a
@@ -40,6 +41,11 @@ function mark(body) {
       shared.add(item.name);
     }
   });
+  return shared;
+}
+
+function mark(body) {
+  const shared = sharedLocals(body);
   return shared.size
     ? rewrite(body, (item) =>
         item.kind === 'Declaration' && shared.has(item.name)
@@ -49,7 +55,92 @@ function mark(body) {
     : body;
 }
 
+// A Python integer assigned only inside a branch has function scope. A
+// zero initializer would silently turn an unbound read into a valid value.
+// Use the portable empty/singleton array operations instead. Both Rust
+// and Go check the index on every read, including the first iteration.
+function localCells(body, parameters) {
+  const names = sharedLocals(body);
+  if (!names.size) {
+    return body;
+  }
+  for (const parameter of parameters) {
+    names.delete(parameter.name);
+  }
+  walk(body, (item) => {
+    if (['Lambda', 'Function', 'BlockLambda', 'Closure'].includes(item.kind)) {
+      names.clear();
+    }
+    names.delete(item.variable);
+    if (['Declaration', 'Assignment'].includes(item.kind)) {
+      if (item.value?.type !== 'integer') {
+        names.delete(item.name);
+      }
+    } else if (item.kind !== 'Name') {
+      names.delete(item.name);
+    }
+  });
+  if (!names.size) {
+    return body;
+  }
+  const array = (elements) => node('ArrayLiteral', { elements, type: 'array' });
+  const lowered = rewrite(body, (item) => {
+    if (!names.has(item.name)) {
+      return item;
+    }
+    if (item.kind === 'Name') {
+      return node('Index', {
+        array: { ...item, type: 'array' },
+        index: number(0),
+        type: 'integer',
+      });
+    }
+    return node('Assignment', {
+      name: item.name,
+      operator: '=',
+      value: array([item.value]),
+    });
+  });
+  const cells = [...names]
+    .sort()
+    .map((name) =>
+      node('Declaration', {
+        name,
+        type: 'array',
+        value: array([]),
+        mutable: true,
+      })
+    );
+  return { ...lowered, statements: [...cells, ...lowered.statements] };
+}
+
+export function lowerBranchLocals(program, from, to) {
+  if (from !== 'python' || !['go', 'rust'].includes(to)) {
+    return program;
+  }
+  const main = localCells(program.main, program.mainParameters ?? []);
+  let changed = main !== program.main;
+  const functions = mapOrigins(program.functions, (item) => {
+    const body = localCells(item.body, item.parameters);
+    if (body === item.body) {
+      return item;
+    }
+    changed = true;
+    // Inference may have missed a return type when the only reachable
+    // declaration was in an inner block.
+    return {
+      ...item,
+      body,
+      returnType: item.returnType === 'nothing' ? undefined : item.returnType,
+    };
+  });
+  return changed ? inferTypes({ ...program, functions, main }) : program;
+}
+
 export function functionScope(program, from, to) {
+  if (['go', 'rust'].includes(to)) {
+    return lowerBranchLocals(program, from, to);
+  }
   if (!['javascript', 'typescript'].includes(to) || !flatScopes.has(from)) {
     return program;
   }

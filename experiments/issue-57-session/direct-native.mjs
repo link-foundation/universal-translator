@@ -22,6 +22,10 @@ for (const [page, from, to] of [
   [780, 'python', 'rust'],
   [5330, 'rust', 'go'],
   [8088, 'rust', 'go'],
+  [2641, 'python', 'go'],
+  [2641, 'python', 'rust'],
+  [13596, 'python', 'go'],
+  [13596, 'python', 'rust'],
 ]) {
   const { sources, runs } = JSON.parse(
     readFileSync(`examples/rosetta/${page}.json`, 'utf8')

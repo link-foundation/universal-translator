@@ -1,15 +1,15 @@
 //! Preserve the evaluation point of a local initialized inside a branch.
 //! Use JS function scope for implicit locals read after their block closes.
 use super::names::neutral_name;
-use crate::meta::{Node, Settings, rewrite, walk};
+use crate::meta::{Node, Settings, number, rewrite, walk};
 use std::collections::HashSet;
 
-fn mark(body: Node) -> Node {
+fn shared_locals(body: &Node) -> HashSet<String> {
     let mut closed = HashSet::new();
     let mut shared = HashSet::new();
     // walk visits statements before the enclosing block. A new declaration
     // in a sibling loop starts a fresh temporary until that loop ends.
-    walk(&body, |item| {
+    walk(body, |item| {
         if item.is("Block") {
             for statement in item.nodes("statements") {
                 if statement.is("Declaration")
@@ -26,6 +26,11 @@ fn mark(body: Node) -> Node {
             }
         }
     });
+    shared
+}
+
+fn mark(body: Node) -> Node {
+    let shared = shared_locals(&body);
     if shared.is_empty() {
         return body;
     }
@@ -37,7 +42,118 @@ fn mark(body: Node) -> Node {
     })
 }
 
+// An empty integer vector represents an unbound local. Indexing it before
+// the first assignment fails in both targets, instead of inventing a zero.
+fn local_cells(body: Node, parameters: Vec<&Node>) -> (Node, bool) {
+    let mut names = shared_locals(&body);
+    if names.is_empty() {
+        return (body, false);
+    }
+    for parameter in parameters {
+        if let Some(id) = parameter.str("name") {
+            names.remove(id);
+        }
+    }
+    walk(&body, |item| {
+        if matches!(
+            item.kind.as_str(),
+            "Lambda" | "Function" | "BlockLambda" | "Closure"
+        ) {
+            names.clear();
+        }
+        if let Some(id) = item.str("variable") {
+            names.remove(id);
+        }
+        if let Some(id) = item.str("name") {
+            let integer_write = matches!(item.kind.as_str(), "Assignment" | "Declaration")
+                && item.node("value").and_then(|v| v.str("type")) == Some("integer");
+            if !item.is("Name") && !integer_write {
+                names.remove(id);
+            }
+        }
+    });
+    if names.is_empty() {
+        return (body, false);
+    }
+    let array = |elements: Vec<Node>| {
+        Node::new("ArrayLiteral")
+            .with("elements", elements)
+            .with("type", "array")
+    };
+    let mut lowered = rewrite(body, |item| {
+        let Some(id) = item.str("name").filter(|id| names.contains(*id)) else {
+            return item;
+        };
+        if item.is("Name") {
+            return Node::new("Index")
+                .with("array", item.with("type", "array"))
+                .with("index", number(0.0))
+                .with("type", "integer");
+        }
+        Node::new("Assignment")
+            .with("name", id)
+            .with("operator", "=")
+            .with(
+                "value",
+                array(vec![
+                    item.node("value")
+                        .expect("checked integer initializer")
+                        .clone(),
+                ]),
+            )
+    });
+    let mut names: Vec<_> = names.into_iter().collect();
+    names.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+    let mut cells: Vec<Node> = names
+        .into_iter()
+        .map(|name| {
+            Node::new("Declaration")
+                .with("name", name)
+                .with("type", "array")
+                .with("value", array(vec![]))
+                .with("mutable", true)
+        })
+        .collect();
+    cells.extend(lowered.node_list("statements"));
+    lowered.set("statements", cells);
+    (lowered, true)
+}
+
+pub(crate) fn lower_branch_locals(mut program: Node, from: &str, to: &str) -> Node {
+    if from != "python" || !matches!(to, "go" | "rust") {
+        return program;
+    }
+    let mut changed = false;
+    if let Some(body) = program.node("main").cloned() {
+        let (main, updated) = local_cells(body, program.nodes("mainParameters"));
+        changed = updated;
+        program.set("main", main);
+    }
+    let mut functions = program.node_list("functions");
+    for item in &mut functions {
+        if let Some(body) = item.node("body").cloned() {
+            let (body, updated) = local_cells(body, item.nodes("parameters"));
+            if updated {
+                changed = true;
+                item.set("body", body);
+                if item.str("returnType") == Some("nothing") {
+                    item.remove("returnType");
+                }
+            }
+        }
+    }
+    if changed {
+        program.set("functions", functions);
+        crate::meta::types::infer_types(program)
+    } else {
+        program
+    }
+}
+
 pub(super) fn adapt(mut program: Node, settings: &Settings) -> Node {
+    if matches!(settings.to.as_str(), "go" | "rust") {
+        return lower_branch_locals(program, &settings.from, &settings.to);
+    }
     if !matches!(settings.to.as_str(), "javascript" | "typescript") {
         return program;
     }

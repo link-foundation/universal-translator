@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
-import { createTranslator } from '../src/index.js';
+import { checkEquivalence, createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 const translate = (source) =>
@@ -41,4 +41,43 @@ describe('Python multiple assignment', () => {
       expect(() => translator.toMeta(source, 'python')).toThrow();
     }
   });
+});
+
+describe('Python locals shared by branches', () => {
+  const source = `def pick(i):
+    if i == 1:
+        result = 21
+    if i == 2:
+        result = 17
+    result = result + 1
+    return result
+print(pick(1))
+print(pick(2))
+`;
+  for (const to of ['go', 'rust']) {
+    it(`keeps an unbound local empty until an assignment in ${to}`, () => {
+      const check = (translation) =>
+        checkEquivalence(translator, {
+          source,
+          from: 'python',
+          to,
+          translation,
+        });
+      const { translation, equivalent } = check();
+      expect(equivalent).toBe(true);
+      expect(translation).toContain(
+        to === 'go' ? 'result := []int{}' : 'let mut result: Vec<i64> = vec![];'
+      );
+      expect(translation).toContain('return result[0]');
+      expect(check(translation.replace('21', '20')).equivalent).toBe(false);
+      expect(
+        check(translation.replace('result[0]', 'result[1]')).equivalent
+      ).toBe(false);
+    });
+    it(`leaves separate scratch variables and declared outer writes alone in ${to}`, () => {
+      const program =
+        'total = 0\nwhile total < 2:\n    x = total + 1\n    total = x\nwhile total < 3:\n    x = total + 1\n    total = x\nprint(total)\n';
+      expect(translator.translate(program, 'python', to)).not.toContain('[0]');
+    });
+  }
 });

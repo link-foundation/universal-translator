@@ -46,3 +46,41 @@ fn rejects_unsupported_unpacking_and_conflicting_targets() {
         assert!(translator.to_meta(source, "python").is_err(), "{source}");
     }
 }
+
+#[test]
+fn shared_branch_locals_remain_unbound_until_written() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source = "def pick(i):\n    if i == 1:\n        result = 21\n    if i == 2:\n        result = 17\n    result = result + 1\n    return result\nprint(pick(1))\nprint(pick(2))\n";
+    for (to, cell) in [
+        ("go", "result := []int{}"),
+        ("rust", "let mut result: Vec<i64> = vec![];"),
+    ] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "python"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert!(report.translation.contains(cell), "{}", report.translation);
+        assert!(report.translation.contains("return result[0]"));
+        for changed in [
+            report.translation.replace("21", "20"),
+            report.translation.replacen("result[0]", "result[1]", 1),
+        ] {
+            assert!(!check(Some(&changed)).equivalent);
+        }
+        let scratch = "total = 0\nwhile total < 2:\n    x = total + 1\n    total = x\nwhile total < 3:\n    x = total + 1\n    total = x\nprint(total)\n";
+        assert!(
+            !translator
+                .translate(scratch, "python", to, Mode::default())
+                .unwrap()
+                .contains("[0]")
+        );
+    }
+}
