@@ -1,3 +1,4 @@
+import { legendre } from './legendre.mjs';
 import { primeNeighbors } from './prime-neighbors.mjs';
 import { primePartitions } from './prime-partitions.mjs';
 import { factorWidths } from './factor-widths.mjs';
@@ -926,6 +927,7 @@ export const functions = [
   ipAddress,
   ...primePartitions,
   ...primeNeighbors,
+  legendre,
   upc,
   exponentialSums,
   factorWidths,
