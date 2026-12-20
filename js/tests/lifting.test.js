@@ -228,3 +228,15 @@ console.log(Δ(1, 2));`;
     expect(run(lifted)).toBe('15\n');
   }
 });
+
+it('lifts LLVM array literals in call argument order', () => {
+  const input = `function total(first, a, between, b) {
+    return first + a[1] + between + b[0];
+  }
+  console.log(total(20, [3, 5], 4, [7]));`;
+  const machine = translator.translate(input, 'javascript', 'llvm');
+  const lifted = translator.translate(machine, 'llvm', 'javascript');
+  expect(lifted).toContain('total(20, [3, 5], 4, [7])');
+  expect(run(lifted)).toBe('36\n');
+  expect(translator.translate(lifted, 'javascript', 'llvm')).toBe(machine);
+});

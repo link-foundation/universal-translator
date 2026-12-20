@@ -349,6 +349,12 @@ fn branch_layout(lines: &[String]) -> Result<BranchLayout<'_>> {
     Ok(layout)
 }
 
+struct Initializer {
+    address: String,
+    value: Operand,
+    origins: Origins,
+}
+
 struct LlvmBody<'a> {
     lines: &'a [String],
     constants: &'a LlvmConstants,
@@ -359,6 +365,7 @@ struct LlvmBody<'a> {
     def_origins: HashMap<String, Origins>,
     emitted: HashSet<String>,
     remaining: HashMap<String, i64>,
+    initializers: HashMap<String, Vec<Initializer>>,
     spills: Vec<(usize, Operand, Origins)>,
     code: Vec<Instruction>,
     code_origins: Vec<(usize, Origins)>,
@@ -385,6 +392,7 @@ impl<'a> LlvmBody<'a> {
             def_origins: HashMap::new(),
             emitted: HashSet::new(),
             remaining: HashMap::new(),
+            initializers: HashMap::new(),
             spills: Vec::new(),
             code: Vec::new(),
             code_origins: Vec::new(),
@@ -440,6 +448,13 @@ impl<'a> LlvmBody<'a> {
     /// A temporary with a single use is written at that use; a temporary
     /// with several uses is written at the first and stays on the stack.
     fn emit_temporary(&mut self, name: &str) -> Result<()> {
+        // Each element address uses this same temporary. Remove the pending
+        // stores before replaying them at the argument's position.
+        if let Some(entries) = self.initializers.remove(name) {
+            for entry in entries {
+                self.store_element(&entry)?;
+            }
+        }
         let enclosing = current();
         let _origin = active_origins(self.def_origins.get(name).cloned().unwrap_or_default());
         let node = self
@@ -686,6 +701,42 @@ impl<'a> LlvmBody<'a> {
         self.define(name, node)
     }
 
+    /// Keep a fresh array literal together until the consumer emits its
+    /// operands in order. Other stores still happen at the original address.
+    fn initializer_array(&self, address: &str) -> Option<String> {
+        let Node::Gep(Operand::Temp(name), Operand::Push(index), _) = self.defs.get(address)?
+        else {
+            return None;
+        };
+        let Node::NewArray(arguments, _) = self.defs.get(name)? else {
+            return None;
+        };
+        let Operand::Push(length) = arguments.first()? else {
+            return None;
+        };
+        let count = self.initializers.get(name).map_or(0, Vec::len);
+        (*length + 1.0 == *self.uses.get(name)? as f64
+            && self.uses.get(address) == Some(&1)
+            && !self.emitted.contains(name)
+            && *index == count as f64
+            && index < length)
+            .then(|| name.clone())
+    }
+
+    fn store_element(&mut self, entry: &Initializer) -> Result<()> {
+        let _origin = active_origins(entry.origins.clone());
+        self.element(&entry.address)?;
+        self.emit_operand(&entry.value)?;
+        self.push(
+            if matches!(self.defs.get(&entry.address), Some(Node::Gep(_, _, true))) {
+                Instruction::StoreRealElement
+            } else {
+                Instruction::StoreElement
+            },
+        );
+        Ok(())
+    }
+
     fn store(&mut self, value: &str, address: &str) -> Result<()> {
         if self.parameters.contains(value) {
             return Ok(());
@@ -695,16 +746,17 @@ impl<'a> LlvmBody<'a> {
             let index = group(&found, 1).parse::<usize>().unwrap_or(0);
             let node = self.operand(value)?;
             self.spills.push((index, node, current()));
-        } else if let Some(Node::Gep(_, _, real)) = self.defs.get(address) {
-            let real = *real;
-            self.element(address)?;
-            let operand = self.operand(value)?;
-            self.emit_operand(&operand)?;
-            self.push(if real {
-                Instruction::StoreRealElement
+        } else if matches!(self.defs.get(address), Some(Node::Gep(..))) {
+            let entry = Initializer {
+                address: address.to_owned(),
+                value: self.operand(value)?,
+                origins: current(),
+            };
+            if let Some(name) = self.initializer_array(address) {
+                self.initializers.entry(name).or_default().push(entry);
             } else {
-                Instruction::StoreElement
-            });
+                self.store_element(&entry)?;
+            }
         } else {
             let operand = self.operand(value)?;
             self.emit_operand(&operand)?;

@@ -373,3 +373,15 @@ console.log(Δ(1, 2));";
         assert_same_program(&lifted, source);
     }
 }
+
+#[test]
+fn lifts_llvm_array_literals_in_call_argument_order() {
+    let source = "function total(first, a, between, b) {
+    return first + a[1] + between + b[0];
+  }
+  console.log(total(20, [3, 5], 4, [7]));";
+    let machine = translate(source, "javascript", "llvm");
+    let lifted = translate(&machine, "llvm", "javascript");
+    assert!(lifted.contains("total(20, [3, 5], 4, [7])"), "{lifted}");
+    assert_eq!(translate(&lifted, "javascript", "llvm"), machine);
+}

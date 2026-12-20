@@ -242,6 +242,7 @@ class LlvmBody {
     this.defs = new Map();
     this.emitted = new Set();
     this.remaining = new Map();
+    this.initializers = new Map();
     this.spills = [];
     this.code = [];
     this.pendingOrigins = [];
@@ -274,6 +275,15 @@ class LlvmBody {
   // A temporary with a single use is written at that use; a temporary with
   // several uses is written at the first and stays on the stack.
   emitTemporary(name) {
+    // Replay the stores at the argument's position. Remove the pending
+    // entries first because each element address uses this same temporary.
+    const entries = this.initializers.get(name);
+    if (entries) {
+      this.initializers.delete(name);
+      for (const { address, value, origin } of entries) {
+        this.storeElement(address, value, origin);
+      }
+    }
     const node = this.defs.get(name);
     const total = this.uses.get(name) ?? 0;
     if (total <= 1) {
@@ -501,6 +511,41 @@ class LlvmBody {
     return this.define(name, { kind: 'load', slot: this.slot(address) });
   }
 
+  // Ordinary SSA values are emitted at their use. If a freshly allocated
+  // literal is built on the stack earlier, it jumps ahead of scalar
+  // arguments. Hold only ascending, single-use element initializers.
+  bufferElement(address, value, origin) {
+    const { array, index } = this.defs.get(address);
+    const allocation = this.defs.get(array.name);
+    const entries = this.initializers.get(array.name) ?? [];
+    if (
+      allocation?.kind !== 'new-array' ||
+      allocation.args[0]?.kind !== 'push' ||
+      allocation.args[0].value + 1 !== this.uses.get(array.name) ||
+      this.uses.get(address) !== 1 ||
+      this.emitted.has(array.name) ||
+      index.kind !== 'push' ||
+      index.value !== entries.length ||
+      index.value >= allocation.args[0].value
+    ) {
+      return false;
+    }
+    entries.push({ address, value, origin });
+    this.initializers.set(array.name, entries);
+    return true;
+  }
+
+  storeElement(address, value, origin) {
+    this.element(address);
+    this.emit(value);
+    this.code.push(
+      withOrigin(
+        [this.defs.get(address).real ? 'store-real-element' : 'store-element'],
+        origin
+      )
+    );
+  }
+
   store(value, address) {
     if (this.parameters.has(value)) {
       return;
@@ -515,11 +560,11 @@ class LlvmBody {
         ),
       });
     } else if (this.defs.get(address)?.kind === 'gep') {
-      this.element(address);
-      this.emit(this.operand(value));
-      this.code.push([
-        this.defs.get(address).real ? 'store-real-element' : 'store-element',
-      ]);
+      const operand = this.operand(value);
+      const origin = linesOrigin(this.lines, this.index);
+      if (!this.bufferElement(address, operand, origin)) {
+        this.storeElement(address, operand, origin);
+      }
     } else {
       this.emit(this.operand(value));
       this.code.push(['store', this.slot(address)]);
