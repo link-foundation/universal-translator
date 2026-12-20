@@ -859,19 +859,22 @@ class Lexer {
     if (!match) {
       return false;
     }
-    const [spelling, prefix, digits] = match;
-    const value = Number(spelling.replaceAll('_', ''));
+    const [spelling, prefix, body] = match;
+    // In Rust, underscores may also precede a suffix or another underscore.
+    const rustSuffix =
+      id === 'rust' ? /(?:i64|usize)$/u.exec(body)?.[0] : undefined;
+    const digits = rustSuffix ? body.slice(0, -rustSuffix.length) : body;
+    const value = Number(`0${prefix}${digits.replaceAll('_', '')}`);
     if (
       (id === 'rust' && /[BOX]/u.test(prefix)) ||
       (['javascript', 'typescript'].includes(id) && digits.startsWith('_')) ||
-      digits.endsWith('_') ||
-      digits.includes('__') ||
+      (id !== 'rust' && (digits.endsWith('_') || digits.includes('__'))) ||
       !Number.isSafeInteger(value)
     ) {
       throw new SyntaxError('Unsupported integer literal', this.line);
     }
     this.index += spelling.length;
-    this.push('number', String(value));
+    this.push('number', String(value), { rustSuffix });
     return true;
   }
 

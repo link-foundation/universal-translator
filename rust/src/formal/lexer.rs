@@ -1242,14 +1242,22 @@ impl<'a> Lexer<'a> {
             .take_while(|c| c.is_alphanumeric() || **c == '_')
             .count();
         let digits = self.slice(self.index + 2, self.index + length);
+        // Leave the suffix for the same type check as a decimal integer.
+        let digits = if id == "rust" {
+            digits
+                .strip_suffix("i64")
+                .or_else(|| digits.strip_suffix("usize"))
+                .unwrap_or(&digits)
+        } else {
+            &digits
+        };
         if (matches!(id, "javascript" | "typescript") && digits.starts_with('_'))
-            || digits.ends_with('_')
-            || digits.contains("__")
+            || (id != "rust" && (digits.ends_with('_') || digits.contains("__")))
         {
             return None;
         }
         let value = u64::from_str_radix(&digits.replace('_', ""), base).ok()?;
-        (value <= crate::meta::MAX_SAFE_INTEGER as u64).then_some((length, value))
+        (value <= crate::meta::MAX_SAFE_INTEGER as u64).then_some((2 + digits.len(), value))
     }
 
     fn number(&mut self) -> bool {
@@ -1272,8 +1280,13 @@ impl<'a> Lexer<'a> {
             let Some((length, value)) = self.based_integer() else {
                 return false;
             };
-            self.push(TokenType::Number, &value.to_string());
+            let decimal = value.to_string();
+            self.push(TokenType::Number, &decimal);
             self.index += length;
+            if let Some(suffix) = self.rust_integer_suffix(&decimal) {
+                self.tokens.last_mut().expect("pushed").rust_integer_suffix = Some(suffix);
+                self.index += suffix.len();
+            }
             return true;
         }
         if rest.get(length) == Some(&'.') {

@@ -31,6 +31,16 @@ it('preserves explicit integer bases and the Go leading zero rule', () => {
   ).toBe('print(10.5 + 100.0)\n');
 });
 
+it('keeps Rust suffixes separate from the digits of a based integer', () => {
+  expect(
+    translator.translate(
+      'fn main(){println!("{}", 0x_2a_i64);println!("{}", 0b10__10usize);println!("{}", 0o7_);}',
+      'rust',
+      'python'
+    )
+  ).toBe('print(42)\nprint(10)\nprint(7)\n');
+});
+
 it('rejects invalid digits, separators, prefixes and inexact integers', () => {
   for (const [language, source] of [
     ['go', 'func main(){fmt.Println(089)}'],
@@ -39,6 +49,9 @@ it('rejects invalid digits, separators, prefixes and inexact integers', () => {
     ['javascript', 'console.log(0x_ff);'],
     ['python', 'print(0o1__2)'],
     ['rust', 'fn main(){let x=0O7;}'],
+    ['rust', 'fn main(){let x=0x_i64;}'],
+    ['rust', 'fn main(){let x=0b102usize;}'],
+    ['rust', 'fn main(){let x=0x1i64foo;}'],
   ]) {
     expect(() => translator.toMeta(source, language)).toThrow();
   }

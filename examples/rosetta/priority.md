@@ -692,3 +692,4 @@ subsequent bin counts files with that many decimal digits in their byte size.
 Run `node experiments/issue-57-session/sequence-reference.mjs` to verify these
 answers with a set of tick distances, a square-times-cube enumeration and
 a digit-cycle search respectively.
+| [1667](1667.json) | Interpret binary, octal, decimal and hexadecimal literals. Include alternate prefixes, Go’s leading zero, digit separators and Rust i64 and usize suffixes. |

@@ -46,6 +46,17 @@ fn explicit_integer_bases_and_go_leading_zeroes() {
 }
 
 #[test]
+fn rust_based_integer_suffixes() {
+    let source = r#"fn main(){println!("{}", 0x_2a_i64);println!("{}", 0b10__10usize);println!("{}", 0o7_);}"#;
+    assert_eq!(
+        Translator::new()
+            .translate(source, "rust", "python", Mode::default())
+            .unwrap(),
+        "print(42)\nprint(10)\nprint(7)\n"
+    );
+}
+
+#[test]
 fn invalid_digits_separators_prefixes_and_inexact_integers() {
     let translator = Translator::new();
     for (language, source) in [
@@ -55,6 +66,9 @@ fn invalid_digits_separators_prefixes_and_inexact_integers() {
         ("javascript", "console.log(0x_ff);"),
         ("python", "print(0o1__2)"),
         ("rust", "fn main(){let x=0O7;}"),
+        ("rust", "fn main(){let x=0x_i64;}"),
+        ("rust", "fn main(){let x=0b102usize;}"),
+        ("rust", "fn main(){let x=0x1i64foo;}"),
     ] {
         assert!(translator.to_meta(source, language).is_err(), "{source}");
     }
