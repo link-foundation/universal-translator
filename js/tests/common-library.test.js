@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -26,6 +27,24 @@ const read = (name) => readFileSync(`examples/programs/${name}.js`, 'utf8');
 const translator = createTranslator();
 
 describe('common library route', () => {
+  it('keeps Python byte I/O usable without pathlib', () => {
+    const source = `import os
+import sys
+import tempfile
+sys.modules["pathlib"] = None
+from common_library import read_file_bytes, write_file_bytes
+with tempfile.TemporaryDirectory() as directory:
+    path = os.path.join(directory, "data")
+    write_file_bytes(path, [0, 128, 255])
+    print(read_file_bytes(path))`;
+    expect(
+      execFileSync('python3', ['-B', '-c', source], {
+        cwd: 'common-library',
+        encoding: 'utf8',
+      })
+    ).toBe('[0, 128, 255]\n');
+  });
+
   it('replaces prints with library calls and imports the library', () => {
     const python = translate(read('sum-of-squares'), 'javascript', 'python', {
       commonLibrary: true,

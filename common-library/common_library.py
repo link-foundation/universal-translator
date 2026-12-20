@@ -1,7 +1,6 @@
 """Common-library operations for Python."""
 
 import os
-from pathlib import Path
 import socket
 import stat
 import sys
@@ -141,7 +140,12 @@ def list_directory(path):
 
 
 def real_path(path):
-    return os.fsencode(Path(path).resolve(strict=True)).decode("utf-8")
+    # Python 2.7 uses the byte I/O helpers but has no pathlib. Python 3.5
+    # always resolves strictly and does not accept a strict argument.
+    from pathlib import Path
+    target = Path(path)
+    resolved = target.resolve() if sys.version_info < (3, 6) else target.resolve(strict=True)
+    return os.fsencode(str(resolved)).decode("utf-8")
 
 
 def file_size(path):
