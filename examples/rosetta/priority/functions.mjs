@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { englishScales } from './english-scales.mjs';
 import { tokenGroups } from './token-groups.mjs';
 import { textIndexes } from './text-indexes.mjs';
 import { symbolOrders } from './symbol-orders.mjs';
@@ -615,4 +616,5 @@ export const functions = [
   ...symbolOrders,
   ...textIndexes,
   ...tokenGroups,
+  ...englishScales,
 ];
