@@ -1,3 +1,5 @@
+import { awakening } from './awakening.mjs';
+import { eulerCircuit } from './euler-circuit.mjs';
 import { pfaffian } from './pfaffian.mjs';
 import { wavelet } from './wavelet.mjs';
 import { jury, routh } from './stability.mjs';
@@ -648,6 +650,7 @@ export const integerGroups = {
     eulerNumber,
     golden,
     dice,
+    awakening,
     cooling,
   ],
   'rosetta-constrained': [
@@ -657,6 +660,7 @@ export const integerGroups = {
     fourSquares,
     knapsack,
     heldKarp,
+    eulerCircuit,
     banker,
     colouring,
     doubleList,

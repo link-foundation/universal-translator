@@ -1378,3 +1378,18 @@ stable partition, using three bits per sum because only five
 symbols are odd. The other keeps the partition as two bit streams,
 consuming the next symbol in the indicated stream as the prefix
 advances. Direct occurrence counts supply the oracle.
+
+## Awakening counts and Eulerian circuits
+
+Page 13613 runs 1024 trials with the seeded 16-bit generator.
+A high bit of one gives heads and one interview. Tails gives two.
+The output is the number of heads interviews, total interviews and
+their ratio in basis points rounded down. The programs count
+interviews directly or derive them from the number of tails.
+
+Page 20729 runs Hierholzer's algorithm on the two directed input
+graphs named on the page, both connected and balanced. The programs
+scan a marked edge list or pop destinations from adjacency queues
+in the supplied order. Their circuits start at vertex zero and
+contain four and eleven vertex labels including the returning zero.
+The trail uses at most eleven base-seven digits, below 2³¹.
