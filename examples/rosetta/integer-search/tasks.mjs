@@ -20,6 +20,7 @@ import { pellSolutions } from './pellSolutions.mjs';
 import { octalCounter } from './octalCounter.mjs';
 import { stairs } from './stairs.mjs';
 import { rightTriangles } from './pythagorean.mjs';
+import { selfContained } from './self-contained.mjs';
 import { decimalCounting } from './decimalCounting.mjs';
 import { rotationBlocks } from './rotationBlocks.mjs';
 import { compensated } from './compensated.mjs';
@@ -893,6 +894,7 @@ export const integerGroups = {
     duality,
   ],
   'rosetta-recurrences': [
+    selfContained,
     ...recurrences,
     ...products,
     ...rows,
