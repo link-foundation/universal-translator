@@ -519,22 +519,23 @@ const changeable = {
 export const lookups = [alternades, odd, replaceE, neighbours, changeable];
 
 export function lookupSources(task) {
+  const file = task.file ?? 'unixdict.txt';
   const prefix = (language) =>
     task.helpers ? `${task.helpers[language]}\n\n` : '';
   const { javascript, python, go, rust } = withText({
-    javascript: `${prefix('javascript')}const words = readFileLines("unixdict.txt");
+    javascript: `${prefix('javascript')}const words = readFileLines("${file}");
 const size = words.length;
 ${task.javascript}`,
-    python: `${prefix('python')}words = read_file_lines("unixdict.txt")
+    python: `${prefix('python')}words = read_file_lines("${file}")
 size = len(words)
 ${task.python}`,
     go: `${prefix('go')}func main() {
-    words := utReadFileLines("unixdict.txt")
+    words := utReadFileLines("${file}")
     size := len(words)
 ${indent(task.go, 4)}
 }`,
     rust: `${prefix('rust')}fn main() {
-    let words = read_file_lines("unixdict.txt");
+    let words = read_file_lines("${file}");
     let size = words.len() as i64;
 ${indent(task.rust, 4)}
 }`,

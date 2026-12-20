@@ -32,13 +32,35 @@ for (const page of pages) {
   );
 }
 
-const bytes = await readFile(file);
-assert.equal(
-  createHash('sha256').update(bytes).digest('hex'),
-  'c3c2872e59c307d7e429a6a90c6d3be90746a36bee03389058d0214aa38973bc',
-  'Expected the original unixdict.txt from the 2018 archive'
-);
-const contents = bytes.toString('utf8');
+const inputs = {
+  'unixdict.txt': [
+    file,
+    'c3c2872e59c307d7e429a6a90c6d3be90746a36bee03389058d0214aa38973bc',
+  ],
+  'words_alpha.txt': [
+    process.env.UT_WORDS_ALPHA,
+    '3ed0c94610d8bcf7c11bbb49c56aa49c7234d32b66824df91f554169e572da48',
+  ],
+  'words.txt': [
+    process.env.UT_WORDS,
+    '39a4ead879cc8283de87f2ec58e7b4b340d6caa724db1b52a91dccf2f273c5e7',
+  ],
+};
+async function checkedFile(name) {
+  const [path, digest] = inputs[name];
+  assert(
+    path,
+    `Provide the pinned ${name} as described in examples/rosetta/priority.md`
+  );
+  const bytes = await readFile(path);
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    digest,
+    `Unexpected contents for ${name}`
+  );
+  return bytes.toString('utf8');
+}
+const contents = await checkedFile('unixdict.txt');
 const engines = [javascriptEngine()];
 if (binary !== '-') {
   engines.push(rustEngine(binary));
@@ -48,29 +70,17 @@ for (const task of dictionaries) {
   if (pages.length && !pages.includes(String(task.pageid))) {
     continue;
   }
-  const title = `unixdict.txt page ${task.pageid}`;
+  const title = `${task.file ?? 'unixdict.txt'} page ${task.pageid}`;
   const fixture = JSON.parse(
     await readFile(
       new URL(`../../examples/rosetta/${task.pageid}.json`, import.meta.url)
     )
   );
   assert.deepEqual(fixture, dictionaryFixture(task));
-  let run;
-  if (task.run) {
-    assert(
-      process.env.UT_WORDS_ALPHA,
-      'Set UT_WORDS_ALPHA to the pinned words_alpha.txt file'
-    );
-    const extra = await readFile(process.env.UT_WORDS_ALPHA);
-    assert.equal(
-      createHash('sha256').update(extra).digest('hex'),
-      '3ed0c94610d8bcf7c11bbb49c56aa49c7234d32b66824df91f554169e572da48',
-      'Expected words_alpha.txt at dwyl/english-words commit 20f5cc9b'
-    );
-    run = task.run(contents, extra.toString('utf8'));
-  } else {
-    run = dictionaryRun(task, contents);
-  }
+  const list = task.file ? await checkedFile(task.file) : contents;
+  const run = task.run
+    ? task.run(list, await checkedFile(task.supplement))
+    : dictionaryRun(task, list);
   const words = run.stdout.trimEnd().split('\n');
   assert.equal(words.length, task.count, title);
   console.log(title, words.length, 'expected output rows');

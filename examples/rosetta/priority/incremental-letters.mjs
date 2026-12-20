@@ -30,6 +30,7 @@ function run(unix, alpha) {
 
 export const incremental = {
   pageid: 20589,
+  supplement: 'words_alpha.txt',
   revision: 420785,
   count: 6,
   run,

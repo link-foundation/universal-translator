@@ -10,21 +10,8 @@ function classes(entries) {
 
 // Keep the bucket function separate from equality. All characters outside
 // a-z can share buckets without changing any match.
-const helpers = {
-  javascript: `function ordered(word) {
-  let key = "";
-  for (let i = 0; i < ut_scalar_length(word); i++) {
-    const letter = ut_scalar_at(word, i);
-    let at = i;
-    while (at > 0 && ut_scalar_compare(ut_scalar_at(key, at - 1), letter) > 0) {
-      at--;
-    }
-    key = ut_scalar_slice(key, 0, at) + letter + ut_scalar_slice(key, at, i);
-  }
-  return key;
-}
-
-function bucket(key, capacity) {
+export const buckets = {
+  javascript: `function bucket(key, capacity) {
   let code = 0;
   for (let i = 0; i < ut_scalar_length(key); i++) {
     const letter = ut_scalar_at(key, i);
@@ -42,19 +29,7 @@ function bucket(key, capacity) {
   }
   return code;
 }`,
-  python: `def ordered(word):
-    result = ""
-    length = ut_scalar_length(word)
-    for i in range(length - 1, -1, -1):
-        char = ut_scalar_at(word, i)
-        p = 0
-        n = ut_scalar_length(result)
-        while p < n and ut_scalar_compare(char, ut_scalar_at(result, p)) > 0:
-            p += 1
-        result = ut_scalar_slice(result, 0, p) + char + ut_scalar_slice(result, p, n)
-    return result
-
-def bucket(key, capacity):
+  python: `def bucket(key, capacity):
     value = 0
     letters = "abcdefghijklmnopqrstuvwxyz"
     for j in range(ut_scalar_length(key)):
@@ -69,21 +44,7 @@ def bucket(key, capacity):
                 last = center - 1
         value = (31 * value + first + 1) % capacity
     return value`,
-  go: `func ordered(word string) string {
-    key := ""
-    n := ut_scalar_length(word)
-    for i := 0; i < n; i++ {
-        c := ut_scalar_at(word, i)
-        p := 0
-        for p < i && ut_scalar_compare(ut_scalar_at(key, p), c) < 0 {
-            p++
-        }
-        key = ut_scalar_slice(key, 0, p) + c + ut_scalar_slice(key, p, i)
-    }
-    return key
-}
-
-func bucket(key string, capacity int) int {
+  go: `func bucket(key string, capacity int) int {
     total := 0
     for i := ut_scalar_length(key) - 1; i >= 0; i-- {
         c := ut_scalar_at(key, i)
@@ -101,6 +62,69 @@ func bucket(key string, capacity int) int {
     }
     return total
 }`,
+  rust: `fn bucket(key: &str, capacity: i64) -> i64 {
+    let mut result = 0;
+    for pos in 0..ut_scalar_length(key) {
+        let c = ut_scalar_at(key, pos);
+        let mut lo = 0;
+        let mut hi = 26;
+        while lo < hi {
+            let i = (hi + lo) / 2;
+            if ut_scalar_compare(&c, &ut_scalar_at("abcdefghijklmnopqrstuvwxyz", i)) > 0 {
+                lo = i + 1;
+            } else {
+                hi = i;
+            }
+        }
+        result = (result * 37 + lo + 1) % capacity;
+    }
+    result
+}`,
+};
+
+const helpers = {
+  javascript: `function ordered(word) {
+  let key = "";
+  for (let i = 0; i < ut_scalar_length(word); i++) {
+    const letter = ut_scalar_at(word, i);
+    let at = i;
+    while (at > 0 && ut_scalar_compare(ut_scalar_at(key, at - 1), letter) > 0) {
+      at--;
+    }
+    key = ut_scalar_slice(key, 0, at) + letter + ut_scalar_slice(key, at, i);
+  }
+  return key;
+}
+
+${buckets.javascript}`,
+  python: `def ordered(word):
+    result = ""
+    length = ut_scalar_length(word)
+    for i in range(length - 1, -1, -1):
+        char = ut_scalar_at(word, i)
+        p = 0
+        n = ut_scalar_length(result)
+        while p < n and ut_scalar_compare(char, ut_scalar_at(result, p)) > 0:
+            p += 1
+        result = ut_scalar_slice(result, 0, p) + char + ut_scalar_slice(result, p, n)
+    return result
+
+${buckets.python}`,
+  go: `func ordered(word string) string {
+    key := ""
+    n := ut_scalar_length(word)
+    for i := 0; i < n; i++ {
+        c := ut_scalar_at(word, i)
+        p := 0
+        for p < i && ut_scalar_compare(ut_scalar_at(key, p), c) < 0 {
+            p++
+        }
+        key = ut_scalar_slice(key, 0, p) + c + ut_scalar_slice(key, p, i)
+    }
+    return key
+}
+
+${buckets.go}`,
   rust: `fn ordered(word: &str) -> String {
     let mut sorted = String::new();
     let mut length = 0;
@@ -122,24 +146,7 @@ func bucket(key string, capacity int) int {
     sorted
 }
 
-fn bucket(key: &str, capacity: i64) -> i64 {
-    let mut result = 0;
-    for pos in 0..ut_scalar_length(key) {
-        let c = ut_scalar_at(key, pos);
-        let mut lo = 0;
-        let mut hi = 26;
-        while lo < hi {
-            let i = (hi + lo) / 2;
-            if ut_scalar_compare(&c, &ut_scalar_at("abcdefghijklmnopqrstuvwxyz", i)) > 0 {
-                lo = i + 1;
-            } else {
-                hi = i;
-            }
-        }
-        result = (result * 37 + lo + 1) % capacity;
-    }
-    result
-}`,
+${buckets.rust}`,
 };
 
 // One-based links reserve zero for the end of a chain, even for an empty

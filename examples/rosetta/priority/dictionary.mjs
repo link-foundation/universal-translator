@@ -1,3 +1,4 @@
+import { anadromes } from './anadromes.mjs';
 import { wheel } from './word-wheel.mjs';
 import { ladder } from './word-ladder.mjs';
 import { anagramTasks } from './word-anagrams.mjs';
@@ -770,6 +771,7 @@ export const dictionaries = [
   ...anagramTasks,
   ladder,
   wheel,
+  anadromes,
   incremental,
 ];
 
@@ -777,7 +779,7 @@ export function dictionaryRun(task, contents) {
   const entries = contents.split(/\r?\n/u).filter(Boolean);
   if (task.matches) {
     return {
-      files: { 'unixdict.txt': contents, ...task.files },
+      files: { [task.file ?? 'unixdict.txt']: contents, ...task.files },
       stdout: task
         .matches(entries)
         .map((row) => `${row}\n`)
@@ -864,14 +866,16 @@ export function dictionaryFixture(task) {
       a.toLowerCase() < b.toLowerCase()
         ? -1
         : Number(a.toLowerCase() > b.toLowerCase());
+    const ordered = (words) =>
+      task.unsorted ? words : [...words].sort(byWord);
     return {
       revision: task.revision,
       scope: 'priority',
       ...lookupSources(task),
       runs: [
         dictionaryRun(task, ''),
-        dictionaryRun(task, [...task.words].sort(byWord).join('\n')),
-        dictionaryRun(task, `${[...task.more].sort(byWord).join('\r\n')}\r\n`),
+        dictionaryRun(task, ordered(task.words).join('\n')),
+        dictionaryRun(task, `${ordered(task.more).join('\r\n')}\r\n`),
       ],
     };
   }
