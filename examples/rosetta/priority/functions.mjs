@@ -1,3 +1,4 @@
+import { arithmeticTree } from './arithmetic-tree.mjs';
 import { xmlOutput } from './xml-output.mjs';
 import { topswops } from './topswops.mjs';
 import { legendre } from './legendre.mjs';
@@ -930,6 +931,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  arithmeticTree,
   xmlOutput,
   topswops,
   upc,
