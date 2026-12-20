@@ -24,6 +24,12 @@ jobs:
         include:
           - group: rosetta-core
             budget: 1380
+          - group: rosetta-priority
+            budget: 1380
+          - group: rosetta-vectors
+            budget: 1380
+          - group: rosetta-algebra
+            budget: 1380
           - group: rosetta-terminal
             budget: 1380
           - group: rosetta-integer-search

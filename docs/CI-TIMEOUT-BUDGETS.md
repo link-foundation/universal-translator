@@ -119,7 +119,7 @@ neither of which was involved in the original failure.
 | Job                     | Backstop         | Step budgets                                                                                       |
 | ----------------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
 | `test`                  | 20 min           | Bun 540s                                                                                           |
-| `rosetta-inventory`     | 5 min            | dependencies 90s, pinned contracts 20s, live task inventory 90s                                    |
+| `rosetta-inventory`     | 9 min            | dependencies 90s, pinned contracts 20s, direct translations 150s, live task inventory 90s          |
 | `translation`           | 35 min           | dependencies 240s, Rust test and CLI compilation 480s, Rust tests 720s                             |
 | `cross-language`        | 35 min per group | dependencies 90s, Rosetta CLI 1380s, controlled prose 660s, file I/O 1200s, portable examples 900s |
 | `native-translation`    | 100 min          | dependencies 240s, native matrices 540s each, examples 240s                                        |

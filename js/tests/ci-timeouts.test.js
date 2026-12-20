@@ -281,7 +281,7 @@ describe('CI timeout policy', () => {
       'changeset-check': 10,
       lint: 10,
       test: 20,
-      'rosetta-inventory': 5,
+      'rosetta-inventory': 9,
       translation: 35,
       'native-translation': 100,
       'rosetta-conformance': 100,
@@ -360,6 +360,9 @@ const MAX_BUDGET_SHARE_PERCENT = 70;
 
 const crossLanguageGroups = [
   'rosetta-core',
+  'rosetta-priority',
+  'rosetta-vectors',
+  'rosetta-algebra',
   'rosetta-terminal',
   'rosetta-integer-search',
   'rosetta-prime-sequences',

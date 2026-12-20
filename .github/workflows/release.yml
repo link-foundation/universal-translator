@@ -349,7 +349,7 @@ jobs:
   rosetta-inventory:
     name: Rosetta Code task inventory
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 9
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
     steps:
@@ -368,6 +368,9 @@ jobs:
         run: bash scripts/run-with-budget-warning.sh 90 "Rosetta Code inventory dependencies" npm ci --no-audit --no-fund
       - name: Require a behavioral contract for every Rosetta Code task
         run: bash scripts/run-with-budget-warning.sh 20 "Rosetta Code contract inventory" bun scripts/check-rosetta.mjs inventory
+      - name: Check direct Python, JavaScript, Rust and Go translations
+        if: ${{ !cancelled() }}
+        run: bash scripts/run-with-budget-warning.sh 150 "Rosetta Code direct translations" bun scripts/check-rosetta.mjs directions
       - name: Check both upstream task categories for inventory drift
         if: ${{ !cancelled() }}
         env:

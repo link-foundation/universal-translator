@@ -5,9 +5,9 @@ set -euo pipefail
 phase="${1:-all}"
 translator=target/debug/universal-translator
 case "$phase" in
-  all|rosetta|rosetta-core|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
+  all|rosetta|rosetta-core|rosetta-priority|rosetta-vectors|rosetta-algebra|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable) ;;
   *)
-    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
+    echo "Usage: $0 [all|rosetta|rosetta-core|rosetta-priority|rosetta-vectors|rosetta-algebra|rosetta-terminal|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts|rosetta-binaries|rosetta-loops|rosetta-countdown|rosetta-cubes|rosetta-newline-omission|rosetta-standard-error|rosetta-post-test|rosetta-loop-control|rosetta-loop-continue|rosetta-loop-break|rosetta-loop-break-jvm|rosetta-arithmetic|rosetta-integer-comparison|rosetta-palindrome|rosetta-file-io|rosetta-quarter-square|rosetta-sum-of-squares|controlled|controlled-length|controlled-gcd|controlled-arithmetic|controlled-tasks|controlled-integers|controlled-text|controlled-terminal|controlled-terminal-cursor|controlled-terminal-colour|controlled-sum-of-squares|controlled-loops|controlled-loops-for|controlled-loop-variants|controlled-loop-control|controlled-loop-continue|controlled-loop-break|file-io|file-io-sources|file-io-binaries|portable]" >&2
     exit 2
     ;;
 esac
@@ -34,8 +34,17 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-core ]]; the
   bun experiments/issue-57-session/ruby-tail-results.mjs "$translator"
 fi
 
+if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-priority ]]; then
+  failed=0
+  bun scripts/check-rosetta.mjs directions "$translator" || failed=1
+  bun scripts/check-rosetta.mjs probe-priority "$translator" || failed=1
+  bun experiments/issue-57-session/direct-native.mjs || failed=1
+  bun experiments/issue-57-session/direct-native.mjs "$translator" || failed=1
+  if (( failed )); then exit 1; fi
+fi
+
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-terminal ]]; then
-  pages=(5908 5909 5994 6076 6077 6078 6452 7349 7753)
+  pages=(5908 5909 5994 6076 6077 6078 6439 6452 6803 6812 7349 7396 7753 12043 21840 21846 22292)
   bun experiments/issue-57-session/build-terminal-programs.mjs --check
   for page in "${pages[@]}"; do
     bun scripts/check-rosetta.mjs probe "$page" javascript,python,ruby,c,sql,wat,arm64 "$translator"
@@ -47,7 +56,7 @@ if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-integer-sear
 fi
 
 case "$phase" in
-  all|rosetta|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts)
+  all|rosetta|rosetta-vectors|rosetta-algebra|rosetta-integer-search|rosetta-prime-sequences|rosetta-number-theory|rosetta-digit-searches|rosetta-divisibility|rosetta-prime-pairs|rosetta-recursive-sorts|rosetta-sorting|rosetta-collections|rosetta-matrices|rosetta-modular|rosetta-decimal|rosetta-prime-patterns|rosetta-numeric-puzzles|rosetta-recurrences|rosetta-constrained|rosetta-representations|rosetta-prime-digits|rosetta-divisor-counts)
     bun scripts/check-rosetta.mjs probe-integers "$phase" "$translator"
     ;;
 esac
@@ -277,13 +286,13 @@ fi
 # Check all 123 profiles and both binary inputs. Only the native terminal
 # executions above require the complete set of native toolchains.
 if [[ "$phase" == all || "$phase" == rosetta ]]; then
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5909 5994 6076 6077 6078 6452 7349 7753
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5909 5994 6076 6077 6078 6439 6452 6803 6812 7349 7396 7753 12043 21840 21846 22292
 elif [[ "$phase" == controlled-terminal ]]; then
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5994 6077
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5908 5994 6077 6439 6803 21846
 elif [[ "$phase" == controlled-terminal-cursor ]]; then
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5909 6076 6452
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 5909 6076 6452 6812 7396 22292
 elif [[ "$phase" == controlled-terminal-colour ]]; then
-  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 6078 7349 7753
+  ROSETTA_VERBOSE=1 bun experiments/issue-57-session/audit-contracts.mjs "$translator" 6078 7349 7753 12043 21840
 fi
 
 if [[ "$phase" == all || "$phase" == controlled-arithmetic ]]; then
