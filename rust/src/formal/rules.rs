@@ -871,18 +871,7 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
             .collect();
         Node::new("Interpolation").with("parts", parts)
     };
-    rewrite(program, |current| {
-        // A single field has no literal or second field to signal a join.
-        if syntax.text_join_concatenation
-            && matches!(
-                current.kind.as_str(),
-                "Declaration" | "Assignment" | "IndexAssignment" | "Return"
-            )
-            && let Some(value) = current.node("value").filter(|v| is_conversion(v))
-        {
-            let text = Node::new("Interpolation").with("parts", value.node_list("arguments"));
-            return current.with("value", text);
-        }
+    let joined_text = rewrite(program, |current| {
         if current.is("Print") {
             return match current.node("value").cloned() {
                 Some(value) => current.with("value", unwrap(value)),
@@ -910,6 +899,18 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
             return changed;
         }
         current
+    });
+    // Printing and joins already consume their conversions. Any remaining
+    // conversion is a single field, including inside comparisons and calls.
+    if !syntax.text_join_concatenation {
+        return joined_text;
+    }
+    rewrite(joined_text, |value| {
+        if is_conversion(&value) {
+            Node::new("Interpolation").with("parts", value.node_list("arguments"))
+        } else {
+            value
+        }
     })
 }
 

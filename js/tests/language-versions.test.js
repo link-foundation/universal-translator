@@ -257,6 +257,34 @@ it('recognizes PHP array_push only for one discarded append', () => {
 });
 
 describe('ECMAScript 5 expressions and array fill counters', () => {
+  it('keeps single fields inside comparisons and call arguments', () => {
+    const source = [
+      'function equal(left, right) { return left === right; }',
+      'const n = 7;',
+      'const text = "7";',
+      'if (text === `${n}` && `${n}` !== "8" && equal(`${n}`, text)) { console.log(n); }',
+    ].join('\n');
+    for (const to of [
+      'javascript@es5',
+      'python@3.5',
+      'python@2',
+      'csharp@5',
+      'scala@2.9',
+    ]) {
+      const { differences } = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to,
+      });
+      expect(differences).toEqual([]);
+    }
+    const shadowed =
+      'function String(n) { return n + 1; } if (String(4) === 5) { console.log(4); }';
+    expect(translate(shadowed, 'javascript@es5', 'javascript')).toContain(
+      'string(4)'
+    );
+  });
+
   it('keeps single and adjacent fields in concatenated text', () => {
     const source = [
       'function digits(n) { return `${n}`; }',

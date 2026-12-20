@@ -600,21 +600,7 @@ export function dropTextConversions(program, { from } = {}) {
     node('Interpolation', {
       parts: [...partsOf(current.left), ...partsOf(current.right)],
     });
-  return rewrite(program, (current) => {
-    // A single field has no literal or second field to signal a join.
-    if (
-      concatenated &&
-      ['Declaration', 'Assignment', 'IndexAssignment', 'Return'].includes(
-        current.kind
-      ) &&
-      current.value &&
-      isConversion(current.value)
-    ) {
-      return {
-        ...current,
-        value: node('Interpolation', { parts: current.value.arguments }),
-      };
-    }
+  const joinedText = rewrite(program, (current) => {
     if (current.kind === 'Print') {
       return { ...current, value: unwrap(current.value) };
     }
@@ -641,6 +627,15 @@ export function dropTextConversions(program, { from } = {}) {
     }
     return current;
   });
+  // Printing and joins already consume their conversions. Any remaining
+  // conversion is a single field, including inside comparisons and calls.
+  return concatenated
+    ? rewrite(joinedText, (value) =>
+        isConversion(value)
+          ? node('Interpolation', { parts: value.arguments })
+          : value
+      )
+    : joinedText;
 }
 
 // Add the names a tree reads to a set.

@@ -197,6 +197,33 @@ fn recognizes_php_array_push_only_for_one_discarded_append() {
 }
 
 #[test]
+fn keeps_single_fields_inside_comparisons_and_call_arguments() {
+    let source = r#"function equal(left, right) { return left === right; }
+const n = 7;
+const text = "7";
+if (text === `${n}` && `${n}` !== "8" && equal(`${n}`, text)) { console.log(n); }"#;
+    for target in [
+        "javascript@es5",
+        "python@3.5",
+        "python@2",
+        "csharp@5",
+        "scala@2.9",
+    ] {
+        let output = written(source, target);
+        let check = check_equivalence(
+            &Translator::new(),
+            (source, "javascript"),
+            (Some(&output), target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{target}: {:?}", check.differences);
+    }
+    let shadowed = "function String(n) { return n + 1; } if (String(4) === 5) { console.log(4); }";
+    assert!(read(shadowed, "javascript@es5").contains("string(4)"));
+}
+
+#[test]
 fn keeps_single_and_adjacent_fields_in_concatenated_text() {
     let source = r#"function digits(n) { return `${n}`; }
 let out = `${3}`;
