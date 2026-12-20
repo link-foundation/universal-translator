@@ -461,3 +461,5 @@ Read Rust to_string on text and integers. Check sampling, bit streams, Base64, S
 List directory entries in Unicode order, identify symbolic links and resolve paths. Check six filesystem tasks with isolated fixture trees.
 
 Count Pythagorean triples. Extend filesystem translation to seven targets and preserve ownership of C array results and lengths of byte buffers.
+
+Keep Go slice operations distinct from user bindings and update Perl UTF-8 file examples. Verify subset sums, quadruples, deconvolution, random responses and three integer searches.

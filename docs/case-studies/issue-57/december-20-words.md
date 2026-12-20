@@ -253,7 +253,7 @@ at lines 12 and 37 also exposed a version guard excluding Java 1.4.
 Both engines now use long arithmetic and check array positions and
 lengths with Integer.parseInt(Long.toString(x)) on Java 1.4 and 5,
 which predate Math.toIntExact. The [174 focused tests](data/2026-12-20/java52-green2.log.gz)
-and [goldens](data/2026-12-20/java52-goldens.log.gz) passed.
+and golden comparisons passed. The [later comparison](data/2026-12-20/perl76-test.log.gz) includes all Java examples.
 The [local replay](data/2026-12-20/java52-native.log.gz) used Java
 1.4 source on a current JDK. CI also runs the test with the historical JDK.
 
@@ -672,3 +672,77 @@ were probed through the JavaScript engine. The
 [inventory](data/2026-12-20/path73-inventory.log.gz) has 627 populated
 sets, 431 incomplete, 735 absent, none stale and 1,058 inputs per priority
 language. Native verification of every profile remains open.
+
+## Array lengths, subset witnesses and independent searches
+
+At d18c2c66 [the inventory](data/2026-12-20/sum75-inventory.log.gz)
+counted 627 populated sets, 433 partial and 733 missing.
+Use `bun experiments/issue-57-session/priority-probes.mjs - 11682 8305 3847 11933 14386 21122`
+to repeat six comparisons. Each task ran 17 checks through the JavaScript
+translator, including each of the twelve ordered language pairs.
+The [fixture checks](data/2026-12-20/seq76-tests.log.gz) also compare the
+checked-in programs and expected observations with their definitions.
+
+- [Pythagorean quadruples](data/2026-12-20/quad75-run.log.gz) enumerates
+  positive sides up to hypotenuse 2,200. A table of sums of two squares
+  independently checks the reduction of even inputs by powers of two.
+- The [subset problem](data/2026-12-20/sum75-run.log.gz) failed Rust to Go
+  at line 1. A local `len` hid the Go length operation. Renaming just
+  the bindings [still lost the library call](data/2026-12-20/sum75-details.log.gz)
+  at lines 15–18. Normalizing the trailing underscore reintroduced the
+  collision during type inference. Both readers now preserve the unshadowed
+  library identity before normalization. Run `bun test js/tests/identifiers.test.js -t 'Go slice'`
+  and `cargo test -j 1 --test identifiers separates_go_slice_builtins`.
+  Compare the [failure](data/2026-12-20/sum75-red.log.gz), [50 passing checks](data/2026-12-20/sum75-green.log.gz)
+  and [31-word witness](data/2026-12-20/sum75d-run.log.gz).
+- [Deconvolution](data/2026-12-20/deconv76-run.log.gz) uses forward
+  convolution to check both published inputs and fractional coefficients.
+  The programs use the first or last nonzero pivot with a common denominator.
+  The cases stay within the portable integer range and include a zero kernel.
+- [Magic 8 Ball](data/2026-12-20/magic76-run.log.gz) uses original text for
+  [ten positive, five uncertain and five negative replies](https://en.wikipedia.org/wiki/Magic_8_Ball).
+  Replay all 20 indices, a Unicode question, CRLF, a blank line and EOF.
+  There must be exactly one draw per nonempty question.
+- [Erdős–Nicolas numbers](data/2026-12-20/prefix76-run.log.gz) finds
+  the first eight even inputs and their divisor counts. A [separate sieve](data/2026-12-20/divisors76b.log.gz)
+  visits every integer through three million, including odd candidates.
+  The eighth result is 1,571,328 with 115 terms.
+- [No prime sums](data/2026-12-20/seq76a-run.log.gz) follows the definition,
+  worked example and linked sequences. The task list's double negative
+  conflicts with all three. Every subset sum must be nonprime. An empty
+  subset of earlier terms checks the candidate itself. The four programs
+  find eight terms for each variation. Run `node examples/rosetta/no-prime-sums.mjs`
+  for the [timed extension](data/2026-12-20/seq76-count2.log.gz). It uses
+  overlapping sieve blocks and verifies all 1,023 nonempty subsets per
+  variation by trial division. The tenth terms are 10,467,660, 78,060,135
+  and 40,768,260 respectively. A [simple sieve](data/2026-12-20/seq76-sieve.log.gz)
+  also agrees through nine terms in each sequence.
+
+Page 21340 starts with 1 because its first step is the higher even multiple 4. Both searches stop on a requested count. Compare the first six and seven
+with `node examples/rosetta/count-self-contained.mjs`. The [bounded oracle](data/2026-12-20/collatz76-count.log.gz)
+records 19,151 reaching 1,417,174 in 61 steps. The [123-profile check](data/2026-12-20/collatz76-all.log.gz)
+runs translated JavaScript and checks read-back. The separate [native probe](data/2026-12-20/collatz76-run.log.gz)
+covers ten textual targets and two binaries. The [inventory](data/2026-12-20/seq76-inventory.log.gz)
+at 692d0417 has 628 populated sets, 437 incomplete and 728 absent. Each
+priority language has 1,065 inputs. Full native verification remains open.
+
+## Hosted failures and corrections
+
+The earlier filesystem failures appeared in five groups. See [file size](data/2026-12-20/job-156313493159.log.gz)
+line 2212, [directory creation and truncation](data/2026-12-20/job-156313493167.log.gz)
+lines 2197 and 2227, [rename](data/2026-12-20/job-156313493194.log.gz) line
+2208, [directory checks](data/2026-12-20/job-156313493201.log.gz) lines 2205
+and 2248 and [removal](data/2026-12-20/job-156313493212.log.gz) line 2192.
+Those runs preceded 85e1c285. The [next manual run](data/2026-12-20/pipeline-50662286110.log.gz)
+at line 2104 and [PR run](data/2026-12-20/pipeline-50662295686.log.gz)
+at line 3114 reported `prefer-template` at count-right-triangles.mjs line 19.
+Commit 2f8ca914 uses a template literal.
+
+At d18c2c66 the [Rust job](data/2026-12-20/job-156332753627.log.gz)
+stopped at lines 761–763 before building. Both emitters select UTF-8 for
+operations with a path argument. Existing Perl read-lines and write-file
+examples still lacked these directives. Reproduce the [two differences](data/2026-12-20/perl76-red.log.gz)
+with `bun examples/programs/write-translations.mjs --check`. Commit 532931cd
+refreshes only those two examples. The [shared golden comparison](data/2026-12-20/perl76-test.log.gz)
+and [both Perl executions](data/2026-12-20/perl76-native.log.gz) pass.
+Run `bun examples/programs/verify-native.mjs --require-all --jobs=1 --tasks=read-a-file-line-by-line,write-entire-file perl`.

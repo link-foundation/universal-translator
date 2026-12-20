@@ -9,6 +9,11 @@ The [requirements and investigation](../../docs/case-studies/issue-57/december-2
 and [subsequent evidence](../../docs/case-studies/issue-57/december-20-arrays.md)
 record each batch and the differences between input, execution and equivalence counts.
 
+- [x] [Verify six direct translation cases](../../docs/case-studies/issue-57/december-20-words.md#array-lengths-subset-witnesses-and-independent-searches) and a 123-profile Collatz search. Check all seven self-contained numbers and three ten-term nonprime sequences independently.
+- [x] Reproduce the Go length collision and stale Perl UTF-8 examples, then rerun the regression cases. Check 1,065 inputs per priority language.
+- [ ] Verify the hosted Rust build after the Perl golden update and recheck all six priority groups. Compare actual file changes and stream output.
+- [ ] At 692d0417, address 437 partial and 728 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
 - [x] Add three anagram problems and shortest word ladders. Verify 1,018 inputs per priority language in the inventory and exercise all four new pages against the full dictionary.
