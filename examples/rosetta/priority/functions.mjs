@@ -1,3 +1,4 @@
+import { upc } from './upc.mjs';
 import { dateManipulation } from './date-manipulation.mjs';
 import { addressesTask } from './addresses.mjs';
 import { radixInput, radixOutput } from './radices.mjs';
@@ -915,6 +916,7 @@ export const functions = [
   zigzag,
   quadruples,
   isin,
+  upc,
   addressesTask,
   dateManipulation,
   radixInput,
