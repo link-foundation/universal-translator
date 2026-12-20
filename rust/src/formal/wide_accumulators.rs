@@ -235,6 +235,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         }
         multiplies |=
             item.str("operator") == Some("multiply") && item.str("type") == Some("integer");
+        scales |= product_remainder(item);
     });
     // Each digit can be tiny even when their positional value exceeds int.
     let array_fold = program
@@ -360,6 +361,19 @@ fn bounded_remainder(n: &Node) -> bool {
         && n.node("right").is_some_and(positive_int)
 }
 
+// The product is evaluated before reduction and can exceed int even
+// when every literal and the remainder itself fit.
+fn product_remainder(n: &Node) -> bool {
+    matches!(n.str("operator"), Some("remainder" | "modulo"))
+        && n.node("left").is_some_and(|product| {
+            product.str("operator") == Some("multiply")
+                && product.str("type") == Some("integer")
+                && ["left", "right"]
+                    .iter()
+                    .any(|side| product.node(side).is_some_and(|term| !term.is("Number")))
+        })
+}
+
 pub(super) fn operation(
     syntax: &Syntax,
     expression: &Node,
@@ -415,6 +429,8 @@ fn native_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         }
         if bounded_remainder(n) {
             bounded += 1;
+        } else {
+            scale |= product_remainder(n);
         }
         if n.str("operator").is_some_and(super::lowering::is_relation) {
             for side in ["left", "right"] {

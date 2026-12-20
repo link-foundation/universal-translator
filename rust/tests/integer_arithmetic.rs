@@ -439,6 +439,28 @@ fn widens_self_addition_across_calls_with_small_literals() {
 }
 
 #[test]
+fn widens_products_before_taking_a_computed_remainder() {
+    let source = "function reduce(q) { const divisor = q * q; let value = divisor - 1; value = value * q % divisor; return value; } console.log(reduce(2000));";
+    let t = Translator::new();
+    for (to, ty) in [
+        ("c", "long long"),
+        ("objc", "long long"),
+        ("cpp", "std::int64_t"),
+        ("java", "long"),
+        ("java@1.4", "long"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(&format!("{ty} value")),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
 fn widens_integer_array_products_accumulated_into_a_slot() {
     let source = "const factors = [30000, 30000]; const sums = [0]; for (let i=0; i<3; i++) { sums[0] += factors[0] * factors[1]; } console.log(sums[0]);";
     let t = Translator::new();

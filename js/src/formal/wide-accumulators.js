@@ -199,6 +199,7 @@ export function scalarSyntax(program, syntax) {
       scales ||= factor.kind === 'Number' && Math.abs(factor.value) >= 2;
     }
     multiplies ||= item.operator === 'multiply' && item.type === 'integer';
+    scales ||= productRemainder(item);
   });
   // Each digit can be tiny even when their positional value exceeds int.
   const arrayFold = program.functions?.some((fn) => accumulator(fn, 'array'));
@@ -327,6 +328,17 @@ function boundedRemainder(n) {
   return n?.operator === 'remainder' && scaled(n.left) && positiveInt(n.right);
 }
 
+// Reduction happens after multiplication. A small remainder gives no upper
+// bound on a product of computed operands, even with small input literals.
+function productRemainder(n) {
+  return (
+    (n.operator === 'remainder' || n.operator === 'modulo') &&
+    n.left?.operator === 'multiply' &&
+    n.left.type === 'integer' &&
+    (n.left.left.kind !== 'Number' || n.left.right.kind !== 'Number')
+  );
+}
+
 export function operation(syntax, expression, left, operator, right) {
   const { id } = syntax;
   if (!syntax.numberSuffix && (id === 'java' || id === 'cpp')) {
@@ -340,6 +352,18 @@ export function operation(syntax, expression, left, operator, right) {
     }
   }
   return `${left} ${operator} ${right}`;
+}
+
+function scaledAssignment(n) {
+  if (
+    n.kind === 'Assignment' &&
+    n.value?.operator === 'multiply' &&
+    multiplied(n.value, n.name)
+  ) {
+    const factor = named(n.value.left, n.name) ? n.value.right : n.value.left;
+    return positiveInt(factor) && factor.value >= 2;
+  }
+  return false;
 }
 
 // Program-wide arithmetic must use the same integer width at call boundaries,
@@ -361,18 +385,13 @@ function nativeSyntax(program, syntax) {
     }
     if (boundedRemainder(n)) {
       bounded++;
+    } else {
+      scale ||= productRemainder(n);
     }
     if (comparisons.has(n.operator)) {
       bounded += Number(scaled(n.left)) + Number(scaled(n.right));
     }
-    if (
-      n.kind === 'Assignment' &&
-      n.value?.operator === 'multiply' &&
-      multiplied(n.value, n.name)
-    ) {
-      const factor = named(n.value.left, n.name) ? n.value.right : n.value.left;
-      scale ||= positiveInt(factor) && factor.value >= 2;
-    }
+    scale ||= scaledAssignment(n);
   });
   if (
     !scale &&

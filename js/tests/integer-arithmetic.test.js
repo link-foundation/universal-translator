@@ -403,6 +403,26 @@ it('widens self-addition across calls even when all literals fit in 32 bits', ()
   }
 });
 
+it('widens products before taking a computed remainder', () => {
+  const source =
+    'function reduce(q) { const divisor = q * q; let value = divisor - 1; value = value * q % divisor; return value; } console.log(reduce(2000));';
+  for (const [to, type] of [
+    ['c', 'long long'],
+    ['objc', 'long long'],
+    ['cpp', 'std::int64_t'],
+    ['java', 'long'],
+    ['java@1.4', 'long'],
+  ]) {
+    const result = checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to,
+    });
+    assert.ok(result.translation.includes(`${type} value`), result.translation);
+    assert.ok(result.equivalent, result.translation);
+  }
+});
+
 it('widens integer array products accumulated into a slot', () => {
   // Three terms fit separately in int, their sum is 2,700,000,000.
   const source =
