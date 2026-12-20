@@ -1,3 +1,7 @@
+import { chvatalClosure } from './chvatal-closure.mjs';
+import { crowdDiversity } from './crowd-diversity.mjs';
+import { divisionColumns } from './division-columns.mjs';
+import { nextCombination } from './next-combination.mjs';
 import { realOperations } from './real-operations.mjs';
 import { periodRatio } from './period-ratio.mjs';
 import { directedVectors } from './directed-vectors.mjs';
@@ -536,6 +540,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    chvatalClosure,
+    crowdDiversity,
+    divisionColumns,
+    nextCombination,
     realOperations,
     periodRatio,
     directedVectors,

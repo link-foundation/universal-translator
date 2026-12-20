@@ -550,3 +550,28 @@ floor and ceiling of −2.75 and finally 1.5³. The programs use ascending
 and descending exponential series, a truncated Machin formula and
 355/113 for π, Newton iteration and bisection for the square root,
 and exact integer powers of two for the logarithm.
+
+## Combination successors, division and graph closure
+
+Page 21222 applies Gosper's successor ten times for each of the four
+specified seeds. Integer division locates the least set bit and the
+contiguous run through the carry. A scan by population count checks
+the result.
+
+Page 11710 doubles the two columns of the Egyptian division table,
+then visits rows in reverse order. Five base-32 places store the powers,
+and two decimal blocks store three-digit multiples. Output pairs are
+quotient and remainder for 580, 544, 34 and 12 divided by 34. An
+independent program halves the doubled quantities during subtraction.
+
+Page 11501 prints the true value and estimates for each of the two supplied
+crowds. The next number is a common denominator n² for the three following
+numerators, in order of average squared error, squared error of the crowd
+and diversity. Second moments, direct deviations and pairwise squared
+differences give independent checks.
+
+Page 21135 compares sequential edge addition to simultaneous removal
+in the complement, using 25-bit adjacency matrices. A five-cycle with a
+chord, a five-cycle alone and a four-leaf star give the final edge count
+and a confirmation flag. A one certifies a Hamiltonian cycle. Zero means
+inconclusive, as shown by the contrasting cycle and star.
