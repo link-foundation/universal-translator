@@ -44,6 +44,7 @@ const ASSIGNMENT_SYMBOLS: [&str; 9] = ["=", "+=", "-=", "*=", "/=", "//=", "%=",
 mod annotations;
 mod arrays;
 mod arrows;
+pub(crate) mod callbacks;
 mod concrete;
 mod cpp_template;
 mod evaluation;
@@ -439,6 +440,9 @@ impl Parser {
     }
 
     pub(crate) fn base_item(&mut self) -> Parsed {
+        if let Some(interface) = self.java_interface()? {
+            return Ok(interface);
+        }
         let token = self.current().clone();
         match token.kind {
             TokenType::Comment => {
@@ -1676,6 +1680,9 @@ impl Parser {
     }
 
     fn plain_primary(&mut self) -> Parsed {
+        if let Some(callback) = self.callback_primary()? {
+            return Ok(callback);
+        }
         let token = self.next()?;
         match token.kind {
             TokenType::Number

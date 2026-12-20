@@ -1,3 +1,6 @@
+import { languageSyntax } from '../../js/src/formal/languages.js';
+import { tokenize } from '../../js/src/formal/lexer.js';
+import { parseProgram } from '../../js/src/formal/parser.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import { meaningDifference } from '../../js/src/meta/tree.js';
 
@@ -25,6 +28,19 @@ for (const language of [
     const code = grammar.fromMeta(meta, language);
     if (process.env.ROSETTA_VERBOSE === '1') {
       console.log(code);
+    }
+    if (process.env.ROSETTA_VERBOSE === 'tokens') {
+      const syntax = languageSyntax(language);
+      console.log(
+        language,
+        tokenize(code, syntax).map(({ type, value, rawSpan, span }) => [
+          type,
+          value,
+          rawSpan?.[0] < span?.[0],
+        ])
+      );
+      const { items } = parseProgram(code, syntax);
+      console.log(JSON.stringify(items));
     }
     console.log(
       language,

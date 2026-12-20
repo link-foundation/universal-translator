@@ -200,7 +200,7 @@ describe('named function arguments', () => {
   const source = `function square(n) { return n * n; }
 function twice(f, x) { return f(f(x)); }
 console.log(twice(square, 3));`;
-  for (const language of ['go', 'rust', 'c']) {
+  for (const language of ['go', 'rust', 'c', 'java', 'perl', 'ruby', 'php']) {
     it(`reads a nested callback invocation through ${language}`, () => {
       const meta = grammar.toMeta(source, 'javascript');
       const code = grammar.fromMeta(meta, language);
@@ -227,7 +227,15 @@ describe('scalar callback boundaries', () => {
   ]) {
     it(`round-trips function arguments of arity ${arity}`, () => {
       const meta = grammar.toMeta(source, 'javascript');
-      for (const language of ['go', 'rust', 'c']) {
+      for (const language of [
+        'go',
+        'rust',
+        'c',
+        'java',
+        'perl',
+        'ruby',
+        'php',
+      ]) {
         const code = grammar.fromMeta(meta, language);
         expect(meaningDifference(meta, grammar.toMeta(code, language))).toBe(
           undefined
@@ -248,5 +256,31 @@ describe('scalar callback boundaries', () => {
     expect(
       grammar.unsupportedConcepts(source, 'javascript', 'c')[0].concept
     ).toBe('function-value');
+  });
+});
+
+describe('callback recognition', () => {
+  const grammar = createGrammarTranslator();
+  it('only treats an invoked PHP argument as a named function', () => {
+    const source =
+      '<?php function square($x) { return $x * $x; } function show($label) { return $label; } echo show("square");';
+    const meta = grammar.toMeta(source, 'php');
+    expect(meta.main.statements[0].value.arguments[0].kind).toBe('Text');
+  });
+  it('rejects altered Java forwarding methods', () => {
+    const source =
+      'function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));';
+    const meta = grammar.toMeta(source, 'javascript');
+    const code = grammar.fromMeta(meta, 'java');
+    const call = 'Main.add(arg0, arg1)';
+    expect(code).toContain(call);
+    for (const bad of [
+      'Other.add(arg0, arg1)',
+      'Main.add(arg1, arg0)',
+      'Main.add(arg0, arg0)',
+      'Main.other(arg0, arg1)',
+    ]) {
+      expect(() => grammar.toMeta(code.replace(call, bad), 'java')).toThrow();
+    }
   });
 });

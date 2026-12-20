@@ -1,3 +1,4 @@
+import { readCallbacks } from './callbacks.js';
 import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
 import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
 import phpFunctions from '../../../data/runtime/php-functions.json' with { type: 'json' };
@@ -269,9 +270,9 @@ export function findEntryPoint(source, { from } = {}) {
     source = raiseArgumentCalls(source, id);
   }
   const items = id === 'cpp' ? markCppFileItems(source.items) : source.items;
-  const program = unqualifyClassCalls(
-    collectItems(flattenClasses(items)),
-    items
+  const program = readCallbacks(
+    unqualifyClassCalls(collectItems(flattenClasses(items)), items),
+    id
   );
   const own = from && languageSyntax(from).mainName;
   const entry = program.functions.find(

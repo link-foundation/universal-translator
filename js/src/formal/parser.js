@@ -1,3 +1,4 @@
+import { callbackPrimary } from './callbacks.js';
 import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
@@ -1352,6 +1353,10 @@ class BaseParser {
   }
 
   primary() {
+    const callback = callbackPrimary(this, sigiled);
+    if (callback) {
+      return callback;
+    }
     const token = this.next();
     switch (token.type) {
       case 'number':

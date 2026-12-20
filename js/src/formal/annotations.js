@@ -1,4 +1,5 @@
 // Declaration and parameter annotations are explicit expression nodes.
+import { javaInterface } from './callbacks.js';
 import { functionType } from '../meta/callables.js';
 import { node, walk } from '../meta/tree.js';
 import { sourceType } from './type-metadata.js';
@@ -144,7 +145,7 @@ export const withAnnotations = (Base) =>
 
     item() {
       const annotations = this.annotations();
-      const item = super.item();
+      const item = javaInterface(this) ?? super.item();
       return annotations.length ? { ...item, annotations } : item;
     }
 

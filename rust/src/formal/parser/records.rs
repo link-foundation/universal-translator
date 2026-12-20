@@ -44,6 +44,11 @@ impl Parser {
         self.class_depth -= 1;
         let items = items?;
         self.expect("}")?;
+        let items = if self.syntax.id == "java" {
+            super::callbacks::java_class_items(items, &title)?
+        } else {
+            items
+        };
         Ok(Node::new("Class")
             .with("form", form)
             .with("name", title)

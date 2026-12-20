@@ -1,0 +1,362 @@
+//! Keep the distinction between calling a function and calling a variable
+//! while the lexer still exposes sigils and the original source spans.
+use super::{Parsed, Parser, TokenType};
+use crate::meta::{GrammarError, Node, callables::function_type, name, rewrite, walk};
+use std::collections::{HashMap, HashSet};
+
+impl Parser {
+    pub(super) fn callback_primary(&mut self) -> Parsed<Option<Node>> {
+        match self.syntax.id {
+            "java" => self.java_reference(),
+            "perl"
+                if self.is("\\")
+                    && self.is_at("&", 1)
+                    && self.kind(2) == TokenType::Name
+                    && !self.peek(2).sigiled() =>
+            {
+                self.position += 2;
+                Ok(Some(
+                    Node::new("FunctionReference").with("name", self.next_value()?),
+                ))
+            }
+            "ruby"
+                if self.is("method")
+                    && self.is_at("(", 1)
+                    && self.is_at(":", 2)
+                    && self.kind(3) == TokenType::Name
+                    && self.is_at(")", 4) =>
+            {
+                let method = self.value(3).to_owned();
+                self.position += 5;
+                Ok(Some(Node::new("FunctionReference").with("name", method)))
+            }
+            id @ ("perl" | "php") if self.current().sigiled() => {
+                let arrow = id == "perl" && self.is_at("->", 1) && self.is_at("(", 2);
+                if arrow || (id == "php" && self.is_at("(", 1)) {
+                    let target = name(self.next_value()?);
+                    if arrow {
+                        self.position += 1;
+                    }
+                    Ok(Some(
+                        Node::new("Invoke")
+                            .with("target", target)
+                            .with("arguments", self.call_arguments()?),
+                    ))
+                } else {
+                    Ok(None)
+                }
+            }
+            _ => Ok(None),
+        }
+    }
+}
+
+// A string argument is a named callback only in a position invoked as
+// $parameter(...), with an actual definition in this program.
+fn php_callbacks(program: Node) -> Node {
+    let mut invoked = HashMap::new();
+    let mut functions = HashSet::new();
+    for function in program.nodes("functions") {
+        let Some(id) = function.str("name") else {
+            continue;
+        };
+        functions.insert(id.to_owned());
+        let Some(body) = function.node("body") else {
+            continue;
+        };
+        let mut targets = HashSet::new();
+        walk(body, |item| {
+            if item.is("Invoke")
+                && let Some(target) = item
+                    .node("target")
+                    .filter(|target| target.is("Name"))
+                    .and_then(|target| target.str("name"))
+            {
+                targets.insert(target.to_owned());
+            }
+        });
+        if !targets.is_empty() {
+            let positions: Vec<_> = function
+                .nodes("parameters")
+                .into_iter()
+                .map(|p| p.str("name").is_some_and(|id| targets.contains(id)))
+                .collect();
+            invoked.insert(id.to_owned(), positions);
+        }
+    }
+    if invoked.is_empty() {
+        return program;
+    }
+    rewrite(program, |item| {
+        if item.is("Call")
+            && let Some(positions) = item.str("callee").and_then(|id| invoked.get(id))
+        {
+            let mut args = item.node_list("arguments");
+            for (arg, &called) in args.iter_mut().zip(positions) {
+                if called
+                    && arg.is("Text")
+                    && let Some(id) = arg.str("value").filter(|id| functions.contains(*id))
+                {
+                    let mut reference = Node::new("FunctionReference").with("name", id);
+                    reference.origin = arg.origin.clone();
+                    *arg = reference;
+                }
+            }
+            return item.with("arguments", args);
+        }
+        item
+    })
+}
+
+fn method_receivers(program: &Node) -> HashMap<String, HashSet<String>> {
+    let functions: HashMap<_, _> = program
+        .nodes("functions")
+        .into_iter()
+        .filter_map(|f| Some((f.str("name")?, f)))
+        .collect();
+    let mut receivers: HashMap<String, HashSet<String>> = HashMap::new();
+    walk(program, |part| {
+        if part.is("Call")
+            && let Some(id) = part.str("callee")
+            && let Some(function) = functions.get(id)
+        {
+            for (value, param) in part
+                .nodes("arguments")
+                .into_iter()
+                .zip(function.nodes("parameters"))
+            {
+                if value.is("FunctionReference")
+                    && value
+                        .str("name")
+                        .is_some_and(|name| functions.contains_key(name))
+                    && let Some(parameter) = param.str("name")
+                {
+                    receivers
+                        .entry(id.to_owned())
+                        .or_default()
+                        .insert(parameter.to_owned());
+                }
+            }
+        }
+    });
+    receivers
+}
+
+pub(crate) fn read_callbacks(program: Node, language: Option<&str>) -> Node {
+    let suffix = match language {
+        Some("php") => return php_callbacks(program),
+        Some("ruby") => ".call",
+        Some("java") => ".invoke",
+        _ => return program,
+    };
+    let receivers = method_receivers(&program);
+    if receivers.is_empty() {
+        return program;
+    }
+    rewrite(program, |part| {
+        if part.is("Function")
+            && let Some(ids) = part.str("name").and_then(|id| receivers.get(id))
+        {
+            return rewrite(part, |item| {
+                if item.is("Call")
+                    && let Some(target) = item.str("callee").and_then(|s| s.strip_suffix(suffix))
+                    && ids.contains(target)
+                {
+                    return Node::new("Invoke")
+                        .with("target", name(target))
+                        .with("arguments", item.node_list("arguments"));
+                }
+                item
+            });
+        }
+        part
+    })
+}
+
+// A Java anonymous class can stand for a function reference only when
+// invoke forwards every parameter exactly once, in declaration order.
+impl Parser {
+    fn java_callback_type(&mut self) -> Parsed<String> {
+        self.expect("Callable")?;
+        self.expect("$")?;
+        let index = self.next()?;
+        if index.kind != TokenType::Number || !index.value.bytes().all(|byte| byte.is_ascii_digit())
+        {
+            return Err(GrammarError::syntax(
+                "Expected a callback interface number",
+                index.line,
+            ));
+        }
+        Ok(format!("source:Callable $ {}", index.value))
+    }
+
+    fn java_signature(&mut self) -> Parsed<(String, Vec<String>)> {
+        let returns = super::source_type(&self.expect_name()?).unwrap_or_default();
+        self.expect("invoke")?;
+        let params = self.parameter_list()?;
+        let mut names = Vec::new();
+        let mut types = Vec::new();
+        let scalar = |kind: &str| matches!(kind, "integer" | "real" | "boolean" | "text");
+        for param in params {
+            let id = param.str("name").unwrap_or_default().to_owned();
+            let kind = param.str("type").unwrap_or_default();
+            if names.contains(&id) || !scalar(kind) {
+                return Err(GrammarError::syntax(
+                    "Unsupported callback signature",
+                    self.current().line,
+                ));
+            }
+            names.push(id);
+            types.push(kind.to_owned());
+        }
+        if !scalar(&returns) {
+            return Err(GrammarError::syntax(
+                "Unsupported callback signature",
+                self.current().line,
+            ));
+        }
+        Ok((function_type(&types, &returns), names))
+    }
+
+    pub(super) fn java_interface(&mut self) -> Parsed<Option<Node>> {
+        if self.syntax.id != "java"
+            || self.class_depth == 0
+            || !self.is("private")
+            || !self.is_at("interface", 1)
+            || !self.is_at("Callable", 2)
+            || !self.is_at("$", 3)
+        {
+            return Ok(None);
+        }
+        self.position += 2;
+        let kind = self.java_callback_type()?;
+        self.expect("{")?;
+        let (signature, _) = self.java_signature()?;
+        self.expect(";")?;
+        self.expect("}")?;
+        Ok(Some(
+            Node::new("JavaCallbackInterface")
+                .with("type", kind)
+                .with("signature", signature),
+        ))
+    }
+
+    fn java_reference(&mut self) -> Parsed<Option<Node>> {
+        if self.class_depth == 0
+            || !self.is("new")
+            || !self.is_at("Callable", 1)
+            || !self.is_at("$", 2)
+        {
+            return Ok(None);
+        }
+        self.position += 1;
+        let kind = self.java_callback_type()?;
+        self.expect("(")?;
+        self.expect(")")?;
+        self.expect("{")?;
+        self.expect("public")?;
+        let (signature, names) = self.java_signature()?;
+        self.expect("{")?;
+        self.expect("return")?;
+        let owner = self.expect_name()?;
+        self.expect(".")?;
+        let target = self.expect_name()?;
+        self.expect("(")?;
+        for (i, id) in names.iter().enumerate() {
+            if i > 0 {
+                self.expect(",")?;
+            }
+            self.expect(id)?;
+        }
+        self.expect(")")?;
+        self.expect(";")?;
+        self.expect("}")?;
+        self.expect("}")?;
+        Ok(Some(
+            Node::new("JavaCallback")
+                .with("type", kind)
+                .with("name", target)
+                .with("owner", owner)
+                .with("signature", signature),
+        ))
+    }
+}
+
+fn method_signature(item: &Node) -> String {
+    let params: Vec<_> = item
+        .nodes("parameters")
+        .into_iter()
+        .map(|p| p.str("type").unwrap_or_default().to_owned())
+        .collect();
+    function_type(&params, item.str("returnType").unwrap_or_default())
+}
+
+pub(super) fn java_class_items(items: Vec<Node>, owner: &str) -> Parsed<Vec<Node>> {
+    let mut interfaces = HashMap::new();
+    let mut methods = HashMap::new();
+    for item in &items {
+        if item.is("JavaCallbackInterface") {
+            interfaces.insert(
+                item.str("type").unwrap_or_default(),
+                item.str("signature").unwrap_or_default(),
+            );
+        } else if item.is("Function") {
+            methods.insert(item.str("name").unwrap_or_default(), item);
+        }
+    }
+    if interfaces.is_empty() {
+        return checked_items(items);
+    }
+    let mut result = Vec::new();
+    for item in &items {
+        if item.is("JavaCallbackInterface") {
+            continue;
+        }
+        let value = rewrite(item.clone(), |mut part| {
+            if part.is("Call")
+                && let Some(method) = part.str("callee").and_then(|id| methods.get(id))
+            {
+                let mut args = part.node_list("arguments");
+                for (value, param) in args.iter_mut().zip(method.nodes("parameters")) {
+                    if value.is("JavaCallback")
+                        && value.str("owner") == Some(owner)
+                        && let Some(kind) = value.str("type")
+                        && param.str("type") == Some(kind)
+                        && let Some(signature) = value.str("signature")
+                        && interfaces.get(kind) == Some(&signature)
+                        && let Some(id) = value.str("name")
+                        && let Some(target) = methods.get(id)
+                        && method_signature(target) == signature
+                    {
+                        let mut reference = Node::new("FunctionReference").with("name", id);
+                        reference.origin = value.origin.clone();
+                        *value = reference;
+                    }
+                }
+                part.set("arguments", args);
+            } else if part.is("Function") {
+                let mut params = part.node_list("parameters");
+                for p in &mut params {
+                    if let Some(signature) = p.str("type").and_then(|kind| interfaces.get(kind)) {
+                        p.set("type", *signature);
+                    }
+                }
+                part.set("parameters", params);
+            }
+            part
+        });
+        result.push(value);
+    }
+    checked_items(result)
+}
+
+fn checked_items(items: Vec<Node>) -> Parsed<Vec<Node>> {
+    for value in &items {
+        let mut unmatched = false;
+        walk(value, |part| unmatched |= part.is("JavaCallback"));
+        if unmatched {
+            return Err(GrammarError::new("Mismatched Java callback"));
+        }
+    }
+    Ok(items)
+}

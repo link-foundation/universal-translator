@@ -1,0 +1,304 @@
+import { functionType } from '../meta/callables.js';
+import { SyntaxError } from './lexer.js';
+import { sourceType } from './type-metadata.js';
+// Named functions use different syntax as values and as calls. Keep the
+// distinction while the lexer still has the sigil and the original spans.
+import { name, node, rewrite, walk } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
+
+export function callbackPrimary(parser, sigiled) {
+  const { id } = parser.syntax;
+  if (id === 'java') {
+    return javaReference(parser);
+  }
+  if (
+    id === 'perl' &&
+    parser.is('\\') &&
+    parser.is('&', 1) &&
+    parser.peek(2).type === 'name' &&
+    !sigiled(parser.peek(2))
+  ) {
+    parser.position += 2;
+    return node('FunctionReference', { name: parser.next().value });
+  }
+  if (id === 'ruby') {
+    return rubyMethod(parser);
+  }
+  const arrow = id === 'perl' && parser.is('->', 1) && parser.is('(', 2);
+  if (
+    (arrow || (id === 'php' && parser.is('(', 1))) &&
+    sigiled(parser.peek())
+  ) {
+    const target = name(parser.next().value);
+    if (arrow) {
+      parser.next();
+    }
+    return node('Invoke', { target, arguments: parser.callArguments() });
+  }
+  return undefined;
+}
+
+function rubyMethod(parser) {
+  if (
+    parser.is('method') &&
+    parser.is('(', 1) &&
+    parser.is(':', 2) &&
+    parser.peek(3).type === 'name' &&
+    parser.is(')', 4)
+  ) {
+    parser.position += 3;
+    const method = parser.next().value;
+    parser.next();
+    return node('FunctionReference', { name: method });
+  }
+  return undefined;
+}
+
+// PHP also accepts strings as callable names. Only interpret one in a
+// parameter position invoked as $parameter(...), with a local definition.
+function phpCallbacks(program) {
+  const functions = new Set(program.functions.map((item) => item.name));
+  const invoked = new Map();
+  for (const item of program.functions) {
+    const targets = new Set();
+    walk(item.body, (part) => {
+      if (part.kind === 'Invoke' && part.target.kind === 'Name') {
+        targets.add(part.target.name);
+      }
+    });
+    if (targets.size) {
+      invoked.set(
+        item.name,
+        item.parameters.map((p) => targets.has(p.name))
+      );
+    }
+  }
+  if (!invoked.size) {
+    return program;
+  }
+  return rewrite(program, (part) => {
+    const positions = part.kind === 'Call' && invoked.get(part.callee);
+    if (!positions) {
+      return part;
+    }
+    const args = part.arguments.map((value, i) =>
+      positions[i] && value.kind === 'Text' && functions.has(value.value)
+        ? inheritOrigin(node('FunctionReference', { name: value.value }), value)
+        : value
+    );
+    return { ...part, arguments: args };
+  });
+}
+
+function methodReceivers(program) {
+  const functions = new Map(program.functions.map((item) => [item.name, item]));
+  const receivers = new Map();
+  walk(program, (part) => {
+    if (part.kind !== 'Call') {
+      return;
+    }
+    const params = functions.get(part.callee)?.parameters;
+    part.arguments.forEach((value, i) => {
+      if (
+        value.kind === 'FunctionReference' &&
+        functions.has(value.name) &&
+        params?.[i]
+      ) {
+        const ids = receivers.get(part.callee) ?? new Set();
+        ids.add(params[i].name);
+        receivers.set(part.callee, ids);
+      }
+    });
+  });
+  return receivers;
+}
+
+export function readCallbacks(program, id) {
+  if (id === 'php') {
+    return phpCallbacks(program);
+  }
+  if (id !== 'ruby' && id !== 'java') {
+    return program;
+  }
+  const receivers = methodReceivers(program);
+  if (!receivers.size) {
+    return program;
+  }
+  const suffix = id === 'ruby' ? '.call' : '.invoke';
+  return rewrite(program, (part) => {
+    const ids = part.kind === 'Function' && receivers.get(part.name);
+    if (!ids) {
+      return part;
+    }
+    return rewrite(part, (item) => {
+      if (item.kind === 'Call' && item.callee.endsWith(suffix)) {
+        const target = item.callee.slice(0, -suffix.length);
+        if (ids.has(target)) {
+          return node('Invoke', {
+            target: name(target),
+            arguments: item.arguments,
+          });
+        }
+      }
+      return item;
+    });
+  });
+}
+
+// A Java anonymous class can stand for a function reference only when
+// invoke forwards every parameter exactly once, in declaration order.
+function javaCallbackType(parser) {
+  parser.expect('Callable');
+  parser.expect('$');
+  const index = parser.next();
+  if (index.type !== 'number' || !/^\d+$/u.test(index.value)) {
+    throw new SyntaxError('Expected a callback interface number', index.line);
+  }
+  return `source:Callable $ ${index.value}`;
+}
+
+function javaSignature(parser) {
+  const returns = sourceType(parser.expectName());
+  parser.expect('invoke');
+  const params = parser.parameterList();
+  const names = params.map(({ name: id }) => id);
+  const types = params.map(({ type }) => type);
+  if (
+    new Set(names).size !== names.length ||
+    ![returns, ...types].every((type) =>
+      ['integer', 'real', 'boolean', 'text'].includes(type)
+    )
+  ) {
+    throw new SyntaxError('Unsupported callback signature', parser.peek().line);
+  }
+  return { signature: functionType(types, returns), names };
+}
+
+export function javaInterface(parser) {
+  if (
+    parser.syntax.id !== 'java' ||
+    !parser.classDepth ||
+    !parser.is('private') ||
+    !parser.is('interface', 1) ||
+    !parser.is('Callable', 2) ||
+    !parser.is('$', 3)
+  ) {
+    return undefined;
+  }
+  parser.position += 2;
+  const type = javaCallbackType(parser);
+  parser.expect('{');
+  const { signature } = javaSignature(parser);
+  parser.expect(';');
+  parser.expect('}');
+  return node('JavaCallbackInterface', { type, signature });
+}
+
+function javaReference(parser) {
+  if (
+    !parser.classDepth ||
+    !parser.is('new') ||
+    !parser.is('Callable', 1) ||
+    !parser.is('$', 2)
+  ) {
+    return undefined;
+  }
+  parser.next();
+  const type = javaCallbackType(parser);
+  parser.expect('(');
+  parser.expect(')');
+  parser.expect('{');
+  parser.expect('public');
+  const { signature, names } = javaSignature(parser);
+  parser.expect('{');
+  parser.expect('return');
+  const owner = parser.expectName();
+  parser.expect('.');
+  const target = parser.expectName();
+  parser.expect('(');
+  for (const [i, id] of names.entries()) {
+    if (i) {
+      parser.expect(',');
+    }
+    parser.expect(id);
+  }
+  parser.expect(')');
+  parser.expect(';');
+  parser.expect('}');
+  parser.expect('}');
+  return node('JavaCallback', { name: target, type, signature, owner });
+}
+
+function methodSignature(item) {
+  return (
+    item &&
+    functionType(
+      item.parameters.map(({ type }) => type),
+      item.returnType
+    )
+  );
+}
+
+function checkJavaArguments(item, methods, interfaces, owner, line) {
+  const params = methods.get(item.callee)?.parameters;
+  item.arguments.forEach((value, i) => {
+    if (value.kind !== 'JavaCallback') {
+      return;
+    }
+    if (
+      value.owner !== owner ||
+      value.type !== params?.[i]?.type ||
+      interfaces.get(value.type) !== value.signature ||
+      methodSignature(methods.get(value.name)) !== value.signature
+    ) {
+      throw new SyntaxError('Mismatched Java callback', line);
+    }
+    // Retain the exact node registered by the concrete parser.
+    value.kind = 'FunctionReference';
+    delete value.type;
+    delete value.signature;
+    delete value.owner;
+  });
+}
+
+export function javaClassItems(items, owner, line) {
+  const interfaces = new Map();
+  const methods = new Map();
+  for (const item of items) {
+    if (item.kind === 'JavaCallbackInterface') {
+      interfaces.set(item.type, item.signature);
+    } else if (item.kind === 'Function') {
+      methods.set(item.name, item);
+    }
+  }
+  if (!interfaces.size) {
+    return checkedItems(items, line);
+  }
+  const result = items.filter((item) => item.kind !== 'JavaCallbackInterface');
+  for (const item of result) {
+    walk(item, (part) => {
+      if (part.kind === 'Call') {
+        checkJavaArguments(part, methods, interfaces, owner, line);
+      }
+    });
+  }
+  for (const method of methods.values()) {
+    for (const param of method.parameters) {
+      if (interfaces.has(param.type)) {
+        param.type = interfaces.get(param.type);
+      }
+    }
+  }
+  return checkedItems(result, line);
+}
+
+function checkedItems(result, line) {
+  for (const item of result) {
+    walk(item, (part) => {
+      if (part.kind === 'JavaCallback') {
+        throw new SyntaxError('Expected a Java callback argument', line);
+      }
+    });
+  }
+  return result;
+}

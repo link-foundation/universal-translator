@@ -185,7 +185,7 @@ function twice(f, x) { return f(f(x)); }
 console.log(twice(square, 3));";
     let translator = Translator::new();
     let meta = translator.to_meta(source, "javascript").unwrap();
-    for language in ["go", "rust", "c"] {
+    for language in ["go", "rust", "c", "java", "perl", "ruby", "php"] {
         let code = translate(source, "javascript", language);
         let back = translator.to_meta(&code, language).unwrap();
         assert_eq!(meaning_difference(&meta, &back), None, "{language}");
@@ -205,7 +205,7 @@ fn scalar_callback_boundaries() {
         "function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));",
     ] {
         let meta = translator.to_meta(source, "javascript").unwrap();
-        for language in ["go", "rust", "c"] {
+        for language in ["go", "rust", "c", "java", "perl", "ruby", "php"] {
             let code = translate(source, "javascript", language);
             let back = translator.to_meta(&code, language).unwrap();
             assert_eq!(meaning_difference(&meta, &back), None, "{language}");
@@ -226,4 +226,34 @@ fn scalar_callback_boundaries() {
             .translate(source, "javascript", "c", Mode::default())
             .is_err()
     );
+}
+
+#[test]
+fn distinguishes_plain_php_strings_and_checks_java_forwarding() {
+    let translator = Translator::new();
+    let source = r#"<?php function square($x) { return $x * $x; } function show($label) { return $label; } echo show("square");"#;
+    let meta = translator.to_meta(source, "php").unwrap();
+    assert!(
+        meta.node("main").unwrap().nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .nodes("arguments")[0]
+            .is("Text")
+    );
+    let source = "function add(x, y) { return x + y; } function combine(f, x, y) { return f(x, y); } console.log(combine(add, 8, 7));";
+    let code = translate(source, "javascript", "java");
+    let call = "Main.add(arg0, arg1)";
+    assert!(code.contains(call));
+    for bad in [
+        "Other.add(arg0, arg1)",
+        "Main.add(arg1, arg0)",
+        "Main.add(arg0, arg0)",
+        "Main.other(arg0, arg1)",
+    ] {
+        assert!(
+            translator
+                .to_meta(&code.replace(call, bad), "java")
+                .is_err()
+        );
+    }
 }

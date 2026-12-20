@@ -1,3 +1,4 @@
+import { javaClassItems } from './callbacks.js';
 import { node } from '../meta/tree.js';
 import {
   attachComments,
@@ -82,7 +83,14 @@ export function readClass(parser, modifiers) {
   try {
     const items = parser.items(() => parser.is('}'));
     parser.expect('}');
-    return node('Class', { form: kind, name, items });
+    return node('Class', {
+      form: kind,
+      name,
+      items:
+        parser.syntax.id === 'java'
+          ? javaClassItems(items, name, parser.peek().line)
+          : items,
+    });
   } finally {
     parser.classDepth -= 1;
   }

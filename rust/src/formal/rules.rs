@@ -415,7 +415,8 @@ fn entry_point(source: Node, language: Option<&str>) -> Node {
     if language == Some("cpp") {
         super::cpp_library::mark_cpp_file_items(&mut items);
     }
-    let mut program = unqualify_class_calls(collect_items(flatten_classes(items.clone())), &items);
+    let program = unqualify_class_calls(collect_items(flatten_classes(items.clone())), &items);
+    let mut program = super::parser::callbacks::read_callbacks(program, language);
     let mut functions = program.node_list("functions");
     let Some(index) = functions
         .iter()

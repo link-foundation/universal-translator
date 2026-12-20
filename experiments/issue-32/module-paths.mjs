@@ -12,6 +12,7 @@ export const derivedModules = new Map([
 const portPaths = new Map([
   ['formal/annotations.js', ['formal/parser/annotations.rs']],
   ['formal/array-parser.js', ['formal/parser/arrays.rs']],
+  ['formal/callbacks.js', ['formal/parser/callbacks.rs']],
   [
     'formal/dialects/bash.js',
     ['formal/dialects/bash.rs', 'formal/dialects/bash/words.rs'],
