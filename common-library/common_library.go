@@ -40,11 +40,20 @@ func utReadLine() string {
 	return line
 }
 
-func utReadFileBytes(path string) []int {
+func utFileContents(path string) []byte {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		panic(err)
 	}
+	return data
+}
+
+func utReadFile(path string) string {
+	return string(utFileContents(path))
+}
+
+func utReadFileBytes(path string) []int {
+	data := utFileContents(path)
 	values := make([]int, len(data))
 	for index, value := range data {
 		values[index] = int(value)

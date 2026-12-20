@@ -5,6 +5,7 @@ import {
 } from './formal/c-array-growth.js';
 import {
   supportsFileBytes,
+  supportsReadTextFile,
   supportsIo,
   supportsStandardInput,
   supportsProcessArguments,
@@ -282,6 +283,10 @@ defineSupportGroup(
 defineSupportGroup(
   'writer-io',
   (target) => !isNaturalLanguage(target) && !supportsIo(target)
+);
+defineSupportGroup(
+  'writer-read-text-file',
+  (target) => !isNaturalLanguage(target) && !supportsReadTextFile(target)
 );
 defineSupportGroup(
   'writer-file-bytes',

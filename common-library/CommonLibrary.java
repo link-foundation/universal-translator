@@ -40,7 +40,7 @@ final class CommonLibrary {
         }
     }
 
-    static int[] readFileBytes(String path) {
+    private static byte[] fileContents(String path) {
         ByteArrayOutputStream contents = new ByteArrayOutputStream();
         try {
             FileInputStream input = new FileInputStream(path);
@@ -57,7 +57,19 @@ final class CommonLibrary {
             throw new RuntimeException(error);
         }
 
-        byte[] bytes = contents.toByteArray();
+        return contents.toByteArray();
+    }
+
+    static String readFile(String path) {
+        try {
+            return new String(fileContents(path), "UTF-8");
+        } catch (java.io.UnsupportedEncodingException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static int[] readFileBytes(String path) {
+        byte[] bytes = fileContents(path);
         int[] values = new int[bytes.length];
         for (int index = 0; index < bytes.length; index++) {
             values[index] = bytes[index] & 255;

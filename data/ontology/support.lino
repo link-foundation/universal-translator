@@ -127,6 +127,8 @@ support:
     writer-standard-input: 'The target has no runtime binding for reading standard input'
   file-io:
     writer-io: 'The target has no runtime bindings for reading and writing UTF-8 files'
+  read-text-file:
+    writer-read-text-file: 'The target has no runtime binding for reading a UTF-8 file as text'
   file-bytes:
     writer-file-bytes: 'The target has no runtime bindings for reading and writing files as bytes'
   process-arguments:

@@ -35,13 +35,19 @@ function utReadLine()
     return $line;
 }
 
-function readFileBytes($path)
+// Prefix this operation to avoid PHP's case-insensitive readfile built-in.
+function utReadFile($path)
 {
     $contents = file_get_contents($path);
     if ($contents === false) {
         throw new RuntimeException("Could not read bytes from " . $path);
     }
-    return array_values(unpack('C*', $contents));
+    return $contents;
+}
+
+function readFileBytes($path)
+{
+    return array_values(unpack('C*', utReadFile($path)));
 }
 
 function writeFileBytes($path, $contents)

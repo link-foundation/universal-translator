@@ -23,6 +23,10 @@ function readLine() {
   return bufferOf(bytes).toString('utf8');
 }
 
+function readFile(path) {
+  return fs.readFileSync(path, 'utf8');
+}
+
 function readFileBytes(path) {
   return Array.prototype.slice.call(fs.readFileSync(path));
 }
@@ -42,6 +46,7 @@ function writeFileBytes(path, bytes) {
 
 module.exports = {
   readLine: readLine,
+  readFile: readFile,
   readFileBytes: readFileBytes,
   writeFileBytes: writeFileBytes,
 };

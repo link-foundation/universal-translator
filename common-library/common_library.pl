@@ -13,25 +13,38 @@ sub end_line { print "\n"; }
 use Encode ();
 
 my $input_ready;
-sub read_line {
+sub prepare_text_streams {
     if (!$input_ready) {
         binmode STDIN, ':raw';
         binmode STDOUT, ':raw:encoding(UTF-8)';
         $input_ready = 1;
     }
+}
+
+sub read_line {
+    prepare_text_streams();
     my $line = <STDIN>;
     return '' unless defined $line;
     $line =~ s/\r?\n\z//;
     return Encode::decode('UTF-8', $line);
 }
 
-sub read_file_bytes {
+sub file_contents {
     my ($path) = @_;
     open my $handle, '<:raw', $path or die "$path: $!";
     local $/;
     my $data = <$handle>;
     close $handle or die "$path: $!";
-    return [unpack 'C*', $data];
+    return $data;
+}
+
+sub read_file {
+    prepare_text_streams();
+    return Encode::decode('UTF-8', file_contents(@_));
+}
+
+sub read_file_bytes {
+    return [unpack 'C*', file_contents(@_)];
 }
 
 sub write_file_bytes {

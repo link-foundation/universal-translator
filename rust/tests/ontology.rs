@@ -1444,6 +1444,42 @@ fn input_and_files_keep_their_meaning_in_compiled_and_controlled_languages() {
 }
 
 #[test]
+fn reading_whole_text_files_is_independent_of_writing_and_reading_lines() {
+    let translator = Translator::new();
+    let source = "import { readFile } from './common-library.mjs';\nconst text = readFile('input.txt');\nconsole.log(text);";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    assert!(terms_of(&meta).contains("read-text-file"));
+    let write = translator
+        .to_meta(&example("write-entire-file"), "javascript")
+        .unwrap();
+    for language in [
+        "go",
+        "php",
+        "cpp",
+        "c",
+        "java",
+        "java@1.4",
+        "perl",
+        "javascript@es5",
+    ] {
+        let written = translator
+            .from_meta(&meta, language, Some("javascript"), Mode::default())
+            .unwrap();
+        if language == "c" {
+            assert!(written.contains("print_line(text)"), "{written}");
+        }
+        let back = translator.to_meta(&written, language).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{language}");
+        assert!(
+            translator
+                .from_meta(&write, language, Some("javascript"), Mode::default())
+                .is_err(),
+            "{language}"
+        );
+    }
+}
+
+#[test]
 fn rocq_round_trips_host_actions_across_branches_loops_and_calls() {
     let translator = Translator::new();
     for source in [

@@ -24,20 +24,29 @@ inline std::string read_line() {
     return line;
 }
 
-inline std::vector<int> read_file_bytes(const std::string &path) {
+template <typename Buffer>
+inline Buffer ut_read_contents(const std::string &path) {
     std::ifstream input(path, std::ios::binary);
     if (!input) {
         throw std::runtime_error("Could not open file for reading: " + path);
     }
 
-    std::vector<int> bytes;
+    Buffer contents;
     for (char byte; input.get(byte);) {
-        bytes.push_back(static_cast<unsigned char>(byte));
+        contents.push_back(static_cast<unsigned char>(byte));
     }
     if (!input.eof() || input.bad()) {
         throw std::runtime_error("Could not read bytes from " + path);
     }
-    return bytes;
+    return contents;
+}
+
+inline std::string read_file(const std::string &path) {
+    return ut_read_contents<std::string>(path);
+}
+
+inline std::vector<int> read_file_bytes(const std::string &path) {
+    return ut_read_contents<std::vector<int>>(path);
 }
 
 inline void write_file_bytes(const std::string &path, const std::vector<int> &bytes) {

@@ -48,6 +48,9 @@ function supportsLinkedIo(target) {
 }
 
 export function linkedIoName(kind, id) {
+  if (kind === 'ReadFile' && (id === 'go' || id === 'php')) {
+    return 'utReadFile';
+  }
   if (
     packageIo.has(id) &&
     ['ReadLine', 'ReadFileBytes', 'WriteFileBytes'].includes(kind)
@@ -82,6 +85,14 @@ export function supportsStandardInput(target) {
       'ada',
       'r',
     ].includes(splitVersion(target).id)
+  );
+}
+
+export function supportsReadTextFile(target) {
+  return (
+    supportsIo(target) ||
+    target === 'javascript@es5' ||
+    ['go', 'c', 'cpp', 'php', 'perl', 'java'].includes(splitVersion(target).id)
   );
 }
 
@@ -160,7 +171,7 @@ const libraryBindings = {
     pattern: /^with common_library$/iu,
   },
   c: {
-    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    names: ['read_file', 'read_line', 'read_file_bytes', 'write_file_bytes'],
     pattern: /^#\s*include\s+"common_library\.h"$/u,
   },
   objc: {
@@ -176,16 +187,16 @@ const libraryBindings = {
     pattern: /^uses CommonLibrary$/iu,
   },
   perl: {
-    names: ['read_line', 'read_file_bytes', 'write_file_bytes'],
+    names: ['read_file', 'read_line', 'read_file_bytes', 'write_file_bytes'],
     pattern: /^require\s+["'](?:\.\/)?common_library\.pl["'];?$/u,
   },
   php: {
-    names: ['readFileBytes', 'writeFileBytes', 'utReadLine'],
+    names: ['readFileBytes', 'writeFileBytes', 'utReadLine', 'utReadFile'],
     pattern:
       /^require_once\s+(?:__DIR__\s*\.\s*['"]\/common_library\.php['"]|['"]common_library\.php['"]);?$/u,
   },
   cpp: {
-    names: ['read_file_bytes', 'write_file_bytes', 'read_line'],
+    names: ['read_file', 'read_file_bytes', 'write_file_bytes', 'read_line'],
     pattern: /^#\s*include\s+"common_library\.hpp"$/u,
   },
   nim: {
@@ -240,6 +251,9 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
   if (callLoadedLibrary) {
     return loadedOperation(id, callee);
   }
+  if (id === 'go' && callee === 'utReadFile') {
+    return true;
+  }
   if (packageIo.has(id)) {
     return /^ut(?:ReadLine|ReadFileBytes|WriteFileBytes)$/u.test(callee);
   }
@@ -264,7 +278,7 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
 
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
-    return /^utCommon\.(?:readLine|readFileBytes|writeFileBytes)$/u.test(
+    return /^utCommon\.(?:readLine|readFile|readFileBytes|writeFileBytes)$/u.test(
       callee
     );
   }

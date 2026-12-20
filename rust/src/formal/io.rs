@@ -63,6 +63,15 @@ pub(crate) fn supports_standard_input(target: &str) -> bool {
         )
 }
 
+pub(crate) fn supports_read_text_file(target: &str) -> bool {
+    supports(target)
+        || target == "javascript@es5"
+        || matches!(
+            split_version(target).0,
+            "go" | "c" | "cpp" | "php" | "perl" | "java"
+        )
+}
+
 pub(crate) fn supports_file_bytes(target: &str) -> bool {
     if supports_linked_io(target) {
         return true;
@@ -172,29 +181,35 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 && imports.iter().any(|line| line == library);
         }
         "c" => {
-            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
-                && imports_file_buffer(imports, language);
+            return matches!(
+                callee,
+                "read_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
+            ) && imports_file_buffer(imports, language);
         }
         "objc" => {
             return matches!(callee, "readLine" | "readFileBytes" | "writeFileBytes")
                 && imports_file_buffer(imports, language);
         }
         "perl" => {
-            return matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
-                && imports.iter().any(|line| {
-                    static PERL: LazyLock<Regex> = LazyLock::new(|| {
-                        Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
-                            .expect("Perl library import")
-                    });
-                    PERL.is_match(line)
+            return matches!(
+                callee,
+                "read_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
+            ) && imports.iter().any(|line| {
+                static PERL: LazyLock<Regex> = LazyLock::new(|| {
+                    Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
+                        .expect("Perl library import")
                 });
+                PERL.is_match(line)
+            });
         }
         "javascript" | "typescript" => &*ECMASCRIPT,
         "python" => &*PYTHON,
         "rust" => &*RUST,
         "php" => {
-            return matches!(callee, "readFileBytes" | "writeFileBytes" | "utReadLine")
-                && imports.iter().any(|line| PHP.is_match(line));
+            return matches!(
+                callee,
+                "readFileBytes" | "writeFileBytes" | "utReadLine" | "utReadFile"
+            ) && imports.iter().any(|line| PHP.is_match(line));
         }
         "ada" => {
             return matches!(callee, "Read_File_Bytes" | "Write_File_Bytes")
@@ -215,8 +230,10 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));
         }
         "cpp" => {
-            return matches!(callee, "read_file_bytes" | "write_file_bytes" | "read_line")
-                && imports.iter().any(|line| CPP.is_match(line));
+            return matches!(
+                callee,
+                "read_file" | "read_file_bytes" | "write_file_bytes" | "read_line"
+            ) && imports.iter().any(|line| CPP.is_match(line));
         }
         "nim" | "d" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
@@ -293,6 +310,8 @@ pub(crate) fn recognize(
         operation.strip_prefix("ut-").unwrap_or(operation)
     } else if language == "php" && callee == "utReadLine" {
         "read-line"
+    } else if language == "php" && callee == "utReadFile" {
+        "read-file"
     } else {
         operation
     };
@@ -302,8 +321,9 @@ pub(crate) fn recognize(
     let imported = match (language, call_loaded_library) {
         ("javascript", true) => matches!(
             callee.strip_prefix("utCommon."),
-            Some("readLine" | "readFileBytes" | "writeFileBytes")
+            Some("readLine" | "readFile" | "readFileBytes" | "writeFileBytes")
         ),
+        ("go", _) if callee == "utReadFile" => true,
         ("go" | "kotlin" | "swift", _) => matches!(
             callee,
             "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"

@@ -82,7 +82,12 @@ export const commonLibraryAccess = {
   perl: {
     imports: (names) =>
       names.some((name) =>
-        ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(name)
+        [
+          'read_line',
+          'read_file',
+          'read_file_bytes',
+          'write_file_bytes',
+        ].includes(name)
       )
         ? ['require "common_library.pl";']
         : ['require "./common_library.pl";'],

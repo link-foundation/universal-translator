@@ -330,9 +330,9 @@ fn native_cpp_length_receiver<'a>(target: &str, expression: &'a Node) -> Option<
 pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), GrammarError> {
     let mut used = HashSet::new();
     let mut taken = HashSet::new();
-    let mut reads_line = false;
+    let mut reads_text = false;
     walk(program, |node| {
-        reads_line |= node.is("ReadLine");
+        reads_text |= node.is("ReadLine") || node.is("ReadFile");
         if emitter.syntax.id == "gml" && integer_fragment(node) {
             used.insert("PrintInteger");
         }
@@ -391,11 +391,11 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     if emitter.id() == "cpp" && !used.is_empty() {
         emitter.uses.insert("string");
     }
-    if reads_line && (emitter.id() == "bash" || input_runtime(emitter.id()).is_some()) {
+    if reads_text && (emitter.id() == "bash" || input_runtime(emitter.id()).is_some()) {
         emitter.uses.insert("input-lines");
     }
     if emitter.id() == "pascal"
-        && (reads_line
+        && (reads_text
             || [
                 "TextLength",
                 "TextUtf8Length",

@@ -58,6 +58,19 @@ element type when creating a collection, as in `mapCreate<number>()`.
 See the [collection examples](../examples/programs/collections/README.md)
 for executable translations and expected output.
 
+## Reading a text file
+
+`read-file(path)` returns one string containing all the UTF-8 text, including
+NUL, carriage returns and trailing line feeds. The [whole-file example](../examples/rosetta/5191.json)
+uses valid UTF-8. Use the byte operations below for arbitrary binary data.
+The operation allocates storage for the file and does not require memory
+mapping. Use a stream instead when the file may exceed available memory.
+
+Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
+use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls
+`utCommon.readFile`. C represents U+0000 internally with a byte unavailable
+in UTF-8. Use `print_line` or `write_text` to restore NUL on output.
+
 ## File bytes
 
 JavaScript, TypeScript, Python, Ruby, Lua, PHP, C++, C#, Java, Rust, Dart, Julia,

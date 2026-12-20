@@ -1556,7 +1556,10 @@ ontology:
     means: ReadLine
   file-io:
     is: capability
-    means: ReadFile ReadFileLines WriteFile
+    means: ReadFileLines WriteFile
+  read-text-file:
+    is: capability
+    means: ReadFile
   file-bytes:
     is: capability
     means: ReadFileBytes WriteFileBytes

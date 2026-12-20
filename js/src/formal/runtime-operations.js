@@ -368,9 +368,9 @@ export function integerFragment(value) {
 export function prepareRuntimeOperations(emitter, program) {
   const used = new Set();
   const taken = new Set();
-  let readsLine = false;
+  let readsText = false;
   walk(program, (current) => {
-    readsLine ||= current.kind === 'ReadLine';
+    readsText ||= current.kind === 'ReadLine' || current.kind === 'ReadFile';
     if (
       emitter.syntax.id === 'gml' &&
       current.kind === 'Print' &&
@@ -400,10 +400,10 @@ export function prepareRuntimeOperations(emitter, program) {
     }
   }
   emitter.runtimeOperations = operationBindings(emitter.id, used, taken);
-  prepareRuntimeImports(emitter, used, readsLine);
+  prepareRuntimeImports(emitter, used, readsText);
 }
 
-function prepareRuntimeImports(emitter, used, readsLine) {
+function prepareRuntimeImports(emitter, used, readsText) {
   for (const [language, operation, requiredImport] of operationImports) {
     if (emitter.id === language && used.has(operation)) {
       emitter.uses.add(requiredImport);
@@ -412,12 +412,12 @@ function prepareRuntimeImports(emitter, used, readsLine) {
   if (emitter.id === 'cpp' && used.size) {
     emitter.uses.add('string');
   }
-  if (readsLine && (emitter.id === 'bash' || inputRuntime[emitter.id])) {
+  if (readsText && (emitter.id === 'bash' || inputRuntime[emitter.id])) {
     emitter.uses.add('input-lines');
   }
   if (
     emitter.id === 'pascal' &&
-    (readsLine ||
+    (readsText ||
       [
         'TextLength',
         'TextUtf8Length',
