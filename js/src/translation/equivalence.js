@@ -1,4 +1,7 @@
-import { lowerBranchLocals } from '../formal/function-scope.js';
+import {
+  lexicalReadBack,
+  lowerBranchLocals,
+} from '../formal/function-scope.js';
 import { planLookup, liftLookup } from '../meta/sqlite-lookup.js';
 import { normalizeReduction } from '../meta/real-reductions.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
@@ -184,6 +187,7 @@ export function checkEquivalence(
     splitVersion(from).id,
     splitVersion(to).id
   );
+  program = lexicalReadBack(program, to);
   const lookup = splitVersion(to).id === 'sql' && planLookup(program);
   const lowered = lowerSqlOutput(
     lookup

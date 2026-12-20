@@ -102,3 +102,23 @@ fn sibling_python_loops_keep_their_index_name() {
     assert!(out.equivalent, "{:?}", out.differences);
     assert!(!out.translation.contains("iCounter"));
 }
+
+#[test]
+fn distinguishes_a_converted_counter_from_a_separate_local() {
+    let source = "while False:\n    i = 3\n    print(i)\nfor i in range(2):\n    print(i)\n";
+    let check = |target: Option<&str>| {
+        check_equivalence(
+            &Translator::new(),
+            (source, "python"),
+            (target, "javascript"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let result = check(None);
+    assert!(result.equivalent, "{:?}", result.differences);
+    let changed = result
+        .translation
+        .replacen("console.log(i);", "console.log(5);", 1);
+    assert!(!check(Some(&changed)).equivalent);
+}

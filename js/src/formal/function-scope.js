@@ -1,3 +1,4 @@
+import { splitVersion } from './versions.js';
 // An implicit assignment first seen in a branch can define a variable
 // read after that branch. Keep each initializer in place and use the JS
 // function scope only for bindings which cross a block boundary.
@@ -101,16 +102,14 @@ function localCells(body, parameters) {
       value: array([item.value]),
     });
   });
-  const cells = [...names]
-    .sort()
-    .map((name) =>
-      node('Declaration', {
-        name,
-        type: 'array',
-        value: array([]),
-        mutable: true,
-      })
-    );
+  const cells = [...names].sort().map((name) =>
+    node('Declaration', {
+      name,
+      type: 'array',
+      value: array([]),
+      mutable: true,
+    })
+  );
   return { ...lowered, statements: [...cells, ...lowered.statements] };
 }
 
@@ -156,7 +155,7 @@ export function functionScope(program, from, to) {
 
 // A JS "for (let i ...)" and a separate declaration of i must not
 // share a machine slot. Resolve this before raising any while loops.
-export function counterBindings(body, parameters) {
+export function counterBindings(body, parameters, neutral = false) {
   const conflicts = new Set(parameters);
   const counters = new Set();
   const used = new Set(parameters);
@@ -197,6 +196,9 @@ export function counterBindings(body, parameters) {
       fresh = `${id}_counter${suffix++}`;
     }
     reserved.add(neutralName(fresh));
+    if (neutral) {
+      fresh = neutralName(fresh);
+    }
     return {
       ...loop,
       variable: fresh,
@@ -231,4 +233,34 @@ function canRename(loop, id) {
     }
   });
   return safe;
+}
+
+// Reading back a JS lexical loop separates its counter from a local
+// declared elsewhere, even if the source used one spelling for both.
+// Apply the same capture-avoiding change of bound names before comparison.
+export function lexicalReadBack(program, to) {
+  const { id, version } = splitVersion(to);
+  if (version === 'es5' || !['javascript', 'typescript'].includes(id)) {
+    return program;
+  }
+  const separate = (body, parameters) => {
+    const bind = counterBindings(
+      body,
+      parameters.map(({ name }) => name),
+      true
+    );
+    return bind
+      ? rewrite(body, (item) =>
+          item.kind === 'CountingLoop' ? bind(item) : item
+        )
+      : body;
+  };
+  return {
+    ...program,
+    functions: mapOrigins(program.functions, (item) => ({
+      ...item,
+      body: separate(item.body, item.parameters),
+    })),
+    main: separate(program.main, program.mainParameters ?? []),
+  };
 }

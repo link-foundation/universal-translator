@@ -224,6 +224,10 @@ impl CounterBindings {
     }
 
     pub(super) fn separate(&mut self, item: &mut Node) {
+        self.separate_as(item, false);
+    }
+
+    fn separate_as(&mut self, item: &mut Node, neutral: bool) {
         let Some(id) = item.str("variable") else {
             return;
         };
@@ -238,6 +242,9 @@ impl CounterBindings {
         while !self.reserved.insert(neutral_name(&fresh)) {
             fresh = format!("{id}_counter{suffix}");
             suffix += 1;
+        }
+        if neutral {
+            fresh = neutral_name(&fresh);
         }
         let renamed = rewrite(body.clone(), |mut child| {
             if child.is_name(id) {
@@ -276,4 +283,39 @@ fn can_rename(item: &Node, id: &str) -> bool {
         });
     }
     safe
+}
+
+/// Resolve a converted JS lexical loop exactly as on source read-back.
+/// Only fresh, bound identifiers change. Unrelated locals stay distinct.
+pub(crate) fn lexical_read_back(mut program: Node, to: &str) -> Node {
+    let (id, version) = super::versions::split_version(to);
+    if version == Some("es5") || !matches!(id, "javascript" | "typescript") {
+        return program;
+    }
+    let separate = |owner: &mut Node, key: &str, parameters: &str| {
+        let Some(body) = owner.node(key) else {
+            return;
+        };
+        let known = owner
+            .nodes(parameters)
+            .into_iter()
+            .filter_map(|p| p.str("name").map(str::to_owned))
+            .collect();
+        if let Some(mut bindings) = CounterBindings::new(body, &known) {
+            let result = rewrite(body.clone(), |mut item| {
+                if item.is("CountingLoop") {
+                    bindings.separate_as(&mut item, true);
+                }
+                item
+            });
+            owner.set(key, result);
+        }
+    };
+    separate(&mut program, "main", "mainParameters");
+    let mut functions = program.node_list("functions");
+    for item in &mut functions {
+        separate(item, "body", "parameters");
+    }
+    program.set("functions", functions);
+    program
 }

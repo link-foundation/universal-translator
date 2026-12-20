@@ -258,6 +258,7 @@ fn check_read_back(
     to: &str,
 ) -> Result<Equivalence, GrammarError> {
     let target = translator.to_meta(&translation, to)?;
+    let program = crate::formal::function_scope::lexical_read_back(program, to);
     let target_id = split_version(to).0;
     let program = if !program.nodes("functions").is_empty()
         && (matches!(target_id, "perl" | "bash")

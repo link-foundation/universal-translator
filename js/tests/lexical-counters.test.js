@@ -85,3 +85,17 @@ it('retains the shared index spelling in consecutive Python loops', () => {
   const js = checkedTranslation(engine, source, 'python', 'javascript');
   expect(js).not.toContain('iCounter');
 });
+
+it('matches only the scoped uses of a converted counter with a separate local', () => {
+  const source =
+    'while False:\n    i = 3\n    print(i)\nfor i in range(2):\n    print(i)\n';
+  const js = checkedTranslation(engine, source, 'python', 'javascript');
+  expect(() =>
+    engine.assertMeaning(
+      source,
+      js.replace('console.log(i);', 'console.log(5);'),
+      'python',
+      'javascript'
+    )
+  ).toThrow();
+});
