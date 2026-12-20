@@ -168,6 +168,11 @@ fn local_fold(program: &Node) -> bool {
                     .any(|term| term.str("operator") == Some("multiply"));
                 return;
             }
+            // Doubling by self-addition grows just as fast as multiplying by two.
+            found |= value.str("operator") == Some("add")
+                && ["left", "right"]
+                    .iter()
+                    .all(|side| value.node(side).is_some_and(|term| term.is_name(name)));
             found |= ["left", "right"]
                 .iter()
                 .filter_map(|side| value.node(side))

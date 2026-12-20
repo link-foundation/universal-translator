@@ -143,6 +143,11 @@ function localFold(program) {
         ) && [left, right].some((term) => term.operator === 'multiply');
       return;
     }
+    // Doubling by self-addition grows just as fast as multiplying by two.
+    found ||=
+      item.value.operator === 'add' &&
+      named(left, item.name) &&
+      named(right, item.name);
     found ||= [left, right].some(
       (product) =>
         product.operator === 'multiply' &&

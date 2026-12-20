@@ -417,6 +417,27 @@ fn widens_local_multiply_adds_that_build_a_number_from_small_digits() {
 }
 
 #[test]
+fn widens_self_addition_across_calls_with_small_literals() {
+    let source = "function grow(value) { for (let i = 0; i < 32; i++) { value += value; } return value; } console.log(grow(1));";
+    let t = Translator::new();
+    for (to, ty) in [
+        ("c", "long long"),
+        ("objc", "long long"),
+        ("cpp", "std::int64_t"),
+        ("java", "long"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(&format!("{ty} value")),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
 fn widens_integer_array_products_accumulated_into_a_slot() {
     let source = "const factors = [30000, 30000]; const sums = [0]; for (let i=0; i<3; i++) { sums[0] += factors[0] * factors[1]; } console.log(sums[0]);";
     let t = Translator::new();

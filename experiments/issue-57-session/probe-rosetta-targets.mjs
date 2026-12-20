@@ -32,7 +32,9 @@ function run(target, stage, verify) {
     console.log(`PASS\t${target}\t${stage}`);
   } catch (error) {
     process.exitCode = 1;
-    const detail = (error.stderr?.trim() || error.message).split('\n')[0];
+    const message = error.stderr?.trim() || error.message;
+    const detail =
+      process.env.ROSETTA_VERBOSE === '1' ? message : message.split('\n')[0];
     console.log(`FAIL\t${target}\t${stage}\t${detail}`);
   }
 }
