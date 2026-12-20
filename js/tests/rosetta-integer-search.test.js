@@ -1232,3 +1232,19 @@ it('checks integer examples for XOR colors in a portable pixmap', () => {
     expect(4 * r + 2 * g + b).toBe((i % 8) ^ Math.floor(i / 8));
   }
 });
+
+it('checks integer examples for filters and price thresholds', () => {
+  const rows = exampleRows(1560);
+  expect(rows[4]).toBe(24);
+  expect(rows[13]).toBe(15);
+  const prices = exampleRows(4140);
+  expect(prices.slice(5, 7)).toEqual([10, 18]);
+  expect(prices.slice(95, 97)).toEqual([98, 100]);
+  expect(prices.slice(-2)).toEqual([10, 18]);
+});
+
+it('checks integer examples for record stability and replacement', () => {
+  expect(exampleRows(527).slice(0, 4)).toEqual([1, 4, 1, 2]);
+  expect(exampleRows(12697)).toEqual([1, 1, 2, 1525, 3, 3, 4, 1974]);
+  expect(exampleRows(132)).toEqual([27, 1, 64, 0, 8, 125]);
+});

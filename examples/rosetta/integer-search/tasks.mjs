@@ -1,3 +1,4 @@
+import { callbackArray, orderedRecords, mergeMaps } from './record-arrays.mjs';
 import { priceFraction } from './price-fraction.mjs';
 import { convolution } from './convolution.mjs';
 import {
@@ -494,6 +495,9 @@ export const integerGroups = {
     hashArrays,
     createMap,
     iterateMap,
+    callbackArray,
+    orderedRecords,
+    mergeMaps,
   ],
   'rosetta-integer-search': basic,
   'rosetta-prime-sequences': searches.filter(

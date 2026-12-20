@@ -1396,3 +1396,17 @@ boundaries exact. It prints the scaled price in cents for every
 whole cent from 0 to 100 and then for 0.059 and 0.061.
 The reference calculates the segment slopes and the independent
 program uses the pinned price table directly.
+
+## Records and callbacks
+
+Page 132 applies a named cube function to 3, 1, 4, 0, 2 and 5.
+The independent program sums consecutive odd numbers. Page 527 sorts
+five records, each a base-6 key and payload, with adjacent swaps or
+a scan by key. Each record prints on two lines, key first.
+
+Page 12697 merges two maps without changing the inputs. Keys 1 through
+4 name the product, price, color and year. Values use cents for prices,
+literal years and tokens 1, 2 and 3 for Rocket Skates, yellow and red.
+The merged key and value occupy successive rows. The reference writes
+a fresh table indexed by key and the independent program searches the
+update map before consulting the base.
