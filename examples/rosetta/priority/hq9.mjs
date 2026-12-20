@@ -11,7 +11,9 @@ const programs = withText({
 const program = readFile("source.hq");
 let count = 0;
 let output = "";
-for (const op of ut_scalar_characters(program)) {
+const size = ut_scalar_length(program);
+for (let i = 0; i < size; i++) {
+  const op = ut_scalar_at(program, i);
   if (op === "H" || op === "h") output += "Hello, world!\\n";
   if (op === "Q" || op === "q") output += program;
   if (op === "9") {
