@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { pokerHands } from './poker-hands.mjs';
 import { wordScans } from './word-scans.mjs';
 import { englishScales } from './english-scales.mjs';
 import { tokenGroups } from './token-groups.mjs';
@@ -619,4 +620,5 @@ export const functions = [
   ...tokenGroups,
   ...englishScales,
   ...wordScans,
+  ...pokerHands,
 ];
