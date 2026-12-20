@@ -1,3 +1,5 @@
+import { recalledValues } from '../../examples/rosetta/integer-search/recalledValues.mjs';
+import { parallelRows } from '../../examples/rosetta/integer-search/parallelRows.mjs';
 import { motzkinTerms } from '../../examples/rosetta/integer-search/motzkinTerms.mjs';
 import { pellSolutions } from '../../examples/rosetta/integer-search/pellSolutions.mjs';
 import { stairs } from '../../examples/rosetta/integer-search/stairs.mjs';
@@ -419,4 +421,22 @@ it('includes every signed 32-bit Motzkin number and identifies all prime terms',
   const next = (49 * rows.at(-2) + 69 * rows.at(-4)) / 26;
   expect(next).toBe(3192727797);
   expect(next > 2147483647).toBe(true);
+});
+
+it('preserves repeated values and zero assignments through inspection and recall', () => {
+  expect(run(recalledValues.js.replace('734218', '420042'))).toEqual([
+    42, 0, 42, 42, 0, 42,
+  ]);
+  expect(run(recalledValues.js.replace('734218', '564109'))).toEqual([
+    9, 41, 56, 56, 41, 9,
+  ]);
+});
+
+it('displays the three parallel rows and omits unmatched tails', () => {
+  expect(displayValues(parallelRows)).toEqual(['aA1', 'bB2', 'cC3']);
+  for (const word of ['999897', '676665', '515049']) {
+    expect(run(parallelRows.js.replace(word, word.slice(2)))).toEqual([
+      976549, 986650,
+    ]);
+  }
 });

@@ -116,8 +116,16 @@ if (
   for (const s of rows) {
     console.log(`${s.slice(0, -1)}.${s.at(-1)}`);
   }
+} else if (
+  process.argv[2] === '2478' &&
+  rows.length === 3 &&
+  rows.every((s) => /^9[789]6[567](?:49|5[01])$/u.test(s))
+) {
+  for (const row of rows) {
+    console.log(String.fromCharCode(...row.match(/../gu).map(Number)));
+  }
 } else {
   throw new Error(
-    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459 or 7827'
+    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478 or 7827'
   );
 }

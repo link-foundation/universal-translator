@@ -1,3 +1,5 @@
+import { parallelRows } from './parallelRows.mjs';
+import { recalledValues } from './recalledValues.mjs';
 import { motzkinTerms } from './motzkinTerms.mjs';
 import { pellSolutions } from './pellSolutions.mjs';
 import { octalCounter } from './octalCounter.mjs';
@@ -757,6 +759,8 @@ export const integerGroups = {
     jaccard,
     stack,
     queueDefinition,
+    parallelRows,
+    recalledValues,
     queueUsage,
     priorityQueue,
     wheels,

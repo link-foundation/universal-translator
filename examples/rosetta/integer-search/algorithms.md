@@ -950,3 +950,18 @@ overflow the first recurrence divides each operand before multiplying
 and combines the remainders. The second uses base-10000 arithmetic.
 The reference counts configurations by separating the first point and
 combining the independent regions on either side of its chord.
+
+### History and simultaneous traversal
+
+Page 7342 implements a three-assignment history variable for values
+from 0 through 99. A display cursor reads the history from oldest to
+newest without changing it. The next three rows recall those assignments
+from newest to oldest. One implementation separates the current value
+from an undo stack. The other appends to a log and reads by position.
+
+Page 2478 visits the three published arrays in parallel. Each output
+row packs three two-digit character codes in order. Pipe the output
+through `node examples/rosetta/integer-search/display-values.mjs 2478`
+to print `aA1`, `bB2` and `cC3`. The JavaScript traversal omits any
+unmatched tail when one input ends. Python indexes each of the three
+fixed-length inputs by the same position.
