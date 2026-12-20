@@ -330,3 +330,33 @@ describe('Go and Rust scalar constants', () => {
     }
   });
 });
+
+describe('Python enumeration', () => {
+  it('evaluates the iterable once and advances before continue or index reassignment', () => {
+    const source =
+      'for i, x in enumerate(read(), -2):\n    if i == 2: continue\n    print(i)\n    i = 9\n    print(x)';
+    expect(translator.translate(source, 'python', 'python')).toBe(
+      'ut_enumerate1 = -2\nfor ut_element1 in read():\n    i = ut_enumerate1\n    x = ut_element1\n    ut_enumerate1 += 1\n    if i == 2:\n        continue\n    print(i)\n    i = 9\n    print(x)\n'
+    );
+    expect(
+      translator.translate(
+        'for i, x in enumerate(xs): print(x)',
+        'python',
+        'python'
+      )
+    ).toBe(
+      'ut_enumerate1 = 0\nfor ut_element1 in xs:\n    i = ut_enumerate1\n    x = ut_element1\n    ut_enumerate1 += 1\n    print(x)\n'
+    );
+  });
+  it('rejects uncertain bindings and unsupported iteration forms', () => {
+    for (const source of [
+      'for i, i in enumerate(xs): print(i)',
+      'for i, x in enumerate(xs, read()): print(i)',
+      'for i, x in zip(a,b): print(i)',
+      'for i, x in enumerate(xs): print(i)\nprint(x)',
+      'enumerate = custom\nfor i, x in enumerate(xs): print(i)',
+    ]) {
+      expect(() => translator.toMeta(source, 'python')).toThrow();
+    }
+  });
+});

@@ -382,3 +382,40 @@ fn scalar_constants_reject_invalid_initializers_writes_and_scope_changes() {
         assert!(translator.to_meta(source, language).is_err(), "{source}");
     }
 }
+
+#[test]
+fn python_enumeration_evaluates_once_and_advances_before_continue_or_index_writes() {
+    let translator = Translator::new();
+    let source = "for i, x in enumerate(read(), -2):\n    if i == 2: continue\n    print(i)\n    i = 9\n    print(x)";
+    assert_eq!(
+        translator
+            .translate(source, "python", "python", Mode::default())
+            .unwrap(),
+        "ut_enumerate1 = -2\nfor ut_element1 in read():\n    i = ut_enumerate1\n    x = ut_element1\n    ut_enumerate1 += 1\n    if i == 2:\n        continue\n    print(i)\n    i = 9\n    print(x)\n"
+    );
+    assert_eq!(
+        translator
+            .translate(
+                "for i, x in enumerate(xs): print(x)",
+                "python",
+                "python",
+                Mode::default()
+            )
+            .unwrap(),
+        "ut_enumerate1 = 0\nfor ut_element1 in xs:\n    i = ut_enumerate1\n    x = ut_element1\n    ut_enumerate1 += 1\n    print(x)\n"
+    );
+}
+
+#[test]
+fn python_enumeration_rejects_uncertain_bindings_and_unsupported_iteration_forms() {
+    let translator = Translator::new();
+    for source in [
+        "for i, i in enumerate(xs): print(i)",
+        "for i, x in enumerate(xs, read()): print(i)",
+        "for i, x in zip(a,b): print(i)",
+        "for i, x in enumerate(xs): print(i)\nprint(x)",
+        "enumerate = custom\nfor i, x in enumerate(xs): print(i)",
+    ] {
+        assert!(translator.to_meta(source, "python").is_err(), "{source}");
+    }
+}

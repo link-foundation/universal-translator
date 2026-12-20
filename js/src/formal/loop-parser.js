@@ -5,7 +5,7 @@
 import { stableLoopBound, updateBeforeContinue } from '../meta/loop-control.js';
 import { checkContinueBeforeUpdate } from './loop-control.js';
 import { SyntaxError } from './lexer.js';
-import { neutralName } from '../meta/names.js';
+import { neutralName, reservedWords } from './names.js';
 import { add, block, name, node, number } from '../meta/tree.js';
 import {
   emptyRRange,
@@ -538,8 +538,7 @@ const withLoopStatements = (Base) =>
         this.expect('(');
       }
       // C family: for (init; condition; update)
-      const isClassic = this.hasForSeparators(parenthesized);
-      if (isClassic) {
+      if (this.hasForSeparators(parenthesized)) {
         // A reassignment or var can remain live after a JS loop. Let
         // the usual liveness check raise the resulting while if safe.
         const scoped =
@@ -565,8 +564,10 @@ const withLoopStatements = (Base) =>
       if (this.syntax.id === 'rust') {
         this.accept('&');
       }
-      if (this.syntax.id === 'lua' && this.is(',', 1)) {
-        return this.luaForEach();
+      if (['python', 'lua'].includes(this.syntax.id) && this.is(',', 1)) {
+        return this.syntax.id === 'python'
+          ? pythonEnumerate(this)
+          : this.luaForEach();
       }
       const variable = this.expectName();
       return this.syntax.id === 'lua'
@@ -824,3 +825,80 @@ const withRanges = (Base) =>
   };
 
 export const withLoops = (Base) => withRanges(withLoopStatements(Base));
+
+// enumerate advances its own counter before entering the user's suite.
+// Neither a continue nor an assignment to the visible index affects it.
+function pythonEnumerate(parser) {
+  const position = parser.position;
+  const { line } = parser.peek();
+  const index = parser.expectName();
+  parser.expect(',');
+  const variable = parser.expectName();
+  parser.expect('in');
+  parser.expect('enumerate');
+  parser.expect('(');
+  const array = parser.expression();
+  const start = parser.accept(',') ? parser.expression() : number(0);
+  parser.expect(')');
+  const targets = [index, variable];
+  const keys = targets.map(bindingKey);
+  if (
+    !isIntegerLiteral(start) ||
+    keys[0] === keys[1] ||
+    targets.some(
+      (word) =>
+        !bindingKey(word) ||
+        reservedWords.python.has(word.toLowerCase()) ||
+        word === '__debug__'
+    ) ||
+    parser.tokens.some(
+      (token, i) =>
+        token.type === 'name' &&
+        token.value === 'enumerate' &&
+        (parser.tokens[i + 1]?.value !== '(' ||
+          parser.tokens[i - 1]?.value === 'def')
+    )
+  ) {
+    throw new SyntaxError(
+      'Expected distinct enumerate targets and an integer start',
+      line
+    );
+  }
+  const body = controlBody(parser);
+  // A block-scoped target cannot expose Python's final bindings after the loop.
+  if (
+    parser.tokens
+      .slice(parser.position)
+      .some((token) => token.type === 'name' && targets.includes(token.value))
+  ) {
+    throw new SyntaxError('Unsupported enumerate target after loop', line);
+  }
+  const counter = privateBindingName(parser, 'utEnumerate', position);
+  const initialize = node('Declaration', {
+    name: counter,
+    value: start,
+    mutable: true,
+  });
+  const bind = node('Assignment', {
+    name: index,
+    operator: '=',
+    value: name(counter),
+  });
+  const advance = node('Assignment', {
+    name: counter,
+    operator: '+=',
+    value: number(1),
+  });
+  const item = privateBindingName(parser, 'utElement', position);
+  const copy = node('Assignment', {
+    name: variable,
+    operator: '=',
+    value: name(item),
+  });
+  const loop = node('ForEach', {
+    variable: item,
+    array,
+    body: block([bind, copy, advance, ...body.statements]),
+  });
+  return node('Statements', { statements: [initialize, loop] });
+}

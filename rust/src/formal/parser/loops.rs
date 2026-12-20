@@ -152,6 +152,9 @@ impl Parser {
         if self.syntax.id == "rust" {
             self.accept("&");
         }
+        if self.syntax.id == "python" && self.is_at(",", 1) {
+            return self.python_enumerate();
+        }
         if self.syntax.id == "lua" && self.is_at(",", 1) {
             return self.lua_for_each();
         }
@@ -937,4 +940,74 @@ fn classic_loop(
         .with_opt("start", initial.node("value").cloned())
         .with("end", end)
         .with("body", body))
+}
+
+impl Parser {
+    // enumerate advances independently of assignments to the visible index
+    // and before the user body can reach a continue.
+    fn python_enumerate(&mut self) -> Parsed {
+        let position = self.position;
+        let line = self.current().line;
+        let index = self.expect_name()?;
+        self.expect(",")?;
+        let variable = self.expect_name()?;
+        self.expect("in")?;
+        self.expect("enumerate")?;
+        self.expect("(")?;
+        let array = self.expression()?;
+        let start = if self.accept(",") {
+            self.expression()?
+        } else {
+            number(0.0)
+        };
+        self.expect(")")?;
+        let targets = [index.as_str(), variable.as_str()];
+        let key = |word: &str| neutral_name(word).replace('-', "");
+        if integer_literal(&start).is_none()
+            || key(&index) == key(&variable)
+            || targets.iter().any(|&word| {
+                key(word).is_empty()
+                    || word == "__debug__"
+                    || crate::formal::names::avoid_reserved(word.to_owned(), "python") != word
+            })
+            || self.tokens.iter().enumerate().any(|(i, token)| {
+                token.kind == TokenType::Name
+                    && token.value == "enumerate"
+                    && (self.tokens.get(i + 1).is_none_or(|t| t.value != "(")
+                        || (i > 0 && self.tokens[i - 1].value == "def"))
+            })
+        {
+            return Err(GrammarError::syntax(
+                "Expected distinct enumerate targets and an integer start",
+                line,
+            ));
+        }
+        let body = self.control_body()?;
+        // Block-scoped targets cannot expose Python's final loop bindings.
+        if self
+            .tokens
+            .iter()
+            .skip(self.position)
+            .any(|token| token.kind == TokenType::Name && targets.contains(&token.value.as_str()))
+        {
+            return Err(GrammarError::syntax(
+                "Unsupported enumerate target after loop",
+                line,
+            ));
+        }
+        let counter = self.private_binding_name("utEnumerate", position);
+        let item = self.private_binding_name("utElement", position);
+        let initialize = Node::new("Declaration")
+            .with("name", counter.clone())
+            .with("value", start)
+            .with("mutable", true);
+        let mut statements = vec![
+            super::assignment(index, "=", name(counter.clone())),
+            super::assignment(variable, "=", name(item.clone())),
+            super::assignment(counter, "+=", number(1.0)),
+        ];
+        statements.extend(body.node_list("statements"));
+        let looped = for_each_node(item, array, block(statements));
+        Ok(Node::new("Statements").with("statements", vec![initialize, looped]))
+    }
 }
