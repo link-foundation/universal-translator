@@ -1,3 +1,7 @@
+import { motzkinTerms } from '../../examples/rosetta/integer-search/motzkinTerms.mjs';
+import { pellSolutions } from '../../examples/rosetta/integer-search/pellSolutions.mjs';
+import { stairs } from '../../examples/rosetta/integer-search/stairs.mjs';
+import { octalCounter } from '../../examples/rosetta/integer-search/octalCounter.mjs';
 import { decimalCounting } from '../../examples/rosetta/integer-search/decimalCounting.mjs';
 import { rotationBlocks } from '../../examples/rosetta/integer-search/rotationBlocks.mjs';
 import { iterators } from '../../examples/rosetta/integer-search/iterators.mjs';
@@ -371,4 +375,48 @@ it('bounds decimal error by checking exact falling factorials before rounding', 
       expect((exact - approx) * 250n < exact).toBe(true);
     }
   }
+});
+
+it('stops climbing on the first net rise even with extra sensor outcomes', () => {
+  expect(run(stairs.js)).toEqual([1, 3, 7, 9, 11]);
+  // A down step and two up steps suffice, despite four further attempts being available.
+  expect(run(stairs.js.replace('packed = 1;', 'packed = 126;'))).toEqual([
+    3, 3, 7, 9, 11,
+  ]);
+});
+
+it('carries through all three octal places and stops at their maximum', () => {
+  const rows = run(octalCounter.js);
+  expect(rows.length).toBe(512);
+  expect(rows.slice(62, 66)).toEqual([76, 77, 100, 101]);
+  expect(rows.at(-1)).toBe(777);
+  expect(rows.every((n, i) => String(n) === i.toString(8))).toBe(true);
+});
+
+it('reconstructs both Pell coordinates and verifies the unit difference exactly', () => {
+  const rows = run(pellSolutions.js);
+  expect(rows.length).toBe(28);
+  const unpack = (start) =>
+    rows
+      .slice(start, start + 3)
+      .reduce((a, b) => a * 10000000n + BigInt(b), 0n);
+  for (let i = 0; i < 28; i += 7) {
+    const x = unpack(i + 1);
+    const y = unpack(i + 4);
+    expect(x * x - BigInt(rows[i]) * y * y).toBe(1n);
+    expect(y > 0n).toBe(true);
+  }
+  expect(unpack(22)).toBe(159150073798980475849n);
+});
+
+it('includes every signed 32-bit Motzkin number and identifies all prime terms', () => {
+  const rows = run(motzkinTerms.js);
+  expect(rows).toEqual(motzkinTerms.expected);
+  expect(rows.filter((n, i) => i % 2 === 0 && rows[i + 1] === 1)).toEqual([
+    2, 127, 15511,
+  ]);
+  expect(rows.at(-2)).toBe(1129760415);
+  const next = (49 * rows.at(-2) + 69 * rows.at(-4)) / 26;
+  expect(next).toBe(3192727797);
+  expect(next > 2147483647).toBe(true);
 });

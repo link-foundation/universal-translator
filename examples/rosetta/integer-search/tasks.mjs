@@ -1,3 +1,7 @@
+import { motzkinTerms } from './motzkinTerms.mjs';
+import { pellSolutions } from './pellSolutions.mjs';
+import { octalCounter } from './octalCounter.mjs';
+import { stairs } from './stairs.mjs';
 import { decimalCounting } from './decimalCounting.mjs';
 import { rotationBlocks } from './rotationBlocks.mjs';
 import { compensated } from './compensated.mjs';
@@ -598,6 +602,10 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    motzkinTerms,
+    pellSolutions,
+    octalCounter,
+    stairs,
     sturmCubics,
     quartics,
     polynomials,

@@ -911,3 +911,42 @@ floating point in software, truncating to four significant digits
 after each recurrence step. The largest product before normalization
 is bounded by 9999 × 15000. Tests compare all samples against exact
 integer factorial ratios, bounding relative error below 0.4 percent.
+
+### Stair climbing and octal counting
+
+Page 2720 simulates the step sensor with a finite bit stream, consuming
+the low bit first. A set bit means the robot climbed one stair. A clear
+bit means it fell one. Each stream has enough successes for recovery.
+The JavaScript routine counts pending climbs. Each failure replaces a
+pending climb with two new climbs. Python tracks the actual level. Both
+print the number of attempts up to the first net rise. The reference
+uses the recursive formulation directly.
+
+Page 7243 uses a three-digit unsigned octal counter. Its range is zero
+through 777 octal (511 decimal). One program propagates carries through
+three individual digits. The other converts successive integers to octal
+by repeated division. Each prints one value per line up to and including
+the maximum, without leading zeros.
+
+### Pell solutions and Motzkin numbers
+
+Page 12226 reports each radicand followed by x and y, each encoded in
+three base-10000000 limbs, most significant first. Both versions use
+the continued fraction of the square root. A complete quotient with
+denominator one ends a period. The first such period boundary after an
+even number of terms gives the fundamental positive solution. One
+version updates convergents from the front. The other regenerates
+coefficients in reverse order and evaluates the numerator and denominator
+separately. The largest partial quotient is 32, keeping one limb times a
+coefficient plus the preceding limb and carry below 330000000.
+The independent reference checks the equation at each convergent using
+arbitrary precision.
+
+Page 13800 uses the pinned allowance for a shorter sequence when the
+integer type cannot hold 64 bits. The shared signed 32-bit range holds
+M(0) through M(23), each printed with a 0 or 1 primality indicator.
+M(23) is 1129760415 and M(24) is 3192727797. To avoid intermediate
+overflow the first recurrence divides each operand before multiplying
+and combines the remainders. The second uses base-10000 arithmetic.
+The reference counts configurations by separating the first point and
+combining the independent regions on either side of its chord.
