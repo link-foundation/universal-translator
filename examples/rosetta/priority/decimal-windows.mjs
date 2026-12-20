@@ -167,14 +167,16 @@ const windows = withText({
 // Civil dates in the proleptic Gregorian calendar. Use ISO dates and
 // compare epoch-day differences with independent ECMAScript date parsing.
 const days = [
-  ['2024-02-28', '2024-03-01'],
-  ['1900-02-28', '1900-03-01'],
-  ['2000-02-28', '2000-03-01'],
-  ['1999-12-31', '2000-01-01'],
-  ['0001-01-01', '9999-12-31'],
-  ['2021-11-07', '2021-11-07'],
-  ['2026-03-03', '2002-10-25'],
-];
+  ['20240228', '20240301'],
+  ['19000228', '19000301'],
+  ['20000228', '20000301'],
+  ['19991231', '20000101'],
+  ['00010101', '99991231'],
+  ['20211107', '20211107'],
+  ['20260303', '20021025'],
+].map((row) =>
+  row.map((s) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`)
+);
 const dates = withText({
   pageid: 12579,
   revision: 420587,
