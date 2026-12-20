@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { repeatedNumerals } from './repeated-numerals.mjs';
 import { curzonValues } from './curzon-values.mjs';
 import { squareChains } from './square-chains.mjs';
 import { numeralBases } from './numeral-bases.mjs';
@@ -798,4 +799,5 @@ export const functions = [
   ...numeralBases,
   ...squareChains,
   ...curzonValues,
+  ...repeatedNumerals,
 ];
