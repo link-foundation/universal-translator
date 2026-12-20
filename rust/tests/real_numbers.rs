@@ -739,3 +739,32 @@ fn prints_gml_reals_without_the_two_place_debug_conversion() {
     read_back("const n = 17.828125;\nconsole.log(`result ${n}`);", "gml");
     assert!(!translate("console.log(7);", "javascript", "gml").contains("function ut_real_text"));
 }
+
+#[test]
+fn refines_earlier_empty_and_integer_arrays_from_a_later_real_argument() {
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/780.json")).unwrap();
+    let source = contract["sources"]["python"].as_str().unwrap();
+    let translator = Translator::new();
+    let original = translator.to_meta(source, "python").unwrap();
+    for (target, spellings) in [
+        (
+            "go",
+            &[
+                "vector []float64",
+                "squaredNorm([]float64{})",
+                "[]float64{-3.0, 4.0, -12.0}",
+            ][..],
+        ),
+        ("rust", &["vector: Vec<f64>", "vec![-3.0, 4.0, -12.0]"][..]),
+    ] {
+        let written = translate(source, "python", target);
+        for spelling in spellings {
+            assert!(written.contains(*spelling), "{written}");
+        }
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&written, target).unwrap()
+        ));
+    }
+}

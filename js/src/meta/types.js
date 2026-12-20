@@ -204,6 +204,17 @@ function resolveArrayParameter(expression, scope, signatures) {
 }
 
 // A division with a real operand is a true division (C's `7.0 / 2`).
+function refineArrayArguments(current, signatures) {
+  if (current.kind === 'Call' && signatures.has(current.callee)) {
+    const { parameters } = signatures.get(current.callee);
+    current.arguments = current.arguments.map((argument, index) =>
+      parameters[index] === 'array<real>'
+        ? stored(argument, parameters[index])
+        : argument
+    );
+  }
+}
+
 function annotate(expression, scope, signatures) {
   expression = resolveArrayParameter(expression, scope, signatures);
   let local =
@@ -252,6 +263,7 @@ function annotate(expression, scope, signatures) {
     ),
     current
   );
+  refineArrayArguments(current, signatures);
   const type = expressionType(current, scope, signatures);
   const slashDivision = current.slashDivision;
   if (slashDivision) {
@@ -502,13 +514,15 @@ function known(type) {
   return type || undefined;
 }
 
-// Later call sites refine a provisional integer to a real, array or system handle.
+// An empty or all-integer literal can precede a real vector at another call.
+// Explicit parameter declarations still take precedence over this inference.
 const mergeArgumentType = (previous, next) =>
-  previous === 'integer' &&
-  (next === 'real' ||
-    next === 'array' ||
-    next === 'array<real>' ||
-    systemRustTypes.has(next))
+  (previous === 'array' && next === 'array<real>') ||
+  (previous === 'integer' &&
+    (next === 'real' ||
+      next === 'array' ||
+      next === 'array<real>' ||
+      systemRustTypes.has(next)))
     ? next
     : (previous ?? next);
 

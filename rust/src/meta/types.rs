@@ -396,6 +396,31 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
         resolved.origin = expression.origin;
         expression = resolved;
     }
+    if expression.is("Call")
+        && let Some(signature) = expression
+            .str("callee")
+            .and_then(|name| signatures.get(name))
+        && signature
+            .parameters
+            .iter()
+            .any(|kind| kind.as_deref() == Some("array<real>"))
+    {
+        let arguments = expression
+            .node_list("arguments")
+            .into_iter()
+            .enumerate()
+            .map(|(index, argument)| {
+                if signature.parameters.get(index).and_then(Option::as_deref) == Some("array<real>")
+                    && matches!(argument.kind.as_str(), "ArrayLiteral" | "NewArray")
+                {
+                    real_array(argument)
+                } else {
+                    argument
+                }
+            })
+            .collect::<Vec<_>>();
+        expression.set("arguments", arguments);
+    }
     let slash_division = expression.flag("slashDivision").unwrap_or(false);
     expression.remove("slashDivision");
     let current = expression;
@@ -786,6 +811,7 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
 /// Later call sites refine a provisional integer to a real, array or system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
     if slot.is_none()
+        || (slot.as_deref() == Some("array") && next == Some("array<real>"))
         || (slot.as_deref() == Some("integer")
             && next.is_some_and(|kind| {
                 matches!(kind, "real" | "array" | "array<real>")

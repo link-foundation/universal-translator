@@ -723,3 +723,27 @@ it('prints round-tripping GML reals without the two-place debug conversion', () 
     assert.equal(printer(n), Object.is(n, -0) ? '-0' : String(n));
   }
 });
+
+it('refines earlier empty and integer arrays from a later real argument', () => {
+  const { sources } = JSON.parse(
+    readFileSync('examples/rosetta/780.json', 'utf8')
+  );
+  const original = translator.toMeta(sources.python, 'python');
+  for (const [target, spellings] of [
+    [
+      'go',
+      [
+        'vector []float64',
+        'squaredNorm([]float64{})',
+        '[]float64{-3.0, 4.0, -12.0}',
+      ],
+    ],
+    ['rust', ['vector: Vec<f64>', 'vec![-3.0, 4.0, -12.0]']],
+  ]) {
+    const written = translator.fromMeta(original, target);
+    for (const spelling of spellings) {
+      expect(written).toContain(spelling);
+    }
+    assert.ok(sameMeaning(original, translator.toMeta(written, target)));
+  }
+});
