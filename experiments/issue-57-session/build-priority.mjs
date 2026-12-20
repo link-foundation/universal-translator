@@ -1,10 +1,14 @@
 // Only the reviewed inputs in the examples directory are eligible.
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
+import { format, resolveConfig } from 'prettier';
 import { readCatalog } from '../../scripts/rosetta-catalog.mjs';
 import { fixtureGroups } from '../../examples/rosetta/priority/fixtures.mjs';
 
 const catalog = await readCatalog();
+const config = await resolveConfig(
+  new URL('../../examples/rosetta/', import.meta.url)
+);
 for (const [tasks, build] of fixtureGroups) {
   for (const task of tasks) {
     const page = catalog.find(({ pageid }) => pageid === task.pageid);
@@ -14,10 +18,14 @@ for (const [tasks, build] of fixtureGroups) {
       `../../examples/rosetta/${page.pageid}.json`,
       import.meta.url
     );
+    const text = await format(JSON.stringify(fixture, null, 2), {
+      ...config,
+      parser: 'json',
+    });
     if (process.argv.includes('--check')) {
-      assert.deepEqual(JSON.parse(await readFile(file)), fixture);
+      assert.equal(await readFile(file, 'utf8'), text, file.pathname);
     } else {
-      await writeFile(file, `${JSON.stringify(fixture, null, 2)}\n`);
+      await writeFile(file, text);
     }
     console.log(
       page.pageid,

@@ -9,44 +9,19 @@
   },
   "runs": [
     {
-      "args": [
-        "-v",
-        "-n",
-        "-z",
-        "-w",
-        "1",
-        "192.168.1.2",
-        "1-1000"
-      ],
+      "args": ["-v", "-n", "-z", "-w", "1", "192.168.1.2", "1-1000"],
       "stdout": "flag v\nflag n\nflag z\nwait 1\noperand 192.168.1.2\noperand 1-1000\n"
     },
     {
-      "args": [
-        "-vnzw1",
-        "192.168.1.2",
-        "1-1000"
-      ],
+      "args": ["-vnzw1", "192.168.1.2", "1-1000"],
       "stdout": "flag v\nflag n\nflag z\nwait 1\noperand 192.168.1.2\noperand 1-1000\n"
     },
     {
-      "args": [
-        "-w",
-        "-n",
-        "--",
-        "-z",
-        "two words",
-        ""
-      ],
+      "args": ["-w", "-n", "--", "-z", "two words", ""],
       "stdout": "wait -n\noperand -z\noperand two words\noperand \n"
     },
     {
-      "args": [
-        "-",
-        "🍏",
-        "-v",
-        "-q",
-        "-w"
-      ],
+      "args": ["-", "🍏", "-v", "-q", "-w"],
       "stdout": "operand -\noperand 🍏\nflag v\nunknown q\nmissing w\n"
     },
     {
