@@ -1,3 +1,4 @@
+import { pairOrder } from './pair-order.mjs';
 import { flips } from './flips.mjs';
 import { ladder } from './ladder.mjs';
 import { pig, pigPlayer } from './pig.mjs';
@@ -337,6 +338,7 @@ export const games = [
   nim,
   twentyOne,
   penney,
+  pairOrder,
   flips,
   ladder,
   pig,

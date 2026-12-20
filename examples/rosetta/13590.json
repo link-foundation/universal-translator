@@ -1,0 +1,32 @@
+{
+  "revision": 412948,
+  "scope": "priority",
+  "source": "import { readLine } from './common-library.mjs';\n\nfunction arrange(items) {\n  const order = new Array(items.length).fill(0);\n  for (let i = 1; i < items.length; i++) {\n    let low = 0;\n    let high = i;\n    while (low < high) {\n      const mid = Math.floor((low + high) / 2);\n      const other = order[mid];\n      console.log(`${items[i]} ? ${items[other]}`);\n      const reply = readLine();\n      if (reply === \"\") return \"\";\n      if (reply === \"<\") {\n        high = mid;\n      } else if (reply === \">\" || reply === \"=\") {\n        low = mid + 1;\n      } else {\n        console.log(\"Use < = >\");\n      }\n    }\n    let j = i;\n    while (j > low) {\n      order[j] = order[j - 1];\n      j--;\n    }\n    order[low] = i;\n  }\n  let answer = \"\";\n  for (let k = 0; k < items.length; k++) {\n    if (k > 0) answer += \" \";\n    answer += items[order[k]];\n  }\n  return answer;\n}\n\nconsole.log(arrange([\"violet\", \"red\", \"green\", \"indigo\", \"blue\", \"yellow\", \"orange\"]));\n",
+  "sources": {
+    "python": "from common_library import read_line\n\ndef arrange(names):\n    n = len(names)\n    order = [0] * n\n    for pos in range(n):\n        start = 0\n        count = pos\n        while count > 0:\n            half = count // 2\n            at = start + half\n            prev = order[at]\n            print(f\"{names[pos]} ? {names[prev]}\")\n            response = read_line()\n            if response == \"\":\n                return \"\"\n            if response == \"<\":\n                count = half\n            else:\n                if response == \"=\" or response == \">\":\n                    start = at + 1\n                    count = count - half - 1\n                else:\n                    print(\"Use < = >\")\n        cursor = pos\n        while cursor > start:\n            order[cursor] = order[cursor - 1]\n            cursor -= 1\n        order[start] = pos\n    line = \"\"\n    for k in range(n):\n        if k != 0:\n            line += \" \"\n        line += names[order[k]]\n    return line\n\nprint(arrange([\"violet\", \"red\", \"green\", \"indigo\", \"blue\", \"yellow\", \"orange\"]))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc arrange(labels []string) string {\n    order := make([]int, len(labels))\n    for k := 1; k < len(labels); k++ {\n        left := 0\n        right := k - 1\n        for left <= right {\n            mid := (left + right + 1) / 2\n            idx := order[mid]\n            fmt.Println(fmt.Sprintf(\"%v ? %v\", labels[k], labels[idx]))\n            relation := utReadLine()\n            if relation == \"\" {\n                return \"\"\n            }\n            if relation == \"<\" {\n                right = mid - 1\n            } else if relation == \"=\" || relation == \">\" {\n                left = mid + 1\n            } else {\n                fmt.Println(\"Use < = >\")\n            }\n        }\n        carry := k\n        for j := left; j <= k; j++ {\n            saved := order[j]\n            order[j] = carry\n            carry = saved\n        }\n    }\n    result := \"\"\n    for i := 0; i < len(labels); i++ {\n        if i != 0 {\n            result += \" \"\n        }\n        result += labels[order[i]]\n    }\n    return result\n}\n\nfunc main() {\n    fmt.Println(arrange([]string{\"violet\", \"red\", \"green\", \"indigo\", \"blue\", \"yellow\", \"orange\"}))\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_line;\n\nfn arrange(entries: Vec<String>) -> String {\n    let n = entries.len() as i64;\n    let mut order = vec![0; n as usize];\n    for i in 1..n {\n        let mut from = 0;\n        let mut until = i;\n        while from < until {\n            let at = from + (until - from) / 2;\n            let index = order[at as usize];\n            println!(\"{} ? {}\", entries[i as usize], entries[index as usize]);\n            let command = read_line();\n            if command == \"<\" {\n                until = at;\n            } else if command == \">\" || command == \"=\" {\n                from = at + 1;\n            } else if command == \"\" {\n                return String::from(\"\");\n            } else {\n                println!(\"Use < = >\");\n            }\n        }\n        let mut p = i;\n        while p > from {\n            order[p as usize] = order[(p - 1) as usize];\n            p -= 1;\n        }\n        order[from as usize] = i;\n    }\n    let mut answer = String::new();\n    for j in 0..n {\n        if j > 0 {\n            answer.push_str(\" \");\n        }\n        let index = order[j as usize];\n        answer += &entries[index as usize];\n    }\n    return answer;\n}\n\nfn main() {\n    println!(\"{}\", arrange(vec![String::from(\"violet\"), String::from(\"red\"), String::from(\"green\"), String::from(\"indigo\"), String::from(\"blue\"), String::from(\"yellow\"), String::from(\"orange\")]));\n}\n"
+  },
+  "runs": [
+    {
+      "input": "<\n<\n>\n>\n<\n<\n>\n<\n<\n>\n<\n<\n>\n",
+      "stdout": "red ? violet\ngreen ? violet\ngreen ? red\nindigo ? green\nindigo ? violet\nblue ? indigo\nblue ? green\nyellow ? blue\nyellow ? green\nyellow ? red\norange ? blue\norange ? yellow\norange ? red\nred orange yellow green blue indigo violet\n"
+    },
+    {
+      "input": "?\n>\n<\n>\n<\n>\n<\n>\n>\n<\n>\n>\n<\n>\n",
+      "stdout": "red ? violet\nUse < = >\nred ? violet\ngreen ? red\ngreen ? violet\nindigo ? green\nindigo ? violet\nblue ? green\nblue ? indigo\nyellow ? blue\nyellow ? red\nyellow ? green\norange ? green\norange ? red\norange ? yellow\nviolet indigo blue green yellow orange red\n"
+    },
+    {
+      "input": "<\n<\n>\n>\n=\n<\n<\n>\n>\n=\n=\n=\n",
+      "stdout": "red ? violet\ngreen ? violet\ngreen ? red\nindigo ? green\nindigo ? violet\nblue ? violet\nblue ? green\nblue ? red\nyellow ? green\nyellow ? indigo\norange ? violet\norange ? yellow\nred blue green violet indigo yellow orange\n"
+    },
+    {
+      "input": "=\n=\n=\n=\n=\n=\n=\n=\n=\n=\n",
+      "stdout": "red ? violet\ngreen ? red\nindigo ? red\nindigo ? green\nblue ? green\nblue ? indigo\nyellow ? green\nyellow ? blue\norange ? indigo\norange ? yellow\nviolet red green indigo blue yellow orange\n"
+    },
+    {
+      "input": "",
+      "stdout": "red ? violet\n\n"
+    }
+  ]
+}

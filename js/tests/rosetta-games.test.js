@@ -31,13 +31,18 @@ function players(page) {
         };
         play(
           () => {
+            if (typeof input === 'function') {
+              return input(lines.at(-1));
+            }
             assert.ok(turn < input.length, 'unexpected prompt');
             return String(input[turn++]);
           },
           { log: (line) => lines.push(String(line)) },
           math
         );
-        assert.equal(turn, input.length);
+        if (typeof input !== 'function') {
+          assert.equal(turn, input.length);
+        }
         assert.equal(draw, draws.length);
         return lines;
       };
@@ -236,4 +241,40 @@ it('reaches and solves all 31 distinct non-target bit boards', () => {
     }
     assert.equal(starts.size, 31);
   }
+});
+
+function* arrangements(remaining, sorted = []) {
+  if (remaining.length === 0) {
+    yield sorted;
+  }
+  for (const name of remaining) {
+    yield* arrangements(
+      remaining.filter((value) => value !== name),
+      [...sorted, name]
+    );
+  }
+}
+
+it('asks at most 14 comparisons for all 5,040 possible rainbow orders', () => {
+  const colours = 'red orange yellow green blue indigo violet'.split(' ');
+  const simulations = players(13590);
+  let count = 0;
+  for (const ranking of arrangements(colours)) {
+    const expected = ranking.join(' ');
+    for (const play of simulations) {
+      let asked = 0;
+      const lines = play((prompt) => {
+        asked++;
+        assert.ok(asked <= 14);
+        const [left, right] = prompt.split(' ? ');
+        const first = ranking.indexOf(left);
+        const second = ranking.indexOf(right);
+        assert.ok(first >= 0 && second >= 0 && first !== second);
+        return first < second ? '<' : '>';
+      });
+      assert.equal(lines.at(-1), expected);
+    }
+    count++;
+  }
+  assert.equal(count, 5040);
 });
