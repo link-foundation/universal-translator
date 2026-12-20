@@ -382,3 +382,69 @@ The [full audit](data/2026-12-20/maps58-audit.jsonl.gz) added
 `js/src/meta/io.js` without losing any module. It still exits 1 with
 440 unsupported files. The 29 successes include 16 JavaScript modules,
 eight Rust modules and five TypeScript declarations.
+
+## File edits and appending lines
+
+The [PR run on ee8eecf8](data/2026-12-20/pipeline-50650009891.log.gz)
+passed 4,934 Bun tests at line 19935. Lines 773–775 and 20251 report the
+incomplete inventory as the only failing prerequisite.
+
+Four more cases compare the resulting files and console output. Run
+`node experiments/issue-57-session/cache-pinned-revisions.mjs 14165`
+and then `UT_TRACEBACK_SAMPLE=1 bun experiments/issue-57-session/priority-probes.mjs - 6683 9630 14165 7117`.
+The traceback replay checks all four matching blocks from revision 417606.
+For the other programs the small runs cover case preservation, missing
+or repeated options, signed sums, empty files, CRLF and repeated updates.
+
+| Page  | Four-language runs through the JavaScript engine              | Other native targets                                           | ES5 readback on Bun                             |
+| ----- | ------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------- |
+| 6683  | [Read configuration](data/2026-12-20/config60b-run.log.gz)    | [Seven profiles](data/2026-12-20/config60b-extra-6683.log.gz)  | [Passed](data/2026-12-20/config60b-es5.log.gz)  |
+| 9630  | [Edit CSV](data/2026-12-20/csv61a-run.log.gz)                 | [Seven profiles](data/2026-12-20/csv61a-extra-9630.log.gz)     | [Passed](data/2026-12-20/csv61a-es5.log.gz)     |
+| 14165 | [Search paragraphs](data/2026-12-20/trace62a-run.log.gz)      | [Seven profiles](data/2026-12-20/trace62a-extra-14165.log.gz)  | [Passed](data/2026-12-20/trace62a-es5.log.gz)   |
+| 7117  | [Rewrite configuration](data/2026-12-20/append64-run2.log.gz) | [Seven profiles](data/2026-12-20/rewrite63a-extra-7117.log.gz) | [Passed](data/2026-12-20/rewrite63a-es5.log.gz) |
+
+At b86355ba, read lines into `rows` with `read_file_lines("input.txt")`
+and call `rows.append("extra")`. Reading the declaration had excluded
+the result from growable arrays before type inference. All three
+[translations from Python](data/2026-12-20/rewrite63a-run.log.gz) rejected
+the member call. The [small regression](data/2026-12-20/append64-red.log.gz)
+reproduces it at line 11. Both engines now recognize this specific file
+operation as producing an array and store the element like an array literal.
+The scalar `read_file` still rejects the same member.
+
+The [first native rerun](data/2026-12-20/append64-run.log.gz) then failed
+at line 2 with E0596. A text vector initialized by a call went through
+the general Rust declaration writer, which ignored element writes for
+this type. Both writers now honor the inferred mutation. The matching
+tests in `rust_texts.rs` and `rust-texts.test.js` require a mutable vector,
+an owned string and the same meaning after reading each translation.
+All [52 selected tests](data/2026-12-20/append64-tests.log.gz),
+[fixture checks](data/2026-12-20/append64-pages.log.gz),
+[385 generated files](data/2026-12-20/append64-pins.log.gz) and
+[parity inventory](data/2026-12-20/append64-checkbun.log.gz) passed.
+The [full inventory](data/2026-12-20/append64-inventory.log.gz) now has
+1,031 inputs for each priority language, 626 populated tasks, 405 partial
+and 762 absent. Full acceptance still fails.
+
+## Time spent on full dictionaries
+
+In the [65de3281 run](data/2026-12-20/manual-50645227725.log.gz)
+all six priority groups passed in 584–930 seconds. Lines 94291 and
+124244 record the historical Java checks. The remaining failures were
+the inventory at lines 165181–165183 and the scalar group at line 8886.
+The [individual job](data/2026-12-20/job-156278316285.log.gz) shows
+page 14308 alone took 724 seconds (lines 2234–2236), followed by 143
+seconds on 20589. All 25 dictionary tasks passed in both engines.
+The scalar checks completed only seven of 23 pages before the 1,380
+second budget expired at line 2277.
+
+Reproduce with `bash scripts/check-cross-language.sh rosetta-text-scalars`
+at 65de3281 on a provisioned runner. The group previously ran the full
+dictionaries between slicing and scalar checks. Separate jobs now read
+each [primary file](../../../examples/rosetta/priority.md) under the
+same deadline. The original unfiltered command still runs all pages.
+The [old workflow](data/2026-12-20/dict64-before.log.gz) failed the
+new coverage test. The [partition check](data/2026-12-20/dict64-shards.log.gz)
+now accounts for every page exactly once and [55 workflow checks](data/2026-12-20/dict64-core.log.gz)
+passed. The runner rejected an [unknown group](data/2026-12-20/dict64-check-name.log.gz)
+and [wrong file content](data/2026-12-20/dict64-check-digest.log.gz).

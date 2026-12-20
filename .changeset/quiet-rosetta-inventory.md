@@ -449,3 +449,5 @@ Recover decimal interpolation of C++ integer expressions and check interactive m
 Check maximum concurrent license usage against the complete 10,000-event log.
 
 Preserve JSON row sharing and ordered lookup snapshots in the I/O module round trip. Check generated Rosetta fixtures byte for byte.
+
+Support appending text to file lines. Test configuration updates, CSV sums and paragraph searches. Run the full dictionary checks separately from scalar operations.
