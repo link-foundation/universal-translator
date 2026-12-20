@@ -264,3 +264,45 @@ pub(crate) fn normalize_numeric_tests(program: Node, language: &str) -> Node {
         current
     })
 }
+
+// Double negation distinguishes stored Perl predicates from ordinary counters.
+pub(crate) fn spell_truth_bindings(program: Node, settings: &super::Settings) -> Node {
+    if settings.to != "perl" {
+        return program;
+    }
+    let negate = |operand: Node| {
+        Node::new("Unary")
+            .with("operator", "not")
+            .with("operand", operand)
+    };
+    rewrite(program, |mut current| {
+        if matches!(current.kind.as_str(), "Declaration" | "Assignment")
+            && let Some(value) = current.node("value").filter(|v| v.is("Boolean"))
+        {
+            let bit = number(if value.flag("value") == Some(true) {
+                1.0
+            } else {
+                0.0
+            });
+            current.set(
+                "value",
+                crate::source_origins::inherit(negate(negate(bit)), value),
+            );
+        }
+        current
+    })
+}
+
+pub(crate) fn read_truth_binding(mut current: Node) -> Node {
+    let negation = |v: &&Node| v.is("Unary") && v.str("operator") == Some("not");
+    if matches!(current.kind.as_str(), "Declaration" | "Assignment")
+        && let Some(value) = current.node("value").filter(negation)
+        && let Some(inner) = value.node("operand").filter(negation)
+        && let Some(bit) = inner.node("operand")
+        && (bit.is_number(0.0) || bit.is_number(1.0))
+    {
+        let predicate = Node::new("Boolean").with("value", bit.is_number(1.0));
+        current.set("value", crate::source_origins::inherit(predicate, value));
+    }
+    current
+}

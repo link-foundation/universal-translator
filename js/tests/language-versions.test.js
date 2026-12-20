@@ -511,3 +511,26 @@ it('appends one value to a Perl array reference only for discarded push results'
     expect(translate(line, 'perl', 'javascript')).not.toContain('values.push(');
   }
 });
+
+it('distinguishes stored Perl truth values from numeric counters', () => {
+  const source = [
+    'let found = false;',
+    'let count = 0;',
+    'found = true;',
+    'count = 1;',
+    'if (found) { console.log(count); }',
+  ].join('\n');
+  const output = translate(source, 'javascript', 'perl');
+  expect(output).toContain('my $found = !(!0);');
+  expect(output).toContain('$found = !(!1);');
+  expect(output).toContain('my $count = 0;');
+  expect(output).toContain('$count = 1;');
+  expect(
+    checkEquivalence(translator, {
+      source,
+      from: 'javascript',
+      to: 'perl',
+      translation: output,
+    }).differences
+  ).toEqual([]);
+});

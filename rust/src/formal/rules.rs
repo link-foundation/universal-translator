@@ -169,6 +169,10 @@ pub fn context_rules() -> Vec<Rule> {
         rule("lowerTextEquality", |program, settings| {
             super::runtime_operations::lower_equality(program, &settings.to)
         }),
+        rule(
+            "spellTruthBindings",
+            crate::meta::truth::spell_truth_bindings,
+        ),
         rule("spellNames", spell_names),
         rule("spellCommonLibrary", spell_common_library),
         rule("lowerSocketParameters", super::io::lower_socket_parameters),
@@ -208,7 +212,7 @@ pub fn raise_truth_values(program: Node, settings: &Settings) -> Node {
                 value.origin = condition.origin.clone();
                 current.set("condition", value);
             }
-            current
+            crate::meta::truth::read_truth_binding(current)
         })
     } else {
         program

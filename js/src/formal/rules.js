@@ -32,7 +32,12 @@ import {
 } from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
 import { countingLoops } from './lifting.js';
-import { normalizeNumericTests, raiseTruthFunctions } from '../meta/truth.js';
+import {
+  normalizeNumericTests,
+  raiseTruthFunctions,
+  readTruthBinding,
+  spellTruthBindings,
+} from '../meta/truth.js';
 import { languageSyntax, namingConvention } from './languages.js';
 import { splitVersion } from './versions.js';
 import { arithmeticOperator, slashOperator } from './numbers.js';
@@ -1146,7 +1151,7 @@ export function raiseTruthValues(program, context = {}) {
         ),
       };
     }
-    return current;
+    return readTruthBinding(current);
   });
 }
 
@@ -1452,6 +1457,7 @@ export const contextRules = [
   expandArrayFills,
   expandForEach,
   lowerTextEquality,
+  spellTruthBindings,
   spellNames,
   spellCommonLibrary,
   lowerSocketParameters,
