@@ -1156,6 +1156,7 @@ class BaseEmitter {
         : `${this.ownSpelling('returnArrow', arrow)}${wide.typeName(this.id, item) ?? this.type(returns)}`;
     const head = write({
       version: this.syntax.version,
+      integer: this.syntax.types?.integer,
       name: item.name,
       typed,
       names,

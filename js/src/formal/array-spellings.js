@@ -402,7 +402,7 @@ function arrayDeclaration(emitter, statement) {
           ? emitter.type('text')
           : real
             ? emitter.type('real')
-            : 'int';
+            : emitter.type('integer');
       return value.kind === 'NewArray'
         ? `${element} ${name}[${emitter.expression(value.length)}];`
         : `${element} ${name}[] = ${emitter.expression(value)};`;
@@ -435,6 +435,7 @@ export const withArrays = (Base) =>
           return `(const char *[])${this.expression(value)}`;
         }
         const real = value.type === realArray;
+        const wide = this.type('integer') === 'long long';
         if (
           !value.elements.length ||
           value.elements.some(
@@ -443,15 +444,17 @@ export const withArrays = (Base) =>
               !Number.isFinite(Number(element.value)) ||
               (!real &&
                 (element.type !== 'integer' ||
-                  element.value < -2147483648 ||
-                  element.value > 2147483647))
+                  !Number.isSafeInteger(element.value) ||
+                  (!wide &&
+                    (element.value < -2147483648 ||
+                      element.value > 2147483647))))
           )
         ) {
           throw new Error(
             'C compound arrays require nonempty numeric literals'
           );
         }
-        return `(${real ? 'double' : 'int'}[])${this.expression(value)}`;
+        return `(${real ? 'double' : this.type('integer')}[])${this.expression(value)}`;
       }
       return this.expression(value);
     }

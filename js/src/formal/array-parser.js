@@ -166,18 +166,25 @@ function readCCompoundArray(parser) {
     }
     return node('ArrayLiteral', { elements, type: 'array<text>' });
   }
+  return readCNumericArray(parser);
+}
+
+function readCNumericArray(parser) {
   const castType = parser.peek(1).value;
+  const wide =
+    parser.syntax.id === 'c' && castType === 'long' && parser.is('long', 2);
+  const words = wide ? ['long', 'long'] : [castType];
   if (
     (parser.syntax.family ?? parser.syntax.id) !== 'c' ||
-    !['int', 'double'].includes(castType) ||
-    !['(', castType, '[', ']', ')', '{'].every((value, index) =>
+    (!wide && !['int', 'double'].includes(castType)) ||
+    !['(', ...words, '[', ']', ')', '{'].every((value, index) =>
       parser.is(value, index)
     )
   ) {
     return undefined;
   }
   const { line } = parser.peek();
-  parser.position += 6;
+  parser.position += 5 + words.length;
   const elements = parser.elementList('}');
   if (
     !elements.length ||
@@ -197,7 +204,10 @@ function readCCompoundArray(parser) {
   return node('ArrayLiteral', {
     elements: elements.map(({ value }) => {
       const converted = Math.trunc(value);
-      if (converted < -2147483648 || converted > 2147483647) {
+      if (
+        !Number.isSafeInteger(converted) ||
+        (!wide && (converted < -2147483648 || converted > 2147483647))
+      ) {
         throw new SyntaxError(
           'C compound array element is outside int range',
           line
@@ -633,22 +643,30 @@ const withArrayExpressions = (Base) =>
   };
 
 function cArrayStart(parser) {
-  const c = ['c', 'objc'].includes(parser.syntax.family ?? parser.syntax.id);
+  if (!['c', 'objc'].includes(parser.syntax.family ?? parser.syntax.id)) {
+    return undefined;
+  }
+  const followedByArray = (offset) =>
+    parser.peek(offset).type === 'name' && parser.is('[', offset + 1);
   if (
-    c &&
     parser.is('const') &&
     parser.is('char', 1) &&
     parser.is('*', 2) &&
-    parser.peek(3).type === 'name' &&
-    parser.is('[', 4)
+    followedByArray(3)
   ) {
     return 'text';
   }
-  return c &&
-    (castTypes.has(parser.peek().value) ||
-      sourceType(parser.peek().value) === 'real') &&
-    parser.peek(1).type === 'name' &&
-    parser.is('[', 2)
+  if (
+    parser.syntax.id === 'c' &&
+    parser.is('long') &&
+    parser.is('long', 1) &&
+    followedByArray(2)
+  ) {
+    return 'wide';
+  }
+  return (castTypes.has(parser.peek().value) ||
+    sourceType(parser.peek().value) === 'real') &&
+    followedByArray(1)
     ? 'c'
     : undefined;
 }
@@ -734,7 +752,7 @@ const withArrayStatements = (Base) =>
           value = node('ArrayLiteral', { elements: [] });
         }
       } else {
-        this.position += start === 'text' ? 3 : 1;
+        this.position += start === 'text' ? 3 : start === 'wide' ? 2 : 1;
         variable = this.expectName();
         this.expect('[');
         length = this.is(']') ? undefined : this.expression();

@@ -1522,7 +1522,7 @@ impl Emitter {
                     .map(|(id, kind)| match kind.as_str() {
                         "array<text>" => format!("const char *{id}[]"),
                         "array<real>" => format!("double {id}[]"),
-                        "array" => format!("int {id}[]"),
+                        "array" => format!("{} {id}[]", self.type_name("integer")),
                         _ => format!("{} {id}", self.type_name(kind)),
                     })
                     .collect::<Vec<_>>()

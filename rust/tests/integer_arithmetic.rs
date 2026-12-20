@@ -367,3 +367,30 @@ fn widens_integer_array_folds_even_when_every_digit_is_small() {
     assert!(result.translation.contains("%lld"));
     assert!(result.equivalent, "{:?}", result.differences);
 }
+
+#[test]
+fn keeps_large_products_wide_through_c_arrays_and_calls() {
+    let source = "function store(a) { const result = new Array(1).fill(0); result[0] = a[0] * 100; return result[0]; } console.log(store([50000000]));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    for part in [
+        "long long result[",
+        "long long a[]",
+        "(long long[]){50000000LL}",
+    ] {
+        assert!(result.translation.contains(part), "{}", result.translation);
+    }
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn widens_integer_place_values_updated_by_a_constant_factor_in_c() {
+    let source = "function power(n) { let value = 1; for (let i=0;i<n;i++) {value*=10;} return value; } console.log(power(10));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    assert!(result.translation.contains("long long value = 1LL"));
+    assert!(result.translation.contains("%lld"));
+    assert!(result.equivalent, "{:?}", result.differences);
+}

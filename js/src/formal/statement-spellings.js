@@ -222,7 +222,7 @@ export const signatures = {
   r: ({ name, names }) => `${name} <- function(${names})`,
   nim: ({ name, typed, after }) =>
     `proc ${name}(${typed((id, type) => `${id}: ${type}`)})${after(': ')} =`,
-  c: ({ name, typed, returns }) =>
+  c: ({ name, typed, returns, integer }) =>
     `${returns} ${name}(${typed((id, native, type) => {
       if (type === 'array<text>') {
         return `const char *${id}[]`;
@@ -231,7 +231,7 @@ export const signatures = {
         return `double ${id}[]`;
       }
       if (type === 'array') {
-        return `int ${id}[]`;
+        return `${integer} ${id}[]`;
       }
       return `${native} ${id}`;
     })})`,

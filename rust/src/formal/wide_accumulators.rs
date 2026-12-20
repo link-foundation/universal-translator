@@ -155,9 +155,23 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     }
     let mut magnitude = 0.0_f64;
     let mut multiplies = false;
+    let mut scales = false;
     walk(program, |item| {
         if item.is("Number") && item.str("type") != Some("real") {
             magnitude = magnitude.max(item.number("value").map_or(f64::INFINITY, f64::abs));
+        }
+        // Successive place values can outgrow the largest literal by many orders.
+        if item.is("Assignment")
+            && let (Some(value), Some(name)) = (item.node("value"), item.str("name"))
+            && value.str("operator") == Some("multiply")
+            && value.str("type") == Some("integer")
+            && multiplied(value, name)
+        {
+            scales |= ["left", "right"].iter().any(|key| {
+                value.node(key).is_some_and(|factor| {
+                    factor.is("Number") && factor.number("value").is_some_and(|n| n.abs() >= 2.0)
+                })
+            });
         }
         multiplies |=
             item.str("operator") == Some("multiply") && item.str("type") == Some("integer");
@@ -167,7 +181,11 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         .nodes("functions")
         .iter()
         .any(|f| accumulator(f, "array").is_some());
-    if array_fold || magnitude > f64::from(i32::MAX) || (multiplies && magnitude > 46_340.0) {
+    if scales
+        || array_fold
+        || magnitude > f64::from(i32::MAX)
+        || (multiplies && magnitude > 46_340.0)
+    {
         syntax.number_suffix = Some("LL");
         if let Some(types) = &mut syntax.types {
             types.integer = "long long";

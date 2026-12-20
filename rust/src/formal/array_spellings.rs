@@ -319,6 +319,12 @@ impl Emitter {
                 }
                 return Ok(format!("(const char *[]){}", self.expression(argument)?));
             }
+            let element_type = self.type_name(if real { "real" } else { "integer" });
+            let bounds = if element_type == "long long" {
+                -crate::meta::tree::MAX_SAFE_INTEGER..=crate::meta::tree::MAX_SAFE_INTEGER
+            } else {
+                f64::from(i32::MIN)..=f64::from(i32::MAX)
+            };
             if elements.is_empty()
                 || elements.iter().any(|element| {
                     !element.is("Number")
@@ -328,7 +334,7 @@ impl Emitter {
                         || (!real
                             && (element.str("type") != Some("integer")
                                 || element.number("value").is_none_or(|value| {
-                                    !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&value)
+                                    value.fract() != 0.0 || !bounds.contains(&value)
                                 })))
                 })
             {
@@ -336,7 +342,6 @@ impl Emitter {
                     "C compound arrays require nonempty numeric literals",
                 ));
             }
-            let element_type = if real { "double" } else { "int" };
             return Ok(format!("({element_type}[]){}", self.expression(argument)?));
         }
         self.expression(argument)
@@ -460,7 +465,7 @@ impl Emitter {
         } else if real {
             self.type_name("real")
         } else {
-            "int".into()
+            self.type_name("integer")
         };
         let mutable = statement.flag("mutable").unwrap_or(false);
         let changes = mutable || statement.flag("elementsAssigned").unwrap_or(false);

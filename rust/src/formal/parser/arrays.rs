@@ -120,6 +120,8 @@ fn c_array_initializer(declaration: Node, length: Node, line: usize) -> Parsed {
 enum ArrayStart {
     /// int a[] = ..., int a[n];
     C,
+    /// long long values[n];
+    Wide,
     /// const char * names[] = ...;
     Text,
     /// std::vector<int> a = ..., std::vector<int> a(n, v);
@@ -458,15 +460,17 @@ impl Parser {
                     .with("type", "array<text>"),
             ));
         }
+        let wide = self.syntax.id == "c" && cast_type == "long" && self.is_at("long", 2);
+        let bracket = if wide { 3 } else { 2 };
         if self.family() == "c"
             && self.is("(")
-            && matches!(cast_type, "int" | "double")
-            && self.is_at("[", 2)
-            && self.is_at("]", 3)
-            && self.is_at(")", 4)
-            && self.is_at("{", 5)
+            && (wide || matches!(cast_type, "int" | "double"))
+            && self.is_at("[", bracket)
+            && self.is_at("]", bracket + 1)
+            && self.is_at(")", bracket + 2)
+            && self.is_at("{", bracket + 3)
         {
-            return self.c_compound_array(cast_type == "double").map(Some);
+            return self.c_compound_array(cast_type == "double", wide).map(Some);
         }
         if ["c", "objc"].contains(&self.family())
             && self.is("(")
@@ -509,9 +513,9 @@ impl Parser {
         Ok(None)
     }
 
-    fn c_compound_array(&mut self, real: bool) -> Parsed {
+    fn c_compound_array(&mut self, real: bool, wide: bool) -> Parsed {
         let line = self.peek(0).line;
-        self.position += 6;
+        self.position += if wide { 7 } else { 6 };
         let mut elements = self.element_list("}")?;
         if elements.is_empty()
             || elements.iter().any(|element| {
@@ -530,9 +534,14 @@ impl Parser {
         if real {
             array = array.with("type", "array<real>");
         } else {
+            let bounds = if wide {
+                -crate::meta::tree::MAX_SAFE_INTEGER..=crate::meta::tree::MAX_SAFE_INTEGER
+            } else {
+                f64::from(i32::MIN)..=f64::from(i32::MAX)
+            };
             for element in &mut elements {
                 let converted = element.number("value").unwrap_or_default().trunc();
-                if !(f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&converted) {
+                if !bounds.contains(&converted) {
                     return Err(GrammarError::syntax(
                         "C compound array element is outside int range",
                         line,
@@ -662,6 +671,14 @@ impl Parser {
         {
             return Some(ArrayStart::Text);
         }
+        if self.syntax.id == "c"
+            && self.is("long")
+            && self.is_at("long", 1)
+            && self.kind(2) == TokenType::Name
+            && self.is_at("[", 3)
+        {
+            return Some(ArrayStart::Wide);
+        }
         (c && (CAST_TYPES.contains(&self.value(0))
             || source_type(self.value(0)).as_deref() == Some("real"))
             && self.kind(1) == TokenType::Name
@@ -711,7 +728,11 @@ impl Parser {
                 value = Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
             }
         } else {
-            self.position += if start == ArrayStart::Text { 3 } else { 1 };
+            self.position += match start {
+                ArrayStart::Text => 3,
+                ArrayStart::Wide => 2,
+                _ => 1,
+            };
             variable = self.expect_name()?;
             self.expect("[")?;
             bound = if self.is("]") {

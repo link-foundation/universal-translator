@@ -87,7 +87,7 @@ function takeParameter(syntax, words) {
     if (syntax.id === 'c' && type === 'const char *') {
       return { name: words.at(-3), type: 'array<text>' };
     }
-    if (/^(?:const )?(?:int|double)(?: const)?$/u.test(type)) {
+    if (/^(?:const )?(?:int|long long|double)(?: const)?$/u.test(type)) {
       const [name] = words.splice(-3, 1);
       return { name, type: sourceType(words.join(' ')) };
     }

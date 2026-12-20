@@ -130,15 +130,28 @@ export function scalarSyntax(program, syntax) {
   }
   let magnitude = 0;
   let multiplies = false;
+  let scales = false;
   walk(program, (item) => {
     if (item.kind === 'Number' && item.type !== 'real') {
       magnitude = Math.max(magnitude, Math.abs(item.value));
+    }
+    // Successive place values can outgrow the largest literal by many orders.
+    const value = item.value;
+    if (
+      item.kind === 'Assignment' &&
+      value?.operator === 'multiply' &&
+      value.type === 'integer' &&
+      multiplied(value, item.name)
+    ) {
+      const factor = named(value.left, item.name) ? value.right : value.left;
+      scales ||= factor.kind === 'Number' && Math.abs(factor.value) >= 2;
     }
     multiplies ||= item.operator === 'multiply' && item.type === 'integer';
   });
   // Each digit can be tiny even when their positional value exceeds int.
   const arrayFold = program.functions?.some((fn) => accumulator(fn, 'array'));
-  return arrayFold ||
+  return scales ||
+    arrayFold ||
     magnitude > 2147483647 ||
     (multiplies && magnitude > 46340)
     ? {
@@ -152,7 +165,7 @@ export function scalarSyntax(program, syntax) {
 export const wideArgument = (syntax, part) =>
   syntax.id === 'c' && syntax.numberSuffix === 'LL' && part.type === 'integer';
 
-// Array elements and lengths can still have type int. Convert them for %lld.
+// Array lengths can still have type int. Convert them for %lld.
 export const variadicValue = (syntax, part, value) =>
   wideArgument(syntax, part) ? `(long long) (${value})` : value;
 

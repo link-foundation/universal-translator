@@ -336,3 +336,30 @@ it('widens integer array folds even when every digit is small', () => {
   assert.match(result.translation, /%lld/u);
   assert.ok(result.equivalent);
 });
+
+it('keeps large products wide through C arrays and calls', () => {
+  const source =
+    'function store(a) { const result = new Array(1).fill(0); result[0] = a[0] * 100; return result[0]; } console.log(store([50000000]));';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'c',
+  });
+  assert.match(result.translation, /long long result\[/u);
+  assert.match(result.translation, /long long a\[\]/u);
+  assert.match(result.translation, /\(long long\[\]\)\{50000000LL\}/u);
+  assert.ok(result.equivalent);
+});
+
+it('widens integer place values updated by a constant factor in C', () => {
+  const source =
+    'function power(n) { let value = 1; for (let i=0;i<n;i++) {value*=10;} return value; } console.log(power(10));';
+  const result = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'c',
+  });
+  assert.match(result.translation, /long long value = 1LL/u);
+  assert.match(result.translation, /%lld/u);
+  assert.ok(result.equivalent);
+});
