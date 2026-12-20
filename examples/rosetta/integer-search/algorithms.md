@@ -1044,3 +1044,19 @@ or use argument `12707` to print the corresponding nine rows of eleven
 terms. The latter also labels the zero count, crossing count and final
 M(1000). The portable examples use small positive integers up to the
 requested endpoints, 99 and 1000, within signed integer arithmetic.
+
+### Faulhaber's formula (10893)
+
+For p = 0 through 9, each program emits p + 1 reduced numerator and
+denominator pairs, from the coefficient of n^(p+1) down to that of n.
+A missing power has coefficient 0/1. Pipe the output through
+`node examples/rosetta/integer-search/display-values.mjs 10893` for the
+ten closed forms with zero terms omitted.
+
+JavaScript integrates p times the previous polynomial, then fixes the
+linear term by requiring S_p(1) = 1. The factor 2520 clears denominators
+for these ten polynomials. Python uses the equivalent coefficient
+C(p,k) B_k / (p + 1 − k) with B_1 = 1/2. Its Bernoulli constants end
+at index 9. Both sources reduce the signed fractions before printing.
+An independent oracle interpolates direct sums in the Newton basis,
+and tests evaluate each result at eleven positive integers.

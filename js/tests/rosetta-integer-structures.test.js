@@ -1,3 +1,4 @@
+import { powerFormulas } from '../../examples/rosetta/integer-search/powerFormulas.mjs';
 import {
   mobius,
   mertens,
@@ -561,4 +562,28 @@ it('counts one crossing for the consecutive zeros at M(39) and M(40)', () => {
   const values = run(mertens.js.replace('mertens(1000)', 'mertens(40)'));
   expect(values.slice(37, 40)).toEqual([-1, 0, 0]);
   expect(values.slice(-3)).toEqual([3, 2, 0]);
+});
+
+it('evaluates every power sum at eleven distinct integers and renders signed fractions', () => {
+  const values = run(powerFormulas.js);
+  let offset = 0;
+  for (let p = 0; p < 10; p++) {
+    let sum = 0;
+    for (let n = 1; n <= 11; n++) {
+      sum += n ** p;
+      let scaled = 0;
+      for (let j = 0; j <= p; j++) {
+        const pair = offset + 2 * j;
+        const coefficient = values[pair] * (2520 / values[pair + 1]);
+        scaled += coefficient * n ** (p + 1 - j);
+      }
+      expect(scaled).toBe(2520 * sum);
+    }
+    offset += 2 * (p + 1);
+  }
+  expect(offset).toBe(values.length);
+  const lines = displayValues(powerFormulas);
+  expect(lines.length).toBe(10);
+  expect(lines[0]).toBe('S_0(n) = n');
+  expect(lines[5]).toBe('S_5(n) = n^6/6 + n^5/2 + 5*n^4/12 - n^2/12');
 });

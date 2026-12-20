@@ -1,3 +1,4 @@
+import { powerFormulas } from './powerFormulas.mjs';
 import { mobius, mertens } from './mobius.mjs';
 import { idoneal } from './idoneal.mjs';
 import { sisyphus } from './sisyphus.mjs';
@@ -609,6 +610,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    powerFormulas,
     mobius,
     mertens,
     idoneal,

@@ -155,8 +155,40 @@ if (
     console.log(`Crossings = ${rows[100]}`);
     console.log(`M(1000) = ${rows[101]}`);
   }
+} else if (
+  process.argv[2] === '10893' &&
+  rows.length === 110 &&
+  rows.every((s, i) =>
+    i % 2 === 0 ? /^-?\d+$/u.test(s) : /^[1-9]\d*$/u.test(s)
+  )
+) {
+  let offset = 0;
+  for (let p = 0; p < 10; p++) {
+    let expression = '';
+    for (let degree = p + 1; degree > 0; degree--) {
+      const top = Number(rows[offset]);
+      const bottom = rows[offset + 1];
+      offset += 2;
+      if (!top) {
+        continue;
+      }
+      if (expression) {
+        expression += top < 0 ? ' - ' : ' + ';
+      } else if (top < 0) {
+        expression += '-';
+      }
+      if (Math.abs(top) !== 1) {
+        expression += `${Math.abs(top)}*`;
+      }
+      expression += degree === 1 ? 'n' : `n^${degree}`;
+      if (bottom !== '1') {
+        expression += `/${bottom}`;
+      }
+    }
+    console.log(`S_${p}(n) = ${expression}`);
+  }
 } else {
   throw new Error(
-    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478, 18741, 12708, 12707 or 7827'
+    'Expected output rows for 10563, 9907, 18107, 8914, 20805, 14129, 10459, 2478, 18741, 12708, 12707, 10893 or 7827'
   );
 }
