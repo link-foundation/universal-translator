@@ -993,7 +993,19 @@ export function neutralNames(program, { from } = {}) {
   const neutral = (identifier) =>
     neutralName(language ? restoreReserved(identifier, language) : identifier);
   if (
-    !['javascript', 'typescript', 'python', 'rust', 'go'].includes(language)
+    ![
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'go',
+      'c',
+      'cpp',
+      'java',
+      'kotlin',
+      'swift',
+      'csharp',
+    ].includes(language)
   ) {
     return renameDeclared(program, neutral, Boolean(language));
   }
@@ -1317,6 +1329,11 @@ export function spellNames(program, { from, to, target }) {
   return renameDeclared(
     functionScope(program, from, to),
     (identifier, role) => {
+      // A mathematical letter is a complete C identifier. Transliterating
+      // it could merge Δ with D or δ with d.
+      if ((to === 'c' || to === 'cpp') && /^[^\p{ASCII}]$/u.test(identifier)) {
+        return identifier;
+      }
       const name = asciiName(
         spellName(identifier, namingConvention(syntax, role)),
         to,

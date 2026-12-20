@@ -204,7 +204,18 @@ fn distinguishes_case_sensitive_declarations() {
     use universal_translator::{Mode, check_equivalence};
     let translator = Translator::new();
     let source = "let Δ = 1; let δ = 7; Δ++; console.log(Δ); console.log(δ);";
-    for to in ["python", "go", "rust", "javascript"] {
+    for to in [
+        "python",
+        "go",
+        "rust",
+        "javascript",
+        "c",
+        "cpp",
+        "java",
+        "kotlin",
+        "swift",
+        "csharp",
+    ] {
         let check = |translation: Option<&str>| {
             check_equivalence(
                 &translator,

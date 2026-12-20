@@ -1397,7 +1397,17 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
     let neutral = |name: &str| neutral_name(&restore_reserved(name, language));
     if !matches!(
         language,
-        "javascript" | "typescript" | "python" | "rust" | "go"
+        "javascript"
+            | "typescript"
+            | "python"
+            | "rust"
+            | "go"
+            | "c"
+            | "cpp"
+            | "java"
+            | "kotlin"
+            | "swift"
+            | "csharp"
     ) {
         return super::names::rename_declared_with_member_spelling(
             program,
@@ -1717,6 +1727,14 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
     };
     let program = super::function_scope::adapt(program, settings);
     rename_declared(program, |identifier, role| {
+        // Preserve single mathematical letters, which would otherwise
+        // collide with their ASCII transliterations in C and C++.
+        if matches!(syntax.id, "c" | "cpp")
+            && !identifier.is_ascii()
+            && identifier.chars().count() == 1
+        {
+            return identifier.to_owned();
+        }
         let spelled = spell_name(identifier, syntax.naming_convention(role));
         if settings.target == "javascript@es5" && matches!(spelled.as_str(), "require" | "utCommon")
         {

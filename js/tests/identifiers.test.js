@@ -170,7 +170,18 @@ describe('variable sigils', () => {
 describe('case-sensitive declarations', () => {
   const translator = createTranslator();
   const source = 'let Δ = 1; let δ = 7; Δ++; console.log(Δ); console.log(δ);';
-  for (const to of ['python', 'go', 'rust', 'javascript']) {
+  for (const to of [
+    'python',
+    'go',
+    'rust',
+    'javascript',
+    'c',
+    'cpp',
+    'java',
+    'kotlin',
+    'swift',
+    'csharp',
+  ]) {
     it(`distinguishes scalar variable names in ${to}`, () => {
       const check = (translation) =>
         checkEquivalence(translator, {
