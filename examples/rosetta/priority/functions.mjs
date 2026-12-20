@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { commandWords } from './command-words.mjs';
 import { formattedStrings } from './formatted-strings.mjs';
 import { characterOrder } from './character-order.mjs';
 import { textBoundaries } from './text-boundaries.mjs';
@@ -558,4 +559,5 @@ export const functions = [
   ...textBoundaries,
   ...characterOrder,
   ...formattedStrings,
+  ...commandWords,
 ];
