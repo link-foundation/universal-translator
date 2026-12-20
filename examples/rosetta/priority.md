@@ -536,6 +536,12 @@ curl -fsSL https://ucrel.lancs.ac.uk/bncfreq/lists/1_2_all_freq.txt -o "$UT_BNC"
 bun experiments/issue-57-session/dictionary.mjs target/debug/universal-translator .cache/unixdict.txt
 ```
 
+CI runs `rosetta-unixdict` and `rosetta-words` separately from the shorter
+scalar tests. To reproduce one job, pass the path to its primary dictionary
+in place of `.cache/unixdict.txt` and append `--file unixdict.txt` or
+`--file words.txt`. Only the unixdict group needs the supplementary BNC and
+words_alpha files. The unfiltered command above still checks both groups.
+
 ### Maximum licenses in use
 
 For page 1404 the four small examples run on every replay. The native

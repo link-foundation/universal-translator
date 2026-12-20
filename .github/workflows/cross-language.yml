@@ -42,6 +42,10 @@ jobs:
             budget: 1380
           - group: rosetta-text-scalars
             budget: 1380
+          - group: rosetta-unixdict
+            budget: 1380
+          - group: rosetta-words
+            budget: 1380
           - group: rosetta-geometry
             budget: 1380
           - group: rosetta-array-methods

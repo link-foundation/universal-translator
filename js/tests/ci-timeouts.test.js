@@ -369,6 +369,8 @@ const crossLanguageGroups = [
   'rosetta-vectors',
   'rosetta-algebra',
   'rosetta-text-scalars',
+  'rosetta-unixdict',
+  'rosetta-words',
   'rosetta-geometry',
   'rosetta-array-methods',
   'rosetta-terminal',

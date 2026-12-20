@@ -777,6 +777,11 @@ export const dictionaries = [
   spellingRule,
 ];
 
+// Separate primary files so the largest list has its own native job.
+export function dictionaryTasks(file) {
+  return dictionaries.filter((task) => (task.file ?? 'unixdict.txt') === file);
+}
+
 export function dictionaryRun(task, contents) {
   const entries = contents.split(/\r?\n/u).filter(Boolean);
   if (task.matches) {

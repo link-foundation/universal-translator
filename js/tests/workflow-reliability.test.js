@@ -551,6 +551,8 @@ const translationGroups = [
   'group: rosetta-vectors',
   'group: rosetta-algebra',
   'group: rosetta-text-scalars',
+  'group: rosetta-unixdict',
+  'group: rosetta-words',
   'group: rosetta-geometry',
   'group: rosetta-array-methods',
   'group: rosetta-terminal',

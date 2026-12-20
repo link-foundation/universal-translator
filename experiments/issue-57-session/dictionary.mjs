@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
   dictionaries,
   dictionaryFixture,
+  dictionaryTasks,
   dictionaryRun,
 } from '../../examples/rosetta/priority/dictionary.mjs';
 import {
@@ -21,11 +22,18 @@ import {
 const [binary, file, ...pages] = process.argv.slice(2);
 if (!binary || !file) {
   throw new Error(
-    'Usage: dictionary.mjs RUST_TRANSLATOR_OR_- UNIXDICT_FILE [PAGE ...]'
+    'Usage: dictionary.mjs RUST_TRANSLATOR_OR_- INPUT [PAGE ... | --file NAME]'
   );
 }
 
-for (const page of pages) {
+const grouped = pages[0] === '--file';
+if (grouped) {
+  assert.equal(pages.length, 2, 'Expected one primary file name');
+}
+const primary = grouped ? pages[1] : 'unixdict.txt';
+const tasks = grouped ? dictionaryTasks(primary) : dictionaries;
+assert(tasks.length > 0, `Unknown dictionary file ${primary}`);
+for (const page of grouped ? [] : pages) {
   assert(
     dictionaries.some(({ pageid }) => String(pageid) === page),
     `Unknown dictionary page ${page}`
@@ -65,14 +73,15 @@ async function checkedFile(name) {
   );
   return bytes.toString(encoding);
 }
-const contents = await checkedFile('unixdict.txt');
+inputs[primary][0] = file;
+const contents = await checkedFile(primary);
 const engines = [javascriptEngine()];
 if (binary !== '-') {
   engines.push(rustEngine(binary));
 }
 const totals = verificationCounts();
-for (const task of dictionaries) {
-  if (pages.length && !pages.includes(String(task.pageid))) {
+for (const task of tasks) {
+  if (!grouped && pages.length && !pages.includes(String(task.pageid))) {
     continue;
   }
   const title = `${task.file ?? 'unixdict.txt'} page ${task.pageid}`;
@@ -82,7 +91,10 @@ for (const task of dictionaries) {
     )
   );
   assert.deepEqual(fixture, dictionaryFixture(task));
-  const list = task.file ? await checkedFile(task.file) : contents;
+  const list =
+    task.file && task.file !== primary
+      ? await checkedFile(task.file)
+      : contents;
   const run = task.run
     ? task.run(list, await checkedFile(task.supplement))
     : dictionaryRun(task, list);

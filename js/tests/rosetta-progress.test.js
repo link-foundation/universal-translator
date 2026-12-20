@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readFile } from 'node:fs/promises';
+import {
+  dictionaries,
+  dictionaryTasks,
+} from '../../examples/rosetta/priority/dictionary.mjs';
 import { fixtureGroups } from '../../examples/rosetta/priority/fixtures.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import { createDirectionTranslator } from '../src/translator.js';
@@ -382,6 +386,25 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
     selectTaskShard(pages, `${index}/${groups.length}`)
   );
   expect(assigned.sort((a, b) => a - b)).toEqual(pages);
+});
+
+it('runs each full dictionary once outside the scalar checks', async () => {
+  const read = (file) =>
+    readFile(new URL(`../../${file}`, import.meta.url), 'utf8');
+  const matrix = await read('.github/workflows/cross-language.yml');
+  const script = await read('scripts/check-cross-language.sh');
+  const pages = [];
+  for (const name of ['unixdict', 'words']) {
+    expect(matrix).toContain(`group: rosetta-${name}\n`);
+    expect(script).toContain(`"$phase" == rosetta-${name} ]]`);
+    expect(script).toContain(
+      `dictionary.mjs "$translator" "$${name}" --file ${name}.txt`
+    );
+    const selected = dictionaryTasks(`${name}.txt`);
+    assert(selected.length > 0);
+    pages.push(...selected.map(({ pageid }) => pageid));
+  }
+  expect(pages.sort()).toEqual(dictionaries.map(({ pageid }) => pageid).sort());
 });
 
 describe('independent programs and expected observations', () => {
