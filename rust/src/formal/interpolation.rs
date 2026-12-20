@@ -20,7 +20,10 @@ fn interpolation_openers(
 ) -> &'static [(&'static str, char, &'static str)] {
     match style {
         InterpolationStyle::Braces | InterpolationStyle::CSharp => &[("{", '}', "")],
-        InterpolationStyle::DollarBraces | InterpolationStyle::Kotlin => &[("${", '}', "")],
+        InterpolationStyle::DollarBraces
+        | InterpolationStyle::Kotlin
+        | InterpolationStyle::Groovy
+        | InterpolationStyle::Dart => &[("${", '}', "")],
         InterpolationStyle::HashBraces => &[("#{", '}', "")],
         InterpolationStyle::Dollar => &[("${", '}', ""), ("{$", '}', "$")],
         InterpolationStyle::BackslashParentheses => &[("\\(", ')', "")],
@@ -110,6 +113,8 @@ fn embedded_code(
             style,
             InterpolationStyle::Dollar
                 | InterpolationStyle::Kotlin
+                | InterpolationStyle::Dart
+                | InterpolationStyle::Groovy
                 | InterpolationStyle::DollarDoubled
                 | InterpolationStyle::DollarParentheses
         );
@@ -179,10 +184,7 @@ pub(super) fn field_tokens(
     style: InterpolationStyle,
 ) -> Parsed<Vec<Token>> {
     let mut tokens = tokenize(code, syntax)?;
-    if matches!(
-        style,
-        InterpolationStyle::CSharp | InterpolationStyle::Kotlin
-    ) {
+    if has_nested_quotes(style) && style != InterpolationStyle::HashBraces {
         tokens.retain(|t| t.kind != TokenType::Comment);
     }
     Ok(tokens)
@@ -191,11 +193,16 @@ pub(super) fn field_tokens(
 pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
     matches!(
         style,
-        InterpolationStyle::HashBraces | InterpolationStyle::CSharp | InterpolationStyle::Kotlin
+        InterpolationStyle::HashBraces
+            | InterpolationStyle::CSharp
+            | InterpolationStyle::Kotlin
+            | InterpolationStyle::DollarDoubled
+            | InterpolationStyle::Dart
+            | InterpolationStyle::Groovy
     )
 }
 
-// A quoted argument inside a field opens its own context. In C# only
+// A quoted argument inside a field opens its own context. In C# and Scala only
 // a prefixed string interpolates. Plain strings can contain unmatched braces.
 pub(super) fn braced_delimiter_end(
     source: &[char],
@@ -205,6 +212,12 @@ pub(super) fn braced_delimiter_end(
 ) -> Option<usize> {
     let csharp = style == InterpolationStyle::CSharp;
     let ruby = style == InterpolationStyle::HashBraces;
+    let scala = style == InterpolationStyle::DollarDoubled;
+    let dart = style == InterpolationStyle::Dart;
+    let nested_comments = matches!(
+        style,
+        InterpolationStyle::Kotlin | InterpolationStyle::DollarDoubled | InterpolationStyle::Dart
+    );
     let open = interpolation_openers(style).first()?.0;
     let mut pending = vec![(delimiter, true)];
     let mut index = start;
@@ -225,7 +238,7 @@ pub(super) fn braced_delimiter_end(
                     index,
                     &['/', '*'],
                     &['*', '/'],
-                    !csharp,
+                    nested_comments,
                     false,
                 )
                 .0;
@@ -238,17 +251,29 @@ pub(super) fn braced_delimiter_end(
             if ch == '{' {
                 pending.push(('}', false));
             } else if matches!(ch, '"' | '\'') {
-                pending.push((
-                    ch,
-                    !csharp || source.get(index.wrapping_sub(1)) == Some(&'$'),
-                ));
+                let prefix = source.get(index.wrapping_sub(1));
+                let interpolates = if csharp {
+                    prefix == Some(&'$')
+                } else if scala {
+                    prefix == Some(&'s')
+                } else {
+                    true
+                };
+                pending.push((ch, interpolates));
             }
             index += 1;
         } else if ch == '\n' && !ruby {
             return None;
-        } else if context == '"' && interpolates && csharp && starts_with_at(source, index, "{{") {
+        } else if context == '"'
+            && interpolates
+            && ((csharp && starts_with_at(source, index, "{{"))
+                || (scala && starts_with_at(source, index, "$$")))
+        {
             index += 2;
-        } else if context == '"' && interpolates && starts_with_at(source, index, open) {
+        } else if (context == '"' || (dart && context == '\''))
+            && interpolates
+            && starts_with_at(source, index, open)
+        {
             pending.push(('}', false));
             index += open.len();
         } else {

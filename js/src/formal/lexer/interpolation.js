@@ -3,6 +3,9 @@ import { blockCommentEnd } from '../../translation/comment-syntax.js';
 const openers = new Map([
   ['hash-braces', '#{'],
   ['kotlin', '${'],
+  ['dart', '${'],
+  ['groovy', '${'],
+  ['dollar-doubled', '${'],
   ['csharp', '{'],
 ]);
 
@@ -15,7 +18,12 @@ function codeCommentEnd(source, index, style) {
     return undefined;
   }
   if (source.startsWith('/*', index)) {
-    return blockCommentEnd(source, index, ['/*', '*/'], style === 'kotlin').end;
+    return blockCommentEnd(
+      source,
+      index,
+      ['/*', '*/'],
+      ['kotlin', 'dart', 'dollar-doubled'].includes(style)
+    ).end;
   }
   if (source.startsWith('//', index)) {
     const end = source.indexOf('\n', index + 2);
@@ -24,8 +32,13 @@ function codeCommentEnd(source, index, style) {
   return undefined;
 }
 
-// C# requires the $ prefix on each interpolated string. A plain string
-// inside a field can contain arbitrary braces, including a lone "{".
+// C# and Scala require a prefix on every interpolated string. An ordinary
+// string within a field can contain unmatched braces and dollar signs.
+const prefixes = new Map([
+  ['csharp', '$'],
+  ['dollar-doubled', 's'],
+]);
+
 function openCodeContext(pending, source, index, style) {
   const comment = codeCommentEnd(source, index, style);
   if (comment !== undefined) {
@@ -35,13 +48,19 @@ function openCodeContext(pending, source, index, style) {
   if (ch === '{') {
     pending.push('}');
   } else if (ch === "'" || ch === '"') {
+    const prefix = prefixes.get(style);
     pending.push(
-      ch === '"' && style === 'csharp' && source[index - 1] !== '$'
-        ? 'plain'
-        : ch
+      ch === '"' && prefix && source[index - 1] !== prefix ? 'plain' : ch
     );
   }
   return index + 1;
+}
+
+function doubledOpener(source, index, style) {
+  return (
+    (style === 'csharp' && source.startsWith('{{', index)) ||
+    (style === 'dollar-doubled' && source.startsWith('$$', index))
+  );
 }
 
 // Use the same stack when reading a complete string and splitting out a
@@ -65,13 +84,12 @@ export function bracedDelimiterEnd(source, start, delimiter, style) {
       index = openCodeContext(pending, source, index, style);
     } else if (ch === '\n' && style !== 'hash-braces') {
       return undefined;
-    } else if (
-      context === '"' &&
-      style === 'csharp' &&
-      source.startsWith('{{', index)
-    ) {
+    } else if (context === '"' && doubledOpener(source, index, style)) {
       index += 2;
-    } else if (context === '"' && source.startsWith(opener, index)) {
+    } else if (
+      (context === '"' || (context === "'" && style === 'dart')) &&
+      source.startsWith(opener, index)
+    ) {
       pending.push('}');
       index += opener.length;
     } else {

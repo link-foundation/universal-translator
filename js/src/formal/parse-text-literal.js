@@ -57,7 +57,7 @@ export function parseTextLiteral(token, syntax, DialectParser) {
 // a statement. Its braces and quote marks were skipped by the scanner.
 function fieldTokens(code, syntax, style) {
   const tokens = tokenize(code, syntax);
-  return style === 'csharp' || style === 'kotlin'
+  return hasNestedQuotes(style) && style !== 'hash-braces'
     ? tokens.filter((item) => item.type !== 'comment')
     : tokens;
 }
@@ -66,6 +66,8 @@ function fieldTokens(code, syntax, style) {
 const interpolationOpeners = {
   csharp: [['{', '}']],
   kotlin: [['${', '}']],
+  groovy: [['${', '}']],
+  dart: [['${', '}']],
   braces: [['{', '}']],
   'dollar-braces': [['${', '}']],
   'hash-braces': [['#{', '}']],
@@ -80,6 +82,8 @@ const interpolationOpeners = {
 // Styles where $name embeds a variable.
 const dollarStyles = new Set([
   'kotlin',
+  'groovy',
+  'dart',
   'dollar',
   'dollar-doubled',
   'dollar-parentheses',

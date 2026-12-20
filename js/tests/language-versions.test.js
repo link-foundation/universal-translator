@@ -543,10 +543,13 @@ it('distinguishes stored Perl truth values from numeric counters', () => {
   ).toEqual([]);
 });
 
-it('keeps nested quote scopes in C# and Kotlin interpolation', () => {
+it('keeps nested quote scopes in interpolated text', () => {
   for (const [language, input] of [
     ['csharp', 'System.Console.WriteLine($"{{ {Pick("}", "{")} }}");'],
     ['kotlin', 'println("{ ${Pick("}", "{")} }")'],
+    ['scala', 'println(s"{ ${Pick("}", /* } " */ "{")} }")'],
+    ['groovy', 'println("{ ${Pick("}", /* } " */ "{")} }")'],
+    ['dart', 'print("{ ${Pick("}", /* } " */ "{")} }");'],
     [
       'csharp',
       'System.Console.WriteLine($"{{ {Pick("}", /* } " */ "{")} }}");',
@@ -557,6 +560,12 @@ it('keeps nested quote scopes in C# and Kotlin interpolation', () => {
       'console.log(`{ ${Pick("}", "{")} }`);'
     );
   }
+  expect(
+    translate('println(s"$${ ${Pick("${")}")', 'scala', 'javascript').trim()
+  ).toBe('console.log(`\\${ ${Pick("${")}`);');
+  expect(translate("print('${Pick('}')}');", 'dart', 'javascript').trim()).toBe(
+    'console.log(`${Pick("}")}`);'
+  );
   expect(translate('println("{$name}")', 'kotlin', 'javascript')).toContain(
     '`{${name}}`'
   );
@@ -566,6 +575,9 @@ it('keeps nested quote scopes in C# and Kotlin interpolation', () => {
   for (const [language, input] of [
     ['csharp', 'System.Console.WriteLine($"{Pick("x")");'],
     ['kotlin', 'println("${Pick("x")")'],
+    ['scala', 'println(s"${Pick("x")")'],
+    ['groovy', 'println("${Pick("x")")'],
+    ['dart', 'print("${Pick("x")");'],
   ]) {
     expect(() => translate(input, language, 'javascript')).toThrow();
   }

@@ -592,13 +592,16 @@ fn distinguishes_stored_perl_truth_values_from_numeric_counters() {
 }
 
 #[test]
-fn keeps_nested_quote_scopes_in_csharp_and_kotlin_interpolation() {
+fn keeps_nested_quote_scopes_in_interpolated_text() {
     for (language, input) in [
         (
             "csharp",
             r#"System.Console.WriteLine($"{{ {Pick("}", "{")} }}");"#,
         ),
         ("kotlin", r#"println("{ ${Pick("}", "{")} }")"#),
+        ("scala", r#"println(s"{ ${Pick("}", /* } " */ "{")} }")"#),
+        ("groovy", r#"println("{ ${Pick("}", /* } " */ "{")} }")"#),
+        ("dart", r#"print("{ ${Pick("}", /* } " */ "{")} }");"#),
         (
             "csharp",
             r#"System.Console.WriteLine($"{{ {Pick("}", /* } " */ "{")} }}");"#,
@@ -610,11 +613,22 @@ fn keeps_nested_quote_scopes_in_csharp_and_kotlin_interpolation() {
             r#"console.log(`{ ${Pick("}", "{")} }`);"#
         );
     }
+    assert_eq!(
+        read(r#"println(s"$${ ${Pick("${")}")"#, "scala").trim(),
+        r#"console.log(`\${ ${Pick("${")}`);"#
+    );
+    assert_eq!(
+        read(r#"print('${Pick('}')}');"#, "dart").trim(),
+        r#"console.log(`${Pick("}")}`);"#
+    );
     assert!(read(r#"println("{$name}")"#, "kotlin").contains("`{${name}}`"));
     assert!(read(r#"System.Console.WriteLine("{");"#, "csharp").contains(r#"console.log("{")"#));
     for (language, input) in [
         ("csharp", r#"System.Console.WriteLine($"{Pick("x")");"#),
         ("kotlin", r#"println("${Pick("x")")"#),
+        ("scala", r#"println(s"${Pick("x")")"#),
+        ("groovy", r#"println("${Pick("x")")"#),
+        ("dart", r#"print("${Pick("x")");"#),
     ] {
         assert!(translate(input, language, "javascript", Mode::default()).is_err());
     }
