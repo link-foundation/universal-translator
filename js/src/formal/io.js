@@ -48,6 +48,9 @@ function supportsLinkedIo(target) {
 }
 
 export function linkedIoName(kind, id) {
+  if (id === 'go' && kind === 'ReadCharacter') {
+    return 'utReadCharacter';
+  }
   if (id === 'go' && kind === 'WriteFile') {
     return 'utWriteFile';
   }
@@ -60,6 +63,22 @@ export function linkedIoName(kind, id) {
   ) {
     return `ut${kind}`;
   }
+}
+
+export function supportsCharacterInput(target) {
+  return [
+    'javascript',
+    'typescript',
+    'python',
+    'go',
+    'rust',
+    'ruby',
+    'c',
+    'cpp',
+    'java',
+    'php',
+    'perl',
+  ].includes(splitVersion(target).id);
 }
 
 export function supportsStandardInput(target) {
@@ -177,6 +196,7 @@ const libraryBindings = {
     names: [
       'read_file',
       'write_file',
+      'read_character',
       'read_line',
       'read_file_bytes',
       'write_file_bytes',
@@ -199,6 +219,7 @@ const libraryBindings = {
     names: [
       'read_file',
       'write_file',
+      'read_character',
       'read_line',
       'read_file_bytes',
       'write_file_bytes',
@@ -209,6 +230,7 @@ const libraryBindings = {
     names: [
       'readFileBytes',
       'writeFileBytes',
+      'readCharacter',
       'utReadLine',
       'utReadFile',
       'writeFile',
@@ -222,6 +244,7 @@ const libraryBindings = {
       'write_file',
       'read_file_bytes',
       'write_file_bytes',
+      'read_character',
       'read_line',
     ],
     pattern: /^#\s*include\s+"common_library\.hpp"$/u,
@@ -278,7 +301,12 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
   if (callLoadedLibrary) {
     return loadedOperation(id, callee);
   }
-  if (id === 'go' && (callee === 'utReadFile' || callee === 'utWriteFile')) {
+  if (
+    id === 'go' &&
+    (callee === 'utReadFile' ||
+      callee === 'utWriteFile' ||
+      callee === 'utReadCharacter')
+  ) {
     return true;
   }
   if (packageIo.has(id)) {
@@ -305,7 +333,7 @@ function importedOperation(program, id, callee, callLoadedLibrary) {
 
 function loadedOperation(id, callee) {
   if (id === 'javascript') {
-    return /^utCommon\.(?:readLine|readFile|writeFile|readFileBytes|writeFileBytes)$/u.test(
+    return /^utCommon\.(?:readCharacter|readLine|readFile|writeFile|readFileBytes|writeFileBytes)$/u.test(
       callee
     );
   }

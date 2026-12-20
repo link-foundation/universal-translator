@@ -97,6 +97,7 @@ export function builtTexts(program) {
 function isBuiltText(value, variables, returning) {
   switch (value?.kind) {
     case 'Interpolation':
+    case 'ReadCharacter':
     case 'ReadLine':
     case 'ReadFile':
     case 'TcpReceive':

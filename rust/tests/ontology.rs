@@ -2380,6 +2380,43 @@ fn scalar_operations_respect_target_text_storage() {
 }
 
 #[test]
+fn character_input_is_distinct_from_line_input() {
+    let translator = Translator::new();
+    let source = "import { readCharacter, readLine } from './common-library.mjs';\nconst first = readCharacter();\nconst second = readLine();\nconsole.log(first);\nconsole.log(second);\n";
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    assert!(terms_of(&meta).contains("character-input"));
+    assert!(terms_of(&meta).contains("standard-input"));
+    for target in [
+        "javascript",
+        "javascript@es5",
+        "typescript",
+        "python",
+        "python@2",
+        "go",
+        "rust",
+        "ruby",
+        "c",
+        "cpp",
+        "java",
+        "java@1.4",
+        "php",
+        "php@5",
+        "perl",
+    ] {
+        let written = translator
+            .from_meta(&meta, target, Some("javascript"), Mode::default())
+            .unwrap_or_else(|error| panic!("{target}: {error}"));
+        let back = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+    }
+    assert!(
+        translator
+            .from_meta(&meta, "bash", Some("javascript"), Mode::default())
+            .is_err()
+    );
+}
+
+#[test]
 fn standard_input_preserves_order_independently_of_file_support() {
     let translator = Translator::new();
     let source = "import { readLine } from './common-library.mjs';\nconst first = readLine();\nconst second = readLine();\nconsole.log(first);\nconsole.log(second);\n";

@@ -84,11 +84,32 @@ export function queuePeek(queue) {
 }
 export const queueSize = stackSize;
 
-// Retain the unread bytes so each call consumes exactly one line from stdin.
-function lineReader(fd) {
+// Line reads may fetch part of the next character, so both operations
+// consume the same buffer. A character read never needs another line.
+function inputReader(fd) {
   let pending = Buffer.alloc(0);
   const buffer = Buffer.alloc(4096);
-  return () => {
+  function character() {
+    const bytes = Buffer.alloc(4);
+    let width = 1;
+    for (let i = 0; i < width; i++) {
+      if (pending.length) {
+        bytes[i] = pending[0];
+        pending = pending.subarray(1);
+      } else if (!readSync(fd, bytes, i, 1, null)) {
+        if (!i) {
+          return '';
+        }
+        throw new Error('Truncated UTF-8 character');
+      }
+      if (!i) {
+        width =
+          bytes[0] < 128 ? 1 : bytes[0] < 224 ? 2 : bytes[0] < 240 ? 3 : 4;
+      }
+    }
+    return bytes.toString('utf8', 0, width);
+  }
+  function line() {
     const parts = [];
     for (;;) {
       const end = pending.indexOf(10);
@@ -110,13 +131,18 @@ function lineReader(fd) {
       }
       pending = Buffer.from(buffer.subarray(0, size));
     }
-  };
+  }
+  return { character, line };
 }
 
-const readStdin = lineReader(0);
+const stdin = inputReader(0);
+
+export function readCharacter() {
+  return stdin.character();
+}
 
 export function readLine() {
-  return readStdin();
+  return stdin.line();
 }
 
 export function readFile(path) {

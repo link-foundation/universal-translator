@@ -179,3 +179,44 @@ const answer = fold('abcdefghij');
     expect(out.includes('int fold(')).toBe(true);
   });
 });
+
+describe('reading a single Unicode scalar', () => {
+  const mixed = source
+    .replace('readLine }', 'readCharacter, readLine }')
+    .replace('first = readLine()', 'first = readCharacter()');
+  for (const target of [
+    'javascript',
+    'javascript@es5',
+    'typescript',
+    'python',
+    'python@2',
+    'go',
+    'rust',
+    'ruby',
+    'c',
+    'cpp',
+    'java',
+    'java@1.4',
+    'php',
+    'php@5',
+    'perl',
+  ]) {
+    it(`keeps character and line reads distinct through ${target}`, () => {
+      const expectedMixed = translator.toMeta(mixed, 'javascript');
+      expect(termsOf(expectedMixed).has('character-input')).toBe(true);
+      expect(termsOf(expectedMixed).has('standard-input')).toBe(true);
+      expect(meaningDifference(expectedMixed, expected) !== undefined).toBe(
+        true
+      );
+      const written = translator.translate(mixed, 'javascript', target);
+      expect(
+        meaningDifference(expectedMixed, translator.toMeta(written, target))
+      ).toBe(undefined);
+    });
+  }
+  it('does not assume that a line reader can read one character', () => {
+    expect(() => translator.translate(mixed, 'javascript', 'bash')).toThrow(
+      'character'
+    );
+  });
+});

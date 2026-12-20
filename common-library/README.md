@@ -140,6 +140,18 @@ ocamlfind ocamlopt -thread -package rocq-runtime.kernel -linkpkg \
 ./program 'first argument' 'second argument'
 ```
 
+### Character input
+
+`readCharacter()` consumes exactly one Unicode scalar from a valid UTF-8
+stream. It returns an empty string at end of input. A NUL character is
+data, and CR and LF are separate characters. Calling `readLine()` next
+reads the rest of the same line, including any bytes already buffered.
+
+Use `read_character()` in Python, Rust, C, C++, Ruby and Perl,
+`utReadCharacter()` in Go, `CommonLibrary.readCharacter()` in Java,
+`utCommon.readCharacter()` in ES5, and `readCharacter()` in modern
+JavaScript, TypeScript and PHP.
+
 ### Line input
 
 `readLine()` reads one UTF-8 line from standard input. It removes the

@@ -1205,6 +1205,10 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .collect(),
             ),
             (
+                "writer-character-input",
+                missing_io(crate::formal::io::supports_character_input),
+            ),
+            (
                 "writer-standard-input",
                 missing_io(crate::formal::io::supports_standard_input),
             ),

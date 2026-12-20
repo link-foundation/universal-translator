@@ -266,6 +266,10 @@ ontology:
     binding: call inspect.getsource python
     binding: call Function.prototype.toString.call javascript typescript
     gloss: 'inspect the source text of a value'
+  library-read-character:
+    is: library-member
+    means: ReadCharacter
+    binding: common-call read-character
   library-read-line:
     is: library-member
     means: ReadLine
@@ -1288,6 +1292,10 @@ ontology:
     is: expression
     carries: arguments
     arguments: expressions
+  ReadCharacter:
+    is: IOOperation
+    yields: text
+    gloss: 'read one Unicode scalar from UTF-8 standard input, including a line terminator, or empty text at EOF'
   ReadLine:
     is: IOOperation
     yields: text
@@ -1551,9 +1559,12 @@ ontology:
   tcp-sockets:
     is: capability
     means: TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose tcp-listener tcp-stream
+  character-input:
+    is: capability
+    means: ReadCharacter
   standard-input:
     is: capability
-    means: ReadLine
+    means: ReadLine ReadCharacter
   file-io:
     is: capability
     means: ReadFile WriteFile

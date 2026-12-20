@@ -16,6 +16,10 @@ natural-syntax:
       means: Documentation
       required: no
       captures: (text: word)
+    read-character:
+      means: ReadCharacter
+      required: no
+      captures:
     read-line:
       means: ReadLine
       required: no

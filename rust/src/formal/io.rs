@@ -36,6 +36,23 @@ fn supports_linked_io(target: &str) -> bool {
     has_linked_io(id) || id == "perl"
 }
 
+pub(crate) fn supports_character_input(target: &str) -> bool {
+    matches!(
+        split_version(target).0,
+        "javascript"
+            | "typescript"
+            | "python"
+            | "go"
+            | "rust"
+            | "ruby"
+            | "c"
+            | "cpp"
+            | "java"
+            | "php"
+            | "perl"
+    )
+}
+
 pub(crate) fn supports_standard_input(target: &str) -> bool {
     supports(target)
         || matches!(target, "python@2" | "javascript@es5")
@@ -183,7 +200,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "c" => {
             return matches!(
                 callee,
-                "read_file" | "write_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
+                "read_character"
+                    | "read_file"
+                    | "write_file"
+                    | "read_line"
+                    | "read_file_bytes"
+                    | "write_file_bytes"
             ) && imports_file_buffer(imports, language);
         }
         "objc" => {
@@ -193,7 +215,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "perl" => {
             return matches!(
                 callee,
-                "read_file" | "write_file" | "read_line" | "read_file_bytes" | "write_file_bytes"
+                "read_character"
+                    | "read_file"
+                    | "write_file"
+                    | "read_line"
+                    | "read_file_bytes"
+                    | "write_file_bytes"
             ) && imports.iter().any(|line| {
                 static PERL: LazyLock<Regex> = LazyLock::new(|| {
                     Regex::new(r#"^require\s+["'](?:\./)?common_library\.pl["'];?$"#)
@@ -208,7 +235,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "php" => {
             return matches!(
                 callee,
-                "readFileBytes" | "writeFileBytes" | "utReadLine" | "utReadFile" | "writeFile"
+                "readFileBytes"
+                    | "writeFileBytes"
+                    | "readCharacter"
+                    | "utReadLine"
+                    | "utReadFile"
+                    | "writeFile"
             ) && imports.iter().any(|line| PHP.is_match(line));
         }
         "ada" => {
@@ -232,7 +264,12 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "cpp" => {
             return matches!(
                 callee,
-                "read_file" | "write_file" | "read_file_bytes" | "write_file_bytes" | "read_line"
+                "read_character"
+                    | "read_file"
+                    | "write_file"
+                    | "read_file_bytes"
+                    | "write_file_bytes"
+                    | "read_line"
             ) && imports.iter().any(|line| CPP.is_match(line));
         }
         "nim" | "d" => {
@@ -321,9 +358,16 @@ pub(crate) fn recognize(
     let imported = match (language, call_loaded_library) {
         ("javascript", true) => matches!(
             callee.strip_prefix("utCommon."),
-            Some("readLine" | "readFile" | "writeFile" | "readFileBytes" | "writeFileBytes")
+            Some(
+                "readCharacter"
+                    | "readLine"
+                    | "readFile"
+                    | "writeFile"
+                    | "readFileBytes"
+                    | "writeFileBytes"
+            )
         ),
-        ("go", _) if matches!(callee, "utReadFile" | "utWriteFile") => true,
+        ("go", _) if matches!(callee, "utReadCharacter" | "utReadFile" | "utWriteFile") => true,
         ("go" | "kotlin" | "swift", _) => matches!(
             callee,
             "utReadLine" | "utReadFileBytes" | "utWriteFileBytes"

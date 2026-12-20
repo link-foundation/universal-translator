@@ -22,6 +22,24 @@ function endLine()
     echo "\n";
 }
 
+function readCharacter()
+{
+    $bytes = fgetc(STDIN);
+    if ($bytes === false) {
+        return '';
+    }
+    $lead = ord($bytes);
+    $width = $lead < 128 ? 1 : ($lead < 224 ? 2 : ($lead < 240 ? 3 : 4));
+    for ($i = 1; $i < $width; ++$i) {
+        $next = fgetc(STDIN);
+        if ($next === false) {
+            throw new RuntimeException("Truncated UTF-8 character");
+        }
+        $bytes .= $next;
+    }
+    return $bytes;
+}
+
 // PHP's built-in readline is case insensitive and uses interactive input.
 function utReadLine()
 {

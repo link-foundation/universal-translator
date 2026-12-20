@@ -147,6 +147,12 @@ function hasShadowingBinding(program, names) {
 }
 
 function runtimeOperation(call) {
+  if (
+    call.callee === 'CommonLibrary.readCharacter' &&
+    call.arguments.length === 0
+  ) {
+    return node('ReadCharacter', { arguments: [] });
+  }
   if (call.callee === 'CommonLibrary.readLine' && call.arguments.length === 0) {
     return node('ReadLine', { arguments: [] });
   }

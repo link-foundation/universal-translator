@@ -82,6 +82,18 @@ def _line_text(line):
     return line.decode("utf-8")
 
 
+def read_character():
+    # Keep CR, LF and NUL distinct. The text wrapper may normalize newlines.
+    stream = sys.stdin if sys.version_info[0] == 2 else sys.stdin.buffer
+    first = stream.read(1)
+    if not first:
+        return ""
+    lead = ord(first)
+    extra = 0 if lead < 128 else 1 if lead < 224 else 2 if lead < 240 else 3
+    data = first + stream.read(extra)
+    return data if sys.version_info[0] == 2 else data.decode("utf-8")
+
+
 def read_line():
     if sys.version_info[0] == 2:
         # Python 2 text literals and scalar operations use UTF-8 bytes.

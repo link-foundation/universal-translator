@@ -4,6 +4,7 @@ import {
   usesFixedAppendStorage,
 } from './formal/c-array-growth.js';
 import {
+  supportsCharacterInput,
   supportsFileBytes,
   supportsTextFiles,
   supportsIo,
@@ -276,6 +277,10 @@ defineSupportGroup('writer-without-stepped-range', (target) => {
     ].includes(id)
   );
 });
+defineSupportGroup(
+  'writer-character-input',
+  (target) => !isNaturalLanguage(target) && !supportsCharacterInput(target)
+);
 defineSupportGroup(
   'writer-standard-input',
   (target) => !isNaturalLanguage(target) && !supportsStandardInput(target)

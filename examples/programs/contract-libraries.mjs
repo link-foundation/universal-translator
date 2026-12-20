@@ -30,8 +30,8 @@ export const adjacentLibraryModules = new Set([
 function usesLinkedIo(base, source) {
   if (
     base === 'go' &&
-    /\but(?:Read|Write)File\s*\(/u.test(source) &&
-    !/\bfunc\s+ut(?:Read|Write)File\s*\(/u.test(source)
+    /\but(?:ReadCharacter|ReadFile|WriteFile)\s*\(/u.test(source) &&
+    !/\bfunc\s+ut(?:ReadCharacter|ReadFile|WriteFile)\s*\(/u.test(source)
   ) {
     return true;
   }
@@ -69,7 +69,7 @@ export function usesContractLibrary(base, source) {
     libraryImports[base]?.test(source) ||
     usesCsharpLibrary ||
     (base === 'java' &&
-      /\bCommonLibrary\.(?:readLine|(?:read|write)File(?:Bytes)?)\s*\(/u.test(
+      /\bCommonLibrary\.(?:readCharacter|readLine|(?:read|write)File(?:Bytes)?)\s*\(/u.test(
         source
       ) &&
       !/\b(?:class|interface|enum|record)\s+CommonLibrary\b/u.test(source))

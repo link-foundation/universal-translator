@@ -39,9 +39,8 @@ impl BuiltTexts {
     /// Whether the value, read in a scope, is a built text.
     pub(crate) fn is_built(&self, scope: &str, value: &Node) -> bool {
         match value.kind.as_str() {
-            "Interpolation" | "ReadLine" | "ReadFile" | "TcpReceive" | "TextItem" | "TextSlice" => {
-                true
-            }
+            "Interpolation" | "ReadCharacter" | "ReadLine" | "ReadFile" | "TcpReceive"
+            | "TextItem" | "TextSlice" => true,
             "Index" => {
                 value.node("array").and_then(|array| array.str("type")) == Some("array<text>")
             }

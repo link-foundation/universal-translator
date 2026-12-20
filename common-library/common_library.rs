@@ -88,6 +88,26 @@ pub fn queue_size<T>(values: &VecDeque<T>) -> i64 {
     values.len() as i64
 }
 
+pub fn read_character() -> String {
+    let mut input = io::stdin().lock();
+    let mut bytes = [0; 4];
+    if input.read(&mut bytes[..1]).expect("Read standard input") == 0 {
+        return String::new();
+    }
+    let width = match bytes[0] {
+        0..=127 => 1,
+        128..=223 => 2,
+        224..=239 => 3,
+        _ => 4,
+    };
+    input
+        .read_exact(&mut bytes[1..width])
+        .expect("Read UTF-8 character");
+    std::str::from_utf8(&bytes[..width])
+        .expect("Decode UTF-8 character")
+        .to_owned()
+}
+
 pub fn read_line() -> String {
     let mut line = String::new();
     io::stdin()

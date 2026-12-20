@@ -123,6 +123,8 @@ support:
     writer-machine-without-array-parameters: 'The machine writer has no calling convention for numeric arrays'
   common-collections:
     writer-collections: 'The target has no common-library implementation of maps, stacks and queues'
+  character-input:
+    writer-character-input: 'The target has no runtime binding for reading a single character'
   standard-input:
     writer-standard-input: 'The target has no runtime binding for reading standard input'
   file-io:

@@ -21,6 +21,17 @@ sub prepare_text_streams {
     }
 }
 
+sub read_character {
+    prepare_text_streams();
+    my $first = getc STDIN;
+    return '' unless defined $first;
+    my $lead = ord($first);
+    my $extra = $lead < 128 ? 0 : $lead < 224 ? 1 : $lead < 240 ? 2 : 3;
+    my $rest = '';
+    read(STDIN, $rest, $extra) == $extra or die "Truncated UTF-8 character";
+    return Encode::decode('UTF-8', $first . $rest);
+}
+
 sub read_line {
     prepare_text_streams();
     my $line = <STDIN>;

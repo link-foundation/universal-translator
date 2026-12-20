@@ -34,6 +34,7 @@ export {
   queueDequeue,
   queuePeek,
   queueSize,
+  readCharacter,
   readLine,
   readFile,
   readFileLines,

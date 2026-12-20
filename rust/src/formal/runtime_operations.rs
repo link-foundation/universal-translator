@@ -332,7 +332,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
     let mut taken = HashSet::new();
     let mut reads_text = false;
     walk(program, |node| {
-        reads_text |= node.is("ReadLine") || node.is("ReadFile");
+        reads_text |= node.is("ReadCharacter") || node.is("ReadLine") || node.is("ReadFile");
         if emitter.syntax.id == "gml" && integer_fragment(node) {
             used.insert("PrintInteger");
         }

@@ -132,6 +132,7 @@ fn has_shadowing_binding(program: &Node, names: &[&str]) -> bool {
 
 fn runtime_operation(call: &Node) -> Option<Node> {
     let (kind, arity) = match call.str("callee")? {
+        "CommonLibrary.readCharacter" => ("ReadCharacter", 0),
         "CommonLibrary.readLine" => ("ReadLine", 0),
         "CommonLibrary.readFile" => ("ReadFile", 1),
         "CommonLibrary.writeFile" => ("WriteFile", 2),

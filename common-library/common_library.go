@@ -29,6 +29,17 @@ func endLine() {
 // unterminated line. A CR is data unless it immediately precedes LF.
 var utInput = bufio.NewReader(os.Stdin)
 
+func utReadCharacter() string {
+	value, _, err := utInput.ReadRune()
+	if err == io.EOF {
+		return ""
+	}
+	if err != nil {
+		panic(err)
+	}
+	return string(value)
+}
+
 func utReadLine() string {
 	line, err := utInput.ReadString('\n')
 	if err != nil && err != io.EOF {

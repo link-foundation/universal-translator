@@ -23,6 +23,24 @@ final class CommonLibrary {
         System.out.print("\n");
     }
 
+    static String readCharacter() {
+        try {
+            int lead = System.in.read();
+            if (lead == -1) return "";
+            int width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+            byte[] data = new byte[width];
+            data[0] = (byte) lead;
+            for (int i = 1; i < width; ++i) {
+                int next = System.in.read();
+                if (next == -1) throw new IOException("Truncated UTF-8 character");
+                data[i] = (byte) next;
+            }
+            return new String(data, "UTF-8");
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
     static String readLine() {
         ByteArrayOutputStream line = new ByteArrayOutputStream();
         try {

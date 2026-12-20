@@ -15,6 +15,19 @@ inline void write_integer(long long integer) { std::cout << integer; }
 
 inline void end_line() { std::cout << "\n"; }
 
+inline std::string read_character() {
+    int lead = std::cin.get();
+    if (lead == std::char_traits<char>::eof()) return "";
+    int width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+    std::string text(1, static_cast<char>(lead));
+    for (int i = 1; i < width; ++i) {
+        char next;
+        if (!std::cin.get(next)) throw std::runtime_error("Truncated UTF-8 character");
+        text.push_back(next);
+    }
+    return text;
+}
+
 inline std::string read_line() {
     std::string line;
     std::getline(std::cin, line);

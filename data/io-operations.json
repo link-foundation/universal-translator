@@ -1,4 +1,10 @@
 {
+  "ReadCharacter": {
+    "name": "read-character",
+    "parameters": [],
+    "result": "text",
+    "machine": false
+  },
   "ReadLine": {
     "name": "read-line",
     "parameters": [],

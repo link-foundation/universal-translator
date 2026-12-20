@@ -8,6 +8,20 @@ function bufferOf(bytes) {
   return Buffer.from ? Buffer.from(bytes) : new Buffer(bytes);
 }
 
+function readCharacter() {
+  var bytes = bufferOf([0, 0, 0, 0]);
+  if (!fs.readSync(0, bytes, 0, 1, null)) {
+    return '';
+  }
+  var width = bytes[0] < 128 ? 1 : bytes[0] < 224 ? 2 : bytes[0] < 240 ? 3 : 4;
+  for (var i = 1; i < width; i++) {
+    if (!fs.readSync(0, bytes, i, 1, null)) {
+      throw new Error('Truncated UTF-8 character');
+    }
+  }
+  return bytes.toString('utf8', 0, width);
+}
+
 function readLine() {
   var byte = bufferOf([0]);
   var bytes = [];
@@ -49,6 +63,7 @@ function writeFileBytes(path, bytes) {
 }
 
 module.exports = {
+  readCharacter: readCharacter,
   readLine: readLine,
   readFile: readFile,
   writeFile: writeFile,

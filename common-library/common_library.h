@@ -117,8 +117,10 @@ static inline void ut_line_cleanup(void) {
     }
 }
 
-static inline const char *ut_read_text(FILE *stream, int one_line) {
-    size_t capacity = 128, length = 0;
+enum ut_text_mode { UT_FILE, UT_LINE, UT_CHARACTER };
+
+static inline const char *ut_read_text(FILE *stream, enum ut_text_mode mode) {
+    size_t capacity = mode == UT_CHARACTER ? 5 : 128, length = 0, width = 0;
     int byte;
     struct ut_input_line *line = malloc(sizeof(*line));
     if (line == NULL || (ut_lines == NULL && atexit(ut_line_cleanup) != 0)) exit(EXIT_FAILURE);
@@ -126,7 +128,7 @@ static inline const char *ut_read_text(FILE *stream, int one_line) {
     if (line->text == NULL) exit(EXIT_FAILURE);
     line->next = ut_lines;
     ut_lines = line;
-    while ((byte = fgetc(stream)) != EOF && (!one_line || byte != '\n')) {
+    while ((byte = fgetc(stream)) != EOF && (mode != UT_LINE || byte != '\n')) {
         if (length == capacity - 1) {
             char *grown;
             if (capacity > SIZE_MAX / 2) exit(EXIT_FAILURE);
@@ -136,22 +138,30 @@ static inline const char *ut_read_text(FILE *stream, int one_line) {
             line->text = grown;
         }
         line->text[length++] = (char)(byte == 0 ? 0xff : byte);
+        if (mode == UT_CHARACTER) {
+            if (length == 1) width = byte < 128 ? 1 : byte < 224 ? 2 : byte < 240 ? 3 : 4;
+            if (length == width) break;
+        }
     }
-    if (ferror(stream)) exit(EXIT_FAILURE);
-    if (byte == '\n' && length && line->text[length - 1] == '\r') --length;
+    if (ferror(stream) || length < width) exit(EXIT_FAILURE);
+    if (mode == UT_LINE && byte == '\n' && length && line->text[length - 1] == '\r') --length;
     line->text[length] = 0;
     return line->text;
 }
 
+static inline const char *read_character(void) {
+    return ut_read_text(stdin, UT_CHARACTER);
+}
+
 static inline const char *read_line(void) {
-    return ut_read_text(stdin, 1);
+    return ut_read_text(stdin, UT_LINE);
 }
 
 static inline const char *read_file(const char *path) {
     FILE *stream = fopen(path, "rb");
     const char *text;
     if (stream == NULL) exit(EXIT_FAILURE);
-    text = ut_read_text(stream, 0);
+    text = ut_read_text(stream, UT_FILE);
     if (fclose(stream) != 0) exit(EXIT_FAILURE);
     return text;
 }

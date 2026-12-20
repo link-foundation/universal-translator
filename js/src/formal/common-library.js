@@ -83,6 +83,7 @@ export const commonLibraryAccess = {
     imports: (names) =>
       names.some((name) =>
         [
+          'read_character',
           'read_line',
           'read_file',
           'write_file',

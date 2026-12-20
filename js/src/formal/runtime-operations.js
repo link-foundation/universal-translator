@@ -365,12 +365,14 @@ export function integerFragment(value) {
   );
 }
 
+const textReads = new Set(['ReadCharacter', 'ReadLine', 'ReadFile']);
+
 export function prepareRuntimeOperations(emitter, program) {
   const used = new Set();
   const taken = new Set();
   let readsText = false;
   walk(program, (current) => {
-    readsText ||= current.kind === 'ReadLine' || current.kind === 'ReadFile';
+    readsText ||= textReads.has(current.kind);
     if (
       emitter.syntax.id === 'gml' &&
       current.kind === 'Print' &&

@@ -22,6 +22,7 @@ export function queueDequeue<T>(queue: T[]): T;
 export function queuePeek<T>(queue: T[]): T;
 export function queueSize<T>(queue: T[]): number;
 
+export function readCharacter(): string;
 export function readLine(): string;
 export function readFile(path: string): string;
 export function readFileLines(path: string): string[];

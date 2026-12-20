@@ -74,6 +74,14 @@ end
 
 alias queue_size map_size
 
+def read_character
+  first = $stdin.getbyte
+  return "" unless first
+
+  extra = first < 128 ? 0 : first < 224 ? 1 : first < 240 ? 2 : 3
+  (first.chr(Encoding::BINARY) + $stdin.read(extra)).force_encoding(Encoding::UTF_8)
+end
+
 def read_line
   ($stdin.gets("\n") || +"").sub(/\r?\n\z/, "").force_encoding(Encoding::UTF_8)
 end
