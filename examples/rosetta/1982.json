@@ -1,0 +1,260 @@
+{
+  "revision": 417014,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nfunction compare(a, b) {\n  let i = 0;\n  while (i < a.length && i < b.length) {\n    if (a[i] < b[i]) return 0;\n    if (a[i] > b[i]) return 2;\n    i++;\n  }\n  if (a.length === b.length) return 1;\n  if (i === a.length) return 0;\n  return 2;\n}\n\nfunction section(data, start, end) {\n  const part = [];\n  for (let i = start; i < end; i++) part.push(data[i]);\n  return part;\n}\n\nfunction replace(data, target, replacement) {\n  const out = [];\n  for (let i = 0; i < data.length; i++) {\n    if (data[i] === target) {\n      for (let j = 0; j < replacement.length; j++) out.push(replacement[j]);\n    } else {\n      out.push(data[i]);\n    }\n  }\n  return out;\n}\n\nfunction join(left, right) {\n  const result = [];\n  for (let i = 0; i < left.length; i++) result.push(left[i]);\n  for (let j = 0; j < right.length; j++) result.push(right[j]);\n  return result;\n}\n\nconst first = readFileBytes(\"a.bin\");\nconst second = readFileBytes(\"b.bin\");\nconst info = [0, 0];\ninfo[0] = compare(first, second);\nif (first.length === 0) info[1] = 1;\nwriteFileBytes(\"compare.bin\", info);\nconst copy = section(first, 0, first.length);\ncopy.push(255);\ncopy[0] = (copy[0] + 1) % 256;\nwriteFileBytes(\"copy.bin\", copy);\nwriteFileBytes(\"original.bin\", first);\nconst middle = section(first, 1, first.length - 1);\nwriteFileBytes(\"slice.bin\", middle);\nconst changed = replace(first, 0, second);\nwriteFileBytes(\"replaced.bin\", changed);\nconst joined = join(first, second);\nwriteFileBytes(\"joined.bin\", joined);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ndef compare(a, b):\n    for i in range(len(a)):\n        if i == len(b) or a[i] > b[i]:\n            return 2\n        if a[i] < b[i]:\n            return 0\n    if len(b) > len(a):\n        return 0\n    return 1\n\ndef section(data, start, stop):\n    result = []\n    for pos in range(start, stop):\n        result.append(data[pos])\n    return result\n\ndef replace(data, target, other):\n    result = []\n    for i in range(len(data)):\n        if data[i] != target:\n            result.append(data[i])\n        else:\n            for j in range(len(other)):\n                result.append(other[j])\n    return result\n\ndef join(a, b):\n    result = [0] * (len(a) + len(b))\n    for i in range(len(a)):\n        result[i] = a[i]\n    for j in range(len(b)):\n        result[len(a) + j] = b[j]\n    return result\n\nfirst = read_file_bytes(\"a.bin\")\nsecond = read_file_bytes(\"b.bin\")\ninfo = []\ninfo.append(compare(first, second))\nif len(first) == 0:\n    info.append(1)\nelse:\n    info.append(0)\nwrite_file_bytes(\"compare.bin\", info)\ncopy = section(first, 0, len(first))\ncopy.append(255)\ncopy[0] = (copy[0] + 1) % 256\nwrite_file_bytes(\"copy.bin\", copy)\nwrite_file_bytes(\"original.bin\", first)\npart = section(first, 1, len(first) - 1)\nwrite_file_bytes(\"slice.bin\", part)\nchanged = replace(first, 0, second)\nwrite_file_bytes(\"replaced.bin\", changed)\ntogether = join(first, second)\nwrite_file_bytes(\"joined.bin\", together)\n",
+    "go": "package main\n\nfunc compare(a []int, b []int) int {\n    pos := 0\n    for pos < len(a) && pos < len(b) && a[pos] == b[pos] {\n        pos++\n    }\n    if pos == len(a) && pos == len(b) {\n        return 1\n    }\n    if pos == len(a) || pos < len(b) && a[pos] < b[pos] {\n        return 0\n    }\n    return 2\n}\n\nfunc section(data []int, start int, end int) []int {\n    part := []int{}\n    for k := start; k < end; k++ {\n        part = append(part, data[k])\n    }\n    return part\n}\n\nfunc replace(data []int, target int, replacement []int) []int {\n    out := []int{}\n    for k := 0; k < len(data); k++ {\n        if data[k] == target {\n            for j := 0; j < len(replacement); j++ {\n                out = append(out, replacement[j])\n            }\n        } else {\n            out = append(out, data[k])\n        }\n    }\n    return out\n}\n\nfunc join(a []int, b []int) []int {\n    result := make([]int, len(a) + len(b))\n    for i := 0; i < len(result); i++ {\n        if i < len(a) {\n            result[i] = a[i]\n        } else {\n            result[i] = b[i - len(a)]\n        }\n    }\n    return result\n}\n\nfunc main() {\n    a := utReadFileBytes(\"a.bin\")\n    b := utReadFileBytes(\"b.bin\")\n    status := []int{0, 0}\n    status[0] = compare(a, b)\n    if len(a) == 0 {\n        status[1] = 1\n    }\n    utWriteFileBytes(\"compare.bin\", status)\n    duplicate := section(a, 0, len(a))\n    duplicate = append(duplicate, 255)\n    duplicate[0] = (duplicate[0] + 1) % 256\n    utWriteFileBytes(\"copy.bin\", duplicate)\n    utWriteFileBytes(\"original.bin\", a)\n    part := section(a, 1, len(a) - 1)\n    utWriteFileBytes(\"slice.bin\", part)\n    changed := replace(a, 0, b)\n    utWriteFileBytes(\"replaced.bin\", changed)\n    both := join(a, b)\n    utWriteFileBytes(\"joined.bin\", both)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn compare(a: Vec<i64>, b: Vec<i64>) -> i64 {\n    for k in 0..b.len() as i64 {\n        if k == a.len() as i64 || a[k as usize] < b[k as usize] {\n            return 0;\n        }\n        if a[k as usize] > b[k as usize] {\n            return 2;\n        }\n    }\n    if a.len() == b.len() {\n        return 1;\n    }\n    return 2;\n}\n\nfn section(bytes: Vec<i64>, start: i64, end: i64) -> Vec<i64> {\n    let mut part: Vec<i64> = vec![];\n    for i in start..end {\n        part.push(bytes[i as usize]);\n    }\n    return part;\n}\n\nfn replace(data: Vec<i64>, target: i64, replacement: Vec<i64>) -> Vec<i64> {\n    let mut result: Vec<i64> = vec![];\n    for i in 0..data.len() as i64 {\n        let c = data[i as usize];\n        if c != target {\n            result.push(c);\n        } else {\n            for j in 0..replacement.len() as i64 {\n                result.push(replacement[j as usize]);\n            }\n        }\n    }\n    return result;\n}\n\nfn join(first: Vec<i64>, second: Vec<i64>) -> Vec<i64> {\n    let mut both = Vec::new();\n    for i in 0..first.len() as i64 {\n        both.push(first[i as usize]);\n    }\n    for k in 0..second.len() as i64 {\n        both.push(second[k as usize]);\n    }\n    return both;\n}\n\nfn main() {\n    let source = read_file_bytes(\"a.bin\");\n    let n = source.len() as i64;\n    let mut status = vec![0, 0];\n    status[0] = compare(source.clone(), read_file_bytes(\"b.bin\"));\n    if n == 0 {\n        status[1] = 1;\n    }\n    write_file_bytes(\"compare.bin\", &status);\n    let mut duplicate = section(source.clone(), 0, n);\n    duplicate.push(255);\n    duplicate[0] = (duplicate[0] + 1) % 256;\n    write_file_bytes(\"copy.bin\", &duplicate);\n    write_file_bytes(\"original.bin\", &source);\n    let part = section(source.clone(), 1, n - 1);\n    write_file_bytes(\"slice.bin\", &part);\n    let changed = replace(source.clone(), 0, read_file_bytes(\"b.bin\"));\n    write_file_bytes(\"replaced.bin\", &changed);\n    let both = join(source, read_file_bytes(\"b.bin\"));\n    write_file_bytes(\"joined.bin\", &both);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "a.bin": {
+          "base64": ""
+        },
+        "b.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AQE="
+        },
+        "copy.bin": {
+          "base64": "AA=="
+        },
+        "original.bin": {
+          "base64": ""
+        },
+        "slice.bin": {
+          "base64": ""
+        },
+        "replaced.bin": {
+          "base64": ""
+        },
+        "joined.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "a.bin": {
+          "base64": ""
+        },
+        "b.bin": {
+          "base64": "AA=="
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AAE="
+        },
+        "copy.bin": {
+          "base64": "AA=="
+        },
+        "original.bin": {
+          "base64": ""
+        },
+        "slice.bin": {
+          "base64": ""
+        },
+        "replaced.bin": {
+          "base64": ""
+        },
+        "joined.bin": {
+          "base64": "AA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "a.bin": {
+          "base64": "AA=="
+        },
+        "b.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AgA="
+        },
+        "copy.bin": {
+          "base64": "Af8="
+        },
+        "original.bin": {
+          "base64": "AA=="
+        },
+        "slice.bin": {
+          "base64": ""
+        },
+        "replaced.bin": {
+          "base64": ""
+        },
+        "joined.bin": {
+          "base64": "AA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "a.bin": {
+          "base64": "YQBi"
+        },
+        "b.bin": {
+          "base64": "YQBi"
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AQA="
+        },
+        "copy.bin": {
+          "base64": "YgBi/w=="
+        },
+        "original.bin": {
+          "base64": "YQBi"
+        },
+        "slice.bin": {
+          "base64": "AA=="
+        },
+        "replaced.bin": {
+          "base64": "YWEAYmI="
+        },
+        "joined.bin": {
+          "base64": "YQBiYQBi"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "a.bin": {
+          "base64": "YQBi"
+        },
+        "b.bin": {
+          "base64": "YQBiAA=="
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AAA="
+        },
+        "copy.bin": {
+          "base64": "YgBi/w=="
+        },
+        "original.bin": {
+          "base64": "YQBi"
+        },
+        "slice.bin": {
+          "base64": "AA=="
+        },
+        "replaced.bin": {
+          "base64": "YWEAYgBi"
+        },
+        "joined.bin": {
+          "base64": "YQBiYQBiAA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "a.bin": {
+          "base64": "AAD/"
+        },
+        "b.bin": {
+          "base64": "AAEA"
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AAA="
+        },
+        "copy.bin": {
+          "base64": "AQD//w=="
+        },
+        "original.bin": {
+          "base64": "AAD/"
+        },
+        "slice.bin": {
+          "base64": "AA=="
+        },
+        "replaced.bin": {
+          "base64": "AAEAAAEA/w=="
+        },
+        "joined.bin": {
+          "base64": "AAD/AAEA"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "a.bin": {
+          "base64": "/w=="
+        },
+        "b.bin": {
+          "base64": "fw=="
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AgA="
+        },
+        "copy.bin": {
+          "base64": "AP8="
+        },
+        "original.bin": {
+          "base64": "/w=="
+        },
+        "slice.bin": {
+          "base64": ""
+        },
+        "replaced.bin": {
+          "base64": "/w=="
+        },
+        "joined.bin": {
+          "base64": "/38="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "a.bin": {
+          "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+        },
+        "b.bin": {
+          "base64": "AAEC"
+        }
+      },
+      "written": {
+        "compare.bin": {
+          "base64": "AgA="
+        },
+        "copy.bin": {
+          "base64": "AQECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+//8="
+        },
+        "original.bin": {
+          "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
+        },
+        "slice.bin": {
+          "base64": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl9gYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7fH1+f4CBgoOEhYaHiImKi4yNjo+QkZKTlJWWl5iZmpucnZ6foKGio6SlpqeoqaqrrK2ur7CxsrO0tba3uLm6u7y9vr/AwcLDxMXGx8jJysvMzc7P0NHS09TV1tfY2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8fLz9PX29/j5+vv8/f4="
+        },
+        "replaced.bin": {
+          "base64": "AAECAQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4/QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl9gYWJjZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7fH1+f4CBgoOEhYaHiImKi4yNjo+QkZKTlJWWl5iZmpucnZ6foKGio6SlpqeoqaqrrK2ur7CxsrO0tba3uLm6u7y9vr/AwcLDxMXGx8jJysvMzc7P0NHS09TV1tfY2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8fLz9PX29/j5+vv8/f7/"
+        },
+        "joined.bin": {
+          "base64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/wABAg=="
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}

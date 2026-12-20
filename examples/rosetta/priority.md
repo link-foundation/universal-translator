@@ -699,3 +699,4 @@ a digit-cycle search respectively.
 | [722](722.json) | Interpret all eight tape instructions. Use 30,000 circular byte cells, balanced loops and zero at EOF. Compare binary input and output including 0, 128 and 255. |
 | [1548](1548.json) | Write RGB rasters as binary P6 with a decimal header. Use one byte per sample for maxima through 255 and two bytes in big-endian order for larger maxima. |
 | [1557](1557.json) | Read one valid binary P6 image, apply the grayscale weights from page 1556 and reuse the page 1548 writer. Exercise comments, header whitespace, raster whitespace and 16-bit samples. |
+| [1982](1982.json) | Compare unsigned byte strings, test emptiness, append and change a copy, extract the interior, expand or delete every NUL, and join. Verify the untouched original separately. |

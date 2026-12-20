@@ -1,3 +1,4 @@
+import { byteStrings } from './byte-strings.mjs';
 import { readPpm, writePpm } from './ppm.mjs';
 import { tape } from './tape.mjs';
 import { checksum } from './crc32.mjs';
@@ -182,6 +183,7 @@ export const binaryTasks = [
   decode,
   checksum,
   tape,
+  byteStrings,
   readPpm,
   writePpm,
 ];
