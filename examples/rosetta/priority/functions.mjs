@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { digitSets } from './digit-sets.mjs';
 import { wordForms } from './word-forms.mjs';
 import { tableText } from './table-text.mjs';
 import { verseLines } from './verse-lines.mjs';
@@ -574,4 +575,5 @@ export const functions = [
   ...verseLines,
   ...tableText,
   ...wordForms,
+  ...digitSets,
 ];
