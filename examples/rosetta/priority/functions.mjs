@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { weightedChoice } from './weighted-choice.mjs';
 import { dominoCover } from './domino-cover.mjs';
 import { latinSquares } from './latin-squares.mjs';
 import { treeWalks } from './tree-walks.mjs';
@@ -674,4 +675,5 @@ export const functions = [
   ...treeWalks,
   ...latinSquares,
   ...dominoCover,
+  ...weightedChoice,
 ];
