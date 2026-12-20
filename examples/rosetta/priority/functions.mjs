@@ -7,6 +7,7 @@ import { radixInput, radixOutput } from './radices.mjs';
 import { quadruples } from './quadruples.mjs';
 import { isin } from './isin.mjs';
 import { iban } from './iban.mjs';
+import { ipAddress } from './ip-address.mjs';
 import { verhoeff } from './verhoeff.mjs';
 import { sundaram } from './sundaram.mjs';
 import { mayan } from './mayan.mjs';
@@ -920,6 +921,7 @@ export const functions = [
   quadruples,
   isin,
   iban,
+  ipAddress,
   upc,
   exponentialSums,
   factorWidths,
