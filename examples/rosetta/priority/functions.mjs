@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { uniqueSums } from './unique-sums.mjs';
 import { armstrongSums } from './armstrong-sums.mjs';
 import { powerFragments } from './power-fragments.mjs';
 import { partitionTriangles } from './partition-triangles.mjs';
@@ -704,4 +705,5 @@ export const functions = [
   ...partitionTriangles,
   ...powerFragments,
   ...armstrongSums,
+  ...uniqueSums,
 ];
