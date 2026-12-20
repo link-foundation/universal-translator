@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { signedDigits } from './signed-digits.mjs';
 import { adjacentSums } from './adjacent-sums.mjs';
 import { powerfulProducts } from './powerful-products.mjs';
 import { twinSums } from './twin-sums.mjs';
@@ -832,4 +833,5 @@ export const functions = [
   ...twinSums,
   ...powerfulProducts,
   ...adjacentSums,
+  ...signedDigits,
 ];
