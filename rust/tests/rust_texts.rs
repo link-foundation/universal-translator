@@ -310,7 +310,8 @@ fn leaves_the_calls_it_does_not_know_and_the_other_languages_alone() {
 
 #[test]
 fn reads_static_rust_string_lifetime_before_stripping_storage_qualifiers() {
-    let contract: serde_json::Value = serde_json::from_str(&example("rosetta/8088.json")).unwrap();
+    let contract: serde_json::Value =
+        serde_json::from_str(include_str!("../../examples/rosetta/8088.json")).unwrap();
     let source = contract["sources"]["rust"].as_str().unwrap();
     let translator = Translator::new();
     let original = translator.to_meta(source, "rust").unwrap();

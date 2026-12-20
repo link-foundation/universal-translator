@@ -28,6 +28,7 @@ include = [
     "/examples/rosetta/469.json",
     "/examples/rosetta/564.json",
     "/examples/rosetta/780.json",
+    "/examples/rosetta/8088.json",
     "/examples/rosetta/96.json",
     "/examples/rosetta/empty/**",
     "/examples/rosetta/fibonacci/**",
