@@ -182,3 +182,77 @@ All [15 JavaScript tests](data/2026-12-20/state48-js.log.gz) passed, as did
 empty argument, an emoji and a space. The Rust golden test now prints the
 expected and emitted programs on request. The hosted runner checks the
 complete Rust translator.
+
+## From 1,020 to 1,024 inputs
+
+The [hosted Rust run](data/2026-12-20/job-156274547332.log.gz) at
+65de3281 passed the mixed Java program at line 11599 and the complete
+golden comparison at line 11850. The [PR run](data/2026-12-20/pipeline-50645238279.log.gz)
+passed 4,898 Bun tests at line 19747. Line 20063 identifies the task inventory
+as the remaining failure.
+
+Four additions each passed 17 checks through the JavaScript engine. Use
+the pinned dictionaries from [the example instructions](../../../examples/rosetta/priority.md#unix-dictionary-tasks)
+to reproduce both sizes of the spelling task.
+
+```sh
+bun experiments/issue-57-session/priority-probes.mjs - 9163 10475 11872 21269
+ROSETTA_VERBOSE=1 UT_BNC=.cache/bnc.txt bun experiments/issue-57-session/dictionary.mjs - .cache/unixdict.txt 9163
+bun test js/tests/rosetta-progress.test.js -t 'page (9163|10475|11872|21269)$'
+bun experiments/issue-57-session/build-priority.mjs --check
+```
+
+- [I before E](data/2026-12-20/spelling49-run.log.gz) checks each clause
+  separately and requires strictly more than twice as many matches as
+  exceptions. The [full lists](data/2026-12-20/spelling49-full.log.gz)
+  give 465 to 213 and 13 to 24 for unixdict. Weighting by occurrence
+  in the British National Corpus gives 8,192 to 4,826 and 327 to 994.
+  Only the first unweighted clause passes. Check the digest before
+  decoding the Latin-1 file and only process three-field frequency rows.
+- [Heronian triangles](data/2026-12-20/heron50-run.log.gz) compares
+  Heron's formula with a squared cross product for sides up to 200.
+  There are 517 primitive triangles, six of area 210. The first ten
+  are ordered by area, perimeter and largest side.
+- [Changing the loop index](data/2026-12-20/jump51-run.log.gz)
+  doubles it on each prime, then increments once. Starting at 42,
+  the 42nd result is 99,504,028,301,131.
+- [Zigzag numbers](data/2026-12-20/zig53b-run.log.gz) compares up-down
+  permutations through size five and exact counts through size 30.
+  An independent split at the maximum checks the Entringer recurrence.
+  The [first run](data/2026-12-20/zig53-run.log.gz) allowed repeats
+  such as 121 and 131 because rejecting a digit also cleared its
+  ancestor's mark. Clear it only when leaving the chosen branch.
+
+The [fixture checks](data/2026-12-20/zig53-batch.log.gz) and
+[regeneration check](data/2026-12-20/zig53-pins.log.gz) passed.
+The [inventory](data/2026-12-20/zig53-inventory.log.gz) records 626
+populated tasks, 398 partial tasks and 769 missing tasks. Additional
+native checks do not substitute for the independent source files.
+
+### Doubling a local variable
+
+The [three failed native comparisons](data/2026-12-20/jump51-extra-11872.log.gz)
+on page 11872 shared a narrowing error. Compare the
+[operation](data/2026-12-20/jump51-meta.log.gz) at lines 728–745
+with the [Java declaration](data/2026-12-20/jump51-generated.log.gz)
+at line 41. The writers widened a multiply by two and missed adding
+the variable to itself. Reproduce the failure even with a small return
+value by doubling 1 a total of 32 times inside the function.
+
+```sh
+bun test js/tests/integer-arithmetic.test.js -t 'self-addition'
+ROSETTA_VERBOSE=1 bun experiments/issue-57-session/probe-rosetta-targets.mjs 11872 c,cpp,java
+bun examples/programs/write-translations.mjs --check
+```
+
+See the [regression](data/2026-12-20/jump51-red.log.gz) at line 13,
+[19 passing tests](data/2026-12-20/jump51-green.log.gz) and
+[three native reruns](data/2026-12-20/jump51-extras.log.gz).
+The [historical Java test](data/2026-12-20/java52-red.log.gz)
+at lines 12 and 37 also exposed a version guard excluding Java 1.4.
+Both engines now use long arithmetic and check array positions and
+lengths with Integer.parseInt(Long.toString(x)) on Java 1.4 and 5,
+which predate Math.toIntExact. The [174 focused tests](data/2026-12-20/java52-green2.log.gz)
+and [goldens](data/2026-12-20/java52-goldens.log.gz) passed.
+The [local replay](data/2026-12-20/java52-native.log.gz) used Java
+1.4 source on a current JDK. CI also runs the test with the historical JDK.

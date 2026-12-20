@@ -441,3 +441,5 @@ Preserve command-line argument arrays for C, C++, Java, PHP and Perl, including 
 Recover single interpolated fields inside comparisons and call arguments. Check word groups, generated phrases and shortest paths against the full dictionary.
 
 Keep Java closure declarations and process argument initialization together in the Rust translator. Verify word wheels and anadromes against the specified dictionaries.
+
+Widen repeated self-addition and check array positions on older Java targets. Exercise spelling frequencies, Heronian triangles, changing loop indices and zigzag numbers.
