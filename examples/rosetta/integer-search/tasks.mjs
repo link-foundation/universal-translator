@@ -1,3 +1,5 @@
+import { pfaffian } from './pfaffian.mjs';
+import { wavelet } from './wavelet.mjs';
 import { jury, routh } from './stability.mjs';
 import { butterworth } from './butterworth.mjs';
 import { forest } from './forest.mjs';
@@ -621,6 +623,8 @@ export const integerGroups = {
     cramer,
     gaussian,
     detPerm,
+    pfaffian,
+    wavelet,
   ],
   'rosetta-modular': [...modular, ...puzzles, queens, lanterns, pegs],
   'rosetta-decimal': [

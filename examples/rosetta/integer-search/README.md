@@ -1360,3 +1360,21 @@ One updates three transposed delay states in units of 1/60000000.
 The other stores the last three inputs and last two outputs directly.
 The signed output is in hundred-thousandths and agrees at every
 sample with the full supplied decimal coefficients and inputs.
+
+## Matrix sums and rank queries
+
+Page 21247 uses the pinned permutation definitions on the single
+four-by-four matrix M(i,j) = 2j(i²+j²) for indices 0 through 3.
+It is neither symmetric nor skew-symmetric, so both results are
+nonzero. One program combines the two orientations of each edge
+in each perfect matching. The other evaluates all 24 permutations
+with the sign of the product of pairwise differences. Factoring
+two out of each entry leaves a final divisor of two.
+
+Page 21206 builds the two levels for [2,3,1,1,0,2,1,3]. For each
+prefix length 0 through 8, the programs report the ranks of 0, 1, 2
+and 3 in that prefix. One indexes the low-bit prefix sums after
+stable partition, using three bits per sum because only five
+symbols are odd. The other keeps the partition as two bit streams,
+consuming the next symbol in the indicated stream as the prefix
+advances. Direct occurrence counts supply the oracle.
