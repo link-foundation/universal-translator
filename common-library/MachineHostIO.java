@@ -112,6 +112,19 @@ public final class MachineHostIO {
         System.out.print(text(value));
     }
 
+    public static long read_character() throws IOException {
+        System.out.flush();
+        int next = input.read();
+        if (next == -1) return text_value("");
+        char lead = (char) next;
+        if (!Character.isHighSurrogate(lead)) return text_value(String.valueOf(lead));
+        int low = input.read();
+        if (low == -1 || !Character.isLowSurrogate((char) low)) {
+            throw new IOException("Truncated surrogate pair");
+        }
+        return text_value(new String(new char[] {lead, (char) low}));
+    }
+
     public static long read_line() throws IOException {
         System.out.flush();
         StringBuilder line = new StringBuilder();

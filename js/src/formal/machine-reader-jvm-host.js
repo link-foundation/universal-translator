@@ -2,6 +2,7 @@
 const handle = 'text-handle';
 const long = 'long';
 const bindings = new Map([
+  ['read_character()J', [[], handle]],
   ['read_line()J', [[], handle]],
   ['random_below(J)J', [[long], long, [0n, 2147483646n]]],
   ['text_scalar_length(J)J', [[handle], long, [0n, 2147483647n]]],

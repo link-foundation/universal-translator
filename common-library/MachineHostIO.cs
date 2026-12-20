@@ -99,6 +99,19 @@ public static class MachineHostIO
         return b.MoveNext() ? -1 : 0;
     }
 
+    public static long read_character()
+    {
+        Console.Out.Flush();
+        int next = Input.Read();
+        if (next == -1) return text_value("");
+        char lead = (char)next;
+        if (!char.IsHighSurrogate(lead)) return text_value(lead.ToString());
+        int low = Input.Read();
+        if (low == -1 || !char.IsLowSurrogate((char)low))
+            throw new InvalidDataException("Truncated surrogate pair");
+        return text_value(new string(new[] { lead, (char)low }));
+    }
+
     public static long read_line()
     {
         Console.Out.Flush();

@@ -150,7 +150,8 @@ reads the rest of the same line, including any bytes already buffered.
 Use `read_character()` in Python, Rust, C, C++, Ruby and Perl,
 `utReadCharacter()` in Go, `CommonLibrary.readCharacter()` in Java,
 `utCommon.readCharacter()` in ES5, and `readCharacter()` in modern
-JavaScript, TypeScript and PHP.
+JavaScript, TypeScript and PHP. Machine targets use the zero-argument
+`read_character` host operation returning a text handle.
 
 ### Line input
 

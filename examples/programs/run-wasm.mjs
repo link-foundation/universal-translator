@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  readCharacter,
   readFile,
   readFileBytes,
   readFileLines,
@@ -169,6 +170,7 @@ function hostOperations(exports, write, args, decoder) {
       return b.next().done ? 0n : -1n;
     },
     ...(args && {
+      read_character: () => intern(readCharacter()),
       read_line: () => intern(readLine()),
       read_file: (path) => intern(readFile(text(path))),
       read_file_lines: (path) => array(readFileLines(text(path))),

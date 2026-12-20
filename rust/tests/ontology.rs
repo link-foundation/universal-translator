@@ -2402,6 +2402,13 @@ fn character_input_is_distinct_from_line_input() {
         "php",
         "php@5",
         "perl",
+        "nasm",
+        "gas",
+        "arm64",
+        "llvm",
+        "jvm",
+        "cil",
+        "wat",
     ] {
         let written = translator
             .from_meta(&meta, target, Some("javascript"), Mode::default())

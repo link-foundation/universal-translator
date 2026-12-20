@@ -37,20 +37,22 @@ fn supports_linked_io(target: &str) -> bool {
 }
 
 pub(crate) fn supports_character_input(target: &str) -> bool {
-    matches!(
-        split_version(target).0,
-        "javascript"
-            | "typescript"
-            | "python"
-            | "go"
-            | "rust"
-            | "ruby"
-            | "c"
-            | "cpp"
-            | "java"
-            | "php"
-            | "perl"
-    )
+    let (id, _) = split_version(target);
+    super::machine_io::supports(id)
+        || matches!(
+            id,
+            "javascript"
+                | "typescript"
+                | "python"
+                | "go"
+                | "rust"
+                | "ruby"
+                | "c"
+                | "cpp"
+                | "java"
+                | "php"
+                | "perl"
+        )
 }
 
 pub(crate) fn supports_standard_input(target: &str) -> bool {

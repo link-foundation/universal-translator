@@ -13,6 +13,7 @@ impl MainBody<'_, '_, '_> {
             return Ok(false);
         }
         let (parameters, result, instruction): (&[Kind], _, _) = match (name, descriptor) {
+            ("read_character", "()J") => (&[], Some(TextHandle), Some(HostIo::ReadCharacter)),
             ("read_line", "()J") => (&[], Some(TextHandle), Some(HostIo::ReadLine)),
             ("random_below", "(J)J") => (&[Long], Some(Long), Some(HostIo::RandomBelow)),
             ("text_scalar_length", "(J)J") => {

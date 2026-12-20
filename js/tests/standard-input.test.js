@@ -200,6 +200,13 @@ describe('reading a single Unicode scalar', () => {
     'php',
     'php@5',
     'perl',
+    'nasm',
+    'gas',
+    'arm64',
+    'llvm',
+    'jvm',
+    'cil',
+    'wat',
   ]) {
     it(`keeps character and line reads distinct through ${target}`, () => {
       const expectedMixed = translator.toMeta(mixed, 'javascript');

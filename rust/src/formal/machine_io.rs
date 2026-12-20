@@ -11,6 +11,7 @@ pub(crate) fn supports(target: &str) -> bool {
 /// value, including the unit result of a write.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum HostIo {
+    ReadCharacter,
     ReadLine,
     ReadFile,
     ReadFileLines,
@@ -33,7 +34,8 @@ pub enum HostIo {
 }
 
 impl HostIo {
-    const OPERATIONS: [(&'static str, &'static str, Self); 13] = [
+    const OPERATIONS: [(&'static str, &'static str, Self); 14] = [
+        ("read_character", "ReadCharacter", Self::ReadCharacter),
         ("read_line", "ReadLine", Self::ReadLine),
         ("read_file", "ReadFile", Self::ReadFile),
         ("read_file_lines", "ReadFileLines", Self::ReadFileLines),
@@ -145,7 +147,7 @@ impl HostIo {
 
     pub fn parameters(self) -> usize {
         match self {
-            Self::ReadLine => 0,
+            Self::ReadCharacter | Self::ReadLine => 0,
             Self::WriteFile
             | Self::WriteFileBytes
             | Self::JoinText

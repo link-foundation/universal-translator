@@ -80,10 +80,10 @@ const hostImports = new Map([
       expects: textValue,
     },
   ],
-  [
-    'read_line',
-    { instruction: ['host-io', 'read_line'], params: [], result: textValue },
-  ],
+  ...['read_character', 'read_line'].map((name) => [
+    name,
+    { instruction: ['host-io', name], params: [], result: textValue },
+  ]),
   [
     'read_file',
     {

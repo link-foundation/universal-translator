@@ -199,6 +199,22 @@ int64_t ut_host_text_scalar_compare(value left, value right) {
     return (a->length > b->length) - (a->length < b->length);
 }
 
+value ut_host_read_character(void) {
+    if (fflush(stdout) == EOF) fail("flush standard output");
+    int lead = fgetc(stdin);
+    if (lead == EOF) {
+        if (ferror(stdin)) fail("read standard input");
+        return ut_host_text_value("", 0);
+    }
+    size_t width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+    char bytes[4] = {(char)lead};
+    if (fread(bytes + 1, 1, width - 1, stdin) != width - 1) {
+        if (feof(stdin)) errno = EILSEQ;
+        fail("read UTF-8 character");
+    }
+    return ut_host_text_value(bytes, width);
+}
+
 value ut_host_read_line(void) {
     if (fflush(stdout) == EOF) fail("flush standard output");
     char *line = NULL;

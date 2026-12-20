@@ -67,6 +67,7 @@ export function linkedIoName(kind, id) {
 
 export function supportsCharacterInput(target) {
   return [
+    ...machineTargetIds,
     'javascript',
     'typescript',
     'python',
