@@ -411,6 +411,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [14386](14386.json) | Find eight Erdős–Nicolas numbers with prefix lengths through 1,600,000. Check a perfect number and the first overshoot.                                                                     |
 | [21122](21122.json) | Start at one and exclude all prime subset sums. Check eight terms for unrestricted, odd and even additions. [Time ten terms](no-prime-sums.mjs).                                            |
 | [4426](4426.json)   | Reverse a requested prefix of the nine digits until sorted. Compare each board and score for two transcripts, including a one-digit move, CRLF and early EOF.                               |
+| [13100](13100.json) | For sizes 1 through 9, search every stack by increasing prefix-flip distance. Show each maximum, a witness stack and the greedy sort count for that stack.                                  |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |
