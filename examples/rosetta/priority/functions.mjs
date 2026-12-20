@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { specialProducts } from './special-products.mjs';
 import { leftSums } from './left-sums.mjs';
 import { squarefreeRanges } from './squarefree-ranges.mjs';
 import { repeatedNumerals } from './repeated-numerals.mjs';
@@ -804,4 +805,5 @@ export const functions = [
   ...repeatedNumerals,
   ...squarefreeRanges,
   ...leftSums,
+  ...specialProducts,
 ];
