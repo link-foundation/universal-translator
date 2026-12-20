@@ -39,6 +39,7 @@ const arrayTargets = extendedArrays
   : [
       ...collectionTargets,
       'cpp',
+      'go',
       ...extraArrayTargets.filter((target) => available(runners[target].tool)),
     ];
 const arrayCases = [

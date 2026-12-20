@@ -144,3 +144,24 @@ fn reevaluates_changed_classic_loop_bounds_and_counters() {
         }
     }
 }
+
+#[test]
+fn growing_slice_and_grouped_rust_length_guard() {
+    let translator = Translator::new();
+    let source =
+        "values = [1, 2]\nwhile len(values) < 4:\n    values.append(3)\nprint(len(values))";
+    for (target, spelling) in [
+        ("go", "values = append(values, 3)"),
+        ("rust", "(values.len() as i64) < 4"),
+    ] {
+        let out = check_equivalence(
+            &translator,
+            (source, "python"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{:?}", out.differences);
+        assert!(out.translation.contains(spelling), "{}", out.translation);
+    }
+}

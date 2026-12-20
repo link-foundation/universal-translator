@@ -548,3 +548,11 @@ export const withArrays = (Base) =>
       return lines;
     }
   };
+
+// A bare cast before < starts a generic argument list in Rust. This also
+// covers a larger expression ending with a cast of a collection length.
+export function groupLengthCast(language, operator, left) {
+  return language === 'rust' && operator === 'less' && left.endsWith(' as i64')
+    ? `(${left})`
+    : left;
+}

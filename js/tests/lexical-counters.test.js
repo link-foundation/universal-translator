@@ -122,3 +122,17 @@ it('reevaluates a classic loop bound that reads its counter or another updated v
     }
   }
 });
+
+it('rechecks a native growing slice and groups the Rust length cast', () => {
+  const original =
+    'values = [1, 2]\nwhile len(values) < 4:\n    values.append(3)\nprint(len(values))';
+  for (const [language, spelling] of [
+    ['go', 'values = append(values, 3)'],
+    ['rust', '(values.len() as i64) < 4'],
+  ]) {
+    const out = checkedTranslation(engine, original, 'python', language);
+    expect(out).toContain(spelling);
+    const back = checkedTranslation(engine, out, language, 'javascript');
+    assertBehavior(observeProgram, back, 'javascript', [{ stdout: '4\n' }]);
+  }
+});

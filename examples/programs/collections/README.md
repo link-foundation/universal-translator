@@ -28,8 +28,11 @@ node examples/programs/collections/verify-native.mjs target/debug/universal-tran
 ```
 
 Both engines represent an array append as `ArrayAppend`, with native
-spellings for JavaScript, TypeScript, Python, Ruby, Rust, C++, Swift and
-Nim. The ontology reports the `array-growth` capability for other targets.
+spellings for JavaScript, TypeScript, Python, Ruby, Rust, Go, C++, Swift
+and Nim. In Go, `items = append(items, value)` updates the slice header.
+A different destination or multiple appended values do not match this
+one-element operation. The ontology reports the `array-growth` capability
+for other targets.
 
 JavaScript and Rust record writers support scalar fields. A record program
 can construct instances, read their fields and assign values with the same

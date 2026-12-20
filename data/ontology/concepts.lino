@@ -179,6 +179,7 @@ ontology:
     means: ArrayAppend
     binding: method push javascript typescript ruby rust
     binding: method append python swift
+    binding: call append go
     binding: method push_back cpp
     binding: method add nim
   library-format-text:

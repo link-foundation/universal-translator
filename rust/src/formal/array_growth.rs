@@ -5,10 +5,11 @@ use super::versions::split_version;
 use crate::meta::{GrammarError, Node, Settings, Value, name};
 
 fn method(target: &str) -> Option<&'static str> {
+    let language = split_version(target).0;
     crate::meta::ontology::library_spellings(
         "library-array-append",
-        "method",
-        Some(split_version(target).0),
+        if language == "go" { "call" } else { "method" },
+        Some(language),
     )
     .first()
     .copied()
@@ -29,7 +30,17 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let Some(method) = method(language) else {
         return program;
     };
+    let slice = language == "go";
+    if slice
+        && program
+            .nodes("functions")
+            .iter()
+            .any(|f| f.str("name") == Some(method))
+    {
+        return program;
+    }
     Reader {
+        slice,
         rust: language == "rust",
         method,
     }
@@ -41,6 +52,7 @@ fn array_type(kind: &str) -> bool {
 }
 
 struct Reader {
+    slice: bool,
     rust: bool,
     method: &'static str,
 }
@@ -123,6 +135,31 @@ impl Reader {
             );
         }
         current.remove("growable");
+        // append returns a slice header. A different destination is not
+        // the in-place operation represented by ArrayAppend.
+        if self.slice {
+            if current.is("Assignment")
+                && current.str("operator") == Some("=")
+                && let Some(receiver) = current.str("name")
+                && let Some(call) = current.node("value")
+                && call.is("Call")
+                && call.str("callee") == Some(self.method)
+                && let [array, value] = call.nodes("arguments").as_slice()
+                && array.is("Name")
+                && array.str("name") == Some(receiver)
+                && !non_arrays.contains(receiver)
+                && !non_arrays.contains(self.method)
+            {
+                return crate::source_origins::inherit(
+                    Node::new("ArrayAppend")
+                        .with("array", name(receiver))
+                        .with("value", (*value).clone())
+                        .with("sourceMember", self.method),
+                    &current,
+                );
+            }
+            return current;
+        }
         let call = match current.kind.as_str() {
             "Evaluate" => current.node("expression"),
             "Return" if current.flag("implicit") == Some(true) => current.node("value"),
@@ -173,6 +210,9 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
         method(emitter.id()).ok_or_else(|| GrammarError::new("Missing array append writer"))?;
     let receiver = emitter.expression(super::emitter::field(statement, "array")?)?;
     let value = emitter.expression(super::emitter::field(statement, "value")?)?;
+    if emitter.id() == "go" {
+        return Ok(format!("{receiver} = {method}({receiver}, {value})"));
+    }
     Ok(format!(
         "{receiver}.{method}({value}){}",
         emitter.terminator()

@@ -5,7 +5,11 @@ import { isArrayValue } from './arrays.js';
 import { librarySpellings } from '../meta/ontology.js';
 
 const methodOf = (language) =>
-  librarySpellings('library-array-append', 'method', language)[0];
+  librarySpellings(
+    'library-array-append',
+    language === 'go' ? 'call' : 'method',
+    language
+  )[0];
 
 export const supportsArrayGrowth = (target) =>
   Boolean(methodOf(splitVersion(target).id));
@@ -25,6 +29,30 @@ function bindReceiver(nonArrays, binding, nonArray) {
   }
 }
 
+// Go's append returns a new slice header. Only rebinding the same
+// slice represents the in-place operation shared by the other readers.
+function recognizeSlice(current, method, nonArrays) {
+  const call = current.value;
+  if (
+    current.kind === 'Assignment' &&
+    current.operator === '=' &&
+    call?.kind === 'Call' &&
+    call.callee === method &&
+    call.arguments.length === 2 &&
+    call.arguments[0].kind === 'Name' &&
+    call.arguments[0].name === current.name &&
+    !nonArrays.has(current.name) &&
+    !nonArrays.has(method)
+  ) {
+    return node('ArrayAppend', {
+      array: name(current.name),
+      value: call.arguments[1],
+      sourceMember: method,
+    });
+  }
+  return current;
+}
+
 export function recognizeArrayGrowth(program, { from } = {}) {
   const language = from && splitVersion(from).id;
   const method = language && methodOf(language);
@@ -32,6 +60,10 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     return program;
   }
   const rust = language === 'rust';
+  const slice = language === 'go';
+  if (slice && program.functions?.some((fn) => fn.name === method)) {
+    return program;
+  }
   // Follow statement order and isolate lexical bindings. An undeclared
   // receiver can belong to the surrounding program of a statement fragment.
   const visit = (source, nonArrays) => {
@@ -73,6 +105,9 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       return node('ArrayLiteral', { elements: [] });
     }
     delete current.growable;
+    if (slice) {
+      return recognizeSlice(current, method, nonArrays);
+    }
     const call =
       current.kind === 'Evaluate'
         ? current.expression
@@ -105,5 +140,8 @@ export function recognizeArrayGrowth(program, { from } = {}) {
 
 export function writeArrayAppend(emitter, { array, value }) {
   const receiver = emitter.expression(array);
+  if (emitter.id === 'go') {
+    return `${receiver} = ${methodOf(emitter.id)}(${receiver}, ${emitter.expression(value)})`;
+  }
   return `${receiver}.${methodOf(emitter.id)}(${emitter.expression(value)})${emitter.terminator()}`;
 }

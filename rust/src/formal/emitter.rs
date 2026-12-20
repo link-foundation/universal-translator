@@ -698,7 +698,11 @@ impl Emitter {
         } else {
             inner.max(level + right_step)
         };
-        let left = self.expression_in(left_node, left_level)?;
+        let mut left = self.expression_in(left_node, left_level)?;
+        // A bare cast before < starts a generic argument list in Rust.
+        if self.id() == "rust" && operator == "less" && left.ends_with(" as i64") {
+            left = format!("({left})");
+        }
         let right = self.expression_in(right_node, right_level)?;
         let result = if matches!(operator, "divide" | "floorDivide") {
             if let Some(integer) = self.syntax.operators.integer_divide {

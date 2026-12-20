@@ -37,7 +37,7 @@ import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { cppFileItems, nativeImportKey } from './cpp-library.js';
-import { withArrays } from './array-spellings.js';
+import { groupLengthCast, withArrays } from './array-spellings.js';
 import {
   declarers,
   formatArguments,
@@ -514,8 +514,7 @@ class BaseEmitter {
       this.syntax,
       expression.operator
     );
-    // R's %% and %/% bind tighter than * and /, so their operands that are
-    // themselves operations keep parentheses.
+    // R's %% and %/% bind tighter than * and /.
     const tight =
       this.id === 'r' &&
       ['divide', 'floorDivide', 'remainder', 'modulo'].includes(
@@ -524,10 +523,11 @@ class BaseEmitter {
     // `a && b || c` keeps its meaning without parentheses, but readers (and
     // C compilers with -Wparentheses) expect them around the inner "and".
     const inner = expression.operator === 'or' ? precedence.and + 1 : level;
-    const left = this.expression(
+    const lhs = this.expression(
       expression.left,
       comparisonParent(expression.operator, expression.left, tight ? 7 : inner)
     );
+    const left = groupLengthCast(this.id, expression.operator, lhs);
     const right = this.expression(
       expression.right,
       comparisonParent(
