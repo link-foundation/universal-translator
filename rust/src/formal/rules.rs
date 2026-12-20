@@ -1462,6 +1462,8 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
             | "cpp"
             | "java"
             | "kotlin"
+            | "scala"
+            | "groovy"
             | "swift"
             | "csharp"
             | "ruby"

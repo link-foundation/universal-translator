@@ -1063,6 +1063,8 @@ export function neutralNames(program, { from } = {}) {
       'cpp',
       'java',
       'kotlin',
+      'scala',
+      'groovy',
       'swift',
       'csharp',
       'ruby',

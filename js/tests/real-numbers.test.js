@@ -874,6 +874,8 @@ it('lowers bounded append loops to verified fixed integer storage', () => {
     'csharp',
     'csharp@5',
     'kotlin',
+    'scala',
+    'scala@2.9',
     ...machineTargetIds,
   ]) {
     const checked = checkEquivalence(translator, {

@@ -871,10 +871,14 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
     assert!(output.contains("int a[10]"), "{output}");
     let original = t.to_meta(source, "javascript").unwrap();
     assert!(same_meaning(&original, &t.to_meta(&output, "c").unwrap()));
-    for target in machine_target_ids()
-        .into_iter()
-        .chain(["java", "csharp", "csharp@5", "kotlin"])
-    {
+    for target in machine_target_ids().into_iter().chain([
+        "java",
+        "csharp",
+        "csharp@5",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+    ]) {
         let emitted = translate(source, "javascript", target);
         assert!(
             same_meaning(&original, &t.to_meta(&emitted, target).unwrap()),
