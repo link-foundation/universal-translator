@@ -7,6 +7,7 @@ import { parseLinks, references } from '../../js/src/meta/links.js';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { portableRecordName } from '../../js/src/formal/record-model.js';
 import { parseModule } from '../issue-32/source-obligations.mjs';
+import { runtime, mutableDeclaration, emitMutable } from './mutable-tables.mjs';
 
 const link = (id, ...values) =>
   new Link(
@@ -158,20 +159,21 @@ function lookup(body, js) {
   return link('first-pair', name, arg, single[1]);
 }
 
-function declaration(block, js) {
+function declaration(block, js, mutable) {
   const lines = block.split('\n');
-  const prefix = js ? '//' : '///';
+  const prefix = js || mutable ? '//' : '///';
   const docs = [];
   while (lines[0]?.startsWith(prefix)) {
     docs.push(lines.shift().slice(prefix.length).trimStart());
   }
   const body = lines.join('\n');
-  const item =
-    enumeration(body, js) ??
-    record(body, js) ??
-    taggedRows(body, js) ??
-    pairs(body, js) ??
-    lookup(body, js);
+  const item = mutable
+    ? mutableDeclaration(body, js)
+    : (enumeration(body, js) ??
+      record(body, js) ??
+      taggedRows(body, js) ??
+      pairs(body, js) ??
+      lookup(body, js));
   check(item);
   return link('declaration', link('documentation', ...docs), item);
 }
@@ -333,20 +335,28 @@ function emit(meta, js) {
   if (items[0]?.id === 'documentation') {
     output.push(comment(items.shift(), js ? '//' : '//!'));
   }
+  const mutable = items.some(({ values }) =>
+    values[1].id.endsWith('-snapshot')
+  );
+  if (mutable && !js) {
+    output.push(runtime);
+  }
   for (const {
     values: [docs, item],
   } of items) {
     const name = item.values[0].id;
     check(!symbols.has(name));
-    const lines = comment(docs, js ? '//' : '///');
-    const body = emitItem(item, js, resolve);
+    const lines = comment(docs, js || mutable ? '//' : '///');
+    const body = mutable
+      ? emitMutable(item, js, resolve)
+      : emitItem(item, js, resolve);
     output.push(lines ? `${lines}\n${body}` : body);
     symbols.set(name, item);
   }
   return `${output.join('\n\n')}\n`;
 }
 
-function read(source, js) {
+function read(source, js, mutable) {
   const blocks = source.slice(0, -1).split('\n\n');
   const prefix = js ? '//' : '//!';
   const headers = blocks[0].split('\n');
@@ -356,8 +366,17 @@ function read(source, js) {
         .split('\n')
         .map((line) => line.slice(prefix.length).replace(/^ /u, ''))
     : [];
-  const items = blocks.map((block) => declaration(block, js));
-  check(items.some(({ values }) => values[1].id.startsWith('first-')));
+  if (mutable && !js) {
+    check(blocks.shift() === runtime);
+  }
+  const items = blocks.map((block) => declaration(block, js, mutable));
+  check(
+    items.some(({ values }) =>
+      mutable
+        ? values[1].id.endsWith('-snapshot')
+        : values[1].id.startsWith('first-')
+    )
+  );
   const tree = [
     link(
       'module',
@@ -371,24 +390,33 @@ function read(source, js) {
 }
 
 export function translateTableModule(source, language) {
+  const mutable =
+    language === 'rust'
+      ? source.includes(runtime)
+      : /^export const \w+ = Object\.fromEntries\(/mu.test(source);
   if (
     !['javascript', 'rust'].includes(language) ||
     !source.isWellFormed() ||
     /[\r\u2028\u2029]/u.test(source) ||
     !source.endsWith('\n') ||
-    !/(?:\.findIndex\(|\.find\(\(entry\)|\.position\(\||\.find\(\|\()/u.test(
-      source
-    )
+    (!mutable &&
+      !/(?:\.findIndex\(|\.find\(\(entry\)|\.position\(\||\.find\(\|\()/u.test(
+        source
+      ))
   ) {
     return;
   }
   try {
     const js = language === 'javascript';
-    const meta = read(source, js);
+    const meta = read(source, js, mutable);
     const output = emit(meta, !js);
-    check(read(output, !js) === meta);
+    check(read(output, !js, mutable) === meta);
     parseModule(js ? source : output, 'tables.js');
-    return { meta, output, profile: 'ordered-table-lookups' };
+    return {
+      meta,
+      output,
+      profile: mutable ? 'mutable-table-snapshots' : 'ordered-table-lookups',
+    };
   } catch {
     return undefined;
   }
