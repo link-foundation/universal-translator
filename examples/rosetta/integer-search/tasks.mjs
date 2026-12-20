@@ -1,3 +1,6 @@
+import { banker } from './banker.mjs';
+import { stack, symmetric } from './compact-collections.mjs';
+import { shortestPath } from './shortest-path.mjs';
 import { dice } from './dice.mjs';
 import { transform } from './continued-transform.mjs';
 import { pegs } from './pegs.mjs';
@@ -348,6 +351,7 @@ export const integerGroups = {
     centroid,
     identity,
     moser,
+    shortestPath,
   ],
   'rosetta-array-methods': [
     concatenate,
@@ -361,6 +365,7 @@ export const integerGroups = {
     intervals,
     consolidation,
     setOps,
+    symmetric,
   ],
   'rosetta-integer-search': basic,
   'rosetta-prime-sequences': searches.filter(
@@ -387,6 +392,7 @@ export const integerGroups = {
     lastItem,
     traversal,
     jaccard,
+    stack,
   ],
   'rosetta-matrices': [
     ...matrices,
@@ -414,6 +420,7 @@ export const integerGroups = {
     wallet,
     fourSquares,
     knapsack,
+    banker,
   ],
   'rosetta-representations': [
     zeckendorf,

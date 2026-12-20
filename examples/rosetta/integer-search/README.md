@@ -874,3 +874,28 @@ in blocks of 4, 5 and 5, followed by ten terms each for 1/√2 and
 (1 + 1/√2)/2. The reference transforms one input term at a time.
 The independent program transforms adjacent convergents and checks
 that both endpoints agree on every reported term.
+
+## Shortest paths, resources and collections
+
+Page 8223 uses vertex numbers 1 through 6 for a through f. Each
+two-digit row records a directed edge of the shortest-path tree, in
+the order Dijkstra's algorithm settles vertices. The last two rows
+give the paths to e and f as sequences of vertex digits. The six
+distance labels use base 32, reserving 31 for unreachable vertices.
+All shortest paths in this example cost at most 26.
+
+Page 9301 tests the original resource allocation followed by three
+independent requests for one unit of B, one per process. A 1 means
+that a safe completion order exists. A greedy release simulation
+and a search over all six possible orders agree.
+
+Page 428 supports nine decimal digits on a stack. The stream contains
+pop results and empty flags, with 1 for empty. Tests include a zero
+element, repeated values and a full stack. The reference keeps a
+sentinel below the elements. The second program tracks the next free
+position separately.
+
+Page 2822 uses 1 through 5 for John, Bob, Mary, Serena and Jim. Zero
+ends each symmetric difference. Both supplied examples produce
+Serena and Jim, even when names repeat. Two additional cases test
+equal sets in different orders and a list paired with an empty set.
