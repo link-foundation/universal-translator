@@ -953,3 +953,35 @@ it('compares every Euler cooling curve with the continuous solution', () => {
   }
   expect(index).toBe(expected.length);
 });
+
+it('matches list traversal, inverse links and the detached record', () => {
+  const rows = (id) => tasks.find(({ pageid }) => pageid === id).expected;
+  const forward = [4, 4, 0, 7, 2, 9];
+  const backward = [...forward].reverse();
+  expect(rows(589)).toEqual(forward);
+  expect(rows(2691)).toEqual([...forward, ...backward]);
+  expect(rows(18521)).toEqual(backward);
+  for (const [single, double, links] of [
+    [460, 518, [3, 0, 2]],
+    [11475, 13052, [2, 0, 0]],
+  ]) {
+    expect(rows(single)).toEqual(links);
+    const records = rows(double);
+    for (const [i, next] of links.entries()) {
+      expect(records[2 * i + 1]).toBe(next);
+      if (next !== 0) {
+        expect(records[2 * (next - 1)]).toBe(i + 1);
+      }
+    }
+  }
+  expect(rows(13052).slice(4)).toEqual([0, 0]);
+  const order = [3, 1, 4, 2, 5];
+  expect(rows(1605)).toEqual([1, 1, 0, 1, 1, 1, ...order, ...order.reverse()]);
+});
+
+it('checks queue underflow, zero payloads and priority to task correspondence', () => {
+  const rows = (id) => tasks.find(({ pageid }) => pageid === id).expected;
+  expect(rows(594)).toEqual([1, -1, 0, 0, 7, 7, 4, 1, -1, 0, 9, 1]);
+  expect(rows(1619)).toEqual([1, 0, 3, 1, 4, 1, 5, 0, 9, 2, 6, 5, 0, 1]);
+  expect(rows(7564)).toEqual([5, 3, 4, 2, 3, 1, 2, 5, 1, 4]);
+});

@@ -1103,3 +1103,19 @@ prepend. Each request prints 1 on success and 0 if rejected. The third
 request names a predecessor that does not yet exist. Assigning a fresh
 address on every successful insertion prevents cycles. The final two
 walks print addresses from head to tail and back again.
+
+## Queues
+
+Pages 594 and 1619 use FIFO queues of up to eight decimal digits.
+Commands 0 and 1 test emptiness and pop respectively. A command d + 2
+pushes d. Queries print 1 for empty and 0 otherwise. Pops print the
+oldest digit, with −1 reserved for underflow. The two programs keep
+the oldest digit at opposite ends and preserve zero entries.
+
+Page 7564 prints pairs of priority and task ID, highest first. IDs
+1 through 5 mean Clear drains, Feed cat, Make tea, Solve RC tasks
+and Tax return. The reference reserves one decimal slot per priority.
+The five distinct levels in the example fit in a signed 32-bit word
+and bound the work per operation to five slots. Tied priorities are
+outside this example. The other program stores priorities by task ID
+and scans for the current maximum on each pop.

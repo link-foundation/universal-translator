@@ -1,3 +1,4 @@
+import { queueDefinition, queueUsage, priorityQueue } from './queues.mjs';
 import { doubleList } from './double-list.mjs';
 import {
   insertSingle,
@@ -455,6 +456,9 @@ export const integerGroups = {
     traversal,
     jaccard,
     stack,
+    queueDefinition,
+    queueUsage,
+    priorityQueue,
     wheels,
     insertSingle,
     insertDouble,
