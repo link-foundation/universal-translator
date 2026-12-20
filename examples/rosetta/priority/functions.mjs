@@ -1,3 +1,4 @@
+import { byteFrames } from './byte-frames.mjs';
 import { primeSum, radicals } from './prime-counts.mjs';
 import { amicable } from './amicable.mjs';
 import { cusip } from './cusip.mjs';
@@ -880,6 +881,7 @@ export const functions = [
   ...almostIntegers,
   variableReset,
   amicable,
+  byteFrames,
   primeSum,
   radicals,
   cusip,

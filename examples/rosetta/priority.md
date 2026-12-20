@@ -353,3 +353,4 @@ The full inventory still counts every priority-only task as incomplete.
 | [7826](7826.json)   | Count occurrences of each ASCII letter in a UTF-8 file. Combine uppercase and lowercase, then print all 26 counts in alphabetical order.                                                    |
 | [13970](13970.json) | Sum primes strictly below the bound. Check either side of 2 and 11, then use an odd sieve to get 142913828922 below two million.                                                            |
 | [18674](18674.json) | Give radicals for 1 to 50, 99999, 499999 and 999999, then the distribution by zero through seven factors. Count primes and higher powers separately.                                        |
+| [20085](20085.json) | Encode and decode byte packets with a final delimiter, including runs of 253–255 bytes. A nonzero marker swaps its header code with zero. Reject overruns and embedded delimiters.          |
