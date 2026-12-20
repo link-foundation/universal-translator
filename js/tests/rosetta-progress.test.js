@@ -246,6 +246,7 @@ it('requires current inputs in every selected language while retaining all full 
     'java',
     'typescript',
     'javascript@es5',
+    'php',
   ]);
   expect(regular.generatedTargets).toEqual([]);
   expect(inventoryProblems(tasks, fixtures)[0].problems).toEqual([
@@ -431,6 +432,7 @@ it('checks generated outputs and readbacks without crediting them as independent
         'java',
         'typescript',
         'javascript@es5',
+        'php',
         'go',
       ],
       observe: (text, target) => {
@@ -439,8 +441,8 @@ it('checks generated outputs and readbacks without crediting them as independent
       },
     }
   );
-  // Three reverse checks spill into a second CLI call.
-  expect(calls).toEqual([10, 16, 3]);
+  // Four reverse checks spill into a second CLI call.
+  expect(calls).toEqual([11, 16, 4]);
   for (const id of [
     'c',
     'ruby',
@@ -448,6 +450,7 @@ it('checks generated outputs and readbacks without crediting them as independent
     'java',
     'typescript',
     'javascript@es5',
+    'php',
   ]) {
     expect(observed).toContain(`js-${id}/${id}`);
     expect(observed).toContain(`js-${id}-javascript/javascript`);

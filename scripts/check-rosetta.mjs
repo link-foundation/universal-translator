@@ -1040,7 +1040,7 @@ export function priorityGroups(remaining, contracts) {
       return issues.length ? [{ ...task, problems: issues }] : [];
     });
     const generatedTargets = draft
-      ? ['c', 'ruby', 'cpp', 'java', 'typescript', 'javascript@es5']
+      ? ['c', 'ruby', 'cpp', 'java', 'typescript', 'javascript@es5', 'php']
       : [];
     return { tasks, formats, problems, generatedTargets };
   });
@@ -1070,7 +1070,7 @@ async function probeGroup(mode, tasks, contracts, args) {
         args[0],
         group.formats.length
           ? `Rosetta Code native probes outside integer groups${scope}`
-          : `Rosetta Code four-language drafts with native C, Ruby, C++, Java, TypeScript and ES5 output${scope}`,
+          : `Rosetta Code four-language drafts with native C, Ruby, C++, Java, TypeScript, ES5 and PHP output${scope}`,
         priorityLanguages,
         group
       );
