@@ -1,3 +1,4 @@
+import { penney } from './penney.mjs';
 import { nim, twentyOne } from './take-away.mjs';
 import { reversalGame } from './number-reversal.mjs';
 import { magicBall } from './magic-ball.mjs';
@@ -332,6 +333,7 @@ export const games = [
   reversalGame,
   nim,
   twentyOne,
+  penney,
 ];
 
 function gameSource(task, language) {

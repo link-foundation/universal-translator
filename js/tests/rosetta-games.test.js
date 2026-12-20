@@ -102,4 +102,57 @@ describe('interactive games', () => {
     }
     check(0, [], ['You start. Total 0']);
   });
+
+  it('chooses a best response against every three-toss pattern', () => {
+    const play = players(10323);
+    const triples = ['HHH', 'HHT', 'HTH', 'HTT', 'THH', 'THT', 'TTH', 'TTT'];
+    // Track undecided histories by their final two letters. The entire
+    // undecided probability is an upper bound on the remaining wins.
+    function chances(first, second) {
+      let pending = new Map([['', 1]]);
+      let wins = 0;
+      for (let toss = 0; toss < 128; toss++) {
+        const next = new Map();
+        for (const [suffix, probability] of pending) {
+          for (const coin of ['H', 'T']) {
+            const word = suffix + coin;
+            if (word === second) {
+              wins += probability / 2;
+            } else if (word !== first) {
+              const tail = word.slice(-2);
+              next.set(tail, (next.get(tail) ?? 0) + probability / 2);
+            }
+          }
+        }
+        pending = next;
+      }
+      return {
+        wins,
+        upper: wins + [...pending.values()].reduce((a, b) => a + b, 0),
+      };
+    }
+    for (const first of triples) {
+      const odds = new Map(
+        triples.filter((s) => s !== first).map((s) => [s, chances(first, s)])
+      );
+      for (const simulate of play) {
+        const draws = [...first].map((s) => (s === 'T' ? 0.75 : 0.25));
+        const lines = simulate([first, 'n'], [0, ...draws]);
+        const reply = lines[3].split(' ')[1];
+        assert.ok(odds.has(reply));
+        for (const [candidate, chance] of odds) {
+          if (candidate !== reply) {
+            assert.ok(
+              odds.get(reply).wins > chance.upper,
+              `${reply} vs ${candidate} for ${first}`
+            );
+          }
+        }
+        assert.equal(lines.at(-2), 'Score you 1 computer 0');
+        const other = simulate([reply, 'n'], [0.75, ...draws, ...draws]);
+        assert.equal(other[0], `Computer ${first}`);
+        assert.equal(other.at(-2), 'Score you 0 computer 1');
+      }
+    }
+  });
 });
