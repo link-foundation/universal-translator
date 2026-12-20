@@ -317,3 +317,29 @@ Regenerating the inventory in 01375e43 updated those hashes along with
 the C++ readers. The [same Bun check](data/2026-12-20/options56-parity.log.gz)
 passed locally for all 4,569 entries, with 33 known gaps. Check both
 the manifest and the fixtures before pushing any further reader changes.
+
+Both [Bun failures](data/2026-12-20/job-156282151421.log.gz) at lines
+4919 and 7616 came from the same hashes. The [focused rerun](data/2026-12-20/options56-retest.log.gz)
+passed both tests.
+
+## License checkout times
+
+Page 1404 asks for the maximum number of concurrent licenses and every
+time the log reaches it. The programs read a file in event order, even
+when several checkouts have identical timestamps. JavaScript and Go
+clear the previous list when the count rises to a new maximum. Python
+replays the file after counting and Rust scans again from the first peak.
+An independent count of OUT and IN events checks the final balance.
+
+The [reproduction](../../../examples/rosetta/priority.md#maximum-licenses-in-use)
+checks both the archive and extracted file by digest. For 10,000 events,
+the [full replay](data/2026-12-20/reports57-full.log.gz) passed all 17
+comparisons through the JavaScript engine. All four programs reported
+99 at 08:39:34 and 08:40:40 on October 3, 2008. The small cases cover
+an empty log, a missing final newline, CRLF and repeated peaks. See
+[seven additional profiles](data/2026-12-20/reports57-extra-1404.log.gz)
+and [ES5 on Bun](data/2026-12-20/reports57-es5.log.gz). The hosted
+file I/O job also replays the full file through the Rust translator.
+[Regeneration](data/2026-12-20/reports57-pins.log.gz) passed. The
+[inventory](data/2026-12-20/reports57-inventory.log.gz) still fails
+with 626 populated tasks, 401 partial and 766 absent.

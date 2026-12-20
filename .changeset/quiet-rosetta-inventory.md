@@ -445,3 +445,5 @@ Keep Java closure declarations and process argument initialization together in t
 Widen repeated self-addition and check array positions on older Java targets. Exercise spelling frequencies, Heronian triangles, changing loop indices and zigzag numbers.
 
 Recover decimal interpolation of C++ integer expressions and check interactive menus and command-line options in four languages.
+
+Check maximum concurrent license usage against the complete 10,000-event log.
