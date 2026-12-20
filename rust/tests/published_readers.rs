@@ -790,3 +790,67 @@ fn python_text_rejects_broken_continuations_and_unsupported_forms() {
         assert!(translator.to_meta(source, "python").is_err(), "{source}");
     }
 }
+
+#[test]
+fn conditional_arguments_evaluate_between_neighbours_once_and_lazily() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    let source =
+        "const answer = combine(first(), check() ? left() : other() ? third() : right(), last());";
+    let explicit = "const answer = combine(first(), (() => {if(check()){return left();}else if(other()){return third();}else{return right();}})(), last());";
+    for language in ["javascript", "typescript"] {
+        let translate = |input| {
+            translator
+                .translate(input, language, language, Mode::default())
+                .unwrap()
+        };
+        assert_eq!(translate(source), translate(explicit));
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, language),
+                (translation, language),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{:?}", report.differences);
+        let changed = report
+            .translation
+            .replace("return third()", "return left()");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}
+
+#[test]
+fn arithmetic_stays_outside_both_arms_of_a_nested_return_operand() {
+    let source = "function pick(n){return 1 + (n > 0 ? 2 : 3);}";
+    let output = Translator::new()
+        .translate(source, "javascript", "javascript", Mode::default())
+        .unwrap();
+    assert!(output.contains("return 1 + (() => {"));
+    assert!(output.contains("return 3;"));
+}
+
+#[test]
+fn conditional_values_reject_empty_arms_and_scope_sensitive_operands() {
+    let translator = Translator::new();
+    for expression in [
+        "x ? : 2",
+        "x ? 1 :",
+        "x ?? y",
+        "x?.flag ? 1 : 0",
+        "x ? return : 0",
+        "x ? 1 : break",
+        "this.x ? 1 : 2",
+        "x ? eval(\"x\") : y",
+        "x ? 1 : arguments[0]",
+    ] {
+        let source = format!("const n = {expression};");
+        assert!(
+            translator.to_meta(&source, "javascript").is_err(),
+            "{source}"
+        );
+    }
+}

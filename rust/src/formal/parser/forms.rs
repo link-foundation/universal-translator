@@ -4,7 +4,7 @@
 use super::{Parsed, Parser, assignment};
 use crate::formal::lexer::TokenType;
 use crate::formal::names::{avoid_reserved, neutral_name};
-use crate::meta::{GrammarError, Node, block, name};
+use crate::meta::{GrammarError, Node, block, name, walk};
 use std::collections::{HashMap, HashSet};
 
 /// Built-in hints use shared types; application types retain their spelling.
@@ -176,10 +176,19 @@ impl Parser {
             self.expect(")")?;
             return Ok(inner);
         }
-        let first = self.expression()?;
+        let first = if python {
+            self.expression()?
+        } else {
+            self.concrete_rule("expression", |p| p.value_expression(true))?
+        };
         if !self.accept(if python { "if" } else { "?" }) {
             return Ok(Node::new("Return").with("value", first));
         }
+        self.conditional_branches(first, depth)
+    }
+
+    fn conditional_branches(&mut self, first: Node, depth: usize) -> Parsed {
+        let python = self.syntax.id == "python";
         self.check_conditional_value()?;
         let (condition, result) = if python {
             (self.expression()?, Node::new("Return").with("value", first))
@@ -197,6 +206,45 @@ impl Parser {
             .with("condition", condition)
             .with("then", block(vec![result]))
             .with("otherwise", otherwise))
+    }
+
+    pub(super) fn value_expression(&mut self, operand: bool) -> Parsed {
+        let start = self.position;
+        if let Some(lambda) = self.lambda_expression()? {
+            return Ok(lambda);
+        }
+        let value = self.binary(0)?;
+        if operand || !matches!(self.syntax.id, "javascript" | "typescript") || !self.accept("?") {
+            return self.assignment_expression(value);
+        }
+        // A nested expression must run at its original evaluation point.
+        // A zero-argument block preserves order without evaluating both arms.
+        let branch = self.conditional_branches(value, 0)?;
+        let mut unsupported = false;
+        walk(&branch, |item| {
+            let reference = if item.is("Name") {
+                item.str("name")
+            } else {
+                item.str("callee")
+            };
+            if let Some(head) = reference.and_then(|name| name.split(['.', ' ']).next()) {
+                unsupported |= matches!(head, "eval" | "arguments")
+                    || (head.bytes().all(|c| c.is_ascii_lowercase())
+                        && avoid_reserved(head.to_owned(), self.syntax.id) != head);
+            }
+        });
+        if unsupported {
+            return Err(GrammarError::syntax(
+                "Unsupported name in conditional expression",
+                self.tokens[start].line,
+            ));
+        }
+        let target = Node::new("BlockLambda")
+            .with("parameters", Vec::<String>::new())
+            .with("body", block(vec![branch]));
+        Ok(Node::new("Invoke")
+            .with("target", target)
+            .with("arguments", Vec::<Node>::new()))
     }
 
     /// Only accept fresh short declarations without shadowing and ordinary

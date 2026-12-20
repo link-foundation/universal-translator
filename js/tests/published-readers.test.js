@@ -688,3 +688,57 @@ describe('Python logical lines and text', () => {
     }
   });
 });
+
+describe('JavaScript conditional values', () => {
+  const source =
+    'const answer = combine(first(), check() ? left() : other() ? third() : right(), last());';
+  const explicit =
+    'const answer = combine(first(), (() => {if(check()){return left();}else if(other()){return third();}else{return right();}})(), last());';
+
+  it('evaluates a conditional argument between its neighbours, once and lazily', () => {
+    for (const language of ['javascript', 'typescript']) {
+      const translate = (input) =>
+        translator.translate(input, language, language);
+      expect(translate(source)).toBe(translate(explicit));
+      const check = (translation) =>
+        checkEquivalence(translator, {
+          source,
+          from: language,
+          to: language,
+          translation,
+        });
+      const report = check();
+      expect(report.equivalent).toBe(true);
+      const changed = report.translation.replace(
+        'return third()',
+        'return left()'
+      );
+      expect(check(changed).equivalent).toBe(false);
+    }
+  });
+
+  it('keeps arithmetic outside both arms of a nested return operand', () => {
+    const input = 'function pick(n){return 1 + (n > 0 ? 2 : 3);}';
+    const output = translator.translate(input, 'javascript', 'javascript');
+    expect(output).toContain('return 1 + (() => {');
+    expect(output).toContain('return 3;');
+  });
+
+  it('rejects empty arms and operations sensitive to a new call frame', () => {
+    for (const expression of [
+      'x ? : 2',
+      'x ? 1 :',
+      'x ?? y',
+      'x?.flag ? 1 : 0',
+      'x ? return : 0',
+      'x ? 1 : break',
+      'this.x ? 1 : 2',
+      'x ? eval("x") : y',
+      'x ? 1 : arguments[0]',
+    ]) {
+      expect(() =>
+        translator.toMeta(`const n = ${expression};`, 'javascript')
+      ).toThrow();
+    }
+  });
+});

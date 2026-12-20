@@ -90,28 +90,19 @@ export const withFunctionForms = (Base) =>
       return super.typeExpression();
     }
 
-    expression() {
-      const prefix = prefixLambda(this);
+    expression(operand = false) {
+      const start = this.position;
+      const jsArrow = ['javascript', 'typescript'].includes(this.syntax.id);
+      const prefix = prefixLambda(this) ?? arrowExpression(this, jsArrow);
       if (prefix) {
         return prefix;
       }
-      const closing = this.closingParenthesis(0);
-      const wrapped = closing !== undefined && this.is('=>', closing + 1);
-      const plain = this.peek().type === 'name' && this.is('=>', 1);
-      const jsArrow = ['javascript', 'typescript'].includes(this.syntax.id);
-      if (jsArrow && this.is('function') && this.is('(', 1)) {
-        this.next();
-        const parameters = this.parameterList();
-        const returnType = this.accept(':') ? this.typeExpression() : undefined;
-        return this.lambdaBlock(parameters, returnType);
+      const value = super.expression();
+      if (!jsArrow || operand || !this.accept('?')) {
+        return value;
       }
-      if (
-        (jsArrow && (wrapped || plain)) ||
-        (this.syntax.id === 'csharp' && wrapped && closing === 1)
-      ) {
-        return this.arrowLambda(wrapped, jsArrow);
-      }
-      return super.expression();
+      const branch = conditionalBranches(this, value, 0);
+      return conditionalValue(this, start, branch);
     }
 
     returnStatement() {
@@ -334,6 +325,25 @@ function lambda(kind, parameters, body, returnType) {
   });
 }
 
+function arrowExpression(parser, jsArrow) {
+  const closing = parser.closingParenthesis(0);
+  const wrapped = closing !== undefined && parser.is('=>', closing + 1);
+  const plain = parser.peek().type === 'name' && parser.is('=>', 1);
+  if (jsArrow && parser.is('function') && parser.is('(', 1)) {
+    parser.next();
+    const parameters = parser.parameterList();
+    const returnType = parser.accept(':') ? parser.typeExpression() : undefined;
+    return parser.lambdaBlock(parameters, returnType);
+  }
+  if (
+    (jsArrow && (wrapped || plain)) ||
+    (parser.syntax.id === 'csharp' && wrapped && closing === 1)
+  ) {
+    return parser.arrowLambda(wrapped, jsArrow);
+  }
+  return undefined;
+}
+
 function pythonLambda(parser) {
   const parameters = [];
   while (!parser.is(':')) {
@@ -405,10 +415,15 @@ function conditionalReturn(parser, depth) {
     parser.expect(')');
     return inner;
   }
-  const first = parser.expression();
+  const first = parser.expression(!python);
   if (!parser.accept(python ? 'if' : '?')) {
     return node('Return', { value: first });
   }
+  return conditionalBranches(parser, first, depth);
+}
+
+function conditionalBranches(parser, first, depth) {
+  const python = parser.syntax.id === 'python';
   checkConditionalValue(parser);
   const condition = python ? parser.expression() : first;
   const result = python
@@ -420,6 +435,33 @@ function conditionalReturn(parser, depth) {
     condition,
     then: block([result]),
     otherwise: other.kind === 'If' ? other : block([other]),
+  });
+}
+
+// A condition inside a larger expression cannot be hoisted over earlier
+// operands. Invoke a zero-argument block at the original evaluation point.
+// Avoid scope-sensitive constructs that a new call frame could change.
+function conditionalValue(parser, start, branch) {
+  walk(branch, (item) => {
+    const reference = item.kind === 'Name' ? item.name : item.callee;
+    if (typeof reference !== 'string') {
+      return;
+    }
+    const head = reference.split(/[. ]/u, 1)[0];
+    if (
+      head === 'eval' ||
+      head === 'arguments' ||
+      reservedWords[parser.syntax.id].has(head)
+    ) {
+      throw new SyntaxError(
+        'Unsupported name in conditional expression',
+        parser.tokens[start].line
+      );
+    }
+  });
+  return node('Invoke', {
+    target: lambda('BlockLambda', [], block([branch])),
+    arguments: [],
   });
 }
 

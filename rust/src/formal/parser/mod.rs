@@ -1388,11 +1388,7 @@ impl Parser {
     }
 
     pub(crate) fn base_expression(&mut self) -> Parsed {
-        if let Some(lambda) = self.lambda_expression()? {
-            return Ok(lambda);
-        }
-        let value = self.binary(0)?;
-        self.assignment_expression(value)
+        self.value_expression(false)
     }
 
     /// The meta operator spelled by the current token at a precedence level.
