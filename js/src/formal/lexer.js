@@ -852,28 +852,30 @@ class Lexer {
     });
   }
 
-  hexInteger() {
-    // Normalize only exact, unsuffixed hexadecimal integers. Keep the
-    // consumed source length independent of the decimal spelling.
-    if (
-      ['javascript', 'typescript', 'go', 'python', 'rust'].includes(
-        this.syntax.id
-      )
-    ) {
-      const hex = /^0[xX][0-9a-fA-F]+(?![\p{Alphabetic}\p{N}_])/u.exec(
-        this.rest()
-      )?.[0];
-      if (
-        hex &&
-        Number.isSafeInteger(Number(hex)) &&
-        (this.syntax.id !== 'rust' || hex.startsWith('0x'))
-      ) {
-        this.index += hex.length;
-        this.push('number', String(Number(hex)));
-        return true;
-      }
+  // Keep the original token span even when the decimal form is shorter.
+  basedInteger() {
+    const id = this.syntax.id;
+    if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
+      return false;
     }
-    return false;
+    const match = /^0([bBoOxX])([\p{Alphabetic}\p{N}_]*)/u.exec(this.rest());
+    if (!match) {
+      return false;
+    }
+    const [spelling, prefix, digits] = match;
+    const value = Number(spelling.replaceAll('_', ''));
+    if (
+      (id === 'rust' && /[BOX]/u.test(prefix)) ||
+      (['javascript', 'typescript'].includes(id) && digits.startsWith('_')) ||
+      digits.endsWith('_') ||
+      digits.includes('__') ||
+      !Number.isSafeInteger(value)
+    ) {
+      throw new SyntaxError('Unsupported integer literal', this.line);
+    }
+    this.index += spelling.length;
+    this.push('number', String(value));
+    return true;
   }
 
   // The four readers share single separators between decimal digits.
@@ -898,16 +900,21 @@ class Lexer {
     if (!match?.includes('_')) {
       return match;
     }
-    const normalized = match.replaceAll('_', '');
+    this.checkSeparatedDigits(match.replaceAll('_', ''));
+    return match;
+  }
+
+  checkSeparatedDigits(normalized) {
+    const id = this.syntax.id;
     if (
-      (id !== 'rust' && /^0\d/u.test(normalized)) ||
+      (!['rust', 'go'].includes(id) && /^0\d/u.test(normalized)) ||
       (id !== 'python' &&
+        !(id === 'go' && /^0\d/u.test(normalized)) &&
         /^\d+$/u.test(normalized) &&
         !Number.isSafeInteger(Number(normalized)))
     ) {
       throw new SyntaxError('Unsupported separated integer literal', this.line);
     }
-    return match;
   }
 
   integerSuffix(number) {
@@ -923,7 +930,7 @@ class Lexer {
   }
 
   number() {
-    if (this.source[this.index] === '0' && this.hexInteger()) {
+    if (this.source[this.index] === '0' && this.basedInteger()) {
       return true;
     }
     const spelling = this.decimal();
@@ -931,7 +938,16 @@ class Lexer {
       return false;
     }
     this.index += spelling.length;
-    const number = spelling.replaceAll('_', '').replace(/d/i, 'e');
+    let number = spelling.replaceAll('_', '').replace(/d/i, 'e');
+    // Go's leading zero selects octal only for integers. A decimal
+    // fraction or exponent still denotes a base-ten floating literal.
+    if (this.syntax.id === 'go' && /^0\d+$/u.test(number)) {
+      const value = Number(`0o${number}`);
+      if (!Number.isSafeInteger(value)) {
+        throw new SyntaxError('Unsupported Go octal integer', this.line);
+      }
+      number = String(value);
+    }
     const rustSuffix =
       this.syntax.id === 'rust' && /^\d+$/.test(number)
         ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]

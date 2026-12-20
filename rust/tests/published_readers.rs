@@ -622,7 +622,7 @@ fn go_fixed_arrays_reject_invalid_bounds_mixed_types_and_escaping_copies() {
     let translator = Translator::new();
     for body in [
         "a:=[1]int{1,2};fmt.Println(a[0])",
-        "a:=[010]int{1};fmt.Println(a[0])",
+        "a:=[018]int{1};fmt.Println(a[0])",
         "a:=[1]int{1.5};fmt.Println(a[0])",
         "a:=[...]string{1};fmt.Println(a[0])",
         "a:=[...]int{1,2\n};fmt.Println(a[0])",
@@ -730,7 +730,7 @@ fn decimal_literals_reject_invalid_fractions_separators_octal_and_lossy_integers
     for (language, source) in [
         ("python", "x=1__2"),
         ("javascript", "console.log(9_007_199_254_740_993);"),
-        ("go", "func main(){fmt.Println(0_7)}"),
+        ("go", "func main(){fmt.Println(0_8)}"),
         ("rust", "fn main(){let x=.5;}"),
     ] {
         assert!(translator.to_meta(source, language).is_err());

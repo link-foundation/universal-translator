@@ -551,7 +551,7 @@ describe('Go fixed arrays', () => {
   it('rejects invalid bounds, mixed types, escaping copies and range mutations', () => {
     for (const body of [
       'a:=[1]int{1,2};fmt.Println(a[0])',
-      'a:=[010]int{1};fmt.Println(a[0])',
+      'a:=[018]int{1};fmt.Println(a[0])',
       'a:=[1]int{1.5};fmt.Println(a[0])',
       'a:=[...]string{1};fmt.Println(a[0])',
       'a:=[...]int{1,2\n};fmt.Println(a[0])',
@@ -637,11 +637,11 @@ describe('published decimal literals', () => {
     );
   });
 
-  it('rejects invalid fractions and separators, octal and lossy integers', () => {
+  it('rejects invalid fractions and separators, invalid octal and lossy integers', () => {
     for (const [language, source] of [
       ['python', 'x=1__2'],
       ['javascript', 'console.log(9_007_199_254_740_993);'],
-      ['go', 'func main(){fmt.Println(0_7)}'],
+      ['go', 'func main(){fmt.Println(0_8)}'],
       ['rust', 'fn main(){let x=.5;}'],
     ]) {
       expect(() => translator.toMeta(source, language)).toThrow();

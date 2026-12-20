@@ -1,0 +1,45 @@
+import { expect, it } from 'test-anywhere';
+import { createTranslator } from '../src/index.js';
+
+const translator = createTranslator();
+
+it('preserves explicit integer bases and the Go leading zero rule', () => {
+  for (const [language, source] of [
+    ['go', 'func main(){fmt.Println(010 + 0_7 + 0O_11 + 0b1_0 + 0X_fF)}'],
+    ['javascript', 'console.log(0O10 + 7 + 0o11 + 0B1_0 + 0xf_F);'],
+    ['typescript', 'console.log(0o10 + 7 + 0O11 + 0B1_0 + 0Xf_F);'],
+    ['python', 'print(0o_10 + 7 + 0O11 + 0b1_0 + 0X_fF)'],
+    ['rust', 'fn main(){println!("{}", 0o10 + 7 + 0o11 + 0b1_0 + 0x_fF);}'],
+  ]) {
+    expect(translator.translate(source, language, 'python')).toBe(
+      'print(8 + 7 + 9 + 2 + 255)\n'
+    );
+  }
+  expect(
+    translator.translate(
+      'func main(){var (n = -010); a:=[010]int{1};fmt.Println(n+len(a))}',
+      'go',
+      'python'
+    )
+  ).toBe('n = -8\na = [0] * 8\na[0] = 1\nprint(n + len(a))\n');
+  expect(
+    translator.translate(
+      'func main(){fmt.Println(010.5 + 010e1)}',
+      'go',
+      'python'
+    )
+  ).toBe('print(10.5 + 100.0)\n');
+});
+
+it('rejects invalid digits, separators, prefixes and inexact integers', () => {
+  for (const [language, source] of [
+    ['go', 'func main(){fmt.Println(089)}'],
+    ['go', 'func main(){fmt.Println(0b102)}'],
+    ['go', 'func main(){fmt.Println(0400000000000000001)}'],
+    ['javascript', 'console.log(0x_ff);'],
+    ['python', 'print(0o1__2)'],
+    ['rust', 'fn main(){let x=0O7;}'],
+  ]) {
+    expect(() => translator.toMeta(source, language)).toThrow();
+  }
+});

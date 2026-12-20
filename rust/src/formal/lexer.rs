@@ -1230,28 +1230,31 @@ impl<'a> Lexer<'a> {
     }
 
     // Consume the source spelling, but pass an exact decimal to the parser.
-    fn hex_integer(&self) -> Option<(usize, u64)> {
+    fn based_integer(&self) -> Option<(usize, u64)> {
         let rest = &self.source[self.index..];
-        if !matches!(
-            self.syntax.id,
-            "javascript" | "typescript" | "go" | "python" | "rust"
-        ) || !(rest.starts_with(&['0', 'x'])
-            || (self.syntax.id != "rust" && rest.starts_with(&['0', 'X'])))
-        {
+        let id = self.syntax.id;
+        let prefix = rest[1];
+        if id == "rust" && prefix.is_ascii_uppercase() {
             return None;
         }
+        let base = match prefix.to_ascii_lowercase() {
+            'b' => 2,
+            'o' => 8,
+            'x' => 16,
+            _ => return None,
+        };
         let length = 2 + rest[2..]
             .iter()
-            .take_while(|c| c.is_ascii_hexdigit())
+            .take_while(|c| c.is_alphanumeric() || **c == '_')
             .count();
-        if rest
-            .get(length)
-            .is_some_and(|c| c.is_alphanumeric() || *c == '_')
+        let digits = self.slice(self.index + 2, self.index + length);
+        if (matches!(id, "javascript" | "typescript") && digits.starts_with('_'))
+            || digits.ends_with('_')
+            || digits.contains("__")
         {
             return None;
         }
-        let digits = self.slice(self.index + 2, self.index + length);
-        let value = u64::from_str_radix(&digits, 16).ok()?;
+        let value = u64::from_str_radix(&digits.replace('_', ""), base).ok()?;
         (value <= crate::meta::MAX_SAFE_INTEGER as u64).then_some((length, value))
     }
 
@@ -1268,7 +1271,13 @@ impl<'a> Lexer<'a> {
         {
             return false;
         }
-        if let Some((length, value)) = self.hex_integer() {
+        if (separated || id == "typescript")
+            && rest[0] == '0'
+            && matches!(rest.get(1), Some('b' | 'B' | 'o' | 'O' | 'x' | 'X'))
+        {
+            let Some((length, value)) = self.based_integer() else {
+                return false;
+            };
             self.push(TokenType::Number, &value.to_string());
             self.index += length;
             return true;
@@ -1291,10 +1300,11 @@ impl<'a> Lexer<'a> {
         let mut value = self.slice(self.index, self.index + length);
         if value.contains('_') {
             value = value.replace('_', "");
-            if (id != "rust"
+            if (!matches!(id, "rust" | "go")
                 && value.starts_with('0')
                 && value.as_bytes().get(1).is_some_and(u8::is_ascii_digit))
                 || (id != "python"
+                    && !(id == "go" && value.starts_with('0'))
                     && value.bytes().all(|c| c.is_ascii_digit())
                     && !value
                         .parse::<u64>()
@@ -1302,6 +1312,20 @@ impl<'a> Lexer<'a> {
             {
                 return false;
             }
+        }
+        // The Go leading-zero rule applies only to integers.
+        if id == "go"
+            && value.starts_with('0')
+            && value.len() > 1
+            && value.bytes().all(|c| c.is_ascii_digit())
+        {
+            let Some(octal) = u64::from_str_radix(&value, 8)
+                .ok()
+                .filter(|n| *n <= crate::meta::MAX_SAFE_INTEGER as u64)
+            else {
+                return false;
+            };
+            value = octal.to_string();
         }
         if fortran {
             value = value.replacen(['d', 'D'], "e", 1);
