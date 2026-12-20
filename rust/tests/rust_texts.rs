@@ -395,6 +395,11 @@ fn retains_text_array_element_types() {
             r#"Vec<String> = vec![String::from("apple"), String::from("orange")]"#,
             r#" = String::from("pear");"#,
         ),
+        (
+            "c",
+            r#"const char * words[] = {"apple", "orange"}"#,
+            r#" = "pear""#,
+        ),
         ("go", r#"[]string{"apple", "orange"}"#, r#" = "pear""#),
     ] {
         let report = check_equivalence(
@@ -586,13 +591,15 @@ fn allocated_text_arrays_keep_the_fill_and_element_type() {
         ),
     ] {
         let input = translator.to_meta(source, from).unwrap();
-        for to in ["javascript", "go", "rust", "python"] {
+        for to in ["javascript", "go", "rust", "python", "c"] {
             let output = translator
                 .from_meta(&input, to, None, Mode::default())
                 .unwrap();
             let after = translator.to_meta(&output, to).unwrap();
             assert!(meaning_difference(&input, &after).is_none(), "{output}");
-            if to == "go" {
+            if to == "c" {
+                assert!(output.contains("const char * words[3];"), "{output}");
+            } else if to == "go" {
                 assert!(output.contains("make([]string, 3)"), "{output}");
                 assert_eq!(output.contains("for "), from == "python");
             } else if to == "rust" {
@@ -699,4 +706,11 @@ fn infers_recursive_result_from_base_case_after_call_site_inference() {
             &["fn wrap(value: &str, n: i64) -> &str"],
         );
     }
+}
+
+#[test]
+fn rejects_implicit_null_pointers_in_partially_filled_c_string_arrays() {
+    let source = r#"int main(void) { const char * words[2] = {"one"}; }"#;
+    let error = Translator::new().to_meta(source, "c").unwrap_err();
+    assert!(error.to_string().contains("null pointers"), "{error}");
 }

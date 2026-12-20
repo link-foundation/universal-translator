@@ -4,7 +4,7 @@
 // calls that create or measure an array are read by the rules in arrays.js.
 
 import { SyntaxError } from './lexer.js';
-import { name, node, number, walk } from '../meta/tree.js';
+import { name, node, number, text, walk } from '../meta/tree.js';
 import { sourceType } from './type-metadata.js';
 import { offset } from './arrays.js';
 
@@ -106,6 +106,12 @@ function cArrayInitializer(declaration, length, line) {
   }
   if (elements.length === length.value) {
     return declaration;
+  }
+  if (declaration.type === 'array<text>') {
+    throw new SyntaxError(
+      'C text arrays cannot represent implicit null pointers',
+      line
+    );
   }
   const filled = {
     ...declaration,
@@ -600,6 +606,36 @@ const withArrayExpressions = (Base) =>
     }
   };
 
+function cArrayStart(parser) {
+  const c = ['c', 'objc'].includes(parser.syntax.family ?? parser.syntax.id);
+  if (
+    c &&
+    parser.is('const') &&
+    parser.is('char', 1) &&
+    parser.is('*', 2) &&
+    parser.peek(3).type === 'name' &&
+    parser.is('[', 4)
+  ) {
+    return 'text';
+  }
+  return c &&
+    (castTypes.has(parser.peek().value) ||
+      sourceType(parser.peek().value) === 'real') &&
+    parser.peek(1).type === 'name' &&
+    parser.is('[', 2)
+    ? 'c'
+    : undefined;
+}
+
+function declaredArrayType(parser, start) {
+  const element = parser.peek(start === 'vector' ? 4 : 0).value;
+  return start === 'text'
+    ? 'array<text>'
+    : sourceType(element) === 'real'
+      ? 'array<real>'
+      : 'array';
+}
+
 // Array statements: declarations and element assignments.
 const withArrayStatements = (Base) =>
   class ArrayStatementParser extends Base {
@@ -634,14 +670,7 @@ const withArrayStatements = (Base) =>
       ) {
         return 'vector';
       }
-      const c = ['c', 'objc'].includes(this.syntax.family ?? this.syntax.id);
-      return c &&
-        (castTypes.has(this.peek().value) ||
-          sourceType(this.peek().value) === 'real') &&
-        this.peek(1).type === 'name' &&
-        this.is('[', 2)
-        ? 'c'
-        : undefined;
+      return cArrayStart(this);
     }
 
     // `std::vector<int> a(n, v);` is a declaration, not a prototype.
@@ -663,8 +692,7 @@ const withArrayStatements = (Base) =>
       let value;
       let variable;
       let length;
-      const element = this.peek(start === 'vector' ? 4 : 0).value;
-      const type = sourceType(element) === 'real' ? 'array<real>' : 'array';
+      const type = declaredArrayType(this, start);
       if (start === 'vector') {
         this.position += 6; // std :: vector < int >
         variable = this.expectName();
@@ -680,13 +708,18 @@ const withArrayStatements = (Base) =>
           value = node('ArrayLiteral', { elements: [] });
         }
       } else {
-        this.next();
+        this.position += start === 'text' ? 3 : 1;
         variable = this.expectName();
         this.expect('[');
         length = this.is(']') ? undefined : this.expression();
         this.expect(']');
         // int a[n]; holds no values until a loop fills it.
-        value = length && node('NewArray', { length, fill: number(0) });
+        value =
+          length &&
+          node('NewArray', {
+            length,
+            fill: start === 'text' ? text('') : number(0),
+          });
       }
       if (this.accept('=')) {
         value = this.expression();

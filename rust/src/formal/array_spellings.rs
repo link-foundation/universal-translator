@@ -447,7 +447,9 @@ impl Emitter {
             .str("type")
             .filter(|kind| matches!(*kind, "array<text>" | "array<real>"))
             .unwrap_or("array");
-        let element = if real {
+        let element = if kind == "array<text>" {
+            self.type_name("text")
+        } else if real {
             self.type_name("real")
         } else {
             "int".into()

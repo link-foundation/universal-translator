@@ -1,5 +1,6 @@
 // A text built at run time is an owned String in Rust (issue 25): the same
 // examples as rust/tests/rust_texts.rs, read from examples/texts.
+import { throws } from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'test-anywhere';
@@ -308,6 +309,7 @@ it('retains the element type of a text literal and its replacements', () => {
       'Vec<String> = vec![String::from("apple"), String::from("orange")]',
       ' = String::from("pear");',
     ],
+    ['c', 'const char * words[] = {"apple", "orange"}', ' = "pear"'],
     ['go', '[]string{"apple", "orange"}', ' = "pear"'],
   ]) {
     const output = translator.fromMeta(meta, to);
@@ -451,8 +453,11 @@ describe('text arrays allocated from a length', () => {
   ]) {
     it(`keeps the string fill and stores when reading ${from}`, () => {
       const input = translator.toMeta(source, from);
-      for (const to of ['javascript', 'go', 'rust', 'python']) {
+      for (const to of ['javascript', 'go', 'rust', 'python', 'c']) {
         const output = translator.fromMeta(input, to);
+        if (to === 'c') {
+          expect(output).toContain('const char * words[3];');
+        }
         if (to === 'go') {
           expect(output).toContain('make([]string, 3)');
           expect(output.includes('for ')).toBe(from === 'python');
@@ -542,4 +547,15 @@ it('infers a recursive result from the base case after call-site inference', () 
       'fn wrap(value: &str, n: i64) -> &str'
     );
   }
+});
+
+it('rejects implicit null pointers in partially filled C string arrays', () => {
+  throws(
+    () =>
+      translator.toMeta(
+        'int main(void) { const char * words[2] = {"one"}; }',
+        'c'
+      ),
+    /null pointers/
+  );
 });

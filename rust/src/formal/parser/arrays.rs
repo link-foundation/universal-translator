@@ -9,7 +9,7 @@ use crate::formal::arrays::offset;
 use crate::formal::dialects::rocq_not_equal;
 use crate::formal::lexer::TokenType;
 use crate::meta::GrammarError;
-use crate::meta::{Node, name, number, walk};
+use crate::meta::{Node, name, number, text, walk};
 
 /// Languages whose array literals are written between braces.
 const BRACE_LITERALS: [&str; 7] = ["c", "objc", "cpp", "csharp", "java", "lua", "vb"];
@@ -86,6 +86,12 @@ fn c_array_initializer(declaration: Node, length: Node, line: usize) -> Parsed {
     if elements.len() as f64 == count {
         return Ok(declaration);
     }
+    if declaration.str("type") == Some("array<text>") {
+        return Err(GrammarError::syntax(
+            "C text arrays cannot represent implicit null pointers",
+            line,
+        ));
+    }
     let name = declaration.str("name").unwrap_or_default().to_owned();
     let mut statements = vec![declaration.with("value", new_array(length, number(0.0)))];
     for (index, value) in elements.into_iter().enumerate() {
@@ -114,6 +120,8 @@ fn c_array_initializer(declaration: Node, length: Node, line: usize) -> Parsed {
 enum ArrayStart {
     /// int a[] = ..., int a[n];
     C,
+    /// const char * names[] = ...;
+    Text,
     /// std::vector<int> a = ..., std::vector<int> a(n, v);
     Vector,
 }
@@ -615,6 +623,14 @@ impl Parser {
             return Some(ArrayStart::Vector);
         }
         let c = ["c", "objc"].contains(&self.family());
+        if c && self.is("const")
+            && self.is_at("char", 1)
+            && self.is_at("*", 2)
+            && self.kind(3) == TokenType::Name
+            && self.is_at("[", 4)
+        {
+            return Some(ArrayStart::Text);
+        }
         (c && (CAST_TYPES.contains(&self.value(0))
             || source_type(self.value(0)).as_deref() == Some("real"))
             && self.kind(1) == TokenType::Name
@@ -642,7 +658,9 @@ impl Parser {
         let variable;
         let mut bound = None;
         let element = self.value(if start == ArrayStart::Vector { 4 } else { 0 });
-        let kind = if source_type(element).as_deref() == Some("real") {
+        let kind = if start == ArrayStart::Text {
+            "array<text>"
+        } else if source_type(element).as_deref() == Some("real") {
             "array<real>"
         } else {
             "array"
@@ -662,7 +680,7 @@ impl Parser {
                 value = Some(Node::new("ArrayLiteral").with("elements", Vec::<Node>::new()));
             }
         } else {
-            self.position += 1;
+            self.position += if start == ArrayStart::Text { 3 } else { 1 };
             variable = self.expect_name()?;
             self.expect("[")?;
             bound = if self.is("]") {
@@ -677,7 +695,12 @@ impl Parser {
             value = Some(self.expression()?);
         } else if let Some(length) = bound.take() {
             // int a[n]; holds no values until a loop fills it.
-            value = Some(new_array(length, number(0.0)));
+            let fill = if start == ArrayStart::Text {
+                text("")
+            } else {
+                number(0.0)
+            };
+            value = Some(new_array(length, fill));
         }
         let line = self.current().line;
         self.end_statement()?;

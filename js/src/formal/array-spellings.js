@@ -397,7 +397,12 @@ function arrayDeclaration(emitter, statement) {
       if (statement.fileBytes) {
         return `ut_file_bytes ${name} = ${emitter.expression(value)};`;
       }
-      const element = real ? emitter.type('real') : 'int';
+      const element =
+        type === 'array<text>'
+          ? emitter.type('text')
+          : real
+            ? emitter.type('real')
+            : 'int';
       return value.kind === 'NewArray'
         ? `${element} ${name}[${emitter.expression(value.length)}];`
         : `${element} ${name}[] = ${emitter.expression(value)};`;
