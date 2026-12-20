@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { columnSums } from './column-sums.mjs';
 import { proposalRounds } from './proposal-rounds.mjs';
 import { inputScanners } from './input-scanners.mjs';
 import { weightedRoutes } from './weighted-routes.mjs';
@@ -643,4 +644,5 @@ export const functions = [
   ...weightedRoutes,
   ...inputScanners,
   ...proposalRounds,
+  ...columnSums,
 ];
