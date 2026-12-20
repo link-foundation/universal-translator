@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { decimalSuffixes } from './decimal-suffixes.mjs';
 import { balancedTrits } from './balanced-trits.mjs';
 import { expressionTrees } from './expression-trees.mjs';
 import { divisorRanks } from './divisor-ranks.mjs';
@@ -866,4 +867,5 @@ export const functions = [
   ...divisorRanks,
   ...expressionTrees,
   ...balancedTrits,
+  ...decimalSuffixes,
 ];
