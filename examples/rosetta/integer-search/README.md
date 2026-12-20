@@ -1187,3 +1187,21 @@ decimal places as numerator and scale. The reference corrects a
 32-term harmonic sum and computes log(2) with the inverse hyperbolic
 tangent series. The other program combines harmonic sums at 128 and
 256 terms and computes log(2) with the series for −log(1 − 1/2).
+
+## Exact matrix examples
+
+Page 8493 solves 3x + 9y = 33, 2x + y = 7 and then 4x + 2y = 24,
+x + 5y = 15. Scaled partial pivoting selects opposite rows for the
+two systems. The programs use the maximum and sum of each positive
+row's coefficients as scales, then eliminate and back substitute.
+The divisions are exact.
+
+Page 8801 prints determinants and permanents of two dense 3 × 3
+matrices and two basis permutations. The final determinants are the
+Levi-Civita symbols for an odd and an even permutation. The programs
+use Sarrus' diagonals and first-column expansion.
+
+Page 10908 solves the supplied system by Cramer's rule, printing
+w, x, y and z. One program expands the five determinants by pairs of
+columns. The other constructs all 24 permutations and their signs by
+selecting each successive column from the unused columns.

@@ -1,3 +1,5 @@
+import { cramer } from './cramer.mjs';
+import { gaussian, detPerm } from './matrix-products.mjs';
 import { eulerGamma } from './euler-gamma.mjs';
 import { variableLength } from './variable-length.mjs';
 import { monty, monteCarlo } from './simulations.mjs';
@@ -494,6 +496,9 @@ export const integerGroups = {
     rref,
     adjoint,
     unity,
+    cramer,
+    gaussian,
+    detPerm,
   ],
   'rosetta-modular': [...modular, ...puzzles, queens, lanterns, pegs],
   'rosetta-decimal': [
