@@ -709,3 +709,118 @@ Both the [original case](data/2026-12-20/bool-before.log.gz) and wrapper
   [5,400 direct comparisons](data/2026-12-20/directions9.log.gz) pass.
   The [inventory](data/2026-12-20/ninth-inventory.log.gz) still fails
   with 370 populated, 80 incomplete and 1,343 absent contracts.
+
+## Eighth hosted run and 477 priority inputs
+
+### Which checks can contradict the input count
+
+The [sixth manual run](data/2026-12-20/manual-50583118556.log.gz)
+finished at 05:47 UTC. The priority job reproduced the
+[integer condition](data/2026-12-20/manual-priority-156084719987.log.gz)
+at lines 2143–2175 on page 8088. The [loop job](data/2026-12-20/manual-loop-156084720024.log.gz)
+reported the obsolete assertion at lines 2155–2166. Those fixes were
+already in the branch. A third failure explains why a successful
+translation back to JavaScript cannot establish correctness in C.
+
+1. In [the recurrence job](data/2026-12-20/manual-recurrences-156084720030.log.gz)
+   lines 2146–2166, both engines printed −2,146,782,659 for the high
+   word of a win count instead of 700,989. The other seven words matched.
+   The independent C program gave the right result.
+2. Run `bun experiments/issue-57-session/check-c-arithmetic.mjs 10496`
+   against the fixture at `2b158d0c`. The [sanitizer](data/2026-12-20/dice-sanitize-before.log.gz)
+   stops on 62,891,499 times 40 in a binomial numerator. Although nine
+   four-sided dice can score at most 36, the first game evaluated terms
+   up to the second game's maximum of 50. Cancellation hid overflow
+   in JavaScript. No change to the expected counts was necessary.
+3. Skip impossible point totals before constructing the coefficients.
+   The recurrence job now runs this [sanitizer check](data/2026-12-20/dice-sanitize-after.log.gz)
+   on both C programs. The [target audit](data/2026-12-20/dice-audit.log.gz)
+   and [native probe](data/2026-12-20/dice-native.log.gz) also pass.
+   Use bounded target arithmetic checks on intermediates when adding
+   further combinatorial programs.
+
+The [seventh manual run](data/2026-12-20/manual-50584976592.log.gz)
+recorded the boolean count failures at lines 16491 and 32932.
+At `2b158d0c` the [eighth automated run](data/2026-12-20/pipeline-50586947845.log.gz)
+reports 3,974 passing Bun tests, two skips and zero failures at lines
+13993–13996. Only inventory failed at line 14310. Both [Rust](https://github.com/link-foundation/universal-translator/actions/runs/50586942235/job/156093264062)
+and [Bun](https://github.com/link-foundation/universal-translator/actions/runs/50586942235/job/156093264097)
+passed on the manual run. All three [link jobs](data/2026-12-20/checks-50586947767.log.gz)
+passed. The [PR inventory](data/2026-12-20/inventory-156092204548.log.gz)
+at lines 263–264 and 477–494 and the [manual job](data/2026-12-20/inventory-156092190147.log.gz)
+at lines 251–252 and 465–482 show 370 populated inputs, 80 incomplete
+and 1,343 missing. All 450 inputs passed in each direct direction.
+The eighth run predates the dice correction.
+
+### What changed the drafting plan
+
+Run `node --max-old-space-size=120 experiments/issue-57-session/published-readers.mjs --queue --trace`
+after populating the pinned revision cache. Redirect standard output and
+standard error to separate files. The [queue](data/2026-12-20/queue10.jsonl.gz)
+records one row per revision with four reader counts, error categories,
+observed agreement and input status. The [trace](data/2026-12-20/round10-reader-final.log.gz)
+matches the separate reader scan byte for byte. [Tests](data/2026-12-20/queue-tests.log.gz)
+exclude examples and comments when extracting header metadata and
+distinguish missing, stale and incomplete inputs.
+
+- Of 1,316 missing inputs, 684 have explicit topic labels. The remaining
+  632 need statement review even to group them by behavior. Topics overlap.
+  Group related tasks first, then split by observable behavior and by the
+  first reader failure. Never infer a task contract from a topic.
+- Only three missing pages have identical labeled output adjacent to
+  readable programs in at least two priority languages. Different
+  examples often use different data. An exact match helps rank a page
+  for inspection but cannot establish agreement on other inputs. Requiring
+  matches to draft any program would exclude 1,313 missing pages.
+- Python enumeration adds three readable blocks, bounded JavaScript
+  index spreads add four and [no prior reading was lost](data/2026-12-20/round10-reader-diff.log.gz).
+  The [scan](data/2026-12-20/round10-reader-final.json.gz) now reads 602 Python,
+  604 JavaScript, 332 Go and 199 Rust examples, or 1,737 of 8,665.
+  A reader success may still be missing types, effects or an emitter.
+- Batch failures previously [aborted remaining comparisons](data/2026-12-20/chunk-before.log.gz).
+  A failed CLI invocation now counts against each affected source
+  and verification continues with later batches. The [17-source test](data/2026-12-20/chunk-after.log.gz)
+  injects failure in the first 16 and checks that the last still runs.
+
+### Behavior and module checks
+
+[Link records](data/2026-12-20/round10-audit1.log.gz),
+[edits](data/2026-12-20/round10-audit2.log.gz),
+[queues](data/2026-12-20/round10-audit3.log.gz) and
+[trees](data/2026-12-20/round10-audit4.log.gz) contribute 15 complete
+sets of source inputs. All passed the JavaScript engine's recursive
+comparisons for 123 textual profiles and both binary formats, executing
+the translated JavaScript. Their [bounds](../../../examples/rosetta/integer-search/README.md)
+include distinct priorities and a nine-node tree. Twelve additional
+four-language tasks and an expanded extension test passed [221 native
+checks](data/2026-12-20/round10-priority-summary.log.gz) in the JavaScript
+engine. Two failures during drafting required changes to both engines.
+
+- Page 11753 lost the [conversion to text](data/2026-12-20/round10-priority-red-11753.log.gz)
+  in a one-value formatter. Rust tried to construct a string from an integer.
+  Keep the conversion for computed arguments in formatting and joining.
+  [The native probe](data/2026-12-20/single-11753.log.gz) passes.
+- Page 11965 [copied a Rust type into Go](data/2026-12-20/slice-before.log.gz)
+  because a shared slice was classified as an unknown application type.
+  Check shared slices and vector references before stripping qualifiers.
+  Recognize integer, text and real element types. The [paired cases](data/2026-12-20/slice-after.log.gz)
+  and [native probe](data/2026-12-20/slice-native.log.gz) retain the
+  original borrowed Rust parameter. An independent Python program captures
+  a changing array element before using it as a range bound. The [initial
+  failure](data/2026-12-20/round10-priority-red-11965.log.gz) also shows
+  why a translated loop cannot reevaluate that expression after writing
+  to the array.
+
+The [closed-module audit](data/2026-12-20/self-audit10.jsonl.gz) now
+reconstructs nine JavaScript and five Rust inputs out of 457. The added
+module exports fresh records of nested literal arrays. The [tests](data/2026-12-20/record-after.log.gz)
+verify the JVM array index procedure through nested Links and reject
+unsupported constructs. The [compiled check](data/2026-12-20/record-native.log.gz)
+compares the Rust values to the JavaScript exports, including fresh
+allocation on each call. There are still 213 JavaScript and 217 Rust
+source failures and 13 unsupported declarations.
+
+[895 focused checks](data/2026-12-20/parity10-tests.log.gz) passed.
+The [5,724 direct comparisons](data/2026-12-20/directions10.log.gz)
+passed through the JavaScript engine. The [inventory](data/2026-12-20/tenth-inventory.log.gz)
+still fails with 385 populated inputs, 92 incomplete and 1,316 absent.
