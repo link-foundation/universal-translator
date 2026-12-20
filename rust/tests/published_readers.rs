@@ -117,3 +117,57 @@ fn only_complete_rust_extern_crate_declarations_become_imports() {
     );
     assert!(translator.to_meta("extern crate core x;", "rust").is_err());
 }
+
+fn print_go(literal: &str) -> String {
+    format!("package main\nimport \"fmt\"\nfunc main(){{ fmt.Println({literal}) }}")
+}
+
+#[test]
+fn go_rune_literals_are_integer_scalars() {
+    let translator = Translator::new();
+    for (literal, code) in [
+        ("'a'", 97),
+        ("'🚀'", 128640),
+        (r"'\n'", 10),
+        (r"'\''", 39),
+        (r"'\377'", 255),
+        (r"'\xFF'", 255),
+        (r"'\u03c0'", 960),
+        (r"'\U0001f680'", 128640),
+    ] {
+        assert_eq!(
+            translator
+                .translate(&print_go(literal), "go", "python", Mode::default())
+                .unwrap(),
+            format!("print({code})\n")
+        );
+    }
+    assert_eq!(
+        translator
+            .translate(&print_go("`a\\n\r\nb`"), "go", "python", Mode::default())
+            .unwrap(),
+        "print(\"a\\\\n\\nb\")\n"
+    );
+}
+
+#[test]
+fn go_rejects_malformed_runes_and_unclosed_raw_literals() {
+    for literal in [
+        "''",
+        "'xy'",
+        r"'\400'",
+        r"'\x1'",
+        r"'\777'",
+        r"'\uD800'",
+        r"'\U00110000'",
+        "'\\\"'",
+        r"'\z'",
+        r"'\+01'",
+        "`oops",
+    ] {
+        assert!(
+            Translator::new().to_meta(&print_go(literal), "go").is_err(),
+            "{literal}"
+        );
+    }
+}

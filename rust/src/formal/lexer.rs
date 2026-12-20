@@ -126,6 +126,34 @@ pub(crate) fn bash_delimiter_end(
     None
 }
 
+/// A Go rune denotes one integer scalar. Octal escapes are limited to a byte.
+fn go_rune(raw: &str) -> Option<char> {
+    let Some(escape) = raw.strip_prefix('\\') else {
+        let mut chars = raw.chars();
+        let value = chars.next()?;
+        return (value != '\0' && chars.next().is_none()).then_some(value);
+    };
+    let scalar = match escape.as_bytes() {
+        b"a" => 7,
+        b"b" => 8,
+        b"f" => 12,
+        b"n" => 10,
+        b"r" => 13,
+        b"t" => 9,
+        b"v" => 11,
+        b"'" => 39,
+        b"\\" => 92,
+        [b'0'..=b'3', b'0'..=b'7', b'0'..=b'7'] => u32::from_str_radix(escape, 8).ok()?,
+        [b'x', _, _] | [b'u', _, _, _, _] | [b'U', _, _, _, _, _, _, _, _]
+            if escape[1..].bytes().all(|c| c.is_ascii_hexdigit()) =>
+        {
+            u32::from_str_radix(&escape[1..], 16).ok()?
+        }
+        _ => return None,
+    };
+    char::from_u32(scalar)
+}
+
 /// Text between quotes. Most languages escape with a backslash; Pascal, Ada,
 /// Fortran and Visual Basic write a quote inside text as two quotes instead,
 /// and keep backslashes as they are.
@@ -470,12 +498,13 @@ impl<'a> Lexer<'a> {
     }
 
     fn run(mut self) -> Result<Vec<Token>, GrammarError> {
-        let readers: [Reader<'a>; 10] = [
+        let readers: [Reader<'a>; 11] = [
             Self::newline,
             |lexer| Ok(lexer.space()),
             Self::block_comment,
             |lexer| Ok(lexer.line_comment()),
             |lexer| Ok(lexer.directive()),
+            Self::go_literal,
             Self::text,
             |lexer| Ok(lexer.number()),
             |lexer| Ok(lexer.name()),
@@ -890,6 +919,48 @@ impl<'a> Lexer<'a> {
         self.push(TokenType::Directive, text.trim());
         self.index = stop;
         true
+    }
+
+    fn go_literal(&mut self) -> Result<bool, GrammarError> {
+        if self.syntax.id != "go" {
+            return Ok(false);
+        }
+        match self.at(0) {
+            Some('\'') => {
+                let (raw, end) = read_quoted(
+                    &self.source,
+                    self.index,
+                    '\'',
+                    self.line,
+                    false,
+                    false,
+                    false,
+                )?;
+                let rune = go_rune(&raw)
+                    .ok_or_else(|| GrammarError::syntax("Invalid Go rune literal", self.line))?;
+                self.push(TokenType::Number, &u32::from(rune).to_string());
+                self.index = end;
+            }
+            Some('`') => {
+                let contents = &self.source[self.index + 1..];
+                let width = contents
+                    .iter()
+                    .position(|c| *c == '`')
+                    .ok_or_else(|| GrammarError::syntax("Unterminated Go raw string", self.line))?;
+                let value: String = contents[..width].iter().filter(|c| **c != '\r').collect();
+                self.push_text(
+                    TokenType::Text,
+                    &value,
+                    Some('`'),
+                    InterpolationStyle::Plain,
+                );
+                self.tokens.last_mut().expect("pushed").decoded = true;
+                self.line += value.matches('\n').count();
+                self.index += width + 2;
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
     }
 
     fn text(&mut self) -> Result<bool, GrammarError> {

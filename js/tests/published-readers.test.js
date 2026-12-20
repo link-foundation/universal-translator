@@ -85,3 +85,46 @@ describe('published declarations', () => {
     expect(() => translator.toMeta('extern crate core x;', 'rust')).toThrow();
   });
 });
+
+describe('Go rune and raw string literals', () => {
+  const go = (expr) =>
+    `package main\nimport "fmt"\nfunc main(){ fmt.Println(${expr}) }`;
+  it('decodes each Go rune as one integer scalar', () => {
+    for (const [literal, code] of [
+      ["'a'", 97],
+      ["'🚀'", 128640],
+      ["'\\n'", 10],
+      ["'\\''", 39],
+      ["'\\377'", 255],
+      ["'\\xFF'", 255],
+      ["'\\u03c0'", 960],
+      ["'\\U0001f680'", 128640],
+    ]) {
+      expect(translator.translate(go(literal), 'go', 'python')).toBe(
+        `print(${code})\n`
+      );
+    }
+  });
+  it('leaves backslashes literal in raw strings and strips carriage returns', () => {
+    expect(translator.translate(go('`a\\n\r\nb`'), 'go', 'python')).toBe(
+      'print("a\\\\n\\nb")\n'
+    );
+  });
+  it('rejects invalid scalars, escapes, delimiters and lengths', () => {
+    for (const literal of [
+      "''",
+      "'xy'",
+      "'\\400'",
+      "'\\x1'",
+      "'\\777'",
+      "'\\uD800'",
+      "'\\U00110000'",
+      "'\\\"'",
+      "'\\z'",
+      "'\\+01'",
+      '`oops',
+    ]) {
+      expect(() => translator.toMeta(go(literal), 'go')).toThrow();
+    }
+  });
+});

@@ -113,6 +113,30 @@ const escapes = {
   $: '$',
 };
 
+// A Go rune is an integer code point. Octal and two-digit hexadecimal
+// escapes in rune literals denote individual bytes, even outside ASCII.
+function goRune(raw) {
+  if (/^[^\\\n\0]$/u.test(raw)) {
+    const point = raw.codePointAt(0);
+    return point >= 0xd800 && point <= 0xdfff ? undefined : point;
+  }
+  if (/^\\[abfnrtv\\']$/u.test(raw)) {
+    return (
+      { a: 7, b: 8, f: 12, v: 11 }[raw[1]] ?? escapes[raw[1]].codePointAt(0)
+    );
+  }
+  if (/^\\[0-3][0-7]{2}$/u.test(raw)) {
+    return parseInt(raw.slice(1), 8);
+  }
+  if (/^\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8})$/u.test(raw)) {
+    const point = parseInt(raw.slice(2), 16);
+    if (point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff)) {
+      return point;
+    }
+  }
+  return undefined;
+}
+
 // Text between quotes. Most languages escape with a backslash; Pascal, Ada,
 // Fortran and Visual Basic write a quote inside text as two quotes instead,
 // and keep backslashes as they are.
@@ -259,6 +283,7 @@ class Lexer {
       () => this.blockComment(),
       () => this.lineComment(),
       () => this.directive(),
+      () => this.goLiteral(),
       () => this.text(),
       () => this.number(),
       () => this.name(),
@@ -567,6 +592,41 @@ class Lexer {
     const stop = this.untilLineEnd();
     this.push('directive', this.source.slice(this.index, stop).trim());
     this.index = stop;
+    return true;
+  }
+
+  goLiteral() {
+    if (this.syntax.id !== 'go') {
+      return false;
+    }
+    const quote = this.source[this.index];
+    if (quote === "'") {
+      const { raw, end } = readQuoted(
+        this.source,
+        this.index,
+        quote,
+        this.line,
+        {}
+      );
+      const point = goRune(raw);
+      if (point === undefined) {
+        throw new SyntaxError('Invalid Go rune literal', this.line);
+      }
+      this.push('number', String(point));
+      this.index = end;
+      return true;
+    }
+    if (quote !== '`') {
+      return false;
+    }
+    const end = this.source.indexOf(quote, this.index + 1);
+    if (end < 0) {
+      throw new SyntaxError('Unterminated Go raw string', this.line);
+    }
+    const value = this.source.slice(this.index + 1, end).replaceAll('\r', '');
+    this.push('text', value, { quote, decoded: true });
+    this.line += value.split('\n').length - 1;
+    this.index = end + 1;
     return true;
   }
 
