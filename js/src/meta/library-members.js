@@ -389,6 +389,16 @@ function swiftStringViewLength(receiver, typeOf, { legacy = false } = {}) {
   return undefined;
 }
 
+function rustToString(receiver, typeOf) {
+  const type = typeOf(receiver);
+  if (type === 'text') {
+    return receiver;
+  }
+  return type === 'integer'
+    ? node('Interpolation', { parts: [{ ...receiver, type }] })
+    : undefined;
+}
+
 function rustCharCount(receiver, typeOf) {
   const [text, ...extras] = methodCall(receiver, 'chars');
   return text && !extras.length && typeOf(text) === 'text'
@@ -448,7 +458,7 @@ function cppDecodedLength(receiver, typeOf, { imports }) {
     : undefined;
 }
 
-const compoundTextLengths = {
+const textMembers = {
   cpp: { 'method:size': cppDecodedLength },
   dart: { 'property:length': dartTextLength },
   groovy: { 'property:length': jvmEncodedLength },
@@ -462,7 +472,7 @@ const compoundTextLengths = {
     'property:bytesize': rubyEncodedLength,
     'method:bytesize': rubyEncodedLength,
   },
-  rust: { 'method:count': rustCharCount },
+  rust: { 'method:count': rustCharCount, 'method:to_string': rustToString },
   scala: { 'property:length': jvmEncodedLength },
   swift: { 'property:count': swiftStringViewLength },
   typescript: { 'property:length': ecmaEncodedLength },
@@ -481,10 +491,10 @@ function resolveReceiver(current, language, typeOf, source, shadowed) {
   if (!receiver) {
     return undefined;
   }
-  const compound = compoundTextLengths[language]?.[`${form}:${member}`];
-  const compoundLength = compound?.(receiver, typeOf, source, shadowed);
-  if (compoundLength) {
-    return compoundLength;
+  const compound = textMembers[language]?.[`${form}:${member}`];
+  const operation = compound?.(receiver, typeOf, source, shadowed);
+  if (operation) {
+    return operation;
   }
   const type = typeOf(receiver);
   const word = current.callee ?? current.name;

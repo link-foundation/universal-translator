@@ -293,6 +293,41 @@ fn reads_a_borrow_a_mutable_borrow_and_a_format_of_one_value() {
 }
 
 #[test]
+fn recognizes_owned_rust_literal_methods_without_erasing_other_calls() {
+    let read = |expression: &str, to: &str| {
+        translate(
+            &format!(r#"fn main() {{ let s = {expression}; println!("{{}}", s); }}"#),
+            "rust",
+            to,
+        )
+    };
+    for method in ["to_owned", "to_string"] {
+        assert_eq!(
+            read(&format!(r#""déjà".{method}()"#), "python"),
+            read(r#"String::from("déjà")"#, "python")
+        );
+        assert_eq!(
+            read(&format!(r#""".{method}()"#), "python"),
+            read("String::new()", "python")
+        );
+    }
+    for (value, equivalent) in [(r#""name""#, "x"), ("37", r#"format!("{}", x)"#)] {
+        let owned = |expression: &str| {
+            translate(
+                &format!(
+                    r#"fn main() {{ let x = {value}; let s = {expression}; println!("{{}}", s); }}"#
+                ),
+                "rust",
+                "python",
+            )
+        };
+        assert_eq!(owned("x.to_string()"), owned(equivalent));
+    }
+    assert!(read(r#""abc".to_string(3)"#, "rust").contains(".to_string(3)"));
+    assert!(read("flag.to_string()", "rust").contains("flag.to_string()"));
+}
+
+#[test]
 fn leaves_the_calls_it_does_not_know_and_the_other_languages_alone() {
     assert_contains(
         &translate(

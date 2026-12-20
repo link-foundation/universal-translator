@@ -985,6 +985,18 @@ pub(super) fn resolve_expression(
         return Some(count);
     }
     if let Some((form, member, mut receiver)) = member_access(current) {
+        if language == "rust" && form == "method" && member == "to_string" {
+            match type_of(&receiver).as_deref() {
+                Some("text") => return Some(receiver),
+                Some("integer") => {
+                    return Some(
+                        Node::new("Interpolation")
+                            .with("parts", vec![receiver.with("type", "integer")]),
+                    );
+                }
+                _ => {}
+            }
+        }
         if language == "java"
             && form == "method"
             && member == "length"

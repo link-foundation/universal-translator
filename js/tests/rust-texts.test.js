@@ -225,6 +225,32 @@ print(b)
     ).toContain('empty = ""');
   });
 
+  it('recognizes owned Rust literal methods without erasing other calls', () => {
+    const read = (expression, to = 'python') =>
+      translator.translate(
+        `fn main() { let s = ${expression}; println!("{}", s); }`,
+        'rust',
+        to
+      );
+    for (const method of ['to_owned', 'to_string']) {
+      expect(read(`"déjà".${method}()`)).toBe(read('String::from("déjà")'));
+      expect(read(`"".${method}()`)).toBe(read('String::new()'));
+    }
+    for (const value of ['"name"', '37']) {
+      const owned = (expression) =>
+        translator.translate(
+          `fn main() { let x = ${value}; let s = ${expression}; println!("{}", s); }`,
+          'rust',
+          'python'
+        );
+      expect(owned('x.to_string()')).toBe(
+        owned(value === '37' ? 'format!("{}", x)' : 'x')
+      );
+    }
+    expect(read('"abc".to_string(3)', 'rust')).toContain('.to_string(3)');
+    expect(read('flag.to_string()', 'rust')).toContain('flag.to_string()');
+  });
+
   it('leaves the calls it does not know and the other languages alone', () => {
     expect(
       translator.translate(
