@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { sylvesterFractions } from './sylvester-fractions.mjs';
 import { partitionTotals } from './partition-totals.mjs';
 import { riordanBounds } from './riordan-bounds.mjs';
 import { uniqueSums } from './unique-sums.mjs';
@@ -710,4 +711,5 @@ export const functions = [
   ...uniqueSums,
   ...riordanBounds,
   ...partitionTotals,
+  ...sylvesterFractions,
 ];
