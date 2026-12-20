@@ -1,3 +1,4 @@
+import { idoneal } from '../../examples/rosetta/integer-search/idoneal.mjs';
 import { sisyphus } from '../../examples/rosetta/integer-search/sisyphus.mjs';
 import { medianTree } from '../../examples/rosetta/integer-search/medianTree.mjs';
 import {
@@ -519,4 +520,13 @@ it('formats ten rows of Sisyphus terms and reports each prime milestone', () => 
     'Term 1000 = 990, highest prime 2273',
     'Term 10000 = 24975, highest prime 30713',
   ]);
+});
+
+it('requires strict triples and reaches all 65 known idoneal numbers', () => {
+  const values = run(idoneal.js);
+  // 8 = 1·2 + 2·2 + 1·2 has a repeated factor. 11 admits 1,2,3.
+  expect(values.slice(0, 11)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]);
+  expect(values.length).toBe(65);
+  expect(values[49]).toBe(253);
+  expect(values.slice(-3)).toEqual([1320, 1365, 1848]);
 });

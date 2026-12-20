@@ -1017,3 +1017,13 @@ The common example stops at 10000 because the 100000 and 1000000
 runs exceed the SQLite flow budget. The update after the last output
 visits one more prime (30727). Even the squared early-exit divisor
 (below 31000 squared) fits a signed 32-bit word.
+
+### Idoneal numbers (18180)
+
+Both programs scan through 1848 to include the stretch goal of 65 known
+values. For fixed positive a < b, JavaScript solves for c by divisibility
+of n − ab by a + b. Requiring n > b² + 2ab ensures c > b. Python instead
+uses n + a² = (a + b)(a + c), looking for a divisor strictly between 2a
+and the square root. A separate oracle marks the arithmetic progression
+for each pair (a, b) starting with c = b + 1. This finite search makes
+no claim about numbers above the demonstrated range.

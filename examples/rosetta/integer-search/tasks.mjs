@@ -1,3 +1,4 @@
+import { idoneal } from './idoneal.mjs';
 import { sisyphus } from './sisyphus.mjs';
 import { seededClusters } from './seededClusters.mjs';
 import { medianTree } from './medianTree.mjs';
@@ -607,6 +608,7 @@ export const integerGroups = {
     complexArithmetic,
     quaternion,
     bernstein,
+    idoneal,
     motzkinTerms,
     pellSolutions,
     octalCounter,
