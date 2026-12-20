@@ -1,0 +1,26 @@
+# Text operations on Unicode scalar values
+
+The portable programs read a sequence of Unicode scalar values. The generator
+stores the original input in an indexed table of integers, one per scalar.
+Each program computes the output during execution. This keeps characters
+above U+FFFF intact on machines whose only shared primitives are integer
+arithmetic, branches and loops.
+
+Each output integer occupies a line. The marker 1114112 (U+10FFFF plus one)
+ends a result, so even an empty string, a NUL or a literal LF survives the
+round trip. Pipe the result through `node examples/rosetta/display-text.mjs`
+to render each result followed by a newline.
+
+| Page                                                      | Input (JavaScript notation) | Results in order                |
+| --------------------------------------------------------- | --------------------------- | ------------------------------- |
+| [1182](https://rosettacode.org/w/index.php?oldid=420276)  | `'asdf'`                    | `'fdsa'`                        |
+| [7245](https://rosettacode.org/w/index.php?oldid=418259)  | `'🌍a界🌿'`                 | `'a界🌿'`, `'🌍a界'`, `'a界'`   |
+| [7239](https://rosettacode.org/w/index.php?oldid=419909)  | `'\0 🌍A\x7f~\x1f'`         | `' 🌍A~'`, `' A~'`              |
+| [7235](https://rosettacode.org/w/index.php?oldid=416073)  | `'\t a b \n'`               | `'a b \n'`, `'\t a b'`, `'a b'` |
+| [13736](https://rosettacode.org/w/index.php?oldid=420671) | `'bA aAb'`                  | `' AAabb'`                      |
+
+Reversal operates on individual scalars. It omits the optional grouping of
+combining marks. Trimming uses ASCII whitespace (9 through 13 and 32).
+Control removal uses the task's ASCII definition (0 through 31 and 127).
+Lexicographic order compares scalar values numerically and preserves spaces,
+case and duplicates.
