@@ -414,6 +414,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [13100](13100.json) | For sizes 1 through 9, search every stack by increasing prefix-flip distance. Show each maximum, a witness stack and the greedy sort count for that stack.                                  |
 | [14139](14139.json) | For every composite base from 2 through 36, find the first ten Rhonda numbers in decimal. Count prime factors with multiplicity and check the digit products with an independent sieve.     |
 | [10673](10673.json) | Print the first ten primorials, then certify their decimal lengths at each power-of-ten index from 10 through one million. Check each certificate against a complete integer product.       |
+| [11417](11417.json) | Convert both ways from 22 September 1792 to 31 December 1805. Encode year, month and day in decimal. Month 13 counts complementary days. Reject invalid or out-of-range dates with zero.    |
 | [475](475.json)     | Distinguish files from directories, including missing and zero-length files and the unusual Unicode name from the task.                                                                     |
 | [476](476.json)     | Create an empty output file and an empty directory at both locations.                                                                                                                       |
 | [477](477.json)     | Report the number of bytes, including zero, binary data and multibyte Unicode text.                                                                                                         |

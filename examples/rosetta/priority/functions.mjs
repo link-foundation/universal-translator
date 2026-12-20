@@ -1,4 +1,5 @@
 import { quadruples } from './quadruples.mjs';
+import { republican } from './republican.mjs';
 import { primorial } from './primorial.mjs';
 import { rhonda } from './rhonda.mjs';
 import { pancakes } from './pancakes.mjs';
@@ -899,6 +900,7 @@ export const functions = [
   loopPrimes,
   zigzag,
   quadruples,
+  republican,
   primorial,
   rhonda,
   pancakes,
