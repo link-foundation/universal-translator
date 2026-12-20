@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { factorialDigits } from './factorial-digits.mjs';
 import { primeSubtotals } from './prime-subtotals.mjs';
 import { divisorRuns } from './divisor-runs.mjs';
 import { factorTotals } from './factor-totals.mjs';
@@ -760,4 +761,5 @@ export const functions = [
   ...factorTotals,
   ...divisorRuns,
   ...primeSubtotals,
+  ...factorialDigits,
 ];
