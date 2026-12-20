@@ -1,4 +1,5 @@
 import { strings } from './strings.mjs';
+import { wordEntropy } from './word-entropy.mjs';
 import { fractionalDigits } from './fractional-digits.mjs';
 import { nameBoundaries } from './name-boundaries.mjs';
 import { csvRecords } from './csv-records.mjs';
@@ -782,4 +783,5 @@ export const functions = [
   ...csvRecords,
   ...nameBoundaries,
   ...fractionalDigits,
+  ...wordEntropy,
 ];
