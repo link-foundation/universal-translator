@@ -19,6 +19,7 @@ const boards = [
   [[0], [5]],
   null,
 ];
+const inside = (x, y, n) => x >= 0 && y >= 0 && x < n && y < n;
 function board([n, m], i) {
   if (!boards[i]) {
     return 'impossible';
@@ -44,7 +45,7 @@ function board([n, m], i) {
         }
         for (
           let x = (w % n) + dx, y = Math.floor(w / n) + dy;
-          x >= 0 && y >= 0 && x < n && y < n;
+          inside(x, y, n);
           x += dx, y += dy
         ) {
           if (cells[y * n + x] === 'B') {
