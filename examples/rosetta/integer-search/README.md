@@ -1337,3 +1337,26 @@ ten follow three overhand shuffles of the original deck, moving
 one or two cards per group. The samples use the same seeded generator
 as the earlier shuffles. The independent program preserves each
 input deck, advancing read cursors and writing to output positions.
+
+## Stability and filtering
+
+Page 21200 classifies the 117 quadratics 4z² + bz + c, with b from
+−6 to 6 and c from −4 to 4, in that order. The programs use the
+endpoint inequalities and the reduced Jury row respectively. The
+oracle uses the quadratic formula. A 1 means both roots have modulus
+strictly below one.
+
+Page 21201 expands (s + p)(s² + qs + r) with p from 2 to 4, r from 1
+to 4 and q from −2 to 3, in that order. The Routh first column
+and the leading Hurwitz determinants classify all 72 cubics. The
+factorization independently predicts stability exactly when q > 0.
+A zero first-column entry fails strict stability for this family.
+Neither stability example handles arbitrary polynomial orders.
+
+Page 11521 filters all 20 specified samples, starting from rest.
+The programs round inputs to ten-millionths and use the limiting
+coefficients 1/6, 1/2, 1/2, 1/6 with second-lag feedback −1/3.
+One updates three transposed delay states in units of 1/60000000.
+The other stores the last three inputs and last two outputs directly.
+The signed output is in hundred-thousandths and agrees at every
+sample with the full supplied decimal coefficients and inputs.

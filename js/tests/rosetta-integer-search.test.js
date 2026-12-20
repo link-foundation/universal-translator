@@ -1458,3 +1458,12 @@ it('checks integer examples for ignition, diagonal spread, ash and regrowth', ()
   expect(frame(5)).toBe('002000222');
   expect(frame(6)).toBe('010000000');
 });
+
+it('checks integer examples for unit-circle and imaginary-axis boundaries', () => {
+  const grid = exampleRows(21200);
+  expect(grid.slice(54, 63)).toEqual([0, 1, 1, 1, 1, 1, 1, 1, 0]);
+  expect(exampleRows(21201).slice(0, 6)).toEqual([0, 0, 0, 1, 1, 1]);
+  expect(exampleRows(11521)[0]).toBe(
+    Math.round(-0.917843918645 * 0.16666667 * 1e5)
+  );
+});

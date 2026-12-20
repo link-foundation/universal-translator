@@ -1,3 +1,5 @@
+import { jury, routh } from './stability.mjs';
+import { butterworth } from './butterworth.mjs';
 import { forest } from './forest.mjs';
 import { colourWheel } from './colour-wheel.mjs';
 import { spongeOne, spongeTwo } from './sponges.mjs';
@@ -458,6 +460,9 @@ export const integerGroups = {
     pascal,
     faulhaber,
     regression,
+    jury,
+    routh,
+    butterworth,
     threePoints,
     rodrigues,
     pascalMatrices,
