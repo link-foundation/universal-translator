@@ -1419,3 +1419,13 @@ runs of uniform draws. The seed 12345, 16-bit draws, finite grid and
 truncation of the tails make the approximation reproducible. The test
 compares all 1,000 points with the integrated normal density as well as
 checking both moments.
+
+## Cycle detection
+
+[Page 10941](../10941.json) prints 40 iterates beginning with 3, then the
+period and zero-based cycle start. The [programs](cycle-detection.mjs)
+use Brent's algorithm. One moves the anchor when the distance doubles.
+The other moves it at indices 1, 3, 7 and so on, displaying values during
+the search. Advance one cursor by the measured period and move them
+together until they meet. An independent table of first occurrences
+checks all 42 rows, including the period 6 and starting index 2.

@@ -1,3 +1,4 @@
+import { cycleDetection } from './cycle-detection.mjs';
 import { gaussianPrimes } from './gaussian-primes.mjs';
 import { primeSpiral } from './prime-spiral.mjs';
 import { dithering } from './dithering.mjs';
@@ -902,6 +903,7 @@ export const integerGroups = {
     duality,
   ],
   'rosetta-recurrences': [
+    cycleDetection,
     selfContained,
     ...recurrences,
     ...products,
