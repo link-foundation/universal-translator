@@ -1,0 +1,16 @@
+import { functions, functionFixture } from './functions.mjs';
+import { characterTasks, characterFixture } from './character-input.mjs';
+import { games, gameFixture } from './guessing.mjs';
+import { dictionaries, dictionaryFixture } from './dictionary.mjs';
+import { lineTasks, lineFixture } from './line-input.mjs';
+import { fileTasks, fileFixture } from './file-input.mjs';
+
+// Generation and verification must exercise the same sets of examples.
+export const fixtureGroups = [
+  [functions, functionFixture],
+  [lineTasks, lineFixture],
+  [games, gameFixture],
+  [dictionaries, dictionaryFixture],
+  [characterTasks, characterFixture],
+  [fileTasks, fileFixture],
+];

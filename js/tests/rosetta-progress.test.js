@@ -1,30 +1,7 @@
 import assert from 'node:assert/strict';
 import { probeReadback } from '../../experiments/issue-57-session/priority-readback.mjs';
 import { readFile } from 'node:fs/promises';
-import {
-  functions,
-  functionFixture,
-} from '../../examples/rosetta/priority/functions.mjs';
-import {
-  characterTasks,
-  characterFixture,
-} from '../../examples/rosetta/priority/character-input.mjs';
-import {
-  games,
-  gameFixture,
-} from '../../examples/rosetta/priority/guessing.mjs';
-import {
-  dictionaries,
-  dictionaryFixture,
-} from '../../examples/rosetta/priority/dictionary.mjs';
-import {
-  lineTasks,
-  lineFixture,
-} from '../../examples/rosetta/priority/line-input.mjs';
-import {
-  fileTasks,
-  fileFixture,
-} from '../../examples/rosetta/priority/file-input.mjs';
+import { fixtureGroups } from '../../examples/rosetta/priority/fixtures.mjs';
 import { describe, expect, it } from 'test-anywhere';
 import { createDirectionTranslator } from '../src/translator.js';
 import {
@@ -409,27 +386,50 @@ it('assigns every noninteger page to exactly one active CI shard', async () => {
 
 describe('independent programs and expected observations', () => {
   const engine = javascriptEngine();
-  for (const [tasks, build] of [
-    [functions, functionFixture],
-    [lineTasks, lineFixture],
-    [games, gameFixture],
-    [dictionaries, dictionaryFixture],
-    [characterTasks, characterFixture],
-    [fileTasks, fileFixture],
-  ]) {
-    for (const task of tasks) {
-      it(`reproduces all four sources for page ${task.pageid}`, async () => {
-        const file = new URL(
-          `../../examples/rosetta/${task.pageid}.json`,
-          import.meta.url
-        );
-        const contract = JSON.parse(await readFile(file, 'utf8'));
-        expect(contract).toEqual(build(task));
-        for (const id of priorityLanguages) {
-          verifySource(contract, id, engine);
-        }
-      });
+  const generated = new Map();
+  for (const [pages, build] of fixtureGroups) {
+    for (const page of pages) {
+      assert(!generated.has(page.pageid), `Duplicate page ${page.pageid}`);
+      generated.set(page.pageid, () => build(page));
     }
+  }
+  // These independent programs are written directly in the contract files.
+  const standalone = [
+    272, 403, 451, 552, 634, 1180, 1595, 2312, 2330, 2437, 5191, 5351, 6667,
+    7032, 7361, 7414, 8013, 10805, 10848, 12142,
+  ];
+  const pages = [...generated.keys(), ...standalone];
+  it('documents every four-language case once with the matching file', async () => {
+    const file = new URL('../../examples/rosetta/priority.md', import.meta.url);
+    const rows = [
+      ...(await readFile(file, 'utf8')).matchAll(
+        /^\| \[(\d+)\]\((\d+)\.json\)/gmu
+      ),
+    ];
+    for (const [, id, target] of rows) {
+      expect(id).toBe(target);
+    }
+    expect(new Set(pages).size).toBe(pages.length);
+    expect(rows.map(([, id]) => Number(id)).sort((a, b) => a - b)).toEqual(
+      [...pages].sort((a, b) => a - b)
+    );
+  });
+  for (const pageid of pages) {
+    it(`reproduces all four sources for page ${pageid}`, async () => {
+      const file = new URL(
+        `../../examples/rosetta/${pageid}.json`,
+        import.meta.url
+      );
+      const contract = JSON.parse(await readFile(file, 'utf8'));
+      expect(contract.scope).toBe('priority');
+      const build = generated.get(pageid);
+      if (build) {
+        expect(contract).toEqual(build());
+      }
+      for (const id of priorityLanguages) {
+        verifySource(contract, id, engine);
+      }
+    });
   }
 });
 
