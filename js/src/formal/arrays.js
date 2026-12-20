@@ -484,9 +484,11 @@ function zeroValue(type) {
 const emptyText = (fill) => fill?.kind === 'Text' && fill.value === '';
 const simpleText = (fill) => ['Name', 'Text'].includes(fill?.kind);
 
+const defaultText = (fill) => emptyText(fill) || fill?.kind === 'Null';
+
 const zeroArray = (created) =>
   created?.kind === 'NewArray' &&
-  (isNumber(created.fill, 0) || emptyText(created.fill));
+  (isNumber(created.fill, 0) || defaultText(created.fill));
 
 function filledArray(declaration, loop) {
   const created = declaration?.value;
@@ -501,7 +503,7 @@ function filledArray(declaration, loop) {
   }
   const [store] = loop.body.statements;
   // A call in a loop executes once per slot, not once for the whole array.
-  if (emptyText(created.fill) && !simpleText(store.value)) {
+  if (defaultText(created.fill) && !simpleText(store.value)) {
     return undefined;
   }
   const array = declaration.name;
@@ -656,6 +658,9 @@ function needsFillLoop(created, style, to) {
   if (created?.kind !== 'NewArray') {
     return false;
   }
+  if (to === 'java' && created.type === 'array<text>') {
+    return simpleText(created.fill);
+  }
   if (to === 'go' && created.type === 'array<text>') {
     return simpleText(created.fill) && !emptyText(created.fill);
   }
@@ -698,7 +703,10 @@ export function expandArrayFills(program, { to, target = to }) {
             ? node('ArrayLiteral', { elements: [], type: created.type })
             : {
                 ...created,
-                fill: zeroValue(created.type),
+                fill:
+                  to === 'java' && created.type === 'array<text>'
+                    ? node('Null')
+                    : zeroValue(created.type),
               },
         };
         const end =

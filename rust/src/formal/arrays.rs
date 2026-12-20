@@ -454,6 +454,10 @@ fn empty_text(fill: &Node) -> bool {
     fill.is("Text") && fill.str("value") == Some("")
 }
 
+fn default_text(fill: &Node) -> bool {
+    fill.is("Null") || empty_text(fill)
+}
+
 fn fill_store(loop_: &Node) -> Option<&Node> {
     let statements = loop_.node("body")?.nodes("statements");
     let [store] = statements.as_slice() else {
@@ -475,7 +479,7 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     let zero = created.is("NewArray")
         && created
             .node("fill")
-            .is_some_and(|fill| fill.is_number(0.0) || empty_text(fill));
+            .is_some_and(|fill| fill.is_number(0.0) || default_text(fill));
     if !declaration.is("Declaration") || !(empty || zero) {
         return None;
     }
@@ -493,7 +497,7 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     };
     let index = store.node("index")?;
     let value = store.node("value")?;
-    if (created.node("fill").is_some_and(empty_text)
+    if (created.node("fill").is_some_and(default_text)
         && !matches!(value.kind.as_str(), "Name" | "Text"))
         || !store.is("IndexAssignment")
         || store.str("name") != Some(array)
@@ -691,7 +695,7 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 };
                 // Keep effectful or computed text outside the loop. The Go
                 // writer rejects a nonempty fill without a valid expansion.
-                if settings.to == "go"
+                if matches!(settings.to.as_str(), "go" | "java")
                     && created.str("type") == Some("array<text>")
                     && !created
                         .node("fill")
@@ -721,9 +725,14 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 let value = if empty {
                     array_literal(Vec::new()).with("type", created.str("type").unwrap_or("array"))
                 } else {
-                    created
-                        .clone()
-                        .with("fill", zero_value(created.str("type")))
+                    created.clone().with(
+                        "fill",
+                        if settings.to == "java" && created.str("type") == Some("array<text>") {
+                            Node::new("Null")
+                        } else {
+                            zero_value(created.str("type"))
+                        },
+                    )
                 };
                 let end = if empty || call_free(&length) {
                     length

@@ -219,6 +219,43 @@ function readCNumericArray(parser) {
   });
 }
 
+function javaArrayConstructor(parser, element) {
+  const type = sourceType(`${element}[]`);
+  if (parser.accept(']')) {
+    if (!['int', 'double', 'String'].includes(element)) {
+      throw new SyntaxError(
+        'Unsupported Java array element type',
+        parser.peek().line
+      );
+    }
+    parser.expect('{');
+    const elements = parser.elementList('}');
+    if (
+      elements.some(
+        (part) =>
+          part.kind === 'Boolean' ||
+          (part.kind === 'Text' && element !== 'String') ||
+          (part.kind === 'Number' &&
+            (element === 'String' ||
+              (element === 'int' && part.type === 'real')))
+      )
+    ) {
+      throw new SyntaxError(
+        'Incompatible Java array literal',
+        parser.peek().line
+      );
+    }
+    return node('ArrayLiteral', { elements, type });
+  }
+  // Java reference arrays contain null until all elements are assigned.
+  if (element === 'String') {
+    const length = parser.expression();
+    parser.expect(']');
+    return node('NewArray', { length, fill: node('Null'), type });
+  }
+  return undefined;
+}
+
 // Arrays built by a named constructor, a cast or a Perl list.
 const withArrayConstructors = (Base) =>
   class ArrayConstructorParser extends Base {
@@ -239,9 +276,12 @@ const withArrayConstructors = (Base) =>
       // Java, Groovy and D: new int[n], filled with zeros.
       if (this.peek(1).type === 'name' && this.is('[', 2)) {
         const element = this.peek(1).value;
-        this.next();
-        this.next();
-        this.next();
+        this.position += 3;
+        const java =
+          this.syntax.id === 'java' && javaArrayConstructor(this, element);
+        if (java) {
+          return java;
+        }
         const length = this.expression();
         this.expect(']');
         return node('NewArray', {

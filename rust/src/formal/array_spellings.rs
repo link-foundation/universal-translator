@@ -308,6 +308,11 @@ impl Emitter {
     }
 
     pub(crate) fn array_call_argument(&mut self, argument: &Node) -> Result<String> {
+        // Bare braces only work as a declaration initializer in Java.
+        if self.id() == "java" && argument.is("ArrayLiteral") {
+            let array_type = self.type_name(argument.str("type").unwrap_or("array"));
+            return Ok(format!("new {array_type}{}", self.expression(argument)?));
+        }
         if self.id() == "c" && argument.is("ArrayLiteral") {
             let real = argument.str("type") == Some("array<real>");
             let elements = argument.nodes("elements");
@@ -367,6 +372,14 @@ impl Emitter {
         };
         let length = self.expression_in(field(expression, "length")?, binding)?;
         let fill = if expression.str("type") == Some("array<text>") {
+            if id == "java" {
+                if !field(expression, "fill")?.is("Null") {
+                    return Err(GrammarError::new(
+                        "Java needs a declaration to fill a text array",
+                    ));
+                }
+                return Ok(format!("new String[{length}]"));
+            }
             if id == "go" {
                 let fill = field(expression, "fill")?;
                 if !fill.is("Text") || fill.str("value") != Some("") {

@@ -342,7 +342,13 @@ function filledArrayDeclaration(emitter, name, value, type) {
   }
 }
 
-function goTextArray(emitter, length, fill) {
+function textAllocation(emitter, length, fill) {
+  if (emitter.id === 'java') {
+    if (fill.kind !== 'Null') {
+      throw new Error('Java needs a declaration to fill a text array');
+    }
+    return `new String[${emitter.expression(length)}]`;
+  }
   if (fill.kind !== 'Text' || fill.value !== '') {
     throw new Error('Go needs a declaration to fill nonempty strings');
   }
@@ -350,8 +356,8 @@ function goTextArray(emitter, length, fill) {
 }
 
 function newArray(emitter, { length, fill, type }, parent) {
-  if (type === 'array<text>' && emitter.id === 'go') {
-    return goTextArray(emitter, length, fill);
+  if (type === 'array<text>' && ['go', 'java'].includes(emitter.id)) {
+    return textAllocation(emitter, length, fill);
   }
   if (emitter.id === 'swift' && emitter.syntax.version === '1') {
     const element = type === realArray ? 'Double' : 'Int';
@@ -424,6 +430,10 @@ function arrayDeclaration(emitter, statement) {
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
     callArgument(value) {
+      // A bare braced initializer is only valid in a declaration.
+      if (this.id === 'java' && value.kind === 'ArrayLiteral') {
+        return `new ${this.type(value.type ?? 'array')}${this.expression(value)}`;
+      }
       if (this.id === 'c' && value.kind === 'ArrayLiteral') {
         if (value.type === 'array<text>') {
           if (

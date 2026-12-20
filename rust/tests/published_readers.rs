@@ -1155,3 +1155,79 @@ fn parallel_bindings_reject_unknown_shapes_holes_shadowing_and_immutable_writes(
         assert!(translator.to_meta(source, language).is_err(), "{source}");
     }
 }
+
+#[test]
+fn java_array_arguments_and_complete_string_initialization() {
+    use universal_translator::{Options, check_equivalence};
+    let translator = Translator::new();
+    for (source, expected) in [
+        (
+            r#"function label(words,numbers) { const result = new Array(2).fill(""); result[0] = words[0]; return result[0] + numbers[0]; }
+console.log(label(["k"],[7]));"#,
+            r#"label(new String[]{"k"}, new int[]{7})"#,
+        ),
+        (
+            r#"function count(words){return words.length;} console.log(count(["yes"])); console.log(count([]));"#,
+            "count(new String[]{})",
+        ),
+        (
+            "function first(v){return v[0];} console.log(first([2.5, 3.5]));",
+            "first(new double[]{2.5, 3.5})",
+        ),
+    ] {
+        let report = check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (None, "java"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert!(
+            report.translation.contains(expected),
+            "{}",
+            report.translation
+        );
+        if source.contains("label") {
+            assert!(
+                report
+                    .translation
+                    .contains("String[] result = new String[2];")
+            );
+            assert!(report.translation.contains(r#"result[index] = "";"#));
+        }
+    }
+}
+
+#[test]
+fn java_text_arrays_distinguish_null_slots_from_complete_fills() {
+    let translator = Translator::new();
+    assert!(
+        translator
+            .to_meta(r#"show(new int[]{"x"});"#, "java")
+            .is_err()
+    );
+    for (fill, kind) in [
+        ("", "Null"),
+        (r#"for(int i=0;i<1;i++){words[i]="";}"#, "Null"),
+        (r#"for(int i=0;i<2;i++){words[i]="";}"#, "Text"),
+    ] {
+        let program = translator
+            .to_meta(&format!("String[] words = new String[2];{fill}"), "java")
+            .unwrap();
+        assert!(
+            program.node("main").unwrap().nodes("statements")[0]
+                .node("value")
+                .unwrap()
+                .node("fill")
+                .unwrap()
+                .is(kind),
+            "{fill}"
+        );
+    }
+    assert!(
+        translator
+            .to_meta("show(new boolean[]{true});", "java")
+            .is_err()
+    );
+}

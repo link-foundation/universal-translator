@@ -983,3 +983,51 @@ describe('explicit parallel bindings', () => {
     }
   });
 });
+
+describe('typed Java array expressions', () => {
+  it('passes explicit array constructors and fully initializes text slots', () => {
+    for (const [source, expected] of [
+      [
+        'function label(words,numbers) { const result = new Array(2).fill(""); result[0] = words[0]; return result[0] + numbers[0]; }\nconsole.log(label(["k"],[7]));',
+        'label(new String[]{"k"}, new int[]{7})',
+      ],
+      [
+        'function count(words){return words.length;} console.log(count(["yes"])); console.log(count([]));',
+        'count(new String[]{})',
+      ],
+      [
+        'function first(v){return v[0];} console.log(first([2.5, 3.5]));',
+        'first(new double[]{2.5, 3.5})',
+      ],
+    ]) {
+      const report = checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'java',
+      });
+      expect(report.equivalent).toBe(true);
+      expect(report.translation).toContain(expected);
+      if (source.includes('label')) {
+        expect(report.translation).toContain(
+          'String[] result = new String[2];'
+        );
+        expect(report.translation).toContain('result[index] = "";');
+      }
+    }
+  });
+
+  it('distinguishes null slots, incomplete loops and empty strings', () => {
+    const allocation = 'String[] words = new String[2];';
+    const fill = (end) => `for(int i=0;i<${end};i++){words[i]="";}`;
+    const initial = (source) =>
+      translator.toMeta(allocation + source, 'java').main.statements[0].value
+        .fill;
+    expect(initial('').kind).toBe('Null');
+    expect(initial(fill(1)).kind).toBe('Null');
+    expect(initial(fill(2)).kind).toBe('Text');
+    expect(() => translator.toMeta('show(new int[]{"x"});', 'java')).toThrow();
+    expect(() =>
+      translator.toMeta('show(new boolean[]{true});', 'java')
+    ).toThrow();
+  });
+});

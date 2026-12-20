@@ -356,10 +356,42 @@ impl Parser {
         }
         // Java, Groovy and D: new int[n], filled with zeros.
         if word == "new" && named && self.is_at("[", 2) {
-            let real = source_type(self.value(1)).as_deref() == Some("real");
+            let element = self.value(1).to_owned();
+            let real = source_type(&element).as_deref() == Some("real");
             self.position += 3;
+            if self.syntax.id == "java" && self.accept("]") {
+                if !matches!(element.as_str(), "int" | "double" | "String") {
+                    return Err(GrammarError::syntax(
+                        "Unsupported Java array element type",
+                        self.current().line,
+                    ));
+                }
+                self.expect("{")?;
+                let array = self.array_literal("}")?;
+                if array.nodes("elements").iter().any(|part| {
+                    part.is("Boolean")
+                        || (part.is("Text") && element != "String")
+                        || (part.is("Number")
+                            && (element == "String"
+                                || (element == "int" && part.str("type") == Some("real"))))
+                }) {
+                    return Err(GrammarError::syntax(
+                        "Incompatible Java array literal",
+                        self.current().line,
+                    ));
+                }
+                return Ok(Some(
+                    array.with_opt("type", source_type(&format!("{element}[]"))),
+                ));
+            }
             let length = self.expression()?;
             self.expect("]")?;
+            // Java reference arrays contain null until every slot is filled.
+            if self.syntax.id == "java" && element == "String" {
+                return Ok(Some(
+                    new_array(length, Node::new("Null")).with("type", "array<text>"),
+                ));
+            }
             return Ok(Some(new_array(
                 length,
                 if real {
