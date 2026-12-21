@@ -1,3 +1,4 @@
+import { coinProblems } from './coin-problems.mjs';
 import { ramanujan } from './ramanujan.mjs';
 import { integerRoots } from './integer-roots.mjs';
 import { pisano } from './pisano.mjs';
@@ -980,6 +981,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  coinProblems,
   ramanujan,
   integerRoots,
   pisano,
