@@ -273,9 +273,9 @@ fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
   for page in 2221 1658; do
-    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,swift,scala,scala@2.9,groovy,dart,d "$translator"
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" vb,csharp,csharp@5,kotlin,swift,scala,scala@2.9,groovy,dart,d "$translator"
   done
-  bun experiments/issue-57-session/radix-native.mjs vb swift scala scala@2.9 groovy dart d
+  bun experiments/issue-57-session/radix-native.mjs vb csharp csharp@5 kotlin swift scala scala@2.9 groovy dart d
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1331 \
     ada,arm64,bash,cil,csharp,csharp@5,d,dart,fortran,gas,gml,groovy,java@1.4,javascript@es5,julia,jvm,kotlin,lean,llvm,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,sql,swift,vb,zig \
     "$translator"

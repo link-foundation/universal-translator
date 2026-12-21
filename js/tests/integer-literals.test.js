@@ -80,6 +80,9 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'cpp',
     'java',
     'java@1.4',
+    'csharp',
+    'csharp@5',
+    'kotlin',
     'ruby',
     'perl',
     'vb',
@@ -96,6 +99,26 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
       undefined
     );
+  }
+  // A small base can produce a result well beyond a signed 32-bit integer.
+  const wrapper = [
+    helper('ParseIntegerRadix', name),
+    'function numeral(text, base) { return ut_parse_integer_radix(text, base); }',
+    'console.log(numeral("1fffffffffffff", 16));',
+  ].join('\n');
+  for (const target of ['csharp', 'csharp@5', 'kotlin']) {
+    const written = translator.translate(wrapper, 'javascript', target);
+    expect(written).toContain(
+      target === 'kotlin'
+        ? 'fun numeral(text: String, base: Long): Long'
+        : 'static long Numeral('
+    );
+    expect(
+      meaningDifference(
+        translator.toMeta(wrapper, 'javascript'),
+        translator.toMeta(written, target)
+      )
+    ).toBe(undefined);
   }
   expect(() =>
     translator.fromMeta(meta, 'sql', { from: 'javascript' })

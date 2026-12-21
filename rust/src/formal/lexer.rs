@@ -1339,9 +1339,9 @@ impl<'a> Lexer<'a> {
         }
         self.push(TokenType::Number, &value);
         self.index += length;
-        if self.syntax.id == "java"
+        if matches!(self.syntax.id, "java" | "csharp" | "kotlin")
             && value.bytes().all(|b| b.is_ascii_digit())
-            && matches!(self.at(0), Some('L' | 'l'))
+            && (self.at(0) == Some('L') || (self.syntax.id != "kotlin" && self.at(0) == Some('l')))
             && !self
                 .at(1)
                 .is_some_and(|next| next == '_' || next.is_alphanumeric())

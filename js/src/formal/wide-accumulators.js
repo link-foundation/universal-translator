@@ -175,6 +175,20 @@ export function scalarSyntax(program, syntax) {
   if (syntax.id === 'java' || (syntax.id === 'cpp' && !syntax.version)) {
     return nativeSyntax(program, syntax);
   }
+  // A parsed value can cross several call boundaries before it is printed.
+  if (['csharp', 'kotlin'].includes(syntax.id)) {
+    let parses = false;
+    walk(program, (item) => {
+      parses ||= item.kind === 'ParseIntegerRadix';
+    });
+    return parses
+      ? {
+          ...syntax,
+          numberSuffix: 'L',
+          types: { ...syntax.types, integer: widths[syntax.id] },
+        }
+      : syntax;
+  }
   if (!['c', 'objc'].includes(syntax.id)) {
     return syntax;
   }

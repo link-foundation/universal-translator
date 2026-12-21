@@ -104,6 +104,9 @@ fn nested_radix_operations_require_exact_adapters() {
         "cpp",
         "java",
         "java@1.4",
+        "csharp",
+        "csharp@5",
+        "kotlin",
         "ruby",
         "perl",
         "vb",
@@ -121,6 +124,30 @@ fn nested_radix_operations_require_exact_adapters() {
             .unwrap();
         assert_eq!(
             meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+            None,
+            "{target}"
+        );
+    }
+    let wrapper = format!(
+        "{}\nfunction numeral(text, base) {{ return ut_parse_integer_radix(text, base); }}\nconsole.log(numeral(\"1fffffffffffff\", 16));",
+        helper("ParseIntegerRadix", "ut_parse_integer_radix")
+    );
+    let meta_wrapper = translator.to_meta(&wrapper, "javascript").unwrap();
+    for target in ["csharp", "csharp@5", "kotlin"] {
+        let written = translator
+            .from_meta(&meta_wrapper, target, Some("javascript"), Mode::default())
+            .unwrap();
+        let signature = if target == "kotlin" {
+            "fun numeral(text: String, base: Long): Long"
+        } else {
+            "static long Numeral("
+        };
+        assert!(written.contains(signature), "{written}");
+        assert_eq!(
+            meaning_difference(
+                &meta_wrapper,
+                &translator.to_meta(&written, target).unwrap()
+            ),
             None,
             "{target}"
         );

@@ -923,7 +923,10 @@ class Lexer {
     if (!/^\d+$/u.test(number)) {
       return;
     }
-    if (this.syntax.id === 'java') {
+    if (this.syntax.id === 'kotlin') {
+      return /^L(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+    if (['java', 'csharp'].includes(this.syntax.id)) {
       return /^[Ll](?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
     }
     if (['c', 'cpp', 'objc'].includes(this.syntax.id)) {

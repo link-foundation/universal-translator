@@ -208,6 +208,20 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
     if syntax.id == "java" || (syntax.id == "cpp" && syntax.version.is_none()) {
         return native_syntax(program, syntax);
     }
+    // A parsed value can cross several call boundaries before it is printed.
+    if matches!(syntax.id, "csharp" | "kotlin") {
+        let mut parses = false;
+        walk(program, |item| parses |= item.is("ParseIntegerRadix"));
+        if parses && let Some(types) = &mut syntax.types {
+            syntax.number_suffix = Some("L");
+            types.integer = if syntax.id == "kotlin" {
+                "Long"
+            } else {
+                "long"
+            };
+        }
+        return syntax;
+    }
     if !matches!(syntax.id, "c" | "objc") {
         return syntax;
     }
