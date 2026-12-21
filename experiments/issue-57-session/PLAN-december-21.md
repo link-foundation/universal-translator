@@ -86,3 +86,8 @@
 - [x] Verify both numerical additions on the twelve priority directions and 25 further profiles. Reproduce the Visual Basic division assignment and [scope failures](../../docs/case-studies/issue-57/december-21-more.md#subscript-or-invocation) and compare 542 Ada and Visual Basic round trips.
 - [ ] Verify hosted tests and native runs on both engines. Track 633 populated, 542 incomplete and 618 absent contracts. Expand the statistical examples against independent R observations.
 - [ ] Keep the four unmatched module mappings and 443 incomplete module translations separate from the task inventory. The full gate remains mandatory.
+
+- [x] Compare Welch probabilities with R and both tensor factors with five ranks of direct products. Check all twelve directions per task, 25 wider profiles and R output. [Reproduction and evidence](../../docs/case-studies/issue-57/december-21-more.md#unequal-variances-and-tensor-factors).
+- [x] Compare a bulk read-back sweep of 544 partial programs with Julia and Nim after repairing interpolation. Compile and compare all 23 additional Nim programs. Track 633 populated, 544 incomplete and 616 absent tasks.
+- [x] Reproduce the three missing reverse-string examples and inherited JDK mismatch in the 1f5f69c3 checks. Test both JDK branches and compare all three native outputs.
+- [ ] Verify hosted Rust and Bun checks, the Java traversal and native comparisons. Check the runtime needs of the remaining 74 Nim programs. Continue the task and self-translation work without relaxing the inventory.

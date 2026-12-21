@@ -534,3 +534,93 @@ and [104 passing tests](data/2026-12-21/batch183a-tests.log.gz).
 runs on 796, 9984, 11717, 14304 and 18182. These wider translations
 are diagnostic. The [source inventory](data/2026-12-21/batch181c-inventory.log.gz)
 still counts 542 incomplete and 618 absent tasks.
+
+## Unequal variances and tensor factors
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 10646 3849`.
+The JavaScript translator passed the reference and native comparisons
+including all twelve directed pairs for [Welch's test](data/2026-12-21/batch184-native.log.gz)
+and [multidimensional deconvolution](data/2026-12-21/batch185-native.log.gz).
+The [first](data/2026-12-21/batch184-readback.jsonl.gz) and
+[second](data/2026-12-21/batch185-readback.jsonl.gz) read-back probes
+each preserved the tree in 25 additional profiles.
+
+- The four Welch programs evaluate a two-sided probability using an
+  incomplete beta series on the shorter interval. Independent quadrature
+  integrates the t density after a change of variable. Compare all seven
+  sample pairs with [R's unequal-variance t test](data/2026-12-21/batch184-oracle.log.gz).
+  Reversing the groups preserves 0.0107515611. The checks include equal
+  means, a constant group, negative observations and a nearly equal pair.
+  These examples use modest finite samples of at least two observations
+  each with nonzero combined standard error.
+- The inverse problem uses the first nonzero coefficient in a triangular
+  solve, including a leading-zero case. Only the requested rank-three
+  result appears in the printed example. The additional
+  [experiment](../../../experiments/issue-57-session/deconvolution-nd.mjs)
+  sums coordinate pairs directly for each coefficient, then recovers each
+  factor in all four languages at ranks one to five. See the
+  [independent comparisons](data/2026-12-21/batch185-oracle.log.gz).
+  The unversioned companion redirected. Use the
+  [pinned numerical data](https://rosettacode.org/wiki/Deconvolution/2D%2B/Test_data?oldid=142062).
+  The reader checks the digest and restores a missing separator between
+  adjacent subarrays in the last example. No downloaded program runs.
+
+```sh
+curl -fsSL 'https://rosettacode.org/wiki/Deconvolution/2D%2B/Test_data?oldid=142062&action=raw' > /tmp/nd.txt
+bun experiments/issue-57-session/deconvolution-nd.mjs /tmp/nd.txt
+```
+
+## Nested quotes and raw patterns
+
+The [initial sweep](data/2026-12-21/batch186-readback.jsonl.gz) over
+544 programs found 433 equivalent Julia trees and 447 Nim trees.
+In Julia the outer quote scanner mistook a string argument in `$(...)`
+for the end of the enclosing string. A second scan must also honor nested
+`#= ... =#` comments inside a field. Compare the [failure at line 11](data/2026-12-21/batch186a-red.log.gz)
+with [455 equivalent Julia trees](data/2026-12-21/batch186a-readback.jsonl.gz).
+
+In Nim a [quoted argument](data/2026-12-21/batch188-red.log.gz) broke
+the raw literal. The [ordinary call](data/2026-12-21/batch188a-red.log.gz)
+was parsed as a user procedure. The two forms require different decoding.
+The raw prefix doubles quotes and keeps backslashes. In `fmt("...")`,
+decode the string once before parsing expressions. Nim 1.6.14's
+`pure/strformat.nim` scans for the closing brace even inside quoted code,
+so the writer escapes that delimiter inside a field. Limit the ordinary
+call transformation to imported strformat without a local `proc fmt`.
+Run the following checks for [158 passing tests](data/2026-12-21/batch188c-unit.log.gz),
+[470 equivalent Nim trees](data/2026-12-21/batch188a-readback.jsonl.gz)
+and [23 matching native observations](data/2026-12-21/batch188b-native.log.gz).
+
+```sh
+bun test js/tests/language-versions.test.js
+bun experiments/issue-57-session/priority-readback.mjs julia nim
+bun experiments/issue-57-session/priority-native.mjs nim 402 1990 2758 7713 7988 9041 9573 9625 10143 10882 10921 11571 11893 12125 12132 12615 12617 12639 12643 12993 13886 13953 13979
+```
+
+## CI after extending scalar iteration
+
+The [ca1d9bc7 workflow](data/2026-12-21/manual-50773772546.log.gz) at
+lines 142202–142204 and [74df6167 shard](data/2026-12-21/job-156701991811.log.gz)
+at lines 2229 and 2303–2304 both identify Java on page 9573. The
+[scope and traversal fix](#scala-subscripts-and-iteration-after-growth)
+landed after those commits.
+
+At `1f5f69c3` the [draft](data/2026-12-21/checks-50782850588.log.gz)
+failed on inventory and Bun. The [Rust job](data/2026-12-21/job-156716643446.log.gz)
+at lines 750–753 stopped before compilation. Enabling scalar iteration
+made three translations newly required by the shared contract. Regenerate
+with `bun examples/programs/write-translations.mjs` and repeat with
+`--check`. Compare the [missing files](data/2026-12-21/batch187-gold-red.log.gz)
+with the [native results](data/2026-12-21/batch187-native.log.gz) for
+Scala, Groovy and Visual Basic on a supplementary character and combining
+mark.
+
+The [Bun job](data/2026-12-21/job-156716643476.log.gz) also reported a
+path mismatch at line 5125. With `JAVA_HOME_21_X64` pointing at a JDK,
+the installer added its executable directory before the managed runtimes.
+Isolate the stub environment and test both branches using a temporary Java
+executable. Run `bun test js/tests/{grammar,requirements,native-setup-scripts}.test.js -t 'shared golden translations|reports every requirement|native runtime archives'`.
+Compare [three failures](data/2026-12-21/batch187-red.log.gz) with
+[nine passes](data/2026-12-21/batch187-green.log.gz). The independent
+[inventory](data/2026-12-21/batch188c-inventory.log.gz) still fails on
+544 incomplete and 616 absent tasks.
