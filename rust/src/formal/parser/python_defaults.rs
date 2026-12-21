@@ -5,7 +5,7 @@
 use super::{Parsed, Parser};
 use crate::formal::lexer::TokenType;
 use crate::formal::names::{avoid_reserved, neutral_name};
-use crate::meta::{GrammarError, Node, Value};
+use crate::meta::{GrammarError, Node, Value, walk};
 use std::collections::{HashMap, HashSet};
 
 struct Signature {
@@ -80,7 +80,29 @@ fn signature(function: &Node, line: usize) -> Parsed<Signature> {
     })
 }
 
-fn supply(args: Vec<Node>, spec: &Signature) -> Parsed<Vec<Node>> {
+// Reorder only a suffix of literal keywords. In-order calls with
+// nonliteral expressions retain source evaluation order.
+fn bind_keywords(args: &mut [Node], spec: &Signature) {
+    let Some(first) = args.iter().position(|arg| arg.is("NamedArgument")) else {
+        return;
+    };
+    let keywords = &mut args[first..];
+    if keywords
+        .iter()
+        .all(|arg| arg.is("NamedArgument") && arg.node("value").and_then(scalar_type).is_some())
+    {
+        let positions: HashMap<_, _> = spec
+            .parameters
+            .iter()
+            .enumerate()
+            .map(|(i, (key, _))| (key.as_str(), i))
+            .collect();
+        keywords.sort_by_key(|arg| arg.str("name").and_then(|key| positions.get(key)).copied());
+    }
+}
+
+fn supply(mut args: Vec<Node>, spec: &Signature) -> Parsed<Vec<Node>> {
+    bind_keywords(&mut args, spec);
     let mut result = Vec::new();
     let mut named = false;
     let mut args = args.into_iter().peekable();
@@ -166,6 +188,18 @@ fn complete_calls(
 impl Parser {
     pub(super) fn complete_python_defaults(&self, mut program: Node) -> Parsed {
         let mut remaining = self.python_default_count;
+        let mut named = HashSet::new();
+        walk(&program, |item| {
+            if item.is("Call")
+                && item
+                    .nodes("arguments")
+                    .iter()
+                    .any(|arg| arg.is("NamedArgument"))
+                && let Some(id) = item.str("callee")
+            {
+                named.insert(id.to_owned());
+            }
+        });
         let mut specs = HashMap::new();
         for function in program.nodes("items") {
             if !function.is("Function") {
@@ -176,10 +210,10 @@ impl Parser {
                 .iter()
                 .filter(|p| p.node("defaultValue").is_some())
                 .count();
-            if count == 0 {
+            let name = function.str("name").unwrap_or_default();
+            if count == 0 && !named.contains(name) {
                 continue;
             }
-            let name = function.str("name").unwrap_or_default();
             let first = self
                 .tokens
                 .iter()
@@ -200,6 +234,9 @@ impl Parser {
         }
         if remaining > 0 {
             return Err(reject(self.current().line));
+        }
+        if specs.is_empty() {
+            return Ok(program);
         }
         // One definition plus the direct calls must account for every occurrence.
         // This excludes aliases, rebinding, implicit uses and shadowing.

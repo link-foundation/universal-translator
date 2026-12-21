@@ -885,3 +885,30 @@ it('rejects mutable, escaping or mixed variadic bindings', () => {
     expect(() => translator.toMeta(source, 'javascript')).toThrow();
   }
 });
+
+it('binds literal keywords by parameter name even without defaults', () => {
+  for (const [parameters, args] of [
+    ['x, y, z', 'z=4, x=1, y=2'],
+    ['x, y=2, z=0', 'z=4, x=1'],
+    ['x, y=2, z=0', '1, z=4, y=2'],
+  ]) {
+    const source = `def encode(${parameters}): return (x*10+y)*10+z\nprint(encode(${args}))`;
+    expect(translator.translate(source, 'python', 'javascript')).toContain(
+      'encode(1, 2, 4)'
+    );
+  }
+  for (const args of [
+    'x=1, x=4',
+    'y=1, x=2, z=4',
+    'y=1, 3',
+    'y=first(), x=last()',
+    'x=1',
+  ]) {
+    expect(() =>
+      translator.toMeta(
+        `def pick(x, y): return x\nprint(pick(${args}))`,
+        'python'
+      )
+    ).toThrow();
+  }
+});

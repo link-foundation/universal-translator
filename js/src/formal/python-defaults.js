@@ -1,7 +1,7 @@
 // Expand omitted arguments at direct calls in a closed Python program.
 // Literal scalars have no initialization effects or shared mutable state.
 // Supplying them explicitly keeps call order even with skipped parameters.
-import { numberType } from '../meta/tree.js';
+import { numberType, walk } from '../meta/tree.js';
 import { SyntaxError } from './lexer.js';
 import { neutralName, reservedWords } from './names.js';
 
@@ -60,7 +60,31 @@ function signature(fn, line) {
   return { parameters, line, calls: 0, references: 0 };
 }
 
-function supply(args, spec) {
+// Only a suffix of literal keyword arguments can be freely permuted.
+// Ordered calls with effects keep the existing source evaluation order.
+function bindKeywords(args, spec) {
+  const first = args.findIndex((arg) => arg.kind === 'NamedArgument');
+  if (first < 0) {
+    return args;
+  }
+  const keywords = args.slice(first);
+  if (
+    !keywords.every(
+      (arg) => arg.kind === 'NamedArgument' && scalarType(arg.value)
+    )
+  ) {
+    return args;
+  }
+  const positions = new Map(spec.parameters.map(({ name }, i) => [name, i]));
+  const rank = ({ name }) => positions.get(name) ?? -1;
+  return [
+    ...args.slice(0, first),
+    ...keywords.sort((a, b) => rank(a) - rank(b)),
+  ];
+}
+
+function supply(actuals, spec) {
+  const args = bindKeywords(actuals, spec);
   const result = [];
   let named = false;
   let index = 0;
@@ -118,10 +142,22 @@ function completeCalls(item, specs, owner) {
 }
 
 function signatures(parser, program) {
-  let remaining = parser.pythonDefaultCount;
+  let remaining = parser.pythonDefaultCount ?? 0;
+  const named = new Set();
+  walk(program, (item) => {
+    if (
+      item.kind === 'Call' &&
+      item.arguments.some((arg) => arg.kind === 'NamedArgument')
+    ) {
+      named.add(item.callee);
+    }
+  });
   const specs = new Map();
   for (const fn of program.items) {
-    if (fn.kind !== 'Function' || !fn.parameters.some((p) => p.defaultValue)) {
+    if (
+      fn.kind !== 'Function' ||
+      (!named.has(fn.name) && !fn.parameters.some((p) => p.defaultValue))
+    ) {
       continue;
     }
     const first = parser.tokens.findIndex(
@@ -148,6 +184,9 @@ function signatures(parser, program) {
 
 function completePythonDefaults(parser, program) {
   const specs = signatures(parser, program);
+  if (!specs.size) {
+    return program;
+  }
   // One definition plus the direct calls must account for every occurrence.
   // This excludes aliases, rebinding, implicit uses and shadowing.
   for (const [index, token] of parser.tokens.entries()) {
@@ -177,7 +216,13 @@ export const withPythonDefaults = (Base) =>
   class extends Base {
     program() {
       const tree = super.program();
-      return this.pythonDefaultCount
+      return this.pythonDefaultCount ||
+        (this.syntax.id === 'python' &&
+          this.tokens.some(
+            (token, i) =>
+              token.value === '=' &&
+              ['(', ','].includes(this.tokens[i - 2]?.value)
+          ))
         ? completePythonDefaults(this, tree)
         : tree;
     }

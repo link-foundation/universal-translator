@@ -378,7 +378,13 @@ impl Parser {
     pub(crate) fn program(&mut self) -> Parsed {
         let dialect = self.dialect;
         let program = dialect.program(self)?;
-        if self.python_default_count > 0 {
+        if self.python_default_count > 0
+            || (self.syntax.id == "python"
+                && self
+                    .tokens
+                    .windows(3)
+                    .any(|w| matches!(w[0].value.as_str(), "(" | ",") && w[2].value == "="))
+        {
             self.complete_python_defaults(program)
         } else {
             Ok(program)

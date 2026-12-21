@@ -960,3 +960,27 @@ fn rejects_mutable_escaping_or_mixed_variadic_bindings() {
         assert!(t.to_meta(source, "javascript").is_err(), "{source}");
     }
 }
+
+#[test]
+fn binds_literal_keywords_by_name_even_without_defaults() {
+    for (parameters, args) in [
+        ("x, y, z", "z=4, x=1, y=2"),
+        ("x, y=2, z=0", "z=4, x=1"),
+        ("x, y=2, z=0", "1, z=4, y=2"),
+    ] {
+        let source =
+            format!("def encode({parameters}): return (x*10+y)*10+z\nprint(encode({args}))");
+        assert!(translate(&source, "python", "javascript").contains("encode(1, 2, 4)"));
+    }
+    let t = Translator::new();
+    for args in [
+        "x=1, x=4",
+        "y=1, x=2, z=4",
+        "y=1, 3",
+        "y=first(), x=last()",
+        "x=1",
+    ] {
+        let source = format!("def pick(x, y): return x\nprint(pick({args}))");
+        assert!(t.to_meta(&source, "python").is_err(), "{source}");
+    }
+}
