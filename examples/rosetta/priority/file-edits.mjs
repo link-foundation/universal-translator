@@ -10,6 +10,7 @@ import { readings } from './readings.mjs';
 import { hq9 } from './hq9.mjs';
 import { config } from './config.mjs';
 import { licenseLog } from './license-log.mjs';
+import { titleSearch } from './title-search.mjs';
 import { withText } from './strings.mjs';
 
 const quote = [
@@ -305,6 +306,7 @@ export const fileEdits = [
   remove,
   reverse,
   licenseLog,
+  titleSearch,
   config,
   updateConfig,
   appendRecord,
