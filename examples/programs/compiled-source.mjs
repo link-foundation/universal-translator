@@ -83,6 +83,11 @@ export function runPascalSource(file, execution, dependencies) {
         '-dUT_REPLAY_RANDOM',
         `-Fl${dirname(run('gcc', ['-print-file-name=crtbegin.o']).trim())}`,
         `-k${compileNativeRandomDriver(file)}`,
+        // FPC invokes ld directly. GCC can emit out-of-line atomics on
+        // AArch64, so resolve the replay object's symbols after the object.
+        ...(process.platform === 'linux'
+          ? [`-k${run('gcc', ['-print-libgcc-file-name']).trim()}`]
+          : []),
       ]
     : [];
   run('fpc', ['-v0', '-Sew', `-o${binary}`, ...replay, file], {
