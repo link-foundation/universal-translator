@@ -190,7 +190,7 @@ export function supportsTextFiles(target) {
 
 export function supportsFileAppend(target) {
   const { id } = splitVersion(target);
-  return id === 'lua' || supportsStreams(id) || supportsFilesystem(target);
+  return supportsStreams(id) || supportsFilesystem(target);
 }
 
 export function supportsFilesystem(target) {
@@ -198,6 +198,7 @@ export function supportsFilesystem(target) {
   return (
     supportsStreams(id) ||
     [
+      'lua',
       'ada',
       'd',
       'pascal',
@@ -609,8 +610,12 @@ function loadedOperation(id, callee) {
     );
   }
   if (id === 'lua') {
-    return /^common_library\.(read_character|process_arguments|read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
-      callee
+    return (
+      (callee.startsWith('common_library.') &&
+        pathFunctions.includes(callee.slice('common_library.'.length))) ||
+      /^common_library\.(read_character|process_arguments|read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
+        callee
+      )
     );
   }
   if (id === 'julia' || id === 'r') {

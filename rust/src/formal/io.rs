@@ -141,7 +141,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
     let (id, _) = split_version(target);
-    id == "lua" || supports_streams(id) || supports_filesystem(target)
+    supports_streams(id) || supports_filesystem(target)
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
@@ -149,7 +149,8 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
     supports_streams(id)
         || matches!(
             id,
-            "ada"
+            "lua"
+                | "ada"
                 | "d"
                 | "pascal"
                 | "javascript"
@@ -433,7 +434,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
         "javascript" | "java" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
-        "c" | "cpp" | "perl" => callee.contains('_') && !callee.contains('.'),
+        "c" | "cpp" | "perl" | "lua" => callee.contains('_') && !callee.contains('.'),
         _ => false,
     };
     if matches {
@@ -730,18 +731,23 @@ pub(crate) fn recognize(
                     })
                 }
         }
-        ("lua", true) => matches!(
-            callee,
-            "common_library.read_line"
-                | "common_library.read_character"
-                | "common_library.process_arguments"
-                | "common_library.read_file"
-                | "common_library.read_file_lines"
-                | "common_library.write_file"
-                | "common_library.append_file"
-                | "common_library.read_file_bytes"
-                | "common_library.write_file_bytes"
-        ),
+        ("lua", true) => {
+            callee
+                .strip_prefix("common_library.")
+                .is_some_and(|name| path_operation(language, name).is_some())
+                || matches!(
+                    callee,
+                    "common_library.read_line"
+                        | "common_library.read_character"
+                        | "common_library.process_arguments"
+                        | "common_library.read_file"
+                        | "common_library.read_file_lines"
+                        | "common_library.write_file"
+                        | "common_library.append_file"
+                        | "common_library.read_file_bytes"
+                        | "common_library.write_file_bytes"
+                )
+        }
         ("julia" | "r", true) => {
             matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
         }

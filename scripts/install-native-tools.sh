@@ -14,6 +14,7 @@ apt_options=(
 )
 # File I/O and portable CLI comparisons need a subset of the native tools.
 packages=(lua5.3 lua5.1 nasm php-cli jasmin-sable r-base-core gobjc gdc nim fp-compiler gnat gfortran sqlite3 libsqlite3-dev)
+packages+=(liblua5.3-dev liblua5.1-0-dev)
 # GNU as with gcc builds the AT&T dialect, the cross compiler and
 # qemu run the ARM64 one, lli runs LLVM IR and wabt assembles
 # WebAssembly text.
@@ -27,7 +28,7 @@ case "${1:-}" in
   --cli-only) ;;
   '')
     # opam, OCaml and GMP build Rocq when its cache is cold.
-    packages+=(gcc lua5.4 ruby perl octave opam ocaml-nox libgmp-dev)
+    packages+=(gcc lua5.4 liblua5.4-dev ruby perl octave opam ocaml-nox libgmp-dev)
     if [ "${INSTALL_OPENGML:-true}" != false ]; then
       packages+=(g++ libffi-dev patch pkg-config scons)
     fi

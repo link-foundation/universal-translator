@@ -2918,6 +2918,8 @@ removeDirectory("docs");
     let meta = translator.to_meta(source, "javascript").unwrap();
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
+        "lua",
+        "lua@5.1",
         "ada",
         "pascal",
         "d",

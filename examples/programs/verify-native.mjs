@@ -48,6 +48,7 @@ import { runDartSource } from './dart-source.mjs';
 import { runDotNetSource } from './dotnet-source.mjs';
 import { runGoSource } from './go-source.mjs';
 import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
+import { luaEnvironment } from './lua-source.mjs';
 import { withRandomProgress } from './random-progress.mjs';
 import { createRocqRunner } from './rocq-source.mjs';
 import { createSqliteRunner } from './sqlite-source.mjs';
@@ -389,7 +390,7 @@ function runTypeScript(file, _library, execution) {
 
 const runLua = (tool, file, execution) =>
   runRandomReplay(tool, [], execution, 'replay-random.lua', file, {
-    env: { ...process.env, LUA_PATH: `${dirname(file)}/?.lua;;` },
+    env: luaEnvironment(tool, file),
   });
 
 function runWebAssembly(tool, file, execution, options) {

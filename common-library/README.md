@@ -164,6 +164,20 @@ Ada uses qualified calls such as `Common_Library.File_Size`. GNAT reads
 directory entries as UTF-8 bytes and sorts them before returning a text array.
 Shortening a file calls POSIX `truncate` on 64-bit Linux.
 
+Lua uses `common_library.file_size` and the other snake case names. Path
+operations load `ut_filesystem.so` on first use. The extension requires
+POSIX and headers matching the Lua interpreter. From `common-library/`
+on Linux, build for Lua 5.4 with
+
+```sh
+cc -std=c11 -shared -fPIC -I/usr/include/lua5.4 ut_filesystem.c -o ut_filesystem.so
+```
+
+Use the corresponding header directory for Lua 5.1 or 5.3. Put the module
+on `LUA_CPATH` and `common_library.lua` on `LUA_PATH`. The native verifier
+builds the extension in the temporary program directory and accepts header
+overrides such as `LUA51_INCLUDE_DIR`. Plain stream I/O needs only Lua.
+
 The C11 and C++17 libraries use POSIX paths and file descriptors. Java
 uses NIO.2 for symbolic link checks when available. On earlier Java
 releases it invokes `/usr/bin/test -L` with the absolute path as a separate

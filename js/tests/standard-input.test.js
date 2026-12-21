@@ -359,6 +359,8 @@ removeDirectory("docs");
   const meta = translator.toMeta(program, 'javascript');
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
+    'lua',
+    'lua@5.1',
     'ada',
     'pascal',
     'd',
