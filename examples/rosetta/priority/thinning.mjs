@@ -209,8 +209,7 @@ export const thinning = {
   result := ""
   for j := 0; j < size; j++ {
     if j > 0 && j % stride == 0 { result += "\\n" }
-    digit := image[j]
-    result = fmt.Sprintf("%v%v", result, digit)
+    result += fmt.Sprint(image[j])
   }
   return result
 }`,

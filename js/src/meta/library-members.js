@@ -389,7 +389,7 @@ function swiftStringViewLength(receiver, typeOf, { legacy = false } = {}) {
   return undefined;
 }
 
-function rustToString(receiver, typeOf) {
+function scalarText(receiver, typeOf) {
   const type = typeOf(receiver);
   if (type === 'text') {
     return receiver;
@@ -472,7 +472,7 @@ const textMembers = {
     'property:bytesize': rubyEncodedLength,
     'method:bytesize': rubyEncodedLength,
   },
-  rust: { 'method:count': rustCharCount, 'method:to_string': rustToString },
+  rust: { 'method:count': rustCharCount, 'method:to_string': scalarText },
   scala: { 'property:length': jvmEncodedLength },
   swift: { 'property:count': swiftStringViewLength },
   typescript: { 'property:length': ecmaEncodedLength },
@@ -1128,8 +1128,22 @@ function resolveCall(
   if (configured) {
     return configured;
   }
+  return resolveScalarCall(current, language, version, imports, typeOf);
+}
+
+function resolveScalarCall(current, language, version, imports, typeOf) {
+  const { callee, arguments: args } = current;
   const [value] = args;
   const type = args.length === 1 ? typeOf(value) : undefined;
+  // Sprint inserts spaces between adjacent non-string operands. A single
+  // integer or string uses the same conversion as Rust's to_string().
+  if (hasSpelling('library-format-text', 'call', callee, language)) {
+    const scalar =
+      args.length === 1 && imports.has('import "fmt"')
+        ? scalarText(value, typeOf)
+        : undefined;
+    return scalar ?? { ...current, unresolvedMember: callee };
+  }
   if (hasSpelling(absMember, 'call', callee, language)) {
     return numeric(type)
       ? withSpelling(absoluteValue(absoluteValueName, args), callee)

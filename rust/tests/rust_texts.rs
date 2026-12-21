@@ -729,6 +729,10 @@ fn formats_one_computed_value_as_text() {
     for (from, source) in [
         (
             "go",
+            "package main\nimport \"fmt\"\nfunc main() { width := 3; result := fmt.Sprint(width); fmt.Println(result) }",
+        ),
+        (
+            "go",
             "package main\nimport \"fmt\"\nfunc main() { width := 3; result := fmt.Sprintf(\"%v\", width); fmt.Println(result) }",
         ),
         (
@@ -755,6 +759,30 @@ fn formats_one_computed_value_as_text() {
             meaning_difference(&input, &after).is_none(),
             "{from}: {output}"
         );
+    }
+}
+
+#[test]
+fn resolves_sprint_only_for_imported_single_integer_and_text_arguments() {
+    let translator = Translator::new();
+    let program = |args: &str, imports: &str| {
+        format!(
+            "package main\n{imports}\nfunc main() {{ result := fmt.Sprint({args}); fmt.Println(result) }}"
+        )
+    };
+    let fmt = r#"import "fmt""#;
+    assert!(rust(&program(r#""ok""#, fmt), "go").contains(r#"result = "ok""#));
+    for (args, import) in [
+        ("1, 2", fmt),
+        ("[]int{1, 2}", fmt),
+        ("true", fmt),
+        ("1.5", fmt),
+        ("1", ""),
+    ] {
+        let error = translator
+            .translate(&program(args, import), "go", "rust", Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("\"fmt.Sprint\""), "{error}");
     }
 }
 

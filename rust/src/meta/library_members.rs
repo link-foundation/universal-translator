@@ -931,6 +931,16 @@ fn matlab_text_length(
     text_length(kind, (*text).clone(), spelling)
 }
 
+fn scalar_text(value: &Node, kind: Option<&str>) -> Option<Node> {
+    match kind {
+        Some("text") => Some(value.clone()),
+        Some("integer") => Some(
+            Node::new("Interpolation").with("parts", vec![value.clone().with("type", "integer")]),
+        ),
+        _ => None,
+    }
+}
+
 pub(super) fn resolve_expression(
     current: &Node,
     language: &str,
@@ -985,17 +995,12 @@ pub(super) fn resolve_expression(
         return Some(count);
     }
     if let Some((form, member, mut receiver)) = member_access(current) {
-        if language == "rust" && form == "method" && member == "to_string" {
-            match type_of(&receiver).as_deref() {
-                Some("text") => return Some(receiver),
-                Some("integer") => {
-                    return Some(
-                        Node::new("Interpolation")
-                            .with("parts", vec![receiver.with("type", "integer")]),
-                    );
-                }
-                _ => {}
-            }
+        if language == "rust"
+            && form == "method"
+            && member == "to_string"
+            && let Some(value) = scalar_text(&receiver, type_of(&receiver).as_deref())
+        {
+            return Some(value);
         }
         if language == "java"
             && form == "method"
@@ -1179,6 +1184,16 @@ pub(super) fn resolve_expression(
     };
     if configured.is_some() {
         return configured;
+    }
+    // Sprint inserts spaces between adjacent non-string operands.
+    if has_spelling("library-format-text", "call", callee, language) {
+        if source.imports.contains("import \"fmt\"")
+            && let [value] = args.as_slice()
+            && let Some(result) = scalar_text(value, type_of(value).as_deref())
+        {
+            return Some(result);
+        }
+        return Some(current.clone().with("unresolvedMember", callee));
     }
     if has_spelling(ABS, "call", callee, language) {
         if let [value] = args.as_slice()

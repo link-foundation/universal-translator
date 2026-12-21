@@ -188,6 +188,7 @@ ontology:
     is: library-member
     means: Interpolation
     binding: format fmt.Sprintf go
+    binding: call fmt.Sprint go
   library-array-construction:
     is: library-member
     means: NewArray ArrayLiteral

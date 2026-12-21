@@ -537,6 +537,10 @@ it('retains the conversion to text when a single computed value is formatted', (
   const sources = [
     [
       'go',
+      'package main\nimport "fmt"\nfunc main() { width := 3; result := fmt.Sprint(width); fmt.Println(result) }',
+    ],
+    [
+      'go',
       'package main\nimport "fmt"\nfunc main() { width := 3; result := fmt.Sprintf("%v", width); fmt.Println(result) }',
     ],
     [
@@ -560,6 +564,21 @@ it('retains the conversion to text when a single computed value is formatted', (
     expect(
       meaningDifference(input, translator.toMeta(output, 'rust'))
     ).toBeUndefined();
+  }
+});
+
+it('resolves fmt.Sprint only for imported single integer and text arguments', () => {
+  const program = (args, imports = 'import "fmt"') =>
+    `package main\n${imports}\nfunc main() { result := fmt.Sprint(${args}); fmt.Println(result) }`;
+  expect(rust(program('"ok"'), 'go')).toContain('result = "ok"');
+  for (const source of [
+    program('1, 2'),
+    program('[]int{1, 2}'),
+    program('true'),
+    program('1.5'),
+    program('1', ''),
+  ]) {
+    expect(() => rust(source, 'go')).toThrow('"fmt.Sprint"');
   }
 });
 
