@@ -6,6 +6,7 @@ import { windowSvg, sheetSvg } from './printMedia.mjs';
 import { wheelSvg } from './colour-wheel.mjs';
 import { voxelSvg } from './voxel-svg.mjs';
 import { meshSvg } from './mesh-svg.mjs';
+import { barsSvg, rodSvg, snailSvg } from './frame-svg.mjs';
 import { motionSvg } from './motion-svg.mjs';
 function spirals({ sizes }, values) {
   let index = 0;
@@ -215,6 +216,9 @@ export function renderPlot(task, input, order = 5) {
     voxels: () => voxelSvg(task.plot, values),
     mesh: () => meshSvg(task.plot, values),
     wheel: () => wheelSvg(values),
+    rod: () => rodSvg(values),
+    bars: () => barsSvg(values),
+    snail: () => snailSvg(values),
     pendulum: () => motionSvg(kind, values),
     rectangles: () => motionSvg(kind, values),
     gaussian: () => gaussianSvg(values),

@@ -255,6 +255,21 @@ Page 12012 draws 24 nested rectangles. Each triple gives half width,
 half height and the delay in milliseconds for the stroke animation.
 Delays increase by 80 milliseconds from the outside inward.
 
+Page 11987 outputs pairs of frame delay in milliseconds and character
+code. The SVG displays one of `|`, `/`, `-` and `\` at a time, stepping
+every quarter second and returning to the first character after one second.
+
+Page 12391 outputs six groups, each containing a hue and 40 vertical
+positions for one horizontal raster bar. The programs compute two
+parabolic arcs by multiplication or by accumulating their differences.
+Each successive bar starts four frames later in the cycle. The renderer
+closes the cycle at four seconds and adds the specular highlights.
+
+Page 22178 outputs horizontal position, head extension and lift at eight
+frames per second. The renderer interpolates the positions during a
+ten-second crossing and shifts the shell back as the head reaches forward.
+Both ends of the crossing are outside the visible frame.
+
 ### Wireframes
 
 Mesh programs return triples of 3D coordinates. The SVG adapter

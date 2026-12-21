@@ -154,6 +154,7 @@ import { colourWheel } from './colour-wheel.mjs';
 import { spongeOne, spongeTwo } from './sponges.mjs';
 import { rotatingCube, houseAndBars, aircraft } from './models.mjs';
 import { riemannSurface, catenoid, sphere, stadium } from './surfaces.mjs';
+import { frameSequences } from './frame-sequences.mjs';
 import { pendulum, vibratingRectangles } from './motion.mjs';
 import { pythagorasTree } from './pythagoras-tree.mjs';
 import { threePoints, rodrigues } from './curve-rotation.mjs';
@@ -675,6 +676,7 @@ export const integerGroups = {
     dragon,
     hilbert,
     fractalTree,
+    ...frameSequences,
     pendulum,
     vibratingRectangles,
     riemannSurface,

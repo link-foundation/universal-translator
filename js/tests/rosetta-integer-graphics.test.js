@@ -31,7 +31,9 @@ it('checks integer examples for complete SVG rendering', () => {
       expect(stdout.includes('fill-rule="nonzero"')).toBe(true);
       expect(expected.slice(-2)).toEqual(expected.slice(0, 2));
     }
-    if (plot.kind === 'rectangles' || plot.kind === 'pendulum') {
+    if (
+      ['rectangles', 'pendulum', 'rod', 'bars', 'snail'].includes(plot.kind)
+    ) {
       expect(stdout.includes('repeatCount="indefinite"')).toBe(true);
       continue;
     }
@@ -98,6 +100,52 @@ it('checks integer examples for the pendulum period and fading rectangles', () =
         rings[i + 1] < rings[i - 2] &&
         rings[i + 2] > rings[i - 1]
     ).toBe(true);
+  }
+});
+
+it('clears each rod glyph at the quarter-second frame boundary', () => {
+  const rod = tasks.find(({ pageid }) => pageid === 11987);
+  const svg = renderPlot(rod, rod.expected.join('\n'));
+  const glyphs = [
+    ...svg.matchAll(
+      /<text [^>]+>(.)<animate [^>]*calcMode="discrete" dur="1000ms" values="([^"]+)"/gu
+    ),
+  ];
+  expect(glyphs.map(([, glyph]) => glyph).join('')).toBe('|/-\\');
+  expect(glyphs.map(([, , mask]) => mask)).toEqual([
+    '1;0;0;0',
+    '0;1;0;0',
+    '0;0;1;0',
+    '0;0;0;1',
+  ]);
+  const invalid = [...rod.expected];
+  invalid[1] = 60;
+  expect(() => renderPlot(rod, invalid.join('\n'))).toThrow();
+});
+
+it('closes the six raster cycles and keeps each bar on screen', () => {
+  const bars = tasks.find(({ pageid }) => pageid === 12391);
+  const svg = renderPlot(bars, bars.expected.join('\n'));
+  const paths = [
+    ...svg.matchAll(/attributeName="y" values="([^"]+)" dur="4s"/gu),
+  ];
+  expect(paths.length).toBe(6);
+  for (const [, path] of paths) {
+    const y = path.split(';').map(Number);
+    expect(y.length).toBe(41);
+    expect(y[40]).toBe(y[0]);
+    expect([Math.min(...y), Math.max(...y)]).toEqual([20, 420]);
+  }
+});
+
+it('moves the snail across the stage with ten complete strides', () => {
+  const rows = exampleRows(22178);
+  expect(rows.slice(0, 3)).toEqual([-250, 0, 0]);
+  expect(rows.slice(-3)).toEqual([550, 0, 0]);
+  for (let stride = 0; stride < 10; stride++) {
+    const peak = 24 * stride + 12;
+    expect(rows.slice(peak, peak + 3)).toEqual([-210 + 80 * stride, 24, 16]);
+    expect(rows.slice(peak + 13, peak + 15)).toEqual([0, 0]);
   }
 });
 
