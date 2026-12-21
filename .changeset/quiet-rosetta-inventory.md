@@ -571,3 +571,5 @@ Read Julia and Nim expressions with quoted arguments, preserve escaped and raw N
 Preserve Nim callback indentation and distinct identifiers. Add stream, file, Unicode and radix operations to both translators.
 
 Translate Julia file, stream and array operations in both engines and verify signed circle tangency and super-d numbers in four languages.
+
+Preserve Dart callbacks, arguments, file operations and growable lists in both translators. Keep Julia directory calls and integer search fixtures in sync.

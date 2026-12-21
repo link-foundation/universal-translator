@@ -742,3 +742,60 @@ preserves the ontology without also reading standard input. See the
    records 4,614 entries including four known gaps. Separate hosted
    comparisons exercise both engines. These observations leave independent
    Julia sources and the remaining task profiles open.
+
+## Dart callbacks and growable lists
+
+At 98588ab2, both native jobs [finished successfully](data/2026-12-21/manual-50793887930.log.gz).
+The [draft run](data/2026-12-21/checks-50793904436.log.gz) shows a Julia
+fixture mismatch on page 11873 at lines 18210–18217. The new spelling
+`utlength` affected 29 integer searches. Compare the [failure](data/2026-12-21/batch197-ci-red.log.gz)
+with [the fresh comparison](data/2026-12-21/batch197-ci-green.log.gz)
+after regenerating just the Julia bindings. All other inputs were
+[compared with the originals](data/2026-12-21/batch197-ci-julia.log.gz).
+The [Rust job](data/2026-12-21/job-156751449574.log.gz) failed at lines
+12338–12359. The Julia call to make a directory remained an ordinary
+call. Commit 314453a7 includes Julia in the Rust path recognizer.
+Reproduce with `cargo test -j 1 --test ontology retains_path_operations_and_the_byte_count_in_both_directions`.
+
+Run `bun experiments/issue-57-session/priority-readback.mjs dart` after
+each change. These counts measure JavaScript engine round trips over
+incomplete contracts. Neither a round trip nor a native run supplies an
+independent Dart input.
+
+1. Stream, file and argument operations raised the count from 464 of 544
+   to [528 of 546](data/2026-12-21/batch196-readback.jsonl.gz). Preserve
+   the UTF-8 byte stream and require the actual entry parameter for
+   arguments. Compare [seven failures](data/2026-12-21/batch196-red.log.gz)
+   with [127 passing tests](data/2026-12-21/batch196-unit.log.gz).
+   Reproduce the [path checks](data/2026-12-21/batch196-links.log.gz)
+   with `bun experiments/issue-57-session/linked-paths.mjs - dart`.
+   Truncation checks the file before opening it for append. This assumes
+   no concurrent replacement of the path. The [three examples](data/2026-12-21/batch196-native-gold.log.gz)
+   and [64 programs](data/2026-12-21/batch196-native.log.gz) matched Dart 3.6.0.
+   After [download errors](data/2026-12-21/batch196-dart.log.gz) the
+   SDK came from the official [image index](data/2026-12-21/batch196-dart-image.json.gz)
+   and [ARM64 layer manifest](data/2026-12-21/batch196-dart-layers.json.gz).
+   Checked the SDK layer against its SHA-256 digest before extraction.
+2. An append requires a growable list. Preserve the named argument in
+   `List.filled`, reject fixed receivers and check aliases. The count
+   rose to [542](data/2026-12-21/batch197-readback.jsonl.gz), but
+   [eight native programs failed](data/2026-12-21/batch197-native.log.gz).
+   Empty literals had type `List<dynamic>`. Use typed declarations and
+   infer the element type from consistent writes, including text and
+   real values. Recheck with `bun test js/tests/array-growth.test.js`.
+   All [14 programs](data/2026-12-21/batch197a-native.log.gz) matched
+   134 runs. [String and real writes](data/2026-12-21/batch197d-native.log.gz)
+   printed the expected values.
+3. Recognize `Function` parameter and result types, including signatures
+   containing commas. The first implementation passed the callback tests
+   but [only 33 programs](data/2026-12-21/batch198-readback.err.gz)
+   survived. A parenthesized condition followed by a brace looked like
+   a block lambda. Parse the outer parentheses in the control statement.
+   The [regression](data/2026-12-21/batch198-condition-red.log.gz)
+   now passes with [59 other callback tests](data/2026-12-21/batch198b-unit.log.gz).
+   All [546 round trips](data/2026-12-21/batch198b-readback.jsonl.gz)
+   preserve meaning and [eight native programs](data/2026-12-21/batch198b-native.log.gz)
+   matched 20 runs. Repeat both engines' comparisons in the hosted native
+   array job. The [268 focused tests](data/2026-12-21/batch198-sync.log.gz)
+   pass and the [parity check](data/2026-12-21/batch198-parity-check.log.gz)
+   still lists four gaps.

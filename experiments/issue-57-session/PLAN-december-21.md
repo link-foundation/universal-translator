@@ -98,3 +98,6 @@
 - [x] Check [tangent circles and super-d numbers](../../docs/case-studies/issue-57/december-21-more.md#tangent-circles-and-super-d-numbers) across all twelve directions and 29 more profiles. Verify the signed circle distances and all 50 integers independently.
 - [x] Identify the Nim assertion in the hosted Rust suite, update the regression and verify Julia round trips for 546 programs in the JavaScript engine. Check native Julia behavior for all 91 repaired programs and the four regenerated examples.
 - [ ] Check the Rust and native jobs, compare both translators, and keep filling the 614 absent and 546 partial contracts. Keep the 443 incomplete module translations, four mappings and mandatory gate open.
+
+- [x] Diagnose the Julia fixture and Rust path regressions at 98588ab2. Check 29 regenerated inputs, then [compare Dart callbacks, file operations and growth](../../docs/case-studies/issue-57/december-21-more.md#dart-callbacks-and-growable-lists) against 546 partial contracts and native samples.
+- [ ] Verify hosted Rust, Bun and native checks on the combined changes. Exercise exact decimal powers across four languages, continue filling 614 absent cases and investigate missing operations in wider profiles. The full gate and module audit remain open.
