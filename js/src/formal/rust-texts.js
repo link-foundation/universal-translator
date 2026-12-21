@@ -5,7 +5,9 @@
 // ownership (`String::new()`, `String::from`, `.clone()`, `push_str`,
 // `format!`) back to the same meta program.
 
-import { name, node, rewrite, text, walk } from '../meta/tree.js';
+import { block, name, node, rewrite, text, walk } from '../meta/tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
+import { usedNames } from '../meta/for-each.js';
 import { rustPrintParts } from './rust-print.js';
 import { splitVersion } from './versions.js';
 
@@ -16,6 +18,16 @@ export const mainScope = '';
 const commonLibrary = 'common';
 
 const isFunction = (item) => item.kind === 'Function';
+
+function needsOwnedReturn(item) {
+  // Rust can elide an output lifetime when one input carries a borrow.
+  return (
+    item.returnType === 'text' &&
+    (item.parameters ?? []).filter(
+      ({ type }) => type === 'text' || type?.startsWith('source:&')
+    ).length !== 1
+  );
+}
 
 // The texts a program builds at run time: per scope the variables that hold
 // one, and the functions that return one. A variable is built when a value
@@ -33,7 +45,9 @@ export function builtTexts(program) {
     },
   ];
   const variables = new Map(scopes.map(({ id }) => [id, new Set()]));
-  const returning = new Set();
+  const returning = new Set(
+    functions.filter(needsOwnedReturn).map((item) => item.name)
+  );
   const isBuilt = (value, scope) =>
     isBuiltText(value, variables.get(scope), returning);
   let changed = true;
@@ -85,12 +99,15 @@ export function builtTexts(program) {
 function isBuiltText(value, variables, returning) {
   switch (value?.kind) {
     case 'Interpolation':
+    case 'ReadCharacter':
     case 'ReadLine':
     case 'ReadFile':
     case 'TcpReceive':
     case 'TextItem':
     case 'TextSlice':
       return true;
+    case 'Index':
+      return value.array.type === 'array<text>';
     case 'Name':
       return variables?.has(value.name) ?? false;
     case 'Call':
@@ -155,7 +172,9 @@ export const withOwnedTexts = (Base) =>
       if (parameter || !this.isBuilt(value)) {
         return call('String::from', [value]);
       }
-      return value.kind === 'Name' && !given ? call('.clone', [value]) : value;
+      return value.kind === 'Index' || (value.kind === 'Name' && !given)
+        ? call('.clone', [value])
+        : value;
     }
 
     // The value where a `&str` is expected.
@@ -166,6 +185,9 @@ export const withOwnedTexts = (Base) =>
     }
 
     expression(expression, parent = 0) {
+      if (expression.rustCharacter) {
+        return `'\\u{${expression.value.codePointAt(0).toString(16)}}'`;
+      }
       return expression.kind === 'RustBorrow'
         ? `&${super.expression(expression.operand, 9)}`
         : super.expression(expression, parent);
@@ -235,11 +257,17 @@ export const withOwnedTexts = (Base) =>
         library || parameters
           ? {
               ...expression,
-              arguments: expression.arguments.map((value, index) =>
-                library || parameters[index]?.type === 'text'
-                  ? this.borrowed(value)
-                  : value
-              ),
+              arguments: expression.arguments.map((value, index) => {
+                if (library || parameters[index]?.type === 'text') {
+                  return this.borrowed(value);
+                }
+                // A Vec parameter takes ownership. Keep named vectors
+                // available to the caller, including the next iteration.
+                return value.kind === 'Name' &&
+                  ['array', 'array<real>', 'array<text>'].includes(value.type)
+                  ? call('.clone', [value])
+                  : value;
+              }),
             }
           : expression
       );
@@ -249,6 +277,12 @@ export const withOwnedTexts = (Base) =>
 // `&text` and `&mut text` denote the value they borrow.
 export const withBorrows = (Base) =>
   class BorrowParser extends Base {
+    textLiteral(token) {
+      return token.quote === "'"
+        ? { ...text(token.value), rustCharacter: true }
+        : super.textLiteral(token);
+    }
+
     primary() {
       if (this.accept('&')) {
         this.accept('mut');
@@ -318,8 +352,43 @@ export function recognizeOwnedTexts(program, { from } = {}) {
   if (!from || splitVersion(from).id !== 'rust') {
     return program;
   }
-  return rewrite(program, (current) => {
+  const callbacks = new Map(
+    program.functions.map((item) => [item.name, item.parameters])
+  );
+  // Mark local clones before removing Rust ownership syntax. Call
+  // arguments cloned by the writer must still read back as arguments.
+  const marked = rewrite(program, (item) => {
+    const call = item.value;
+    if (
+      item.kind === 'Declaration' &&
+      call?.kind === 'Call' &&
+      call.callee.endsWith('.clone') &&
+      ownedText(call).kind === 'Name'
+    ) {
+      return { ...item, rustClone: true };
+    }
+    return item;
+  });
+  return rewrite(marked, (current) => {
+    if (
+      current.kind === 'Declaration' &&
+      current.type?.startsWith('function<') &&
+      current.value
+    ) {
+      return { ...current, value: callbackValue(current.value, callbacks) };
+    }
     if (current.kind === 'Call') {
+      const parameters = callbacks.get(current.callee);
+      if (parameters?.some(({ type }) => type?.startsWith('function<'))) {
+        return {
+          ...current,
+          arguments: current.arguments.map((value, i) =>
+            parameters[i]?.type?.startsWith('function<')
+              ? callbackValue(value, callbacks)
+              : value
+          ),
+        };
+      }
       return ownedText(current);
     }
     const appending =
@@ -334,5 +403,92 @@ export function recognizeOwnedTexts(program, { from } = {}) {
       operator: '=',
       value: builtText([name(appending[1]), current.expression.arguments[0]]),
     });
+  });
+}
+
+// Only a named function assigned or passed to an Rc<dyn Fn(...) -> ...>
+// loses its ownership wrapper. Data retains the allocation.
+function callbackValue(value, functions) {
+  if (value.kind !== 'Call' || value.callee !== 'std::rc::Rc::new') {
+    return value;
+  }
+  const [target] = value.arguments;
+  return value.arguments.length === 1 &&
+    target.kind === 'Name' &&
+    functions.has(target.name)
+    ? target
+    : value;
+}
+
+// A Vec clone owns separate storage. Wait for the element type so even
+// an empty list gets a valid fill without reading its first element.
+export function lowerVectorClones(program, { from } = {}) {
+  if (!from || splitVersion(from).id !== 'rust') {
+    return program;
+  }
+  let variable;
+  const copyIndex = () => {
+    const used = usedNames(
+      program,
+      program.functions.flatMap((fn) => fn.parameters ?? [])
+    );
+    let index = 0;
+    while (used.has(`copyindex${index}`)) {
+      index++;
+    }
+    return `copyindex${index}`;
+  };
+  return rewrite(program, (current) => {
+    if (
+      current.kind !== 'Block' ||
+      !current.statements.some((s) => s.rustClone)
+    ) {
+      return current;
+    }
+    const statements = [];
+    for (const statement of current.statements) {
+      statements.push(statement);
+      if (!statement.rustClone) {
+        continue;
+      }
+      delete statement.rustClone;
+      const array = statement.value;
+      const type = array.type;
+      if (
+        array.kind !== 'Name' ||
+        array.name === statement.name ||
+        !['array', 'array<text>', 'array<real>'].includes(type)
+      ) {
+        continue;
+      }
+      variable ??= copyIndex();
+      const element = type === 'array' ? 'integer' : type.slice(6, -1);
+      const length = node('Length', { array, type: 'integer' });
+      const fill =
+        element === 'text'
+          ? node('Text', { value: '', type: element })
+          : node('Number', { value: 0, type: element });
+      statement.value = node('NewArray', { length, fill, type });
+      statement.elementsAssigned = true;
+      const index = node('Name', { name: variable, type: 'integer' });
+      const store = node('IndexAssignment', {
+        name: statement.name,
+        index,
+        value: node('Index', { array, index, type: element }),
+        ...(element === 'integer' ? {} : { type: element }),
+      });
+      statements.push(
+        inheritOrigin(
+          node('CountingLoop', {
+            variable,
+            start: node('Number', { value: 0, type: 'integer' }),
+            end: length,
+            body: block([store]),
+          }),
+          statement
+        )
+      );
+    }
+    return { ...current, statements };
   });
 }

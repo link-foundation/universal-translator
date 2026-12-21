@@ -11,12 +11,25 @@ impl Emitter {
         let nul = match self.id() {
             "javascript" | "typescript" | "python" | "ruby" | "go" | "java" | "csharp"
             | "kotlin" | "dart" => Some("\\u0000"),
-            "php" | "perl" => Some("\\x00"),
-            "rust" | "swift" => Some("\\u{0}"),
+            "php" | "perl" | "d" | "nim" | "lean" | "zig" => Some("\\x00"),
+            "lua" | "cpp" => Some("\\000"),
+            "rust" => Some("\\u{0}"),
             _ => None,
         };
         if let Some(nul) = nul {
             result = result.replace('\0', nul);
+        }
+        if self.id() == "swift" && result.chars().any(char::is_control) {
+            use std::fmt::Write;
+            let mut escaped = String::with_capacity(result.len());
+            for ch in result.chars() {
+                if ch.is_control() {
+                    write!(escaped, "\\u{{{:x}}}", ch as u32).unwrap();
+                } else {
+                    escaped.push(ch);
+                }
+            }
+            result = escaped;
         }
         // Characters that would start an embedded variable, such as $ in PHP.
         for sigil in self.syntax.escape_sigils {
@@ -40,5 +53,14 @@ impl Emitter {
 
     pub(crate) fn base_quote(&self, value: &str) -> String {
         format!("\"{}\"", self.escape(value, Format::None))
+    }
+
+    pub(crate) fn text_expression(&mut self, value: &str) -> String {
+        let literal = self.quote(value);
+        if self.id() == "cpp" && value.contains('\0') {
+            self.uses.insert("string");
+            return format!("std::string({literal}, {})", value.len());
+        }
+        literal
     }
 }

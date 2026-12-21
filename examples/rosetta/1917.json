@@ -1,0 +1,16 @@
+{
+  "revision": 420341,
+  "scope": "priority",
+  "source": "function square(value) {\n  return value * value;\n}\n\nfunction addOne(value) {\n  return value + 1;\n}\n\nfunction compose(outer, inner) {\n  return (value) => outer(inner(value));\n}\n\nconst squareAfterAdd = compose(square, addOne);\nconst addAfterSquare = compose(addOne, square);\nconsole.log(squareAfterAdd(4));\nconsole.log(addAfterSquare(4));\nconsole.log(compose(squareAfterAdd, addAfterSquare)(2));\n",
+  "sources": {
+    "python": "def square(value):\n    return value * value\ndef add_one(value):\n    return value + 1\ndef compose(outer, inner):\n    return lambda value: outer(inner(value))\n\nsquare_after_add = compose(square, add_one)\nadd_after_square = compose(add_one, square)\nprint(square_after_add(4))\nprint(add_after_square(4))\nprint(compose(square_after_add, add_after_square)(2))\n",
+    "go": "package main\nimport \"fmt\"\n\nfunc square(value int) int {\n    return value * value\n}\nfunc addOne(value int) int {\n    return value + 1\n}\nfunc compose(outer func(int) int, inner func(int) int) func(int) int {\n    return func(value int) int {\n        return outer(inner(value))\n    }\n}\nfunc main() {\n    squareAfterAdd := compose(square, addOne)\n    addAfterSquare := compose(addOne, square)\n    fmt.Println(squareAfterAdd(4))\n    fmt.Println(addAfterSquare(4))\n    fmt.Println(compose(squareAfterAdd, addAfterSquare)(2))\n}\n",
+    "rust": "fn square(value: i64) -> i64 {\n    return value * value;\n}\nfn add_one(value: i64) -> i64 {\n    return value + 1;\n}\nfn compose(outer: std::rc::Rc<dyn Fn(i64) -> i64>, inner: std::rc::Rc<dyn Fn(i64) -> i64>) -> std::rc::Rc<dyn Fn(i64) -> i64> {\n    return std::rc::Rc::new(move |value: i64| -> i64 {\n        return outer(inner(value));\n    });\n}\nfn main() {\n    let square_after_add = compose(std::rc::Rc::new(square), std::rc::Rc::new(add_one));\n    let add_after_square = compose(std::rc::Rc::new(add_one), std::rc::Rc::new(square));\n    println!(\"{}\", square_after_add(4));\n    println!(\"{}\", add_after_square(4));\n    println!(\"{}\", compose(square_after_add, add_after_square)(2));\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "25\n17\n36\n"
+    }
+  ]
+}

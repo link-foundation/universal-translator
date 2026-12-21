@@ -91,7 +91,10 @@ ontology:
     is: library-member
     means: TextLength
     binding: call len python
-    binding: property length ruby
+    binding: call length julia
+    binding: call String.length lean
+    binding: call string_length gml
+    binding: property length ruby lean
     binding: property size ruby
     binding: method length ruby
     binding: method size ruby
@@ -99,9 +102,23 @@ ontology:
   library-utf16-length:
     is: library-member
     means: TextUtf16Length
-    binding: property length javascript typescript kotlin dart
+    binding: property length javascript typescript kotlin dart scala
     binding: property Length csharp vb
-    binding: method length java
+    binding: method length java groovy
+  library-utf8-length:
+    is: library-member
+    means: TextUtf8Length
+    binding: method len rust
+    binding: method size cpp
+    binding: call len go nim
+    binding: call ncodeunits julia
+    binding: call strlen php
+    binding: call string.len lua
+    binding: call String.utf8ByteSize lean
+    binding: call string_byte_length gml
+    binding: property len zig
+    binding: property length d
+    binding: property utf8ByteSize lean
   library-print-line:
     is: library-member
     means: Print
@@ -129,17 +146,51 @@ ontology:
     binding: format printf c objc php
     binding: format fmt.Printf go
     binding: format print! rust
+  library-print-error-line:
+    is: library-member
+    means: PrintError
+    binding: call console.error javascript typescript
+    binding: call System.err.println java kotlin groovy scala
+    binding: call System.Console.Error.WriteLine csharp vb
+    binding: call Console.Error.WriteLine csharp vb
+    binding: call stderr.writeln d dart
+    binding: call eprintln! rust
+    binding: stream-first 'fmt.Fprintln os.Stderr' go
+    binding: stream-first 'println stderr' julia
+  library-print-error:
+    is: library-member
+    means: PrintError
+    binding: call process.stderr.write javascript typescript
+    binding: call sys.stderr.write python
+    binding: call System.err.print java kotlin groovy scala
+    binding: call System.Console.Error.Write csharp vb
+    binding: call Console.Error.Write csharp vb
+    binding: call stderr.write nim d dart
+    binding: call eprint! rust
+    binding: call STDERR.write ruby
+    binding: stream-first 'fmt.Fprint os.Stderr' go
+    binding: stream-first 'print stderr' julia
+    binding: stream-first 'io.stderr.write io.stderr' lua
+    binding: stream-first 'fwrite STDERR' php
+    binding: stream-last 'fputs stderr' c objc
+    binding: stream 'std::cerr' cpp
   library-array-append:
     is: library-member
     means: ArrayAppend
     binding: method push javascript typescript ruby rust
     binding: method append python swift
+    binding: call append go r
+    binding: call array_push php
+    binding: call table.insert lua
+    binding: call push! julia
+    binding: call push perl
     binding: method push_back cpp
-    binding: method add nim
+    binding: method add nim dart
   library-format-text:
     is: library-member
     means: Interpolation
     binding: format fmt.Sprintf go
+    binding: call fmt.Sprint go
   library-array-construction:
     is: library-member
     means: NewArray ArrayLiteral
@@ -150,6 +201,7 @@ ontology:
     binding: call array php
     binding: call array_fill php
     binding: call make go
+    binding: call arrayOf kotlin
     binding: call intArrayOf kotlin
     binding: call doubleArrayOf kotlin
     binding: call List.filled dart
@@ -178,6 +230,7 @@ ontology:
     means: floorDivide
     binding: wrapper Math.floor
     binding: wrapper math.floor lua
+    binding: method div ruby
   library-text-item:
     is: library-member
     means: TextItem
@@ -216,6 +269,10 @@ ontology:
     binding: call inspect.getsource python
     binding: call Function.prototype.toString.call javascript typescript
     gloss: 'inspect the source text of a value'
+  library-read-character:
+    is: library-member
+    means: ReadCharacter
+    binding: common-call read-character
   library-read-line:
     is: library-member
     means: ReadLine
@@ -232,6 +289,62 @@ ontology:
     is: library-member
     means: WriteFile
     binding: common-call write-file
+  library-append-file:
+    is: library-member
+    means: AppendFile
+    binding: common-call append-file
+  library-is-file:
+    is: library-member
+    means: IsFile
+    binding: common-call is-file
+  library-is-directory:
+    is: library-member
+    means: IsDirectory
+    binding: common-call is-directory
+  library-is-symlink:
+    is: library-member
+    means: IsSymlink
+    binding: common-call is-symlink
+  library-list-directory:
+    is: library-member
+    means: ListDirectory
+    binding: common-call list-directory
+  library-real-path:
+    is: library-member
+    means: RealPath
+    binding: common-call real-path
+  library-file-size:
+    is: library-member
+    means: FileSize
+    binding: common-call file-size
+  library-make-directory:
+    is: library-member
+    means: MakeDirectory
+    binding: common-call make-directory
+  library-remove-file:
+    is: library-member
+    means: RemoveFile
+    binding: common-call remove-file
+  library-remove-directory:
+    is: library-member
+    means: RemoveDirectory
+    binding: common-call remove-directory
+  library-rename-path:
+    is: library-member
+    means: RenamePath
+    binding: common-call rename-path
+  library-try-truncate-file:
+    is: library-member
+    means: TryTruncateFile
+    binding: common-call try-truncate-file
+  library-read-file-bytes:
+    is: library-member
+    means: ReadFileBytes
+    binding: common-call read-file-bytes
+  library-write-file-bytes:
+    is: library-member
+    means: WriteFileBytes
+    binding: common-call write-file-bytes
   library-process-arguments:
     is: library-member
     means: ProcessArguments
@@ -354,6 +467,8 @@ ontology:
     gloss: 'a property of a value or node'
   nonempty:
     is: shape
+  explicit-step:
+    is: shape
     gloss: 'a list with at least one entry'
   library-binding:
     is: shape
@@ -369,13 +484,19 @@ ontology:
     gloss: 'a dotted word whose head names a declaration, a parameter or a loop variable of the program, such as stack.push where stack is a declared array'
   non-selection-program:
     is: shape
-    gloss: 'a program with a function or a main statement other than a selection query or trivia'
+    gloss: 'a program with functions or whose nontrivia statements are neither all query evaluations nor all supported SQLite output lines'
   deferred:
     is: shape
     gloss: 'a false eager flag'
   invalid-c-entry-signature:
     is: shape
     gloss: 'a nonempty parameter list other than an integer count followed by a text vector'
+  has-numeric-array-parameter:
+    is: shape
+    gloss: 'a function parameter list that includes an integer or real array'
+  has-numeric-array-parameter-length:
+    is: shape
+    gloss: 'a function that reads the element count of an integer or real array parameter'
   duplicate-record-names:
     is: shape
     gloss: 'a list of record definitions with a repeated name'
@@ -827,12 +948,13 @@ ontology:
     update: statement
   CountingLoop:
     is: statement
-    carries: variable start end body
+    carries: variable start end step body
     variable: word
     start: expression
     end: expression
+    step: expression
     body: block
-    gloss: 'the end is exclusive'
+    gloss: 'the end is exclusive, and the optional step defaults to one'
   ForEach:
     is: statement
     carries: variable array body type
@@ -840,6 +962,11 @@ ontology:
     array: expression
     body: block
     type: type
+  LoopControl:
+    is: statement
+    carries: action
+    action: word
+    gloss: 'break exits the nearest loop and continue begins its next iteration'
   Return:
     is: statement
     carries: value implicit
@@ -851,6 +978,12 @@ ontology:
     value: expression
     newline: truth
     fromLibrary: truth
+  PrintError:
+    is: statement
+    carries: value newline
+    value: expression
+    newline: truth
+    gloss: 'write text on the standard error stream with an optional line ending'
   Evaluate:
     is: statement
     carries: expression
@@ -1079,6 +1212,41 @@ ontology:
     type: number
     yields: number
     gloss: 'the nonnegative magnitude of a number, with the same numeric sort'
+  DecodeFloat64LE:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: real
+    yields: real
+    gloss: 'read a little-endian IEEE 754 binary64 value from eight consecutive bytes at a checked byte offset'
+  EncodeFloat64LE:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: array
+    yields: array
+    gloss: 'encode a binary64 value as eight little-endian bytes, rejecting NaN when the host representation cannot preserve its payload'
+  TextDecodeUtf8:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: text
+    yields: text
+    gloss: 'decode a bounded byte array slice as UTF-8, replacing malformed sequences and retaining a leading BOM'
+  ParseIntegerRadix:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'read signed ASCII digits in base 2 through 36, or use base zero to detect binary, octal and hex prefixes before defaulting to decimal. Invalid or inexact inputs yield zero'
+  FormatIntegerRadix:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: text
+    yields: text
+    gloss: 'format a signed safe integer in base 2 through 36 with lowercase ASCII digits and no prefix. Invalid inputs yield empty text'
   TextUtf16Length:
     is: expression
     carries: arguments type
@@ -1086,6 +1254,27 @@ ontology:
     type: integer
     yields: integer
     gloss: 'the number of UTF-16 code units in a text'
+  TextUtf8Length:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the number of bytes in the UTF-8 encoding of a text'
+  TextUtf8Byte:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'the unsigned UTF-8 byte at a zero-based integer position, or zero outside the encoding'
+  RandomBelow:
+    is: expression
+    carries: arguments type
+    arguments: expressions
+    type: integer
+    yields: integer
+    gloss: 'a fresh host pseudo-random integer from zero up to but excluding a positive signed 32-bit literal bound'
   TextLength:
     is: expression
     carries: arguments type
@@ -1168,6 +1357,10 @@ ontology:
     is: expression
     carries: arguments
     arguments: expressions
+  ReadCharacter:
+    is: IOOperation
+    yields: text
+    gloss: 'read one Unicode scalar from UTF-8 standard input, including a line terminator, or empty text at EOF'
   ReadLine:
     is: IOOperation
     yields: text
@@ -1187,6 +1380,76 @@ ontology:
     signatureParameters: text text
     yields: nothing
     gloss: 'create or replace the file at the first given path with the second given text encoded as UTF-8'
+  AppendFile:
+    is: IOOperation
+    signatureParameters: text text
+    yields: nothing
+    gloss: 'open the file in append mode, creating it if absent, and write the given UTF-8 text without an extra terminator'
+  IsFile:
+    is: IOOperation
+    signatureParameters: text
+    yields: boolean
+    gloss: 'whether the path refers to a regular file'
+  IsDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: boolean
+    gloss: 'whether the path refers to a directory'
+  IsSymlink:
+    is: IOOperation
+    signatureParameters: text
+    yields: boolean
+    gloss: 'whether the final path entry is a symbolic link, including a dangling link'
+  ListDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: 'array<text>'
+    gloss: 'list direct entry names including hidden names in Unicode scalar order, excluding dot and dot dot'
+  RealPath:
+    is: IOOperation
+    signatureParameters: text
+    yields: text
+    gloss: 'resolve an existing path and all its symbolic links to an absolute path'
+  FileSize:
+    is: IOOperation
+    signatureParameters: text
+    yields: integer
+    gloss: 'return the size of the file at the given path in bytes'
+  MakeDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: nothing
+    gloss: 'create one directory at the given path or succeed if it already names a directory'
+  RemoveFile:
+    is: IOOperation
+    signatureParameters: text
+    yields: nothing
+    gloss: 'remove a file entry at the given path without removing directories'
+  RemoveDirectory:
+    is: IOOperation
+    signatureParameters: text
+    yields: nothing
+    gloss: 'remove the empty directory at the given path'
+  RenamePath:
+    is: IOOperation
+    signatureParameters: text text
+    yields: nothing
+    gloss: 'move the file or directory at the given path to a new name on the same filesystem'
+  TryTruncateFile:
+    is: IOOperation
+    signatureParameters: text integer
+    yields: boolean
+    gloss: 'shorten an existing file to the given byte count and report success, rejecting negative lengths and lengths at least the current size'
+  ReadFileBytes:
+    is: IOOperation
+    signatureParameters: text
+    yields: array
+    gloss: 'read every byte of the file at the given path, in order, as integers from zero through 255'
+  WriteFileBytes:
+    is: IOOperation
+    signatureParameters: text array
+    yields: nothing
+    gloss: 'create or replace the file at the first given path with the byte values of the given array in order; each value must be an integer from zero through 255'
   SetLiteral:
     is: expression
     carries: elements order
@@ -1237,6 +1500,11 @@ ontology:
   Sub:
     is: node
     surface: vb
+  CUnsignedCharCast:
+    is: expression
+    carries: operand
+    operand: expression
+    gloss: 'a C conversion to unsigned char whose operand may denote a UTF-8 byte in a text object'
   CppStringLiteral:
     is: expression
     carries: raw
@@ -1390,6 +1658,14 @@ ontology:
   array-growth:
     is: capability
     means: ArrayAppend
+  numeric-array-parameter:
+    is: capability
+    means: Function
+    with: parameters has-numeric-array-parameter
+  numeric-array-parameter-length:
+    is: capability
+    means: Function
+    with: has-numeric-array-parameter-length
   common-collections:
     is: capability
     means: CollectionCall map stack queue
@@ -1408,15 +1684,34 @@ ontology:
   tcp-sockets:
     is: capability
     means: TcpListen TcpLocalPort TcpConnect TcpAccept TcpSend TcpReceive TcpClose tcp-listener tcp-stream
+  character-input:
+    is: capability
+    means: ReadCharacter
   standard-input:
     is: capability
-    means: ReadLine
+    means: ReadLine ReadCharacter
   file-io:
     is: capability
-    means: ReadFile ReadFileLines WriteFile
+    means: ReadFile WriteFile
+  file-append:
+    is: capability
+    means: AppendFile
+  filesystem:
+    is: capability
+    means: IsFile IsDirectory IsSymlink ListDirectory RealPath FileSize MakeDirectory RemoveFile RemoveDirectory RenamePath TryTruncateFile
+  file-lines:
+    is: capability
+    means: ReadFileLines
+  file-bytes:
+    is: capability
+    means: ReadFileBytes WriteFileBytes
   query:
     is: capability
     means: Query
+  stepped-range:
+    is: capability
+    means: CountingLoop
+    with: step explicit-step
   deferred-query:
     is: capability
     means: Query
@@ -1478,9 +1773,33 @@ ontology:
     is: capability
     means: PropertyAssignment
     with: library library-binding
+  text-decode-utf8:
+    is: capability
+    means: TextDecodeUtf8
+  binary64-decode:
+    is: capability
+    means: DecodeFloat64LE
+  binary64-encode:
+    is: capability
+    means: EncodeFloat64LE
+  parse-integer-radix:
+    is: capability
+    means: ParseIntegerRadix
+  format-integer-radix:
+    is: capability
+    means: FormatIntegerRadix
   text-utf16-length:
     is: capability
     means: TextUtf16Length
+  text-utf8-length:
+    is: capability
+    means: TextUtf8Length
+  text-utf8-byte:
+    is: capability
+    means: TextUtf8Byte
+  random-below:
+    is: capability
+    means: RandomBelow
   absolute-value:
     is: capability
     means: AbsoluteValue
@@ -1727,6 +2046,10 @@ ontology:
   typescript-declaration:
     is: source-capability
     means: TypeScriptDeclaration
+  declaration-module:
+    is: typescript-declaration
+    means: TypeScriptDeclaration TypeScriptStructuralType TypeScriptComposedType
+    gloss: 'a closed collection of type definitions, exported binding types and function signatures'
   TypeScriptGeneric:
     is: node
     surface: typescript
@@ -1759,6 +2082,156 @@ ontology:
     is: node
     surface: javascript
     gloss: 'a module export whose value is an immutable array of text literals'
+  record-key-export:
+    is: module-export
+    means: EcmaModuleExport RecordConstruction RecordField RecordKeys KeyMembership
+    gloss: 'an ordered literal record, a snapshot of its own keys and an exported membership predicate'
+  RecordKeys:
+    is: node
+    gloss: 'a list of the own keys of a record at the time of enumeration'
+  KeyMembership:
+    is: node
+    gloss: 'a test for a text key in the current contents of a key list'
+  record-factory-export:
+    is: module-export
+    means: EcmaModuleExport Function Return RecordConstruction RecordField ArrayLiteral
+    gloss: 'an exported function creating a fresh ordered record from scalar values, text bindings and nested arrays or records'
+  tree-rewrite-import:
+    is: module-import
+    means: EcmaModuleImport Function
+    gloss: 'a dependency on the children-first meta tree traversal and the binary64 safe integer limit'
+  integer-precision:
+    is: source-capability
+    means: Function Parameter Number RecordFieldRead If Return
+    gloss: 'classify nonintegral and unsafe binary64 values typed as integers, leaving exact decimal text alone'
+  annotate-numbers:
+    is: module-export
+    means: EcmaModuleExport Function Parameter Number RecordFieldRead RecordConstruction If Return
+    gloss: 'visit children first, adding a classification to each number that lacks a text annotation'
+  frequency-tables:
+    is: module-asset-import
+    means: EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
+    gloss: 'a checked JSON dependency containing unsigned counts and ordered groups of forms and counts'
+  count-or-zero:
+    is: module-export
+    means: EcmaModuleExport Function Parameter RecordFieldRead KeyMembership If Return
+    gloss: 'return the unsigned count of an own key or zero when absent'
+  positive-form-counts:
+    is: module-export
+    means: EcmaModuleExport Function Parameter RecordFieldRead KeyMembership If Return
+    gloss: 'select the first record with a matching form and return counts in caller order only if every requested key has a positive count'
+  ordered-map-module:
+    is: module-export
+    means: EcmaModuleExport EcmaModuleAssetImport EcmaKeyedCollection RecordFieldRead
+    gloss: 'a module exporting an ordered map of shared records and maps computed when the dependency is loaded'
+  ordered-map-entries:
+    is: keyed-collection
+    means: RecordKeys RecordFieldRead EcmaKeyedCollection
+    gloss: 'copy an ordered list of own keys and their current values into a fresh map without cloning records'
+  filtered-field-snapshot:
+    is: keyed-collection
+    means: EcmaKeyedCollection RecordFieldRead If
+    gloss: 'visit records in order and set the projected key and value for each nonempty text value, retaining the first position of a repeated key'
+  inverse-snapshot:
+    is: keyed-collection
+    means: EcmaKeyedCollection
+    gloss: 'visit entries in order and use each value as the key in a fresh map, replacing the value at an existing key'
+  text-asset-module:
+    is: module-export
+    means: EcmaModuleExport ArrayLiteral Text EcmaModuleReexport EcmaModuleAssetImport
+    gloss: 'a text constant joined from literal lines and a public alias of a JSON string asset'
+  static-text-export:
+    is: module-export
+    means: EcmaModuleExport Text
+    gloss: 'a module binding initialized with an immutable text literal'
+  text-table-export:
+    is: module-export
+    means: EcmaModuleExport EcmaKeyedCollection Text
+    gloss: 'an exported table initialized with distinct ordered text keys and literal text values'
+  template-table-export:
+    is: text-table-export
+    gloss: 'a text table preserving identifier keys in declaration order and template literals without interpolation'
   static-text-array-export:
     is: source-capability
     means: EcmaStaticTextArrayExport
+  text-function-export:
+    is: source-capability
+    means: Function Parameter text
+    gloss: 'a public function of one well-formed Unicode string'
+  signed-minimum-export:
+    is: module-export
+    means: Number
+    gloss: 'a public constant equal to the smallest signed 64 bit integer'
+  selected-positions:
+    is: source-capability
+    means: Function Parameter Index ArrayLiteral Return
+    gloss: 'a private selector returning zero for a matching result followed by the one based positions of matching slots within a count'
+  length-prefixed-lines:
+    is: module-export
+    means: Function Parameter Call ArrayLiteral Interpolation Return
+    gloss: 'emit no lines for an empty selection or paired lines for the marker followed by the selection length and selected positions'
+  strip-matched-prefix:
+    is: module-export
+    means: Function Parameter Call Index Return
+    gloss: 'return a fresh suffix if all generated lines match the prefix or the original sequence unchanged on mismatch'
+  suffix-search:
+    is: source-capability
+    means: Function Parameter Index RecordFieldRead Return
+    gloss: 'skip a nonempty trailing run by predicate and return the preceding record and run length only if a second predicate accepts the record'
+  delimited-scan:
+    is: source-capability
+    means: Function Parameter While If Index Assignment Return
+    gloss: 'start after a nonempty delimiter, apply the first matching step or advance one element, return the end position and whether nesting reached zero'
+  scan-step:
+    is: source-capability
+    means: If Assignment
+  toggle-quote:
+    is: scan-step
+    gloss: 'invert quoting and consume the quote character if quoting is enabled'
+  skip-quoted:
+    is: scan-step
+    gloss: 'consume one element inside a quote'
+  enter-delimiter:
+    is: scan-step
+    gloss: 'consume an opening delimiter and increase depth if nesting is enabled'
+  leave-delimiter:
+    is: scan-step
+    gloss: 'consume a closing delimiter and decrease depth'
+  prefix-text:
+    is: text-function-export
+    means: Interpolation
+  static-alias-reexport:
+    is: module-reexport
+    means: EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss: 'a renamed binding from a verified immutable text array module'
+  static-named-reexport:
+    is: module-reexport
+    means: EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss: 'a named binding from a verified immutable text array module'
+  static-star-reexport:
+    is: module-reexport
+    means: EcmaModuleReexport EcmaStaticTextArrayExport
+    gloss: 'all bindings from a verified module exporting only a single immutable text array'
+  split-once:
+    is: text-function-export
+    means: TextSlice TextItem
+    gloss: 'the prefix before the first matching character and the optional suffix after it, with the whole input as prefix if absent'
+  text-predicate-export:
+    is: text-function-export
+    means: Return boolean
+  starts-with:
+    is: text-predicate-export
+    means: TextItem TextCompare
+    gloss: 'the first character exists and equals the given character'
+  ends-with:
+    is: text-predicate-export
+    means: TextItem TextCompare
+    gloss: 'the last character exists and equals the given character'
+  contains:
+    is: text-predicate-export
+    means: TextCharacters TextCompare
+    gloss: 'at least one character equals the given character'
+  is-empty:
+    is: text-predicate-export
+    means: TextLength
+    gloss: 'the input has zero length'

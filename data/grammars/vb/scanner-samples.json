@@ -1,0 +1,382 @@
+[
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "module",
+    "source": "Module Program\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "mixed",
+    "source": "mOdUlE M\neNd MoDuLe",
+    "ok": true
+  },
+  {
+    "feature": "class",
+    "source": "Public Class Program\nEnd Class",
+    "ok": true
+  },
+  {
+    "feature": "generic",
+    "source": "Class Box(Of T)\nEnd Class",
+    "ok": true
+  },
+  {
+    "feature": "interface",
+    "source": "Interface IC\nSub Foo()\nEnd Interface",
+    "ok": true
+  },
+  {
+    "feature": "namespace",
+    "source": "Namespace A\nClass C\nEnd Class\nEnd Namespace",
+    "ok": true
+  },
+  {
+    "feature": "import",
+    "source": "Imports System",
+    "ok": true
+  },
+  {
+    "feature": "option",
+    "source": "Option Strict On",
+    "ok": true
+  },
+  {
+    "feature": "enum",
+    "source": "Enum Kind\nA\nB\nEnd Enum",
+    "ok": true
+  },
+  {
+    "feature": "remark",
+    "source": "REM this is a comment",
+    "ok": true,
+    "spans": [["comment", "REM this is a comment"]]
+  },
+  {
+    "feature": "apostrophe",
+    "source": "' a comment",
+    "ok": true,
+    "spans": [["comment", "' a comment"]]
+  },
+  {
+    "feature": "region",
+    "source": "#Region \"setup\"\nModule M\nEnd Module\n#End Region",
+    "ok": true,
+    "spans": [
+      ["preprocessor_directive", "#Region \"setup\""],
+      ["preprocessor_directive", "#End Region"]
+    ]
+  },
+  {
+    "feature": "false",
+    "source": "#If False Then\nbad syntax\n#Else\nModule X\nEnd Module\n#End If",
+    "ok": true,
+    "spans": [
+      ["preprocessor_directive", "#If False Then"],
+      ["inactive_preprocessor_branch", "bad syntax"],
+      ["preprocessor_directive", "#Else"],
+      ["preprocessor_directive", "#End If"]
+    ]
+  },
+  {
+    "feature": "true",
+    "source": "#If True Then\nModule X\nEnd Module\n#Else\nbad syntax\n#End If",
+    "ok": true,
+    "spans": [
+      ["preprocessor_directive", "#If True Then"],
+      ["preprocessor_directive", "#Else"],
+      ["inactive_preprocessor_branch", "bad syntax"],
+      ["preprocessor_directive", "#End If"]
+    ]
+  },
+  {
+    "feature": "property",
+    "source": "Class C\nPublic Property Count As Integer\nEnd Class",
+    "ok": true
+  },
+  {
+    "feature": "accessor",
+    "source": "Class C\nReadOnly Property Count As Integer\nGet\nReturn 1\nEnd Get\nEnd Property\nEnd Class",
+    "ok": true
+  },
+  {
+    "feature": "print",
+    "source": "Module Program\nSub Main()\nConsole.WriteLine(1)\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "comment",
+    "source": "Module Program\nSub Main()\nDim i = 1 ' hello\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "remove",
+    "source": "Module Program\nSub Main()\nDim Remove = 1\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "rem",
+    "source": "Module Program\nSub Main()\nRem skip\nDim n = 1\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [["comment", "Rem skip"]]
+  },
+  {
+    "feature": "explicit",
+    "source": "Module Program\nSub Main()\nDim n = 1 _\n + 2\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "implicit",
+    "source": "Module Program\nSub Main()\nDim n = 1 +\n 2\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "colon",
+    "source": "Module Program\nSub Main()\nDim a = 1 : Dim b = 2\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "call",
+    "source": "Module Program\nSub Main()\nCall f(42)\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "of",
+    "source": "Module Program\nSub Main()\nDim xs As List(Of Integer)\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "escaped",
+    "source": "Module Program\nSub Main()\nDim [If] = 2\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "expression",
+    "source": "Module Program\nSub Main()\nDim s = $\"a{n}b\"\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["interpolated_text", "a"],
+      ["interpolated_text", "b"]
+    ]
+  },
+  {
+    "feature": "format",
+    "source": "Module Program\nSub Main()\nDim s = $\"a{n,3:D2}b\"\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["interpolated_text", "a"],
+      ["interpolation_format", "D2"],
+      ["interpolated_text", "b"]
+    ]
+  },
+  {
+    "feature": "braces",
+    "source": "Module Program\nSub Main()\nDim s = $\"{{one}}{n}\"\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [["interpolated_text", "{{one}}"]]
+  },
+  {
+    "feature": "quotes",
+    "source": "Module Program\nSub Main()\nDim s = $\"a\"\"b\"\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [["interpolated_text", "a\"\"b"]]
+  },
+  {
+    "feature": "unicode",
+    "source": "Module Program\nSub Main()\nDim α = 3\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "while",
+    "source": "Module Program\nSub Main()\nWhile x > 0\nx -= 1\nEnd While\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "condition",
+    "source": "Module Program\nSub Main()\nIf True Then\nConsole.WriteLine(2)\nEnd If\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "single",
+    "source": "Module Program\nSub Main()\nIf True Then Console.WriteLine(1)\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "loop",
+    "source": "Module Program\nSub Main()\nFor n = 1 To 3\nConsole.WriteLine(n)\nNext\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "query",
+    "source": "Module Program\nSub Main()\nDim q = From x In xs\nWhere x > 0\nSelect x\nEnd Sub\nEnd Module",
+    "ok": true
+  },
+  {
+    "feature": "xml",
+    "source": "Module Program\nSub Main()\nDim x = <a>value</a>\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["xml_name", "a"],
+      ["xml_text", "value"],
+      ["xml_name", "a"]
+    ]
+  },
+  {
+    "feature": "empty-xml",
+    "source": "Module Program\nSub Main()\nDim x = <item id=\"abc\"/>\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["xml_name", "item"],
+      ["xml_name", "id"],
+      ["xml_attribute_value", "\"abc\""]
+    ]
+  },
+  {
+    "feature": "xml-comment",
+    "source": "Module Program\nSub Main()\nDim x = <a><!-- hello --></a>\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["xml_name", "a"],
+      ["xml_comment", "<!-- hello -->"],
+      ["xml_name", "a"]
+    ]
+  },
+  {
+    "feature": "cdata",
+    "source": "Module Program\nSub Main()\nDim x = <a><![CDATA[a & b]]></a>\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["xml_name", "a"],
+      ["xml_cdata", "<![CDATA[a & b]]>"],
+      ["xml_name", "a"]
+    ]
+  },
+  {
+    "feature": "xml-pi",
+    "source": "Module Program\nSub Main()\nDim x = <?test abc?>\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [["xml_processing_instruction", "<?test abc?>"]]
+  },
+  {
+    "feature": "xml-document",
+    "source": "Module Program\nSub Main()\nDim x = <?xml version=\"1.0\"?><a/>\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["xml_declaration", "<?xml version=\"1.0\"?>"],
+      ["xml_name", "a"]
+    ]
+  },
+  {
+    "feature": "embedded",
+    "source": "Module Program\nSub Main()\nDim x = <a><%= n %></a>\nEnd Sub\nEnd Module",
+    "ok": true,
+    "spans": [
+      ["xml_name", "a"],
+      ["xml_name", "a"]
+    ]
+  },
+  {
+    "feature": "bad",
+    "source": "Module",
+    "ok": false
+  },
+  {
+    "feature": "open",
+    "source": "Module Program",
+    "ok": false
+  },
+  {
+    "feature": "wrong-end",
+    "source": "Module M\nEnd Class",
+    "ok": false
+  },
+  {
+    "feature": "open-method",
+    "source": "Module M\nSub F()\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "unclosed",
+    "source": "Module Program\nSub Main()\nDim x = \"oops\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-xml",
+    "source": "Module Program\nSub Main()\nDim x = <a>\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "broken-xml",
+    "source": "Module Program\nSub Main()\nDim x = <a><!--\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-brace",
+    "source": "Module Program\nSub Main()\nDim s = $\"{n\"\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "empty-brace",
+    "source": "Module Program\nSub Main()\nDim s = $\"{}\"\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "missing",
+    "source": "Module Program\nSub Main()\nDim n =\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "same-line",
+    "source": "Module Program\nSub Main()\nDim x = 1 Dim y = 2\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "keyword",
+    "source": "ModuleName\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "wrong-block",
+    "source": "Module Program\nSub Main()\nWhile x\nEnd If\nEnd Sub\nEnd Module",
+    "ok": false
+  },
+  {
+    "feature": "nested-inactive",
+    "source": "#If False Then\n#If True Then\nbad syntax\n#End If\n#Else\nClass C\nEnd Class\n#End If",
+    "ok": true,
+    "spans": [
+      ["preprocessor_directive", "#If False Then"],
+      ["preprocessor_directive", "#If True Then"],
+      ["inactive_preprocessor_branch", "bad syntax"],
+      ["preprocessor_directive", "#End If"],
+      ["preprocessor_directive", "#Else"],
+      ["preprocessor_directive", "#End If"]
+    ]
+  },
+  {
+    "feature": "elseif",
+    "source": "#if 0 then\nbad syntax\n#elseif True Then\nClass C\nEnd Class\n#else\nbad syntax\n#end if",
+    "ok": true,
+    "spans": [
+      ["preprocessor_directive", "#if 0 then"],
+      ["inactive_preprocessor_branch", "bad syntax"],
+      ["preprocessor_directive", "#elseif True Then"],
+      ["preprocessor_directive", "#else"],
+      ["inactive_preprocessor_branch", "bad syntax"],
+      ["preprocessor_directive", "#end if"]
+    ]
+  },
+  {
+    "feature": "active-bad",
+    "source": "#If False Then\nClass C\nEnd Class\n#Else\nbad syntax\n#End If",
+    "ok": false
+  },
+  {
+    "feature": "active-if",
+    "source": "#If True Then\nbad syntax\n#End If",
+    "ok": false
+  }
+]

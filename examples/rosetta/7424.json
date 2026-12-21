@@ -1,0 +1,51 @@
+{
+  "revision": 417583,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "foobar.txt": "one\ntwo\n🍏",
+        "middle.txt": "a\n\nb\n",
+        "last.txt": "x\r\ny\r\nz\r\nw"
+      },
+      "written": {
+        "foobar.txt": "🍏",
+        "middle.txt": "a\nb\n",
+        "last.txt": "x\r\ny\r\n"
+      },
+      "stdout": "removed\nremoved\nremoved\n"
+    },
+    {
+      "files": {
+        "foobar.txt": "",
+        "middle.txt": "first\n",
+        "last.txt": "one\ntwo\nthree\n"
+      },
+      "written": {
+        "foobar.txt": "",
+        "middle.txt": "first\n",
+        "last.txt": "one\ntwo\nthree\n"
+      },
+      "stdout": "beyond end of file\nbeyond end of file\nbeyond end of file\n"
+    },
+    {
+      "files": {
+        "foobar.txt": "\n\n",
+        "middle.txt": "α\r\nβ",
+        "last.txt": "x\n\n\n\nend"
+      },
+      "written": {
+        "foobar.txt": "",
+        "middle.txt": "α\r\n",
+        "last.txt": "x\n\nend"
+      },
+      "stdout": "removed\nremoved\nremoved\n"
+    }
+  ],
+  "source": "import { readFile, writeFile } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nfunction removeLines(path, first, count) {\n  const text = readFile(path);\n  const n = ut_scalar_length(text);\n  let line = 1;\n  let start = 0;\n  let result = \"\";\n  for (let i = 0; i < n; i++) {\n    if (ut_scalar_at(text, i) === \"\\n\" || i + 1 === n) {\n      if (line < first || line >= first + count) {\n        result += ut_scalar_slice(text, start, i + 1);\n      }\n      line++;\n      start = i + 1;\n    }\n  }\n  if (line < first + count) {\n    return \"beyond end of file\";\n  }\n  writeFile(path, result);\n  return \"removed\";\n}\n\nconsole.log(removeLines(\"foobar.txt\", 1, 2));\nconsole.log(removeLines(\"middle.txt\", 2, 1));\nconsole.log(removeLines(\"last.txt\", 3, 2));\n",
+  "sources": {
+    "python": "from common_library import read_file, write_file\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\ndef removeLines(path, first, count):\n    text = read_file(path)\n    n = ut_scalar_length(text)\n    pos = 0\n    start = 0\n    for line in range(1, first + count):\n        if line == first:\n            start = pos\n        if pos == n:\n            return \"beyond end of file\"\n        while pos < n and ut_scalar_at(text, pos) != \"\\n\":\n            pos += 1\n        if pos < n:\n            pos += 1\n    output = ut_scalar_slice(text, 0, start)\n    output += ut_scalar_slice(text, pos, n)\n    write_file(path, output)\n    return \"removed\"\n\nprint(removeLines(\"foobar.txt\", 1, 2))\nprint(removeLines(\"middle.txt\", 2, 1))\nprint(removeLines(\"last.txt\", 3, 2))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\nfunc removeLines(path string, first int, count int) string {\n    input := utReadFile(path)\n    n := ut_scalar_length(input)\n    line := 1\n    kept := \"\"\n    for i := 0; i < n; i++ {\n        ch := ut_scalar_at(input, i)\n        if line < first || line > first + count - 1 {\n            kept += ch\n        }\n        if ch == \"\\n\" || i + 1 == n {\n            line++\n        }\n    }\n    if line >= first + count {\n        utWriteFile(path, kept)\n        return \"removed\"\n    }\n    return \"beyond end of file\"\n}\n\nfunc main() {\n    fmt.Println(removeLines(\"foobar.txt\", 1, 2))\n    fmt.Println(removeLines(\"middle.txt\", 2, 1))\n    fmt.Println(removeLines(\"last.txt\", 3, 2))\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file, write_file};\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn removeLines(path: &str, first: i64, count: i64) -> String {\n    let contents = read_file(path);\n    let n = ut_scalar_length(&contents);\n    let mut pos = 0;\n    let mut line = 1;\n    let mut output = String::new();\n    while pos < n {\n        let begin = pos;\n        while pos < n && ut_scalar_at(&contents, pos) != \"\\n\" {\n            pos += 1;\n        }\n        if pos < n {\n            pos += 1;\n        }\n        if line < first || line >= first + count {\n            output.push_str(&ut_scalar_slice(&contents, begin, pos));\n        }\n        line += 1;\n    }\n    if line < first + count {\n        return String::from(\"beyond end of file\");\n    }\n    write_file(path, &output);\n    String::from(\"removed\")\n}\n\nfn main() {\n    println!(\"{}\", removeLines(\"foobar.txt\", 1, 2));\n    println!(\"{}\", removeLines(\"middle.txt\", 2, 1));\n    println!(\"{}\", removeLines(\"last.txt\", 3, 2));\n}\n"
+  }
+}

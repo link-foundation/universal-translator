@@ -1,0 +1,119 @@
+{
+  "repository": "https://github.com/link-foundation/meta-language",
+  "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+  "registrySha256": "fe9b6d66d4f9df8b99c868f2a72d9e4396442404dc899ac5312a90de3b12f067",
+  "sources": [
+    {
+      "language": "c",
+      "repository": "https://github.com/tree-sitter/tree-sitter-c",
+      "revision": "b780e47fc780ddc8da13afa35a3f4ed5c157823d",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-c-0.24.2.LICENSE",
+      "licenseSha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+    },
+    {
+      "language": "rust",
+      "repository": "https://github.com/tree-sitter/tree-sitter-rust",
+      "revision": "77a3747266f4d621d0757825e6b11edcbf991ca5",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-rust-0.24.2.LICENSE",
+      "licenseSha256": "31d5b6f4243d5c7c6e1c4ebbbb9f6407bd1457a08bcc4f706521710341acba36"
+    },
+    {
+      "language": "javascript",
+      "repository": "https://github.com/tree-sitter/tree-sitter-javascript",
+      "revision": "44c892e0be055ac465d5eeddae6d3e194424e7de",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-javascript-0.25.0.LICENSE",
+      "licenseSha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+    },
+    {
+      "language": "typescript",
+      "repository": "https://github.com/tree-sitter/tree-sitter-typescript",
+      "revision": "f975a621f4e7f532fe322e13c4f79495e0a7b2e7",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-typescript-0.23.2.LICENSE",
+      "licenseSha256": "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559"
+    },
+    {
+      "language": "tsx",
+      "repository": "https://github.com/tree-sitter/tree-sitter-typescript",
+      "revision": "f975a621f4e7f532fe322e13c4f79495e0a7b2e7",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-typescript-0.23.2.LICENSE",
+      "licenseSha256": "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559"
+    },
+    {
+      "language": "lean",
+      "repository": "https://github.com/wvhulle/tree-sitter-lean",
+      "revision": "bd942cd2795016239be02b3b3d5ef635645ddd38",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-lean4-0.3.0.LICENSE",
+      "licenseSha256": "86a1bb8325269d1c32fca7af28000fbd1a7e2034e9869607f788ec89304ad836"
+    },
+    {
+      "language": "rocq",
+      "repository": "https://github.com/aruzdh/tree-sitter-rocq",
+      "revision": "300fe33fc299c30f736fd56d8ef8a28b08acd4e6",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-rocq-300fe33.LICENSE",
+      "licenseSha256": "28d7187126e898919578860785fc179f1485b8867330378cdd253006e2cb8baa"
+    },
+    {
+      "language": "java",
+      "repository": "https://github.com/tree-sitter/tree-sitter-java",
+      "revision": "94703d5a6bed02b98e438d7cad1136c01a60ba2c",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-java-0.23.5.LICENSE",
+      "licenseSha256": "52ed137b039cd9c46409bc22e89938af911c95b157feae2d040b51e6084369a7"
+    },
+    {
+      "language": "go",
+      "repository": "https://github.com/tree-sitter/tree-sitter-go",
+      "revision": "1547678a9da59885853f5f5cc8a99cc203fa2e2c",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-go-0.25.0.LICENSE",
+      "licenseSha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+    },
+    {
+      "language": "regex",
+      "repository": "https://github.com/tree-sitter/tree-sitter-regex",
+      "revision": "b2ac15e27fce703d2f37a79ccd94a5c0cbe9720b",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-regex-0.25.0.LICENSE",
+      "licenseSha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1"
+    },
+    {
+      "language": "graphql",
+      "repository": "https://github.com/joowani/tree-sitter-graphql",
+      "revision": "b1d368c339806d971818a4ca2099763a6c561f56",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-graphql-0.3.0.LICENSE",
+      "licenseSha256": "5ea7d9ec06cb21ca0a800b69cd954e346bafba94620eb115c4b1fead3f3b30f8"
+    },
+    {
+      "language": "proto",
+      "repository": "https://github.com/coder3101/tree-sitter-proto",
+      "revision": "6c878d18628ebbff3474479d2fdd6d8ba1954c3e",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-proto-0.6.0.LICENSE",
+      "licenseSha256": "1cc17f880ff4fa68079a72b98b89d42e8ce16b1bdbb1ec7b6f33465241e41003"
+    },
+    {
+      "language": "make",
+      "repository": "https://github.com/tree-sitter-grammars/tree-sitter-make",
+      "revision": "5e9e8f8ff3387b0edcaa90f46ddf3629f4cfeb1d",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-make-1.1.1.LICENSE",
+      "licenseSha256": "28eecdb75b6de2d9020603531461444bf54db827ee2fb345a8fcf4dbee7c2ad1"
+    },
+    {
+      "language": "solidity",
+      "repository": "https://github.com/JoranHonig/tree-sitter-solidity",
+      "revision": "4e938a46c7030dd001bc99e1ac0f0c750ac98254",
+      "license": "MIT",
+      "licenseFile": "tree-sitter-solidity-1.2.13.LICENSE",
+      "licenseSha256": "8844f0cc9b76b9c8a9d0251904eb7536b6bb9976e0ec577e8f27ab96d42523ef"
+    }
+  ]
+}

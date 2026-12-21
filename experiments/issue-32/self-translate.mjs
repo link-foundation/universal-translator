@@ -13,8 +13,7 @@ import { createGrammarTranslator } from '../../js/src/translator.js';
 import { derivedModules, rustPortPaths, sourcePaths } from './module-paths.mjs';
 import { formatReport } from './report.mjs';
 import { parseModule } from './source-obligations.mjs';
-import { translateStaticModule } from './static-module.mjs';
-import { translateSource } from './translate-source.mjs';
+import { translateModule, translateSource } from './translate-source.mjs';
 
 const root = new URL('../../', import.meta.url);
 const translator = createGrammarTranslator();
@@ -22,10 +21,8 @@ const readSource = (path) => readFileSync(new URL(path, root), 'utf8');
 
 function regenerate(write) {
   const outputs = [...derivedModules].map(([source, destination]) => {
-    const code = translateStaticModule(
-      parseModule(readSource(source), source),
-      translator
-    );
+    const text = readSource(source);
+    const code = translateModule(text, parseModule(text, source), translator);
     if (code === undefined) {
       throw new Error(
         `${source} no longer translates as a complete Rust module`
@@ -123,6 +120,7 @@ function audit(output) {
   const scratch = mkdtempSync(join(tmpdir(), 'ut-self-translation-'));
   try {
     const rustFiles = new Set(sourcePaths(root, /\.rs$/u, 'rust/src'));
+    rustFiles.add('common-library/common_library.rs');
     const provisional = join(scratch, 'output.rs');
     const files = sourcePaths(root, /\.(?:m?js|d\.m?ts)$/u, 'js/src').map(
       (file) => auditFile(file, rustFiles, provisional, output)

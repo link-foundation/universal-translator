@@ -1,0 +1,4486 @@
+tree-sitter-node-types:
+  node:
+    type:
+      string: argument
+    named:
+      boolean: true
+    fields:
+      object:
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+        value:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: arguments
+    named:
+      boolean: true
+    fields:
+      object:
+        argument:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: argument
+                  named:
+                    boolean: true
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: ')'
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ]
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ]]
+                  named:
+                    boolean: false
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: '('
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: [
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: [[
+                  named:
+                    boolean: false
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: comma
+              named:
+                boolean: true
+  node:
+    type:
+      string: binary_operator
+    named:
+      boolean: true
+    fields:
+      object:
+        lhs:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        operator:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: !=
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: &
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: &&
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: *
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: **
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: +
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: -
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ->
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ->>
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: /
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ':'
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ':='
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <-
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <<-
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: <=
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: =
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ==
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: >
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: >=
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ?
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ^
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: special
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: |
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: |>
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ||
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ~
+                  named:
+                    boolean: false
+        rhs:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: braced_expression
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: }
+                  named:
+                    boolean: false
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: {
+                  named:
+                    boolean: false
+  node:
+    type:
+      string: call
+    named:
+      boolean: true
+    fields:
+      object:
+        arguments:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: arguments
+                  named:
+                    boolean: true
+        function:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: complex
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: extract_operator
+    named:
+      boolean: true
+    fields:
+      object:
+        lhs:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        operator:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: $
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: @
+                  named:
+                    boolean: false
+        rhs:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: float
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: for_statement
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: ')'
+                  named:
+                    boolean: false
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: '('
+                  named:
+                    boolean: false
+        sequence:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        variable:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: function_definition
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: \
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: function
+                  named:
+                    boolean: false
+        parameters:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: parameters
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: if_statement
+    named:
+      boolean: true
+    fields:
+      object:
+        alternative:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: ')'
+                  named:
+                    boolean: false
+        condition:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        consequence:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: '('
+                  named:
+                    boolean: false
+  node:
+    type:
+      string: integer
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: na
+    named:
+      boolean: true
+    fields: object
+  node:
+    type:
+      string: namespace_operator
+    named:
+      boolean: true
+    fields:
+      object:
+        lhs:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+        operator:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: '::'
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ':::'
+                  named:
+                    boolean: false
+        rhs:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: parameter
+    named:
+      boolean: true
+    fields:
+      object:
+        default:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        name:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: parameters
+    named:
+      boolean: true
+    fields:
+      object:
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: ')'
+                  named:
+                    boolean: false
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: '('
+                  named:
+                    boolean: false
+        parameter:
+          object:
+            multiple:
+              boolean: true
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: parameter
+                  named:
+                    boolean: true
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: comma
+              named:
+                boolean: true
+  node:
+    type:
+      string: parenthesized_expression
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: ')'
+                  named:
+                    boolean: false
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: '('
+                  named:
+                    boolean: false
+  node:
+    type:
+      string: program
+    named:
+      boolean: true
+    root:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: binary_operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: braced_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: break
+              named:
+                boolean: true
+            object:
+              type:
+                string: call
+              named:
+                boolean: true
+            object:
+              type:
+                string: complex
+              named:
+                boolean: true
+            object:
+              type:
+                string: dot_dot_i
+              named:
+                boolean: true
+            object:
+              type:
+                string: dots
+              named:
+                boolean: true
+            object:
+              type:
+                string: extract_operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: false
+              named:
+                boolean: true
+            object:
+              type:
+                string: float
+              named:
+                boolean: true
+            object:
+              type:
+                string: for_statement
+              named:
+                boolean: true
+            object:
+              type:
+                string: function_definition
+              named:
+                boolean: true
+            object:
+              type:
+                string: identifier
+              named:
+                boolean: true
+            object:
+              type:
+                string: if_statement
+              named:
+                boolean: true
+            object:
+              type:
+                string: inf
+              named:
+                boolean: true
+            object:
+              type:
+                string: integer
+              named:
+                boolean: true
+            object:
+              type:
+                string: na
+              named:
+                boolean: true
+            object:
+              type:
+                string: namespace_operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: nan
+              named:
+                boolean: true
+            object:
+              type:
+                string: next
+              named:
+                boolean: true
+            object:
+              type:
+                string: null
+              named:
+                boolean: true
+            object:
+              type:
+                string: parenthesized_expression
+              named:
+                boolean: true
+            object:
+              type:
+                string: repeat_statement
+              named:
+                boolean: true
+            object:
+              type:
+                string: string
+              named:
+                boolean: true
+            object:
+              type:
+                string: subset
+              named:
+                boolean: true
+            object:
+              type:
+                string: subset2
+              named:
+                boolean: true
+            object:
+              type:
+                string: true
+              named:
+                boolean: true
+            object:
+              type:
+                string: unary_operator
+              named:
+                boolean: true
+            object:
+              type:
+                string: while_statement
+              named:
+                boolean: true
+  node:
+    type:
+      string: repeat_statement
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: string
+    named:
+      boolean: true
+    fields:
+      object:
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: string_close
+                  named:
+                    boolean: true
+        content:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: false
+            types:
+              array:
+                object:
+                  type:
+                    string: string_content
+                  named:
+                    boolean: true
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: string_open
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: string_content
+    named:
+      boolean: true
+    fields: object
+    children:
+      object:
+        multiple:
+          boolean: true
+        required:
+          boolean: false
+        types:
+          array:
+            object:
+              type:
+                string: escape_sequence
+              named:
+                boolean: true
+  node:
+    type:
+      string: subset
+    named:
+      boolean: true
+    fields:
+      object:
+        arguments:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: arguments
+                  named:
+                    boolean: true
+        function:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: subset2
+    named:
+      boolean: true
+    fields:
+      object:
+        arguments:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: arguments
+                  named:
+                    boolean: true
+        function:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: unary_operator
+    named:
+      boolean: true
+    fields:
+      object:
+        operator:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: !
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: +
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: -
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ?
+                  named:
+                    boolean: false
+                object:
+                  type:
+                    string: ~
+                  named:
+                    boolean: false
+        rhs:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+  node:
+    type:
+      string: while_statement
+    named:
+      boolean: true
+    fields:
+      object:
+        body:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        close:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: ')'
+                  named:
+                    boolean: false
+        condition:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: binary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: braced_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: break
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: call
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: complex
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dot_dot_i
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: dots
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: extract_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: false
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: float
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: for_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: function_definition
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: identifier
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: if_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: inf
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: integer
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: na
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: namespace_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: nan
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: next
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: null
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: parenthesized_expression
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: repeat_statement
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: string
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: subset2
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: true
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: unary_operator
+                  named:
+                    boolean: true
+                object:
+                  type:
+                    string: while_statement
+                  named:
+                    boolean: true
+        open:
+          object:
+            multiple:
+              boolean: false
+            required:
+              boolean: true
+            types:
+              array:
+                object:
+                  type:
+                    string: '('
+                  named:
+                    boolean: false
+  node:
+    type:
+      string: !
+    named:
+      boolean: false
+  node:
+    type:
+      string: !=
+    named:
+      boolean: false
+  node:
+    type:
+      string: $
+    named:
+      boolean: false
+  node:
+    type:
+      string: &
+    named:
+      boolean: false
+  node:
+    type:
+      string: &&
+    named:
+      boolean: false
+  node:
+    type:
+      string: '('
+    named:
+      boolean: false
+  node:
+    type:
+      string: ')'
+    named:
+      boolean: false
+  node:
+    type:
+      string: *
+    named:
+      boolean: false
+  node:
+    type:
+      string: **
+    named:
+      boolean: false
+  node:
+    type:
+      string: +
+    named:
+      boolean: false
+  node:
+    type:
+      string: -
+    named:
+      boolean: false
+  node:
+    type:
+      string: ->
+    named:
+      boolean: false
+  node:
+    type:
+      string: ->>
+    named:
+      boolean: false
+  node:
+    type:
+      string: /
+    named:
+      boolean: false
+  node:
+    type:
+      string: ':'
+    named:
+      boolean: false
+  node:
+    type:
+      string: '::'
+    named:
+      boolean: false
+  node:
+    type:
+      string: ':::'
+    named:
+      boolean: false
+  node:
+    type:
+      string: ':='
+    named:
+      boolean: false
+  node:
+    type:
+      string: <
+    named:
+      boolean: false
+  node:
+    type:
+      string: <-
+    named:
+      boolean: false
+  node:
+    type:
+      string: <<-
+    named:
+      boolean: false
+  node:
+    type:
+      string: <=
+    named:
+      boolean: false
+  node:
+    type:
+      string: =
+    named:
+      boolean: false
+  node:
+    type:
+      string: ==
+    named:
+      boolean: false
+  node:
+    type:
+      string: >
+    named:
+      boolean: false
+  node:
+    type:
+      string: >=
+    named:
+      boolean: false
+  node:
+    type:
+      string: ?
+    named:
+      boolean: false
+  node:
+    type:
+      string: @
+    named:
+      boolean: false
+  node:
+    type:
+      string: L
+    named:
+      boolean: false
+  node:
+    type:
+      string: NA
+    named:
+      boolean: false
+  node:
+    type:
+      string: NA_character_
+    named:
+      boolean: false
+  node:
+    type:
+      string: NA_complex_
+    named:
+      boolean: false
+  node:
+    type:
+      string: NA_integer_
+    named:
+      boolean: false
+  node:
+    type:
+      string: NA_real_
+    named:
+      boolean: false
+  node:
+    type:
+      string: [
+    named:
+      boolean: false
+  node:
+    type:
+      string: [[
+    named:
+      boolean: false
+  node:
+    type:
+      string: \
+    named:
+      boolean: false
+  node:
+    type:
+      string: ]
+    named:
+      boolean: false
+  node:
+    type:
+      string: ]]
+    named:
+      boolean: false
+  node:
+    type:
+      string: ^
+    named:
+      boolean: false
+  node:
+    type:
+      string: break
+    named:
+      boolean: true
+  node:
+    type:
+      string: comma
+    named:
+      boolean: true
+  node:
+    type:
+      string: comment
+    named:
+      boolean: true
+  node:
+    type:
+      string: dot_dot_i
+    named:
+      boolean: true
+  node:
+    type:
+      string: dots
+    named:
+      boolean: true
+  node:
+    type:
+      string: else
+    named:
+      boolean: false
+  node:
+    type:
+      string: escape_sequence
+    named:
+      boolean: true
+  node:
+    type:
+      string: false
+    named:
+      boolean: true
+  node:
+    type:
+      string: for
+    named:
+      boolean: false
+  node:
+    type:
+      string: function
+    named:
+      boolean: false
+  node:
+    type:
+      string: i
+    named:
+      boolean: false
+  node:
+    type:
+      string: identifier
+    named:
+      boolean: true
+  node:
+    type:
+      string: if
+    named:
+      boolean: false
+  node:
+    type:
+      string: in
+    named:
+      boolean: false
+  node:
+    type:
+      string: inf
+    named:
+      boolean: true
+  node:
+    type:
+      string: nan
+    named:
+      boolean: true
+  node:
+    type:
+      string: next
+    named:
+      boolean: true
+  node:
+    type:
+      string: null
+    named:
+      boolean: true
+  node:
+    type:
+      string: repeat
+    named:
+      boolean: false
+  node:
+    type:
+      string: special
+    named:
+      boolean: false
+  node:
+    type:
+      string: string_close
+    named:
+      boolean: true
+  node:
+    type:
+      string: string_open
+    named:
+      boolean: true
+  node:
+    type:
+      string: true
+    named:
+      boolean: true
+  node:
+    type:
+      string: while
+    named:
+      boolean: false
+  node:
+    type:
+      string: {
+    named:
+      boolean: false
+  node:
+    type:
+      string: |
+    named:
+      boolean: false
+  node:
+    type:
+      string: |>
+    named:
+      boolean: false
+  node:
+    type:
+      string: ||
+    named:
+      boolean: false
+  node:
+    type:
+      string: }
+    named:
+      boolean: false
+  node:
+    type:
+      string: ~
+    named:
+      boolean: false

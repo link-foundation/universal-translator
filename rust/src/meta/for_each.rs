@@ -184,7 +184,8 @@ fn raised(counting: &Node) -> Option<Node> {
     let statements = counting.node("body")?.node_list("statements");
     let (first, rest) = statements.split_first()?;
     let reads = first.node("value")?;
-    if !counting.node("start")?.is_number(0.0)
+    if counting.node("step").is_some()
+        || !counting.node("start")?.is_number(0.0)
         || !first.is("Declaration")
         || !reads.is("Index")
         || !same_iteration_array(array, reads.node("array")?)

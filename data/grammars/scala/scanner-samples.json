@@ -1,0 +1,514 @@
+[
+  {
+    "feature": "hello",
+    "source": "object Main { def main(args: Array[String]): Unit = { println(\"hello\") } }",
+    "ok": true,
+    "spans": [["string", "\"hello\""]]
+  },
+  {
+    "feature": "plain",
+    "source": "val s = \"hello\"",
+    "ok": true,
+    "spans": [["string", " \"hello\""]]
+  },
+  {
+    "feature": "empty",
+    "source": "val s = \"\"",
+    "ok": true,
+    "spans": [["string", " \"\""]]
+  },
+  {
+    "feature": "escaped",
+    "source": "val s = \"a\\nb\\t\\\"!\"",
+    "ok": true,
+    "spans": [
+      ["string", " \"a\\nb\\t\\\"!\""],
+      ["escape_sequence", "\\n"],
+      ["escape_sequence", "\\t"],
+      ["escape_sequence", "\\\""]
+    ]
+  },
+  {
+    "feature": "multi",
+    "source": "val s = \"\"\"hello\"\"\"",
+    "ok": true,
+    "spans": [["string", " \"\"\"hello\"\"\""]]
+  },
+  {
+    "feature": "multi-lines",
+    "source": "val s = \"\"\"x\n$y\nz\"\"\"",
+    "ok": true,
+    "spans": [["string", " \"\"\"x\n$y\nz\"\"\""]]
+  },
+  {
+    "feature": "dollar",
+    "source": "val s = \"$x\"",
+    "ok": true,
+    "spans": [["string", " \"$x\""]]
+  },
+  {
+    "feature": "interpolate",
+    "source": "val s = s\"hello $name!\"",
+    "ok": true,
+    "spans": [
+      ["interpolated_string", "\"hello $name!\""],
+      ["interpolation", "$name"]
+    ]
+  },
+  {
+    "feature": "expression",
+    "source": "val s = s\"answer ${x + 1} here\"",
+    "ok": true,
+    "spans": [
+      ["interpolated_string", "\"answer ${x + 1} here\""],
+      ["interpolation", "${x + 1}"],
+      ["operator_identifier", "+"],
+      ["integer_literal", "1"]
+    ]
+  },
+  {
+    "feature": "escape-dollar",
+    "source": "val s = s\"$$\"",
+    "ok": true,
+    "spans": [
+      ["interpolated_string", "\"$$\""],
+      ["escape_sequence", "$$"]
+    ]
+  },
+  {
+    "feature": "interpolate-lines",
+    "source": "val s = s\"\"\"a\n$name!\"\"\"",
+    "ok": true,
+    "spans": [
+      ["interpolated_string", "\"\"\"a\n$name!\"\"\""],
+      ["interpolation", "$name"]
+    ]
+  },
+  {
+    "feature": "raw",
+    "source": "val s = raw\"\\d+$name\"",
+    "ok": true,
+    "spans": [
+      ["interpolated_string", "\"\\d+$name\""],
+      ["interpolation", "$name"]
+    ]
+  },
+  {
+    "feature": "raw-lines",
+    "source": "val s = raw\"\"\"\\d\n$name\"\"\"",
+    "ok": true,
+    "spans": [
+      ["interpolated_string", "\"\"\"\\d\n$name\"\"\""],
+      ["interpolation", "$name"]
+    ]
+  },
+  {
+    "feature": "char",
+    "source": "val c = 'x'",
+    "ok": true
+  },
+  {
+    "feature": "unicode",
+    "source": "val π = \"π\"",
+    "ok": true,
+    "spans": [["string", " \"π\""]]
+  },
+  {
+    "feature": "backticks",
+    "source": "val `def` = 42",
+    "ok": true,
+    "spans": [["integer_literal", "42"]]
+  },
+  {
+    "feature": "line",
+    "source": "// hello\nval a = 1",
+    "ok": true,
+    "spans": [
+      ["comment", "// hello"],
+      ["integer_literal", "1"]
+    ]
+  },
+  {
+    "feature": "trailing",
+    "source": "val x = 1 // a",
+    "ok": true,
+    "spans": [
+      ["integer_literal", "1"],
+      ["comment", "// a"]
+    ]
+  },
+  {
+    "feature": "empty-comment",
+    "source": "//",
+    "ok": true,
+    "spans": [["comment", "//"]]
+  },
+  {
+    "feature": "directive",
+    "source": "//> using scala \"3.3.4\"\nval x = 1",
+    "ok": true,
+    "spans": [
+      ["comment", "//> using scala \"3.3.4\""],
+      ["using_directive", "> using scala \"3.3.4\""],
+      ["integer_literal", "1"]
+    ]
+  },
+  {
+    "feature": "block",
+    "source": "/* hello */ val x = 1",
+    "ok": true,
+    "spans": [
+      ["block_comment", "/* hello */"],
+      ["integer_literal", "1"]
+    ]
+  },
+  {
+    "feature": "nested",
+    "source": "/* a /* b */ c */ val x = 1",
+    "ok": true,
+    "spans": [
+      ["block_comment", "/* a /* b */ c */"],
+      ["integer_literal", "1"]
+    ]
+  },
+  {
+    "feature": "infix-comment",
+    "source": "val x = 1 /* hi */ + 2",
+    "ok": true,
+    "spans": [
+      ["integer_literal", "1"],
+      ["block_comment", "/* hi */"],
+      ["operator_identifier", "+"],
+      ["integer_literal", "2"]
+    ]
+  },
+  {
+    "feature": "float",
+    "source": "val f = 1.2e3",
+    "ok": true,
+    "spans": [["floating_point_literal", "1.2e3"]]
+  },
+  {
+    "feature": "separator",
+    "source": "val f = 1_000.0_1d",
+    "ok": true,
+    "spans": [["floating_point_literal", " 1_000.0_1d"]]
+  },
+  {
+    "feature": "number",
+    "source": "val n = 20_000L",
+    "ok": true,
+    "spans": [["integer_literal", "20_000L"]]
+  },
+  {
+    "feature": "hex",
+    "source": "val hex = 0xffL",
+    "ok": true,
+    "spans": [["integer_literal", "0xffL"]]
+  },
+  {
+    "feature": "object",
+    "source": "object A {}",
+    "ok": true
+  },
+  {
+    "feature": "class",
+    "source": "case class Person(name: String)",
+    "ok": true
+  },
+  {
+    "feature": "case-object",
+    "source": "case object One",
+    "ok": true
+  },
+  {
+    "feature": "suite",
+    "source": "object A:\n  val x = 1\n  val y = 2",
+    "ok": true,
+    "spans": [
+      ["integer_literal", "1"],
+      ["integer_literal", "2"]
+    ]
+  },
+  {
+    "feature": "end",
+    "source": "object A:\n  val x = 1\nend A",
+    "ok": true,
+    "spans": [
+      ["integer_literal", "1"],
+      ["end_marker", "\nend A"]
+    ]
+  },
+  {
+    "feature": "function",
+    "source": "def f(x: Int): Int =\n  val y = x + 1\n  y * 2",
+    "ok": true,
+    "spans": [
+      ["indented_block", "\n  val y = x + 1\n  y * 2"],
+      ["operator_identifier", "+"],
+      ["integer_literal", "1"],
+      ["operator_identifier", "*"],
+      ["integer_literal", "2"]
+    ]
+  },
+  {
+    "feature": "semi",
+    "source": "val x = 1\nval y = 2",
+    "ok": true,
+    "spans": [
+      ["integer_literal", "1"],
+      ["integer_literal", "2"]
+    ]
+  },
+  {
+    "feature": "explicit",
+    "source": "val x = 1; val y = 2",
+    "ok": true,
+    "spans": [
+      ["integer_literal", "1"],
+      ["integer_literal", "2"]
+    ]
+  },
+  {
+    "feature": "branch",
+    "source": "def f(x: Int) = if (x > 0) 1 else 0",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", ">"],
+      ["integer_literal", "0"],
+      ["integer_literal", "1"],
+      ["integer_literal", "0"]
+    ]
+  },
+  {
+    "feature": "then",
+    "source": "def f(x: Int) = if x > 0 then 1 else 0",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", ">"],
+      ["integer_literal", "0"],
+      ["integer_literal", "1"],
+      ["integer_literal", "0"]
+    ]
+  },
+  {
+    "feature": "nested-if",
+    "source": "def f(x: Int) = { return if (x == 0) 0L else if (x < 0) -1L else 1L }",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", "=="],
+      ["integer_literal", "0"],
+      ["integer_literal", "0L"],
+      ["operator_identifier", "<"],
+      ["integer_literal", "0"],
+      ["integer_literal", "-1L"],
+      ["integer_literal", "1L"]
+    ]
+  },
+  {
+    "feature": "return-if",
+    "source": "def f(x: Int) = { return if (x < 0) -1L else 1L }",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", "<"],
+      ["integer_literal", "0"],
+      ["integer_literal", "-1L"],
+      ["integer_literal", "1L"]
+    ]
+  },
+  {
+    "feature": "negative",
+    "source": "val n = -1L",
+    "ok": true,
+    "spans": [["integer_literal", "-1L"]]
+  },
+  {
+    "feature": "loop",
+    "source": "def f() = while (true) { println(1) }",
+    "ok": true,
+    "spans": [["integer_literal", "1"]]
+  },
+  {
+    "feature": "match",
+    "source": "def f(x: Int) = x match { case 0 => 1; case _ => 0 }",
+    "ok": true,
+    "spans": [
+      ["integer_literal", "0"],
+      ["integer_literal", "1"],
+      ["integer_literal", "0"]
+    ]
+  },
+  {
+    "feature": "inline",
+    "source": "inline def f = 1",
+    "ok": true,
+    "spans": [["integer_literal", "1"]]
+  },
+  {
+    "feature": "open",
+    "source": "open class A",
+    "ok": true
+  },
+  {
+    "feature": "opaque",
+    "source": "opaque type Id = Int",
+    "ok": true
+  },
+  {
+    "feature": "infix",
+    "source": "infix def plus(x: Int) = x",
+    "ok": true
+  },
+  {
+    "feature": "transparent",
+    "source": "transparent inline def x = 1",
+    "ok": true,
+    "spans": [["integer_literal", "1"]]
+  },
+  {
+    "feature": "operator",
+    "source": "val x = a + b * c",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", "+"],
+      ["operator_identifier", "*"]
+    ]
+  },
+  {
+    "feature": "right",
+    "source": "val x = a :: b :: Nil",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", "::"],
+      ["operator_identifier", "::"]
+    ]
+  },
+  {
+    "feature": "star",
+    "source": "val x = f(xs*)",
+    "ok": true,
+    "spans": [["operator_identifier", "*"]]
+  },
+  {
+    "feature": "bound",
+    "source": "val x: List[?] = Nil",
+    "ok": true
+  },
+  {
+    "feature": "yield",
+    "source": "val xs = for (x <- items) yield x",
+    "ok": true
+  },
+  {
+    "feature": "catch",
+    "source": "val x = try f() catch { case _ => 0 }",
+    "ok": true,
+    "spans": [["integer_literal", "0"]]
+  },
+  {
+    "feature": "finally",
+    "source": "val x = try f() finally g()",
+    "ok": true
+  },
+  {
+    "feature": "xml",
+    "source": "val x = <a/>",
+    "ok": true,
+    "spans": [["xml_name", "a"]]
+  },
+  {
+    "feature": "lambda",
+    "source": "val f = (x: Int) => x + 1",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", "+"],
+      ["integer_literal", "1"]
+    ]
+  },
+  {
+    "feature": "extension",
+    "source": "extension (x: Int) def twice = x * 2",
+    "ok": true,
+    "spans": [
+      ["operator_identifier", "*"],
+      ["integer_literal", "2"]
+    ]
+  },
+  {
+    "feature": "unclosed",
+    "source": "val s = \"abc",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-multi",
+    "source": "val s = \"\"\"hello",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-block",
+    "source": "/* missing",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-nested",
+    "source": "/* a /* b */",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-expression",
+    "source": "val s = s\"${1\"",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-raw",
+    "source": "val s = raw\"abc",
+    "ok": false
+  },
+  {
+    "feature": "legacy-symbol",
+    "source": "val c = 'x",
+    "ok": true,
+    "scala3": false,
+    "spans": [["quote_expression", " 'x"]]
+  },
+  {
+    "feature": "bad-val",
+    "source": "val = 1",
+    "ok": false
+  },
+  {
+    "feature": "bad-close",
+    "source": "object A { ]",
+    "ok": false
+  },
+  {
+    "feature": "bad-paren",
+    "source": "val x = f(1",
+    "ok": false
+  },
+  {
+    "feature": "missing-body",
+    "source": "def f =",
+    "ok": false
+  },
+  {
+    "feature": "missing-then",
+    "source": "val x = if true then",
+    "ok": false
+  },
+  {
+    "feature": "dangling-else",
+    "source": "val x = if (true) 1 else",
+    "ok": false
+  },
+  {
+    "feature": "backtick",
+    "source": "val `abc = 1",
+    "ok": false
+  },
+  {
+    "feature": "unclosed-char",
+    "ok": false,
+    "source": "val c = '"
+  }
+]

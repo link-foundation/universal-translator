@@ -7,31 +7,9 @@
 use std::collections::HashSet;
 use std::sync::OnceLock;
 
-use regex::Regex;
-
 use super::languages::{Convention, Role};
+pub use crate::meta::names::{declared_names, name_words, neutral_name};
 use crate::meta::{Node, rewrite, walk};
-
-/// The words of an identifier: "greatestCommonDivisor",
-/// "greatest_common_divisor" and "GreatestCommonDivisor" all become
-/// `["greatest", "common", "divisor"]`. Letters of every script count:
-/// "суммаКвадратов" is `["сумма", "квадратов"]`.
-pub fn name_words(identifier: &str) -> Vec<String> {
-    static BOUNDARIES: OnceLock<[Regex; 2]> = OnceLock::new();
-    let [lower_then_capital, acronym_end] = BOUNDARIES.get_or_init(|| {
-        [
-            Regex::new(r"([\p{Ll}\p{N}])(\p{Lu})").expect("valid pattern"),
-            Regex::new(r"(\p{Lu})(\p{Lu}\p{Ll})").expect("valid pattern"),
-        ]
-    });
-    let spaced = lower_then_capital.replace_all(identifier, "${1} ${2}");
-    let spaced = acronym_end.replace_all(&spaced, "${1} ${2}");
-    spaced
-        .split(|c: char| c.is_whitespace() || c == '_')
-        .filter(|word| !word.is_empty())
-        .map(str::to_lowercase)
-        .collect()
-}
 
 fn capitalize(word: &str) -> String {
     let mut characters = word.chars();
@@ -65,49 +43,9 @@ pub fn spell_words(words: &[&str], convention: Convention) -> String {
     }
 }
 
-/// The neutral spelling of an identifier.
-pub fn neutral_name(identifier: &str) -> String {
-    name_words(identifier).join("-")
-}
-
 /// A neutral name spelled in a naming convention.
 pub fn spell_name(neutral: &str, convention: Convention) -> String {
     spell_words(&neutral.split('-').collect::<Vec<_>>(), convention)
-}
-
-/// Every name the program itself introduces.
-pub fn declared_names(program: &Node) -> HashSet<String> {
-    let mut names: HashSet<String> = program
-        .nodes("mainParameters")
-        .into_iter()
-        .filter_map(|parameter| parameter.str("name").map(str::to_owned))
-        .collect();
-    for item in program.nodes("functions") {
-        names.extend(item.str("name").map(str::to_owned));
-        for parameter in item.nodes("parameters") {
-            names.extend(parameter.str("name").map(str::to_owned));
-        }
-    }
-    walk(program, |current| {
-        if current.is("InstanceMethod") {
-            names.extend(
-                current
-                    .nodes("parameters")
-                    .into_iter()
-                    .filter_map(|parameter| parameter.str("name").map(str::to_owned)),
-            );
-        }
-        if current.is("Lambda") || current.is("BlockLambda") {
-            names.extend(current.texts("parameters"));
-        }
-        let field = match current.kind.as_str() {
-            "Declaration" | "Catch" => "name",
-            "CountingLoop" | "ForEach" | "Query" => "variable",
-            _ => return,
-        };
-        names.extend(current.str(field).map(str::to_owned));
-    });
-    names
 }
 
 /// Apply `rename(name, role)` to every declared name; the role tells
@@ -231,11 +169,11 @@ pub(super) fn rename_declared_with_member_spelling(
 const RESERVED_WORDS: &[(&str, &str)] = &[
     (
         "javascript",
-        "break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await",
+        "arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await",
     ),
     (
         "typescript",
-        "break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum",
+        "arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum",
     ),
     (
         "python",
@@ -275,7 +213,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "rust",
-        "as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while main",
+        "abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main",
     ),
     (
         "kotlin",
@@ -299,7 +237,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "julia",
-        "baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while",
+        "baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length",
     ),
     (
         "r",
@@ -319,15 +257,15 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "pascal",
-        "and array asm begin break case const constructor continue destructor div do downto else end exit file for forward function goto if implementation in inherited inline interface label mod nil not object of on operator or packed procedure program record repeat result self set shl shr string then to type unit until uses var while with xor true false write writeln int64 boolean main",
+        "and array asm begin break case const constructor continue destructor div do downto else end exit file for forward function goto if implementation in inherited inline interface label mod nil not object of on operator or packed procedure program record repeat result self set shl shr string then to type unit until uses var while with xor true false write writeln int64 boolean length setlength utintegerarray utrealarray uttextarray main",
     ),
     (
         "fortran",
-        "allocatable call character contains do else end exit function if implicit integer intent logical mod module none print program recursive repeat result return stop subroutine then use value while write main",
+        "allocatable call character contains do else end exit function if implicit integer intent logical mod module none parity print product program recursive repeat result return stop subroutine then use value while write main",
     ),
     (
         "ada",
-        "abort abs abstract accept access aliased all and array at begin body case constant declare delay delta digits do else elsif end entry exception exit for function generic goto if in interface is limited loop mod new not null of or others out overriding package parallel pragma private procedure protected raise range record rem renames requeue return reverse select separate some subtype synchronized tagged task terminate then type until use when while with xor put put_line new_line long_io integer_io long_long_integer boolean string true false main",
+        "abort abs abstract accept access aliased all and array at begin body case constant declare delay delta digits do else elsif end entry exception exit for function generic goto if in interface is limited loop mod new not null of or others out overriding package parallel pragma private procedure protected raise range record rem renames requeue return reverse select separate some subtype synchronized tagged task terminate then type until use when while with xor put put_line new_line long_io ut_integers ut_texts ut_reals integer_io long_long_integer boolean string true false main",
     ),
     (
         "vb",
@@ -343,7 +281,7 @@ const RESERVED_WORDS: &[(&str, &str)] = &[
     ),
     (
         "lean",
-        "abbrev at axiom by calc class deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary",
+        "abbrev at axiom break by calc class continue deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary",
     ),
     (
         "rocq",
@@ -386,7 +324,7 @@ pub fn avoid_reserved(spelled: String, language: &str) -> String {
 const DECLARABLE_RESERVED: [(&str, &str); 8] = [
     ("bash", "echo printf dirname"),
     ("fortran", "print write"),
-    ("matlab", "disp fix fprintf rem sprintf"),
+    ("matlab", "builtin disp fix fprintf rem sprintf"),
     ("nim", "echo stdout int string bool"),
     ("pascal", "write writeln int64 boolean string"),
     ("perl", "print"),
@@ -415,7 +353,7 @@ fn is_declarable(spelled: &str, language: &str) -> bool {
         .any(|(id, words)| *id == language && words.split(' ').any(|word| word == lower))
 }
 
-fn is_reserved(spelled: &str, language: &str) -> bool {
+pub(super) fn is_reserved(spelled: &str, language: &str) -> bool {
     let lower = spelled.to_lowercase();
     RESERVED_WORDS
         .iter()
@@ -508,4 +446,64 @@ pub fn ascii_name(spelled: String, language: &str, machine: bool) -> String {
             }
         })
         .collect()
+}
+
+/// ASCII symbol for a binding whose spelling must survive neutralization.
+/// Escape the prefix itself to keep a literal utid_394 distinct from Δ.
+pub(super) fn machine_symbol(identifier: &str, spelled: String) -> String {
+    if spelled.is_ascii() && !spelled.starts_with("utid_") && neutral_name(&spelled) == identifier {
+        return spelled;
+    }
+    encoded_symbol(identifier, 1)
+}
+
+pub(super) fn encoded_symbol(identifier: &str, width: usize) -> String {
+    use std::fmt::Write;
+    let mut symbol = "utid".to_owned();
+    for letter in identifier.chars() {
+        write!(symbol, "_{:0width$x}", letter as u32).expect("write to string");
+    }
+    symbol
+}
+
+pub(super) fn read_machine_symbol(symbol: &str) -> String {
+    static VALID: OnceLock<regex::Regex> = OnceLock::new();
+    if let Some(encoded) = symbol.strip_prefix("utid_")
+        && let Some(name) = encoded
+            .split('_')
+            .map(|part| {
+                if part.len() > 6
+                    || !part
+                        .bytes()
+                        .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+                {
+                    return None;
+                }
+                char::from_u32(u32::from_str_radix(part, 16).ok()?)
+            })
+            .collect::<Option<String>>()
+        && VALID
+            .get_or_init(|| {
+                regex::Regex::new(r"^[\p{L}_][\p{L}\p{M}\p{N}_-]*$").expect("identifier")
+            })
+            .is_match(&name)
+    {
+        return name;
+    }
+    neutral_name(symbol)
+}
+
+pub(super) fn for_each_name_part(program: &Node, mut visit: impl FnMut(&str)) {
+    walk(program, |node| {
+        // Function parameters are visited as nodes, lambda names as text.
+        for parameter in node.texts("parameters") {
+            visit(&parameter);
+        }
+        for value in ["name", "variable", "callee"]
+            .into_iter()
+            .filter_map(|field| node.str(field))
+        {
+            value.split('.').for_each(&mut visit);
+        }
+    });
 }

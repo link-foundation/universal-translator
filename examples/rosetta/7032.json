@@ -1,0 +1,15 @@
+{
+  "revision": 417361,
+  "scope": "priority",
+  "source": "const message = `one\n  two\n\nthree`;\nconsole.log(message);\n",
+  "sources": {
+    "python": "block = \"\"\"one\n  two\n\nthree\"\"\"\nprint(block)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    lines := `one\n  two\n\nthree`\n    fmt.Println(lines)\n}\n",
+    "rust": "fn main() {\n    let text = r#\"one\n  two\n\nthree\"#;\n    println!(\"{}\", text);\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "one\n  two\n\nthree\n"
+    }
+  ]
+}

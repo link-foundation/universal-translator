@@ -1,0 +1,15 @@
+{
+  "revision": 415263,
+  "scope": "priority",
+  "source": "const item = 'π';\nconsole.log(item);\nconsole.log(\"She said \\\"yes\\\"\");\nconsole.log(String.raw`a\\nb`);\nconsole.log(`one\ntwo`);\nconsole.log(`item: ${item}`);\n",
+  "sources": {
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    symbol := \"π\"\n    fmt.Println(symbol)\n    fmt.Println(\"She said \\\"yes\\\"\")\n    fmt.Println(`a\\nb`)\n    fmt.Println(`one\ntwo`)\n    fmt.Println(fmt.Sprintf(\"item: %v\", symbol))\n}\n",
+    "python": "letter = 'π'\nprint(letter)\nprint('She said \"yes\"')\nprint(r'a\\nb')\nprint(\"\"\"one\ntwo\"\"\")\nprint(f\"item: {letter}\")\n",
+    "rust": "fn main() {\n    let ch = 'π';\n    println!(\"{}\", ch);\n    println!(\"{}\", \"She said \\\"yes\\\"\");\n    println!(\"{}\", r#\"a\\nb\"#);\n    println!(\"{}\", \"one\ntwo\");\n    println!(\"item: {}\", ch);\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "π\nShe said \"yes\"\na\\nb\none\ntwo\nitem: π\n"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "revision": 420552,
+  "scope": "priority",
+  "source": "function ackermann(m, n) {\n  if (m === 0) {\n    return n + 1;\n  }\n  if (n === 0) {\n    return ackermann(m - 1, 1);\n  }\n  return ackermann(m - 1, ackermann(m, n - 1));\n}\n\nconsole.log(ackermann(0, 0));\nconsole.log(ackermann(0, 5));\nconsole.log(ackermann(1, 0));\nconsole.log(ackermann(1, 3));\nconsole.log(ackermann(2, 0));\nconsole.log(ackermann(2, 4));\nconsole.log(ackermann(3, 0));\nconsole.log(ackermann(3, 2));\n",
+  "sources": {
+    "python": "def ackermann(row, column):\n    if row == 0:\n        return column + 1\n    value = 1\n    for i in range(column + 1):\n        value = ackermann(row - 1, value)\n    return value\n\nprint(ackermann(0, 0))\nprint(ackermann(0, 5))\nprint(ackermann(1, 0))\nprint(ackermann(1, 3))\nprint(ackermann(2, 0))\nprint(ackermann(2, 4))\nprint(ackermann(3, 0))\nprint(ackermann(3, 2))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc ackermann(a int, b int) int {\n    if a == 0 {\n        return b + 1\n    }\n    value := 1\n    if b > 0 {\n        value = ackermann(a, b - 1)\n    }\n    return ackermann(a - 1, value)\n}\n\nfunc main() {\n    fmt.Println(ackermann(0, 0))\n    fmt.Println(ackermann(0, 5))\n    fmt.Println(ackermann(1, 0))\n    fmt.Println(ackermann(1, 3))\n    fmt.Println(ackermann(2, 0))\n    fmt.Println(ackermann(2, 4))\n    fmt.Println(ackermann(3, 0))\n    fmt.Println(ackermann(3, 2))\n}\n",
+    "rust": "fn ackermann(m: i64, n: i64) -> i64 {\n    if m == 0 {\n        return n + 1;\n    }\n    let mut result = ackermann(m - 1, 1);\n    let mut remaining = n;\n    while remaining > 0 {\n        result = ackermann(m - 1, result);\n        remaining -= 1;\n    }\n    return result;\n}\n\nfn main() {\n    println!(\"{}\", ackermann(0, 0));\n    println!(\"{}\", ackermann(0, 5));\n    println!(\"{}\", ackermann(1, 0));\n    println!(\"{}\", ackermann(1, 3));\n    println!(\"{}\", ackermann(2, 0));\n    println!(\"{}\", ackermann(2, 4));\n    println!(\"{}\", ackermann(3, 0));\n    println!(\"{}\", ackermann(3, 2));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "1\n6\n2\n5\n3\n11\n5\n29\n"
+    }
+  ]
+}

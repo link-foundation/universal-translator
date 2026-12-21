@@ -1,0 +1,206 @@
+//! Read and emit ordered recursive SQLite transitions over integer columns.
+use super::lexer::TokenType;
+use super::parser::{Parsed, Parser};
+use super::sqlite_recurrence::write_integer_value;
+use crate::meta::Node;
+use crate::meta::sqlite_flow::{
+    FLOW_BINDING_LIMIT, FLOW_LIMIT, Flow, Step, guard as flow_guard, output,
+};
+use crate::meta::sqlite_recurrence::{Diagnostic, integer_expression};
+use std::collections::BTreeMap;
+
+const PROJECTION: &str = "SELECT ut_row FROM ut_run WHERE ut_row IS NOT NULL ORDER BY ut_tick";
+fn column(key: &str) -> String {
+    format!("v_{}", key.replace('-', "_"))
+}
+
+pub(super) fn write(flow: &Flow, quote: impl Fn(&str) -> String) -> String {
+    let part = |item: &Node| {
+        if item.is("Text") {
+            quote(item.str("value").expect("checked SQLite text"))
+        } else {
+            write_integer_value(item, column)
+        }
+    };
+    let columns = flow
+        .names
+        .iter()
+        .map(|n| column(n))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut lines = vec![
+        format!("WITH RECURSIVE ut_run(ut_tick, ut_pc, ut_row, {columns}) AS ("),
+        format!("  VALUES (0, 0, NULL{})", ", 0".repeat(flow.names.len())),
+    ];
+    for (index, step) in flow.steps.iter().enumerate() {
+        let next = if let Some(test) = &step.guard {
+            format!(
+                "CASE WHEN {} THEN {} ELSE {} END",
+                if test.is("Boolean") {
+                    u8::from(test.flag("value").expect("checked SQLite guard")).to_string()
+                } else {
+                    write_integer_value(test, column)
+                },
+                index + 1,
+                step.next
+            )
+        } else {
+            step.next.to_string()
+        };
+        let value = step
+            .value
+            .as_ref()
+            .map(|e| {
+                if e.is("Interpolation") {
+                    let args = e.nodes("parts").into_iter().map(part).collect::<Vec<_>>();
+                    format!("printf('{}', {})", "%s".repeat(args.len()), args.join(", "))
+                } else {
+                    part(e)
+                }
+            })
+            .unwrap_or_else(|| "NULL".to_owned());
+        let result = if step.key.is_some() {
+            "NULL"
+        } else {
+            value.as_str()
+        };
+        let updates = flow
+            .names
+            .iter()
+            .map(|key| {
+                if Some(key) == step.key.as_ref() {
+                    value.clone()
+                } else {
+                    column(key)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        lines.extend([
+            "  UNION ALL".to_owned(),
+            format!("  SELECT ut_tick + 1, {next}, {result}, {updates}"),
+            format!("  FROM ut_run WHERE ut_pc = {index}"),
+        ]);
+    }
+    lines.push(format!(")\n{PROJECTION};"));
+    lines.join("\n")
+}
+
+fn consume(parser: &mut Parser, words: &str) -> Parsed<()> {
+    for word in words.split_ascii_whitespace() {
+        parser.skip_newlines();
+        if parser.kind(0) == TokenType::Number && parser.value(0) == word {
+            parser.next()?;
+        } else {
+            parser.expect(&word.to_ascii_lowercase())?;
+        }
+    }
+    Ok(())
+}
+
+fn transition(
+    parser: &mut Parser,
+    index: usize,
+    scope: &BTreeMap<&str, &str>,
+    fail: Diagnostic,
+) -> Parsed<Step> {
+    consume(parser, "ALL SELECT ut_tick + 1 ,")?;
+    let guard = if parser.accept("case") {
+        consume(parser, "WHEN")?;
+        let expr = parser.expression()?;
+        let test = if expr.is("Number")
+            && expr.str("type") != Some("real")
+            && let Some(n @ (0.0 | 1.0)) = expr.number("value")
+        {
+            Node::new("Boolean").with("value", n == 1.0)
+        } else {
+            flow_guard(&expr, scope, fail, true)?
+        };
+        consume(parser, &format!("THEN {} ELSE", index + 1))?;
+        Some(test)
+    } else {
+        None
+    };
+    let token = parser.next()?;
+    let next = token
+        .value
+        .parse::<usize>()
+        .ok()
+        .filter(|n| {
+            token.kind == TokenType::Number && *n <= FLOW_LIMIT && n.to_string() == token.value
+        })
+        .ok_or_else(|| fail("expected a bounded integer successor"))?;
+    consume(parser, if guard.is_some() { "END ," } else { "," })?;
+    let mut step = Step {
+        next,
+        guard,
+        ..Step::default()
+    };
+    if !parser.accept("null") {
+        step.value = Some(output(&parser.expression()?, scope, fail, true)?);
+    }
+    Ok(step)
+}
+
+pub(super) fn read(parser: &mut Parser, columns: &[String], fail: Diagnostic) -> Parsed {
+    let invalid = || fail("invalid integer flow columns");
+    if !(4..=3 + FLOW_BINDING_LIMIT).contains(&columns.len())
+        || columns[..3] != ["ut_tick", "ut_pc", "ut_row"]
+    {
+        return Err(invalid());
+    }
+    let names = columns[3..]
+        .iter()
+        .map(|id| {
+            id.strip_prefix("v_")
+                .map(|key| key.replace('_', "-"))
+                .ok_or_else(invalid)
+        })
+        .collect::<Parsed<Vec<_>>>()?;
+    let scope = columns[3..]
+        .iter()
+        .zip(&names)
+        .map(|(id, key)| (id.as_str(), key.as_str()))
+        .collect::<BTreeMap<_, _>>();
+    consume(
+        parser,
+        &format!("VALUES ( 0 , 0 , NULL{} )", " , 0".repeat(names.len())),
+    )?;
+    let mut steps = Vec::new();
+    loop {
+        parser.skip_newlines();
+        if !parser.accept("union") {
+            break;
+        }
+        let index = steps.len();
+        if index == FLOW_LIMIT {
+            return Err(fail("too many integer transitions"));
+        }
+        let mut step = transition(parser, index, &scope, fail)?;
+        for (id, key) in columns[3..].iter().zip(&names) {
+            parser.expect(",")?;
+            let term = parser.expression()?;
+            if term.is("Name")
+                && !term.fields.contains_key("parts")
+                && term.str("name").is_some_and(|s| s.eq_ignore_ascii_case(id))
+            {
+                continue;
+            }
+            if step.value.is_some() {
+                return Err(fail("multiple updates in one transition"));
+            }
+            step.key = Some(key.clone());
+            step.value = Some(integer_expression(&term, &scope, fail, true)?);
+        }
+        if step.guard.is_some() && step.value.is_some() {
+            return Err(fail("unexpected write at a guard"));
+        }
+        consume(parser, &format!("FROM ut_run WHERE ut_pc = {index}"))?;
+        steps.push(step);
+    }
+    consume(parser, &format!(") {PROJECTION}"))?;
+    parser.end_statement()?;
+    Flow { names, steps }
+        .lift()
+        .ok_or_else(|| fail("invalid or unbounded integer control flow"))
+}

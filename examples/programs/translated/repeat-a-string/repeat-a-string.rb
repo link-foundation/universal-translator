@@ -7,5 +7,5 @@ def repeat(text, count)
     return result
 end
 
-puts repeat("ha", 5)
-puts repeat("*", 3)
+print(repeat("ha", 5), "\n")
+print(repeat("*", 3), "\n")

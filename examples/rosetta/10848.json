@@ -1,0 +1,27 @@
+{
+  "revision": 418214,
+  "scope": "priority",
+  "source": "import { readFile, writeFile } from './common-library.mjs';\n\nconst text = readFile('input.txt');\nwriteFile('output.txt', text);\n",
+  "sources": {
+    "python": "from common_library import read_file, write_file\n\nmessage = read_file('input.txt')\nwrite_file('output.txt', message)\n",
+    "go": "package main\n\nfunc main() {\n    contents := utReadFile(\"input.txt\")\n    utWriteFile(\"output.txt\", contents)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file, write_file};\n\nfn main() {\n    let input = read_file(\"input.txt\");\n    write_file(\"output.txt\", &input);\n}\n"
+  },
+  "runs": [
+    {
+      "files": { "input.txt": "🚲\u0000é\r\n" },
+      "stdout": "",
+      "written": { "output.txt": "🚲\u0000é\r\n" }
+    },
+    {
+      "files": { "input.txt": "hi", "output.txt": "old contents" },
+      "stdout": "",
+      "written": { "output.txt": "hi" }
+    },
+    {
+      "files": { "input.txt": "", "output.txt": "stale" },
+      "stdout": "",
+      "written": { "output.txt": "" }
+    }
+  ]
+}

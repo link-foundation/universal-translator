@@ -6,7 +6,7 @@ use crate::meta::Node;
 
 /// The import lines a used feature needs, before and after the common
 /// library imports.
-const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
+const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 8] = [
     ("System.Linq", "using System.Linq;"),
     ("inspect", "import inspect"),
     ("sys", "import sys"),
@@ -14,15 +14,27 @@ const IMPORTS_BEFORE_LIBRARY: [(&str, &str); 7] = [
     ("strformat", "import std/strformat"),
     ("std.conv", "import std.conv;"),
     ("dart:io", "import 'dart:io';"),
+    ("utf8-strings", "{$codepage utf8}"),
 ];
-const IMPORTS_AFTER_LIBRARY: [(&str, &str); 7] = [
+const IMPORTS_AFTER_LIBRARY: [(&str, &str); 18] = [
+    ("common_library.h", "#include \"common_library.h\""),
+    ("Darwin", "import Darwin"),
+    ("Foundation", "import Foundation"),
     ("objc", super::dialects::OBJC_RUNTIME_HEADER),
     ("stdbool", "#include <stdbool.h>"),
     ("stdio", "#include <stdio.h>"),
+    ("math.h", "#include <math.h>"),
+    ("stdlib.h", "#include <stdlib.h>"),
+    ("string.h", "#include <string.h>"),
     ("iostream", "#include <iostream>"),
+    ("charconv", "#include <charconv>"),
+    ("cmath", "#include <cmath>"),
     ("string", "#include <string>"),
     ("functional", "#include <functional>"),
     ("fmt", "import \"fmt\""),
+    ("strconv", "import \"strconv\""),
+    ("math/rand", "import \"math/rand\""),
+    ("os", "import \"os\""),
 ];
 
 impl Emitter {
@@ -38,6 +50,15 @@ impl Emitter {
             lines.push(String::new());
         }
         lines.extend(self.syntax.prelude.iter().map(|line| (*line).to_owned()));
+        if self.id() == "perl"
+            && (self.uses.contains("perl-utf8")
+                || super::names::declared_names(program)
+                    .iter()
+                    .any(|id| !id.is_ascii()))
+        {
+            lines.push("use utf8;".into());
+            lines.push("use open qw(:std :encoding(UTF-8));".into());
+        }
         let used = |headers: &[(&str, &str)]| -> Vec<String> {
             headers
                 .iter()

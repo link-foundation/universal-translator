@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 
 use super::emitter::{Emitter, Format, Result};
 use super::languages::Syntax;
+use super::numbers::is_real;
 use super::objpak_reader::LibrarySource;
 use super::real_printing::{find_runtime, names_of};
 use super::rules::{parts_to_value, read_percent_format};
@@ -23,9 +24,25 @@ fn base_name(id: &str) -> &'static str {
     if id == "zig" { "utText" } else { "ut_text" }
 }
 
+// Keep quotes and backslashes in nested expressions out of Python f-strings.
+// Text segments outside replacement fields can still be escaped normally.
+pub(super) fn requires_concatenation(syntax: &Syntax, parts: &[Node]) -> bool {
+    syntax.text_join_concatenation
+        || (syntax.id == "python"
+            && parts.iter().filter(|part| !part.is("Text")).any(|part| {
+                let mut nested = false;
+                walk(part, |item| {
+                    nested |= item.is("Text") || item.is("Interpolation");
+                });
+                nested
+            }))
+}
+
 pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
     if matches!(e.id(), "pascal" | "ada" | "zig") {
         let (mut interpolations, mut printed) = (0, 0);
+        let mut ada_text_storage = false;
+        let ada = e.id() == "ada";
         walk(program, |current| {
             if current.is("Interpolation") {
                 interpolations += 1;
@@ -33,8 +50,14 @@ pub(super) fn prepare_emitter(e: &mut Emitter, program: &Node) {
             if current.is("Print") && current.node("value").is_some_and(|v| v.is("Interpolation")) {
                 printed += 1;
             }
+            if ada
+                && ((current.is("Declaration") && current.str("type") == Some("text"))
+                    || current.str("type") == Some("array<text>"))
+            {
+                ada_text_storage = true;
+            }
         });
-        e.built_text = interpolations > printed;
+        e.built_text = interpolations > printed || ada_text_storage;
     }
     if !ROUTINES.contains_key(runtime_id(e.id())) {
         return;
@@ -75,7 +98,7 @@ pub(crate) fn prepare_source(source: &str, syntax: &Syntax) -> LibrarySource {
 pub(super) fn c_prelude(e: &Emitter, lines: &mut Vec<String>) {
     if matches!(e.id(), "c" | "objc") && e.uses.contains("text-building") {
         let slice = e
-            .text_operations
+            .runtime_operations
             .iter()
             .any(|(kind, _)| *kind == "TextSlice");
         for header in ["stdarg.h", "stdint.h", "stdio.h", "stdlib.h"]
@@ -102,23 +125,29 @@ pub(super) fn c_interpolation(e: &mut Emitter, parts: &[Node]) -> Result<String>
             continue;
         }
         let kind = part.str("type");
-        format.push_str(match kind {
-            Some("text" | "boolean") => "%s",
-            Some("real") => "%g",
-            _ => "%d",
-        });
-        let value = e.expression(part)?;
+        format.push_str(
+            if is_real(part) || matches!(kind, Some("text" | "boolean")) {
+                "%s"
+            } else if super::wide_accumulators::wide_argument(&e.syntax, part)
+                || part.flag("wideAccumulator") == Some(true)
+            {
+                "%lld"
+            } else {
+                "%d"
+            },
+        );
+        let value = super::real_printing::printed(e, part, 0.0)?;
         values.push(if kind == Some("boolean") {
             format!("{}_bool({value})", e.text_builder)
         } else {
-            value
+            super::wide_accumulators::variadic_value(&e.syntax, part, value)
         });
     }
     values.insert(0, format!("\"{format}\""));
     Ok(format!("{}({})", e.text_builder, values.join(", ")))
 }
 
-fn constructed_text(parts: Vec<Node>) -> Node {
+pub(super) fn constructed_text(parts: Vec<Node>) -> Node {
     let parts = parts.into_iter().flat_map(|part| {
         if part.is("Interpolation") {
             part.node_list("parts")
@@ -174,13 +203,16 @@ fn zig_parts(mut format: &str, values: &[&Node]) -> Option<Vec<Node>> {
     values.next().is_none().then_some(parts)
 }
 
-pub(super) fn recognize_calls(mut program: Node, settings: &Settings) -> Node {
+pub(super) fn recognize_calls(program: Node, settings: &Settings) -> Node {
+    recognize_runtime_calls(program, split_version(&settings.from).0)
+}
+
+pub(super) fn recognize_runtime_calls(mut program: Node, id: &str) -> Node {
     let bindings = program.texts("textBuildingBindings");
     if bindings.is_empty() {
         return program;
     }
     program.remove("textBuildingBindings");
-    let id = split_version(&settings.from).0;
     rewrite(program, |current| {
         let callee = current.str("callee").unwrap_or_default();
         let arguments = current.nodes("arguments");
@@ -222,18 +254,27 @@ pub(super) fn recognize_calls(mut program: Node, settings: &Settings) -> Node {
     })
 }
 
+// Ada.Characters.Latin_1 names the ASCII controls in code point order.
+pub(super) const ADA_CONTROLS: [&str; 33] = [
+    "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL", "BS", "HT", "LF", "VT", "FF", "CR",
+    "SO", "SI", "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB", "CAN", "EM", "SUB", "ESC",
+    "FS", "GS", "RS", "US", "DEL",
+];
+
 pub(super) fn recognize_native(program: Node, id: &str) -> Node {
     if !matches!(id, "pascal" | "fortran" | "ada") {
         return program;
     }
     rewrite(program, |current| {
-        if id == "ada"
-            && current.is("Name")
-            && current
-                .str("name")
-                .is_some_and(|name| name.eq_ignore_ascii_case("ada.characters.latin_1.lf"))
-        {
-            return text("\n");
+        if id == "ada" && current.is("Name") {
+            let name = current.str("name").unwrap_or_default().to_ascii_uppercase();
+            if let Some(index) = name
+                .strip_prefix("ADA.CHARACTERS.LATIN_1.")
+                .and_then(|code| ADA_CONTROLS.iter().position(|&item| item == code))
+            {
+                let byte = if index == 32 { 127 } else { index as u8 };
+                return text(char::from(byte));
+            }
         }
         if !current.is("Call") {
             return current;
@@ -250,7 +291,14 @@ pub(super) fn recognize_native(program: Node, id: &str) -> Node {
                     .is_some_and(|written| written.eq_ignore_ascii_case(callee))
         };
         match (id, callee.as_str(), arguments.as_slice()) {
-            ("pascal", "system.chr", [value]) if value.number("value") == Some(10.0) => text("\n"),
+            ("pascal", "system.chr", [value]) if value.is("Number") => {
+                match value.number("value") {
+                    Some(0.0) => text("\0"),
+                    Some(10.0) => text("\n"),
+                    Some(13.0) => text("\r"),
+                    _ => current,
+                }
+            }
             ("pascal", "system.concat", _) => {
                 Node::new("BuiltTextJoin").with("parts", current.node_list("arguments"))
             }

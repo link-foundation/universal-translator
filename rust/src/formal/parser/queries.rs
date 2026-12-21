@@ -129,7 +129,7 @@ impl Parser {
                 self.expect("for")?;
                 let variable = self.expect_name()?;
                 self.expect("in")?;
-                let source = self.expression()?;
+                let source = self.concrete_rule("expression", |p| p.value_expression(true))?;
                 let condition = if self.accept("if") {
                     Some(self.expression()?)
                 } else {
@@ -151,11 +151,16 @@ impl Parser {
     fn contains_for(&self, closing: &str) -> bool {
         let mut depth = 0i64;
         for token in self.tokens.iter().skip(self.position + 1) {
-            if token.kind == TokenType::End || (depth == 0 && token.value == closing) {
+            if token.kind == TokenType::End
+                || (depth == 0 && token.kind == TokenType::Symbol && token.value == closing)
+            {
                 return false;
             }
-            if depth == 0 && token.value == "for" {
+            if depth == 0 && token.kind == TokenType::Name && token.value == "for" {
                 return true;
+            }
+            if token.kind != TokenType::Symbol {
+                continue;
             }
             if ["(", "[", "{"].contains(&token.value.as_str()) {
                 depth += 1;

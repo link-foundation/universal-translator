@@ -1,0 +1,11 @@
+{
+  "revision": 413955,
+  "scope": "priority",
+  "source": "let Δ = 1;\nΔ++;\nconsole.log(Δ);\n",
+  "sources": {
+    "python": "Δ = 1\nΔ += 1\nprint(Δ)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    Δ := 1\n    Δ++\n    fmt.Println(Δ)\n}\n",
+    "rust": "fn main() {\n    let mut Δ = 1;\n    Δ += 1;\n    println!(\"{}\", Δ);\n}\n"
+  },
+  "runs": [{ "stdout": "2\n" }]
+}

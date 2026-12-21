@@ -1,0 +1,26 @@
+{
+  "revision": 420007,
+  "scope": "priority",
+  "runs": [
+    {
+      "rootArgument": true,
+      "stdout": "",
+      "directories": ["docs", "root/docs"],
+      "files": {
+        "input.txt": "local\n",
+        "root/input.txt": "café 🍏",
+        "keep": "ok"
+      },
+      "absent": ["docs", "root/docs", "input.txt", "root/input.txt"],
+      "written": {
+        "keep": "ok"
+      }
+    }
+  ],
+  "source": "import { removeDirectory, removeFile } from './common-library.mjs';\n\nconst args = process.argv.slice(2);\nconst root = args[0];\nremoveFile(\"input.txt\");\nremoveDirectory(\"docs\");\nremoveFile(root + \"input.txt\");\nremoveDirectory(root + \"docs\");\n",
+  "sources": {
+    "python": "import sys\nfrom common_library import remove_directory, remove_file\n\nparams = sys.argv[1:]\nroot = params[0]\nremove_directory(root + \"docs\")\nremove_file(root + \"input.txt\")\nremove_directory(\"docs\")\nremove_file(\"input.txt\")\n",
+    "go": "package main\n\nimport \"os\"\n\nfunc main() {\n    paths := os.Args[1:]\n    root := paths[0]\n    utRemoveFile(\"input.txt\")\n    utRemoveFile(root + \"input.txt\")\n    utRemoveDirectory(\"docs\")\n    utRemoveDirectory(root + \"docs\")\n}\n",
+    "rust": "mod common_library;\nuse common_library::{remove_directory, remove_file};\n\nfn main() {\n    let args = std::env::args().skip(1).collect::<Vec<String>>();\n    let root = args[0].clone();\n    remove_directory(\"docs\");\n    remove_file(\"input.txt\");\n    remove_directory(&format!(\"{}docs\", root));\n    remove_file(&format!(\"{}input.txt\", root));\n}\n"
+  }
+}

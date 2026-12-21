@@ -1,0 +1,62 @@
+[
+  { "feature": "plain", "source": "return [[abc]]", "contents": ["abc"] },
+  { "feature": "empty", "source": "return [=[]=]", "contents": [""] },
+  {
+    "feature": "spans",
+    "source": "return [==[ 🐝\n --[[a]] ]=] ]==]",
+    "contents": [" 🐝\n --[[a]] ]=] "]
+  },
+  { "feature": "overlap", "source": "return [=[a]]=]", "contents": ["a]"] },
+  {
+    "feature": "different levels",
+    "source": "return [=[one]]=], [[two]=]]",
+    "contents": ["one]", "two]="]
+  },
+  {
+    "feature": "block comment",
+    "source": "--[=[\n% ]]\n]=]\nreturn [[x]]",
+    "contents": ["x"]
+  },
+  {
+    "feature": "line comment",
+    "source": "--[==this is a line\nreturn [==[x]==]",
+    "contents": ["x"]
+  },
+  {
+    "feature": "unterminated comment",
+    "source": "--[=[oops]]",
+    "contents": null
+  },
+  {
+    "feature": "mismatched end",
+    "source": "return [[oops]=]",
+    "contents": null
+  },
+  {
+    "feature": "mismatched start",
+    "source": "return [=[oops]]",
+    "contents": null
+  },
+  {
+    "feature": "junk after first match",
+    "source": "return [[oops]] extra ]]",
+    "contents": null
+  },
+  {
+    "feature": "quoted comment",
+    "source": "return \"--[[text]] ok\"",
+    "contents": ["--[[text]] ok"]
+  },
+  {
+    "feature": "large level",
+    "level": 256,
+    "source": "return [@[abc]]]@]",
+    "contents": ["abc]]"]
+  },
+  {
+    "feature": "truncated level",
+    "level": 256,
+    "source": "return [@[abc]]",
+    "contents": null
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "revision": 420705,
+  "scope": "priority",
+  "source": "import { readLine } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\nfunction accepts(word) {\n  if (ut_scalar_length(word) < 10) {\n    return 0;\n  }\n  let previous = -1;\n  for (let i = 0; i < ut_scalar_length(word); i++) {\n    const ch = ut_scalar_at(word, i);\n    let kind = 0;\n    if (ch === \"a\" || ch === \"e\" || ch === \"i\" || ch === \"o\" || ch === \"u\") {\n      kind = 1;\n    }\n    if (kind === previous) {\n      return 0;\n    }\n    previous = kind;\n  }\n  return 1;\n}\n\nlet entry = readLine();\nwhile (entry !== \"\") {\n  if (accepts(entry) === 1) {\n    console.log(entry);\n  }\n  entry = readLine();\n}\n",
+  "sources": {
+    "python": "from common_library import read_line\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\ndef accepts(word):\n    size = ut_scalar_length(word)\n    if size <= 9:\n        return 0\n    nextType = -1\n    for i in range(size - 1, -1, -1):\n        letter = ut_scalar_at(word, i)\n        vowel = 0\n        if letter == \"u\" or letter == \"o\" or letter == \"i\" or letter == \"e\" or letter == \"a\":\n            vowel = 1\n        if nextType != -1 and nextType != vowel:\n            return 0\n        nextType = 1 - vowel\n    return 1\n\nentry = read_line()\nwhile entry != \"\":\n    if accepts(entry) == 1:\n        print(entry)\n    entry = read_line()\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\nfunc accepts(word string) int {\n    n := ut_scalar_length(word)\n    if n < 10 {\n        return 0\n    }\n    parity := 0\n    for index := 0; index < n; index++ {\n        c := ut_scalar_at(word, index)\n        category := 0\n        if c == \"a\" || c == \"e\" || c == \"i\" || c == \"o\" || c == \"u\" {\n            category = 1\n        }\n        if index == 0 {\n            parity = category\n        }\n        if (index + category) % 2 != parity {\n            return 0\n        }\n    }\n    return 1\n}\n\nfunc main() {\n    line := utReadLine()\n    for line != \"\" {\n        if accepts(line) == 1 {\n            fmt.Println(line)\n        }\n        line = utReadLine()\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_line;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\nfn accepts(word: &str) -> i64 {\n    let mut position = ut_scalar_length(word);\n    if position < 10 {\n        return 0;\n    }\n    let mut last = -1;\n    while position > 0 {\n        position -= 1;\n        let item = ut_scalar_at(word, position);\n        let mut current = 0;\n        if item == \"a\" || item == \"e\" || item == \"i\" || item == \"o\" || item == \"u\" {\n            current = 1;\n        }\n        if current == last {\n            return 0;\n        }\n        last = current;\n    }\n    return 1;\n}\n\nfn main() {\n    let mut line = read_line();\n    while line != \"\" {\n        if accepts(&line) == 1 {\n            println!(\"{}\", line);\n        }\n        line = read_line();\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": ""
+      },
+      "stdout": ""
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "ababababa\nababababab\nbababababa\nbaababababa\nabababababb\nbacidofugu\nbimolecular\naboriginal\ncapacitate\nwavywavywa"
+      },
+      "stdout": "ababababab\nbababababa\nbacidofugu\nbimolecular\naboriginal\ncapacitate\n"
+    },
+    {
+      "stdinFile": "unixdict.txt",
+      "files": {
+        "unixdict.txt": "wavywavywa\r\ncapacitate\r\naboriginal\r\nbimolecular\r\nbacidofugu\r\nabababababb\r\nbaababababa\r\nbababababa\r\nababababab\r\nababababa\r\n"
+      },
+      "stdout": "capacitate\naboriginal\nbimolecular\nbacidofugu\nbababababa\nababababab\n"
+    }
+  ]
+}

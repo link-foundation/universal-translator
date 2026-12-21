@@ -25,7 +25,7 @@ use std::sync::{Arc, LazyLock};
 use crate::comment_language::{self, CommentTranslator};
 use crate::custom_rules::CustomRules;
 pub use crate::detect::Detection;
-use crate::formal::versions::{Version, split_version, versions_of};
+use crate::formal::versions::{PYTHON_UTF8_DECLARATION, Version, split_version, versions_of};
 use crate::formal::{
     lowering::LoweredProgram, machine_reader_jvm_class::read_jvm_class,
     machine_reader_wasm_binary::read_wasm_binary,
@@ -138,16 +138,68 @@ fn with_layout(
     Ok(result)
 }
 
+/// Keep the declaration above source-layout whitespace and encode fragments
+/// whose non-ASCII code was extracted from a synthetic wrapper.
+fn python2_output(
+    text: &mut String,
+    target: &str,
+    line_map: &mut Vec<(usize, usize)>,
+    semantic: &mut [(usize, usize)],
+) {
+    if target != "python@2" {
+        return;
+    }
+    let lines: Vec<&str> = text.split('\n').collect();
+    let Some(start) = lines.iter().position(|line| !line.trim().is_empty()) else {
+        return;
+    };
+    let declaration = start + usize::from(lines[start].starts_with("#!"));
+    let existing = lines
+        .get(declaration)
+        .is_some_and(|line| line.trim_end() == PYTHON_UTF8_DECLARATION);
+    if !existing && text.is_ascii() {
+        return;
+    }
+    let body = declaration + usize::from(existing);
+    let mut header = lines[start..declaration].to_vec();
+    let ending = if lines[start].ends_with('\r') {
+        "\r"
+    } else {
+        ""
+    };
+    let inserted = format!("{PYTHON_UTF8_DECLARATION}{ending}");
+    header.push(if existing {
+        lines[declaration]
+    } else {
+        &inserted
+    });
+    let authored = semantic.iter().any(|&(_, to)| to == declaration);
+    line_map.retain(|&(_, to)| !existing || to != declaration || authored);
+    for (_, to) in line_map.iter_mut().chain(semantic) {
+        *to = if *to < start {
+            *to + header.len()
+        } else if *to < body {
+            *to - start
+        } else {
+            *to + usize::from(!existing)
+        };
+    }
+    let mut output = header;
+    output.extend_from_slice(&lines[..start]);
+    output.extend_from_slice(&lines[body..]);
+    *text = output.join("\n");
+}
+
 /// A whole translation written in the style asked for.
-fn styled(text: String, to: &str, style: Style) -> Result<String, GrammarError> {
-    if !style.is_set() || natural::is_natural_language(to) {
-        return Ok(text);
+fn styled(mut text: String, to: &str, style: Style) -> Result<String, GrammarError> {
+    if style.is_set() && !natural::is_natural_language(to) {
+        let syntax = languages::language_syntax(to)?;
+        if !syntax.machine {
+            text = apply_style(&text, &syntax, style)?.text;
+        }
     }
-    let syntax = languages::language_syntax(to)?;
-    if syntax.machine {
-        return Ok(text);
-    }
-    Ok(apply_style(&text, &syntax, style)?.text)
+    python2_output(&mut text, to, &mut Vec::new(), &mut []);
+    Ok(text)
 }
 
 impl Options {
@@ -446,8 +498,8 @@ impl Translator {
         source: Option<&str>,
         settings: &Settings,
     ) -> Result<Node, GrammarError> {
-        let lifted =
-            rules::infer_mutability(meta::for_each::raise_for_each((self.stages.lift)(machine)?));
+        let raw = meta::for_each::raise_for_each((self.stages.lift)(machine)?);
+        let lifted = rules::infer_mutability(crate::formal::c_array_growth::raise_inferred(raw));
         if let Some(source) = source {
             self.report(
                 "parsed",
@@ -503,8 +555,23 @@ impl Translator {
         self.report("parsed", &source_tree);
         let meta = apply_rules(source_tree, &self.understanding, &settings);
         self.report("understood", &meta);
-        let meta = meta.with("memberLanguage", split_version(from).0);
-        let typed = apply_rules(self.infer_formal(meta, from), &self.meaning, &settings);
+        let meta = meta.with("memberLanguage", from);
+        let inferred = self.infer_formal(meta, from);
+        let inferred = if matches!(syntax.id, "c" | "objc" | "java") {
+            crate::formal::wide_accumulators::check_casts(inferred, syntax.id)?
+        } else if syntax.id == "python" {
+            crate::formal::runtime_operations::check_python_slices(inferred, from)?
+        } else if matches!(syntax.id, "javascript" | "typescript") {
+            crate::formal::arrays::check_filled_array_lengths(inferred)?
+        } else {
+            inferred
+        };
+        let typed = apply_rules(inferred, &self.meaning, &settings);
+        let typed = if matches!(syntax.id, "c" | "objc") {
+            crate::meta::evaluation_order::raise_arrays(typed)
+        } else {
+            typed
+        };
         self.report("typed", &typed);
         Ok(typed)
     }
@@ -565,7 +632,7 @@ impl Translator {
     }
 
     fn infer_formal(&self, mut program: Node, from: &str) -> Node {
-        if meta::text_operations::uses_native_byte_text(split_version(from).0) {
+        if meta::runtime_operations::uses_native_byte_text(split_version(from).0) {
             program.set("nativeByteText", true);
         }
         (self.stages.infer)(program)
@@ -666,10 +733,40 @@ impl Translator {
             return self.in_comment_language(transformed, options);
         }
         let sequenced = crate::meta::evaluation_order::lower(transformed, &settings);
+        // Encode the synthetic cursor with the other machine names.
+        let sequenced = if languages::supports_machine_array_parameters(&settings.to) {
+            crate::formal::c_array_growth::bounded_growth(sequenced, false)
+        } else {
+            sequenced
+        };
         let adapted = crate::formal::cpp_library::adapt_native_c_program(
             apply_rules(sequenced, &self.context, &settings),
             &settings,
         );
+        let adapted = if matches!(settings.to.as_str(), "c" | "ada" | "pascal" | "zig") {
+            crate::formal::c_closures::lower(adapted, &settings.to)
+        } else {
+            adapted
+        };
+        let adapted = if crate::formal::c_array_growth::uses_fixed_append_storage(&settings.to) {
+            crate::formal::c_array_growth::local_growth(
+                crate::formal::c_array_growth::bounded_growth(adapted, false),
+                &settings.to,
+                false,
+            )
+        } else if matches!(settings.to.as_str(), "ada" | "pascal" | "zig") {
+            crate::formal::c_array_growth::local_growth(adapted, &settings.to, false)
+        } else if settings.to == "sql" {
+            crate::meta::sql_values::lower_output(adapted)
+        } else {
+            adapted
+        };
+        // Scala needs both bounded storage and conditional loop restarts.
+        let adapted = if crate::meta::loop_control::uses_conditional_restart(&settings.to) {
+            crate::meta::loop_control::lower_conditional_restarts(adapted)
+        } else {
+            adapted
+        };
         self.report("adapted", &adapted);
         self.in_comment_language(adapted, options)
     }
@@ -843,8 +940,9 @@ impl Translator {
             with_layout(result, source, from, to, options)
         });
         let mut result = result?;
-        let semantic =
+        let mut semantic =
             crate::emission_map::emitted_map(&emissions, source, &result.text, split_version(to).0);
+        python2_output(&mut result.text, to, &mut result.line_map, &mut semantic);
         result.line_map = crate::emission_map::merge(semantic, result.line_map);
         result.region_map =
             crate::region_map::region_map(self, source, &result.text, from, to, &result.line_map);
@@ -924,14 +1022,13 @@ impl Translator {
 
     fn write_binary(
         &self,
-        mut meta: Node,
+        meta: Node,
         from: &str,
         to: &str,
         options: Options,
     ) -> Result<String, GrammarError> {
-        if matches!(split_version(to).0, "javascript" | "typescript") {
-            meta = meta::integer_arithmetic::normalize_machine_integer_zero(meta);
-        }
+        let meta =
+            meta::integer_arithmetic::normalize_machine_integer_zero(meta, split_version(to).0);
         let adapted = self.adapt(&meta, to, Some(from), options)?;
         styled(
             self.write_from(&adapted, to, Some(from))?,
@@ -971,6 +1068,18 @@ impl Translator {
 /// The groups of targets the support declarations (data/ontology/support.lino)
 /// may name.
 pub fn support_groups() -> meta::ontology::Groups<'static> {
+    // I/O capabilities can differ from the base language. Ask the same
+    // predicates for each edition instead of duplicating their exceptions.
+    static EDITIONS: LazyLock<Vec<String>> = LazyLock::new(|| {
+        languages::language_ids()
+            .into_iter()
+            .flat_map(|id| {
+                versions_of(id)
+                    .into_iter()
+                    .map(move |v| format!("{id}@{}", v.version))
+            })
+            .collect()
+    });
     static GROUPS: LazyLock<Vec<(&str, Vec<&str>)>> = LazyLock::new(|| {
         let all: Vec<_> = languages::language_ids()
             .into_iter()
@@ -984,6 +1093,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 .filter(|id| !supports(id))
                 .collect::<Vec<_>>()
         };
+        let missing_io = |supports: fn(&str) -> bool| {
+            all.iter()
+                .copied()
+                .chain(EDITIONS.iter().map(String::as_str))
+                .filter(|id| !natural::is_natural_language(id) && !supports(id))
+                .collect::<Vec<_>>()
+        };
         let mut without_records = missing(|id| {
             !natural::is_natural_language(id)
                 && languages::language_syntax(id)
@@ -992,6 +1108,32 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
         without_records.push("javascript@es5");
         let mut without_collections = missing(crate::formal::collection_writer::supports);
         without_collections.push("javascript@es5");
+        let mut without_stepped_range = missing(|id| {
+            matches!(
+                id,
+                "python"
+                    | "go"
+                    | "javascript"
+                    | "typescript"
+                    | "lua"
+                    | "julia"
+                    | "kotlin"
+                    | "matlab"
+                    | "r"
+                    | "ruby"
+                    | "rust"
+                    | "scala"
+                    | "swift"
+            ) || machine_target_ids().contains(&id)
+                || natural::natural_language(id).is_ok_and(|language| {
+                    language
+                        .templates
+                        .get("for-stepped")
+                        .is_some_and(|templates| !templates.is_empty())
+                })
+        });
+        without_stepped_range.push("javascript@es5");
+        without_stepped_range.push("swift@1");
         let native_entry_targets = vec!["c", "cpp"];
         let mut groups = vec![
             ("machine", machine_target_ids()),
@@ -1012,6 +1154,7 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                 }),
             ),
             ("writer-query-es5", vec!["javascript@es5"]),
+            ("writer-without-stepped-range", without_stepped_range),
             ("writer-eager-query", vec!["javascript", "typescript"]),
             (
                 "writer-without-native-entry",
@@ -1019,6 +1162,13 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ),
             ("writer-c-entry", native_entry_targets),
             ("writer-machine", machine_target_ids()),
+            (
+                "writer-machine-without-array-parameters",
+                machine_target_ids()
+                    .into_iter()
+                    .filter(|id| !languages::supports_machine_array_parameters(id))
+                    .collect(),
+            ),
             (
                 "writer-without-c-expressions",
                 missing(|id| matches!(id, "c" | "cpp" | "objc")),
@@ -1046,7 +1196,9 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
             ("writer-record", without_records),
             (
                 "writer-array-growth",
-                missing(crate::formal::array_growth::supports),
+                missing(|id| {
+                    natural::is_natural_language(id) || crate::formal::array_growth::supports(id)
+                }),
             ),
             ("writer-collections", without_collections),
             (
@@ -1075,14 +1227,32 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     .collect(),
             ),
             (
+                "writer-character-input",
+                missing_io(crate::formal::io::supports_character_input),
+            ),
+            (
+                "writer-standard-input",
+                missing_io(crate::formal::io::supports_standard_input),
+            ),
+            (
+                "writer-file-lines",
+                missing_io(crate::formal::io::supports_text_files),
+            ),
+            (
                 "writer-io",
-                all.iter()
-                    .copied()
-                    .filter(|id| {
-                        !natural::is_natural_language(id) && !crate::formal::io::supports(id)
-                    })
-                    .chain(["javascript@es5", "python@2"])
-                    .collect(),
+                missing_io(crate::formal::io::supports_text_files),
+            ),
+            (
+                "writer-filesystem",
+                missing_io(crate::formal::io::supports_filesystem),
+            ),
+            (
+                "writer-file-append",
+                missing_io(crate::formal::io::supports_file_append),
+            ),
+            (
+                "writer-file-bytes",
+                missing_io(crate::formal::io::supports_file_bytes),
             ),
             (
                 "writer-process-arguments",
@@ -1102,17 +1272,19 @@ pub fn support_groups() -> meta::ontology::Groups<'static> {
                     || meta::library_members::absolute_value_spelling(id, None, false).is_some()
             }),
         ));
-        for operation in &meta::text_operations::OPERATIONS {
+        for operation in &meta::runtime_operations::OPERATIONS {
             let mut unsupported = all
                 .iter()
                 .copied()
                 .filter(|id| {
                     !natural::is_natural_language(id)
-                        && !crate::formal::text_operations::supports(operation.kind, id)
+                        && !crate::formal::runtime_operations::supports(operation.kind, id)
                 })
                 .collect::<Vec<_>>();
-            unsupported.push("python@2");
-            if operation.kind == "TextCharacters" {
+            if !crate::formal::runtime_operations::supports(operation.kind, "python@2") {
+                unsupported.push("python@2");
+            }
+            if !crate::formal::runtime_operations::supports(operation.kind, "javascript@es5") {
                 unsupported.push("javascript@es5");
             }
             groups.push((operation.group, unsupported));

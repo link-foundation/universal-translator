@@ -1,0 +1,563 @@
+{
+  "revision": 418551,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nfunction encode(n) {\n  let size = 1;\n  if (n > 127) size = 2;\n  if (n > 2047) size = 3;\n  if (n > 65535) size = 4;\n  if (n > 1114111 || (n >= 55296 && n <= 57343)) size = 0;\n  const bytes = new Array(size).fill(0);\n  const markers = [0, 0, 192, 224, 240];\n  let rest = n;\n  for (let i = size - 1; i > 0; i--) {\n    bytes[i] = 128 + rest % 64;\n    rest = Math.floor(rest / 64);\n  }\n  if (size > 0) bytes[0] = markers[size] + rest;\n  return bytes;\n}\n\nfunction decode(bytes) {\n  const size = bytes.length;\n  if (size < 1 || size > 4) return -1;\n  const minimum = [0, 0, 128, 2048, 65536];\n  const prefix = [0, 0, 192, 224, 240];\n  const limit = [0, 128, 224, 240, 245];\n  if (bytes[0] < prefix[size] || bytes[0] >= limit[size]) return -1;\n  let n = bytes[0] - prefix[size];\n  for (let i = 1; i < size; i++) {\n    if (bytes[i] < 128 || bytes[i] > 191) return -1;\n    n = 64 * n + bytes[i] - 128;\n  }\n  if (n < minimum[size] || n > 1114111 || (n >= 55296 && n <= 57343)) return -1;\n  return n;\n}\n\nconst input = readFileBytes(\"point.bin\");\nlet point = 0;\nfor (const value of input) point = point * 256 + value;\nconst encoded = encode(point);\nwriteFileBytes(\"encoded.bin\", encoded);\nconst sequence = readFileBytes(\"sequence.bin\");\nlet decoded = decode(sequence);\nconst out = [];\nif (decoded >= 0) {\n  let place = 16777216;\n  while (place > 0) {\n    out.push(Math.floor(decoded / place));\n    decoded = decoded % place;\n    place = Math.floor(place / 256);\n  }\n}\nwriteFileBytes(\"decoded.bin\", out);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ndef encode(n):\n    data = []\n    if n > 1114111 or (n >= 55296 and n < 57344):\n        return data\n    if n < 128:\n        data.append(n)\n    else:\n        if n < 2048:\n            data.append(192 + n // 64)\n        else:\n            if n < 65536:\n                data.append(224 + n // 4096)\n            else:\n                data.append(240 + n // 262144)\n                data.append(128 + n // 4096 % 64)\n            data.append(128 + n // 64 % 64)\n        data.append(128 + n % 64)\n    return data\n\ndef decode(data):\n    if len(data) == 0:\n        return -1\n    head = data[0]\n    value = head\n    width = 1\n    if head >= 240 and head <= 244:\n        value = head - 240\n        width = 4\n    elif head >= 224 and head < 240:\n        value = head - 224\n        width = 3\n    elif head >= 194 and head < 224:\n        value = head - 192\n        width = 2\n    elif head > 127:\n        return -1\n    if len(data) != width:\n        return -1\n    for i in range(1, width):\n        b = data[i]\n        if b < 128 or b >= 192:\n            return -1\n        value = value * 64 + b - 128\n    if (width == 3 and value < 2048) or (width == 4 and value < 65536):\n        return -1\n    if value > 1114111 or (value >= 55296 and value <= 57343):\n        return -1\n    return value\n\npoint = 0\nfor octet in read_file_bytes(\"point.bin\"):\n    point = point * 256 + octet\nencoded = encode(point)\nwrite_file_bytes(\"encoded.bin\", encoded)\nsource = read_file_bytes(\"sequence.bin\")\ndecoded = decode(source)\nout = []\nif decoded >= 0:\n    out.append(decoded // 16777216)\n    out.append(decoded // 65536 % 256)\n    out.append(decoded // 256 % 256)\n    out.append(decoded % 256)\nwrite_file_bytes(\"decoded.bin\", out)\n",
+    "go": "package main\n\nfunc encode(n int) []int {\n    result := []int{}\n    if n > 1114111 || (n >= 55296 && n <= 57343) {\n        return result\n    }\n    if n < 128 {\n        result = append(result, n)\n        return result\n    }\n    base := 192\n    power := 64\n    if n >= 2048 {\n        base = 224\n        power = 4096\n    }\n    if n >= 65536 {\n        base = 240\n        power = 262144\n    }\n    result = append(result, base + n / power)\n    for power > 1 {\n        power = power / 64\n        result = append(result, 128 + n / power % 64)\n    }\n    return result\n}\n\nfunc decode(input []int) int {\n    size := len(input)\n    if size < 1 || size > 4 {\n        return -1\n    }\n    first := []int{0, 194, 224, 240}\n    last := []int{127, 223, 239, 244}\n    if input[0] < first[size - 1] || input[0] > last[size - 1] {\n        return -1\n    }\n    modulus := []int{128, 32, 16, 8}\n    n := input[0] % modulus[size - 1]\n    for i := 1; i < size; i++ {\n        if input[i] / 64 != 2 {\n            return -1\n        }\n        n = n * 64 + input[i] % 64\n    }\n    minimum := []int{0, 128, 2048, 65536}\n    if n < minimum[size - 1] || n > 1114111 || (n >= 55296 && n <= 57343) {\n        return -1\n    }\n    return n\n}\n\nfunc main() {\n    input := utReadFileBytes(\"point.bin\")\n    point := 0\n    for i := 0; i < len(input); i++ {\n        point = point * 256 + input[i]\n    }\n    encoded := encode(point)\n    utWriteFileBytes(\"encoded.bin\", encoded)\n    sequence := utReadFileBytes(\"sequence.bin\")\n    n := decode(sequence)\n    output := []int{}\n    if n >= 0 {\n        place := 16777216\n        for place > 0 {\n            output = append(output, n / place % 256)\n            place = place / 256\n        }\n    }\n    utWriteFileBytes(\"decoded.bin\", output)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn encode(n: i64) -> Vec<i64> {\n    let mut result: Vec<i64> = vec![];\n    if n > 1114111 || (n >= 55296 && n <= 57343) {\n        return result;\n    }\n    if n < 128 {\n        result.push(n);\n    } else {\n        if n >= 65536 {\n            result.push(240 + n / 262144);\n            result.push(128 + n / 4096 % 64);\n        } else if n >= 2048 {\n            result.push(224 + n / 4096);\n        } else {\n            result.push(192 + n / 64);\n        }\n        if n >= 2048 {\n            result.push(128 + n / 64 % 64);\n        }\n        result.push(128 + n % 64);\n    }\n    result\n}\n\nfn decode(data: Vec<i64>) -> i64 {\n    let length = data.len() as i64;\n    if length == 0 || length > 4 {\n        return -1;\n    }\n    let lower = vec![0, 192, 224, 240];\n    let upper = vec![128, 224, 240, 245];\n    let mut point = data[0] - lower[(length - 1) as usize];\n    if point < 0 || data[0] >= upper[(length - 1) as usize] {\n        return -1;\n    }\n    for i in 1..length {\n        let byte = data[i as usize];\n        if byte < 128 || byte >= 192 {\n            return -1;\n        }\n        point = 64 * point + byte - 128;\n    }\n    let shortest = vec![0, 128, 2048, 65536];\n    if point < shortest[(length - 1) as usize] || point > 1114111 {\n        return -1;\n    }\n    if point >= 55296 && point <= 57343 {\n        return -1;\n    }\n    point\n}\n\nfn main() {\n    let input = read_file_bytes(\"point.bin\");\n    let mut n = 0;\n    for byte in input {\n        n = 256 * n + byte;\n    }\n    let encoded = encode(n);\n    write_file_bytes(\"encoded.bin\", &encoded);\n    let bytes = read_file_bytes(\"sequence.bin\");\n    let point = decode(bytes);\n    let mut result: Vec<i64> = vec![];\n    if point >= 0 {\n        for power in vec![16777216, 65536, 256, 1] {\n            result.push(point / power % 256);\n        }\n    }\n    write_file_bytes(\"decoded.bin\", &result);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "QQ=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": "AAAAQQ=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAA9g=="
+        },
+        "sequence.bin": {
+          "base64": "w7Y="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "w7Y="
+        },
+        "decoded.bin": {
+          "base64": "AAAA9g=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAEFg=="
+        },
+        "sequence.bin": {
+          "base64": "0JY="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "0JY="
+        },
+        "decoded.bin": {
+          "base64": "AAAEFg=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAgrA=="
+        },
+        "sequence.bin": {
+          "base64": "4oKs"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "4oKs"
+        },
+        "decoded.bin": {
+          "base64": "AAAgrA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAHRHg=="
+        },
+        "sequence.bin": {
+          "base64": "8J2Eng=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "8J2Eng=="
+        },
+        "decoded.bin": {
+          "base64": "AAHRHg=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAAA=="
+        },
+        "sequence.bin": {
+          "base64": "AA=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "AA=="
+        },
+        "decoded.bin": {
+          "base64": "AAAAAA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAfw=="
+        },
+        "sequence.bin": {
+          "base64": "fw=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "fw=="
+        },
+        "decoded.bin": {
+          "base64": "AAAAfw=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAgA=="
+        },
+        "sequence.bin": {
+          "base64": "woA="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "woA="
+        },
+        "decoded.bin": {
+          "base64": "AAAAgA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAH/w=="
+        },
+        "sequence.bin": {
+          "base64": "378="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "378="
+        },
+        "decoded.bin": {
+          "base64": "AAAH/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAIAA=="
+        },
+        "sequence.bin": {
+          "base64": "4KCA"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "4KCA"
+        },
+        "decoded.bin": {
+          "base64": "AAAIAA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AADX/w=="
+        },
+        "sequence.bin": {
+          "base64": "7Z+/"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "7Z+/"
+        },
+        "decoded.bin": {
+          "base64": "AADX/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AADgAA=="
+        },
+        "sequence.bin": {
+          "base64": "7oCA"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "7oCA"
+        },
+        "decoded.bin": {
+          "base64": "AADgAA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAD+/w=="
+        },
+        "sequence.bin": {
+          "base64": "77u/"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "77u/"
+        },
+        "decoded.bin": {
+          "base64": "AAD+/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAD//w=="
+        },
+        "sequence.bin": {
+          "base64": "77+/"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "77+/"
+        },
+        "decoded.bin": {
+          "base64": "AAD//w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAEAAA=="
+        },
+        "sequence.bin": {
+          "base64": "8JCAgA=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "8JCAgA=="
+        },
+        "decoded.bin": {
+          "base64": "AAEAAA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "ABD//w=="
+        },
+        "sequence.bin": {
+          "base64": "9I+/vw=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "9I+/vw=="
+        },
+        "decoded.bin": {
+          "base64": "ABD//w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AADYAA=="
+        },
+        "sequence.bin": {
+          "base64": "7aCA"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": ""
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AADf/w=="
+        },
+        "sequence.bin": {
+          "base64": "7b+/"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": ""
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "ABEAAA=="
+        },
+        "sequence.bin": {
+          "base64": "9JCAgA=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": ""
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "/////w=="
+        },
+        "sequence.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": ""
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "gA=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "wK8="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "4ICv"
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "8ICArw=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "4oI="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "wkA="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "QUI="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "/w=="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "point.bin": {
+          "base64": "AAAAQQ=="
+        },
+        "sequence.bin": {
+          "base64": "+ICAgIA="
+        }
+      },
+      "written": {
+        "encoded.bin": {
+          "base64": "QQ=="
+        },
+        "decoded.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}

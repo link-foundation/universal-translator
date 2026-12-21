@@ -1,9 +1,13 @@
+import { lowerArrayReturns, raiseArrayReturns } from './array-returns.js';
+import { planReduction } from '../meta/real-reductions.js';
 // Arrays of integers in the meta language (see meta.js): the rules that read
 // each language's array spellings into ArrayLiteral, NewArray, Index and
 // Length, and the rules that move between NewArray and the fill loop that
 // languages without a filled array constructor write instead.
 
 import { languageSyntax } from './languages.js';
+import { javaIndexOperand } from './wide-accumulators.js';
+import { declaredNames, spellName, forEachNamePart } from './names.js';
 import { librarySpellings } from '../meta/ontology.js';
 import { overloadedLength } from '../meta/library-members.js';
 import { freshName, usedNames } from '../meta/for-each.js';
@@ -14,36 +18,40 @@ import {
   name,
   node,
   number,
+  offset,
   rewrite,
+  text,
   walk,
 } from '../meta/tree.js';
 
-// `index + delta` with the constants folded, so that adding 1 for a
-// language that counts from 1 and subtracting it again gives back the
-// original index: a[i] <-> a[i + 1], a[i + 1] <-> a[i + 2], a[i - 1] <-> a[i].
-export function offset(expression, delta) {
-  if (delta === 0) {
-    return expression;
+export { offset };
+
+// Languages that index with parentheses, like a call: a(i).
+export const parenthesesIndex = new Set([
+  'scala',
+  'matlab',
+  'fortran',
+  'vb',
+  'ada',
+]);
+
+// C leaves the order of initializer expressions unspecified. A function
+// call can be interleaved with constants, but not with another computation.
+export function cRealElements(elements) {
+  const computed = elements.filter((part) => part.kind !== 'Number');
+  let valid = elements.length > 0;
+  for (const element of elements) {
+    walk(element, (part) => {
+      if (part.kind === 'Number') {
+        valid &&= Number.isFinite(Number(part.value));
+      } else if (part.kind === 'Call') {
+        valid &&= computed.length === 1;
+      } else {
+        valid &&= ['Name', 'Index', 'Binary', 'Unary'].includes(part.kind);
+      }
+    });
   }
-  if (expression.kind === 'Number' && typeof expression.value === 'number') {
-    return number(expression.value + delta);
-  }
-  const { operator, left, right } = expression;
-  if (
-    expression.kind === 'Binary' &&
-    (operator === 'add' || operator === 'subtract') &&
-    right.kind === 'Number' &&
-    typeof right.value === 'number' &&
-    right.value > 0
-  ) {
-    const current = operator === 'add' ? right.value : -right.value;
-    return offset(left, current + delta);
-  }
-  return node('Binary', {
-    operator: delta > 0 ? 'add' : 'subtract',
-    left: expression,
-    right: number(Math.abs(delta)),
-  });
+  return valid;
 }
 
 // The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
@@ -52,6 +60,36 @@ export const arrayBase = (syntax) => syntax.arrayBase ?? 0;
 
 export const isArrayValue = (value) =>
   value?.kind === 'ArrayLiteral' || value?.kind === 'NewArray';
+
+// Keep both operands outside the loop. This also works inside another
+// expression, where introducing a preceding statement could reorder calls.
+export function goFillFunction(element) {
+  return `func(utN int, utV ${element}) []${element} { utA := make([]${element}, utN); for utI := range utA { utA[utI] = utV }; return utA }`;
+}
+
+// With one argument the JS constructor distinguishes a numeric length
+// from an initial element. A complete fill replaces that one element.
+// Only discard an argument whose evaluation has no observable effects.
+export function checkFilledArrayLengths(program) {
+  return rewrite(program, (current) => {
+    if (current.kind !== 'NewArray') {
+      return current;
+    }
+    const { length } = current;
+    if (!length.type || ['integer', 'real'].includes(length.type)) {
+      return current;
+    }
+    if (
+      !['Name', 'Text', 'Boolean'].includes(length.kind) ||
+      length.name?.includes('.')
+    ) {
+      throw new TypeError(
+        'Cannot discard evaluation of the initial Array element'
+      );
+    }
+    return { ...current, length: { ...number(1), type: 'integer' } };
+  });
+}
 
 const sameExpression = (left, right) =>
   JSON.stringify(essence(left)) === JSON.stringify(essence(right));
@@ -121,23 +159,35 @@ const constructors = {
     call(expression, 'make', 2) && expression.arguments[0].kind === 'ArrayType'
       ? node('NewArray', {
           length: expression.arguments[1],
-          fill:
-            expression.arguments[0].type === 'array<real>'
-              ? { ...number(0), type: 'real' }
-              : number(0),
+          fill: zeroValue(expression.arguments[0].type),
         })
       : undefined,
   kotlin: (expression) =>
-    call(expression, 'intArrayOf') || call(expression, 'doubleArrayOf')
+    call(expression, 'arrayOf') ||
+    call(expression, 'intArrayOf') ||
+    call(expression, 'doubleArrayOf')
       ? node('ArrayLiteral', { elements: expression.arguments })
       : undefined,
-  dart: (expression) =>
-    call(expression, 'List.filled', 2)
-      ? node('NewArray', {
-          length: expression.arguments[0],
-          fill: expression.arguments[1],
-        })
-      : undefined,
+  dart(expression) {
+    if (!call(expression, 'List.filled')) {
+      return undefined;
+    }
+    const [length, fill, option] = expression.arguments;
+    if (
+      expression.arguments.length === 2 ||
+      (expression.arguments.length === 3 &&
+        option.kind === 'NamedArgument' &&
+        option.name === 'growable' &&
+        option.value.kind === 'Boolean')
+    ) {
+      return node('NewArray', {
+        length,
+        fill,
+        growable: option?.value.value ?? false,
+      });
+    }
+    return undefined;
+  },
   scala: (expression) =>
     call(expression, 'Array')
       ? node('ArrayLiteral', { elements: expression.arguments })
@@ -174,7 +224,7 @@ const constructors = {
           fill: expression.arguments[0],
         })
       : undefined,
-  // Pascal: SetLength(a, n) gives a the length n, filled with zeros.
+  // Pascal: SetLength(a, n) on a fresh or reset array initializes n zeros.
   pascal(statement) {
     const made = statement.expression;
     return statement.kind === 'Evaluate' &&
@@ -187,7 +237,10 @@ const constructors = {
           operator: '=',
           value: node('NewArray', {
             length: made.arguments[1],
-            fill: number(0),
+            fill:
+              made.arguments[0].type === 'array<real>'
+                ? { ...number(0), type: 'real' }
+                : number(0),
           }),
         })
       : undefined;
@@ -211,22 +264,44 @@ constructors.gml = (expression) =>
     : undefined;
 constructors.groovy = constructors.python;
 
-function arrayBinding(current) {
+function arrayBinding(current, returningArrays) {
   return (
     ['Declaration', 'Assignment'].includes(current.kind) &&
     (isArrayValue(current.value) ||
-      ['ReadFileLines', 'ProcessArguments'].includes(current.value?.kind) ||
+      (current.value?.kind === 'Call' &&
+        returningArrays.has(current.value.callee)) ||
+      [
+        'ReadFileBytes',
+        'ReadFileLines',
+        'ListDirectory',
+        'ProcessArguments',
+      ].includes(current.value?.kind) ||
       current.type?.startsWith('array'))
   );
 }
 
 // A fragment may index an array it does not declare. Preserve that evidence
 // for overloaded length expressions while leaving declared values to typing.
-function arrayNames(program, fixedArrays) {
+function arrayNames(scope, fixedArrays, language, returningArrays) {
   const known = new Set();
   const indexed = new Set();
   const bindings = new Set();
-  walk(program, (current) => {
+  // C++ string and vector parameters both support indexing and size().
+  // Parameter records lack a node kind here, so walk cannot collect them.
+  if (language === 'cpp') {
+    for (const fn of scope.functions) {
+      for (const parameter of fn.parameters) {
+        bindings.add(parameter.name);
+      }
+    }
+  }
+  for (const parameter of scope.parameters ?? []) {
+    bindings.add(parameter.name);
+    if (parameter.type?.startsWith('array')) {
+      known.add(parameter.name);
+    }
+  }
+  walk(scope, (current) => {
     if (current.cppFixedArray) {
       fixedArrays.add(current.name);
     }
@@ -236,7 +311,7 @@ function arrayNames(program, fixedArrays) {
     if (['CountingLoop', 'ForEach', 'Query'].includes(current.kind)) {
       bindings.add(current.variable);
     }
-    if (arrayBinding(current)) {
+    if (arrayBinding(current, returningArrays)) {
       known.add(current.name);
     }
     if (current.kind === 'Index' && current.array?.kind === 'Name') {
@@ -409,6 +484,19 @@ function realArrayOperands(current, language) {
   return undefined;
 }
 
+// Preserve overloaded array/string calls before neutral names can turn
+// a local len_ or length_ into the built-in's spelling.
+function unshadowedLength(program, language) {
+  const member = { go: 'len', julia: 'length' }[language];
+  return member && !declaredNames(program).has(member) ? member : undefined;
+}
+
+function preserveLength(current, member) {
+  return member && current.kind === 'Call' && current.callee === member
+    ? { ...current, sourceMember: member }
+    : current;
+}
+
 export function recognizeArrays(program, { from } = {}) {
   if (!from) {
     return program;
@@ -417,15 +505,23 @@ export function recognizeArrays(program, { from } = {}) {
   // A version of a language (python@2) builds arrays like the language,
   // unless it has constructors of its own (GameMaker Language).
   const language = constructors[syntax.id] ? syntax.id : syntax.family;
-  const construct = constructors[language];
+  const shadowed =
+    ['javascript', 'typescript'].includes(language) &&
+    declaredNames(program).has('Array');
+  const construct = !shadowed && constructors[language];
   const bindings = librarySpellings(
     'library-array-construction',
     'call',
     language
   );
+  const builtinLength = unshadowedLength(program, language);
+  const kotlinNames = language === 'kotlin' && declaredNames(program);
   const constructed = construct
     ? rewrite(program, (current) => {
         const callee = current.callee ?? current.expression?.callee;
+        if (kotlinNames && kotlinNames.has(callee)) {
+          return current;
+        }
         const spelling =
           syntax.id === 'pascal' ? callee?.toLowerCase() : callee;
         return !spelling || bindings.includes(spelling)
@@ -433,42 +529,65 @@ export function recognizeArrays(program, { from } = {}) {
           : current;
       })
     : program;
+  const returningArrays = new Set(
+    program.functions
+      .filter((item) => item.returnType?.startsWith('array'))
+      .map((item) => item.name)
+  );
   const fixedArrays = new Set();
-  const arrays = arrayNames(constructed, fixedArrays);
   const functions = new Set(program.functions.map((item) => item.name));
   const base = arrayBase(syntax);
-  return rewrite(constructed, (current) => {
-    const typed = realArrayOperands(current, syntax.family ?? syntax.id);
-    if (typed) {
-      return typed;
-    }
-    // Scala indexes with an Int: a(i.toInt).
-    if (current.kind === 'Name' && current.name.endsWith('.toInt')) {
-      return name(current.name.slice(0, -'.toInt'.length));
-    }
-    if (current.kind === 'Method' && current.name === 'toInt') {
-      return current.receiver;
-    }
-    const recognized =
-      fixedArrayCall(current, fixedArrays) ??
-      lengthOf(current, arrays, functions, syntax.family ?? syntax.id) ??
-      sizeOfLength(current);
-    if (recognized) {
-      return recognized;
-    }
-    if (
-      current.kind === 'Call' &&
-      arrays.known.has(current.callee) &&
-      !functions.has(current.callee) &&
-      current.arguments.length === 1
-    ) {
-      return node('Index', {
-        array: name(current.callee),
-        index: offset(current.arguments[0], -base),
-      });
-    }
-    return current;
-  });
+  // A callback in one function may share a name with an array in
+  // another. Resolve subscripts before recognizing array fill loops.
+  const scan = (scope) => {
+    const arrays = arrayNames(scope, fixedArrays, syntax.id, returningArrays);
+    const subscripts = parenthesesIndex.has(syntax.id)
+      ? arrays.known
+      : new Set();
+    return rewrite(scope, (current) => {
+      const typed = realArrayOperands(current, syntax.family ?? syntax.id);
+      if (typed) {
+        return typed;
+      }
+      // Scala indexes with an Int: a(i.toInt).
+      if (current.kind === 'Name' && current.name.endsWith('.toInt')) {
+        return name(current.name.slice(0, -'.toInt'.length));
+      }
+      if (current.kind === 'Method' && current.name === 'toInt') {
+        return current.receiver;
+      }
+      const recognized =
+        fixedArrayCall(current, fixedArrays) ??
+        lengthOf(current, arrays, functions, syntax.family ?? syntax.id) ??
+        sizeOfLength(current);
+      if (recognized) {
+        return recognized;
+      }
+      if (
+        current.kind === 'Call' &&
+        subscripts.has(current.callee) &&
+        !functions.has(current.callee) &&
+        current.arguments.length === 1
+      ) {
+        return node('Index', {
+          array: name(current.callee),
+          index: offset(current.arguments[0], -base),
+        });
+      }
+      return preserveLength(current, builtinLength);
+    });
+  };
+  if (!['scala', 'vb', 'ada'].includes(syntax.id)) {
+    return scan(constructed);
+  }
+  return inheritOrigin(
+    {
+      ...constructed,
+      functions: constructed.functions.map(scan),
+      main: constructed.main && scan(constructed.main),
+    },
+    constructed
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -481,28 +600,51 @@ export function recognizeArrays(program, { from } = {}) {
 function isFillLoop(loop) {
   return (
     loop?.kind === 'CountingLoop' &&
+    !loop.step &&
     isNumber(loop.start, 0) &&
     loop.body.statements.length === 1
   );
 }
 
 // `a[i] = v` with v free of both the array and the loop variable.
-function storesEachSlot(store, array, variable) {
+function storesEachSlot(store, array, variable, checked = false) {
+  if (store.kind !== 'IndexAssignment') {
+    return false;
+  }
+  const index = checked
+    ? (javaIndexOperand(store.index) ?? store.index)
+    : store.index;
   return (
-    store.kind === 'IndexAssignment' &&
     store.name === array &&
-    store.index.kind === 'Name' &&
-    store.index.name === variable &&
+    index.kind === 'Name' &&
+    index.name === variable &&
+    (!checked || callFree(store.value)) &&
     !mentions(store.value, variable) &&
     !mentions(store.value, array)
   );
 }
 
-function filledArray(declaration, loop) {
+function zeroValue(type) {
+  if (type === 'array<text>') {
+    return text('');
+  }
+  return type === 'array<real>' ? { ...number(0), type: 'real' } : number(0);
+}
+
+const emptyText = (fill) => fill?.kind === 'Text' && fill.value === '';
+const simpleText = (fill) => ['Name', 'Text'].includes(fill?.kind);
+
+const defaultText = (fill) => emptyText(fill) || fill?.kind === 'Null';
+
+const zeroArray = (created) =>
+  created?.kind === 'NewArray' &&
+  (isNumber(created.fill, 0) || defaultText(created.fill));
+
+function filledArray(declaration, loop, java) {
   const created = declaration?.value;
   const empty =
     created?.kind === 'ArrayLiteral' && created.elements.length === 0;
-  const zero = created?.kind === 'NewArray' && isNumber(created.fill, 0);
+  const zero = zeroArray(created);
   if (declaration?.kind !== 'Declaration' || !(empty || zero)) {
     return undefined;
   }
@@ -510,12 +652,23 @@ function filledArray(declaration, loop) {
     return undefined;
   }
   const [store] = loop.body.statements;
+  // A call in a loop executes once per slot, not once for the whole array.
+  if (defaultText(created.fill) && !simpleText(store.value)) {
+    return undefined;
+  }
   const array = declaration.name;
+  // Match a checked allocation and a checked store before mutability
+  // inference. Keep the allocation conversion for the type checker.
+  const size = java && javaIndexOperand(created.length);
   const ends = (end) =>
     (end.kind === 'Length' && end.array.name === array) ||
     (zero && sameExpression(end, created.length)) ||
+    (size && callFree(size) && sameExpression(end, size)) ||
     (empty && !mentions(end, array));
-  if (!storesEachSlot(store, array, loop.variable) || !ends(loop.end)) {
+  if (
+    !storesEachSlot(store, array, loop.variable, Boolean(size)) ||
+    !ends(loop.end)
+  ) {
     return undefined;
   }
   return {
@@ -527,14 +680,124 @@ function filledArray(declaration, loop) {
   };
 }
 
-export function raiseArrayFills(program) {
-  return rewrite(program, (current) => {
+// The array isn't typed yet, so the reader may still represent its length
+// as a dotted name. A computed size must not be evaluated a second time.
+function completeSparseFill(length, end, array) {
+  if (length.kind === 'Number') {
+    if (
+      !Number.isInteger(length.value) ||
+      length.value < 0 ||
+      length.value > 0xffff_ffff
+    ) {
+      return false;
+    }
+    if (isNumber(end, length.value)) {
+      return true;
+    }
+  }
+  return (
+    (end.kind === 'Name' && end.name === `${array}.length`) ||
+    (end.kind === 'Length' && end.array.name === array)
+  );
+}
+
+// ES5's constructor leaves holes. Only a complete literal fill may turn
+// those holes into values, and the function-scoped counter must stay private.
+function sparseFill(declaration, loop) {
+  const created = declaration?.value;
+  if (
+    declaration?.kind !== 'Declaration' ||
+    !created ||
+    !call(created, 'new Array', 1) ||
+    !isFillLoop(loop)
+  ) {
+    return undefined;
+  }
+  const [length] = created.arguments;
+  const [store] = loop.body.statements;
+  if (
+    !completeSparseFill(length, loop.end, declaration.name) ||
+    !['Number', 'Text'].includes(store.value?.kind) ||
+    !storesEachSlot(store, declaration.name, loop.variable)
+  ) {
+    return undefined;
+  }
+  return {
+    ...declaration,
+    value: node('NewArray', { length, fill: store.value }),
+  };
+}
+
+function freshEs5FillCounter(program) {
+  const used = new Set();
+  forEachNamePart(program, (part) => used.add(spellName(part, 'camel')));
+  // Use a separate name from the counters introduced by for-each lowering.
+  const base = 'array-fill-index';
+  let candidate = base;
+  for (let suffix = 2; used.has(spellName(candidate, 'camel')); suffix += 1) {
+    candidate = `${base}-${suffix}`;
+  }
+  return candidate;
+}
+
+function privateFillCounters(program) {
+  const remaining = new Map();
+  walk(program, (current) => {
+    if (current.kind === 'Block') {
+      for (let index = 1; index < current.statements.length; index += 1) {
+        const loop = current.statements[index];
+        if (sparseFill(current.statements[index - 1], loop)) {
+          // The loop declares the counter and references it as the slot.
+          remaining.set(loop.variable, (remaining.get(loop.variable) ?? 0) + 2);
+        }
+      }
+    }
+  });
+  if (!remaining.size) {
+    return new Set();
+  }
+  const observable = new Set([
+    'Array',
+    'eval',
+    'Function',
+    'this',
+    'window',
+    'global',
+    'globalThis',
+    'self',
+  ]);
+  let observableGlobals = false;
+  forEachNamePart(program, (part) => {
+    if (observable.has(part)) {
+      observableGlobals = true;
+    }
+    if (remaining.has(part)) {
+      remaining.set(part, remaining.get(part) - 1);
+    }
+  });
+  if (observableGlobals) {
+    return new Set();
+  }
+  return new Set(
+    [...remaining].filter(([, count]) => count === 0).map(([name]) => name)
+  );
+}
+
+export function raiseArrayFills(program, { from } = {}) {
+  const java = from?.split('@')[0] === 'java';
+  const counters =
+    from?.split('@')[0] === 'javascript' ? privateFillCounters(program) : null;
+  const raised = rewrite(program, (current) => {
     if (current.kind !== 'Block') {
       return current;
     }
     const statements = [];
     for (const statement of current.statements) {
-      const filled = filledArray(statements.at(-1), statement);
+      const previous = statements.at(-1);
+      const filled =
+        (counters?.has(statement.variable) &&
+          sparseFill(previous, statement)) ||
+        filledArray(previous, statement, java);
       if (filled) {
         statements[statements.length - 1] = filled;
       } else {
@@ -543,6 +806,10 @@ export function raiseArrayFills(program) {
     }
     return { ...current, statements };
   });
+  return raiseArrayReturns(
+    raised,
+    from === 'javascript@es5' ? from : from?.split('@')[0]
+  );
 }
 
 const callFree = (expression) => {
@@ -555,16 +822,45 @@ const callFree = (expression) => {
   return free;
 };
 
+function needsFillLoop(created, style, to) {
+  if (created?.kind !== 'NewArray') {
+    return false;
+  }
+  if (to === 'go' && !['Number', 'Name', 'Text'].includes(created.fill.kind)) {
+    return false;
+  }
+  if (to === 'java' && created.type === 'array<text>') {
+    return simpleText(created.fill);
+  }
+  if ((to === 'go' || to === 'd') && created.type === 'array<text>') {
+    return simpleText(created.fill) && !emptyText(created.fill);
+  }
+  // D initializes floating-point elements to NaN, including in new arrays.
+  if (to === 'd' && created.type === 'array<real>') {
+    return true;
+  }
+  return style !== 'nonzero' || !isNumber(created.fill, 0);
+}
+
 // Languages without a filled array constructor (C, Java, Go, Pascal, Lua,
 // Bash and others, as `arrayFill` in languages.js says) create the array
 // and fill it with a counting loop. "always": the new array holds no
 // values yet (C's variable-length arrays); "nonzero": it starts with
 // zeros; "empty": the array is empty and grows as the loop fills it.
 export function expandArrayFills(program, { to, target = to }) {
+  if (to === 'bash' && planReduction(program)) {
+    return program;
+  }
+  program = lowerArrayReturns(
+    program,
+    target === 'javascript@es5' ? target : to
+  );
   const style = languageSyntax(target).arrayFill;
   if (!style) {
     return program;
   }
+  const es5 = target === 'javascript@es5';
+  let es5Counter;
   const expand = (body, parameters) => {
     let variable;
     return rewrite(body, (current) => {
@@ -573,13 +869,12 @@ export function expandArrayFills(program, { to, target = to }) {
       }
       const statements = current.statements.flatMap((statement) => {
         const created = statement.kind === 'Declaration' && statement.value;
-        if (
-          created?.kind !== 'NewArray' ||
-          (style === 'nonzero' && isNumber(created.fill, 0))
-        ) {
+        if (!needsFillLoop(created, style, to)) {
           return [statement];
         }
-        variable ??= freshName(usedNames(body, parameters));
+        variable ??= es5
+          ? (es5Counter ??= freshEs5FillCounter(program))
+          : freshName(usedNames(body, parameters));
         const empty = style === 'empty';
         const declaration = {
           ...statement,
@@ -588,13 +883,14 @@ export function expandArrayFills(program, { to, target = to }) {
             : {
                 ...created,
                 fill:
-                  created.type === 'array<real>'
-                    ? { ...number(0), type: 'real' }
-                    : number(0),
+                  to === 'java' && created.type === 'array<text>'
+                    ? node('Null')
+                    : zeroValue(created.type),
               },
         };
         const end =
-          empty || callFree(created.length)
+          empty ||
+          (es5 ? created.length.kind === 'Number' : callFree(created.length))
             ? created.length
             : node('Length', {
                 array: name(statement.name),

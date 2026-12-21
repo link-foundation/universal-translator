@@ -10,6 +10,46 @@ import { translate } from '../src/index.js';
 
 const toJavaScript = (source, from) => translate(source, from, 'javascript');
 
+it('reads bare Bash words as literal text and dollar expansions as names', () => {
+  const source =
+    'value=Fizz\nalias=$value\necho value\necho "$alias"\necho # blank\n';
+  expect(toJavaScript(source, 'bash')).toBe(
+    'const value = "Fizz";\nconst alias = value;\nconsole.log("value");\nconsole.log(alias);\nconsole.log(""); // blank\n'
+  );
+});
+
+it('preserves Bash arithmetic for updates and comparison operators', () => {
+  const source = [
+    'for (( i = 1; i <= 2; ++i )); do echo "$i"; done',
+    'for (( j = 1; j >= -1; --j )); do echo "$j"; done',
+    'for (( k = 1; k != 3; k++ )); do echo "$k"; done',
+    'echo "$j"',
+    '',
+  ].join('\n');
+  const javascript = toJavaScript(source, 'bash');
+  expect(javascript).toContain('i < 3; i++');
+  expect(javascript).toContain('while (j >= -1)');
+  expect(javascript).toContain('j -= 1;');
+  expect(javascript).toContain('while (k !== 3)');
+  const bash = translate(javascript, 'javascript', 'bash');
+  expect(toJavaScript(bash, 'bash')).toBe(javascript);
+});
+
+it('reads a Bash printf with a line break and no conversions', () => {
+  expect(toJavaScript("printf '\\n'\n", 'bash')).toBe('console.log("");\n');
+  expect(() => toJavaScript("printf '\\n' argument\n", 'bash')).toThrow(
+    'Unexpected argument to a newline-only printf'
+  );
+});
+
+it('reads Pascal output procedures regardless of case', () => {
+  const source =
+    "program Greeting;\nbegin\n  wRiTe('Hello ');\n  writeln('world!');\n  WRITELN;\nend.\n";
+  expect(toJavaScript(source, 'pascal')).toBe(
+    'process.stdout.write("Hello ");\nconsole.log("world!");\nconsole.log("");\n'
+  );
+});
+
 describe('Fortran output statements', () => {
   it('reads write control lists, new_line and the // operator', () => {
     const source = [
@@ -88,6 +128,12 @@ describe('calls and layouts of the other collection programs', () => {
   it('reads a Lua #! line and a call with one text argument', () => {
     expect(toJavaScript('#!/usr/bin/lua\nprint "a"\n', 'lua')).toBe(
       '// !/usr/bin/lua\nconsole.log("a");\n'
+    );
+  });
+
+  it('keeps Ruby print output on the same line as the next puts', () => {
+    expect(toJavaScript('print 0\nputs "!"\n', 'ruby')).toBe(
+      'process.stdout.write(String(0));\nconsole.log("!");\n'
     );
   });
 

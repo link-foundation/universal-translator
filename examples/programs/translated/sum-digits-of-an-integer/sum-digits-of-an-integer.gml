@@ -9,4 +9,4 @@ function sum_of_digits(number) {
     return total;
 }
 
-show_debug_message($"The digits of 1234567890 sum to {sum_of_digits(1234567890)}");
+show_debug_message("The digits of 1234567890 sum to " + string(sum_of_digits(1234567890)));

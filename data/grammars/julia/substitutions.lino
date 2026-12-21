@@ -1,0 +1,5 @@
+grammar-substitutions:
+  start julia source_file
+  replace julia line_comment julia-openers JULIA_LINE_COMMENT
+  replace julia _delimiter_str_1 julia-openers JULIA_STRING
+  replace julia _delimiter_cmd_1 julia-openers JULIA_COMMAND

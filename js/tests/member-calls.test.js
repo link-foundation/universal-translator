@@ -1,8 +1,24 @@
 import { describe, expect, it } from 'test-anywhere';
-import { createTranslator } from '../src/index.js';
+import { checkEquivalence, createTranslator } from '../src/index.js';
 import { meaningDifference } from '../src/meta/tree.js';
 
 const translator = createTranslator();
+
+it('distinguishes repeated C++ size reads from a changing vector bound', () => {
+  for (const [body, expected] of [
+    ['sum += v[i] + (int) v.size();', 'CountingLoop'],
+    ['sum += (int) v.size();', 'CountingLoop'],
+    ['v.push_back(i);', 'While'],
+  ]) {
+    const source = `int total(std::vector<int> v) {
+      int sum = 0;
+      for (int i = 0; i < (int) v.size(); i++) { ${body} }
+      return sum;
+    }`;
+    const [fn] = translator.toMeta(source, 'cpp').functions;
+    expect(fn.body.statements.at(-2).kind).toBe(expected);
+  }
+});
 
 describe('member calls on computed receivers', () => {
   it('keeps the receiver before a member call', () => {
@@ -518,5 +534,120 @@ int main() { return example("abc", "bc"); }
     expect(meaningDifference(meta, translator.toMeta(emitted, 'cpp'))).toBe(
       undefined
     );
+  });
+});
+
+describe('C++ integer interpolation and string vectors', () => {
+  it('reads back lists, count and fill, and decimal conversions in both directions', () => {
+    const source =
+      'function label(n) { const words = ["red", "blue"]; const copy = new Array(2).fill(""); copy[1] = words[0]; const values = [5,7]; return `n=${n} ${copy[1]} ${values[0]}`; }\nconsole.log(label(4));';
+    const check = (translation) =>
+      checkEquivalence(translator, {
+        source,
+        from: 'javascript',
+        to: 'cpp',
+        translation,
+      });
+    const { equivalent, translation } = check();
+    expect(equivalent).toBe(true);
+    const back = checkEquivalence(translator, {
+      source: translation,
+      from: 'cpp',
+      to: 'javascript',
+    });
+    expect(back.equivalent).toBe(true);
+    expect(back.translation).toContain(
+      'return `n=${n} ${copy[1]} ${values[0]}`;'
+    );
+    for (const [before, after] of [
+      ['std::to_string(n)', 'std::to_string(3.0)'],
+      ['std::to_string(values[0])', 'std::to_string(values[1])'],
+      ['"red", "blue"', '"blue", "red"'],
+      ['copy(2, "")', 'copy(2, "x")'],
+      ['copy(2, "")', 'copy(3, "")'],
+    ]) {
+      expect(check(translation.replace(before, after)).equivalent).toBe(false);
+    }
+  });
+
+  it('recognizes decimal calls only with a unique integer result and matching arity', () => {
+    const read = (part, prefix = '') =>
+      translator
+        .toMeta(
+          `${prefix}int square(int n) {return n * n;}
+      bool truth(int n) {return n > 0;}
+      char letter(int n) {return 'a';}
+      double half(int n) {return n / 2.0;}
+      std::string report(int n) {return std::to_string(${part});}`,
+          'cpp'
+        )
+        .functions.at(-1).body.statements[0].value;
+    for (const expression of ['square(n)', 'square(n) + 1']) {
+      expect(read(expression).kind).toBe('Interpolation');
+    }
+    for (const expression of [
+      'missing(n)',
+      'truth(n)',
+      'letter(n)',
+      'half(n)',
+      'square(n, n)',
+    ]) {
+      expect(read(expression).kind).toBe('Call');
+    }
+    expect(
+      read('square(1.0)', 'double square(double x) {return x;}').kind
+    ).toBe('Call');
+    const source =
+      'function square(n) { return n * n; }\nfunction label(n) { return `n=${n} square=${square(n)}`; }\nconsole.log(label(3));';
+    expect(
+      checkEquivalence(translator, { source, from: 'javascript', to: 'cpp' })
+        .equivalent
+    ).toBe(true);
+  });
+
+  it('keeps native overloads, pointer arithmetic and NUL truncation distinct', () => {
+    const read = (expression) =>
+      translator.toMeta(
+        `std::string sample(bool flag, char letter, std::string word, int n) {return ${expression};}`,
+        'cpp'
+      ).functions[0].body.statements[0].value;
+    for (const expression of [
+      'n',
+      'n + 1',
+      '(n - 2) * (n + 1)',
+      'n / 3',
+      'n % 5',
+    ]) {
+      expect(read(`std::to_string(${expression})`).kind).toBe('Interpolation');
+    }
+    for (const argument of [
+      'flag',
+      '3.0',
+      'letter',
+      'word[0]',
+      'word[0] + 1',
+      'n + 3.0',
+      'n + flag',
+      'unknown',
+      'n,3',
+    ]) {
+      expect(read(`std::to_string(${argument})`).kind).toBe('Call');
+    }
+    expect(read('std::string("a") + letter').kind).toBe('CppCharacterConcat');
+    expect(read('std::string("a\\0b") + word').kind).toBe('Binary');
+    expect(read('"abc" + n').kind).toBe('Binary');
+  });
+
+  it('does not reinterpret range constructors or ambiguous initializer lists', () => {
+    for (const [initializer, kind] of [
+      ['(first,last)', 'CppDirectInitializer'],
+      ['{3, "a"}', 'CppInitializerList'],
+      ['= {"a\\0b"}', 'CppInitializerList'],
+    ]) {
+      const source = `int main(){ int first = 0;int last = 1;std::vector<std::string> a${initializer}; return 0;}`;
+      expect(
+        translator.toMeta(source, 'cpp').main.statements[2].value.kind
+      ).toBe(kind);
+    }
   });
 });

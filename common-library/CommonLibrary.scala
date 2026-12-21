@@ -1,5 +1,37 @@
-// Standard-output operations of the common library for Scala.
+// Stream and file operations of the common library for Scala.
 object CommonLibrary {
+    private var launcherArguments: Array[String] = Array.empty[String]
+
+    def setProcessArguments(values: Array[String]): Unit = {
+        launcherArguments = values.clone()
+    }
+
+    def processArguments(includeProgram: Boolean): Array[String] = {
+        val offset = if (includeProgram) 1 else 0
+        val result = new Array[String](launcherArguments.length + offset)
+        if (includeProgram) result(0) = "Main"
+        System.arraycopy(launcherArguments, 0, result, offset, launcherArguments.length)
+        result
+    }
+
+    def appendValue(values: Array[Long], item: Long): Array[Long] = {
+        val result = java.util.Arrays.copyOf(values, values.length + 1)
+        result(values.length) = item
+        result
+    }
+
+    def appendValue(values: Array[Double], item: Double): Array[Double] = {
+        val result = java.util.Arrays.copyOf(values, values.length + 1)
+        result(values.length) = item
+        result
+    }
+
+    def appendValue(values: Array[String], item: String): Array[String] = {
+        val result = java.util.Arrays.copyOf(values, values.length + 1)
+        result(values.length) = item
+        result
+    }
+
     def printLine(text: String): Unit = print(text + "\n")
 
     def writeText(text: String): Unit = print(text)
@@ -7,4 +39,114 @@ object CommonLibrary {
     def writeInteger(integer: Long): Unit = print(integer)
 
     def endLine(): Unit = print("\n")
+
+    def readCharacter(): String = {
+        val lead = System.in.read()
+        if (lead == -1) return ""
+        val width = if (lead < 128) 1 else if (lead < 224) 2 else if (lead < 240) 3 else 4
+        val bytes = new Array[Byte](width)
+        bytes(0) = lead.toByte
+        new java.io.DataInputStream(System.in).readFully(bytes, 1, width - 1)
+        new String(bytes, "UTF-8")
+    }
+
+    def readLine(): String = {
+        val line = new java.io.ByteArrayOutputStream()
+        var c = System.in.read()
+        while (c != -1 && c != 10) {
+            line.write(c)
+            c = System.in.read()
+        }
+        val text = line.toString("UTF-8")
+        if (c == 10 && text.endsWith("\r")) text.substring(0, text.length - 1) else text
+    }
+
+    def readFile(path: String): String =
+        new String(java.nio.file.Files.readAllBytes(new java.io.File(path).toPath), "UTF-8")
+
+    def readFileLines(path: String): Array[String] = {
+        val lines = readFile(path).split("\\r?\\n", -1)
+        if (lines.last == "") lines.dropRight(1) else lines
+    }
+
+    def writeFile(path: String, contents: String): Unit = {
+        java.nio.file.Files.write(new java.io.File(path).toPath, contents.getBytes("UTF-8"))
+    }
+
+    def appendFile(path: String, contents: String): Unit = {
+        import java.nio.file.StandardOpenOption.{APPEND, CREATE}
+        java.nio.file.Files.write(new java.io.File(path).toPath, contents.getBytes("UTF-8"), CREATE, APPEND)
+    }
+
+    def readFileBytes(path: String): Array[Long] = {
+        val data = java.nio.file.Files.readAllBytes(new java.io.File(path).toPath)
+        data.map(value => value.toLong & 255L)
+    }
+
+    def writeFileBytes(path: String, values: Array[Long]): Unit = {
+        val data = values.map { value =>
+            require(value >= 0 && value <= 255)
+            value.toByte
+        }
+        java.nio.file.Files.write(new java.io.File(path).toPath, data)
+    }
+
+    import java.nio.file.{Files, StandardOpenOption}
+
+    private def entry(path: String) = new java.io.File(path).toPath
+
+    def isFile(path: String): Boolean = Files.isRegularFile(entry(path))
+    def isDirectory(path: String): Boolean = Files.isDirectory(entry(path))
+    def isSymlink(path: String): Boolean = Files.isSymbolicLink(entry(path))
+    def realPath(path: String): String = entry(path).toRealPath().toString
+    def fileSize(path: String): Long = Files.size(entry(path))
+
+    private def scalarOrder(a: String, b: String): Boolean = {
+        var i = 0
+        while (i < a.length && i < b.length) {
+            val x = a.codePointAt(i)
+            val y = b.codePointAt(i)
+            if (x != y) return x < y
+            i += java.lang.Character.charCount(x)
+        }
+        a.length < b.length
+    }
+
+    def listDirectory(path: String): Array[String] = {
+        val names = new java.io.File(path).list()
+        if (names == null) throw new java.io.IOException(path)
+        names.sortWith(scalarOrder)
+    }
+
+    def makeDirectory(path: String): Unit = {
+        if (!isDirectory(path)) Files.createDirectory(entry(path))
+    }
+
+    def removeDirectory(path: String): Unit = {
+        require(isDirectory(path) && !isSymlink(path))
+        Files.delete(entry(path))
+    }
+
+    def removeFile(path: String): Unit = {
+        require(isSymlink(path) || !isDirectory(path))
+        Files.delete(entry(path))
+    }
+
+    def renamePath(path: String, destination: String): Unit = {
+        Files.move(entry(path), entry(destination))
+    }
+
+    def tryTruncateFile(path: String, size: Long): Boolean = {
+        if (size < 0 || !isFile(path)) return false
+        try {
+            val channel = Files.newByteChannel(entry(path), StandardOpenOption.WRITE)
+            try {
+                if (size >= channel.size()) return false
+                channel.truncate(size)
+                true
+            } finally channel.close()
+        } catch {
+            case _: java.io.IOException => false
+        }
+    }
 }

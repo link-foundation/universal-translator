@@ -1,0 +1,44 @@
+grammar-document:
+  grammar
+    start arithmetic.expression
+  rule arithmetic.number normal
+    repeat1
+      range 0 9
+  rule arithmetic.variable normal
+    choice unordered
+      literal x
+      literal y
+  rule arithmetic.additive normal
+    choice unordered
+      literal %2B
+      literal -
+  rule arithmetic.multiplicative normal
+    choice unordered
+      literal %2A
+      literal %2F
+  rule arithmetic.open normal
+    literal %28
+  rule arithmetic.close normal
+    literal %29
+  rule arithmetic.factor normal
+    choice unordered
+      ref arithmetic.number
+      ref arithmetic.variable
+      seq
+        ref arithmetic.open
+        ref arithmetic.expression
+        ref arithmetic.close
+  rule arithmetic.term normal
+    choice unordered
+      ref arithmetic.factor
+      seq
+        ref arithmetic.term
+        ref arithmetic.multiplicative
+        ref arithmetic.factor
+  rule arithmetic.expression normal
+    choice unordered
+      ref arithmetic.term
+      seq
+        ref arithmetic.expression
+        ref arithmetic.additive
+        ref arithmetic.term

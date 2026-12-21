@@ -46,6 +46,23 @@ function libraryTokenValue(token, previous, language) {
 }
 
 export function libraryEnd(source, start, definition, syntax) {
+  // A later adapter can contain character constants outside the portable
+  // lexer. Verify the emitted library in isolation, including its line end.
+  if (['c', 'objc', 'zig'].includes(syntax.id)) {
+    const body = definition.trimEnd();
+    const exact = source.startsWith(body, start)
+      ? body
+      : body.replaceAll('\n', '\r\n');
+    const end = start + exact.length;
+    if (
+      source.startsWith(exact, start) &&
+      (end === source.length ||
+        source[end] === '\n' ||
+        source.startsWith('\r\n', end))
+    ) {
+      return end;
+    }
+  }
   try {
     const expected = libraryTokens(definition, syntax);
     const actual = libraryTokens(source.slice(start), syntax).slice(
@@ -206,12 +223,47 @@ function pythonUpdate(parser) {
   });
 }
 
+// The offset is a number token. Parser.is deliberately accepts only
+// symbols and names, and a quoted '1' must not match.
+function matchesArguments(parser, values) {
+  return values.every((value, i) =>
+    value === '1'
+      ? parser.peek(i).type === 'number' && parser.peek(i).value === value
+      : parser.is(value, i)
+  );
+}
+
+function slicedArguments(parser, owner, member) {
+  if (!parser.is(owner) || !parser.is('.', 1) || !parser.is(member, 2)) {
+    return undefined;
+  }
+  const slice = [owner, '.', member, '[', '1', ':', ']'];
+  const sliced = matchesArguments(parser, slice);
+  if (!sliced && (owner === 'sys' || parser.is('[', 3))) {
+    return undefined;
+  }
+  // A local or parameter of the same name can hide the module.
+  if (
+    parser.tokens.some(
+      (token, i) =>
+        token.type === 'name' &&
+        token.value === owner &&
+        parser.tokens[i - 1]?.value !== 'import' &&
+        parser.tokens[i + 1]?.value !== '.'
+    )
+  ) {
+    throw new Error(`Expected unshadowed ${owner}.${member}`);
+  }
+  parser.position += sliced ? slice.length : 3;
+  return node('ProcessArguments', { includeProgram: !sliced });
+}
+
 function rustArguments(parser) {
   for (const includeProgram of [true, false]) {
     const spelling = `std::env::args()${includeProgram ? '' : '.skip(1)'}.collect::<Vec<String>>()`;
     // The lexer keeps each qualified identifier component as a name.
     const values = spelling.match(/[A-Za-z_]+|::|>>|[().<>1]/gu);
-    if (values.every((value, index) => parser.is(value, index))) {
+    if (matchesArguments(parser, values)) {
       parser.position += values.length;
       return node('ProcessArguments', { includeProgram });
     }
@@ -255,11 +307,13 @@ function rustUpdate(parser) {
   );
 }
 
+const parsesUnitUpdates = new Set(['java', 'javascript', 'typescript']);
+
 export const withObjpakParser = (Base) =>
   class extends Base {
     unary() {
       if (
-        ['javascript', 'typescript'].includes(this.syntax.id) &&
+        parsesUnitUpdates.has(this.syntax.id) &&
         (this.is('++') || this.is('--'))
       ) {
         const delta = this.next().value === '++' ? 1 : -1;
@@ -270,7 +324,7 @@ export const withObjpakParser = (Base) =>
     postfix() {
       const operand = super.postfix();
       if (
-        ['javascript', 'typescript'].includes(this.syntax.id) &&
+        parsesUnitUpdates.has(this.syntax.id) &&
         (this.is('++') || this.is('--'))
       ) {
         return node('Update', {
@@ -286,14 +340,13 @@ export const withObjpakParser = (Base) =>
       if (python && this.is('(') && this.is(':=', 2)) {
         return pythonUpdate(this);
       }
-      if (
-        python &&
-        ['sys', '.', 'argv', '[', '1', ':', ']'].every((value, index) =>
-          this.is(value, index)
-        )
-      ) {
-        this.position += 7;
-        return node('ProcessArguments', { includeProgram: false });
+      if (python || this.syntax.id === 'go') {
+        const args = python
+          ? slicedArguments(this, 'sys', 'argv')
+          : slicedArguments(this, 'os', 'Args');
+        if (args) {
+          return args;
+        }
       }
       if (this.syntax.id === 'rust') {
         const args = rustArguments(this);

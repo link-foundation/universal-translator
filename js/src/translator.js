@@ -1,10 +1,28 @@
+import { lowerCClosures } from './formal/c-closures.js';
+import { checkFilledArrayLengths } from './formal/arrays.js';
 import {
-  supportsIo,
+  boundedGrowth,
+  localGrowth,
+  usesFixedAppendStorage,
+} from './formal/c-array-growth.js';
+import {
+  supportsCharacterInput,
+  supportsFilesystem,
+  supportsFileBytes,
+  supportsFileAppend,
+  supportsTextFiles,
+  supportsStandardInput,
   supportsProcessArguments,
   supportsSystemLibrary,
 } from './formal/io.js';
-import { textOperations, usesNativeByteText } from './meta/text-operations.js';
-import { supportsTextOperation } from './formal/text-operations.js';
+import {
+  runtimeOperations,
+  usesNativeByteText,
+} from './meta/runtime-operations.js';
+import {
+  checkPythonSlices,
+  supportsRuntimeOperation,
+} from './formal/runtime-operations.js';
 // Grammar-based translation pipeline:
 //
 //   source text --parse--> source tree --understanding rules--> meta program
@@ -30,6 +48,11 @@ import {
 } from './formal/rules.js';
 import { inferTypes } from './meta/types.js';
 import {
+  lowerConditionalRestarts,
+  usesConditionalRestart,
+} from './meta/loop-control.js';
+import { lowerSqlOutput } from './meta/sql-values.js';
+import {
   lowerIntegerArithmetic,
   normalizeMachineIntegerZero,
 } from './meta/integer-arithmetic.js';
@@ -38,6 +61,7 @@ import {
   raiseEvaluationOrder,
 } from './meta/evaluation-order.js';
 import { emitProgram } from './formal/emitter.js';
+import { checkCasts } from './formal/wide-accumulators.js';
 import { supportsObjects } from './formal/objects.js';
 import { supportsArrayGrowth } from './formal/array-growth.js';
 import { supportsCollections } from './formal/collection-writer.js';
@@ -58,7 +82,11 @@ import { liftProgram } from './formal/lifting.js';
 import { raiseForEach } from './meta/for-each.js';
 import { useCommonLibrary } from './formal/common-library.js';
 import { adaptNativeCProgram } from './formal/cpp-library.js';
-import { splitVersion, versionsOf } from './formal/versions.js';
+import {
+  pythonUtf8Declaration,
+  splitVersion,
+  versionsOf,
+} from './formal/versions.js';
 import {
   isNaturalLanguage,
   naturalLanguage,
@@ -225,9 +253,60 @@ function checkTarget(to, mode, commonLibrary) {
 // may name besides single languages.
 defineSupportGroup('machine', machineTargetIds);
 defineSupportGroup('writer-natural', isNaturalLanguage);
+defineSupportGroup('writer-without-stepped-range', (target) => {
+  if (isNaturalLanguage(target)) {
+    return !naturalLanguage(target).templates['for-stepped']?.length;
+  }
+  const { id } = splitVersion(target);
+  if (machineTargetIds.includes(id)) {
+    return false;
+  }
+  return (
+    ['javascript@es5', 'swift@1'].includes(target) ||
+    ![
+      'python',
+      'go',
+      'javascript',
+      'typescript',
+      'lua',
+      'julia',
+      'kotlin',
+      'matlab',
+      'r',
+      'ruby',
+      'rust',
+      'scala',
+      'swift',
+    ].includes(id)
+  );
+});
+defineSupportGroup(
+  'writer-character-input',
+  (target) => !isNaturalLanguage(target) && !supportsCharacterInput(target)
+);
+defineSupportGroup(
+  'writer-standard-input',
+  (target) => !isNaturalLanguage(target) && !supportsStandardInput(target)
+);
+defineSupportGroup(
+  'writer-file-lines',
+  (target) => !isNaturalLanguage(target) && !supportsTextFiles(target)
+);
 defineSupportGroup(
   'writer-io',
-  (target) => !isNaturalLanguage(target) && !supportsIo(target)
+  (target) => !isNaturalLanguage(target) && !supportsTextFiles(target)
+);
+defineSupportGroup(
+  'writer-filesystem',
+  (target) => !isNaturalLanguage(target) && !supportsFilesystem(target)
+);
+defineSupportGroup(
+  'writer-file-append',
+  (target) => !isNaturalLanguage(target) && !supportsFileAppend(target)
+);
+defineSupportGroup(
+  'writer-file-bytes',
+  (target) => !isNaturalLanguage(target) && !supportsFileBytes(target)
 );
 defineSupportGroup(
   'writer-process-arguments',
@@ -236,7 +315,7 @@ defineSupportGroup(
 defineSupportGroup('grammar', grammarLanguageIds);
 defineSupportGroup(
   'writer-array-growth',
-  (target) => !supportsArrayGrowth(target)
+  (target) => !isNaturalLanguage(target) && !supportsArrayGrowth(target)
 );
 defineSupportGroup(
   'writer-collections',
@@ -266,11 +345,11 @@ defineSupportGroup(
     !['javascript', 'typescript', 'python'].includes(splitVersion(target).id)
 );
 
-for (const [kind, { capability }] of Object.entries(textOperations)) {
+for (const [kind, { capability }] of Object.entries(runtimeOperations)) {
   defineSupportGroup(
     `writer-${capability}`,
     (target) =>
-      !isNaturalLanguage(target) && !supportsTextOperation(kind, target)
+      !isNaturalLanguage(target) && !supportsRuntimeOperation(kind, target)
   );
 }
 
@@ -302,14 +381,56 @@ const layouts = ['source', 'target'];
 const programming = (id) =>
   !isNaturalLanguage(id) && !languageSyntax(id).machine;
 
+// The declaration belongs before source-layout whitespace. Fragments can
+// also acquire non-ASCII text after they are extracted from their wrapper.
+function python2Output(text, target, lineMap = [], semantic = []) {
+  if (target !== 'python@2') {
+    return { text, lineMap };
+  }
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) => line.trim());
+  if (start < 0) {
+    return { text, lineMap };
+  }
+  const declaration = start + Number(lines[start].startsWith('#!'));
+  const existing = lines[declaration]?.trimEnd() === pythonUtf8Declaration;
+  if (!existing && !/\P{ASCII}/u.test(text)) {
+    return { text, lineMap };
+  }
+  const body = declaration + Number(existing);
+  const header = lines.slice(start, declaration);
+  const ending = lines[start].endsWith('\r') ? '\r' : '';
+  header.push(existing ? lines[declaration] : pythonUtf8Declaration + ending);
+  const authored = semantic.some(([, to]) => to === declaration);
+  const adjusted = lineMap
+    .filter(([, to]) => !existing || to !== declaration || authored)
+    .map(([from, to]) => {
+      if (to < start) {
+        return [from, to + header.length];
+      }
+      if (to < body) {
+        return [from, to - start];
+      }
+      return [from, to + Number(!existing)];
+    });
+  return {
+    text: [...header, ...lines.slice(0, start), ...lines.slice(body)].join(
+      '\n'
+    ),
+    lineMap: adjusted,
+  };
+}
+
 // All-or-nothing translation writes the target in the style asked for.
 function styledText(translateWhole) {
   return (source, from, to, options = {}) => {
     checkStyle(options);
     const text = translateWhole(source, from, to, options);
-    return hasStyle(options) && programming(to)
-      ? applyStyle(text, languageSyntax(to), options).text
-      : text;
+    const styled =
+      hasStyle(options) && programming(to)
+        ? applyStyle(text, languageSyntax(to), options).text
+        : text;
+    return python2Output(styled, to).text;
   };
 }
 
@@ -434,12 +555,18 @@ function partialTranslator(translate, fragments, partial, withoutTrace) {
       splitVersion(to).id,
       syntax
     );
-    const lineMap = mergeLineMaps(semantic, placed.lineMap ?? []);
+    const { text, lineMap } = python2Output(
+      placed.text,
+      to,
+      mergeLineMaps(semantic, placed.lineMap ?? []),
+      semantic
+    );
     return {
       ...placed,
+      text,
       lineMap,
       regionMap: withoutTrace(() =>
-        mapRegions(source, placed.text, from, to, lineMap)
+        mapRegions(source, text, from, to, lineMap)
       ),
     };
   };
@@ -480,6 +607,27 @@ function listLanguages() {
   ];
 }
 
+function sequenceProgram(program, settings) {
+  const sequence = lowerEvaluationOrder(program, settings);
+  // Encode the synthetic cursor with the other machine names.
+  return machineTargetIds.includes(settings.to)
+    ? boundedGrowth(sequence, false)
+    : sequence;
+}
+
+function adaptProgram(program, settings) {
+  const original = adaptNativeCProgram(program, settings);
+  const native = ['c', 'ada', 'pascal', 'zig'].includes(settings.to)
+    ? lowerCClosures(original, settings.to)
+    : original;
+  if (['ada', 'pascal', 'zig'].includes(settings.to)) {
+    return localGrowth(native, settings.to);
+  }
+  return usesFixedAppendStorage(settings.to)
+    ? localGrowth(boundedGrowth(native, false), settings.to)
+    : lowerSqlOutput(native, settings.to);
+}
+
 const listNaturalLanguages = () =>
   naturalLanguageIds().map((id) => {
     const { label, base } = naturalLanguage(id);
@@ -488,7 +636,11 @@ const listNaturalLanguages = () =>
 
 function createMachineTyper({ lift, infer }, meaning, trace) {
   return (machine, from, source) => {
-    const lifted = inferMutability(raiseForEach(lift(machine)));
+    // Lifted instructions have no declaration annotations before inference.
+    const raw = boundedGrowth(raiseForEach(lift(machine)), true, {
+      untyped: true,
+    });
+    const lifted = inferMutability(raw);
     if (source !== undefined) {
       trace('parsed', concreteSourceTree(source, from, lifted));
     }
@@ -501,11 +653,10 @@ function createMachineTyper({ lift, infer }, meaning, trace) {
 
 function createBinaryTranslator(toMeta, from, writeMeta) {
   const styled = styledText((bytes, from, to, options) => {
-    const meta = toMeta(bytes);
-    const id = splitVersion(to).id;
-    const adjusted = ['javascript', 'typescript'].includes(id)
-      ? normalizeMachineIntegerZero(meta)
-      : meta;
+    const adjusted = normalizeMachineIntegerZero(
+      toMeta(bytes),
+      splitVersion(to).id
+    );
     return writeMeta(adjusted, to, { ...options, from });
   });
   return (bytes, to, options) => styled(bytes, from, to, options);
@@ -597,11 +748,47 @@ function typeFormal(infer, meaning, program, from, reading = false) {
   const input = usesNativeByteText(language)
     ? { ...program, nativeByteText: true }
     : program;
-  const source = reading ? { ...input, memberLanguage: language } : input;
-  return applyRules(infer(source), meaning, { from });
+  const source = reading ? { ...input, memberLanguage: from } : input;
+  let inferred = infer(source);
+  if (reading && language === 'python') {
+    inferred = checkPythonSlices(inferred, from);
+  }
+  if (reading && ['javascript', 'typescript'].includes(language)) {
+    inferred = checkFilledArrayLengths(inferred);
+  }
+  const typed =
+    reading && ['c', 'objc', 'java'].includes(language)
+      ? checkCasts(inferred, language)
+      : inferred;
+  const result = applyRules(typed, meaning, { from });
+  return reading && ['c', 'objc'].includes(language)
+    ? raiseEvaluationOrder(result, { arraysOnly: true })
+    : result;
 }
 
 export function createGrammarTranslator(settings = {}) {
+  return buildTranslator(settings);
+}
+
+// For the one-source-language comparison worker only. Keep at most one
+// typed input while trying several targets. The target read-back must
+// always parse the actual emitted text, even when its spelling is identical.
+export function createDirectionTranslator(language, settings = {}) {
+  return buildTranslator(settings, (read) => {
+    let previous;
+    return (text, from) => {
+      if (from !== language) {
+        return read(text, from);
+      }
+      if (!previous || previous.text !== text) {
+        previous = { text, meta: read(text, from) };
+      }
+      return previous.meta;
+    };
+  });
+}
+
+function buildTranslator(settings, wrapReader = (read) => read) {
   const {
     understanding = understandingRules,
     meaning = meaningRules,
@@ -619,7 +806,9 @@ export function createGrammarTranslator(settings = {}) {
   const metaLayers = [...layers, ...custom.layers];
 
   // The typed meta program of a text, with what its reading lost marked.
-  const toMeta = (text, from) => markImprecision(readMeta(text, from));
+  const toMeta = wrapReader((text, from) =>
+    markImprecision(readMeta(text, from))
+  );
 
   function readMeta(text, from) {
     const source = custom.source(text, from);
@@ -678,10 +867,10 @@ export function createGrammarTranslator(settings = {}) {
     if (natural) {
       return inCommentLanguage(rounded, options);
     }
-    const sequenced = lowerEvaluationOrder(rounded, settings);
-    const adapted = adaptNativeCProgram(
-      applyRules(sequenced, context, settings),
-      settings
+    const sequenced = sequenceProgram(rounded, settings);
+    const adapted = lowerConditionalRestarts(
+      adaptProgram(applyRules(sequenced, context, settings), settings),
+      usesConditionalRestart(settings.to)
     );
     trace('adapted', adapted);
     return inCommentLanguage(adapted, options);

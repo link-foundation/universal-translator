@@ -1,0 +1,170 @@
+    .global main
+    .section .rodata
+term_format: .asciz "%lld"
+line_break: .asciz "\n"
+
+    .text
+    .type term, %function
+term:
+    .set term.remaining, 0
+    .set term.older, 8
+    .set term.newer, 16
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #32
+    mov x29, sp
+    str x0, [x29, #term.remaining]
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #term.older]
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #term.newer]
+.Lterm_guard:
+    ldr x0, [x29, #term.remaining]
+    str x0, [sp, #-16]!
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    cmp x0, x1
+    b.le .Lterm_done
+    ldr x0, [x29, #term.older]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #term.newer]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #term.older]
+    ldr x0, [x29, #term.newer]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #term.older]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #term.newer]
+    ldr x0, [x29, #term.remaining]
+    str x0, [sp, #-16]!
+    mov x0, #2
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    sub x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    str x0, [x29, #term.remaining]
+    b .Lterm_guard
+.Lterm_done:
+    ldr x0, [x29, #term.older]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #term.remaining]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #term.newer]
+    str x0, [sp, #-16]!
+    ldr x0, [x29, #term.older]
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    sub x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    mul x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x1, [sp], #16
+    ldr x0, [sp], #16
+    add x0, x0, x1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    mov sp, x29
+    add sp, sp, #32
+    ldp x29, x30, [sp], #16
+    ret
+    .size term, .-term
+
+    .type main, %function
+main:
+    stp x29, x30, [sp, #-16]!
+    sub sp, sp, #0
+    mov x29, sp
+    mov x0, #0
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl term
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #1
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl term
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #2
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl term
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #7
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl term
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #12
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl term
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #20
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl term
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #40
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl term
+    str x0, [sp, #-16]!
+    ldr x0, [sp], #16
+    bl print_integer
+    bl print_newline
+    mov x0, #0
+    mov sp, x29
+    add sp, sp, #0
+    ldp x29, x30, [sp], #16
+    ret
+    .size main, .-main
+
+print_integer:
+    mov x1, x0
+    adrp x0, term_format
+    add x0, x0, :lo12:term_format
+    b printf
+print_newline:
+    adrp x0, line_break
+    add x0, x0, :lo12:line_break
+    b printf
+
+    .section .note.GNU-stack,"",%progbits

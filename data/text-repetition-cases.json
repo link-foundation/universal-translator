@@ -1,0 +1,37 @@
+[
+  {
+    "name": "both operand orders",
+    "source": "print('ha' * 5)\nprint(3 * '*')\n",
+    "stdout": "hahahahaha\n***\n"
+  },
+  {
+    "name": "inferred function and variable types",
+    "source": "def repeat(word, count):\n    return word * count\nword = '😀é'\ncount = 2\nresult = repeat(word, count)\nprint(result)\nprint(repeat('x', 0))\nprint(repeat('x', -3))\nprint(repeat('', 3))\n",
+    "stdout": "😀é😀é\n\n\n\n"
+  },
+  {
+    "name": "left to right evaluation exactly once",
+    "source": "def word():\n    print('text')\n    return 'a'\ndef count():\n    print('count')\n    return 2\nprint(word() * count())\nprint(count() * word())\n",
+    "stdout": "text\ncount\naa\ncount\ntext\naa\n"
+  },
+  {
+    "name": "existing bindings do not capture helpers",
+    "source": "def ut_repeat_text(word, count):\n    return 'custom'\nut_repeat_text_reversed = 7\nprint('a' * 2)\nprint(2 * 'b')\nprint(ut_repeat_text('ignored', 1))\nprint(ut_repeat_text_reversed)\n",
+    "stdout": "aa\nbb\ncustom\n7\n"
+  },
+  {
+    "name": "nested repetition",
+    "source": "print(('ab' * 2) * 2)\nprint(2 * (2 * 'x'))\n",
+    "stdout": "abababab\nxxxx\n"
+  },
+  {
+    "name": "boolean counts",
+    "source": "def repeat(word, count):\n    return word * count\nprint(repeat('yes', True))\nprint(False * 'no')\nprint('no' * False)\nprint(True * 'yes')\n",
+    "stdout": "yes\n\n\nyes\n"
+  },
+  {
+    "name": "numeric multiplication remains numeric",
+    "source": "print(6 * 7)\n",
+    "stdout": "42\n"
+  }
+]

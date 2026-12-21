@@ -1,0 +1,21 @@
+{
+  "revision": 420252,
+  "scope": "priority",
+  "source": "const words = process.argv.slice(2);\nfor (const word of words) {\n  console.log(word);\n}\n",
+  "sources": {
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\nfunc main() {\n    items := os.Args[1:]\n    for _, item := range items {\n        fmt.Println(item)\n    }\n}\n",
+    "python": "import sys\n\narguments = sys.argv[1:]\nfor argument in arguments:\n    print(argument)\n",
+    "rust": "fn main() {\n    let params = std::env::args().skip(1).collect::<Vec<String>>();\n    for param in &params {\n        println!(\"{}\", param);\n    }\n}\n"
+  },
+  "runs": [
+    { "args": [], "stdout": "" },
+    {
+      "args": ["-c", "alpha beta", "-h", "gamma"],
+      "stdout": "-c\nalpha beta\n-h\ngamma\n"
+    },
+    {
+      "args": ["one two", "", "🦊", "--", "-flag", "a'b"],
+      "stdout": "one two\n\n🦊\n--\n-flag\na'b\n"
+    }
+  ]
+}

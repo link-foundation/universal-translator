@@ -1,0 +1,65 @@
+[
+  { "feature": "single", "source": "const s = 'Hello 🐝';", "ok": true },
+  { "feature": "double", "source": "const s = \"I can't\";", "ok": true },
+  {
+    "feature": "escaped delimiter",
+    "source": "const s = 'can\\'t';",
+    "ok": true
+  },
+  {
+    "feature": "interpolation",
+    "source": "const s = \"foo ${1 + 2} bar\";",
+    "ok": true
+  },
+  { "feature": "identifier", "source": "var s = 'foo $value';", "ok": true },
+  { "feature": "raw", "source": "const s = r'$name\\';", "ok": true },
+  { "feature": "escaped dollar", "source": "const s = \"\\$5\";", "ok": true },
+  { "feature": "raw dollar", "source": "const s = r'$5';", "ok": true },
+  {
+    "feature": "multiline single",
+    "source": "const s = '''abc ' x\n\ny''';",
+    "ok": true
+  },
+  {
+    "feature": "multiline double",
+    "source": "const s = \"\"\"a\n\"\"b\"\"\";",
+    "ok": true
+  },
+  {
+    "feature": "raw multiline",
+    "source": "const s = r\"\"\"a\n$5\\\"\"\";",
+    "ok": true
+  },
+  {
+    "feature": "bracketed comment",
+    "source": "/* outer /* nested */ end */ const s = '*/';",
+    "ok": true
+  },
+  {
+    "feature": "doc comment",
+    "source": "/** hi /* nested */ :-) */ const s = 1;",
+    "ok": true
+  },
+  {
+    "feature": "opener in content",
+    "source": "const s = '/* hello';",
+    "ok": true
+  },
+  {
+    "feature": "line break",
+    "source": "const s = 'hello\nworld';",
+    "ok": false
+  },
+  { "feature": "unterminated", "source": "const s = 'abc;", "ok": false },
+  {
+    "feature": "incomplete nesting",
+    "source": "/*a /*b */ const s = 1;",
+    "ok": false
+  },
+  {
+    "feature": "unfinished interpolation",
+    "source": "const s = \"${1\";",
+    "ok": false
+  },
+  { "feature": "mismatched quotes", "source": "const s = \"abc';", "ok": false }
+]

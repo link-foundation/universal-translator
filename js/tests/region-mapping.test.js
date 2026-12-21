@@ -62,6 +62,20 @@ it('distinguishes independent statements and repeated names on one physical line
   ).toEqual(['first = 1', 'second = 2']);
 });
 
+it('maps each declarator separately when the keyword is shared', () => {
+  const source = 'const first = 1, second = 2;';
+  const result = translation(source);
+  expect(result.complete).toBe(true);
+  for (const text of ['first = 1', 'second = 2']) {
+    const matches = result.regionMap.filter(
+      (pair) => spelling(source, pair.source) === text
+    );
+    expect(matches.map((pair) => spelling(result.text, pair.target))).toEqual([
+      text,
+    ]);
+  }
+});
+
 it('maps a nested call with its callee and argument list', () => {
   const source =
     'function add(a, b) { return a + b; }\nconsole.log(add(1, 2));\n';

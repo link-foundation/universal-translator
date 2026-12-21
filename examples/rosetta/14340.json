@@ -1,0 +1,15 @@
+{
+  "revision": 413071,
+  "scope": "priority",
+  "source": "function sudan(n, x, y) {\n  if (n === 0) {\n    return x + y;\n  }\n  if (y === 0) {\n    return x;\n  }\n  const previous = sudan(n, x, y - 1);\n  return sudan(n - 1, previous, previous + y);\n}\n\nconsole.log(sudan(0, 3, 5));\nconsole.log(sudan(1, 7, 0));\nconsole.log(sudan(1, 2, 4));\nconsole.log(sudan(2, 1, 1));\nconsole.log(sudan(2, 0, 2));\n",
+  "sources": {
+    "python": "def sudan(level, a, b):\n    if level == 0:\n        return a + b\n    value = a\n    for step in range(1, b + 1):\n        value = sudan(level - 1, value, value + step)\n    return value\n\nprint(sudan(0, 3, 5))\nprint(sudan(1, 7, 0))\nprint(sudan(1, 2, 4))\nprint(sudan(2, 1, 1))\nprint(sudan(2, 0, 2))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc sudan(order int, x int, y int) int {\n    if y == 0 {\n        return x\n    }\n    if order == 0 {\n        return x + y\n    }\n    prior := sudan(order, x, y - 1)\n    return sudan(order - 1, prior, prior + y)\n}\n\nfunc main() {\n    fmt.Println(sudan(0, 3, 5))\n    fmt.Println(sudan(1, 7, 0))\n    fmt.Println(sudan(1, 2, 4))\n    fmt.Println(sudan(2, 1, 1))\n    fmt.Println(sudan(2, 0, 2))\n}\n",
+    "rust": "fn sudan(n: i64, left: i64, right: i64) -> i64 {\n    if n == 0 {\n        return left + right;\n    }\n    let mut total = left;\n    let mut step = 0;\n    while step < right {\n        step += 1;\n        total = sudan(n - 1, total, total + step);\n    }\n    return total;\n}\n\nfn main() {\n    println!(\"{}\", sudan(0, 3, 5));\n    println!(\"{}\", sudan(1, 7, 0));\n    println!(\"{}\", sudan(1, 2, 4));\n    println!(\"{}\", sudan(2, 1, 1));\n    println!(\"{}\", sudan(2, 0, 2));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "8\n7\n58\n8\n19\n"
+    }
+  ]
+}

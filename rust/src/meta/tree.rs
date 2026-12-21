@@ -15,7 +15,7 @@
 //!   Assignment     { name, operator, value }
 //!   If             { condition, then, otherwise }
 //!   While          { condition, body }
-//!   CountingLoop   { variable, start, end (exclusive), body }
+//!   CountingLoop   { variable, start, end (exclusive), step (optional), body }
 //!   ForEach        { variable, array, body }   the body runs once for each
 //!                  element of the array, with the variable holding it
 //!   Return         { value }
@@ -82,6 +82,31 @@ impl PartialEq for Node {
     fn eq(&self, other: &Self) -> bool {
         self.kind == other.kind && self.fields == other.fields
     }
+}
+
+/// Read a typed node from a checked-in meta program template.
+pub(crate) fn json_node(json: &serde_json::Value) -> Node {
+    use serde_json::Value as Json;
+    let mut node = Node::new(json["kind"].as_str().unwrap_or("Parameter"));
+    fn value(json: &Json) -> Value {
+        match json {
+            Json::Bool(b) => Value::Bool(*b),
+            Json::Number(n) => Value::Number(n.as_f64().expect("number")),
+            Json::String(s) => Value::Text(s.clone()),
+            Json::Array(items) => Value::List(items.iter().map(value).collect()),
+            Json::Object(_) => Value::Node(json_node(json)),
+            Json::Null => unreachable!("templates have no nulls"),
+        }
+    }
+    for (key, json) in json
+        .as_object()
+        .expect("node")
+        .iter()
+        .filter(|(k, _)| k.as_str() != "kind")
+    {
+        node.set(key, value(json));
+    }
+    node
 }
 
 impl From<Node> for Value {
@@ -257,6 +282,11 @@ impl Node {
     }
 }
 
+/// The fill expression is evaluated even when there are no elements.
+pub(crate) fn is_literal_empty_array(length: &Node, fill: &Node) -> bool {
+    length.is_number(0.0) && fill.is("Number")
+}
+
 pub fn block(statements: Vec<Node>) -> Node {
     Node::new("Block").with("statements", statements)
 }
@@ -302,6 +332,46 @@ pub(crate) fn decimal_integer_value(written: &str) -> Value {
 
 pub fn text(value: impl Into<String>) -> Node {
     Node::new("Text").with("value", value.into())
+}
+
+/// `index + delta` with the constants folded, so that adding 1 for a
+/// language that counts from 1 and subtracting it again gives back the
+/// original index: `a[i] <-> a[i + 1]`, `a[i + 1] <-> a[i + 2]`,
+/// `a[i - 1] <-> a[i]`.
+pub fn offset(expression: Node, delta: i64) -> Node {
+    if delta == 0 {
+        return expression;
+    }
+    if expression.is("Number")
+        && let Some(value) = expression.number("value")
+    {
+        return number(value + delta as f64);
+    }
+    if expression.is("Binary") {
+        let operator = expression.str("operator").unwrap_or_default();
+        let right = expression.node("right").and_then(|right| {
+            if right.is("Number") {
+                right.number("value")
+            } else {
+                None
+            }
+        });
+        if let Some(value) = right
+            && (operator == "add" || operator == "subtract")
+            && value > 0.0
+        {
+            let current = if operator == "add" { value } else { -value };
+            let left = expression
+                .node("left")
+                .cloned()
+                .unwrap_or_else(|| number(0.0));
+            return offset(left, current as i64 + delta);
+        }
+    }
+    Node::new("Binary")
+        .with("operator", if delta > 0 { "add" } else { "subtract" })
+        .with("left", expression)
+        .with("right", number(delta.unsigned_abs() as f64))
 }
 
 pub fn name(identifier: impl Into<String>) -> Node {

@@ -14,6 +14,6 @@ function male(index) {
     return index - female(male(index - 1));
 }
 
-for (var index = 0; index < 20; index++) {
-    show_debug_message($"{index}: {female(index)} {male(index)}");
+for (var index = 0; index < 20; index += 1) {
+    show_debug_message(string(index) + ": " + string(female(index)) + " " + string(male(index)));
 }

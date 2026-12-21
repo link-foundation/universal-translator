@@ -1,19 +1,18 @@
 //! How the shared emitter writes arrays of integers in each language: the
 //! literal, the array of n equal values, an element, the length, the type
-//! and, where an array is declared differently from other values (C, C++,
-//! Perl), the declaration. Languages without a filled array constructor get
+//! and, where an array is declared differently from other values (C and C++),
+//! the declaration. Languages without a filled array constructor get
 //! the array and a fill loop from `expand_array_fills` (arrays.rs) instead,
 //! and languages that count from 1 add 1 to every index here.
 //!
-//! C has no array that knows its own length, so an array is a local
-//! variable-length array (`int a[n];`) whose length is `sizeof a / sizeof
-//! a[0]`; that is why arrays are only ever local variables.
+//! Small C arrays expose their length through sizeof. The storage and
+//! length passes carry counts for heap buffers and array parameters.
 
-use super::arrays::offset;
+use super::arrays::{c_real_elements, go_fill_function, offset};
+use super::dialects::rust::array_text;
 use super::emitter::{Emitter, Result, field};
 use super::numbers::{real_number_text, real_value};
-use crate::meta::GrammarError;
-use crate::meta::Node;
+use crate::meta::{GrammarError, Node};
 
 /// An array literal of the written elements.
 fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Option<String> {
@@ -30,7 +29,7 @@ fn literal(id: &str, version: Option<&str>, elements: &str, real: bool) -> Optio
         "rust" => format!("vec![{elements}]"),
         "kotlin" if real => format!("doubleArrayOf({elements})"),
         "kotlin" => format!("intArrayOf({elements})"),
-        "perl" => format!("({elements})"),
+        "perl" => format!("[{elements}]"),
         "scala" => format!("Array({elements})"),
         "r" => format!("c({elements})"),
         "nim" => format!("@[{elements}]"),
@@ -46,6 +45,12 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
     // loop.
     if (id, version) == ("javascript", Some("es5")) {
         return Some(format!("new Array({length})"));
+    }
+    if (id, version) == ("swift", Some("1")) {
+        let element = if real { "Double" } else { "Int" };
+        return Some(format!(
+            "[{element}](count: {length}, repeatedValue: {fill})"
+        ));
     }
     if real {
         match id {
@@ -66,8 +71,8 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
         "rust" => format!("vec![{fill}; {length} as usize]"),
         "kotlin" => format!("IntArray({length}) {{ {fill} }}"),
         "swift" => format!("[Int](repeating: {fill}, count: {length})"),
-        "perl" => format!("({fill}) x {length}"),
-        "dart" => format!("List.filled({length}, {fill})"),
+        "perl" => format!("[({fill}) x {length}]"),
+        "dart" => format!("List.filled({length}, {fill}, growable: true)"),
         "scala" => format!("Array.fill({length}.toInt)({fill})"),
         "julia" => format!("fill({fill}, {length})"),
         "r" => format!("rep({fill}, {length})"),
@@ -82,7 +87,7 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
 
 /// The binding of a created array that is an operation: `[0] * n`.
 fn create_parent(id: &str) -> Option<f64> {
-    matches!(id, "python" | "perl" | "groovy").then_some(7.0)
+    matches!(id, "python" | "groovy").then_some(7.0)
 }
 
 /// The binding the length takes inside a conversion: `n as usize`.
@@ -113,7 +118,7 @@ fn length(id: &str, array: &str) -> String {
         "rust" => format!("{array}.len() as i64"),
         "kotlin" => format!("{array}.size"),
         "swift" => format!("{array}.count"),
-        "perl" => format!("scalar(@{})", &array[1..]),
+        "perl" => format!("scalar(@{{{array}}})"),
         "julia" | "r" => format!("length({array})"),
         "groovy" => format!("{array}.size()"),
         "nim" => format!("{array}.len"),
@@ -138,6 +143,7 @@ fn brackets(id: &str) -> (&'static str, &'static str) {
     match id {
         "scala" | "vb" | "fortran" | "matlab" => ("(", ")"),
         "ada" => (" (", ")"),
+        "perl" => ("->[", "]"),
         _ => ("[", "]"),
     }
 }
@@ -192,7 +198,8 @@ const MUTABLE_CONTAINERS: [&str; 3] = ["rust", "swift", "nim"];
 /// Whether a declaration declares an array.
 pub(crate) fn is_array_declaration(statement: &Node) -> bool {
     statement.is("Declaration")
-        && (matches!(statement.str("type"), Some("array" | "array<real>"))
+        && (statement.flag("fileBuffer") == Some(true)
+            || matches!(statement.str("type"), Some("array" | "array<real>"))
             || statement
                 .node("value")
                 .is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray")))
@@ -217,6 +224,15 @@ impl Emitter {
     /// written type.
     pub(crate) fn array_type_name(&mut self, kind: &str) -> Option<String> {
         let written = match (kind, self.id()) {
+            ("array", "cpp")
+                if self
+                    .syntax
+                    .types
+                    .is_some_and(|t| t.integer == "std::int64_t") =>
+            {
+                "std::vector<std::int64_t>"
+            }
+            ("array", "java") if self.syntax.types.is_some_and(|t| t.integer == "long") => "long[]",
             ("array", id) => array_type(id, false)?,
             ("array<real>", id) => array_type(id, true)?,
             ("array<text>", "cpp") => {
@@ -226,7 +242,14 @@ impl Emitter {
             ("array<text>", "java") => "String[]",
             ("array<text>", "go") => "[]string",
             ("array<text>", "rust") => "Vec<String>",
-            ("array<text>", "kotlin" | "dart") => "List<String>",
+            ("array<text>", "kotlin") => "Array<String>",
+            ("array<text>", "csharp" | "d") => "string[]",
+            ("array<text>", "scala") => "Array[String]",
+            ("array<text>", "dart" | "groovy") => "List<String>",
+            ("array<text>", "nim") => "seq[string]",
+            ("array<text>", "zig") => "[]const []const u8",
+            ("array<text>", "vb") => "String()",
+            ("array<text>", "pascal") => "array of UTF8String",
             ("array<text>", "swift") => "[String]",
             ("array<text>", "lean") => "Array String",
             ("array<text>", "rocq") => "list string",
@@ -269,17 +292,94 @@ impl Emitter {
         self.expression(converted.as_ref().unwrap_or(value))
     }
 
+    fn stored_element(&mut self, element: &Node, kind: Option<&str>) -> Result<String> {
+        if self.id() == "rust" && kind == Some("text") {
+            let value = array_text(self, element);
+            return self.expression(&value);
+        }
+        self.array_value(element, kind == Some("real"))
+    }
+
+    pub(super) fn array_element_value(&mut self, array: &Node, element: &Node) -> Result<String> {
+        let kind = match array.str("type") {
+            Some("array<text>") => Some("text"),
+            Some("array<real>") => Some("real"),
+            _ => None,
+        };
+        self.stored_element(element, kind)
+    }
+
     fn array_literal(&mut self, expression: &Node) -> Result<String> {
         let real = expression.str("type") == Some("array<real>");
+        let text = expression.str("type") == Some("array<text>");
         let written = expression
             .nodes("elements")
             .iter()
-            .map(|element| self.array_value(element, real))
+            .map(|element| self.array_element_value(expression, element))
             .collect::<Result<Vec<_>>>()?
             .join(", ");
+        if text && self.id() == "kotlin" {
+            return Ok(format!("arrayOf({written})"));
+        }
+        if text && self.id() == "go" {
+            return Ok(format!("[]string{{{written}}}"));
+        }
         literal(self.array_id(), self.syntax.version, &written, real).ok_or_else(|| {
             GrammarError::new(format!("{} cannot write an array literal", self.syntax.id))
         })
+    }
+
+    pub(crate) fn array_call_argument(&mut self, argument: &Node) -> Result<String> {
+        // Bare braces only work as a declaration initializer in Java and C#.
+        if matches!(self.id(), "java" | "csharp") && argument.is("ArrayLiteral") {
+            let array_type = self.type_name(argument.str("type").unwrap_or("array"));
+            return Ok(format!("new {array_type}{}", self.expression(argument)?));
+        }
+        if self.id() == "c" && argument.is("ArrayLiteral") {
+            let real = argument.str("type") == Some("array<real>");
+            let elements = argument.nodes("elements");
+            if argument.str("type") == Some("array<text>") {
+                if elements.is_empty() || elements.iter().any(|e| !e.is("Text")) {
+                    return Err(GrammarError::new(
+                        "C compound arrays require nonempty text literals",
+                    ));
+                }
+                return Ok(format!("(const char *[]){}", self.expression(argument)?));
+            }
+            if real {
+                if !c_real_elements(elements.iter().copied())
+                    || elements
+                        .iter()
+                        .any(|e| !e.is("Number") && e.str("type") != Some("real"))
+                {
+                    return Err(GrammarError::new(
+                        "C compound arrays require independent real elements",
+                    ));
+                }
+                return Ok(format!("(double[]){}", self.expression(argument)?));
+            }
+            let element_type = self.type_name("integer");
+            let bounds = if element_type == "long long" {
+                -crate::meta::tree::MAX_SAFE_INTEGER..=crate::meta::tree::MAX_SAFE_INTEGER
+            } else {
+                f64::from(i32::MIN)..=f64::from(i32::MAX)
+            };
+            if elements.is_empty()
+                || elements.iter().any(|element| {
+                    !element.is("Number")
+                        || element.str("type") != Some("integer")
+                        || element
+                            .number("value")
+                            .is_none_or(|value| value.fract() != 0.0 || !bounds.contains(&value))
+                })
+            {
+                return Err(GrammarError::new(
+                    "C compound arrays require nonempty numeric literals",
+                ));
+            }
+            return Ok(format!("({element_type}[]){}", self.expression(argument)?));
+        }
+        self.expression(argument)
     }
 
     fn new_array(&mut self, expression: &Node, parent: f64) -> Result<String> {
@@ -295,9 +395,59 @@ impl Emitter {
         if id == "nim" {
             self.uses.insert("sequtils");
         }
-        let binding = conversion_parent(id).or(create_parent(id)).unwrap_or(0.0);
+        let binding = if id == "perl" {
+            7.0
+        } else {
+            conversion_parent(id).or(create_parent(id)).unwrap_or(0.0)
+        };
         let length = self.expression_in(field(expression, "length")?, binding)?;
-        let fill = self.array_value(field(expression, "fill")?, real)?;
+        if id == "go" {
+            let fill = field(expression, "fill")?;
+            let zero = fill.is_number(0.0) || (fill.is("Text") && fill.str("value") == Some(""));
+            if !zero {
+                let element = match expression.str("type") {
+                    Some("array<real>") => "float64",
+                    Some("array<text>") => "string",
+                    _ => "int",
+                };
+                let helper = go_fill_function(element);
+                let value = self.array_value(fill, real)?;
+                return Ok(format!("{helper}({length}, {value})"));
+            }
+        }
+        if id == "java"
+            && !real
+            && expression.str("type") != Some("array<text>")
+            && self.syntax.types.is_some_and(|t| t.integer == "long")
+        {
+            return Ok(format!("new long[{length}]"));
+        }
+        let fill = if expression.str("type") == Some("array<text>") {
+            if id == "java" {
+                if !field(expression, "fill")?.is("Null") {
+                    return Err(GrammarError::new(
+                        "Java needs a declaration to fill a text array",
+                    ));
+                }
+                return Ok(format!("new String[{length}]"));
+            }
+            if matches!(id, "go" | "d") {
+                let fill = field(expression, "fill")?;
+                if !fill.is("Text") || fill.str("value") != Some("") {
+                    return Err(GrammarError::new(format!(
+                        "{} needs a declaration to fill nonempty strings",
+                        self.syntax.label
+                    )));
+                }
+                if id == "d" {
+                    return Ok(format!("new string[{length}]"));
+                }
+                return Ok(format!("make([]string, {length})"));
+            }
+            self.stored_element(field(expression, "fill")?, Some("text"))?
+        } else {
+            self.array_value(field(expression, "fill")?, real)?
+        };
         let result = create(id, version, &length, &fill, real).unwrap_or_default();
         Ok(if create_parent(id).is_some() && parent > 6.0 {
             format!("({result})")
@@ -327,6 +477,13 @@ impl Emitter {
 
     fn indexed(&mut self, expression: &Node) -> Result<String> {
         let array = field(expression, "array")?.str("name").unwrap_or_default();
+        if self.id() == "r"
+            && expression.str("type") == Some("text")
+            && self.uses.contains("input-lines")
+        {
+            let index = self.written_index(field(expression, "index")?)?;
+            return Ok(format!("{}[[{index}]]", self.variable(array)));
+        }
         self.element(array, field(expression, "index")?)
     }
 
@@ -365,10 +522,7 @@ impl Emitter {
             statement.str("name").unwrap_or_default(),
             field(statement, "index")?,
         )?;
-        let value = self.array_value(
-            field(statement, "value")?,
-            statement.str("type") == Some("real"),
-        )?;
+        let value = self.stored_element(field(statement, "value")?, statement.str("type"))?;
         Ok(format!("{element} {operator} {value}{}", self.terminator()))
     }
 
@@ -377,27 +531,39 @@ impl Emitter {
         let value = field(statement, "value")?;
         let created = value.is("NewArray");
         let real = statement.str("type") == Some("array<real>");
-        let kind = if real { "array<real>" } else { "array" };
-        let element = if real {
+        let kind = statement
+            .str("type")
+            .filter(|kind| matches!(*kind, "array<text>" | "array<real>"))
+            .unwrap_or("array");
+        let element = if kind == "array<text>" {
+            self.type_name("text")
+        } else if real {
             self.type_name("real")
         } else {
-            "int".into()
+            self.type_name("integer")
         };
         let mutable = statement.flag("mutable").unwrap_or(false);
         let changes = mutable || statement.flag("elementsAssigned").unwrap_or(false);
-        let empty_type = match (self.id(), real) {
-            ("swift", _) => array_type("swift", real),
-            ("nim", _) => array_type("nim", real),
-            _ => None,
-        };
-        if let Some(kind) = empty_type
+        if matches!(self.id(), "swift" | "nim")
             && changes
             && value.is("ArrayLiteral")
             && value.nodes("elements").is_empty()
         {
-            return Ok(format!("var {name}: {kind} = {}", self.expression(value)?));
+            return Ok(format!(
+                "var {name}: {} = {}",
+                self.type_name(kind),
+                self.expression(value)?
+            ));
         }
         match self.id() {
+            "c" if statement.flag("fileBuffer") == Some(true) => {
+                let buffer = if kind == "array<text>" {
+                    "ut_file_lines"
+                } else {
+                    "ut_file_bytes"
+                };
+                return Ok(format!("{buffer} {name} = {};", self.expression(value)?));
+            }
             "c" if created => {
                 let length = self.expression(field(value, "length")?)?;
                 return Ok(format!("{element} {name}[{length}];"));
@@ -412,10 +578,10 @@ impl Emitter {
                     self.type_name(kind)
                 ));
             }
-            // SetLength fills the new elements with zeros.
+            // Pascal hoists locals out of loops. SetLength alone preserves old elements.
             "pascal" if created => {
                 let length = self.expression(field(value, "length")?)?;
-                return Ok(format!("SetLength({name}, {length});"));
+                return Ok(format!("{name} := nil; SetLength({name}, {length});"));
             }
             // Dim a(last) As Long: the bound is the last index, and the new
             // elements are zeros.
@@ -427,7 +593,6 @@ impl Emitter {
                     self.type_name(if real { "real" } else { "integer" })
                 ));
             }
-            "perl" => return Ok(format!("my @{name} = {};", self.expression(value)?)),
             "rust" => {
                 return Ok(format!(
                     "let {}{name}: {} = {};",
@@ -448,7 +613,8 @@ impl Emitter {
     /// The prelude lines arrays need: `#include <vector>` after the other
     /// includes, `import std/sequtils` after the other imports.
     pub(crate) fn array_prelude(&self, lines: &mut Vec<String>) {
-        let extra: [(&str, &str, &[&str]); 2] = [
+        let extra: [(&str, &str, &[&str]); 3] = [
+            ("cstdint", "#include <cstdint>", &["#include ", "#import "]),
             ("vector", "#include <vector>", &["#include ", "#import "]),
             ("sequtils", "import std/sequtils", &["import "]),
         ];

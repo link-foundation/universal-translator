@@ -1,10 +1,8 @@
 # Repeat a text a given number of times
 repeat_ <- function(text, count) {
     result <- ""
-    index <- 0L
-    while (index < count) {
+    for (index in (function(lo, hi) if (lo < hi) lo:(hi - 1L) else base::integer())(0L, count)) {
         result <- paste0(result, text)
-        index <- index + 1L
     }
     return(result)
 }

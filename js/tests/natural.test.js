@@ -3,6 +3,8 @@ import { describe, expect, it } from 'test-anywhere';
 
 import { runCli } from '../../bin/universal-translator.js';
 import { programFiles } from '../../examples/programs/verify-native.mjs';
+import { SentenceReader } from '../src/natural/reader.js';
+import { tokenize } from '../src/natural/tokens.js';
 import { meaningDifference, sameMeaning } from '../src/meta/tree.js';
 import {
   checkDescription,
@@ -320,4 +322,98 @@ describe('command line', () => {
     );
     expect(cli(['check-words', 'english-e-prime'], 'X is 1.').status).toBe(1);
   });
+});
+
+it('distinguishes a neutral name from the localized spelling of another name', () => {
+  const program =
+    'const digits = 7; const digit = 3; const lastDigit = digit; console.log(digits - lastDigit);';
+  for (const id of ['indonesian', 'minimal-indonesian']) {
+    const words = translator.translate(program, 'javascript', id);
+    expect(
+      sameMeaning(
+        translator.toMeta(program, 'javascript'),
+        translator.toMeta(words, id)
+      )
+    ).toBe(true);
+  }
+});
+
+describe('natural sentence slots', () => {
+  it('only reads spans that can still match the template', () => {
+    const language = naturalLanguage('english');
+    const template = tokenize('{left} plus {right}', language, {
+      templates: true,
+    });
+    const tokens = tokenize('a plus (b plus c) plus d e', language);
+    const spans = [];
+    const result = new SentenceReader(language).match(
+      template,
+      tokens,
+      0,
+      tokens.length,
+      (slot, from, to) => {
+        spans.push([slot, from, to]);
+        // Reject the longest split and backtrack to the first operator.
+        return slot === 'right' && from === 8 ? undefined : from;
+      }
+    );
+    expect(result).toEqual({ left: 0, right: 2 });
+    expect(spans).toEqual([
+      ['left', 0, 7],
+      ['right', 8, 10],
+      ['left', 0, 1],
+      ['right', 2, 10],
+    ]);
+  });
+});
+
+function checkNaturalMeaning(source) {
+  const expected = translator.toMeta(source, 'javascript');
+  for (const language of naturalLanguageIds()) {
+    const written = translator.translate(source, 'javascript', language);
+    expect(checkText(written, language)).toEqual([]);
+    expect(
+      meaningDifference(expected, translator.toMeta(written, language))
+    ).toBe(undefined);
+  }
+}
+
+it('preserves case in distinct literal names', () => {
+  checkNaturalMeaning(
+    'const dog = 1; const Dog = 2; const DOG = 4; const Δ = 3; console.log(dog + Dog + DOG + Δ);'
+  );
+});
+
+it('keeps a single interpolation as a conversion to text', () => {
+  checkNaturalMeaning('let n = 2; const text = `${n + 3}`; console.log(text);');
+});
+
+it('expresses array growth as a statement', () => {
+  checkNaturalMeaning(
+    'const data = []; data.push(1 + 2); data.push(data[0]); console.log(data.length);'
+  );
+});
+
+it('reads function references, nested calls and captured names in expressions', () => {
+  for (const source of [
+    'function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));',
+    'const add = (x, y) => x + y; const get = () => add(3, 5); console.log(get());',
+    'function ping() { console.log(2); } function act(f) { f(); } act(ping);',
+  ]) {
+    checkNaturalMeaning(source);
+  }
+});
+
+it('refuses statement closures that a single expression cannot describe', () => {
+  const source =
+    'function twice(f) { f(); f(); } twice(() => { console.log(1); console.log(2); });';
+  expect(() => translator.translate(source, 'javascript', 'english')).toThrow(
+    /statement-closure/u
+  );
+});
+
+it('groups nested subscripts in both index word orders', () => {
+  checkNaturalMeaning(
+    'const heads = [0]; const documents = [3]; console.log(documents[heads[0]]);'
+  );
 });

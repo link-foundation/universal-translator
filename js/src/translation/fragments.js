@@ -18,7 +18,7 @@ import { emitProgram } from '../formal/emitter.js';
 import { declaredVariables } from '../formal/dialects/shared.js';
 import { languageSyntax } from '../formal/languages.js';
 import { textBuildingSource } from '../formal/text-building.js';
-import { textOperationSource } from '../formal/text-operations.js';
+import { runtimeOperationSource } from '../formal/runtime-operations.js';
 import { machineTargetIds } from '../formal/machine.js';
 import { isNaturalLanguage } from '../natural/catalog.js';
 import { remapOrigins, withOrigin } from './source-origins.js';
@@ -385,7 +385,7 @@ function writeBetweenMarkers(adapted, kind, to, emit) {
 function textHelpersForFragment(source, to) {
   const syntax = languageSyntax(to);
   const builder = textBuildingSource(source, syntax);
-  const { definitions } = textOperationSource(source, syntax, [
+  const { definitions } = runtimeOperationSource(source, syntax, [
     '',
     ...builder.bindings,
   ]);

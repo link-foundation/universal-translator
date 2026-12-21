@@ -3,6 +3,18 @@ use crate::GrammarError;
 use crate::meta::{Node, callables::function_signature, walk};
 
 pub(super) fn prepare(e: &mut Emitter, program: &Node) {
+    if e.id() == "pascal"
+        && program.nodes("functions").iter().any(|f| {
+            f.nodes("parameters")
+                .iter()
+                .any(|parameter| parameter.str("type").and_then(function_signature).is_some())
+        })
+    {
+        e.state::<PascalCallbacks>().names = super::names::declared_names(program)
+            .into_iter()
+            .map(|name| name.to_ascii_lowercase())
+            .collect();
+    }
     if e.id() == "r" {
         walk(program, |item| {
             if matches!(
@@ -21,11 +33,66 @@ struct JavaCallables {
     factories: Vec<Vec<String>>,
 }
 
+#[derive(Default)]
+struct PascalCallbacks {
+    names: std::collections::HashSet<String>,
+    aliases: Vec<(String, String)>,
+}
+
+pub(super) fn pascal_declarations(e: &mut Emitter) -> Vec<String> {
+    std::mem::take(&mut e.state::<PascalCallbacks>().aliases)
+        .into_iter()
+        .flat_map(|(name, signature)| [format!("type {name} = {signature};"), String::new()])
+        .collect()
+}
+
+fn subprogram_type(e: &mut Emitter, args: &[String], returns: &str, procedure: bool) -> String {
+    let ada = e.id() == "ada";
+    let list = if args.is_empty() {
+        String::new()
+    } else {
+        let parameters = args
+            .iter()
+            .enumerate()
+            .map(|(i, part)| format!("Arg{i} : {part}"))
+            .collect::<Vec<_>>()
+            .join("; ");
+        format!(" ({parameters})")
+    };
+    let signature = if procedure {
+        format!("procedure{list}")
+    } else {
+        let separator = if ada { " return " } else { ": " };
+        format!("function{list}{separator}{returns}")
+    };
+    if ada {
+        return format!("access {signature}");
+    }
+    let callbacks = e.state::<PascalCallbacks>();
+    if let Some((name, _)) = callbacks
+        .aliases
+        .iter()
+        .find(|(_, kind)| *kind == signature)
+    {
+        return name.clone();
+    }
+    let mut name = format!("UtCallback{}", callbacks.aliases.len());
+    while callbacks.names.contains(&name.to_ascii_lowercase()) {
+        name.push('_');
+    }
+    callbacks.aliases.push((name.clone(), signature));
+    name
+}
+
 pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
     let (parameters, result) = function_signature(kind)?;
     if !matches!(
         e.id(),
         "typescript"
+            | "pascal"
+            | "zig"
+            | "ada"
+            | "c"
             | "go"
             | "rust"
             | "cpp"
@@ -48,6 +115,11 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
     let returns = e.type_name(result);
     let list = args.join(", ");
     Some(match e.id() {
+        "pascal" | "ada" => subprogram_type(e, &args, &returns, result == "nothing"),
+        "c" => format!(
+            "{returns} (*)({})",
+            if args.is_empty() { "void" } else { &list }
+        ),
         "typescript" => {
             let parameters = args
                 .iter()
@@ -59,6 +131,7 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
         }
         "go" if result == "nothing" => format!("func({list})"),
         "go" => format!("func({list}) {returns}"),
+        "zig" => format!("*const fn ({list}) {returns}"),
         "rust" => format!("std::rc::Rc<dyn Fn({list}) -> {returns}>"),
         "cpp" => {
             e.uses.insert("functional");
@@ -141,11 +214,13 @@ pub(super) fn type_name(e: &mut Emitter, kind: &str) -> Option<String> {
 pub(super) fn function_reference(e: &mut Emitter, expression: &Node) -> String {
     let name = expression.str("name").unwrap_or_default();
     match e.id() {
+        "zig" if expression.flag("closureEntry") == Some(true) => format!("&{name}"),
         "rust" => format!("std::rc::Rc::new({name})"),
         "ruby" => format!("method(:{name})"),
         "php" => e.quote(name),
         "perl" => format!("\\&{name}"),
-        "matlab" => format!("@{name}"),
+        "ada" => format!("{name}'Access"),
+        "matlab" | "pascal" => format!("@{name}"),
         "d" | "java" => {
             let (parameters, result) = expression
                 .str("type")
@@ -169,7 +244,7 @@ pub(super) fn function_reference(e: &mut Emitter, expression: &Node) -> String {
                     "new {signature}() {{ public {returns} invoke({typed}) {{ {prefix}Main.{name}({args}); }} }}"
                 )
             } else {
-                format!("delegate ({typed}) {{ {prefix}{name}({args}); }}")
+                format!("delegate ({typed}) {{ {prefix}.{name}({args}); }}")
             }
         }
         "kotlin" => format!("::{name}"),
@@ -183,7 +258,67 @@ pub(super) fn function_reference(e: &mut Emitter, expression: &Node) -> String {
     }
 }
 
+fn write_choice(e: &mut Emitter, branch: &Node) -> Result<String> {
+    if branch.is("Block") {
+        return write_choice(e, branch.nodes("statements")[0]);
+    }
+    if branch.is("Return") {
+        return e.expression(field(branch, "value")?);
+    }
+    let test = e.expression(field(branch, "condition")?)?;
+    let yes = write_choice(e, field(branch, "then")?)?;
+    let otherwise = field(branch, "otherwise")?;
+    let no = write_choice(e, otherwise)?;
+    if e.id() == "python" {
+        return Ok(format!("({yes} if {test} else {no})"));
+    }
+    if matches!(e.id(), "c" | "objc") {
+        return Ok(format!("({test} ? {yes} : {no})"));
+    }
+    let other = if otherwise.is("If") {
+        no
+    } else {
+        format!("{{ {no} }}")
+    };
+    Ok(format!("if {test} {{ {yes} }} else {other}"))
+}
+
+fn fits_choice_type(branch: &Node, kind: &str, target: &str) -> bool {
+    if branch.is("Block") {
+        return fits_choice_type(branch.nodes("statements")[0], kind, target);
+    }
+    if branch.is("Return") {
+        return branch.node("value").is_some_and(|value| {
+            value.str("type").is_none_or(|ty| ty == kind)
+                || (target == "go" && kind == "real" && value.is("Number"))
+        });
+    }
+    ["then", "otherwise"].iter().all(|key| {
+        branch
+            .node(key)
+            .is_some_and(|arm| fits_choice_type(arm, kind, target))
+    })
+}
+
 pub(super) fn invocation(e: &mut Emitter, expression: &Node) -> Result<String> {
+    if let Some(branch) = crate::meta::callables::conditional_invocation(expression) {
+        if matches!(e.id(), "go" | "rust" | "c" | "objc")
+            && let Some(kind) = expression.str("type")
+            && !fits_choice_type(branch, kind, e.id())
+        {
+            return Err(GrammarError::new(
+                "Conditional branches require a common result type",
+            ));
+        }
+        if matches!(e.id(), "python" | "rust" | "c" | "objc") {
+            let value = write_choice(e, branch)?;
+            return Ok(if e.id() == "rust" {
+                format!("({value})")
+            } else {
+                value
+            });
+        }
+    }
     let target = field(expression, "target")?;
     if matches!(e.id(), "lean" | "rocq") {
         let subject = e.expression_in(target, 8.0)?;
@@ -200,9 +335,23 @@ pub(super) fn invocation(e: &mut Emitter, expression: &Node) -> Result<String> {
         .into_iter()
         .map(|arg| e.expression(arg))
         .collect::<Result<Vec<_>>>()?;
-    if e.id() == "matlab" {
+    if e.id() == "ada" {
+        return Ok(if args.is_empty() {
+            format!("{subject}.all")
+        } else {
+            format!("{subject} ({})", args.join(", "))
+        });
+    }
+    // PHP 5 accepts $f(x), but not factory()(x) or (function () {...})().
+    let php_callback = e.id() == "php" && e.syntax.version == Some("5") && !target.is("Name");
+    if e.id() == "matlab" || php_callback {
+        let apply = if php_callback {
+            "call_user_func"
+        } else {
+            "feval"
+        };
         return Ok(format!(
-            "feval({})",
+            "{apply}({})",
             std::iter::once(subject)
                 .chain(args)
                 .collect::<Vec<_>>()

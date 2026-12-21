@@ -184,10 +184,14 @@ struct Types {
     owners: Vec<Owner>,
     bindings: Vec<Binding>,
     typed: HashMap<Identity, Slot>,
+    implicit_calls: bool,
+    calls: HashSet<Identity>,
     references: HashSet<Identity>,
     invocations: HashMap<Identity, Option<Slot>>,
     lambdas: HashMap<Identity, OwnerId>,
     operations: Vec<(String, Slot, Slot, Slot)>,
+    arrays: Vec<(Vec<Slot>, Slot)>,
+    indexes: Vec<(Slot, Slot)>,
 }
 
 impl Types {
@@ -443,6 +447,17 @@ impl Types {
                 {
                     let binding = &self.bindings[found];
                     if binding.named {
+                        // Only a named function can be called implicitly in Ada.
+                        if self.implicit_calls
+                            && expression.is("Name")
+                            && let Some(Shape::Callable(parameters, result)) =
+                                self.shape(binding.slot)
+                            && parameters.is_empty()
+                        {
+                            let result = *result;
+                            self.calls.insert(expression);
+                            return result;
+                        }
                         self.references.insert(expression);
                     }
                     return binding.slot;
@@ -517,22 +532,30 @@ impl Types {
                 Some("real")
             }
             "Number" | "Length" => Some("integer"),
-            "Index" => Some(
-                expression
+            "Index" => {
+                if let Some(&source) = expression
                     .node("array")
                     .and_then(|array| self.typed.get(&(array as Identity)))
-                    .and_then(|index| match self.shape(*index)? {
-                        Shape::Scalar(kind) => kind
-                            .strip_prefix("array<")
-                            .or_else(|| kind.strip_prefix("sequence<"))?
-                            .strip_suffix('>'),
-                        _ => None,
-                    })
-                    .unwrap_or("integer"),
-            ),
+                {
+                    let result = self.slot(None);
+                    self.indexes.push((source, result));
+                    return result;
+                }
+                Some("integer")
+            }
             "Text" | "Interpolation" => Some("text"),
             "Boolean" => Some("boolean"),
-            "ArrayLiteral" | "NewArray" => Some("array"),
+            "ArrayLiteral" | "NewArray" => {
+                let result = self.read_type(expression.str("type").filter(|name| *name != "array"));
+                let items = expression
+                    .nodes("elements")
+                    .into_iter()
+                    .chain(expression.node("fill"))
+                    .filter_map(|item| self.typed.get(&(item as Identity)).copied())
+                    .collect();
+                self.arrays.push((items, result));
+                return result;
+            }
             "ProcessArguments" => Some("array<text>"),
             "Null" => Some("object"),
             "RecordConstruction" => Some("record-type"),
@@ -670,10 +693,51 @@ impl Types {
         self.resolve_operations();
     }
 
+    fn resolve_elements(&mut self, arrays: &[(Vec<Slot>, Slot)], indexes: &[(Slot, Slot)]) -> bool {
+        let mut changed = false;
+        for (items, result) in arrays {
+            if self.shape(*result).is_some() {
+                continue;
+            }
+            let is = |item: &Slot, kind: &str| matches!(self.shape(*item), Some(Shape::Scalar(name)) if name == kind);
+            let kind = if items.iter().any(|item| is(item, "real")) {
+                "array<real>"
+            } else if !items.is_empty() && items.iter().all(|item| is(item, "text")) {
+                "array<text>"
+            } else {
+                continue;
+            };
+            let inferred = self.scalar(kind);
+            self.connect(*result, inferred);
+            changed = true;
+        }
+        for &(array, result) in indexes {
+            if self.shape(result).is_some() {
+                continue;
+            }
+            let Some(Shape::Scalar(kind)) = self.shape(array) else {
+                continue;
+            };
+            let element = kind
+                .strip_prefix("array<")
+                .or_else(|| kind.strip_prefix("sequence<"))
+                .and_then(|name| name.strip_suffix('>'))
+                .unwrap_or("integer")
+                .to_owned();
+            let inferred = self.slot(Some(Shape::Scalar(element)));
+            self.connect(result, inferred);
+            changed = true;
+        }
+        changed
+    }
+
     fn resolve_operations(&mut self) {
         let operations = std::mem::take(&mut self.operations);
+        let arrays = std::mem::take(&mut self.arrays);
+        let indexes = std::mem::take(&mut self.indexes);
+        let mut defaulted = false;
         loop {
-            let mut changed = false;
+            let mut changed = self.resolve_elements(&arrays, &indexes);
             for (operator, left, right, result) in &operations {
                 let (left, right, result) = (*left, *right, *result);
                 if self.shape(result).is_some() {
@@ -696,7 +760,17 @@ impl Types {
                 changed = true;
             }
             if !changed {
-                break;
+                if defaulted {
+                    break;
+                }
+                // Later callers can supply the element type of an empty literal.
+                defaulted = true;
+                for (_, result) in &arrays {
+                    if self.shape(*result).is_none() {
+                        let inferred = self.scalar("array");
+                        self.connect(*result, inferred);
+                    }
+                }
             }
         }
     }
@@ -726,6 +800,12 @@ impl Types {
         };
         current.remove("localFunction");
         let slot = self.typed.get(&identity).copied();
+        if self.calls.contains(&identity) {
+            current.kind = "Call".into();
+            let name = current.remove("name").unwrap();
+            current.set("callee", name);
+            current.set("arguments", Vec::<Node>::new());
+        }
         if self.references.contains(&identity) {
             current.kind = "FunctionReference".into();
         }
@@ -826,7 +906,7 @@ fn each_node(value: &Value, visit: &mut impl FnMut(&Node)) {
     }
 }
 
-pub(crate) fn infer_callables(program: Node) -> Node {
+pub(crate) fn infer_callables(program: Node, implicit_calls: bool) -> Node {
     let names: HashSet<_> = program
         .nodes("functions")
         .iter()
@@ -872,7 +952,146 @@ pub(crate) fn infer_callables(program: Node) -> Node {
         }
         item
     });
-    let mut types = Types::default();
+    let mut types = Types {
+        implicit_calls,
+        ..Types::default()
+    };
     types.prepare(&prepared);
     types.annotate(&prepared)
+}
+
+// An immediately invoked, parameterless choice can stay an expression in
+// languages with lazy conditional values. No statements may be lost.
+fn returns_value(item: &Node) -> bool {
+    match item.kind.as_str() {
+        "Block" => {
+            matches!(item.nodes("statements").as_slice(), [statement] if returns_value(statement))
+        }
+        "If" => {
+            item.node("condition").is_some()
+                && item.node("then").is_some_and(returns_value)
+                && item.node("otherwise").is_some_and(returns_value)
+        }
+        "Return" => item.node("value").is_some_and(|value| !value.is("Lambda")),
+        _ => false,
+    }
+}
+
+pub(crate) fn conditional_body(target: &Node) -> Option<&Node> {
+    if !target.is("BlockLambda") || !target.texts("parameters").is_empty() {
+        return None;
+    }
+    let body = target.node("body")?;
+    let branch = body.nodes("statements").into_iter().next()?;
+    (branch.is("If") && returns_value(body)).then_some(branch)
+}
+
+pub(crate) fn conditional_invocation(item: &Node) -> Option<&Node> {
+    if !item.is("Invoke") || !item.nodes("arguments").is_empty() {
+        return None;
+    }
+    conditional_body(item.node("target")?)
+}
+
+pub(crate) fn only_conditional_closures(program: &Node) -> bool {
+    let mut remaining = 0;
+    walk(program, |item| {
+        if item.is("BlockLambda") {
+            remaining += 1;
+        } else if conditional_invocation(item).is_some() {
+            remaining -= 1;
+        }
+    });
+    remaining == 0
+}
+
+// An immediate choice needs no stored function value. A named function
+// may itself have a signature, but its parameters and result must be data.
+pub(crate) fn only_conditional_values(program: &Node) -> bool {
+    let typed = |node: &Node, field| node.str(field).and_then(function_signature).is_some();
+    let mut choices = 0;
+    let mut other = false;
+    walk(program, |item| match item.kind.as_str() {
+        "Invoke" => {
+            choices += 1;
+            other |= conditional_invocation(item).is_none()
+                || !matches!(
+                    item.str("type"),
+                    Some("integer" | "real" | "boolean" | "text")
+                );
+        }
+        "Function" => {
+            other |= typed(item, "returnType")
+                || item
+                    .nodes("parameters")
+                    .iter()
+                    .any(|item| typed(item, "type"));
+        }
+        "BlockLambda" => {}
+        "Lambda" | "FunctionReference" => other = true,
+        _ => other |= typed(item, "type") || typed(item, "castType"),
+    });
+    choices > 0 && !other && only_conditional_closures(program)
+}
+
+/// C, Ada and Pascal can pass named scalar callbacks without an environment.
+/// Count direct argument uses to exclude references stored or returned.
+pub(crate) fn only_function_arguments(program: &Node) -> bool {
+    let functions: HashMap<_, _> = program
+        .nodes("functions")
+        .into_iter()
+        .filter_map(|f| Some((f.str("name")?, f)))
+        .collect();
+    let scalar = |kind: &str| matches!(kind, "integer" | "real" | "boolean");
+    let simple = |item: &Node| {
+        item.str("type")
+            .and_then(function_signature)
+            .is_some_and(|(params, result)| {
+                (result == "nothing" || scalar(result)) && params.into_iter().all(scalar)
+            })
+    };
+    let typed = |item: &Node| item.str("type").and_then(function_signature).is_some();
+    let mut references = 0;
+    let mut passed = 0;
+    let mut valid = true;
+    walk(program, |item| match item.kind.as_str() {
+        "Function" => {
+            valid &= item
+                .str("returnType")
+                .and_then(function_signature)
+                .is_none()
+                && item
+                    .nodes("parameters")
+                    .iter()
+                    .all(|p| !typed(p) || simple(p));
+        }
+        "Call" => {
+            if let Some(function) = item.str("callee").and_then(|id| functions.get(id)) {
+                for (value, param) in item
+                    .nodes("arguments")
+                    .into_iter()
+                    .zip(function.nodes("parameters"))
+                {
+                    if value.is("FunctionReference") && value.str("type") == param.str("type") {
+                        passed += 1;
+                    }
+                }
+            }
+        }
+        "FunctionReference" => {
+            references += 1;
+            valid &= simple(item);
+        }
+        "Invoke" => {
+            valid &= item
+                .node("target")
+                .is_some_and(|target| target.is("Name") && simple(target));
+        }
+        "Lambda" | "BlockLambda" => valid = false,
+        _ => {
+            valid &= item.str("castType").and_then(function_signature).is_none()
+                && (item.is("Name") || item.is("Parameter") || !typed(item));
+        }
+    });
+    valid && references > 0 && passed == references
 }

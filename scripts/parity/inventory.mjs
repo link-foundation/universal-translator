@@ -9,6 +9,12 @@ export const trees = [
   { path: 'js/src', engine: 'javascript', extensions: ['.js', '.mjs', '.ts'] },
   { path: 'bin', engine: 'javascript', extensions: ['.js'] },
   { path: 'rust/src', engine: 'rust', extensions: ['.rs'] },
+  {
+    path: 'common-library',
+    engine: 'javascript',
+    extensions: ['.mjs', '.cjs', '.ts', '.d.mts'],
+  },
+  { path: 'common-library', engine: 'rust', extensions: ['.rs'] },
   { path: 'data', extensions: ['.json', '.lino'] },
   { path: 'examples/rules' },
   { path: 'examples/programs/translated' },
@@ -17,14 +23,12 @@ export const trees = [
 ];
 
 // Connected components prevent split/merged ports from being listed twice.
-const implementationPath = (path) => path.replace(/\.d\.ts$/u, '.js');
+const implementationPath = (path) => path.replace(/\.d\.(m?)ts$/u, '.$1js');
 
 function moduleGroups(code, rust) {
   const groups = [];
   for (const path of code) {
-    const ports = path.startsWith('js/src/')
-      ? rustPortPaths(implementationPath(path), rust)
-      : [];
+    const ports = rustPortPaths(implementationPath(path), rust);
     const connected = groups.filter(
       (group) =>
         ports.some((port) => group.rust.has(port)) ||
@@ -88,7 +92,7 @@ function moduleRecord(group, file) {
     rust: ports.map((path) => file(path, 'rust')),
   };
   return {
-    id: `module:${javascript.find((path) => !path.endsWith('.d.ts')) ?? javascript[0] ?? ports[0]}`,
+    id: `module:${javascript.find((path) => path === implementationPath(path)) ?? javascript[0] ?? ports[0]}`,
     kind: 'module',
     files,
     api: publicApi(files),
@@ -109,15 +113,14 @@ export function buildInventory(root) {
     return entry;
   };
   const base = fileURLToPath(root);
-  const paths = trees.flatMap((tree) => treeFiles(base, tree));
-  const rust = new Set(paths.filter((path) => path.startsWith('rust/')));
-  const code = paths.filter((path) => /^(?:js|bin)\//u.test(path));
-  for (const group of moduleGroups(code, rust)) {
+  const paths = { javascript: [], rust: [], shared: [] };
+  for (const tree of trees) {
+    paths[tree.engine ?? 'shared'].push(...treeFiles(base, tree));
+  }
+  for (const group of moduleGroups(paths.javascript, new Set(paths.rust))) {
     modules.push(moduleRecord(group, file));
   }
-  for (const path of paths.filter(
-    (path) => !/^(?:js|bin|rust)\//u.test(path)
-  )) {
+  for (const path of paths.shared) {
     const shared = file(path);
     if (path === 'data/ontology/support.lino') {
       const [support] = parseLinks(readFileSync(new URL(path, root), 'utf8'));

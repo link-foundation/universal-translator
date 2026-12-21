@@ -74,7 +74,9 @@ function exportSymbols(node) {
 export function javascriptSymbols(source, path) {
   const ast = parse(source, {
     sourceType: 'module',
-    plugins: path.endsWith('.ts') ? [['typescript', { dts: true }]] : [],
+    plugins: /\.m?ts$/u.test(path)
+      ? [['typescript', { dts: /\.d\.m?ts$/u.test(path) }]]
+      : [],
   });
   // A local `export { f }` also exposes its declaration; imports are routes.
   const localNames = new Set(
@@ -82,6 +84,23 @@ export function javascriptSymbols(source, path) {
       .filter((node) => node.type === 'ExportNamedDeclaration' && !node.source)
       .flatMap((node) => node.specifiers.map((item) => item.local.name))
   );
+  // The ES5 common library publishes its named functions as one static object.
+  if (path.endsWith('.cjs')) {
+    for (const { expression } of ast.program.body) {
+      if (
+        expression?.type === 'AssignmentExpression' &&
+        expression.left.object?.name === 'module' &&
+        expression.left.property?.name === 'exports' &&
+        expression.right.type === 'ObjectExpression'
+      ) {
+        for (const { value } of expression.right.properties) {
+          if (value?.type === 'Identifier') {
+            localNames.add(value.name);
+          }
+        }
+      }
+    }
+  }
   return ast.program.body.flatMap((node) => {
     if (node.type.startsWith('Export')) {
       return exportSymbols(node);

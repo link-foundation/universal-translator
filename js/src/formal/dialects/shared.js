@@ -3,7 +3,56 @@
 // which the braces and indentation of the shared grammar do not cover.
 
 import { node } from '../../meta/tree.js';
+import { functionType } from '../../meta/callables.js';
+import { SyntaxError } from '../lexer.js';
 import { inheritOrigin } from '../../translation/source-origins.js';
+
+// Pascal procedural types and Ada access-to-subprogram parameters use
+// the same argument groups. Keep the signature even in an unused routine.
+export function readCallbackType(parser, resultSeparator) {
+  const scalar = () => {
+    const token = parser.peek();
+    const spelling = parser.expectName();
+    const type =
+      resultSeparator === ':' && spelling.toLowerCase() === 'double'
+        ? 'real'
+        : parser.typeOf(spelling);
+    if (!['integer', 'real', 'boolean'].includes(type)) {
+      throw new SyntaxError(
+        `Unsupported callback type ${spelling}`,
+        token.line
+      );
+    }
+    return type;
+  };
+  const isFunction = parser.accept('function');
+  if (!isFunction) {
+    parser.expect('procedure');
+  }
+  const types = [];
+  if (parser.accept('(')) {
+    while (!parser.is(')')) {
+      let count = 0;
+      do {
+        parser.expectName();
+        count += 1;
+      } while (parser.accept(','));
+      parser.expect(':');
+      if (resultSeparator === 'return') {
+        parser.accept('in');
+      }
+      types.push(...Array(count).fill(scalar()));
+      if (!parser.accept(';')) {
+        break;
+      }
+    }
+    parser.expect(')');
+  }
+  return functionType(
+    types,
+    isFunction ? (parser.expect(resultSeparator), scalar()) : 'nothing'
+  );
+}
 
 // A comment token as a Comment node, keeping where it stood (after code on
 // the same line) and whether it was a block comment.
@@ -65,9 +114,12 @@ export const keywordParser = (Base) =>
 
     // The meta type a language spells this way (Int64, Long, ...).
     typeOf(spelling) {
+      if (this.closureHandles && spelling?.toLowerCase() === 'ut_fn') {
+        return 'source:ut_fn';
+      }
       if (
         (this.syntax.id === 'pascal' &&
-          spelling.toLowerCase() === 'ansistring') ||
+          ['ansistring', 'utf8string'].includes(spelling.toLowerCase())) ||
         (this.syntax.id === 'ada' &&
           spelling.toLowerCase() === 'unbounded_string')
       ) {

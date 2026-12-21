@@ -25,6 +25,12 @@ ut_scalar_compare <- function(left, right) {
     sign(length(a) - length(b))
 }
 
+# Universal Translator I/O operation: ut_integer_text
+ut_integer_text <- function(value) {
+    if (value == 0) return("0")
+    base::sprintf("%.0f", value)
+}
+
 occurrences <- function(haystack, needle) {
     width <- ut_scalar_length(needle)
     if (width == 0L) {
@@ -44,6 +50,6 @@ occurrences <- function(haystack, needle) {
     return(count)
 }
 
-cat(occurrences("😀a😀a😀", "😀a"), "\n", sep = "")
-cat(occurrences("aaaaa", "aa"), "\n", sep = "")
-cat(occurrences("😀", ""), "\n", sep = "")
+cat(ut_integer_text(occurrences("😀a😀a😀", "😀a")), "\n", sep = "")
+cat(ut_integer_text(occurrences("aaaaa", "aa")), "\n", sep = "")
+cat(ut_integer_text(occurrences("😀", "")), "\n", sep = "")

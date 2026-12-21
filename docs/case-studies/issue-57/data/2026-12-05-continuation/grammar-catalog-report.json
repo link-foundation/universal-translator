@@ -1,0 +1,2165 @@
+{
+  "sources": [
+    {
+      "id": "sql",
+      "language": "sql",
+      "edition": "",
+      "revision": "2d088525f3f986108d969dab526a0d7129281e24",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _dollar_quoted_string",
+          "external _dollar_quoted_string_start_tag",
+          "external _dollar_quoted_string_end_tag",
+          "external _dollar_quoted_string_start_tag has no native scanner",
+          "external _dollar_quoted_string_end_tag has no native scanner",
+          "external _dollar_quoted_string has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 696,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "javascript",
+      "language": "javascript",
+      "edition": "",
+      "revision": "58404d8cf191d69f2674a8fd507bd5776f46cb11",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "RESERVED",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "reserved keyword sets require contextual lowering",
+          "external _automatic_semicolon",
+          "external jsx_text",
+          "member_expression: reserved keyword context",
+          "external _ternary_qmark",
+          "external _template_chars",
+          "_property_name: reserved keyword context",
+          "external _automatic_semicolon has no native scanner",
+          "external _template_chars has no native scanner",
+          "external _ternary_qmark has no native scanner",
+          "external html_comment has no native scanner",
+          "external jsx_text has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 148,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "typescript",
+      "language": "typescript",
+      "edition": "",
+      "revision": "75b3874edb2dc714fb1fd77a32013d0f8699989f",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inherits",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _automatic_semicolon",
+          "external jsx_text",
+          "external _ternary_qmark",
+          "external _template_chars",
+          "external _function_signature_automatic_semicolon",
+          "external _automatic_semicolon has no native scanner",
+          "external _template_chars has no native scanner",
+          "external _ternary_qmark has no native scanner",
+          "external html_comment has no native scanner",
+          "external jsx_text has no native scanner",
+          "external _function_signature_automatic_semicolon has no native scanner",
+          "external __error_recovery has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 237,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "python",
+      "language": "python",
+      "edition": "",
+      "revision": "293fdc02038ee2bf0e2e206711b69c90ac0d413f",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "reserved keyword sets require contextual lowering",
+          "external _newline",
+          "external _indent",
+          "external _dedent",
+          "external string_start",
+          "external string_end",
+          "external escape_interpolation",
+          "external _string_content",
+          "external _newline has no native scanner",
+          "external _indent has no native scanner",
+          "external _dedent has no native scanner",
+          "external string_start has no native scanner",
+          "external _string_content has no native scanner",
+          "external escape_interpolation has no native scanner",
+          "external string_end has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 157,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "ruby",
+      "language": "ruby",
+      "edition": "",
+      "revision": "ad907a69da0c8a4f7a943a7fe012712208da6dee",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _singleton_class_left_angle_left_langle",
+          "external _line_break",
+          "external heredoc_beginning",
+          "external _unary_minus_num",
+          "external _binary_star_star",
+          "external _element_reference_bracket",
+          "external _splat_star",
+          "external _hash_splat_star_star",
+          "external _block_ampersand",
+          "external _binary_minus",
+          "external _binary_star",
+          "external _unary_minus",
+          "external simple_symbol",
+          "external _constant_suffix",
+          "external _identifier_suffix",
+          "external _short_interpolation",
+          "external _string_start",
+          "external _string_end",
+          "external _subshell_start",
+          "external _string_array_start",
+          "external _symbol_array_start",
+          "external _symbol_start",
+          "external _regex_start",
+          "external _heredoc_body_start",
+          "external heredoc_content",
+          "external heredoc_end",
+          "external string_content",
+          "external hash_key_symbol",
+          "external _no_line_break",
+          "external _line_break has no native scanner",
+          "external _no_line_break has no native scanner",
+          "external simple_symbol has no native scanner",
+          "external _string_start has no native scanner",
+          "external _symbol_start has no native scanner",
+          "external _subshell_start has no native scanner",
+          "external _regex_start has no native scanner",
+          "external _string_array_start has no native scanner",
+          "external _symbol_array_start has no native scanner",
+          "external _heredoc_body_start has no native scanner",
+          "external string_content has no native scanner",
+          "external heredoc_content has no native scanner",
+          "external _string_end has no native scanner",
+          "external heredoc_end has no native scanner",
+          "external heredoc_beginning has no native scanner",
+          "external _block_ampersand has no native scanner",
+          "external _splat_star has no native scanner",
+          "external _unary_minus has no native scanner",
+          "external _unary_minus_num has no native scanner",
+          "external _binary_minus has no native scanner",
+          "external _binary_star has no native scanner",
+          "external _singleton_class_left_angle_left_langle has no native scanner",
+          "external hash_key_symbol has no native scanner",
+          "external _identifier_suffix has no native scanner",
+          "external _constant_suffix has no native scanner",
+          "external _hash_splat_star_star has no native scanner",
+          "external _binary_star_star has no native scanner",
+          "external _element_reference_bracket has no native scanner",
+          "external _short_interpolation has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 221,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "lua",
+      "language": "lua",
+      "edition": "",
+      "revision": "10fe0054734eec83049514ea2e718b2a56acd0c9",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _block_string_start",
+          "external _block_string_content",
+          "external _block_string_end",
+          "external _block_comment_start",
+          "external _block_comment_content",
+          "external _block_comment_end",
+          "external _block_comment_start has no native scanner",
+          "external _block_comment_content has no native scanner",
+          "external _block_comment_end has no native scanner",
+          "external _block_string_start has no native scanner",
+          "external _block_string_content has no native scanner",
+          "external _block_string_end has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 78,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "php",
+      "language": "php",
+      "edition": "",
+      "revision": "c1e13490bd656b8869cd47e6f74997ed46750a08",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "RESERVED",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "reserved keyword sets require contextual lowering",
+          "external _eof",
+          "qualified_name: reserved keyword context",
+          "relative_name: reserved keyword context",
+          "_name: reserved keyword context",
+          "namespace_name: reserved keyword context",
+          "trait_declaration: reserved keyword context",
+          "interface_declaration: reserved keyword context",
+          "enum_declaration: reserved keyword context",
+          "enum_case: reserved keyword context",
+          "class_declaration: reserved keyword context",
+          "method_declaration: reserved keyword context",
+          "named_type: reserved keyword context",
+          "_class_const_element: reserved keyword context",
+          "class_constant_access_expression: reserved keyword context",
+          "_argument_name: reserved keyword context",
+          "_member_name: reserved keyword context",
+          "external encapsed_string_chars_after_variable",
+          "external encapsed_string_chars",
+          "external encapsed_string_chars_after_variable_heredoc",
+          "external encapsed_string_chars_heredoc",
+          "external heredoc_start",
+          "external heredoc_end",
+          "external nowdoc_string",
+          "external execution_string_chars_after_variable",
+          "external execution_string_chars",
+          "variable_name: reserved keyword context",
+          "external _automatic_semicolon",
+          "external _automatic_semicolon has no native scanner",
+          "external encapsed_string_chars has no native scanner",
+          "external encapsed_string_chars_after_variable has no native scanner",
+          "external execution_string_chars has no native scanner",
+          "external execution_string_chars_after_variable has no native scanner",
+          "external encapsed_string_chars_heredoc has no native scanner",
+          "external encapsed_string_chars_after_variable_heredoc has no native scanner",
+          "external _eof has no native scanner",
+          "external heredoc_start has no native scanner",
+          "external heredoc_end has no native scanner",
+          "external nowdoc_string has no native scanner",
+          "external sentinel_error has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 221,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "c",
+      "language": "c",
+      "edition": "",
+      "revision": "f3202ac4f1041e0b0a2b908147d5dd0e951da7b1",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 183,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "cpp",
+      "language": "cpp",
+      "edition": "",
+      "revision": "c009222808634c1014f82438d4883753516a2c24",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inherits",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external raw_string_delimiter",
+          "external raw_string_content",
+          "external raw_string_delimiter has no native scanner",
+          "external raw_string_content has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 329,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "csharp",
+      "language": "csharp",
+      "edition": "",
+      "revision": "d4bbe18103c3380c6454085e589d2610938da142",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _optional_semi",
+          "external interpolation_regular_start",
+          "external interpolation_start_quote",
+          "external interpolation_end_quote",
+          "external interpolation_verbatim_start",
+          "external interpolation_raw_start",
+          "external interpolation_string_content",
+          "external interpolation_open_brace",
+          "external interpolation_close_brace",
+          "external _lambda_paren_open",
+          "external raw_string_start",
+          "external raw_string_content",
+          "external raw_string_end",
+          "external _preproc_else_if_start",
+          "external _optional_semi has no native scanner",
+          "external interpolation_regular_start has no native scanner",
+          "external interpolation_verbatim_start has no native scanner",
+          "external interpolation_raw_start has no native scanner",
+          "external interpolation_start_quote has no native scanner",
+          "external interpolation_end_quote has no native scanner",
+          "external interpolation_open_brace has no native scanner",
+          "external interpolation_close_brace has no native scanner",
+          "external interpolation_string_content has no native scanner",
+          "external raw_string_start has no native scanner",
+          "external raw_string_end has no native scanner",
+          "external raw_string_content has no native scanner",
+          "external _lambda_paren_open has no native scanner",
+          "external _preproc_else_if_start has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 330,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "java",
+      "language": "java",
+      "edition": "",
+      "revision": "e10607b45ff745f5f876bfa3e94fbcc6b44bdc11",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 169,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "go",
+      "language": "go",
+      "edition": "",
+      "revision": "2346a3ab1bb3857b48b29d779a1ef9799a248cd7",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "reserved keyword sets require contextual lowering"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 117,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "rust",
+      "language": "rust",
+      "edition": "",
+      "revision": "77a3747266f4d621d0757825e6b11edcbf991ca5",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external float_literal",
+          "external string_content",
+          "external string_close",
+          "external _raw_string_literal_start",
+          "external raw_string_literal_content",
+          "external _raw_string_literal_end",
+          "external _line_doc_content",
+          "external _block_comment_content",
+          "external _outer_block_doc_comment_marker",
+          "external _inner_block_doc_comment_marker",
+          "external string_content has no native scanner",
+          "external string_close has no native scanner",
+          "external _raw_string_literal_start has no native scanner",
+          "external raw_string_literal_content has no native scanner",
+          "external _raw_string_literal_end has no native scanner",
+          "external float_literal has no native scanner",
+          "external _outer_block_doc_comment_marker has no native scanner",
+          "external _inner_block_doc_comment_marker has no native scanner",
+          "external _block_comment_content has no native scanner",
+          "external _line_doc_content has no native scanner",
+          "external _error_sentinel has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 194,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "kotlin",
+      "language": "kotlin",
+      "edition": "",
+      "revision": "d6af96d2e23ef0a8ff5ab512864378cf08fba311",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _import_dot",
+          "external _primary_constructor_hint",
+          "external _primary_constructor_keyword",
+          "external _delegate_end_hint",
+          "external _by_delegation_hint",
+          "external _delegate_start_hint",
+          "external _backing_field_hint",
+          "external _automatic_semicolon",
+          "external _expression_end_hint",
+          "external _call_lambda_hint",
+          "external _string_start",
+          "external string_content",
+          "external _string_end",
+          "external _interpolation_expression_start",
+          "external _interpolation_identifier_start",
+          "external _try_clause_hint",
+          "external _callable_reference_quest",
+          "external _quoted_identifier",
+          "external _automatic_semicolon has no native scanner",
+          "external _string_start has no native scanner",
+          "external _string_end has no native scanner",
+          "external string_content has no native scanner",
+          "external _primary_constructor_keyword has no native scanner",
+          "external _import_dot has no native scanner",
+          "external _interpolation_expression_start has no native scanner",
+          "external _interpolation_identifier_start has no native scanner",
+          "external _by_delegation_hint has no native scanner",
+          "external _primary_constructor_hint has no native scanner",
+          "external _callable_reference_quest has no native scanner",
+          "external _comment_continuation_hint has no native scanner",
+          "external _try_clause_hint has no native scanner",
+          "external _backing_field_hint has no native scanner",
+          "external _expression_end_hint has no native scanner",
+          "external _delegate_start_hint has no native scanner",
+          "external _delegate_end_hint has no native scanner",
+          "external _quoted_identifier has no native scanner",
+          "external _call_lambda_hint has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 243,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "swift",
+      "language": "swift",
+      "edition": "",
+      "revision": "a8bf5cf40bf3ff4588ebbfe40b71c7df5754681f",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _implicit_semi",
+          "external _explicit_semi",
+          "external raw_str_part",
+          "external raw_str_continuing_indicator",
+          "external raw_str_end_part",
+          "external _custom_operator",
+          "external else",
+          "external where_keyword",
+          "external default_keyword",
+          "external catch_keyword",
+          "external _fake_try_bang",
+          "external _plus_then_ws",
+          "external _minus_then_ws",
+          "external multiline_comment",
+          "external _eq_custom",
+          "external _eq_eq_custom",
+          "external _dot_custom",
+          "external _arrow_operator_custom",
+          "external _conjunction_operator_custom",
+          "external _disjunction_operator_custom",
+          "external _nil_coalescing_operator_custom",
+          "external _double_optional_custom",
+          "external _as_custom",
+          "external _as_quest_custom",
+          "external _as_bang_custom",
+          "external _hash_symbol_custom",
+          "external _bang_custom",
+          "external _async_keyword_custom",
+          "external _throws_keyword",
+          "external _rethrows_keyword",
+          "external _directive_if",
+          "external _directive_elseif",
+          "external _directive_else",
+          "external _directive_endif",
+          "external multiline_comment has no native scanner",
+          "external raw_str_part has no native scanner",
+          "external raw_str_continuing_indicator has no native scanner",
+          "external raw_str_end_part has no native scanner",
+          "external _implicit_semi has no native scanner",
+          "external _explicit_semi has no native scanner",
+          "external _arrow_operator_custom has no native scanner",
+          "external _dot_custom has no native scanner",
+          "external _conjunction_operator_custom has no native scanner",
+          "external _disjunction_operator_custom has no native scanner",
+          "external _nil_coalescing_operator_custom has no native scanner",
+          "external _double_optional_custom has no native scanner",
+          "external _eq_custom has no native scanner",
+          "external _eq_eq_custom has no native scanner",
+          "external _plus_then_ws has no native scanner",
+          "external _minus_then_ws has no native scanner",
+          "external _bang_custom has no native scanner",
+          "external _throws_keyword has no native scanner",
+          "external _rethrows_keyword has no native scanner",
+          "external default_keyword has no native scanner",
+          "external where_keyword has no native scanner",
+          "external else has no native scanner",
+          "external catch_keyword has no native scanner",
+          "external _as_custom has no native scanner",
+          "external _as_quest_custom has no native scanner",
+          "external _as_bang_custom has no native scanner",
+          "external _async_keyword_custom has no native scanner",
+          "external _custom_operator has no native scanner",
+          "external _hash_symbol_custom has no native scanner",
+          "external _directive_if has no native scanner",
+          "external _directive_elseif has no native scanner",
+          "external _directive_else has no native scanner",
+          "external _directive_endif has no native scanner",
+          "external _fake_try_bang has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 355,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "perl",
+      "language": "perl",
+      "edition": "",
+      "revision": "b5093852a9403eefd1ff87ea932bae141737d57c",
+      "semanticLowering": "unverified",
+      "status": "failed",
+      "error": "Missing node-types artifact"
+    },
+    {
+      "id": "dart",
+      "language": "dart",
+      "edition": "",
+      "revision": "0038280b774b65c1b89ba7fec50624d8baed9fe1",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _template_chars_double_single",
+          "external _template_chars_single_single",
+          "external _template_chars_double",
+          "external _template_chars_single",
+          "external _template_chars_raw_slash",
+          "external _block_comment",
+          "external _documentation_block_comment",
+          "external _template_chars_double has no native scanner",
+          "external _template_chars_single has no native scanner",
+          "external _template_chars_double_single has no native scanner",
+          "external _template_chars_single_single has no native scanner",
+          "external _template_chars_raw_slash has no native scanner",
+          "external _block_comment has no native scanner",
+          "external _documentation_block_comment has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 366,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "scala",
+      "language": "scala",
+      "edition": "",
+      "revision": "5bcbc364dd22214a2b7266da7fb9f8150846845a",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "reserved keyword sets require contextual lowering",
+          "external _name_gate",
+          "external _colon_eol",
+          "external _indent",
+          "external _outdent",
+          "external _automatic_semicolon",
+          "external _case_definition_keyword",
+          "external _comma_outdent",
+          "external _end_keyword",
+          "external _opaque_modifier",
+          "external _def_semicolon",
+          "external _inline_modifier",
+          "external _erased_modifier",
+          "external _infix_modifier",
+          "external _into_modifier",
+          "external _open_modifier",
+          "external _tracked_modifier",
+          "external _transparent_modifier",
+          "external _update_modifier",
+          "external _consume_modifier",
+          "external _wildcard_bound_start",
+          "external _postfix_star",
+          "external _control_tail_gate",
+          "external _case_body_indent",
+          "external _word_operator_eol",
+          "external _postfix_op",
+          "external _xml_tag_start",
+          "external _suppress_block_comment",
+          "external _floating_point_with_separators",
+          "external _raw_string_start",
+          "external _interpolated_string_middle",
+          "external _single_line_string_end",
+          "external _interpolated_multiline_string_middle",
+          "external _multiline_string_end",
+          "external _simple_string_start",
+          "external _raw_string_middle",
+          "external _simple_multiline_string_start",
+          "external _raw_string_multiline_middle",
+          "external _simple_string_middle",
+          "external _using_directive_start",
+          "external _automatic_semicolon has no native scanner",
+          "external _indent has no native scanner",
+          "external _outdent has no native scanner",
+          "external _comma_outdent has no native scanner",
+          "external _simple_string_start has no native scanner",
+          "external _simple_string_middle has no native scanner",
+          "external _simple_multiline_string_start has no native scanner",
+          "external _interpolated_string_middle has no native scanner",
+          "external _interpolated_multiline_string_middle has no native scanner",
+          "external _raw_string_start has no native scanner",
+          "external _raw_string_middle has no native scanner",
+          "external _raw_string_multiline_middle has no native scanner",
+          "external _single_line_string_end has no native scanner",
+          "external _multiline_string_end has no native scanner",
+          "external block_comment has no native scanner",
+          "external _suppress_block_comment has no native scanner",
+          "external error_sentinel has no native scanner",
+          "external _colon_eol has no native scanner",
+          "external _postfix_op has no native scanner",
+          "external _postfix_star has no native scanner",
+          "external _floating_point_with_separators has no native scanner",
+          "external _end_keyword has no native scanner",
+          "external _control_tail_gate has no native scanner",
+          "external _xml_tag_start has no native scanner",
+          "external _erased_modifier has no native scanner",
+          "external _open_modifier has no native scanner",
+          "external _opaque_modifier has no native scanner",
+          "external _infix_modifier has no native scanner",
+          "external _tracked_modifier has no native scanner",
+          "external _transparent_modifier has no native scanner",
+          "external _inline_modifier has no native scanner",
+          "external _into_modifier has no native scanner",
+          "external _update_modifier has no native scanner",
+          "external _consume_modifier has no native scanner",
+          "external _using_directive_start has no native scanner",
+          "external _case_definition_keyword has no native scanner",
+          "external _def_semicolon has no native scanner",
+          "external _wildcard_bound_start has no native scanner",
+          "external _word_operator_eol has no native scanner",
+          "external _name_gate has no native scanner",
+          "external _case_body_indent has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 312,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "julia",
+      "language": "julia",
+      "edition": "",
+      "revision": "9b92fddcedb55003b32601238653b121bc46f544",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _immediate_bracket",
+          "external _immediate_brace",
+          "external _immediate_paren",
+          "external _content_str_1",
+          "external _end_str",
+          "external _content_str_3",
+          "external _content_cmd_1",
+          "external _end_cmd",
+          "external _content_cmd_3",
+          "external _immediate_string_start",
+          "external _content_str_1_raw",
+          "external _content_str_3_raw",
+          "external _immediate_command_start",
+          "external _content_cmd_1_raw",
+          "external _content_cmd_3_raw",
+          "external _block_comment_rest",
+          "external _block_comment_rest has no native scanner",
+          "external _immediate_paren has no native scanner",
+          "external _immediate_bracket has no native scanner",
+          "external _immediate_brace has no native scanner",
+          "external _immediate_string_start has no native scanner",
+          "external _immediate_command_start has no native scanner",
+          "external _content_cmd_1 has no native scanner",
+          "external _content_cmd_1_raw has no native scanner",
+          "external _content_cmd_3 has no native scanner",
+          "external _content_cmd_3_raw has no native scanner",
+          "external _content_str_1 has no native scanner",
+          "external _content_str_1_raw has no native scanner",
+          "external _content_str_3 has no native scanner",
+          "external _content_str_3_raw has no native scanner",
+          "external _end_cmd has no native scanner",
+          "external _end_str has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 144,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "r",
+      "language": "r",
+      "edition": "",
+      "revision": "58a22794466c0fc15b0d3b40531db751593721e8",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _start",
+          "external _semicolon",
+          "external _newline",
+          "external _raw_string_open",
+          "external _raw_string_content",
+          "external _raw_string_close",
+          "external _external_else",
+          "external _external_open_parenthesis",
+          "external _external_close_parenthesis",
+          "external _external_open_brace",
+          "external _external_close_brace",
+          "external _external_open_bracket",
+          "external _external_close_bracket",
+          "external _external_open_bracket2",
+          "external _external_close_bracket2",
+          "external _start has no native scanner",
+          "external _newline has no native scanner",
+          "external _semicolon has no native scanner",
+          "external _raw_string_open has no native scanner",
+          "external _raw_string_content has no native scanner",
+          "external _raw_string_close has no native scanner",
+          "external _external_else has no native scanner",
+          "external _external_open_parenthesis has no native scanner",
+          "external _external_close_parenthesis has no native scanner",
+          "external _external_open_brace has no native scanner",
+          "external _external_close_brace has no native scanner",
+          "external _external_open_bracket has no native scanner",
+          "external _external_close_bracket has no native scanner",
+          "external _external_open_bracket2 has no native scanner",
+          "external _external_close_bracket2 has no native scanner",
+          "external _error_sentinel has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 83,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "groovy",
+      "language": "groovy",
+      "edition": "",
+      "revision": "2a6ddd558b6aa39c5b77d8db9fe9baf817486b2c",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 77,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "objc",
+      "language": "objc",
+      "edition": "",
+      "revision": "181a81b8f23a2d593e7ab4259981f50122909fda",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inherits",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 276,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "nim",
+      "language": "nim",
+      "edition": "",
+      "revision": "ac72ba30d16edf0be021588a9301ede4accd6cf4",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _layout_empty",
+          "external _layout_start",
+          "external _layout_end",
+          "external _layout_terminator",
+          "external _inhibit_keyword_termination",
+          "external _case_of",
+          "external _want_export_marker",
+          "external _long_string_quote",
+          "external _inhibit_layout_end",
+          "external _block_documentation_comment_content",
+          "external _block_comment_content",
+          "external comment_content",
+          "external _block_comment_content has no native scanner",
+          "external _block_documentation_comment_content has no native scanner",
+          "external comment_content has no native scanner",
+          "external _long_string_quote has no native scanner",
+          "external _layout_start has no native scanner",
+          "external _layout_end has no native scanner",
+          "external _layout_terminator has no native scanner",
+          "external _layout_empty has no native scanner",
+          "external _inhibit_layout_end has no native scanner",
+          "external _inhibit_keyword_termination has no native scanner",
+          "external _synchronize has no native scanner",
+          "external _invalid_layout has no native scanner",
+          "external _want_export_marker has no native scanner",
+          "external _case_of has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 233,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "d",
+      "language": "d",
+      "edition": "",
+      "revision": "64f27931b4e6fdd75af1102c79bacbca68a8dacc",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _after_eof",
+          "external int_literal",
+          "external float_literal",
+          "external not_is",
+          "external not_in",
+          "external _string",
+          "external directive has no native scanner",
+          "external int_literal has no native scanner",
+          "external float_literal has no native scanner",
+          "external _string has no native scanner",
+          "external not_in has no native scanner",
+          "external not_is has no native scanner",
+          "external _after_eof has no native scanner",
+          "external error_sentinel has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 347,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "pascal",
+      "language": "pascal",
+      "edition": "",
+      "revision": "3a274dce7346b7d5e3238ff7450e0a45c0701d78",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 316,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "fortran",
+      "language": "fortran",
+      "edition": "",
+      "revision": "d05165a6f0bd044ba1f89865927a752dd5168e66",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _preproc_unary_operator",
+          "external _integer_literal",
+          "external _do_label",
+          "external do_label_virtual",
+          "external _do_label_continue",
+          "external hollerith_constant",
+          "external _float_literal",
+          "external _boz_literal",
+          "external _string_literal_kind",
+          "external string_literal_start",
+          "external string_literal_end",
+          "external string_literal_quote",
+          "external string_content",
+          "external _external_end_of_statement",
+          "external _integer_literal has no native scanner",
+          "external _float_literal has no native scanner",
+          "external _boz_literal has no native scanner",
+          "external _external_end_of_statement has no native scanner",
+          "external _preproc_unary_operator has no native scanner",
+          "external hollerith_constant has no native scanner",
+          "external _do_label has no native scanner",
+          "external do_label_virtual has no native scanner",
+          "external _do_label_continue has no native scanner",
+          "external _string_literal_kind has no native scanner",
+          "external string_literal_start has no native scanner",
+          "external string_content has no native scanner",
+          "external string_literal_quote has no native scanner",
+          "external string_literal_end has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 346,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "ada",
+      "language": "ada",
+      "edition": "",
+      "revision": "b1d2035a83c43c0c66bf249ef8188ddfd12b9ca0",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 304,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "vb",
+      "language": "vb",
+      "edition": "",
+      "revision": "538b7087bf80e86004531b392fe1186379c0a2b5",
+      "semanticLowering": "unverified",
+      "status": "failed",
+      "error": "Missing grammar artifact grammar.json"
+    },
+    {
+      "id": "bash",
+      "language": "bash",
+      "edition": "",
+      "revision": "a06c2e4415e9bc0346c6b86d401879ffb44058f7",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _regex_no_space",
+          "external _bare_dollar",
+          "external regex",
+          "external variable_name",
+          "external _empty_value",
+          "external _concat",
+          "external file_descriptor",
+          "external heredoc_start",
+          "external heredoc_end",
+          "external _heredoc_body_beginning",
+          "external heredoc_content",
+          "external simple_heredoc_body",
+          "external test_operator",
+          "external _brace_start",
+          "external _external_expansion_sym_hash",
+          "external _external_expansion_sym_bang",
+          "external _external_expansion_sym_equal",
+          "external _expansion_word",
+          "external _immediate_double_hash",
+          "external _regex_no_slash",
+          "external extglob_pattern",
+          "external heredoc_start has no native scanner",
+          "external simple_heredoc_body has no native scanner",
+          "external _heredoc_body_beginning has no native scanner",
+          "external heredoc_content has no native scanner",
+          "external heredoc_end has no native scanner",
+          "external file_descriptor has no native scanner",
+          "external _empty_value has no native scanner",
+          "external _concat has no native scanner",
+          "external variable_name has no native scanner",
+          "external test_operator has no native scanner",
+          "external regex has no native scanner",
+          "external _regex_no_slash has no native scanner",
+          "external _regex_no_space has no native scanner",
+          "external _expansion_word has no native scanner",
+          "external extglob_pattern has no native scanner",
+          "external _bare_dollar has no native scanner",
+          "external _brace_start has no native scanner",
+          "external _immediate_double_hash has no native scanner",
+          "external _external_expansion_sym_hash has no native scanner",
+          "external _external_expansion_sym_bang has no native scanner",
+          "external _external_expansion_sym_equal has no native scanner",
+          "external \\n has no native scanner",
+          "external __error_recovery has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 125,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "matlab",
+      "language": "matlab",
+      "edition": "",
+      "revision": "1bdb8cf5e73620892a199f659ceb9c06d02e4b2f",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "external _eof",
+          "external _external_identifier",
+          "external _transpose",
+          "external _ctranspose",
+          "external _double_quote_string_start",
+          "external string_content",
+          "external escape_sequence",
+          "external formatting_sequence",
+          "external _double_quote_string_end",
+          "external _single_quote_string_start",
+          "external _single_quote_string_end",
+          "external _entry_delimiter",
+          "external _multioutput_variable_start",
+          "external command_name",
+          "external command_argument",
+          "external comment",
+          "external _catch_identifier",
+          "external comment has no native scanner",
+          "external line_continuation has no native scanner",
+          "external command_name has no native scanner",
+          "external command_argument has no native scanner",
+          "external _single_quote_string_start has no native scanner",
+          "external _single_quote_string_end has no native scanner",
+          "external _double_quote_string_start has no native scanner",
+          "external _double_quote_string_end has no native scanner",
+          "external formatting_sequence has no native scanner",
+          "external escape_sequence has no native scanner",
+          "external string_content has no native scanner",
+          "external _entry_delimiter has no native scanner",
+          "external _multioutput_variable_start has no native scanner",
+          "external _external_identifier has no native scanner",
+          "external _catch_identifier has no native scanner",
+          "external _transpose has no native scanner",
+          "external _ctranspose has no native scanner",
+          "external _eof has no native scanner",
+          "external error_sentinel has no native scanner"
+        ]
+      },
+      "status": "incomplete",
+      "rules": 118,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "zig",
+      "language": "zig",
+      "edition": "",
+      "revision": "6479aa13f32f701c383083d8b28360ebd682fb7d",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes",
+          "word"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_DYNAMIC",
+          "PREC_LEFT",
+          "PREC_RIGHT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 109,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "lean",
+      "language": "lean",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 147,
+      "undefinedRules": [],
+      "externalTokens": [
+        "layout_start",
+        "layout_semicolon",
+        "layout_end",
+        "match_body_start",
+        "syntax_quotation_body"
+      ],
+      "importNotes": []
+    },
+    {
+      "id": "rocq",
+      "language": "rocq",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 265,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "gml",
+      "language": "gml",
+      "edition": "",
+      "revision": "87a918f83e312505db4dd3576a0c1569537ab239",
+      "semanticLowering": "unverified",
+      "status": "incomplete",
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "ANTLR structural import requires reviewed lowering of lexer commands, actions, predicates, modes and imported token vocabularies."
+        ]
+      },
+      "rules": 16,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": [
+        {
+          "name": "WS",
+          "doc": "-> skip"
+        }
+      ]
+    },
+    {
+      "id": "nasm",
+      "language": "nasm",
+      "edition": "",
+      "revision": "d1b3638d017f2a8585e26dcfc66fe1df94185e30",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "PREC_LEFT",
+          "PREC_RIGHT"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 86,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "gas",
+      "language": "gas",
+      "edition": "",
+      "revision": "839741fef4dab5128952334624905c82b40c7133",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC_LEFT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 23,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "arm64",
+      "language": "arm64",
+      "edition": "",
+      "revision": "839741fef4dab5128952334624905c82b40c7133",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "supertypes"
+        ],
+        "expressionFeatures": [
+          "ALIAS",
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC_LEFT",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 23,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "cil",
+      "language": "cil",
+      "edition": "",
+      "revision": "1253cc43e38b8147de9a279084a2e20f68cbaa45",
+      "semanticLowering": "unverified",
+      "status": "failed",
+      "error": "Missing license artifact"
+    },
+    {
+      "id": "llvm",
+      "language": "llvm",
+      "edition": "",
+      "revision": "2914786ae6774d4c4e25a230f4afe16aa68fe1c1",
+      "semanticLowering": "unverified",
+      "diagnostics": {
+        "generatorFields": [
+          "$schema",
+          "conflicts",
+          "externals",
+          "inline",
+          "precedences",
+          "reserved",
+          "supertypes"
+        ],
+        "expressionFeatures": [
+          "FIELD",
+          "IMMEDIATE_TOKEN",
+          "PATTERN",
+          "PREC",
+          "TOKEN"
+        ]
+      },
+      "lowering": {
+        "approximations": [],
+        "unsupported": []
+      },
+      "status": "converted",
+      "rules": 144,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "wat",
+      "language": "wat",
+      "edition": "",
+      "revision": "87a918f83e312505db4dd3576a0c1569537ab239",
+      "semanticLowering": "unverified",
+      "status": "incomplete",
+      "lowering": {
+        "approximations": [],
+        "unsupported": [
+          "ANTLR structural import requires reviewed lowering of lexer commands, actions, predicates, modes and imported token vocabularies."
+        ]
+      },
+      "rules": 172,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": [
+        {
+          "name": "name",
+          "doc": "/* Auxiliaries */"
+        },
+        {
+          "name": "value_type",
+          "doc": "/* Types */"
+        },
+        {
+          "name": "literal",
+          "doc": "/* Immediates */"
+        },
+        {
+          "name": "instr",
+          "doc": "/* Instructions & Expressions */"
+        },
+        {
+          "name": "func_",
+          "doc": "/* Functions */"
+        },
+        {
+          "name": "offset",
+          "doc": "/* Tables, Memories & Globals */"
+        },
+        {
+          "name": "import_desc",
+          "doc": "/* Imports & Exports */"
+        },
+        {
+          "name": "type_",
+          "doc": "/* Modules */"
+        },
+        {
+          "name": "script_module",
+          "doc": "/* Scripts */"
+        },
+        {
+          "name": "SPACE",
+          "doc": "-> skip"
+        },
+        {
+          "name": "COMMENT",
+          "doc": "-> skip"
+        }
+      ]
+    },
+    {
+      "id": "native-c",
+      "language": "c",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 183,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "native-go",
+      "language": "go",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 117,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "native-java",
+      "language": "java",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 169,
+      "undefinedRules": [],
+      "externalTokens": [],
+      "importNotes": []
+    },
+    {
+      "id": "native-javascript",
+      "language": "javascript",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 143,
+      "undefinedRules": [],
+      "externalTokens": [
+        "automatic_semicolon",
+        "template_characters",
+        "ternary_question_mark",
+        "html_comment",
+        "jsx_text"
+      ],
+      "importNotes": []
+    },
+    {
+      "id": "native-typescript",
+      "language": "typescript",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 230,
+      "undefinedRules": [],
+      "externalTokens": [
+        "automatic_semicolon",
+        "template_characters",
+        "ternary_question_mark",
+        "html_comment",
+        "jsx_text",
+        "function_signature_automatic_semicolon",
+        "error_recovery"
+      ],
+      "importNotes": []
+    },
+    {
+      "id": "native-rust",
+      "language": "rust",
+      "edition": "",
+      "revision": "a79782093cae3b33606483ac9f3e1d05faf36de0",
+      "semanticLowering": "unverified",
+      "status": "converted",
+      "rules": 184,
+      "undefinedRules": [],
+      "externalTokens": [
+        "string_content",
+        "string_close",
+        "raw_string_literal_start",
+        "raw_string_literal_content",
+        "raw_string_literal_end",
+        "float_literal",
+        "outer_block_documentation_comment_marker",
+        "inner_block_documentation_comment_marker",
+        "block_comment_content",
+        "line_documentation_content",
+        "error_sentinel"
+      ],
+      "importNotes": []
+    }
+  ],
+  "converted": 19,
+  "failed": 3,
+  "incomplete": 24,
+  "unresolved": [
+    {
+      "id": "perl",
+      "artifact": "node-types.json",
+      "url": "https://raw.githubusercontent.com/tree-sitter-perl/tree-sitter-perl/b5093852a9403eefd1ff87ea932bae141737d57c/src/node-types.json",
+      "status": 404
+    },
+    {
+      "id": "vb",
+      "artifact": "grammar.json",
+      "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/src/grammar.json",
+      "status": 404
+    },
+    {
+      "id": "vb",
+      "artifact": "node-types.json",
+      "url": "https://raw.githubusercontent.com/govindbanura/tree-sitter-vbnet/538b7087bf80e86004531b392fe1186379c0a2b5/src/node-types.json",
+      "status": 404
+    },
+    {
+      "id": "cil",
+      "reason": "No license artifact at standard upstream paths."
+    },
+    {
+      "id": "jvm",
+      "reason": "No matching grammar in pinned registries; binary containers and language editions require independent readers."
+    }
+  ]
+}

@@ -4,5 +4,5 @@ require_relative "common_library"
 
 arguments_list = process_arguments(false)
 for argument in arguments_list
-    puts argument
+    print(argument, "\n")
 end

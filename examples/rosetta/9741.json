@@ -1,0 +1,15 @@
+{
+  "revision": 420048,
+  "scope": "priority",
+  "source": "function prepend(text) {\n  let value = text;\n  value = `Hello ${value}`;\n  return value;\n}\n\nfunction greeting(text) {\n  return `Hello ${text}`;\n}\n\nconsole.log(prepend(\"world\"));\nconsole.log(greeting(\"world\"));\nconsole.log(prepend(\"Rosetta Code\"));\nconsole.log(greeting(\"Rosetta Code\"));\nconsole.log(prepend(\"\"));\nconsole.log(greeting(\"\"));\nconsole.log(prepend(\"🌕\"));\nconsole.log(greeting(\"🌕\"));\nconsole.log(prepend(\"  spaced\"));\nconsole.log(greeting(\"  spaced\"));\nconsole.log(prepend(\"🐈雪\"));\nconsole.log(greeting(\"🐈雪\"));\n",
+  "sources": {
+    "python": "def prepend(text):\n    value = text\n    value = f\"Hello {value}\"\n    return value\n\ndef greeting(text):\n    return f\"Hello {text}\"\n\nprint(prepend(\"world\"))\nprint(greeting(\"world\"))\nprint(prepend(\"Rosetta Code\"))\nprint(greeting(\"Rosetta Code\"))\nprint(prepend(\"\"))\nprint(greeting(\"\"))\nprint(prepend(\"🌕\"))\nprint(greeting(\"🌕\"))\nprint(prepend(\"  spaced\"))\nprint(greeting(\"  spaced\"))\nprint(prepend(\"🐈雪\"))\nprint(greeting(\"🐈雪\"))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc prepend(text string) string {\n    value := text\n    value = fmt.Sprintf(\"Hello %v\", value)\n    return value\n}\n\nfunc greeting(text string) string {\n    return fmt.Sprintf(\"Hello %v\", text)\n}\n\nfunc main() {\n    fmt.Println(prepend(\"world\"))\n    fmt.Println(greeting(\"world\"))\n    fmt.Println(prepend(\"Rosetta Code\"))\n    fmt.Println(greeting(\"Rosetta Code\"))\n    fmt.Println(prepend(\"\"))\n    fmt.Println(greeting(\"\"))\n    fmt.Println(prepend(\"🌕\"))\n    fmt.Println(greeting(\"🌕\"))\n    fmt.Println(prepend(\"  spaced\"))\n    fmt.Println(greeting(\"  spaced\"))\n    fmt.Println(prepend(\"🐈雪\"))\n    fmt.Println(greeting(\"🐈雪\"))\n}\n",
+    "rust": "fn prepend(text: &str) -> String {\n    let mut value = String::new();\n    value.push_str(text);\n    value = format!(\"Hello {}\", value);\n    return value;\n}\n\nfn greeting(text: &str) -> String {\n    return format!(\"Hello {}\", text);\n}\n\nfn main() {\n    println!(\"{}\", prepend(\"world\"));\n    println!(\"{}\", greeting(\"world\"));\n    println!(\"{}\", prepend(\"Rosetta Code\"));\n    println!(\"{}\", greeting(\"Rosetta Code\"));\n    println!(\"{}\", prepend(\"\"));\n    println!(\"{}\", greeting(\"\"));\n    println!(\"{}\", prepend(\"🌕\"));\n    println!(\"{}\", greeting(\"🌕\"));\n    println!(\"{}\", prepend(\"  spaced\"));\n    println!(\"{}\", greeting(\"  spaced\"));\n    println!(\"{}\", prepend(\"🐈雪\"));\n    println!(\"{}\", greeting(\"🐈雪\"));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "Hello world\nHello world\nHello Rosetta Code\nHello Rosetta Code\nHello \nHello \nHello 🌕\nHello 🌕\nHello   spaced\nHello   spaced\nHello 🐈雪\nHello 🐈雪\n"
+    }
+  ]
+}

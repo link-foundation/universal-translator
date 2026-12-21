@@ -17,9 +17,10 @@
 //   ExpressionSequence { steps, value }     evaluates steps, then yields value
 //   If             { condition, then, otherwise }
 //   While          { condition, body }
-//   CountingLoop   { variable, start, end (exclusive), body }
+//   CountingLoop   { variable, start, end (exclusive), step (optional), body }
 //   ForEach        { variable, array, body }   the body runs once for each
 //                  element of the array, with the variable holding it
+//   LoopControl    { action }  break or continue for the nearest loop
 //   Return         { value }
 //   Print          { value, newline }
 //   Evaluate       { expression }
@@ -96,6 +97,13 @@ export function layout(statements = []) {
 
 export const number = (value) => node('Number', { value });
 
+// The fill expression is evaluated even when there are no elements.
+export function isLiteralEmptyArray(length, fill) {
+  return (
+    length?.kind === 'Number' && length.value === 0 && fill?.kind === 'Number'
+  );
+}
+
 // Decimal digits from a language with exact integers. Keep wide values
 // as canonical decimal text so they survive JSON and meta-tree rewrites.
 export function decimalIntegerValue(written) {
@@ -109,6 +117,34 @@ export const numberType = ({ type, value }) =>
     : 'integer';
 
 export const text = (value) => node('Text', { value });
+
+// `index + delta` with the constants folded, so that adding 1 for a
+// language that counts from 1 and subtracting it again gives back the
+// original index: a[i] <-> a[i + 1], a[i + 1] <-> a[i + 2], a[i - 1] <-> a[i].
+export function offset(expression, delta) {
+  if (delta === 0) {
+    return expression;
+  }
+  if (expression.kind === 'Number' && typeof expression.value === 'number') {
+    return number(expression.value + delta);
+  }
+  const { operator, left, right } = expression;
+  if (
+    expression.kind === 'Binary' &&
+    (operator === 'add' || operator === 'subtract') &&
+    right.kind === 'Number' &&
+    typeof right.value === 'number' &&
+    right.value > 0
+  ) {
+    const current = operator === 'add' ? right.value : -right.value;
+    return offset(left, current + delta);
+  }
+  return node('Binary', {
+    operator: delta > 0 ? 'add' : 'subtract',
+    left: expression,
+    right: number(Math.abs(delta)),
+  });
+}
 
 export const name = (identifier) => node('Name', { name: identifier });
 
@@ -174,12 +210,21 @@ export function rewrite(tree, visit) {
   return inheritOrigin(visit(copy), tree);
 }
 
-// Visit every node without changing the tree.
+// Read each occurrence, children first. Visitors borrow the original
+// nodes, as in Rust. Use rewrite for changes.
 export function walk(tree, visit) {
-  rewrite(tree, (current) => {
-    visit(current);
-    return current;
-  });
+  if (Array.isArray(tree)) {
+    for (const item of tree) {
+      walk(item, visit);
+    }
+  } else if (tree && typeof tree === 'object' && tree.kind) {
+    for (const value of Object.values(tree)) {
+      if (value && typeof value === 'object') {
+        walk(value, visit);
+      }
+    }
+    visit(tree);
+  }
 }
 
 // The functions called before their definition by a function or file initializer.

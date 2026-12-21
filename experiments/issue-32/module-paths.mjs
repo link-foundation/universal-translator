@@ -3,13 +3,34 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const derivedModules = new Map([
+  ['js/src/meta/language-id.js', 'rust/src/meta/language_id.rs'],
   ['js/src/meta/question-aspects.js', 'rust/src/meta/questions.rs'],
+  ['js/src/meta/questions.js', 'rust/src/meta/question_keys.rs'],
 ]);
 
 // Explicit pairings for ports that reorganized or combined source modules.
 const portPaths = new Map([
   ['formal/annotations.js', ['formal/parser/annotations.rs']],
   ['formal/array-parser.js', ['formal/parser/arrays.rs']],
+  ['formal/callbacks.js', ['formal/parser/callbacks.rs']],
+  [
+    'formal/cpp-library.js',
+    ['formal/cpp_library.rs', 'formal/parser/cpp_template.rs'],
+  ],
+  [
+    'formal/dialects/bash.js',
+    ['formal/dialects/bash.rs', 'formal/dialects/bash/words.rs'],
+  ],
+  ['formal/dialects/rocq-actions.js', ['formal/dialects/rocq.rs']],
+  [
+    'formal/emitter.js',
+    [
+      'formal/emitter.rs',
+      'formal/prelude.rs',
+      'formal/quotes.rs',
+      'formal/text_writing.rs',
+    ],
+  ],
   ['formal/evaluation-parser.js', ['formal/parser/evaluation.rs']],
   ['formal/exception-handlers.js', ['formal/exceptions.rs']],
   ['formal/exception-parser.js', ['formal/parser/exceptions.rs']],
@@ -17,12 +38,49 @@ const portPaths = new Map([
     'formal/function-forms.js',
     ['formal/parser/arrows.rs', 'formal/parser/forms.rs'],
   ],
+  ['formal/variadic.js', ['formal/parser/variadic.rs']],
+  ['formal/function-results.js', ['formal/parser/function_results.rs']],
+  ['formal/python-defaults.js', ['formal/parser/python_defaults.rs']],
+  [
+    'formal/languages.js',
+    [
+      'formal/languages.rs',
+      'formal/more_languages.rs',
+      'formal/query_languages.rs',
+    ],
+  ],
+  ['formal/lexer/interpolation.js', ['formal/interpolation.rs']],
   ['formal/library-members.js', ['meta/library_members.rs']],
   ['formal/loop-parser.js', ['formal/parser/loops.rs']],
+  [
+    'formal/machine-reader-jvm-class.js',
+    [
+      'formal/machine_reader_jvm_class.rs',
+      'formal/machine_reader_jvm_methods.rs',
+    ],
+  ],
+  ['formal/machine-reader-jvm-pool.js', ['formal/machine_reader_jvm_class.rs']],
+  [
+    'formal/machine-reader-wasm-binary.js',
+    [
+      'formal/machine_reader_wasm_binary.rs',
+      'formal/machine_reader_wasm_numeric.rs',
+      'formal/machine_reader_wasm_signature.rs',
+    ],
+  ],
   ['formal/machine-source.js', ['formal/machine_shared.rs']],
   ['formal/machine-targets.js', ['formal/machine_languages.rs']],
+  [
+    'formal/machine-wasm-abi.js',
+    ['formal/machine_wasm.rs', 'formal/machine_reader_wasm.rs'],
+  ],
   ['formal/objpak-expressions.js', ['formal/objpak_objc.rs']],
+  [
+    'formal/parse-text-literal.js',
+    ['formal/parser/text_literals.rs', 'formal/interpolation.rs'],
+  ],
   ['formal/parser.js', ['formal/parser/mod.rs']],
+  ['formal/constant-writes.js', ['formal/parser/concrete/constant_writes.rs']],
   ['formal/query-parser.js', ['formal/parser/queries.rs']],
   ['formal/question-parser.js', ['formal/parser/questions.rs']],
   ['formal/record-model.js', ['formal/records.rs']],
@@ -32,20 +90,40 @@ const portPaths = new Map([
     'formal/source-parser.js',
     ['formal/parser/concrete.rs', 'formal/parser/mod.rs'],
   ],
+  ['formal/rust-texts.js', ['formal/rust_texts.rs', 'formal/dialects/rust.rs']],
+  [
+    'formal/statement-spellings.js',
+    ['formal/emitter.rs', 'formal/text_writing.rs'],
+  ],
+  [
+    'formal/type-metadata.js',
+    ['formal/type_metadata.rs', 'formal/parser/types.rs'],
+  ],
   ['formal/vocabulary.js', ['formal/rules.rs']],
   ['formal/writer-support.js', ['formal/mod.rs', 'translator.rs']],
   ['grammar/concrete.js', ['grammar_workspace.rs']],
+  ['grammar/engine.js', ['grammar_workspace.rs']],
   ['grammar/index.js', ['grammar_workspace.rs']],
+  ['grammar/links.js', ['grammar_workspace/links.rs']],
+  ['grammar/substitutions.js', ['grammar_workspace/substitutions.rs']],
+  ['grammar/roundtrip.js', ['grammar_workspace/roundtrip.rs']],
   [
     'grammar/workspace.js',
     ['grammar_workspace.rs', 'grammar_workspace/lexer_scopes.rs'],
   ],
-  ['index.js', ['lib.rs']],
+  ['index.js', ['lib.rs', 'natural/mod.rs']],
   ['meta/collection-phrases.js', ['natural/collection_templates.rs']],
+  ['meta/natural-syntax.js', ['natural/schema.rs']],
+  ['meta/ontology-sources.js', ['meta/ontology.rs', 'natural/schema.rs']],
+  ['natural/sources.js', ['natural/catalog.rs']],
+  ['natural/sources-vocabulary.js', ['natural/catalog.rs']],
+  ['meta/queries.js', ['meta/queries.rs', 'natural/query_templates.rs']],
+  ['meta/sql-recurrence.js', ['meta/sqlite_recurrence.rs']],
   ['server.js', ['server/api.rs', 'server/config.rs', 'server/mod.rs']],
   ['translation/comment-syntax.js', ['formal/comment_syntax.rs']],
   ['translation/decorators.js', ['stages.rs']],
   ['translation/rules-notation.js', ['custom_rules.rs']],
+  ['translator.js', ['translator.rs', 'meta/mod.rs']],
 ]);
 
 export function sourcePaths(root, extension, directory) {
@@ -68,6 +146,18 @@ export function rustPortPaths(path, rustFiles) {
   const derived = derivedModules.get(path);
   if (derived) {
     return [derived];
+  }
+  if (path === 'bin/universal-translator.js') {
+    return ['rust/src/main.rs'];
+  }
+  if (
+    path === 'js/src/common-library.mjs' ||
+    /^common-library\/common-library\.(?:[cm]js|ts)$/u.test(path)
+  ) {
+    return ['common-library/common_library.rs'];
+  }
+  if (!path.startsWith('js/src/')) {
+    return [];
   }
   const relative = path.slice('js/src/'.length);
   const conventional = relative

@@ -1,0 +1,443 @@
+// Specialize one closed, non-recursive integer helper at a single eager
+// call site in a closed program. Parameters are copied once per invocation.
+// A return skips the rest of the block and exits an enclosing while.
+import { planSqliteRecurrences } from './sql-recurrence.js';
+import { block, name, node, number, rewrite, walk } from './tree.js';
+
+const declare = (key, value) =>
+  node('Declaration', { name: key, type: 'integer', mutable: true, value });
+const set = (key, value) =>
+  node('Assignment', { name: key, operator: '=', value });
+const enabled = (key) =>
+  node('Binary', { operator: 'equal', left: name(key), right: number(1) });
+const when = (condition, items) =>
+  node('If', { condition, then: block(items) });
+const privateNames = ['utresult', 'utactive', 'utrunning'];
+const unsupported = () => {
+  throw new RangeError('Unsupported SQLite helper');
+};
+
+function returning(value, inside) {
+  return [
+    set('utresult', value),
+    set('utactive', number(0)),
+    ...(inside ? [set('utrunning', number(0))] : []),
+  ];
+}
+
+function guardedReturn(item) {
+  const statements = item.then?.statements;
+  return (
+    item.kind === 'If' &&
+    !item.otherwise &&
+    statements.length === 1 &&
+    statements[0].kind === 'Return' &&
+    statements[0].value
+  );
+}
+
+// An early return guards the entire suffix, keeping its declarations
+// visible to subsequent statements. Only one loop can exit early.
+function specialize(items, inside = false) {
+  const result = [];
+  for (const [index, item] of items.entries()) {
+    // A counted loop retains its scoped counter. Any return in its body
+    // is rejected by the flow compiler, which checks every statement.
+    if (
+      [
+        'Declaration',
+        'Assignment',
+        'Print',
+        'Blank',
+        'Comment',
+        'CountingLoop',
+      ].includes(item.kind)
+    ) {
+      result.push(item);
+      continue;
+    }
+    if (item.kind === 'Return' && item.value && index === items.length - 1) {
+      result.push(...returning(item.value, inside));
+      continue;
+    }
+    const value = guardedReturn(item);
+    if (value) {
+      result.push(when(item.condition, returning(value, inside)));
+    } else if (item.kind === 'If' && !item.otherwise) {
+      // Ordinary guarded writes are checked by the flow compiler, which
+      // also rejects any unhandled return inside this arm.
+      result.push(item);
+      continue;
+    } else if (!inside && item.kind === 'While') {
+      // A loop without a return needs no control flag. Preserve the whole
+      // subtree for the ordinary flow compiler and its termination check.
+      let exits = false;
+      walk(item, (part) => {
+        exits ||= part.kind === 'Return';
+      });
+      if (!exits) {
+        result.push(item);
+        continue;
+      }
+      const body = specialize(item.body.statements, true);
+      result.push(
+        declare('utrunning', number(1)),
+        node('While', {
+          condition: enabled('utrunning'),
+          body: block([
+            set('utrunning', number(0)),
+            when(item.condition, [set('utrunning', number(1)), ...body]),
+          ]),
+        })
+      );
+    } else {
+      unsupported();
+    }
+    const tail = items.slice(index + 1);
+    if (tail.length) {
+      result.push(when(enabled('utactive'), specialize(tail, inside)));
+    }
+    break;
+  }
+  return result;
+}
+
+function bindings(fn, main) {
+  const declared = new Set(fn.parameters.map((p) => p.name));
+  const locals = new Set(privateNames);
+  const constants = new Set();
+  let count = 0;
+  walk(fn.body, (item) => {
+    if (item.kind === 'Call') {
+      unsupported();
+    }
+    if (item.kind === 'Declaration') {
+      declared.add(item.name);
+      if (!item.mutable) {
+        constants.add(item.name);
+      }
+    } else if (item.kind === 'CountingLoop') {
+      declared.add(item.variable);
+    }
+    count++;
+  });
+  if (count > 192) {
+    unsupported();
+  }
+  for (const key of declared) {
+    if (locals.has(key)) {
+      unsupported();
+    }
+    locals.add(key);
+  }
+  walk(fn.body, (item) => {
+    if (
+      (['Name', 'Assignment'].includes(item.kind) &&
+        !declared.has(item.name)) ||
+      (item.kind === 'Assignment' && constants.has(item.name))
+    ) {
+      unsupported();
+    }
+  });
+  const caller = new Set();
+  walk(main, (item) => {
+    for (const key of [item.name, item.variable]) {
+      if (key) {
+        caller.add(key);
+      }
+    }
+  });
+  if (privateNames.some((key) => caller.has(key))) {
+    unsupported();
+  }
+  return isolate(fn, declared, caller);
+}
+
+// Rename only the closed helper. Its argument expressions still refer to
+// the caller, even when an earlier parameter has the same spelling.
+function isolate(fn, declared, caller) {
+  const aliases = new Map();
+  let next = 0;
+  for (const key of [...declared].sort()) {
+    if (caller.has(key)) {
+      let fresh;
+      do {
+        fresh = `utbinding${next++}`;
+      } while (caller.has(fresh) || declared.has(fresh));
+      aliases.set(key, fresh);
+    }
+  }
+  if (!aliases.size) {
+    return fn;
+  }
+  const rename = (item) => {
+    const field = item.kind === 'CountingLoop' ? 'variable' : 'name';
+    const fresh = aliases.get(item[field]);
+    return fresh ? { ...item, [field]: fresh } : item;
+  };
+  return {
+    ...fn,
+    parameters: fn.parameters.map(rename),
+    body: rewrite(fn.body, rename),
+  };
+}
+
+function inline(item, fn) {
+  const field = item.kind === 'If' ? 'condition' : 'value';
+  if (
+    !['Declaration', 'Assignment', 'Print', 'If'].includes(item.kind) ||
+    !item[field]
+  ) {
+    return undefined;
+  }
+  let call;
+  const value = rewrite(item[field], (part) => {
+    if (call && ['and', 'or'].includes(part.operator)) {
+      // Moving the right operand before a short-circuit test could
+      // execute a call skipped by the source. The left stays eager.
+      walk(part.right, (operand) => {
+        if (operand.kind === 'Name' && operand.name === 'utresult') {
+          unsupported();
+        }
+      });
+    }
+    if (part.kind !== 'Call') {
+      return part;
+    }
+    if (
+      call ||
+      part.callee !== fn.name ||
+      part.arguments.length !== fn.parameters.length
+    ) {
+      unsupported();
+    }
+    call = part;
+    return name('utresult');
+  });
+  if (!call) {
+    return undefined;
+  }
+  // An initializer consisting only of this call can emit rows in place.
+  // Hoisting a print out of a larger expression may reorder effects.
+  if (item.kind !== 'Declaration' || item.value.kind !== 'Call') {
+    walk(fn.body, (part) => {
+      if (part.kind === 'Print') {
+        unsupported();
+      }
+    });
+  }
+  return [
+    ...fn.parameters.map((p, i) => declare(p.name, call.arguments[i])),
+    declare('utresult', number(0)),
+    declare('utactive', number(1)),
+    ...specialize(fn.body.statements),
+    { ...item, [field]: value },
+  ];
+}
+
+function expand(program, helper) {
+  const fn = bindings(helper, program.main);
+  let used = false;
+  // Insert parameter copies at the actual call site. A surrounding branch
+  // can protect the call from an invalid argument such as a zero divisor.
+  function visit(body, depth) {
+    if (depth > 16) {
+      unsupported();
+    }
+    return block(
+      body.statements.flatMap((item) => {
+        if (['While', 'CountingLoop'].includes(item.kind)) {
+          return [{ ...item, body: visit(item.body, depth + 1) }];
+        }
+        const current =
+          item.kind === 'If'
+            ? { ...item, then: visit(item.then, depth + 1) }
+            : item;
+        const result = inline(current, fn);
+        if (!result) {
+          return [current];
+        }
+        if (used) {
+          unsupported();
+        }
+        used = true;
+        return result;
+      })
+    );
+  }
+  // Preserve the compact query for closed calls it can already represent.
+  if (planSqliteRecurrences(program)) {
+    return undefined;
+  }
+  const { statements } = visit(program.main, 0);
+  return used
+    ? { ...program, functions: [], main: { ...program.main, statements } }
+    : undefined;
+}
+
+function integerFunction(fn, fields) {
+  return (
+    fn.kind === 'Function' &&
+    Object.keys(fn).every((key) => fields.has(key)) &&
+    fn.returnType === 'integer' &&
+    fn.parameters?.every((p) => p.type === 'integer') &&
+    fn.body?.statements?.at(-1)?.kind === 'Return'
+  );
+}
+
+// A leaf reads only its own scalar parameters. Every argument must be used
+// so specializing a call cannot hide a failing expression.
+function leafExpression(fn) {
+  const params = new Set(fn.parameters.map((p) => p.name));
+  const [result] = fn.body.statements;
+  if (
+    !params.size ||
+    params.size !== fn.parameters.length ||
+    fn.body.statements.length !== 1 ||
+    !result.value
+  ) {
+    unsupported();
+  }
+  let size = 0;
+  const used = new Set();
+  walk(result.value, (part) => {
+    if (++size > 32) {
+      unsupported();
+    }
+    if (part.kind === 'Name' && params.has(part.name)) {
+      used.add(part.name);
+    } else if (!['Binary', 'Unary', 'Number'].includes(part.kind)) {
+      unsupported();
+    }
+  });
+  if (used.size !== params.size) {
+    unsupported();
+  }
+  return result.value;
+}
+
+function scalarLeaf(fn) {
+  if (fn.parameters.length !== 1) {
+    unsupported();
+  }
+  return leafExpression(fn);
+}
+
+const atom = (value) => ['Name', 'Number'].includes(value.kind);
+function inertArgument(value) {
+  return (
+    atom(value) ||
+    (value.kind === 'Binary' &&
+      value.operator === 'subtract' &&
+      value.left.kind === 'Number' &&
+      value.left.value === 0 &&
+      atom(value.right))
+  );
+}
+
+// With several independent arithmetic functions, specialize each at its
+// original site. Reject nested calls before rewriting to bound expansion.
+// The ordinary flow planner still checks scope, arithmetic and termination.
+function directHelpers(program) {
+  const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
+  if (functions.size !== program.functions.length) {
+    unsupported();
+  }
+  const used = new Set();
+  let calls = 0;
+  walk(program.main, (part) => {
+    if (part.kind !== 'Call') {
+      return;
+    }
+    const fn = functions.get(part.callee);
+    if (
+      ++calls > 64 ||
+      !fn ||
+      fn.parameters.length !== part.arguments.length ||
+      !part.arguments.every(inertArgument)
+    ) {
+      unsupported();
+    }
+    used.add(fn.name);
+  });
+  if (used.size !== functions.size) {
+    unsupported();
+  }
+  const main = rewrite(program.main, (part) => {
+    if (part.kind !== 'Call') {
+      return part;
+    }
+    const fn = functions.get(part.callee);
+    const args = new Map(
+      fn.parameters.map((p, i) => [p.name, part.arguments[i]])
+    );
+    return rewrite(leafExpression(fn), (term) =>
+      term.kind === 'Name' ? args.get(term.name) : term
+    );
+  });
+  return { ...program, functions: [], main };
+}
+
+function compose(program) {
+  const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
+  const roots = new Set();
+  walk(program.main, (item) => {
+    if (item.kind === 'Call') {
+      roots.add(item.callee);
+    }
+  });
+  if (roots.size > 1 && !planSqliteRecurrences(program)) {
+    return directHelpers(program);
+  }
+  const [key] = roots;
+  const root = functions.get(key);
+  if (
+    !root ||
+    roots.size !== 1 ||
+    functions.size !== program.functions.length
+  ) {
+    unsupported();
+  }
+  functions.delete(key);
+  const leaves = new Map(
+    [...functions].map(([id, fn]) => [id, scalarLeaf(fn)])
+  );
+  const body = rewrite(root.body, (part) => {
+    if (part.kind !== 'Call') {
+      return part;
+    }
+    const expr = leaves.get(part.callee);
+    const [arg] = part.arguments;
+    if (!expr || part.arguments.length !== 1 || arg.kind !== 'Name') {
+      unsupported();
+    }
+    functions.delete(part.callee);
+    return rewrite(expr, (term) => (term.kind === 'Name' ? arg : term));
+  });
+  if (functions.size) {
+    unsupported();
+  }
+  return expand(program, { ...root, body });
+}
+
+export function inlineIntegerHelper(program, functionFields) {
+  const functions = program.functions;
+  if (
+    !functions.length ||
+    functions.length > 16 ||
+    program.mainParameters?.length ||
+    !functions.every((fn) => integerFunction(fn, functionFields))
+  ) {
+    return undefined;
+  }
+  try {
+    return functions.length === 1
+      ? expand(program, functions[0])
+      : compose(program);
+  } catch (error) {
+    if (!(error instanceof RangeError)) {
+      throw error;
+    }
+    return undefined;
+  }
+}

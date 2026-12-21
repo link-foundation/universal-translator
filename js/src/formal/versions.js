@@ -6,6 +6,10 @@
 //
 // A language id may name its version after "@": "python@2".
 
+export { splitVersion } from '../meta/language-id.js';
+
+export const pythonUtf8Declaration = '# -*- coding: utf-8 -*-';
+
 export const languageVersions = {
   javascript: {
     default: 'es6',
@@ -17,14 +21,14 @@ export const languageVersions = {
         label: 'ECMAScript 5',
         // ES5 has no let, const, template strings, Math.trunc,
         // Array.prototype.fill or for...of: variables are `var`, text is
-        // joined with +, integers are truncated with `~~`, a filled array is
+        // joined with +, a helper truncates without 32-bit coercion, a filled array is
         // created and then filled by a loop, and a for-each loop counts over
         // the indexes of its array.
         syntax: {
           forEach: undefined,
           declarationKeyword: 'var',
           textJoin: 'concatenation',
-          integerDivision: { wrapper: '~~' },
+          integerDivision: { wrapper: undefined, runtimeWrapper: 'Truncate' },
           arrayFill: 'always',
         },
       },
@@ -126,19 +130,12 @@ export const languageVersions = {
         syntax: {
           operators: { integerDivide: undefined },
           integerDivision: { wrapper: 'math.floor' },
+          printLineWithIo: true,
         },
       },
     },
   },
 };
-
-// "python@2" -> { id: 'python', version: '2' }.
-export function splitVersion(identifier) {
-  const at = identifier.indexOf('@');
-  return at < 0
-    ? { id: identifier, version: undefined }
-    : { id: identifier.slice(0, at), version: identifier.slice(at + 1) };
-}
 
 // The versions of a language for menus: the default first, then the others
 // newest first, then the versions of one's own in the order they were added. (Object keys that look like integers come first in JavaScript, so

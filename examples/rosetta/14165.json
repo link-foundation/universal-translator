@@ -1,0 +1,36 @@
+{
+  "revision": 417606,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "Traceback.txt": "SystemError\nTraceback (most recent call last):\nValueError\n\nTraceback (most recent call last):\n  SystemError: failed\n  details\n\n[log] Traceback (most recent call last): SystemError: offline"
+      },
+      "stdout": "Traceback (most recent call last):\n  SystemError: failed\n  details\n----------------\nTraceback (most recent call last): SystemError: offline\n----------------\n"
+    },
+    {
+      "files": {
+        "Traceback.txt": "\r\n🍏Traceback (most recent call last):\r\nα\r\n[log] SystemError\r\n\r\n\r\nSystemError\r\n"
+      },
+      "stdout": "Traceback (most recent call last):\nα\n[log] SystemError\n----------------\n"
+    },
+    {
+      "files": {
+        "Traceback.txt": "SystemError Traceback (most recent call last):\nerror\n\nSystemError\n\nTraceback (most recent call last):\nsystemerror\n"
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "Traceback.txt": ""
+      },
+      "stdout": ""
+    }
+  ],
+  "source": "import { readFileLines } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nconst lines = readFileLines(\"Traceback.txt\");\nlet block = \"\";\nlet matched = 0;\nfor (let i = 0; i <= lines.length; i++) {\n  let line = \"\";\n  if (i < lines.length) {\n    line = lines[i];\n  }\n  if (line === \"\") {\n    if (matched === 1) {\n      console.log(block + \"----------------\");\n    }\n    block = \"\";\n    matched = 0;\n  } else {\n    const n = ut_scalar_length(line);\n    let pos = 0;\n    while (block === \"\" && pos + 34 <= n && ut_scalar_slice(line, pos, pos + 34) !== \"Traceback (most recent call last):\") {\n      pos++;\n    }\n    if (block !== \"\" || pos + 34 <= n) {\n      block += ut_scalar_slice(line, pos, n);\n      block += \"\\n\";\n      for (let j = pos; j + 11 <= n; j++) {\n        if (ut_scalar_slice(line, j, j + 11) === \"SystemError\") {\n          matched = 1;\n        }\n      }\n    }\n  }\n}\n",
+  "sources": {
+    "python": "from common_library import read_file_lines\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\nlines = read_file_lines(\"Traceback.txt\")\ncurrent = 0\nwhile current < len(lines):\n    first = current\n    while current < len(lines) and lines[current] != \"\":\n        current += 1\n    selected = 0\n    captured = \"\"\n    for i in range(first, current):\n        text = lines[i]\n        n = ut_scalar_length(text)\n        start = 0\n        if captured == \"\":\n            start = n\n            for j in range(n - 33):\n                if start == n and ut_scalar_slice(text, j, j + 34) == \"Traceback (most recent call last):\":\n                    start = j\n        if start < n:\n            for k in range(start, n - 10):\n                if ut_scalar_slice(text, k, k + 11) == \"SystemError\":\n                    selected = 1\n            captured += ut_scalar_slice(text, start, n)\n            captured += \"\\n\"\n    if selected == 1:\n        print(captured + \"----------------\")\n    current += 1\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc main() {\n    lines := utReadFileLines(\"Traceback.txt\")\n    found := 0\n    text := \"\"\n    for _, row := range lines {\n        if row == \"\" {\n            if found == 1 {\n                fmt.Println(text + \"----------------\")\n            }\n            text = \"\"\n            found = 0\n        } else {\n            n := ut_scalar_length(row)\n            start := 0\n            active := 0\n            if text != \"\" {\n                active = 1\n            }\n            for i := 0; i < n; i++ {\n                if active == 0 && i + 34 <= n && ut_scalar_slice(row, i, i + 34) == \"Traceback (most recent call last):\" {\n                    start = i\n                    active = 1\n                }\n                if active == 1 && i + 11 <= n && ut_scalar_slice(row, i, i + 11) == \"SystemError\" {\n                    found = 1\n                }\n            }\n            if active == 1 {\n                text += ut_scalar_slice(row, start, n)\n                text += \"\\n\"\n            }\n        }\n    }\n    if found == 1 {\n        fmt.Println(text + \"----------------\")\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file_lines;\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn main() {\n    let rows = read_file_lines(\"Traceback.txt\");\n    let count = rows.len() as i64;\n    let mut i = 0;\n    while i < count {\n        let mut block = String::new();\n        let mut hit = 0;\n        while i < count && rows[i as usize] != \"\" {\n            let line = &rows[i as usize];\n            let mut start = 0;\n            let n = ut_scalar_length(line);\n            if block == \"\" {\n                while start < n && (start + 34 > n || ut_scalar_slice(line, start, start + 34) != \"Traceback (most recent call last):\") {\n                    start += 1;\n                }\n            }\n            if start < n {\n                let mut end = n;\n                while end >= start + 11 && hit == 0 {\n                    if ut_scalar_slice(line, end - 11, end) == \"SystemError\" {\n                        hit = 1;\n                    }\n                    end -= 1;\n                }\n                block.push_str(&ut_scalar_slice(line, start, n));\n                block.push_str(\"\\n\");\n            }\n            i += 1;\n        }\n        if hit == 1 {\n            println!(\"{}----------------\", block);\n        }\n        i += 1;\n    }\n}\n"
+  }
+}

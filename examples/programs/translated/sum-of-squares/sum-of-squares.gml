@@ -11,5 +11,5 @@ function sum_of_squares(limit) {
 }
 
 var limit = 10;
-show_debug_message($"Sum of squares from 1 to {limit}:");
+show_debug_message("Sum of squares from 1 to " + string(limit) + ":");
 show_debug_message(sum_of_squares(limit));

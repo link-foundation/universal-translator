@@ -1,6 +1,27 @@
-// Standard-output operations of the common library for Java.
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.RandomAccessFile;
+
+// Standard-output and binary file operations of the common library for Java.
 final class CommonLibrary {
     private CommonLibrary() {}
+
+    private static String[] arguments;
+
+    static void setProcessArguments(String[] values) {
+        arguments = (String[]) values.clone();
+    }
+
+    static String[] processArguments(boolean includeProgram) {
+        int offset = includeProgram ? 1 : 0;
+        String[] result = new String[arguments.length + offset];
+        if (includeProgram) result[0] = "Main";
+        System.arraycopy(arguments, 0, result, offset, arguments.length);
+        return result;
+    }
 
     static void printLine(String text) {
         System.out.print(text + "\n");
@@ -16,5 +37,266 @@ final class CommonLibrary {
 
     static void endLine() {
         System.out.print("\n");
+    }
+
+    static String readCharacter() {
+        try {
+            int lead = System.in.read();
+            if (lead == -1) return "";
+            int width = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+            byte[] data = new byte[width];
+            data[0] = (byte) lead;
+            for (int i = 1; i < width; ++i) {
+                int next = System.in.read();
+                if (next == -1) throw new IOException("Truncated UTF-8 character");
+                data[i] = (byte) next;
+            }
+            return new String(data, "UTF-8");
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static String readLine() {
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        try {
+            int value;
+            while ((value = System.in.read()) != -1 && value != '\n') {
+                line.write(value);
+            }
+            String text = line.toString("UTF-8");
+            if (value == '\n' && text.endsWith("\r")) {
+                return text.substring(0, text.length() - 1);
+            }
+            return text;
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    private static byte[] fileContents(String path) {
+        ByteArrayOutputStream contents = new ByteArrayOutputStream();
+        try {
+            FileInputStream input = new FileInputStream(path);
+            try {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    contents.write(buffer, 0, count);
+                }
+            } finally {
+                input.close();
+            }
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+
+        return contents.toByteArray();
+    }
+
+    static String readFile(String path) {
+        try {
+            return new String(fileContents(path), "UTF-8");
+        } catch (java.io.UnsupportedEncodingException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static String[] readFileLines(String path) {
+        String[] lines = readFile(path).split("\\r?\\n", -1);
+        if (!lines[lines.length - 1].equals("")) return lines;
+        String[] result = new String[lines.length - 1];
+        System.arraycopy(lines, 0, result, 0, result.length);
+        return result;
+    }
+
+    static int[] readFileBytes(String path) {
+        byte[] bytes = fileContents(path);
+        int[] values = new int[bytes.length];
+        for (int index = 0; index < bytes.length; index++) {
+            values[index] = bytes[index] & 255;
+        }
+        return values;
+    }
+
+    static long[] readWideFileBytes(String path) {
+        byte[] bytes = fileContents(path);
+        long[] values = new long[bytes.length];
+        for (int index = 0; index < bytes.length; index++) {
+            values[index] = bytes[index] & 255;
+        }
+        return values;
+    }
+
+    static void writeFile(String path, String text) {
+        writeTextFile(path, text, false);
+    }
+
+    static void appendFile(String path, String text) {
+        writeTextFile(path, text, true);
+    }
+
+    private static void writeTextFile(String path, String text, boolean append) {
+        try {
+            writeContents(path, text.getBytes("UTF-8"), append);
+        } catch (java.io.UnsupportedEncodingException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static void writeFileBytes(String path, int[] values) {
+        byte[] bytes = new byte[values.length];
+        for (int index = 0; index < values.length; index++) {
+            int value = values[index];
+            if (value < 0 || value > 255) {
+                throw new IllegalArgumentException("File byte values must be integers from 0 to 255");
+            }
+            bytes[index] = (byte) value;
+        }
+
+        writeContents(path, bytes, false);
+    }
+
+    static void writeFileBytes(String path, long[] values) {
+        byte[] bytes = new byte[values.length];
+        for (int index = 0; index < values.length; index++) {
+            long value = values[index];
+            if (value < 0 || value > 255) {
+                throw new IllegalArgumentException("File byte values must be integers from 0 to 255");
+            }
+            bytes[index] = (byte) value;
+        }
+
+        writeContents(path, bytes, false);
+    }
+
+    private static void writeContents(String path, byte[] bytes, boolean append) {
+        try {
+            FileOutputStream output = new FileOutputStream(path, append);
+            try {
+                output.write(bytes);
+            } finally {
+                output.close();
+            }
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static boolean isFile(String path) {
+        return new File(path).isFile();
+    }
+
+    static boolean isDirectory(String path) {
+        return new File(path).isDirectory();
+    }
+
+    static boolean isSymlink(String path) {
+        // Keep this source compilable by the Java 1.4 runner. NIO.2 also
+        // recognizes dangling links, which getCanonicalPath cannot detect.
+        File file = new File(path);
+        try {
+            Class pathType = Class.forName("java.nio.file.Path");
+            Object value = File.class.getMethod("toPath", new Class[0]).invoke(file, new Object[0]);
+            Object result = Class.forName("java.nio.file.Files")
+                .getMethod("isSymbolicLink", new Class[] {pathType})
+                .invoke(null, new Object[] {value});
+            return ((Boolean) result).booleanValue();
+        } catch (ClassNotFoundException legacy) {
+            return legacyIsSymlink(file);
+        } catch (Exception error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    private static boolean legacyIsSymlink(File file) {
+        // POSIX test on Java releases before 7. Pass the absolute path
+        // as a separate argument, without a shell.
+        try {
+            Process test = Runtime.getRuntime().exec(
+                new String[] {"/usr/bin/test", "-L", file.getAbsolutePath()});
+            int status = test.waitFor();
+            if (status > 1) throw new IOException("Cannot check " + file);
+            return status == 0;
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(error);
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static String[] listDirectory(String path) {
+        String[] names = new File(path).list();
+        if (names == null) throw new IllegalArgumentException("Cannot list " + path);
+        // Natural String order is UTF-16. Sort unsigned UTF-8 bytes instead.
+        try {
+            for (int i = 0; i < names.length; i++) {
+                names[i] = new String(names[i].getBytes("UTF-8"), "ISO-8859-1");
+            }
+            java.util.Arrays.sort(names);
+            for (int i = 0; i < names.length; i++) {
+                names[i] = new String(names[i].getBytes("ISO-8859-1"), "UTF-8");
+            }
+            return names;
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static String realPath(String path) {
+        File file = new File(path);
+        if (!file.exists()) throw new IllegalArgumentException("Cannot resolve " + path);
+        try {
+            return file.getCanonicalPath();
+        } catch (IOException error) {
+            throw new RuntimeException(error);
+        }
+    }
+
+    static long fileSize(String path) {
+        File file = new File(path);
+        if (!file.exists()) throw new IllegalArgumentException("Cannot stat " + path);
+        return file.length();
+    }
+
+    static void makeDirectory(String path) {
+        File file = new File(path);
+        if (!file.mkdir() && !file.isDirectory()) throw new IllegalArgumentException(path);
+    }
+
+    static void removeFile(String path) {
+        File file = new File(path);
+        if ((file.isDirectory() && !isSymlink(path)) || !file.delete()) {
+            throw new IllegalArgumentException(path);
+        }
+    }
+
+    static void removeDirectory(String path) {
+        File file = new File(path);
+        if (!file.isDirectory() || isSymlink(path) || !file.delete()) {
+            throw new IllegalArgumentException(path);
+        }
+    }
+
+    static void renamePath(String path, String destination) {
+        if (!new File(path).renameTo(new File(destination))) throw new IllegalArgumentException(path);
+    }
+
+    static boolean tryTruncateFile(String path, long size) {
+        // RandomAccessFile in rw mode would create a missing entry.
+        if (size < 0 || !isFile(path)) return false;
+        try {
+            RandomAccessFile file = new RandomAccessFile(path, "rw");
+            try {
+                if (size >= file.length()) return false;
+                file.setLength(size);
+                return true;
+            } finally {
+                file.close();
+            }
+        } catch (IOException error) {
+            return false;
+        }
     }
 }

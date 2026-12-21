@@ -1,0 +1,15 @@
+{
+  "revision": 419791,
+  "scope": "priority",
+  "source": "function greatest(values) {\n  let best = values[0];\n  for (let i = 1; i < values.length; i++) {\n    if (values[i] > best) {\n      best = values[i];\n    }\n  }\n  return best;\n}\n\nconsole.log(greatest([-3]));\nconsole.log(greatest([-8, -4, -7]));\nconsole.log(greatest([5, 5, 5]));\nconsole.log(greatest([8, 2, 0, 3]));\nconsole.log(greatest([-5, 0, 7]));\nconsole.log(greatest([2, 6, 0, 6, 1]));\n",
+  "sources": {
+    "python": "def greatest(items):\n    result = items[0]\n    for item in items:\n        if result < item:\n            result = item\n    return result\n\nprint(greatest([-3]))\nprint(greatest([-8, -4, -7]))\nprint(greatest([5, 5, 5]))\nprint(greatest([8, 2, 0, 3]))\nprint(greatest([-5, 0, 7]))\nprint(greatest([2, 6, 0, 6, 1]))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc greatest(data []int) int {\n    index := 0\n    for i := 1; i < len(data); i++ {\n        if data[i] > data[index] {\n            index = i\n        }\n    }\n    return data[index]\n}\n\nfunc main() {\n    fmt.Println(greatest([]int{-3}))\n    fmt.Println(greatest([]int{-8, -4, -7}))\n    fmt.Println(greatest([]int{5, 5, 5}))\n    fmt.Println(greatest([]int{8, 2, 0, 3}))\n    fmt.Println(greatest([]int{-5, 0, 7}))\n    fmt.Println(greatest([]int{2, 6, 0, 6, 1}))\n}\n",
+    "rust": "fn greatest(numbers: Vec<i64>) -> i64 {\n    let mut i = numbers.len() as i64 - 1;\n    let mut high = numbers[i as usize];\n    while i > 0 {\n        i -= 1;\n        let number = numbers[i as usize];\n        if number > high {\n            high = number;\n        }\n    }\n    return high;\n}\n\nfn main() {\n    println!(\"{}\", greatest(vec![-3]));\n    println!(\"{}\", greatest(vec![-8, -4, -7]));\n    println!(\"{}\", greatest(vec![5, 5, 5]));\n    println!(\"{}\", greatest(vec![8, 2, 0, 3]));\n    println!(\"{}\", greatest(vec![-5, 0, 7]));\n    println!(\"{}\", greatest(vec![2, 6, 0, 6, 1]));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "-3\n-4\n5\n8\n7\n6\n"
+    }
+  ]
+}

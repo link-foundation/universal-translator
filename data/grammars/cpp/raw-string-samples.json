@@ -1,0 +1,70 @@
+[
+  {
+    "feature": "empty raw content and delimiter",
+    "source": "const auto value = R\"()\";\n",
+    "contents": [""]
+  },
+  {
+    "feature": "Unicode and literal comment markers",
+    "source": "const auto value = R\"tag( 中文\n/* an ordinary part of the string */)tag\";\n",
+    "contents": [" 中文\n/* an ordinary part of the string */"]
+  },
+  {
+    "feature": "false closing suffix before the matching delimiter",
+    "source": "const auto value = R\"abc(before)axx\"still inside)abc\";\nint after = 1;\n",
+    "contents": ["before)axx\"still inside"]
+  },
+  {
+    "feature": "a sixteen-character delimiter at the specification limit",
+    "source": "const auto value = u8R\"abcdefghijklmnop(body)abcdefghijklmnop\";\nint after = 1;\n",
+    "contents": ["body"],
+    "stock": false
+  },
+  {
+    "feature": "a quotation mark in the delimiter",
+    "source": "const auto value = R\"\"(body)\"\";\n",
+    "contents": ["body"]
+  },
+  {
+    "feature": "unrelated delimiters and trivia between adjacent literals",
+    "source": "const auto value = R\"before(one)before\" /* between */ R\"(two)\" R\"last(three)last\";\n",
+    "contents": ["one", "two", "three"]
+  },
+  {
+    "feature": "basic characters added in C++26",
+    "source": "const auto value = R\"$@`(body)$@`\";\n",
+    "contents": ["body"]
+  },
+  {
+    "feature": "a separate R macro followed by an ordinary string",
+    "source": "#define R \"macro\"\nconst auto value = R \"suffix\";\n",
+    "contents": []
+  },
+  {
+    "feature": "invalid closing delimiter",
+    "source": "const auto value = R\"left(body)right\";\n",
+    "contents": null
+  },
+  {
+    "feature": "invalid closing parenthesis in a delimiter",
+    "source": "const auto value = R\")(body))\";\n",
+    "contents": null,
+    "stock": true
+  },
+  {
+    "feature": "invalid non-basic Unicode in a delimiter",
+    "source": "const auto value = R\"é(body)é\";\n",
+    "contents": null,
+    "stock": true
+  },
+  {
+    "feature": "extraneous space before the opening parenthesis",
+    "source": "const auto value = R\"tag (body)tag\";\n",
+    "contents": null
+  },
+  {
+    "feature": "seventeen characters exceeds the delimiter length limit",
+    "source": "const auto value = R\"abcdefghijklmnopq(body)abcdefghijklmnopq\";\n",
+    "contents": null
+  }
+]

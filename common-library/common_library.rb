@@ -74,6 +74,14 @@ end
 
 alias queue_size map_size
 
+def read_character
+  first = $stdin.getbyte
+  return "" unless first
+
+  extra = first < 128 ? 0 : first < 224 ? 1 : first < 240 ? 2 : 3
+  (first.chr(Encoding::BINARY) + $stdin.read(extra)).force_encoding(Encoding::UTF_8)
+end
+
 def read_line
   ($stdin.gets("\n") || +"").sub(/\r?\n\z/, "").force_encoding(Encoding::UTF_8)
 end
@@ -93,6 +101,78 @@ def write_file(path, contents)
   nil
 end
 
+def append_file(path, contents)
+  File.open(path, 'ab') { |file| file.write(contents.encode(Encoding::UTF_8)) }
+  nil
+end
+
+def read_file_bytes(path)
+  File.binread(path).bytes
+end
+
+def write_file_bytes(path, bytes)
+  unless bytes.all? { |byte| byte.is_a?(Integer) && byte.between?(0, 255) }
+    raise RangeError, "File byte values must be integers from 0 to 255"
+  end
+
+  File.binwrite(path, bytes.pack("C*"))
+  nil
+end
+
 def process_arguments(include_program)
   include_program ? [$PROGRAM_NAME, *ARGV] : ARGV.dup
+end
+
+def is_file(path)
+  File.file?(path)
+end
+
+def is_directory(path)
+  File.directory?(path)
+end
+
+def is_symlink(path)
+  File.symlink?(path)
+end
+
+def list_directory(path)
+  Dir.entries(path).reject { |name| name == '.' || name == '..' }.sort
+end
+
+def real_path(path)
+  File.realpath(path)
+end
+
+def file_size(path)
+  File.size(path)
+end
+
+def make_directory(path)
+  Dir.mkdir(path)
+rescue Errno::EEXIST
+  raise unless File.directory?(path)
+end
+
+def remove_file(path)
+  File.unlink(path)
+end
+
+def remove_directory(path)
+  Dir.rmdir(path)
+end
+
+def rename_path(path, destination)
+  File.rename(path, destination)
+end
+
+def try_truncate_file(path, size)
+  return false if size < 0
+  File.open(path, 'r+b') do |file|
+    info = file.stat
+    return false unless info.file? && size < info.size
+    file.truncate(size)
+  end
+  true
+rescue SystemCallError
+  false
 end

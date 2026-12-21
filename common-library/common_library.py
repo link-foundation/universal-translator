@@ -1,9 +1,11 @@
 """Common-library operations for Python."""
 
+import errno
+import os
 import socket
+import stat
 import sys
 from collections import deque
-from concurrent.futures import Future
 from threading import Thread
 
 
@@ -75,21 +77,45 @@ def queue_peek(values):
 queue_size = len
 
 
+def _native_text(data):
+    # Validate both editions. Generated Python 2 literals and scalar operations
+    # use UTF-8 bytes, while Python 3 uses Unicode strings.
+    decoded = data.decode("utf-8")
+    return data if sys.version_info[0] == 2 else decoded
+
+
+def _utf8_bytes(text):
+    return text if isinstance(text, bytes) else text.encode("utf-8")
+
+
 def _line_text(line):
     if line.endswith(b"\r\n"):
         line = line[:-2]
     elif line.endswith(b"\n"):
         line = line[:-1]
-    return line.decode("utf-8")
+    return _native_text(line)
+
+
+def read_character():
+    # Keep CR, LF and NUL distinct. The text wrapper may normalize newlines.
+    stream = sys.stdin if sys.version_info[0] == 2 else sys.stdin.buffer
+    first = stream.read(1)
+    if not first:
+        return ""
+    lead = ord(first)
+    extra = 0 if lead < 128 else 1 if lead < 224 else 2 if lead < 240 else 3
+    data = first + stream.read(extra)
+    return _native_text(data)
 
 
 def read_line():
-    return _line_text(sys.stdin.buffer.readline())
+    stream = sys.stdin if sys.version_info[0] == 2 else sys.stdin.buffer
+    return _line_text(stream.readline())
 
 
 def read_file(path):
     with open(path, "rb") as file:
-        return file.read().decode("utf-8")
+        return _native_text(file.read())
 
 
 def read_file_lines(path):
@@ -99,7 +125,91 @@ def read_file_lines(path):
 
 def write_file(path, contents):
     with open(path, "wb") as file:
-        file.write(contents.encode("utf-8"))
+        file.write(_utf8_bytes(contents))
+
+
+def append_file(path, contents):
+    with open(path, "ab") as file:
+        file.write(_utf8_bytes(contents))
+
+
+def is_file(path):
+    return os.path.isfile(path)
+
+
+def is_directory(path):
+    return os.path.isdir(path)
+
+
+def is_symlink(path):
+    return os.path.islink(path)
+
+
+def list_directory(path):
+    directory = _utf8_bytes(path) if sys.version_info[0] == 2 else os.fsencode(path)
+    return [_native_text(name) for name in sorted(os.listdir(directory))]
+
+
+def real_path(path):
+    if sys.version_info[0] == 2:
+        # realpath alone accepts dangling symlinks and missing components.
+        path = _utf8_bytes(path)
+        os.stat(path)
+        return _native_text(os.path.realpath(path))
+    # Python 3.5 always resolves strictly and does not accept a strict argument.
+    from pathlib import Path
+    target = Path(path)
+    resolved = target.resolve() if sys.version_info < (3, 6) else target.resolve(strict=True)
+    return os.fsencode(str(resolved)).decode("utf-8")
+
+
+def file_size(path):
+    return os.path.getsize(path)
+
+
+def make_directory(path):
+    try:
+        os.mkdir(path)
+    except OSError as error:
+        if error.errno != errno.EEXIST or not is_directory(path):
+            raise
+
+
+def remove_file(path):
+    os.unlink(path)
+
+
+def remove_directory(path):
+    os.rmdir(path)
+
+
+def rename_path(path, destination):
+    os.rename(path, destination)
+
+
+def try_truncate_file(path, size):
+    if size < 0:
+        return False
+    try:
+        with open(path, "r+b") as output:
+            info = os.fstat(output.fileno())
+            if not stat.S_ISREG(info.st_mode) or size >= info.st_size:
+                return False
+            output.truncate(size)
+            return True
+    except (IOError, OSError):
+        return False
+
+
+def read_file_bytes(path):
+    with open(path, "rb") as file:
+        return list(bytearray(file.read()))
+
+
+def write_file_bytes(path, contents):
+    data = bytearray(contents)
+    with open(path, "wb") as file:
+        file.write(data)
 
 
 def process_arguments(include_program):
@@ -107,6 +217,8 @@ def process_arguments(include_program):
 
 
 def thread_start(worker):
+    from concurrent.futures import Future
+
     result = Future()
 
     def run():

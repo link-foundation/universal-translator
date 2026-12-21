@@ -1,0 +1,267 @@
+// Read and emit ordered recursive SQLite queries for stdin-driven programs.
+import { name, node, number, text } from '../meta/tree.js';
+import { flowLimit, readFlowBlock } from '../meta/sqlite-flow.js';
+import {
+  planStream,
+  streamOperations,
+  streamOperators,
+} from '../meta/sqlite-stream.js';
+import { SyntaxError } from './lexer.js';
+
+const column = (types, key) => `${types.get(key)[0]}_${key}`;
+const tag = (query) =>
+  query.name ? `fn_${query.returnType[0]}_${query.name}` : 'ut_stream';
+
+function render(expr, types, helper) {
+  const write = (value) => render(value, types, helper);
+  switch (expr.kind) {
+    case 'Number':
+      return String(expr.value);
+    case 'Text':
+      return `'${expr.value.replaceAll("'", "''")}'`;
+    case 'Name':
+      return column(types, expr.name);
+    case 'Binary':
+      return `(${write(expr.left)} ${streamOperators.get(expr.operator)} ${write(expr.right)})`;
+    case 'ReadLine':
+      return 'ut_read_line()';
+    case 'Call':
+      return `(${writeQuery(helper)})`;
+    default:
+      return `${streamOperations.get(expr.kind)[0]}(${expr.arguments.map(write).join(', ')})`;
+  }
+}
+
+function writeQuery(query, helper) {
+  const { types, steps } = query;
+  const table = tag(query);
+  const names = [...types.keys()];
+  const columns = names.map((key) => column(types, key));
+  const initial = names.map((_, i) =>
+    query.name && i === 0 ? 'ut_read_line()' : 'NULL'
+  );
+  const write = (value) => render(value, types, helper);
+  const lines = [
+    `WITH RECURSIVE ${table}(${['ut_pc', 'ut_row', ...columns].join(', ')}) AS (`,
+    `  VALUES (${['0', 'NULL', ...initial].join(', ')})`,
+  ];
+  for (const [i, row] of steps.entries()) {
+    const next = row.guard
+      ? `CASE WHEN ${write(row.guard)} THEN ${i + 1} ELSE ${row.next} END`
+      : row.next;
+    const value = row.value && !row.key ? write(row.value) : undefined;
+    const result =
+      value && !query.name ? `ut_emit(${value})` : (value ?? 'NULL');
+    const updates = names.map((key, j) =>
+      key === row.key ? write(row.value) : columns[j]
+    );
+    lines.push(
+      `  UNION ALL SELECT ${[next, result, ...updates].join(', ')} FROM ${table} WHERE ut_pc = ${i}`
+    );
+  }
+  lines.push(`) SELECT ut_row FROM ${table} WHERE ut_row IS NOT NULL`);
+  return lines.join('\n');
+}
+
+export const writeStream = ({ main, helper }) => `${writeQuery(main, helper)};`;
+
+function check(ok) {
+  if (!ok) {
+    throw new SyntaxError('Invalid SQLite input flow', 1);
+  }
+}
+
+function consume(parser, tokens) {
+  for (const token of tokens.split(' ')) {
+    while (parser.peek().type === 'newline') {
+      parser.next();
+    }
+    parser.expect(token);
+  }
+}
+
+function integer(parser, limit = flowLimit) {
+  const token = parser.next();
+  check(
+    token.type === 'number' &&
+      /^(?:0|[1-9]\d*)$/u.test(token.value) &&
+      Number(token.value) <= limit
+  );
+  return Number(token.value);
+}
+const readLine = () => node('ReadLine', { arguments: [] });
+
+function nested(parser, context) {
+  check(!context.nested);
+  const helper = readQuery(parser, { nested: true });
+  if (context.helper) {
+    check(writeQuery(context.helper) === writeQuery(helper));
+  }
+  context.helper = helper;
+  return node('Call', { callee: helper.name, arguments: [readLine()] });
+}
+
+function operation(parser, context, depth) {
+  const id = parser.expectName().toLowerCase();
+  if (context.columns.has(id)) {
+    return name(id.slice(2));
+  }
+  if (id === 'ut_read_line') {
+    consume(parser, '( )');
+    return readLine();
+  }
+  const op = [...streamOperations].find(([, spec]) => spec[0] === id);
+  check(op);
+  const args = op[1].slice(2).map((_, i) => {
+    parser.expect(i ? ',' : '(');
+    return expression(parser, context, depth + 1);
+  });
+  parser.expect(')');
+  return node(op[0], { arguments: args });
+}
+
+function expression(parser, context, depth = 0) {
+  check(depth <= 32);
+  if (parser.accept('(')) {
+    if (parser.is('with')) {
+      const call = nested(parser, context);
+      parser.expect(')');
+      return call;
+    }
+    const left = expression(parser, context, depth + 1);
+    const op = [...streamOperators].find(([, token]) => parser.is(token));
+    check(op);
+    parser.next();
+    const right = expression(parser, context, depth + 1);
+    parser.expect(')');
+    return node('Binary', { operator: op[0], left, right });
+  }
+  if (parser.peek().type === 'text') {
+    return text(parser.next().value);
+  }
+  if (parser.peek().type === 'number' || parser.is('-')) {
+    const sign = parser.accept('-') ? -1 : 1;
+    return number(sign * integer(parser, Number.MAX_SAFE_INTEGER));
+  }
+  return operation(parser, context, depth);
+}
+
+function transition(parser, context, table, index) {
+  consume(parser, 'all select');
+  const row = {};
+  if (parser.accept('case')) {
+    parser.expect('when');
+    row.guard = expression(parser, context);
+    parser.expect('then');
+    check(integer(parser) === index + 1);
+    parser.expect('else');
+  }
+  row.next = integer(parser);
+  if (row.guard) {
+    parser.expect('end');
+  }
+  parser.expect(',');
+  if (!parser.accept('null')) {
+    if (!context.nested) {
+      consume(parser, 'ut_emit (');
+    }
+    row.value = expression(parser, context);
+    if (!context.nested) {
+      parser.expect(')');
+    }
+  }
+  for (const id of context.columns) {
+    parser.expect(',');
+    if (!parser.accept(id)) {
+      check(!row.value);
+      row.key = id.slice(2);
+      row.value = expression(parser, context);
+    }
+  }
+  check(!row.guard || !row.value);
+  consume(parser, `from ${table} where ut_pc =`);
+  check(integer(parser) === index);
+  return row;
+}
+
+const typeOf = (tag_) => (tag_ === 'i' ? 'integer' : 'text');
+function readQuery(parser, context) {
+  consume(parser, 'with recursive');
+  const table = parser.expectName().toLowerCase();
+  check(
+    context.nested
+      ? /^fn_[it]_[a-z][a-z0-9_]*$/u.test(table)
+      : table === 'ut_stream'
+  );
+  consume(parser, '( ut_pc , ut_row');
+  const types = new Map();
+  context.columns = new Set();
+  while (parser.accept(',')) {
+    const id = parser.expectName().toLowerCase();
+    check(
+      types.size < 16 &&
+        /^[it]_[a-z][a-z0-9_]*$/u.test(id) &&
+        !types.has(id.slice(2))
+    );
+    types.set(id.slice(2), typeOf(id[0]));
+    context.columns.add(id);
+  }
+  consume(parser, ') as ( values (');
+  check(integer(parser) === 0);
+  consume(parser, ', null');
+  for (let i = 0; i < types.size; i++) {
+    consume(
+      parser,
+      context.nested && i === 0 ? ', ut_read_line ( )' : ', null'
+    );
+  }
+  parser.expect(')');
+  const steps = [];
+  for (;;) {
+    while (parser.peek().type === 'newline') {
+      parser.next();
+    }
+    if (!parser.accept('union')) {
+      break;
+    }
+    check(steps.length < flowLimit);
+    steps.push(transition(parser, context, table, steps.length));
+  }
+  consume(parser, `) select ut_row from ${table} where ut_row is not null`);
+  const signature = context.nested
+    ? { name: table.slice(5), returnType: typeOf(table[3]) }
+    : {};
+  return { types, steps, ...signature };
+}
+
+function liftHelper(helper) {
+  const [[key, type] = []] = helper.types;
+  check(type === 'text');
+  return node('Function', {
+    name: helper.name,
+    returnType: helper.returnType,
+    parameters: [{ name: key, type }],
+    body: readFlowBlock(helper, helper.types, true),
+  });
+}
+
+export function readStream(parser) {
+  const context = {};
+  const main = readQuery(parser, context);
+  parser.expect(';');
+  const { helper } = context;
+  try {
+    const functions = helper ? [liftHelper(helper)] : [];
+    const body = readFlowBlock(main, main.types);
+    const plan = planStream({ functions, main: body });
+    check(plan && writeStream(plan) === writeStream({ main, helper }));
+    const statements = [...functions, ...body.statements];
+    parser.flowItems = statements.length;
+    return node('Statements', { statements });
+  } catch (error) {
+    if (error instanceof RangeError) {
+      throw new SyntaxError('Invalid SQLite input transitions', 1);
+    }
+    throw error;
+  }
+}

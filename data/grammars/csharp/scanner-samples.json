@@ -1,0 +1,439 @@
+[
+  {
+    "feature": "type",
+    "source": "class A {}",
+    "ok": true
+  },
+  {
+    "feature": "contextual modifiers as variable names",
+    "source": "int partial = 0, required = 1, async = 2; partial = required + async; required = partial; async = 3;",
+    "ok": true
+  },
+  {
+    "feature": "async variable in a method",
+    "source": "class A { void M() { int async = 0; async = 2; } }",
+    "ok": true
+  },
+  {
+    "feature": "async lambda with a parameter",
+    "source": "var increment = async x => await Compute(x);",
+    "ok": true,
+    "spans": [["lambda_expression", "async x => await Compute(x)"]]
+  },
+  {
+    "feature": "async lambda with parentheses",
+    "source": "var f = async () => { await Run(); };",
+    "ok": true,
+    "spans": [["lambda_expression", "async () => { await Run(); }"]]
+  },
+  {
+    "feature": "async method and required property",
+    "source": "class A { public required int N { get; set; } public async Task Run() { await Task.Yield(); } }",
+    "ok": true
+  },
+  {
+    "feature": "partial type",
+    "source": "partial class Program { int partial; }",
+    "ok": true
+  },
+  {
+    "feature": "hard modifier as variable",
+    "source": "static = 1;",
+    "ok": false
+  },
+  {
+    "feature": "namespace",
+    "source": "namespace A { class B {}; };",
+    "ok": true
+  },
+  {
+    "feature": "empty enum",
+    "source": "enum E {}",
+    "ok": true
+  },
+  {
+    "feature": "enum with semicolon",
+    "source": "enum E { X, Y };",
+    "ok": true
+  },
+  {
+    "feature": "comment",
+    "source": "// λ\nint i = 3;",
+    "ok": true,
+    "spans": [["comment", "// λ"]]
+  },
+  {
+    "feature": "block",
+    "source": "int /* x */ x;",
+    "ok": true,
+    "spans": [["comment", "/* x */"]]
+  },
+  {
+    "feature": "unterminated block",
+    "source": "/* text",
+    "ok": false
+  },
+  {
+    "feature": "ordinary",
+    "source": "var s = \"hello\";",
+    "ok": true
+  },
+  {
+    "feature": "raw",
+    "source": "var x = \"\"\"abc\"\"\";",
+    "ok": true,
+    "spans": [["raw_string_literal", "\"\"\"abc\"\"\""]]
+  },
+  {
+    "feature": "quoted",
+    "source": "var x = \"\"\"\"a\"\"\"e\"\"\"\";",
+    "ok": true,
+    "spans": [["raw_string_literal", "\"\"\"\"a\"\"\"e\"\"\"\""]]
+  },
+  {
+    "feature": "quote pairs",
+    "source": "var x = \"\"\"a\"\"b\"c\"\"\";",
+    "ok": true,
+    "spans": [["raw_string_literal", "\"\"\"a\"\"b\"c\"\"\""]]
+  },
+  {
+    "feature": "utf8",
+    "source": "var x = \"\"\"π🚲\"\"\"u8;",
+    "ok": true,
+    "spans": [["raw_string_literal", "\"\"\"π🚲\"\"\"u8"]]
+  },
+  {
+    "feature": "comment bytes",
+    "source": "var x = \"\"\" /* x */ \"\"\";",
+    "ok": true,
+    "spans": [["raw_string_literal", "\"\"\" /* x */ \"\"\""]]
+  },
+  {
+    "feature": "raw multiline",
+    "source": "var x = \"\"\"\n  one\n  two\n  \"\"\";",
+    "ok": true,
+    "spans": [["raw_string_literal", "\"\"\"\n  one\n  two\n  \"\"\""]]
+  },
+  {
+    "feature": "empty interpolation",
+    "source": "var x = $\"\";",
+    "ok": true,
+    "spans": [["interpolated_string_expression", "$\"\""]]
+  },
+  {
+    "feature": "regular",
+    "source": "var x = $\"{i}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{i}\""],
+      ["interpolation", "{i}"]
+    ]
+  },
+  {
+    "feature": "unicode",
+    "source": "var x = $\"π{β}🚲\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"π{β}🚲\""],
+      ["interpolation", "{β}"]
+    ]
+  },
+  {
+    "feature": "format",
+    "source": "var x = $\"{a,5:X2}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{a,5:X2}\""],
+      ["interpolation", "{a,5:X2}"]
+    ]
+  },
+  {
+    "feature": "adjacent",
+    "source": "var x = $\"{a}{b}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{a}{b}\""],
+      ["interpolation", "{a}"],
+      ["interpolation", "{b}"]
+    ]
+  },
+  {
+    "feature": "braces",
+    "source": "var x = $\"{{a}} {b}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{{a}} {b}\""],
+      ["interpolation", "{b}"]
+    ]
+  },
+  {
+    "feature": "literal and hole",
+    "source": "var x = $\"{{{n}}}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{{{n}}}\""],
+      ["interpolation", "{n}"]
+    ]
+  },
+  {
+    "feature": "escape",
+    "source": "var x = $\"\\t\\n\\\"{i}\\\\λ\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"\\t\\n\\\"{i}\\\\λ\""],
+      ["interpolation", "{i}"]
+    ]
+  },
+  {
+    "feature": "nested",
+    "source": "var x = $\"{x + $\"{y}\"} {z}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{x + $\"{y}\"} {z}\""],
+      ["interpolation", "{x + $\"{y}\"}"],
+      ["interpolated_string_expression", "$\"{y}\""],
+      ["interpolation", "{y}"],
+      ["interpolation", "{z}"]
+    ]
+  },
+  {
+    "feature": "space in hole",
+    "source": "var x = $\"{ x + y }\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{ x + y }\""],
+      ["interpolation", "{ x + y }"]
+    ]
+  },
+  {
+    "feature": "verbatim",
+    "source": "var x = $@\"{a}\"\"{b}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$@\"{a}\"\"{b}\""],
+      ["interpolation", "{a}"],
+      ["interpolation", "{b}"]
+    ]
+  },
+  {
+    "feature": "reverse prefix",
+    "source": "var x = @$\"π{c}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "@$\"π{c}\""],
+      ["interpolation", "{c}"]
+    ]
+  },
+  {
+    "feature": "verbatim multiline",
+    "source": "var x = $@\"ab\\a\n{b}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$@\"ab\\a\n{b}\""],
+      ["interpolation", "{b}"]
+    ]
+  },
+  {
+    "feature": "verbatim braces",
+    "source": "var x = $@\"{{a}} \"\"hi\"\"\";",
+    "ok": true,
+    "spans": [["interpolated_string_expression", "$@\"{{a}} \"\"hi\"\"\""]]
+  },
+  {
+    "feature": "raw interpolation",
+    "source": "var x = $\"\"\"x {a}\"\"\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"\"\"x {a}\"\"\""],
+      ["interpolation", "{a}"]
+    ]
+  },
+  {
+    "feature": "wider braces",
+    "source": "var x = $$\"\"\"{x} {{a}}\"\"\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$$\"\"\"{x} {{a}}\"\"\""],
+      ["interpolation", "{{a}}"]
+    ]
+  },
+  {
+    "feature": "extra braces",
+    "source": "var x = $$\"\"\"{{{x}}}\"\"\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$$\"\"\"{{{x}}}\"\"\""],
+      ["interpolation", "{{x}}"]
+    ]
+  },
+  {
+    "feature": "wide delimiter",
+    "source": "var x = $$$\"\"\"\"{a} {{b}} {{{c}}} x\"\"\"\";",
+    "ok": true,
+    "spans": [
+      [
+        "interpolated_string_expression",
+        "$$$\"\"\"\"{a} {{b}} {{{c}}} x\"\"\"\""
+      ],
+      ["interpolation", "{{{c}}}"]
+    ]
+  },
+  {
+    "feature": "nested delimiters",
+    "source": "var x = $$\"\"\"a {{ $\"{a}\" }} x\"\"\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$$\"\"\"a {{ $\"{a}\" }} x\"\"\""],
+      ["interpolation", "{{ $\"{a}\" }}"],
+      ["interpolated_string_expression", "$\"{a}\""],
+      ["interpolation", "{a}"]
+    ]
+  },
+  {
+    "feature": "inner raw",
+    "source": "var x = $\"{\"\"\"abc\"\"\"}\";",
+    "ok": true,
+    "spans": [
+      ["interpolated_string_expression", "$\"{\"\"\"abc\"\"\"}\""],
+      ["interpolation", "{\"\"\"abc\"\"\"}"],
+      ["raw_string_literal", "\"\"\"abc\"\"\""]
+    ]
+  },
+  {
+    "feature": "missing end",
+    "source": "var s = \"\"\"a\";",
+    "ok": false
+  },
+  {
+    "feature": "shorter end",
+    "source": "var s = \"\"\"\"a\"\"\";",
+    "ok": false
+  },
+  {
+    "feature": "extra close",
+    "source": "var s = \"\"\"a\"\"\"\";",
+    "ok": false
+  },
+  {
+    "feature": "no end",
+    "source": "var s = $\"abc;",
+    "ok": false
+  },
+  {
+    "feature": "unclosed hole",
+    "source": "var s = $\"{a\";",
+    "ok": false
+  },
+  {
+    "feature": "empty hole",
+    "source": "var s = $\"{}\";",
+    "ok": false
+  },
+  {
+    "feature": "stray brace",
+    "source": "var s = $\"a}\";",
+    "ok": false
+  },
+  {
+    "feature": "mismatched brace",
+    "source": "var s = $\"{{n}\";",
+    "ok": false
+  },
+  {
+    "feature": "regular newline",
+    "source": "var s = $\"x\ny\";",
+    "ok": false
+  },
+  {
+    "feature": "unknown escape",
+    "source": "var s = $\"\\q\";",
+    "ok": false
+  },
+  {
+    "feature": "spaced prefix",
+    "source": "var s = $ \"x\";",
+    "ok": false
+  },
+  {
+    "feature": "two dollars",
+    "source": "var s = $$\"a\";",
+    "ok": false
+  },
+  {
+    "feature": "duplicate prefix",
+    "source": "var s = @$@\"x\";",
+    "ok": false
+  },
+  {
+    "feature": "raw extra braces",
+    "source": "var s = $$\"\"\"{{{{x}}}}\"\"\";",
+    "ok": false
+  },
+  {
+    "feature": "raw missing brace",
+    "source": "var s = $$\"\"\"{{x}\"\"\";",
+    "ok": false
+  },
+  {
+    "feature": "raw orphan close",
+    "source": "var s = $$\"\"\"x}}\"\"\";",
+    "ok": false
+  },
+  {
+    "feature": "raw mismatched quotes",
+    "source": "var s = $\"\"\"\"x\"\"\";",
+    "ok": false
+  },
+  {
+    "feature": "ordinary lambda",
+    "source": "var f = (x,y) => x + y;",
+    "ok": true,
+    "spans": [["lambda_expression", "(x,y) => x + y"]]
+  },
+  {
+    "feature": "reference lambda",
+    "source": "var f = (ref x) => x;",
+    "ok": true,
+    "spans": [["lambda_expression", "(ref x) => x"]]
+  },
+  {
+    "feature": "mixed lambda",
+    "source": "var f = (x, in y) => x;",
+    "ok": true,
+    "spans": [["lambda_expression", "(x, in y) => x"]]
+  },
+  {
+    "feature": "readonly reference",
+    "source": "var f = (ref readonly a, b) => a;",
+    "ok": true,
+    "spans": [["lambda_expression", "(ref readonly a, b) => a"]]
+  },
+  {
+    "feature": "scoped reference",
+    "source": "var f = (scoped ref a) => a;",
+    "ok": true,
+    "spans": [["lambda_expression", "(scoped ref a) => a"]]
+  },
+  {
+    "feature": "typed lambda",
+    "source": "var f = (int a) => a;",
+    "ok": true,
+    "spans": [["lambda_expression", "(int a) => a"]]
+  },
+  {
+    "feature": "ref without name",
+    "source": "var f = (ref) => 1;",
+    "ok": false
+  },
+  {
+    "feature": "directive",
+    "source": "if (a) A();\n#if true\nelse B();\n#endif\n",
+    "ok": true,
+    "spans": [["preproc_if", "#if true\nelse B();\n#endif"]]
+  },
+  {
+    "feature": "no directive close",
+    "source": "if (a) A();\n#if true\nelse B();\n",
+    "ok": false
+  }
+]

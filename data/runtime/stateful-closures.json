@@ -1,0 +1,71 @@
+{
+  "javascript": [
+    {
+      "factory": "function $factory ( $param ) { @nl let $state = $seed ( $param ) ; @nl return ( $sample ) => { @nl $state = $step ( $state , $sample ) ; @nl return $state [ 0 ] ; @nl } ; @nl }",
+      "initial": "function $factory ( $param ) { return $seed ( $param ) ; }",
+      "bind": "const $stream = $callee ( $arg ) ;",
+      "create": "let $stream = $callee ( $arg ) ;",
+      "apply": "$callee = $step ( $callee , $arg ) ; const $stream = $callee [ 0 ] ;"
+    },
+    {
+      "factory": "function $factory ( $param ) { @nl let $state = $seed ( $param ) ; @nl return ( ) => { @nl $state = $step ( $state ) ; @nl return $state [ 0 ] ; @nl } ; @nl }",
+      "initial": "function $factory ( $param ) { return $seed ( $param ) ; }",
+      "bind": "const $stream = $callee ( $arg ) ;",
+      "create": "let $stream = $callee ( $arg ) ;",
+      "apply": "$callee = $step ( $callee ) ; const $stream = $callee [ 0 ] ;",
+      "read": "const $stream = $callee ( ) ;"
+    }
+  ],
+  "python": [
+    {
+      "factory": "def $factory ( $param ) : @nl @in $state = $seed ( $param ) @nl def $feed ( $sample ) : @nl @inner nonlocal $state @nl $state = $step ( $state , $sample ) @nl return $state [ 0 ] @nl @back return $feed @nl @out",
+      "initial": "def $factory ( $param ) : @nl @in return $seed ( $param ) @nl @out",
+      "bind": "$stream = $callee ( $arg ) @nl",
+      "create": "$stream = $callee ( $arg ) @nl",
+      "apply": "$callee = $step ( $callee , $arg ) @nl $stream = $callee [ 0 ] @nl"
+    },
+    {
+      "factory": "def $factory ( $param ) : @nl @in $state = $seed ( $param ) @nl def $feed ( ) : @nl @inner nonlocal $state @nl $state = $step ( $state ) @nl return $state [ 0 ] @nl @back return $feed @nl @out",
+      "initial": "def $factory ( $param ) : @nl @in return $seed ( $param ) @nl @out",
+      "bind": "$stream = $callee ( $arg ) @nl",
+      "create": "$stream = $callee ( $arg ) @nl",
+      "apply": "$callee = $step ( $callee ) @nl $stream = $callee [ 0 ] @nl",
+      "read": "$stream = $callee ( ) @nl"
+    }
+  ],
+  "go": [
+    {
+      "factory": "func $factory ( $param int ) func ( float64 ) float64 { @nl $state := $seed ( $param ) @nl return func ( $sample float64 ) float64 { @nl $state = $step ( $state , $sample ) @nl return $state [ 0 ] @nl } @nl }",
+      "initial": "func $factory ( $param int ) [ ] float64 { @nl return $seed ( $param ) @nl }",
+      "bind": "$stream := $callee ( $arg ) @nl",
+      "create": "$stream := $callee ( $arg ) @nl",
+      "apply": "$callee = $step ( $callee , $arg ) @nl $stream := $callee [ 0 ] @nl"
+    },
+    {
+      "factory": "func $factory ( $param [ ] int ) func ( ) int { @nl $state := $seed ( $param ) @nl return func ( ) int { @nl $state = $step ( $state ) @nl return $state [ 0 ] @nl } @nl }",
+      "initial": "func $factory ( $param [ ] int ) [ ] int { @nl return $seed ( $param ) @nl }",
+      "bind": "$stream := $callee ( $arg ) @nl",
+      "create": "$stream := $callee ( $arg ) @nl",
+      "apply": "$callee = $step ( $callee ) @nl $stream := $callee [ 0 ] @nl",
+      "read": "$stream := $callee ( ) @nl"
+    }
+  ],
+  "rust": [
+    {
+      "factory": "fn $factory ( $param : i64 ) -> impl FnMut ( f64 ) -> f64 { @nl let mut $state = $seed ( $param ) ; @nl return move | $sample : f64 | -> f64 { @nl $state = $step ( $state . clone ( ) , $sample ) ; @nl return $state [ 0 ] ; @nl } ; @nl }",
+      "initial": "fn $factory ( $param : i64 ) -> Vec < f64 > { return $seed ( $param ) ; }",
+      "bind": "let mut $stream = $callee ( $arg ) ;",
+      "create": "let mut $stream = $callee ( $arg ) ;",
+      "read": "let $stream = $callee ( $arg ) ;",
+      "apply": "$callee = $step ( $callee . clone ( ) , $arg ) ; let $stream = $callee [ 0 ] ;"
+    },
+    {
+      "factory": "fn $factory ( $param : Vec < i64 > ) -> impl FnMut ( ) -> i64 { @nl let mut $state = $seed ( $param ) ; @nl return move || -> i64 { @nl $state = $step ( $state . clone ( ) ) ; @nl return $state [ 0 ] ; @nl } ; @nl }",
+      "initial": "fn $factory ( $param : Vec < i64 > ) -> Vec < i64 > { return $seed ( $param ) ; }",
+      "bind": "let mut $stream = $callee ( $arg ) ;",
+      "create": "let mut $stream = $callee ( $arg ) ;",
+      "read": "let $stream = $callee ( ) ;",
+      "apply": "$callee = $step ( $callee . clone ( ) ) ; let $stream = $callee [ 0 ] ;"
+    }
+  ]
+}

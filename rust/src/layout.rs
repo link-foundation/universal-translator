@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::formal::comment_syntax::block_comment_end;
 use crate::formal::languages::Syntax;
+use crate::formal::runtime_operations::is_runtime_heading;
 
 fn is_gap(c: char) -> bool {
     (c as u32) <= 0x20 && c != '\n' && c != '\r'
@@ -434,7 +435,12 @@ fn align_comments(
     for after in code.into_iter().chain([(source.len(), target.len())]) {
         let comments = |tokens: &[Token], start: usize, end: usize| -> Vec<usize> {
             (start..end)
-                .filter(|&at| tokens[at].kind == Kind::Comment && !tokens[at].key.starts_with("c!"))
+                .filter(|&at| {
+                    let token = &tokens[at];
+                    token.kind == Kind::Comment
+                        && !token.key.starts_with("c!")
+                        && !is_runtime_heading(&token.key[1..])
+                })
                 .collect()
         };
         let a = comments(source, before.0, after.0);

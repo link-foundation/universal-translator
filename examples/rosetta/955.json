@@ -1,0 +1,28 @@
+{
+  "revision": 415883,
+  "scope": "priority",
+  "source": "import { readCharacter } from './common-library.mjs';\n\nlet count = 0;\nlet inside = 0;\nlet ch = readCharacter();\nwhile (ch !== \"\") {\n  if (ch === \" \" || ch === \"\\t\" || ch === \"\\r\" || ch === \"\\n\") {\n    inside = 0;\n  } else if (inside === 0) {\n    count++;\n    inside = 1;\n  }\n  ch = readCharacter();\n}\nconsole.log(count);\n",
+  "sources": {
+    "python": "from common_library import read_character\n\nwords = 0\npending = 0\nsymbol = read_character()\nwhile symbol != \"\":\n    if symbol == \"\\n\" or symbol == \" \" or symbol == \"\\t\" or symbol == \"\\r\":\n        words += pending\n        pending = 0\n    else:\n        pending = 1\n    symbol = read_character()\nprint(words + pending)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    total := 0\n    start := 1\n    c := utReadCharacter()\n    for c != \"\" {\n        if c == \" \" || c == \"\\t\" || c == \"\\n\" || c == \"\\r\" {\n            start = 1\n        } else {\n            total += start\n            start = 0\n        }\n        c = utReadCharacter()\n    }\n    fmt.Println(total)\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_character;\n\nfn main() {\n    let mut count = 0;\n    let mut width = 0;\n    let mut letter = read_character();\n    while letter != \"\" {\n        if letter == \"\\t\" || letter == \" \" || letter == \"\\r\" || letter == \"\\n\" {\n            width = 0;\n        } else {\n            if width == 0 {\n                count += 1;\n            }\n            width += 1;\n        }\n        letter = read_character();\n    }\n    println!(\"{}\", count);\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "0\n"
+    },
+    {
+      "input": " \t\r\n\n",
+      "stdout": "0\n"
+    },
+    {
+      "input": "one\ttwo\n\nthree\r\n🦊  é\n",
+      "stdout": "5\n"
+    },
+    {
+      "input": "a\u0000b last",
+      "stdout": "2\n"
+    }
+  ]
+}

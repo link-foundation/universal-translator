@@ -9,7 +9,7 @@ pub use std::net::{TcpListener, TcpStream};
 use std::thread::{self, JoinHandle};
 
 pub fn print_line(text: &str) {
-    print!("{text}\n");
+    println!("{text}");
 }
 
 pub fn write_text(text: &str) {
@@ -21,7 +21,7 @@ pub fn write_integer(integer: i64) {
 }
 
 pub fn end_line() {
-    print!("\n");
+    println!();
 }
 
 pub fn map_create<T>() -> BTreeMap<String, T> {
@@ -88,6 +88,26 @@ pub fn queue_size<T>(values: &VecDeque<T>) -> i64 {
     values.len() as i64
 }
 
+pub fn read_character() -> String {
+    let mut input = io::stdin().lock();
+    let mut bytes = [0; 4];
+    if input.read(&mut bytes[..1]).expect("Read standard input") == 0 {
+        return String::new();
+    }
+    let width = match bytes[0] {
+        0..=127 => 1,
+        128..=223 => 2,
+        224..=239 => 3,
+        _ => 4,
+    };
+    input
+        .read_exact(&mut bytes[1..width])
+        .expect("Read UTF-8 character");
+    std::str::from_utf8(&bytes[..width])
+        .expect("Decode UTF-8 character")
+        .to_owned()
+}
+
 pub fn read_line() -> String {
     let mut line = String::new();
     io::stdin()
@@ -116,6 +136,104 @@ pub fn read_file_lines(path: &str) -> Vec<String> {
 
 pub fn write_file(path: &str, contents: &str) {
     fs::write(path, contents).expect("Write UTF-8 file");
+}
+
+pub fn append_file(path: &str, contents: &str) {
+    fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(path)
+        .expect("Open UTF-8 file for append")
+        .write_all(contents.as_bytes())
+        .expect("Append UTF-8 text");
+}
+
+pub fn is_file(path: &str) -> bool {
+    std::path::Path::new(path).is_file()
+}
+
+pub fn is_directory(path: &str) -> bool {
+    std::path::Path::new(path).is_dir()
+}
+
+pub fn is_symlink(path: &str) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|info| info.file_type().is_symlink())
+}
+
+pub fn list_directory(path: &str) -> Vec<String> {
+    let mut names: Vec<_> = fs::read_dir(path)
+        .expect("Read directory")
+        .map(|entry| {
+            entry
+                .expect("Read entry")
+                .file_name()
+                .into_string()
+                .expect("UTF-8 name")
+        })
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+pub fn real_path(path: &str) -> String {
+    fs::canonicalize(path)
+        .expect("Resolve path")
+        .into_os_string()
+        .into_string()
+        .expect("UTF-8 path")
+}
+
+pub fn file_size(path: &str) -> i64 {
+    i64::try_from(fs::metadata(path).expect("Get file size").len()).expect("File size exceeds i64")
+}
+
+pub fn make_directory(path: &str) {
+    match fs::create_dir(path) {
+        Ok(()) => (),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists && is_directory(path) => (),
+        Err(error) => panic!("Create directory: {}", error),
+    }
+}
+
+pub fn remove_file(path: &str) {
+    fs::remove_file(path).expect("Remove file");
+}
+
+pub fn remove_directory(path: &str) {
+    fs::remove_dir(path).expect("Remove directory");
+}
+
+pub fn rename_path(path: &str, destination: &str) {
+    fs::rename(path, destination).expect("Rename path");
+}
+
+pub fn try_truncate_file(path: &str, size: i64) -> bool {
+    let Ok(size) = u64::try_from(size) else {
+        return false;
+    };
+    let Ok(file) = fs::OpenOptions::new().write(true).open(path) else {
+        return false;
+    };
+    let Ok(info) = file.metadata() else {
+        return false;
+    };
+    info.is_file() && size < info.len() && file.set_len(size).is_ok()
+}
+
+pub fn read_file_bytes(path: &str) -> Vec<i64> {
+    fs::read(path)
+        .expect("Read file bytes")
+        .into_iter()
+        .map(i64::from)
+        .collect()
+}
+
+pub fn write_file_bytes(path: &str, contents: &[i64]) {
+    let bytes: Vec<u8> = contents
+        .iter()
+        .map(|&byte| u8::try_from(byte).expect("File byte values must be integers from 0 to 255"))
+        .collect();
+    fs::write(path, bytes).expect("Write file bytes");
 }
 
 pub fn process_arguments(include_program: bool) -> Vec<String> {

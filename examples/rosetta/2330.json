@@ -1,0 +1,15 @@
+{
+  "revision": 418339,
+  "scope": "priority",
+  "source": "function bit(enabled) {\n  if (enabled) {\n    return 1;\n  }\n  return 0;\n}\n\nconst on = true;\nconst off = false;\nconsole.log(bit(on));\nconsole.log(bit(off));\nconsole.log(bit(!on));\nconsole.log(bit(!off));\n",
+  "sources": {
+    "python": "def as_number(flag):\n    if not flag:\n        return 0\n    return 1\n\nyes = True\nno = False\nprint(as_number(yes))\nprint(as_number(no))\nprint(as_number(not yes))\nprint(as_number(not no))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc digit(b bool) int {\n    if b {\n        return 1\n    }\n    return 0\n}\n\nfunc main() {\n    enabled := true\n    disabled := false\n    fmt.Println(digit(enabled))\n    fmt.Println(digit(disabled))\n    fmt.Println(digit(!enabled))\n    fmt.Println(digit(!disabled))\n}\n",
+    "rust": "fn number(value: bool) -> i64 {\n    if !value {\n        return 0;\n    }\n    return 1;\n}\n\nfn main() {\n    let high = true;\n    let low = false;\n    println!(\"{}\", number(high));\n    println!(\"{}\", number(low));\n    println!(\"{}\", number(!high));\n    println!(\"{}\", number(!low));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "1\n0\n0\n1\n"
+    }
+  ]
+}

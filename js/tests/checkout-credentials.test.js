@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'test-anywhere';
 import { readdirSync, readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 
 const WORKFLOW_DIR = '.github/workflows';
 
@@ -14,70 +15,20 @@ function listWorkflowFiles() {
   return readdirSync(WORKFLOW_DIR).filter((file) => /\.ya?ml$/.test(file));
 }
 
-function getStepBlocks(jobBlock) {
-  // Split a job body into step blocks: each starts at `- ` (six-space
-  // indent inside `steps:`) and runs until the next step at the same indent.
-  const lines = jobBlock.split('\n');
-  const starts = [];
-
-  for (let index = 0; index < lines.length; index += 1) {
-    if (/^ {6}- /.test(lines[index])) {
-      starts.push(index);
-    }
-  }
-
-  return starts.map((start, position) => {
-    const end =
-      position + 1 < starts.length ? starts[position + 1] : lines.length;
-    return lines.slice(start, end).join('\n');
-  });
-}
-
-function getJobBlock(workflow, jobName) {
-  const lines = workflow.split('\n');
-  const start = lines.findIndex((line) => line === `  ${jobName}:`);
-
-  if (start === -1) {
-    return '';
-  }
-
-  const end = lines.findIndex(
-    (line, index) => index > start && /^[ ]{2}[a-zA-Z0-9_-]+:\s*$/.test(line)
-  );
-
-  return lines.slice(start, end === -1 ? lines.length : end).join('\n');
-}
-
-function listWorkflowJobs(workflow) {
-  const jobsStart = workflow.indexOf('\njobs:\n');
-  const jobsBody = jobsStart === -1 ? '' : workflow.slice(jobsStart);
-
-  return Array.from(
-    jobsBody.matchAll(/^[ ]{2}([a-zA-Z0-9_-]+):\s*$/gm),
-    (match) => match[1]
-  );
-}
-
 function listCheckouts(workflow) {
-  const checkouts = [];
-
-  for (const jobName of listWorkflowJobs(workflow)) {
-    const jobBlock = getJobBlock(workflow, jobName);
-
-    for (const step of getStepBlocks(jobBlock)) {
-      if (!/uses: actions\/checkout@/.test(step)) {
-        continue;
-      }
-
-      checkouts.push({
-        job: jobName,
-        persists: /persist-credentials:\s*true/.test(step),
-        drops: /persist-credentials:\s*false/.test(step),
-      });
-    }
-  }
-
-  return checkouts;
+  // Resolve aliases before inspecting credentials, including on retry steps.
+  return Object.entries(parse(workflow).jobs).flatMap(([job, { steps = [] }]) =>
+    steps
+      .filter(({ uses }) => /^actions\/checkout@/iu.test(uses))
+      .map((step) => {
+        const value = step.with?.['persist-credentials'];
+        return {
+          job,
+          persists: value === true || value === 'true',
+          drops: value === false || value === 'false',
+        };
+      })
+  );
 }
 
 // The only jobs allowed to keep the job token in .git/config are the ones
@@ -87,6 +38,39 @@ function listCheckouts(workflow) {
 const JOBS_THAT_PUSH = new Set(['release', 'instant-release']);
 
 describe('checkout credential persistence (artipacked)', () => {
+  it('resolves aliased inputs and detects implicit defaults and unsafe retries', () => {
+    const steps = listCheckouts(`jobs:
+  verify:
+    steps:
+      - uses: actions/checkout@v7
+        with: &inputs
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with: *inputs
+      - uses: actions/checkout@v7
+        # persist-credentials: false
+      - uses: actions/checkout@v7
+        with: &unsafe
+          persist-credentials: 'true'
+      - uses: actions/checkout@v7
+        with: *unsafe
+`);
+    expect(steps.map(({ drops }) => drops)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(steps.map(({ persists }) => persists)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
+
   it('drops the credential on every checkout in a job that does not push', () => {
     const offenders = [];
 

@@ -1,0 +1,28 @@
+{
+  "revision": 417213,
+  "scope": "priority",
+  "source": "import { readCharacter } from './common-library.mjs';\n\nlet ch = readCharacter();\nwhile (ch !== \"\") {\n  process.stdout.write(ch);\n  ch = readCharacter();\n}\n",
+  "sources": {
+    "python": "from common_library import read_character\n\nsymbol = read_character()\nwhile symbol != \"\":\n    print(symbol, end=\"\")\n    symbol = read_character()\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    current := utReadCharacter()\n    for current != \"\" {\n        fmt.Print(current)\n        current = utReadCharacter()\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_character;\n\nfn main() {\n    let mut scalar = read_character();\n    while scalar != \"\" {\n        print!(\"{}\", scalar);\n        scalar = read_character();\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": ""
+    },
+    {
+      "input": "last line",
+      "stdout": "last line"
+    },
+    {
+      "input": "a\r\n\n\tb\r",
+      "stdout": "a\r\n\n\tb\r"
+    },
+    {
+      "input": "\u0000é🦊é\n\u0000",
+      "stdout": "\u0000é🦊é\n\u0000"
+    }
+  ]
+}

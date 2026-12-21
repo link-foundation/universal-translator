@@ -1,0 +1,634 @@
+[
+  {
+    "feature": "assignment",
+    "source": "x = 2",
+    "ok": true
+  },
+  {
+    "feature": "two statements",
+    "source": "x = y; z = 2\n",
+    "ok": true
+  },
+  {
+    "feature": "nested dedent",
+    "source": "if a:\n    if b:\n        x = 1\ny = 2\n",
+    "ok": true,
+    "spans": [
+      ["block", "\n    if b:\n        x = 1"],
+      ["block", "\n        x = 1"]
+    ]
+  },
+  {
+    "feature": "dedent to parent",
+    "source": "while a:\n    if b:\n        x=1\n    y=2",
+    "ok": true,
+    "spans": [
+      ["block", "\n    if b:\n        x=1\n    y=2"],
+      ["block", "\n        x=1"]
+    ]
+  },
+  {
+    "feature": "inline suite",
+    "source": "if a: y = 2\n",
+    "ok": true,
+    "spans": [["block", " y = 2"]]
+  },
+  {
+    "feature": "else block",
+    "source": "if a:\n    x=0\nelse:\n    x=1\n",
+    "ok": true,
+    "spans": [
+      ["block", "\n    x=0"],
+      ["block", "\n    x=1"]
+    ]
+  },
+  {
+    "feature": "comments",
+    "source": "if a: # start\n    # body\n    x = 1 # inline\n    # tail\ny = 0\n",
+    "ok": true,
+    "spans": [
+      ["block", " # start\n    # body\n    x = 1"],
+      ["comment", "# start"],
+      ["comment", "# body"],
+      ["comment", "# inline"],
+      ["comment", "# tail"]
+    ]
+  },
+  {
+    "feature": "empty line",
+    "source": "if a:\n\n    pass\n\nx = 2\n",
+    "ok": true,
+    "spans": [["block", "\n\n    pass"]]
+  },
+  {
+    "feature": "tab block",
+    "source": "if a:\n\tpass\nx=1",
+    "ok": true,
+    "spans": [["block", "\n\tpass"]]
+  },
+  {
+    "feature": "crlf",
+    "source": "if a:\r\n    x=1\r\ny=0\r\n",
+    "ok": true,
+    "spans": [["block", "\r\n    x=1"]]
+  },
+  {
+    "feature": "continuation",
+    "source": "x = 1 + \\\n    2\n",
+    "ok": true
+  },
+  {
+    "feature": "inside parentheses",
+    "source": "if x:\n    x = (\n        1 +\n        2\n    )\n    y = 3\n",
+    "ok": true,
+    "spans": [
+      ["block", "\n    x = (\n        1 +\n        2\n    )\n    y = 3"]
+    ]
+  },
+  {
+    "feature": "missing indent",
+    "source": "if a:\nx=1\n",
+    "ok": false
+  },
+  {
+    "feature": "bad dedent",
+    "source": "if a:\n    x=1\n  y=0\n",
+    "ok": false
+  },
+  {
+    "feature": "unexpected indentation",
+    "source": "x=0\n    y=1\n",
+    "ok": false
+  },
+  {
+    "feature": "unterminated block",
+    "source": "if a:",
+    "ok": false
+  },
+  {
+    "feature": "same line",
+    "source": "x=2 y=3",
+    "ok": false
+  },
+  {
+    "feature": "simple",
+    "source": "print('é')",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "é"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "triple quotes",
+    "source": "x = \"\"\"a\nb\"\"\"\n",
+    "ok": true,
+    "spans": [
+      ["string_start", "\"\"\""],
+      ["string_content", "a\nb"],
+      ["string_end", "\"\"\""]
+    ]
+  },
+  {
+    "feature": "two delimiters",
+    "source": "x = ''''a''b'''",
+    "ok": true,
+    "spans": [
+      ["string_start", "'''"],
+      ["string_content", "'a''b"],
+      ["string_end", "'''"]
+    ]
+  },
+  {
+    "feature": "single newline",
+    "source": "x = 'a\nb'\n",
+    "ok": false
+  },
+  {
+    "feature": "mismatched quote",
+    "source": "a = 'x\"",
+    "ok": false
+  },
+  {
+    "feature": "open triple",
+    "source": "x = \"\"\"a\"",
+    "ok": false
+  },
+  {
+    "feature": "escape",
+    "source": "print('a\\nb')\n",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "a\\nb"],
+      ["escape_sequence", "\\n"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "raw string",
+    "source": "a = r\"a\\nb\\\"x\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "r\""],
+      ["string_content", "a\\nb\\\"x"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "literal braces",
+    "source": "a = \"µ{x}\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "\""],
+      ["string_content", "µ{x}"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "bytes",
+    "source": "x = b'\\u0041\\n'",
+    "ok": true,
+    "spans": [
+      ["string_start", "b'"],
+      ["string_content", "\\u0041\\n"],
+      ["escape_sequence", "\\n"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "legacy",
+    "source": "x = `x`",
+    "ok": true,
+    "spans": [
+      ["string_start", "`"],
+      ["string_content", "x"],
+      ["string_end", "`"]
+    ]
+  },
+  {
+    "feature": "interpolation",
+    "source": "x = f\"{b} π\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "f\""],
+      ["interpolation", "{b}"],
+      ["string_content", " π"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "nested interpolation",
+    "source": "x = f\"hi {f'{a}'}!\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "f\""],
+      ["string_content", "hi "],
+      ["interpolation", "{f'{a}'}"],
+      ["string_start", "f'"],
+      ["interpolation", "{a}"],
+      ["string_end", "'"],
+      ["string_content", "!"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "brace pair",
+    "source": "x = f\"{{{{{a}}}}}\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "f\""],
+      ["string_content", "{{{{"],
+      ["escape_interpolation", "{{"],
+      ["escape_interpolation", "{{"],
+      ["interpolation", "{a}"],
+      ["string_content", "}}}}"],
+      ["escape_interpolation", "}}"],
+      ["escape_interpolation", "}}"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "raw format",
+    "source": "x = fr\"\\n{value}\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "fr\""],
+      ["string_content", "\\n"],
+      ["interpolation", "{value}"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "literal backslash",
+    "source": "x = \"\\\\\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "\""],
+      ["string_content", "\\\\"],
+      ["escape_sequence", "\\\\"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "open interpolation",
+    "source": "x = f\"{x\"",
+    "ok": false
+  },
+  {
+    "feature": "lone closing brace",
+    "source": "x = f\"}\"",
+    "ok": false
+  },
+  {
+    "feature": "space interior",
+    "source": "x = '  #x'",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "  #x"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "adjacent",
+    "source": "x = 'x' 'y'",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "x"],
+      ["string_end", "'"],
+      ["string_start", "'"],
+      ["string_content", "y"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "empty",
+    "source": "x = ''",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "template",
+    "source": "t'{thing}'",
+    "ok": true,
+    "spans": [
+      ["string_start", "t'"],
+      ["interpolation", "{thing}"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "pattern",
+    "source": "match x:\n    case _:\n        pass\n",
+    "ok": true,
+    "spans": [
+      ["block", "\n    case _:\n        pass"],
+      ["block", "\n        pass"]
+    ]
+  },
+  {
+    "feature": "suite ends at EOF",
+    "source": "def f(a):\n    return a",
+    "ok": true,
+    "spans": [["block", "\n    return a"]]
+  },
+  {
+    "feature": "blank input",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "unicode identifier",
+    "source": "α = '\\u03b1'\n",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "\\u03b1"],
+      ["escape_sequence", "\\u03b1"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "stray indentation",
+    "source": "  x=1\n",
+    "ok": false
+  },
+  {
+    "feature": "line comment",
+    "source": "# py\nx = 0\n",
+    "ok": true,
+    "spans": [["comment", "# py"]]
+  },
+  {
+    "feature": "comment without suite",
+    "source": "if x:\n    # only a comment\n",
+    "ok": false
+  },
+  {
+    "feature": "over-indented sibling",
+    "source": "if x:\n    pass\n        pass\n",
+    "ok": false
+  },
+  {
+    "feature": "missing inner indent",
+    "source": "if x:\n    if y:\n    pass\n",
+    "ok": false
+  },
+  {
+    "feature": "incomplete inner suite",
+    "source": "if x:\n    if y:\npass\n",
+    "ok": false
+  },
+  {
+    "feature": "double dedent with sibling",
+    "source": "if x:\n    if y:\n        pass\n    pass\npass",
+    "ok": true,
+    "spans": [
+      ["block", "\n    if y:\n        pass\n    pass"],
+      ["block", "\n        pass"]
+    ]
+  },
+  {
+    "feature": "adjacent block",
+    "source": "if x:\n    if y:\n        pass\n    if z:\n        pass\nz = 1",
+    "ok": true,
+    "spans": [
+      ["block", "\n    if y:\n        pass\n    if z:\n        pass"],
+      ["block", "\n        pass"],
+      ["block", "\n        pass"]
+    ]
+  },
+  {
+    "feature": "same-line nested",
+    "source": "if x:\n    if y: pass\n    z=1\n",
+    "ok": true,
+    "spans": [
+      ["block", "\n    if y: pass\n    z=1"],
+      ["block", " pass"]
+    ]
+  },
+  {
+    "feature": "quoted hash",
+    "source": "x = '#x'\n",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "#x"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "backslash escapes quote",
+    "source": "a = 'it\\'s'",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "it\\'s"],
+      ["escape_sequence", "\\'"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "triple raw",
+    "source": "x = r\"\"\"a\\\"\"\"b\"\"\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "r\"\"\""],
+      ["string_content", "a\\\"\"\"b"],
+      ["string_end", "\"\"\""]
+    ]
+  },
+  {
+    "feature": "mixed quote",
+    "source": "x = f\"{'abc'}\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "f\""],
+      ["interpolation", "{'abc'}"],
+      ["string_start", "'"],
+      ["string_content", "abc"],
+      ["string_end", "'"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "two empty",
+    "source": "x = \"\" ''",
+    "ok": true,
+    "spans": [
+      ["string_start", "\""],
+      ["string_end", "\""],
+      ["string_start", "'"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "raw missing quote",
+    "source": "x = r\"ab\\\"",
+    "ok": false
+  },
+  {
+    "feature": "raw bytes",
+    "source": "x = rb\"\\x00\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "rb\""],
+      ["string_content", "\\x00"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "multiline specifier",
+    "source": "f\"\"\"{value:>{width}}\nxx\"\"\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "f\"\"\""],
+      ["interpolation", "{value:>{width}}"],
+      ["string_content", "\nxx"],
+      ["string_end", "\"\"\""]
+    ]
+  },
+  {
+    "feature": "repeated prefix",
+    "source": "x = rr\"str\"",
+    "ok": false
+  },
+  {
+    "feature": "incompatible prefixes",
+    "source": "x = fb'abc'",
+    "ok": false
+  },
+  {
+    "feature": "unclosed raw triple",
+    "source": "x = r'''abc''",
+    "ok": false
+  },
+  {
+    "feature": "raw string starts with escape",
+    "source": "x = r\"\\n\"",
+    "ok": true,
+    "spans": [
+      ["string_start", "r\""],
+      ["string_content", "\\n"],
+      ["string_end", "\""]
+    ]
+  },
+  {
+    "feature": "comment after inline",
+    "source": "if x: y = 2 # ok\nz = 3",
+    "ok": true,
+    "spans": [
+      ["block", " y = 2"],
+      ["comment", "# ok"]
+    ]
+  },
+  {
+    "feature": "quote following dedent",
+    "source": "if a:\n    pass\n'x'",
+    "ok": true,
+    "spans": [
+      ["block", "\n    pass"],
+      ["string_start", "'"],
+      ["string_content", "x"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "mixed delimiters",
+    "source": "a = \" ) # ! \" + '()'",
+    "ok": true,
+    "spans": [
+      ["string_start", "\""],
+      ["string_content", " ) # ! "],
+      ["string_end", "\""],
+      ["string_start", "'"],
+      ["string_content", "()"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "escaped newline",
+    "source": "x = 'hello\\\nworld'",
+    "ok": true,
+    "spans": [
+      ["string_start", "'"],
+      ["string_content", "hello\\\nworld"],
+      ["escape_sequence", "\\\n"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "suite containing f-string",
+    "source": "if a:\n    x=f'{a}'\n    z = 2\nx=3\n",
+    "ok": true,
+    "spans": [
+      ["block", "\n    x=f'{a}'\n    z = 2"],
+      ["string_start", "f'"],
+      ["interpolation", "{a}"],
+      ["string_end", "'"]
+    ]
+  },
+  {
+    "feature": "indent before continuation",
+    "source": "if True:\n    \\\n        1\n    \\\n2\nelse:\n    3\n",
+    "ok": true,
+    "spans": [
+      ["block", "\n    \\\n        1\n    \\\n2"],
+      ["block", "\n    3"]
+    ]
+  },
+  {
+    "feature": "ambiguous tabs",
+    "source": "if x:\n\tpass\n        pass\n",
+    "ok": false
+  },
+  {
+    "feature": "equivalent columns",
+    "source": "if x:\n \tpass\n\t pass\n",
+    "ok": false
+  },
+  {
+    "feature": "indented tab",
+    "source": "if x:\n \tpass\n \tpass\n",
+    "ok": true,
+    "spans": [["block", "\n \tpass\n \tpass"]]
+  },
+  {
+    "feature": "tab space ambiguity",
+    "source": "if x:\n  if y:\n\tpass\n",
+    "ok": false
+  },
+  {
+    "feature": "only spaces",
+    "source": " \n # ok\n",
+    "ok": true,
+    "spans": [["comment", "# ok"]]
+  },
+  {
+    "feature": "whitespace between levels",
+    "source": "if x:\n    if y:\n        pass\n      pass\n",
+    "ok": false
+  },
+  {
+    "feature": "inline comment follows colon",
+    "source": "if x: # start\nx=0\n",
+    "ok": false
+  },
+  {
+    "feature": "bad first dedent",
+    "source": "if x:\n    pass\n y=1\n",
+    "ok": false
+  },
+  {
+    "feature": "tabs after blank",
+    "source": "if x:\n\n\tpass\n\tpass\n",
+    "ok": true,
+    "spans": [["block", "\n\n\tpass\n\tpass"]]
+  }
+]

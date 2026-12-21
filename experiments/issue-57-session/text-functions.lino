@@ -1,0 +1,400 @@
+# Each line is a sequence of literals and named CST captures. Repeated
+# captures must agree. Each rule defines the same operation on both sides.
+text-functions:
+  split-once:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  const at = " $argument ".indexOf('" $character "');"
+      "  return at < 0"
+      "    ? { " $first ": " $argument ", " $second ": undefined }"
+      "    : { " $first ": " $argument ".slice(0, at), " $second ": " $argument ".slice(at + 1) };"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> (&str, Option<&str>) {"
+      "    match " $argument ".split_once('" $character "') {"
+      "        Some((" $first ", " $second ")) => (" $first ", Some(" $second ")),"
+      "        None => (" $argument ", None),"
+      "    }"
+      "}"
+  starts-with:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".startsWith('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".starts_with('" $character "')"
+      "}"
+  ends-with:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".endsWith('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".ends_with('" $character "')"
+      "}"
+  contains:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".includes('" $character "');"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".contains('" $character "')"
+      "}"
+  is-empty:
+    javascript:
+      "export function " $name "(" $argument ") {"
+      "  return " $argument ".length === 0;"
+      "}"
+    rust:
+      "pub fn " $name "(" $argument ": &str) -> bool {"
+      "    " $argument ".is_empty()"
+      "}"
+  prefix-text:
+    javascript:
+      "export const " $name " = (" $argument ") => `" $prefix "${" $argument "}`;"
+    rust:
+      "pub(crate) fn " $name "(" $argument ": &str) -> String {"
+      '    format!("' $prefix '{' $argument '}")'
+      "}"
+  static-alias-reexport:
+    javascript:
+      "export { " $symbol " as " $alias " } from './" $javascript ".js';"
+    rust:
+      "pub(crate) use super::" $rust "::" $symbol " as " $alias ";"
+  static-named-reexport:
+    javascript:
+      "export { " $symbol " } from './" $javascript ".js';"
+    rust:
+      "pub(crate) use super::" $rust "::" $symbol ";"
+  static-star-reexport:
+    javascript:
+      "export * from './" $javascript ".js';"
+    rust:
+      "pub(crate) use super::" $rust "::*;"
+  suffix-search:
+    javascript:
+      "export function " $name "(" $items ") {"
+      "  const " $index " = " $items ".findLastIndex(({ " $skip " }) => !" $skip ");"
+      "  const " $record " = " $items "[" $index "];"
+      "  const " $count " = " $items ".length - 1 - " $index ";"
+      "  return " $record "?." $accept " && " $count " > 0 ? { " $record ", " $count " } : undefined;"
+      "}"
+    rust:
+      "pub fn " $name "<T>("
+      "    " $items ": &[T],"
+      "    " $skip ": impl Fn(&T) -> bool,"
+      "    " $accept ": impl Fn(&T) -> bool,"
+      ") -> Option<(&T, usize)> {"
+      "    let " $index " = " $items ".iter().rposition(|item| !" $skip "(item))?;"
+      "    let selected_" $record " = &" $items "[" $index "];"
+      "    let " $count " = " $items ".len() - 1 - " $index ";"
+      "    (" $accept "(selected_" $record ") && " $count " > 0).then_some((selected_" $record ", " $count "))"
+      "}"
+  delimited-scan:
+    javascript:
+      "export function " $name "("
+      "  " $chars ","
+      "  " $index ","
+      "  [" $open ", " $close "],"
+      "  " $nested " = false,"
+      "  " $strings " = false"
+      ") {"
+      "  const matches = (at, mark) => {"
+      "    for (let offset = 0; offset < mark.length; offset += 1) {"
+      "      if (" $chars "[at + offset] !== mark[offset]) {"
+      "        return false;"
+      "      }"
+      "    }"
+      "    return true;"
+      "  };"
+      "  let end = " $index " + " $open ".length;"
+      "  let " $depth " = 1;"
+      "  let " $quoted " = false;"
+      "  while (end < " $chars ".length && " $depth ") {"
+      "    if " $steps
+      "    } else {"
+      "      end += 1;"
+      "    }"
+      "  }"
+      "  return { end, closed: " $depth " === 0 };"
+      "}"
+    rust:
+      "pub(crate) fn " $name "("
+      "    " $chars ": &[char],"
+      "    " $index ": usize,"
+      "    " $open ": &[char],"
+      "    " $close ": &[char],"
+      "    " $nested ": bool,"
+      "    " $strings ": bool,"
+      ") -> (usize, bool) {"
+      "    let matches = |at: usize, mark: &[char]| " $chars ".get(at..at + mark.len()) == Some(mark);"
+      "    let mut end = " $index " + " $open ".len();"
+      "    let mut " $depth " = 1;"
+      "    let mut " $quoted " = false;"
+      "    while end < " $chars ".len() && " $depth " > 0 {"
+      "        if " $steps
+      "        } else {"
+      "            end += 1;"
+      "        }"
+      "    }"
+      "    (end, " $depth " == 0)"
+      "}"
+  signed-minimum-export:
+    javascript:
+      "export const " $alias " = -(2n ** 63n);"
+    rust:
+      "pub const " $alias ": i64 = i64::MIN;"
+  selected-positions:
+    javascript:
+      "function " $name "(" $count ", " $result ", " $slots " = []) {"
+      "  const " $entries " = " $result " === '" $prefix "' ? [0] : [];"
+      "  for (let " $index " = 0; " $index " < " $count "; " $index " += 1) {"
+      "    if (" $slots "[" $index "] === '" $prefix "') {"
+      "      " $entries ".push(" $index " + 1);"
+      "    }"
+      "  }"
+      "  return " $entries ";"
+      "}"
+    rust:
+      "fn " $name "(" $count ": usize, " $result ": Option<&str>, " $slots ": Option<&[&str]>) -> Vec<usize> {"
+      '    let mut ' $entries ' = if ' $result ' == Some("' $prefix '") { vec![0] } else { vec![] };'
+      "    for " $index " in 0.." $count " {"
+      '        if ' $slots '.unwrap_or(&[]).get(' $index ').copied() == Some("' $prefix '") {'
+      "            " $entries ".push(" $index " + 1);"
+      "        }"
+      "    }"
+      "    " $entries
+      "}"
+  length-prefixed-lines:
+    javascript:
+      "export function " $name "({"
+      "  " $count ","
+      "  " $result ","
+      "  " $slots ","
+      "}) {"
+      "  const " $entries " = " $select "(" $count ", " $result ", " $slots ");"
+      "  return " $entries ".length"
+      "    ? ["
+      "        `" $wide " ${" $alias "}`,"
+      "        '" $prefix "',"
+      "        ...[" $entries ".length, ..." $entries "].flatMap((" $value ") => ["
+      "          `" $small " ${" $value "}`,"
+      "          '" $prefix "',"
+      "        ]),"
+      "      ]"
+      "    : [];"
+      "}"
+    rust:
+      "pub fn " $name "((" $count ", " $result ", " $slots "): (usize, Option<&str>, Option<&[&str]>)) -> Vec<String> {"
+      "    let " $entries " = " $select "(" $count ", " $result ", " $slots ");"
+      "    if " $entries ".is_empty() {"
+      "        return Vec::new();"
+      "    }"
+      '    let mut output = vec![format!("' $wide ' {}", ' $alias '), String::from("' $prefix '")];'
+      "    for " $value " in std::iter::once(" $entries ".len()).chain(" $entries ") {"
+      '        output.push(format!("' $small ' {}", ' $value '));'
+      '        output.push(String::from("' $prefix '"));'
+      "    }"
+      "    output"
+      "}"
+  strip-matched-prefix:
+    javascript:
+      "export function " $name "(" $lines ", " $record ") {"
+      "  const " $expected " = " $build "(" $record ");"
+      "  return " $expected ".every((" $line ", " $index ") => " $line " === " $lines "[" $index "])"
+      "    ? " $lines ".slice(" $expected ".length)"
+      "    : " $lines ";"
+      "}"
+    rust:
+      "pub fn " $name "<'a>(" $lines ": &'a [String], selected_" $record ": (usize, Option<&str>, Option<&[&str]>)) -> std::borrow::Cow<'a, [String]> {"
+      "    let " $expected " = " $build "(selected_" $record ");"
+      "    if " $expected ".iter().enumerate().all(|(" $index ", " $line ")| Some(" $line ") == " $lines ".get(" $index ")) {"
+      "        std::borrow::Cow::Owned(" $lines "[" $expected ".len()..].to_vec())"
+      "    } else {"
+      "        std::borrow::Cow::Borrowed(" $lines ")"
+      "    }"
+      "}"
+  tree-rewrite-import:
+    javascript:
+      blank-line
+      "import { rewrite } from './tree.js';"
+    rust:
+      blank-line
+      "use super::tree::{MAX_SAFE_INTEGER, Node, rewrite};"
+  integer-precision:
+    javascript:
+      "function " $name "({ value, type }) {"
+      "  if (type !== 'integer' || typeof value !== 'number') {"
+      "    return undefined;"
+      "  }"
+      "  if (!Number.isInteger(value)) {"
+      "    return '" $fraction "';"
+      "  }"
+      "  return Number.isSafeInteger(value) ? undefined : '" $inexact "';"
+      "}"
+    rust:
+      "fn " $name "(node: &Node) -> Option<&'static str> {"
+      '    if node.str("type") != Some("integer") {'
+      "        return None;"
+      "    }"
+      '    let value = node.number("value")?;'
+      "    if !value.is_finite() || value.fract() != 0.0 {"
+      '        return Some("' $fraction '");'
+      "    }"
+      '    (value.abs() > MAX_SAFE_INTEGER).then_some("' $inexact '")'
+      "}"
+  annotate-numbers:
+    javascript:
+      "export function " $name "(" $tree ") {"
+      "  return rewrite(" $tree ", (" $current ") => {"
+      "    if (" $current ".kind !== 'Number' || typeof " $current "." $tag " === 'string') {"
+      "      return " $current ";"
+      "    }"
+      "    const " $tag " = " $classify "(" $current ");"
+      "    return " $tag " ? { ..." $current ", " $tag " } : " $current ";"
+      "  });"
+      "}"
+    rust:
+      "pub fn " $name "(" $tree ": Node) -> Node {"
+      "    rewrite(" $tree ", |" $current "| {"
+      '        if !' $current '.is("Number") || ' $current '.str("' $tag '").is_some() {'
+      "            return " $current ";"
+      "        }"
+      "        match " $classify "(&" $current ") {"
+      '            Some(' $tag ') => ' $current '.with("' $tag '", ' $tag '),'
+      "            None => " $current ","
+      "        }"
+      "    })"
+      "}"
+  frequency-tables:
+    javascript:
+      "import " $alias " from '../../../data/translation/" $asset ".json' with { type: 'json' };"
+    rust:
+      "use std::collections::HashMap;"
+      "use std::sync::LazyLock;"
+      blank-line
+      "use serde::Deserialize;"
+      blank-line
+      "#[derive(Deserialize)]"
+      "struct Frequencies {"
+      "    code: Code,"
+      "    prose: Prose,"
+      "}"
+      blank-line
+      "#[derive(Deserialize)]"
+      '#[serde(rename_all = "camelCase")]'
+      "struct Code {"
+      "    " $tasks ": HashMap<String, u32>,"
+      "}"
+      blank-line
+      "#[derive(Deserialize)]"
+      "struct Prose {"
+      "    readings: HashMap<String, Vec<Reading>>,"
+      "}"
+      blank-line
+      "#[derive(Deserialize)]"
+      "struct Reading {"
+      "    forms: Vec<String>,"
+      "    counts: HashMap<String, u32>,"
+      "}"
+      blank-line
+      "static " $alias ": LazyLock<Frequencies> = LazyLock::new(|| {"
+      "    serde_json::from_str(include_str!("
+      '        "../../data/translation/' $asset '.json"'
+      "    ))"
+      '    .expect("checked-in corpus frequencies")'
+      "});"
+  count-or-zero:
+    javascript:
+      "export function " $name "(" $key ") {"
+      "  const table = " $alias ".code." $tasks ";"
+      "  return Object.hasOwn(table, " $key ") ? table[" $key "] : 0;"
+      "}"
+    rust:
+      "pub(crate) fn " $name "(" $key ": &str) -> u32 {"
+      "    " $alias
+      "        .code"
+      "        ." $tasks
+      "        .get(" $key ")"
+      "        .copied()"
+      "        .unwrap_or(0)"
+      "}"
+  positive-form-counts:
+    javascript:
+      "export function " $name "(" $key ", " $phrase ", " $meanings ") {"
+      "  const groups = " $alias ".prose.readings;"
+      "  if (!Object.hasOwn(groups, " $key ")) {"
+      "    return undefined;"
+      "  }"
+      "  const " $entry " = groups[" $key "].find(({ forms }) => forms.includes(" $phrase "));"
+      "  if (!" $entry ") {"
+      "    return undefined;"
+      "  }"
+      "  const counts = " $meanings ".map((meaning) =>"
+      "    Object.hasOwn(" $entry ".counts, meaning) ? " $entry ".counts[meaning] : 0"
+      "  );"
+      "  return counts.every((count) => count > 0) ? counts : undefined;"
+      "}"
+    rust:
+      "pub(crate) fn " $name "<'a>("
+      "    " $key ": &str,"
+      "    " $phrase ": &str,"
+      "    " $meanings ": impl IntoIterator<Item = &'a str>,"
+      ") -> Option<Vec<u32>> {"
+      "    let " $entry " = " $alias
+      "        .prose"
+      "        .readings"
+      "        .get(" $key ")?"
+      "        .iter()"
+      "        .find(|reading| reading.forms.iter().any(|form| form == " $phrase "))?;"
+      "    " $meanings
+      "        .into_iter()"
+      "        .map(|meaning| {"
+      "            " $entry
+      "                .counts"
+      "                .get(meaning)"
+      "                .copied()"
+      "                .filter(|count| *count > 0)"
+      "        })"
+      "        .collect()"
+      "}"
+# First matching transition wins. The scan always consumes at least
+# one element, including in the fallback and inside quoted text.
+scan-steps:
+  toggle-quote:
+    javascript:
+      "(" $strings " && " $chars "[end] === '" $character "') {"
+      "      " $quoted " = !" $quoted ";"
+      "      end += 1;"
+    rust:
+      $strings " && " $chars "[end] == '" $character "' {"
+      "            " $quoted " = !" $quoted ";"
+      "            end += 1;"
+  skip-quoted:
+    javascript:
+      "(" $quoted ") {"
+      "      end += 1;"
+    rust:
+      $quoted " {"
+      "            end += 1;"
+  enter-delimiter:
+    javascript:
+      "(" $nested " && matches(end, " $open ")) {"
+      "      " $depth " += 1;"
+      "      end += " $open ".length;"
+    rust:
+      $nested " && matches(end, " $open ") {"
+      "            " $depth " += 1;"
+      "            end += " $open ".len();"
+  leave-delimiter:
+    javascript:
+      "(matches(end, " $close ")) {"
+      "      " $depth " -= 1;"
+      "      end += " $close ".length;"
+    rust:
+      "matches(end, " $close ") {"
+      "            " $depth " -= 1;"
+      "            end += " $close ".len();"

@@ -1,7 +1,7 @@
 //! Shared rounding contracts and full helper-algorithm recognition.
 use universal_translator::meta::{Node, same_meaning, walk};
 use universal_translator::natural::natural_language_ids;
-use universal_translator::{Mode, Options, Translator};
+use universal_translator::{Mode, Options, Translator, check_equivalence};
 const FLOOR: &str = "print(-7 // 3)\nprint(-7 % 3)\n";
 const TRUNC: &str =
     "int main(void) { printf(\"%d\\n\", -7 / 3); printf(\"%d\\n\", -7 % 3); return 0; }";
@@ -85,6 +85,7 @@ fn distinguishes_source_rounding_and_remainder_signs() {
         ("python", FLOOR),
         ("python@2", "print(-7 / 3)\nprint(-7 % 3)\n"),
         ("ruby", "puts(-7 / 3)\nputs(-7 % 3)\n"),
+        ("ruby", "a = -7\nputs(a.div(3))\nputs(-7 % 3)\n"),
         ("lua", FLOOR),
         ("r", "print(-7 %/% 3)\nprint(-7 %% 3)\n"),
     ] {
@@ -105,6 +106,49 @@ fn distinguishes_source_rounding_and_remainder_signs() {
 }
 
 #[test]
+fn keeps_generated_floor_helpers_recognizable_when_translating_c_integer_zero() {
+    let t = Translator::new();
+    let source = t
+        .translate(
+            &format!("{FLOOR}print(1 // -3)\nprint(-6 % 3)\n"),
+            "python",
+            "c",
+            Mode::default(),
+        )
+        .unwrap();
+    for to in ["javascript", "typescript"] {
+        let result = check_equivalence(&t, (&source, "c"), (None, to), Options::default()).unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
+fn preserves_wide_c_scalar_arguments_intermediate_products_and_formatted_results() {
+    let source = "function combine(first, second) { let total = first * second; return Math.floor(total / 3); } console.log(combine(176214841, 13)); console.log(combine(9007199254740991, 1));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    let invalid =
+        r#"int main(void) { double a = 0.1; printf("%lld\n", (long long) (a)); return 0; }"#;
+    assert!(
+        t.to_meta(invalid, "c")
+            .unwrap_err()
+            .to_string()
+            .contains("needs an integer operand")
+    );
+    let output = result.translation;
+    for part in [
+        "long long combine(long long first, long long second)",
+        "long long total = first * second",
+        "long long ut_integer_floor_divide",
+        "%lld",
+    ] {
+        assert!(output.contains(part), "{output}");
+    }
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
 fn c_family_normalizes_integer_zero_and_preserves_real_negative_zero() {
     let t = Translator::new();
     let source = r#"int main(void) {
@@ -121,6 +165,21 @@ fn c_family_normalizes_integer_zero_and_preserves_real_negative_zero() {
                 operators(&t.to_meta(&written, to).unwrap()),
                 ["divide", "add", "remainder", "add", "realDivide"],
                 "{written}"
+            );
+            let verified =
+                check_equivalence(&t, (source, from), (None, to), Options::default()).unwrap();
+            assert!(verified.equivalent, "{:?}", verified.differences);
+            let without_correction = written.replace(" % 3 + 0", " % 3");
+            assert_ne!(without_correction, written);
+            assert!(
+                !check_equivalence(
+                    &t,
+                    (source, from),
+                    (Some(&without_correction), to),
+                    Options::default()
+                )
+                .unwrap()
+                .equivalent
             );
         }
     }
@@ -248,5 +307,304 @@ fn fresh_names_and_complete_unshadowed_algorithms() {
                 .any(|f| f.str("name") == Some("ut-integer-floor-divide")),
             "{invalid}"
         );
+    }
+}
+
+#[test]
+fn reads_integer_truth_tests_as_explicit_predicates_after_inference() {
+    let translator = Translator::new();
+    for (language, source, count) in [
+        (
+            "python",
+            "def odd(n: int):\n    if n % 2:\n        return 1\n    return 0\nprint(odd(-3))\n",
+            1,
+        ),
+        ("python@2", "n = 2\nwhile n:\n    n -= 1\n", 1),
+        ("python", "x = 2\nif x and not (x % 2):\n    print(x)\n", 2),
+        ("javascript", "let n = 2; while (n) { n -= 1; }", 1),
+        ("python", "x = True\nif x:\n    print(1)\n", 0),
+        ("ruby", "if 0\n  puts(1)\nend\n", 0),
+    ] {
+        let meta = translator.to_meta(source, language).unwrap();
+        assert_eq!(
+            operators(&meta)
+                .iter()
+                .filter(|op| *op == "notEqual")
+                .count(),
+            count,
+            "{source}"
+        );
+        if count > 0 {
+            for target in ["go", "rust"] {
+                equivalent(&translator, &meta, target);
+            }
+        }
+    }
+}
+
+#[test]
+fn resolves_a_forwarded_boolean_before_lowering_integer_conditions() {
+    let translator = Translator::new();
+    let input = "function pick(ok) { if (ok) { return 7; } return 3; } function relay(flag) { return pick(flag); } console.log(relay(true));";
+    let program = translator.to_meta(input, "javascript").unwrap();
+    assert_eq!(
+        program.nodes("functions")[0].nodes("parameters")[0].str("type"),
+        Some("boolean")
+    );
+    assert!(operators(&program).is_empty());
+    for to in ["python", "go", "rust"] {
+        equivalent(&translator, &program, to);
+    }
+}
+
+#[test]
+fn widens_integer_array_folds_even_when_every_digit_is_small() {
+    let source = "function digits(a) { let total = 0; for (let i = 0; i < a.length; i++) { total = total * 10 + a[i]; } return total; } console.log(digits([3,0,0,0,0,0,0,0,0,0]));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    assert!(result.translation.contains("long long total = 0LL"));
+    assert!(result.translation.contains("%lld"));
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn keeps_large_products_wide_through_c_arrays_and_calls() {
+    let source = "function store(a) { const result = new Array(1).fill(0); result[0] = a[0] * 100; return result[0]; } console.log(store([50000000]));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    for part in [
+        "long long result[",
+        "long long a[]",
+        "(long long[]){50000000LL}",
+    ] {
+        assert!(result.translation.contains(part), "{}", result.translation);
+    }
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn widens_integer_place_values_updated_by_a_constant_factor_in_c() {
+    let source = "function power(n) { let value = 1; for (let i=0;i<n;i++) {value*=10;} return value; } console.log(power(10));";
+    let t = Translator::new();
+    let result =
+        check_equivalence(&t, (source, "javascript"), (None, "c"), Options::default()).unwrap();
+    assert!(result.translation.contains("long long value = 1LL"));
+    assert!(result.translation.contains("%lld"));
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn widens_local_multiply_adds_that_build_a_number_from_small_digits() {
+    let source = "let value = 0; for (let i = 0; i < 10; i++) { value = value * 10 + 3; } console.log(value);";
+    let t = Translator::new();
+    for (to, ty) in [
+        ("c", "long long"),
+        ("objc", "long long"),
+        ("cpp", "std::int64_t"),
+        ("java", "long"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(&format!("{ty} value")),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
+fn recognizes_java_array_fills_after_checking_wide_indices() {
+    let t = Translator::new();
+    let source = r#"function label(n) { const cells = new Array(n * n).fill(""); const marks = new Array(n).fill(3); return `${cells[0]}${marks[0]}`; } console.log(label(3)); console.log(3000000000);"#;
+    for to in ["java", "java@1.4", "java@5"] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains("Math.toIntExact")
+                || result.translation.contains("Integer.parseInt")
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+        let partial = result.translation.replace(" < n * n;", " < n;");
+        assert!(!same_meaning(
+            &t.to_meta(source, "javascript").unwrap(),
+            &t.to_meta(&partial, to).unwrap()
+        ));
+    }
+}
+
+#[test]
+fn widens_chained_products_on_either_side_of_an_integer_multiplication() {
+    let t = Translator::new();
+    for product in ["k * k * k * k * k", "k * ((k * k) * (k * k))"] {
+        let source = format!("function power(k) {{ return {product}; }} console.log(power(249));");
+        for (to, ty) in [
+            ("c", "long long"),
+            ("objc", "long long"),
+            ("cpp", "std::int64_t"),
+            ("java", "long"),
+            ("java@1.4", "long"),
+        ] {
+            let result = check_equivalence(
+                &t,
+                (source.as_str(), "javascript"),
+                (None, to),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(
+                result.translation.contains(&format!("{ty} power")),
+                "{}",
+                result.translation
+            );
+            assert!(result.equivalent, "{:?}", result.differences);
+        }
+    }
+}
+
+#[test]
+fn widens_self_addition_across_calls_with_small_literals() {
+    let source = "function grow(value) { for (let i = 0; i < 32; i++) { value += value; } return value; } console.log(grow(1));";
+    let t = Translator::new();
+    for (to, ty) in [
+        ("c", "long long"),
+        ("objc", "long long"),
+        ("cpp", "std::int64_t"),
+        ("java", "long"),
+        ("java@1.4", "long"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(&format!("{ty} value")),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
+fn widens_a_scaled_recurrence_carried_through_a_temporary() {
+    let source = "function lucas(b) { let a = 1; let c = 1; for (let i = 2; i < 15; i++) { const next = b * c + a; a = c; c = next; } return c; } console.log(lucas(9));";
+    let t = Translator::new();
+    for (to, expected) in [
+        ("r", "lucas(9)"),
+        ("c", "long long lucas"),
+        ("objc", "long long lucas"),
+        ("cpp", "std::int64_t lucas"),
+        ("java", "long lucas"),
+        ("java@1.4", "long lucas"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(expected),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
+fn widens_products_before_taking_a_computed_remainder() {
+    let source = "function reduce(q) { const divisor = q * q; let value = divisor - 1; value = value * q % divisor; return value; } console.log(reduce(2000));";
+    let t = Translator::new();
+    let r = check_equivalence(&t, (source, "javascript"), (None, "r"), Options::default()).unwrap();
+    assert!(r.translation.contains("reduce(2000)"), "{}", r.translation);
+    assert!(r.equivalent, "{:?}", r.differences);
+    for (to, ty) in [
+        ("c", "long long"),
+        ("objc", "long long"),
+        ("cpp", "std::int64_t"),
+        ("java", "long"),
+        ("java@1.4", "long"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(&format!("{ty} value")),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
+fn widens_integer_array_products_accumulated_into_a_slot() {
+    let source = "const factors = [30000, 30000]; const sums = [0]; for (let i=0; i<3; i++) { sums[0] += factors[0] * factors[1]; } console.log(sums[0]);";
+    let t = Translator::new();
+    for (to, storage) in [
+        ("c", "long long sums["),
+        ("objc", "long long sums["),
+        ("cpp", "std::vector<std::int64_t> sums"),
+        ("java", "long[] sums"),
+    ] {
+        let result =
+            check_equivalence(&t, (source, "javascript"), (None, to), Options::default()).unwrap();
+        assert!(
+            result.translation.contains(storage),
+            "{}",
+            result.translation
+        );
+        assert!(result.equivalent, "{:?}", result.differences);
+    }
+}
+
+#[test]
+fn checks_wide_array_positions_using_java_14_apis() {
+    let source = "const table = [3000000000]; let i = 0; table[i] += 1; console.log(table[i]);";
+    let t = Translator::new();
+    let result = check_equivalence(
+        &t,
+        (source, "javascript"),
+        (None, "java@1.4"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.translation.contains("long[] table"));
+    assert!(
+        result
+            .translation
+            .contains("Integer.parseInt(Long.toString(i))")
+    );
+    assert!(!result.translation.contains("toIntExact"));
+    assert!(result.equivalent, "{:?}", result.differences);
+}
+
+#[test]
+fn reads_qualified_type_in_widened_cpp_range_loop() {
+    let translator = Translator::new();
+    let source = "const data = [1, 2]; let n = 0; for (const byte of data) n = n * 256 + byte; console.log(n);";
+    let tree = translator.to_meta(source, "javascript").unwrap();
+    let written = translator
+        .from_meta(&tree, "cpp", None, Mode::default())
+        .unwrap();
+    assert!(written.contains("for (std::int64_t byte : data)"));
+    equivalent(&translator, &tree, "cpp");
+}
+
+#[test]
+fn restores_bash_calls_in_subscripts_and_assigned_values_in_order() {
+    use universal_translator::{Mode, Translator, translator::meaning_difference};
+    let translator = Translator::new();
+    for assignment in [
+        "a[1] = Math.floor(n / 2)",
+        "a[Math.floor(n / 5)] = 3",
+        "a[Math.floor(n / 5)] = Math.floor(n / 2) + a[Math.floor(n / 7)]",
+    ] {
+        let source = format!("const a = [4, 5]; const n = 6; {assignment}; console.log(a[1]);");
+        let expected = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "bash", Mode::default())
+            .unwrap();
+        assert!(!written.contains("ut_integer_floor_divide$"), "{written}");
+        let read = translator.to_meta(&written, "bash").unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None, "{written}");
     }
 }

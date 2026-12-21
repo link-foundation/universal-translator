@@ -1,0 +1,120 @@
+grammar-document:
+  grammar
+    start VB_GENERIC
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  scanner lines
+    tokens _newline _accessor_newline
+    operations
+      consume (repeat0 (class plain (char %20) (char %09)))
+      if
+        next (class plain (char %27) (char %E2%80%98) (char %E2%80%99))
+        then (consume (repeat0 (class negated (char %0D) (char %0A))))
+      if atEnd (then (emit _newline))
+      consume (class plain (char %0D) (char %0A) (char %C2%85) (char %E2%80%A8) (char %E2%80%A9))
+      if (valid _accessor_newline) (then (emit _accessor_newline))
+      emit _newline
+  scanner notes
+    tokens comment
+    operations
+      if
+        next (class plain (char %27) (char %E2%80%98) (char %E2%80%99))
+        then advance
+        else
+          consume (seq (class plain (char R) (char r)) (class plain (char E) (char e)) (class plain (char M) (char m)))
+          if (next (class plain (category L) (category Nd) (char _))) (then fail)
+      consume (repeat0 (class negated (char %0D) (char %0A)))
+      emit comment
+  scanner continued
+    tokens _line_continuation
+    operations
+      consume (literal _)
+      consume (repeat0 (class plain (char %20) (char %09)))
+      consume (class plain (char %0A) (char %0D))
+      emit _line_continuation
+  scanner markup
+    tokens xml_comment xml_cdata xml_declaration xml_processing_instruction
+    operations
+      if
+        valid xml_comment
+        then
+          consume (literal %3C%21--)
+          while (not (next (literal --%3E))) (do (if atEnd (then fail)) advance)
+          consume (literal --%3E)
+          emit xml_comment
+      if
+        valid xml_cdata
+        then
+          consume (literal %3C%21%5BCDATA%5B)
+          while (not (next (literal %5D%5D%3E))) (do (if atEnd (then fail)) advance)
+          consume (literal %5D%5D%3E)
+          emit xml_cdata
+      consume (literal %3C%3F)
+      if (valid xml_declaration) (then (consume (literal xml)))
+      while (not (next (literal %3F%3E))) (do (if atEnd (then fail)) advance)
+      consume (literal %3F%3E)
+      if (valid xml_declaration) (then (emit xml_declaration))
+      emit xml_processing_instruction
+  scanner directives
+    tokens preprocessor_directive inactive_preprocessor_branch
+    operations
+      if
+        not (next (literal %23))
+        then
+          if (less (top branches) (integer 2)) (then fail)
+          consume (repeat1 (class negated (char %0D) (char %0A)))
+          emit inactive_preprocessor_branch
+      consume (literal %23)
+      consume (repeat0 (class plain (char %20) (char %09)))
+      set probe (integer 0)
+      if
+        next (seq (class plain (char I) (char i)) (class plain (char F) (char f)))
+        then
+          consume (seq (class plain (char I) (char i)) (class plain (char F) (char f)))
+          if (next (class plain (category L) (category Nd) (char _))) (then fail)
+          if
+            greater (top branches) (integer 1)
+            then (push branches (integer 3))
+            else (set probe (integer 1))
+        else
+          if
+            next (seq (class plain (char E) (char e)) (class plain (char L) (char l)) (class plain (char S) (char s)) (class plain (char E) (char e)))
+            then
+              consume (seq (class plain (char E) (char e)) (class plain (char L) (char l)) (class plain (char S) (char s)) (class plain (char E) (char e)))
+              if (equal (depth branches) (integer 0)) (then fail)
+              set previous (top branches)
+              pop branches
+              if
+                equal (variable previous) (integer 2)
+                then
+                  if
+                    next (seq (class plain (char I) (char i)) (class plain (char F) (char f)))
+                    then (consume (seq (class plain (char I) (char i)) (class plain (char F) (char f)))) (set probe (integer 1))
+                    else (push branches (integer 1))
+                else (push branches (integer 3))
+            else
+              if
+                next (seq (seq (class plain (char E) (char e)) (class plain (char N) (char n)) (class plain (char D) (char d))) (repeat1 (class plain (char %20) (char %09))) (seq (class plain (char I) (char i)) (class plain (char F) (char f))))
+                then
+                  if (equal (depth branches) (integer 0)) (then fail)
+                  pop branches
+              consume (repeat1 (class plain (category L)))
+      if
+        equal (variable probe) (integer 1)
+        then
+          consume (repeat0 (class plain (char %20) (char %09)))
+          if
+            next (seq (choice ordered (literal 0) (seq (class plain (char F) (char f)) (class plain (char A) (char a)) (class plain (char L) (char l)) (class plain (char S) (char s)) (class plain (char E) (char e)))) (repeat0 (class plain (char %20) (char %09))) (optional (seq (class plain (char T) (char t)) (class plain (char H) (char h)) (class plain (char E) (char e)) (class plain (char N) (char n)))) (repeat0 (class plain (char %20) (char %09))) (class plain (char %0A) (char %0D) (char %27)))
+            then (push branches (integer 2))
+            else (push branches (integer 1))
+      consume (repeat0 (class negated (char %0D) (char %0A)))
+      emit preprocessor_directive
+  rule VB_GENERIC token
+    seq
+      literal %28
+      and
+        seq
+          repeat0 (class plain (char %20) (char %09) (char %0A) (char %0D))
+          class plain (char O) (char o)
+          class plain (char F) (char f)
+          not (class plain (category L) (category Nd) (char _))

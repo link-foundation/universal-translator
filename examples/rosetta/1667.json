@@ -1,0 +1,16 @@
+{
+  "revision": 412883,
+  "scope": "priority",
+  "source": "console.log(42);\nconsole.log(0b10_1010);\nconsole.log(0O52);\nconsole.log(0x2a);\nconsole.log(1_000_000);\nconsole.log(0Xf_F);\n",
+  "sources": {
+    "python": "print(42)\nprint(0B_101010)\nprint(0o_52)\nprint(0X2A)\nprint(1000_000)\nprint(0xff)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(42)\n    fmt.Println(0b_10_1010)\n    fmt.Println(052)\n    fmt.Println(0x_2A)\n    fmt.Println(1_000_000)\n    fmt.Println(0O377)\n}\n",
+    "rust": "fn main() {\n    println!(\"{}\", 42usize);\n    println!(\"{}\", 0b101010_i64);\n    println!(\"{}\", 0o52usize);\n    println!(\"{}\", 0x_2a);\n    println!(\"{}\", 1_000_000i64);\n    println!(\"{}\", 0xff_i64);\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "42\n42\n42\n42\n1000000\n255\n"
+    }
+  ]
+}

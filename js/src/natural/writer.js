@@ -1,4 +1,4 @@
-import { textOperations } from '../meta/text-operations.js';
+import { runtimeOperations } from '../meta/runtime-operations.js';
 import { absoluteValueName } from '../meta/library-members.js';
 // Meta program -> controlled natural language text.
 //
@@ -21,7 +21,7 @@ import {
 import { lowerForEach } from '../meta/for-each.js';
 import { layout, subtract, number } from '../meta/tree.js';
 import { agree, slotCase } from './agreement.js';
-import { foldWord } from './tokens.js';
+import { foldWord, literalNamePrefix } from './tokens.js';
 import {
   mappedComments,
   mappedEmitter,
@@ -33,11 +33,20 @@ const indentUnit = '  ';
 
 // Neutral name ("move-disks") -> the language's spelling of it.
 export function writeName(neutral, language) {
-  const words = neutral
-    .split('-')
-    .map((word) => language.lexicon[word] ?? word);
+  const words = neutral.split('-').map((word) => {
+    const localized = Object.hasOwn(language.lexicon, word)
+      ? language.lexicon[word]
+      : word;
+    const folded = localized.toLowerCase();
+    const resolved = language.reverseLexicon.get(folded) ?? folded;
+    return resolved !== word || folded.startsWith(literalNamePrefix)
+      ? literalNamePrefix + word
+      : localized;
+  });
   const spelled = words.join(language.nameJoiner);
-  return language.reserved.has(spelled.toLowerCase()) ? `${spelled}_` : spelled;
+  return spelled.endsWith('_') || language.reserved.has(spelled.toLowerCase())
+    ? `${spelled}_`
+    : spelled;
 }
 
 const word = (value) => ({ type: 'word', value });
@@ -110,8 +119,11 @@ function binarySlots(expression, language, level) {
 
 // Tokens of an expression written where only a primary fits (an index, an
 // array or the length and fill of a new array).
-const operand = (expression, language) =>
-  writeExpression(expression, language, levelIndex.primary);
+function operand(expression, language) {
+  // With the array before the index, a[b[c]] otherwise reads as a[b][c].
+  const tokens = writeExpression(expression, language, levelIndex.primary);
+  return expression.kind === 'Index' ? parenthesize(tokens) : tokens;
+}
 
 // Expressions separated by the list separator, as call arguments are.
 function separated(expressions, language) {
@@ -206,7 +218,10 @@ function numberToken({ type, value }) {
 
 const naturalCalls = {
   ...Object.fromEntries(
-    Object.entries(textOperations).map(([kind, { natural }]) => [kind, natural])
+    Object.entries(runtimeOperations).map(([kind, { natural }]) => [
+      kind,
+      natural,
+    ])
   ),
   AbsoluteValue: absoluteValueName,
 };
@@ -244,6 +259,40 @@ function primary(expression, language) {
       ];
     case 'Call':
       return writeCall(expression, language);
+    default:
+      return structuredExpression(expression, language);
+  }
+}
+
+function structuredExpression(expression, language) {
+  switch (expression.kind) {
+    case 'FunctionReference':
+      return fill(language, 'function-reference', {
+        name: [word(writeName(expression.name, language))],
+      });
+    case 'Invoke':
+      return fill(
+        language,
+        expression.arguments.length ? 'invoke' : 'invoke-without-arguments',
+        {
+          target: writeExpression(expression.target, language),
+          arguments: separated(expression.arguments, language),
+        }
+      );
+    case 'Lambda':
+      return fill(
+        language,
+        expression.parameters.length ? 'lambda' : 'lambda-without-parameters',
+        {
+          parameters: list(
+            language,
+            expression.parameters.map((name) => [
+              word(writeName(name, language)),
+            ])
+          ),
+          body: writeExpression(expression.body, language),
+        }
+      );
     // An empty array is a new array of no zeros: no template lists nothing.
     case 'ArrayLiteral':
       return expression.elements.length
@@ -289,7 +338,12 @@ function querySlots(expression, language) {
 export function writeExpression(expression, language, minimum = 0) {
   const level = levelOf(expression);
   let tokens;
-  if (expression.kind === 'Interpolation') {
+  if (expression.kind === 'Interpolation' && expression.parts.length === 1) {
+    // A one-part join still converts its operand to text.
+    tokens = fill(language, 'format-text', {
+      value: writeExpression(expression.parts[0], language),
+    });
+  } else if (expression.kind === 'Interpolation') {
     tokens = expression.parts
       .map((part) => writeExpression(part, language, level + 1))
       .reduce((left, right) => fill(language, 'join', { left, right }));
@@ -404,7 +458,13 @@ class Writer {
       case 'Assignment':
       case 'IndexAssignment':
         return this.binding(statement, depth);
+      case 'ArrayAppend':
+        return this.sentence(depth, 'array-append', {
+          array: operand(statement.array, this.language),
+          value: this.expression(statement.value),
+        });
       case 'Print':
+      case 'PrintError':
         return this.printing(statement, depth);
       case 'Return':
         return this.giveBack(statement, depth);
@@ -412,14 +472,10 @@ class Writer {
         return this.evaluation(statement.expression, depth);
       case 'If':
         return this.conditional(statement, depth);
-      case 'While':
-      case 'CountingLoop':
-      case 'ForEach':
-        return this.loop(statement, depth);
       case 'Block':
         return this.block(statement, depth);
       default:
-        throw new Error(`Cannot write a ${statement.kind} statement in words`);
+        return this.loop(statement, depth);
     }
   }
 
@@ -442,7 +498,8 @@ class Writer {
   }
 
   printing(statement, depth) {
-    const key = statement.newline ? 'print-line' : 'print';
+    const operation = statement.kind === 'PrintError' ? 'print-error' : 'print';
+    const key = statement.newline ? `${operation}-line` : operation;
     return this.sentence(depth, key, {
       value: this.expression(statement.value),
     });
@@ -487,6 +544,10 @@ class Writer {
   }
 
   loop(statement, depth) {
+    if (statement.kind === 'LoopControl') {
+      this.sentence(depth, `${statement.action}-loop`, {});
+      return;
+    }
     if (statement.kind === 'While') {
       this.sentence(
         depth,
@@ -501,6 +562,20 @@ class Writer {
         {
           variable: [word(writeName(statement.variable, this.language))],
           array: this.expression(statement.array, levelIndex.primary),
+        },
+        true
+      );
+    } else if (statement.kind !== 'CountingLoop') {
+      throw new Error(`Cannot write a ${statement.kind} statement in words`);
+    } else if (statement.step) {
+      this.sentence(
+        depth,
+        'for-stepped',
+        {
+          variable: [word(writeName(statement.variable, this.language))],
+          start: this.expression(statement.start),
+          end: this.expression(statement.end),
+          step: this.expression(statement.step),
         },
         true
       );

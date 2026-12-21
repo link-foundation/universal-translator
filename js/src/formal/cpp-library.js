@@ -6,11 +6,28 @@ const cppStringReferences = new Set([
   'source:std :: string &',
   'source:const std :: string &',
 ]);
+const cppStringCharacters = /^(?:[^\\\r\n]|\\(?:[nrt?"'\\]|000|0(?![0-7])))*$/u;
+const utf8 = new globalThis.TextEncoder();
+
+// Keep the character-pointer constructor separate from other overloads.
+// Embedded NULs truncate it, unlike an explicit byte count.
+function stringLiteral(value) {
+  if (
+    value.kind !== 'Call' ||
+    value.callee !== 'std::string' ||
+    value.arguments.length !== 1
+  ) {
+    return undefined;
+  }
+  const [part] = value.arguments;
+  return part.kind === 'Text' && !part.value.includes('\0') ? part : undefined;
+}
 
 function cppStringValue(value) {
   return (
     (value.type === 'text' && value.kind !== 'Text') ||
-    cppStringReferences.has(value.type)
+    cppStringReferences.has(value.type) ||
+    Boolean(stringLiteral(value))
   );
 }
 
@@ -23,11 +40,116 @@ function cppCharacterValue(value) {
   );
 }
 
+// Signatures are inferred by name. With an overload, that name alone
+// cannot establish which result std::to_string receives.
+export function cppIntegerCalls(program) {
+  const calls = new Map();
+  for (const fn of program.functions ?? []) {
+    calls.set(
+      fn.name,
+      !calls.has(fn.name) && fn.returnType === 'integer'
+        ? fn.parameters.length
+        : undefined
+    );
+  }
+  return calls;
+}
+
+// A binary result can be integer even when char or bool was promoted.
+// Check both operands before treating a conversion as decimal interpolation.
+function decimalInteger(part, calls) {
+  if (part.type !== 'integer') {
+    return false;
+  }
+  if (part.kind === 'Binary') {
+    return (
+      ['add', 'subtract', 'multiply', 'divide', 'remainder'].includes(
+        part.operator
+      ) &&
+      decimalInteger(part.left, calls) &&
+      decimalInteger(part.right, calls)
+    );
+  }
+  return (
+    (part.kind === 'Call' &&
+      calls.get(part.callee) === part.arguments.length) ||
+    part.kind === 'Name' ||
+    part.kind === 'Number' ||
+    (part.kind === 'Index' && part.array.type === 'array')
+  );
+}
+
+export function cppDecimalText(call, calls) {
+  if (call.callee !== 'std::to_string' || call.arguments.length !== 1) {
+    return call;
+  }
+  const [part] = call.arguments;
+  return decimalInteger(part, calls)
+    ? node('Interpolation', { parts: [part], type: 'text' })
+    : call;
+}
+
+// Require string addition on both sides. A literal plus an integer can
+// mean pointer arithmetic, even if a generic addition rule inferred text.
+export function cppStringParts(left, right) {
+  if (
+    ![left, right].every(
+      (value) => value.kind === 'Text' || cppStringValue(value)
+    )
+  ) {
+    return undefined;
+  }
+  return [stringLiteral(left) ?? left, stringLiteral(right) ?? right];
+}
+
 export function isCppCharacterConcat(left, right) {
   return (
     (cppCharacterValue(left) && cppStringValue(right)) ||
     (cppStringValue(left) && cppCharacterValue(right))
   );
+}
+
+// Distinguish an initializer list of quoted strings or a count and
+// literal fill from a function prototype and the iterator constructors.
+export function isCppStringVector(parser) {
+  if (
+    !['std', '::', 'string', '>'].every((word, index) =>
+      parser.is(word, 4 + index)
+    ) ||
+    parser.peek(8).type !== 'name'
+  ) {
+    return false;
+  }
+  const literal = (offset) => {
+    const token = parser.peek(offset);
+    return (
+      token.quote === '"' &&
+      cppStringCharacters.test(token.value) &&
+      !token.value.includes('\\0')
+    );
+  };
+  if (parser.is('(', 9)) {
+    const end = parser.closingParenthesis(9);
+    return (
+      end > 12 &&
+      parser.peek(10).type !== 'text' &&
+      parser.is(',', end - 2) &&
+      literal(end - 1)
+    );
+  }
+  let index = parser.is('=', 9) ? 10 : 9;
+  if (!parser.is('{', index)) {
+    return false;
+  }
+  index += 1;
+  while (literal(index)) {
+    index += 1;
+    if (!parser.is(',', index)) {
+      break;
+    }
+    index += 1;
+  }
+  return parser.is('}', index);
 }
 
 export function isCppFixedArray(parser) {
@@ -208,7 +330,7 @@ export function readCppStringInitializer(parser) {
       arguments: parser.elementList(')'),
     });
   }
-  if (!/^(?:[^\\\r\n]|\\(?:[nrt?"'\\]|0(?![0-7])))*$/u.test(literal.value)) {
+  if (!cppStringCharacters.test(literal.value)) {
     throw new SyntaxError(
       'Unsupported C++ string initializer escape',
       literal.line
@@ -220,6 +342,43 @@ export function readCppStringInitializer(parser) {
   parser.skipLineEnds();
   parser.expect(')');
   return value;
+}
+
+// Only fold the pointer-and-length overload when the count constructs the
+// entire literal, including any embedded nulls.
+export function cppStringPointerArgument(parser, callee) {
+  if (
+    parser.syntax.id !== 'cpp' ||
+    callee.name !== 'std::string' ||
+    !parser.is('(')
+  ) {
+    return undefined;
+  }
+  const literal = parser.peek(1);
+  if (literal.type !== 'text' || literal.quote !== '"') {
+    return undefined;
+  }
+  const rawArgument = () => node('CppStringLiteral', { raw: literal.value });
+  if (!parser.is(',', 2)) {
+    return parser.is(')', 2) &&
+      (!cppStringCharacters.test(literal.value) ||
+        /\\(?:0|x0)/u.test(literal.value))
+      ? rawArgument()
+      : undefined;
+  }
+  const count = parser.peek(3);
+  if (
+    cppStringCharacters.test(literal.value) &&
+    count.type === 'number' &&
+    /^(?:0|[1-9][0-9]*)$/u.test(count.value) &&
+    parser.is(')', 4)
+  ) {
+    const value = parser.textLiteral(literal);
+    if (utf8.encode(value.value).length === Number(count.value)) {
+      return value;
+    }
+  }
+  return rawArgument();
 }
 
 export function defaultCppString(syntax, words) {
@@ -367,6 +526,15 @@ export function cppUsingStatement(text) {
 
 export const withCppLibrary = (Base) =>
   class extends Base {
+    quote(value) {
+      const literal = super.quote(value);
+      if (!value.includes('\0')) {
+        return literal;
+      }
+      this.uses.add('string');
+      return `std::string(${literal}, ${utf8.encode(value).length})`;
+    }
+
     specialExpression(expression, parent) {
       switch (expression.kind) {
         case 'CppCharacter':

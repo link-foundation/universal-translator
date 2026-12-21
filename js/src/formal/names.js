@@ -5,19 +5,10 @@
 // are left exactly as written.
 
 import { mapOrigins } from '../translation/source-origins.js';
-import { rewrite } from '../meta/tree.js';
+import { declaredNames, neutralName } from '../meta/names.js';
+import { rewrite, walk } from '../meta/tree.js';
 
-// "greatestCommonDivisor", "greatest_common_divisor" and
-// "GreatestCommonDivisor" all become ["greatest", "common", "divisor"].
-// Letters of every script count: "суммаКвадратов" is ["сумма", "квадратов"].
-export function nameWords(identifier) {
-  return identifier
-    .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
-    .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2')
-    .split(/[\s_]+/)
-    .filter(Boolean)
-    .map((word) => word.toLowerCase());
-}
+export { declaredNames, nameWords, neutralName } from '../meta/names.js';
 
 const capitalize = (word) => {
   const [first = '', ...rest] = word;
@@ -34,10 +25,6 @@ export const conventions = {
   snake: (words) => words.join('_'),
 };
 
-export function neutralName(identifier) {
-  return nameWords(identifier).join('-');
-}
-
 export function spellName(neutral, convention) {
   const spell = conventions[convention];
   if (!spell) {
@@ -46,29 +33,39 @@ export function spellName(neutral, convention) {
   return spell(neutral.split('-'));
 }
 
-// Every name the program itself introduces.
-export function declaredNames(program) {
-  const names = new Set((program.mainParameters ?? []).map(({ name }) => name));
-  for (const item of program.functions) {
-    names.add(item.name);
-    item.parameters.forEach((parameter) => names.add(parameter.name));
+// Machine identifiers must be ASCII. Use a reserved family of symbol
+// names for spellings that would merge when read as neutral words.
+export function machineSymbol(identifier, spelled) {
+  if (
+    !spelled.startsWith('utid_') &&
+    /^\p{ASCII}+$/u.test(spelled) &&
+    neutralName(spelled) === identifier
+  ) {
+    return spelled;
   }
-  rewrite(program, (current) => {
-    if (current.kind === 'InstanceMethod') {
-      current.parameters.forEach(({ name }) => names.add(name));
+  return encodedSymbol(identifier);
+}
+
+export function encodedSymbol(identifier, width = 1) {
+  return `utid_${[...identifier].map((c) => c.codePointAt(0).toString(16).padStart(width, '0')).join('_')}`;
+}
+
+export function readMachineSymbol(symbol) {
+  if (symbol.startsWith('utid_')) {
+    const parts = symbol.slice(5).split('_');
+    if (parts.every((part) => /^[0-9a-f]{1,6}$/u.test(part))) {
+      const points = parts.map((part) => Number.parseInt(part, 16));
+      if (points.every((point) => point <= 0x10ffff)) {
+        const name = points
+          .map((point) => String.fromCodePoint(point))
+          .join('');
+        if (/^[\p{L}_][\p{L}\p{M}\p{N}_-]*$/u.test(name)) {
+          return name;
+        }
+      }
     }
-    if (['Declaration', 'Catch'].includes(current.kind) && current.name) {
-      names.add(current.name);
-    }
-    if (['CountingLoop', 'ForEach', 'Query'].includes(current.kind)) {
-      names.add(current.variable);
-    }
-    if (current.kind === 'Lambda' || current.kind === 'BlockLambda') {
-      current.parameters.forEach((parameter) => names.add(parameter));
-    }
-    return current;
-  });
-  return names;
+  }
+  return neutralName(symbol);
 }
 
 // Apply `rename(name, role)` to every declared name; role is "function" or
@@ -176,9 +173,9 @@ export function renameDeclared(program, rename, keepMemberSpelling = false) {
 // suffix, which `restoreReserved` drops again when reading it back.
 const reservedLists = {
   javascript:
-    'break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
+    'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await',
   typescript:
-    'break case catch class const continue debugger default delete do else export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum',
+    'arguments break case catch class const continue debugger default delete do else eval export extends false finally for function if import in instanceof let new null return super switch this throw true try typeof var void while with yield await enum',
   python:
     'and as assert async await break class continue def del elif else except false finally for from global if import in is lambda none nonlocal not or pass raise return true try while with yield print',
   ruby: 'alias and begin break case class def defined do else elsif end ensure false for if in module next nil not or redo rescue retry return self super then true undef unless until when while yield',
@@ -190,7 +187,7 @@ const reservedLists = {
     'abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while',
   java: 'abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static super switch synchronized this throw throws transient try void volatile while true false null var',
   go: 'break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var true false nil main',
-  rust: 'as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self static struct super trait true type unsafe use where while main',
+  rust: 'abstract as async await become box break const continue crate do dyn else enum extern false final fn for gen if impl in let loop macro match mod move mut override priv pub ref return self static struct super trait true try type typeof unsafe unsized use virtual where while yield main',
   kotlin:
     'as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while',
   swift:
@@ -200,21 +197,21 @@ const reservedLists = {
   scala:
     'abstract case catch class def do else extends false final finally for forsome if implicit import lazy match new null object override package private protected return sealed super this throw trait try true type val var while with yield',
   julia:
-    'baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while',
+    'baremodule begin break catch const continue do else elseif end export false finally for function global if import let local macro module quote return struct true try using while length',
   r: 'if else repeat while function for next break true false null inf nan na in',
   objc: 'auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while bool id self super nil yes no in out inout bycopy byref oneway main',
   nim: 'addr and as asm bind block break case cast concept const continue converter defer discard distinct div do elif else end enum except export finally for from func if import in include interface is isnot iterator let macro method mixin mod nil not notin object of or out proc ptr raise ref return shl shr static template try tuple type using var when while xor yield echo result stdout int string bool true false',
   d: 'abstract alias align asm assert auto body bool break byte case cast catch cdouble cent cfloat char class const continue creal dchar debug default delegate delete deprecated do double else enum export extern false final finally float for foreach foreach_reverse function goto idouble if ifloat immutable import in inout int interface invariant ireal is lazy long macro mixin module new nothrow null out override package pragma private protected public pure real ref return scope shared short static struct super switch synchronized template this throw true try typeid typeof ubyte ucent uint ulong union unittest ushort version void wchar while with text write writeln main',
   pascal:
-    'and array asm begin break case const constructor continue destructor div do downto else end exit file for forward function goto if implementation in inherited inline interface label mod nil not object of on operator or packed procedure program record repeat result self set shl shr string then to type unit until uses var while with xor true false write writeln int64 boolean main',
+    'and array asm begin break case const constructor continue destructor div do downto else end exit file for forward function goto if implementation in inherited inline interface label mod nil not object of on operator or packed procedure program record repeat result self set shl shr string then to type unit until uses var while with xor true false write writeln int64 boolean length setlength utintegerarray utrealarray uttextarray main',
   fortran:
-    'allocatable call character contains do else end exit function if implicit integer intent logical mod module none print program recursive repeat result return stop subroutine then use value while write main',
-  ada: 'abort abs abstract accept access aliased all and array at begin body case constant declare delay delta digits do else elsif end entry exception exit for function generic goto if in interface is limited loop mod new not null of or others out overriding package parallel pragma private procedure protected raise range record rem renames requeue return reverse select separate some subtype synchronized tagged task terminate then type until use when while with xor put put_line new_line long_io integer_io long_long_integer boolean string true false main',
+    'allocatable call character contains do else end exit function if implicit integer intent logical mod module none parity print product program recursive repeat result return stop subroutine then use value while write main',
+  ada: 'abort abs abstract accept access aliased all and array at begin body case constant declare delay delta digits do else elsif end entry exception exit for function generic goto if in interface is limited loop mod new not null of or others out overriding package parallel pragma private procedure protected raise range record rem renames requeue return reverse select separate some subtype synchronized tagged task terminate then type until use when while with xor put put_line new_line long_io ut_integers ut_texts ut_reals integer_io long_long_integer boolean string true false main',
   vb: 'addhandler addressof alias and andalso as boolean byref byte byval call case catch cbool cbyte cchar cdate cdbl cdec char cint class clng cobj const continue csbyte cshort csng cstr ctype cuint culng cushort date decimal declare default delegate dim directcast do double each else elseif end endif enum erase error event exit false finally for friend function get gettype getxmlnamespace global gosub goto handles if implements imports in inherits integer interface is isnot let lib like long loop me mod module mustinherit mustoverride mybase myclass namespace narrowing new next not nothing notinheritable notoverridable object of on operator option optional or orelse overloads overridable overrides paramarray partial private property protected public raiseevent readonly redim rem removehandler resume return sbyte select set shadows shared short single static step stop string structure sub synclock then throw to true try trycast typeof uinteger ulong ushort using variant wend when while widening with withevents writeonly xor console vblf main program',
   matlab:
     'break case catch classdef continue disp else elseif end false fix for fprintf function global if otherwise parfor persistent rem result return source sprintf spmd switch true try while',
   zig: 'addrspace align allowzero and anyframe anytype asm break callconv catch comptime const continue defer else enum errdefer error export extern false fn for if inline linksection noalias noinline nosuspend opaque or orelse packed pub resume return struct suspend switch test threadlocal true try undefined union unreachable usingnamespace var volatile while out buffer writer init std common_library main',
-  lean: 'abbrev at axiom by calc class deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary',
+  lean: 'abbrev at axiom break by calc class continue deriving do else end example export extends false for from fun have if import in inductive instance let local macro match mut mutual namespace notation open partial private protected pure repeat return section show structure syntax then theorem this true universe variable where while with default main commonlibrary',
   rocq: 'as at cofix definition else end eval exists fix fixpoint for forall fun if in let load match mod module return set struct then type where with pure stop bind loop_while for_range print print_line line_end digits show value call run item with_item with_item_at filled size default outcome going returned action tt unit negb andb orb list nil cons string bool true false nat length commonlibrary common_library main no_arguments real_of_integer real_gt real_ge real_scale real_scaled real_remainder real_ratio real_magnitude real_nearest real_shortest real_zeros real_trim real_format real_render show_real default_real default_real_array real_item real_with_item_at real_with_item real_filled real_size ut_struct ut_struct_zero',
   nasm: 'ut_print_real ut_real_remainder',
   gas: 'ut_print_real ut_real_remainder',
@@ -254,7 +251,7 @@ const declarableReserved = Object.fromEntries(
   Object.entries({
     bash: 'echo printf dirname',
     fortran: 'print write',
-    matlab: 'disp fix fprintf rem sprintf',
+    matlab: 'builtin disp fix fprintf rem sprintf',
     nim: 'echo stdout int string bool',
     pascal: 'write writeln int64 boolean string',
     perl: 'print',
@@ -342,4 +339,23 @@ export function asciiName(spelled, language, syntax) {
   return [...spelled]
     .map((letter) => (letter < '\x80' ? letter : latinLetter(letter)))
     .join('');
+}
+
+export function forEachNamePart(program, visit) {
+  walk(program, (current) => {
+    // Parameters can be plain records or lambda names, so walking child
+    // nodes alone misses a shadowed constructor and a reused counter.
+    for (const parameter of current.parameters ?? []) {
+      const id = typeof parameter === 'string' ? parameter : parameter.name;
+      if (id) {
+        visit(id);
+      }
+    }
+    for (const field of ['name', 'variable', 'callee']) {
+      const value = current[field];
+      if (typeof value === 'string') {
+        value.split('.').forEach(visit);
+      }
+    }
+  });
 }

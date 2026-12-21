@@ -1,0 +1,44 @@
+{
+  "revision": 419916,
+  "scope": "priority",
+  "source": "import { readCharacter } from './common-library.mjs';\n\nfunction readGuess() {\n  let text = \"\";\n  let size = 0;\n  let c = readCharacter();\n  while (c !== \"\" && c !== \"\\n\") {\n    if (size < 3) {\n      text = `${text}${c}`;\n    }\n    size++;\n    c = readCharacter();\n  }\n  if (size === 0 && c === \"\") {\n    return -1;\n  }\n  if (size > 3) {\n    return 0;\n  }\n  for (let n = 1; n < 11; n++) {\n    if (text === `${n}` || (c === \"\\n\" && text === `${n}\\r`)) {\n      return n;\n    }\n  }\n  return 0;\n}\n\nconst secret = 1 + Math.floor(Math.random() * 10);\nconsole.log(\"Guess 1 to 10:\");\nlet guess = readGuess();\nwhile (guess >= 0 && guess !== secret) {\n  console.log(\"Guess 1 to 10:\");\n  guess = readGuess();\n}\nif (guess === secret) {\n  console.log(\"Well guessed!\");\n}\n",
+  "sources": {
+    "python": "from common_library import read_character\nfrom random import randrange\n\ndef read_guess():\n    symbol = read_character()\n    if symbol == \"\":\n        return -1\n    line = \"\"\n    count = 0\n    while symbol != \"\\n\" and symbol != \"\":\n        count += 1\n        if count <= 3:\n            line = f\"{line}{symbol}\"\n        symbol = read_character()\n    if count <= 3:\n        for i in range(10, 0, -1):\n            if line == f\"{i}\" or (symbol == \"\\n\" and line == f\"{i}\\r\"):\n                return i\n    return 0\n\ntarget = randrange(10) + 1\nplaying = 1\nwhile playing == 1:\n    print(\"Guess 1 to 10:\")\n    attempt = read_guess()\n    if attempt == target:\n        print(\"Well guessed!\")\n        playing = 0\n    elif attempt < 0:\n        playing = 0\n",
+    "go": "package main\n\nimport \"fmt\"\nimport \"math/rand\"\n\n// Universal Translator bounded random operation: ut_random_below\nvar ut_random_below = rand.Intn\n\nfunc readGuess() int {\n    ch := utReadCharacter()\n    if ch == \"\" {\n        return -1\n    }\n    word := \"\"\n    width := 0\n    for ch != \"\" && ch != \"\\n\" {\n        if width < 3 {\n            word = fmt.Sprintf(\"%s%s\", word, ch)\n        }\n        width++\n        ch = utReadCharacter()\n    }\n    n := 1\n    for n <= 10 && width <= 3 {\n        if word == fmt.Sprintf(\"%d\", n) || (ch == \"\\n\" && word == fmt.Sprintf(\"%d\\r\", n)) {\n            return n\n        }\n        n++\n    }\n    return 0\n}\n\nfunc main() {\n    answer := ut_random_below(10) + 1\n    value := 0\n    for value != answer && value != -1 {\n        fmt.Println(\"Guess 1 to 10:\")\n        value = readGuess()\n    }\n    if value == answer {\n        fmt.Println(\"Well guessed!\")\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_character;\n\n// Universal Translator bounded random operation: ut_random_below\n#[cfg(ut_replay_random)]\nfn ut_random_below(limit: i64) -> i64 {\n    unsafe extern \"C\" {\n        fn ut_host_random_below(bound: u64) -> u64;\n    }\n    // The replay host takes and returns integers of this width.\n    unsafe { ut_host_random_below(limit as u64) as i64 }\n}\n\n#[cfg(not(ut_replay_random))]\nfn ut_random_below(limit: i64) -> i64 {\n    use std::collections::hash_map::RandomState;\n    use std::hash::{BuildHasher, Hasher};\n    use std::sync::OnceLock;\n    use std::sync::atomic::{AtomicU64, Ordering};\n\n    static STATE: OnceLock<AtomicU64> = OnceLock::new();\n    assert!((1..=2147483647).contains(&limit), \"invalid bounded random draw\");\n    let bound = limit as u64;\n    let threshold = bound.wrapping_neg() % bound;\n    let state = STATE.get_or_init(|| AtomicU64::new(RandomState::new().build_hasher().finish()));\n    loop {\n        // SplitMix64 produces a full-width word before rejection sampling.\n        let step = 0x9e3779b97f4a7c15;\n        let mut word = state.fetch_add(step, Ordering::Relaxed).wrapping_add(step);\n        word = (word ^ (word >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);\n        word = (word ^ (word >> 27)).wrapping_mul(0x94d049bb133111eb);\n        word ^= word >> 31;\n        if word >= threshold {\n            return (word % bound) as i64;\n        }\n    }\n}\n\nfn read_guess() -> i64 {\n    let mut symbol = read_character();\n    let mut value = String::new();\n    let mut length = 0;\n    while symbol != \"\" && symbol != \"\\n\" {\n        length += 1;\n        if length < 4 {\n            value = format!(\"{}{}\", value, symbol);\n        }\n        symbol = read_character();\n    }\n    if symbol == \"\" && length == 0 {\n        return -1;\n    }\n    if length <= 3 {\n        let mut candidate = 10;\n        while candidate > 0 {\n            if value == format!(\"{}\", candidate) || (symbol == \"\\n\" && value == format!(\"{}\\r\", candidate)) {\n                return candidate;\n            }\n            candidate -= 1;\n        }\n    }\n    return 0;\n}\n\nfn main() {\n    let secret = 1 + ut_random_below(10);\n    let mut number = 0;\n    while number >= 0 && number != secret {\n        println!(\"Guess 1 to 10:\");\n        number = read_guess();\n    }\n    if number > 0 {\n        println!(\"Well guessed!\");\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "input": "1\n7\n",
+      "randomDraws": {
+        "bound": 10,
+        "values": [0]
+      },
+      "stdout": "Guess 1 to 10:\nWell guessed!\n"
+    },
+    {
+      "input": "7\n0\n10\r\n",
+      "randomDraws": {
+        "bound": 10,
+        "values": [9]
+      },
+      "stdout": "Guess 1 to 10:\nGuess 1 to 10:\nGuess 1 to 10:\nWell guessed!\n"
+    },
+    {
+      "input": "9\n6",
+      "randomDraws": {
+        "bound": 10,
+        "values": [5]
+      },
+      "stdout": "Guess 1 to 10:\nGuess 1 to 10:\nWell guessed!\n"
+    },
+    {
+      "input": "4\n",
+      "randomDraws": {
+        "bound": 10,
+        "values": [2]
+      },
+      "stdout": "Guess 1 to 10:\nGuess 1 to 10:\n"
+    }
+  ]
+}

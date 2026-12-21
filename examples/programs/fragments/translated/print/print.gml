@@ -1,1 +1,1 @@
-show_debug_message($"total {x}");
+show_debug_message("total " + string(x));

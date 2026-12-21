@@ -286,6 +286,40 @@ fn keeps_exact_python_integers_in_the_meta_program() {
 }
 
 #[test]
+fn preserves_existing_text_annotations_while_marking_nested_integers() {
+    let number = Node::new("Number").with("type", "integer");
+    let fraction = number.clone().with("value", 1.5);
+    let array = Node::new("ArrayLiteral").with(
+        "items",
+        vec![
+            fraction.clone().with("imprecision", ""),
+            fraction.clone().with("imprecision", "ambiguous"),
+            fraction,
+            number.clone().with("value", -9_007_199_254_740_991.0),
+            number.clone().with("value", -9_007_199_254_740_992.0),
+            number.with("value", "9007199254740993"),
+        ],
+    );
+    let marked = mark_imprecision(array);
+    let tags: Vec<_> = marked
+        .nodes("items")
+        .into_iter()
+        .map(|child| child.str("imprecision"))
+        .collect();
+    assert_eq!(
+        tags,
+        [
+            Some(""),
+            Some("ambiguous"),
+            Some("truncated"),
+            None,
+            Some("rounded"),
+            None
+        ]
+    );
+}
+
+#[test]
 fn marks_a_number_with_a_fraction_typed_as_an_integer() {
     let number = Node::new("Number")
         .with("value", 1.5)

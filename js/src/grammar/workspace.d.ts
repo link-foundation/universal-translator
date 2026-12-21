@@ -103,6 +103,10 @@ export interface GrammarWorkspace {
   remove(id: string): void;
   sources(): Readonly<ImportedGrammar>[];
   merge(options?: GrammarMergeOptions): GrammarMergeResult;
+  compose(
+    document: string,
+    options: { language: string; edition?: string }
+  ): Grammar;
   grammar(options: GrammarSelection): Grammar;
   parse(source: string, options: GrammarSelection): GrammarReading;
   export(format: string, options: GrammarSelection): string;
@@ -120,3 +124,22 @@ export interface GrammarWorkspace {
 export declare function createGrammarWorkspace(
   hooks?: GrammarHooks
 ): GrammarWorkspace;
+
+export interface MergedGrammarSyntax extends ConcreteSyntax {
+  edition: string;
+  readings: GrammarConcreteSyntax[];
+  children: (ConcreteSyntax['children'][number] & { leaves: number[] })[];
+  productions: (ConcreteSyntax['productions'][number] & { reading: number })[];
+}
+
+/** Compile independent source and Links parsers once for a batch of programs. */
+export declare function createGrammarRoundTrip(
+  descriptors: GrammarDescriptor[],
+  limits?: GrammarParseOptions
+): (source: string) => ReturnType<typeof roundTripGrammars>;
+
+export declare function roundTripGrammars(
+  descriptors: GrammarDescriptor[],
+  source: string,
+  limits?: GrammarParseOptions
+): { links: Map<string, string>; syntax: MergedGrammarSyntax };

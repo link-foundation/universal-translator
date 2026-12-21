@@ -1,5 +1,11 @@
 # Greatest common divisor in R, using the Euclidean algorithm
 
+# Universal Translator I/O operation: ut_integer_text
+ut_integer_text <- function(value) {
+    if (value == 0) return("0")
+    base::sprintf("%.0f", value)
+}
+
 ut_integer_divide <- function(first, second) {
     quotient <- first %/% second
     residue <- first - quotient * second
@@ -28,4 +34,4 @@ greatest_common_divisor <- function(first, second) {
     return(first)
 }
 
-cat("The greatest common divisor of 1071 and 462 is ", greatest_common_divisor(1071L, 462L), "\n", sep = "")
+cat("The greatest common divisor of 1071 and 462 is ", ut_integer_text(greatest_common_divisor(1071L, 462L)), "\n", sep = "")

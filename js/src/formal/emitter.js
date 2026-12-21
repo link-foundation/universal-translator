@@ -1,11 +1,14 @@
-import { textOperations } from '../meta/text-operations.js';
+import { writeLookup } from './sqlite-lookup.js';
+import { writeReduction } from './real-reductions.js';
+import { prepareStorage } from './c-array-lengths.js';
+import { runtimeOperations } from '../meta/runtime-operations.js';
 import { prepareLibraryWriter, writeAbsoluteValue } from './library-members.js';
 import {
-  escapeTextNul,
-  prepareTextOperations,
-  textOperationDefinitions,
-  writeTextOperation,
-} from './text-operations.js';
+  escapeTextControls,
+  prepareRuntimeOperations,
+  runtimeOperationDefinitions,
+  writeRuntimeOperation,
+} from './runtime-operations.js';
 import {
   callableType,
   prepareCallableWriter,
@@ -15,27 +18,21 @@ import {
   writeJavaCallableDeclarations,
 } from './callable-writer.js';
 import { functionSignature } from '../meta/callables.js';
+import { writeStandardError } from './standard-error.js';
 
-// Emitter: renders a typed meta program in a target language. Every
-// language-specific spelling comes from languages.js or the tables below.
+// Render typed meta programs with the spellings from languages.js and the tables below.
 
-import {
-  add,
-  block,
-  laterCalls,
-  layout,
-  name,
-  node,
-  number,
-} from '../meta/tree.js';
+import { add, laterCalls, layout, number } from '../meta/tree.js';
 import { languageSyntax } from './languages.js';
-import { splitVersion } from './versions.js';
+import { pythonUtf8Declaration, splitVersion } from './versions.js';
 import { dialects } from './dialects/index.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { cppFileItems, nativeImportKey } from './cpp-library.js';
-import { withArrays } from './array-spellings.js';
+import { declaredNames } from './names.js';
+import { groupLengthCast, withArrays } from './array-spellings.js';
 import {
   declarers,
+  formatArguments,
   mergeTexts,
   printers,
   signatures,
@@ -49,13 +46,39 @@ import { withSqlValueWriter } from './sql-values.js';
 import {
   cTextInterpolation,
   cTextPrelude,
+  dotConcatenation,
+  exactIntegerText,
+  luaConcatenation,
+  nimInterpolation,
   prepareCText,
+  requiresConcatenation,
 } from './text-building.js';
 import { withRealPrinting } from './real-printing.js';
 import { namedType, withTypeMetadata } from './type-metadata.js';
 import { withExceptions } from './exceptions.js';
+import { loopControlWord } from './loop-control.js';
 import { requireProgramWriterSupport } from './writer-support.js';
 import { writeClass, writeObjectExpression } from './objects.js';
+import {
+  juliaRangeError,
+  kotlinSteppedHeader,
+  literalRangeBound,
+  literalSteppedTarget,
+  luaRangeBound,
+  luaRangeError,
+  rDynamicRange,
+  rLoopHeader,
+  rSteppedHeader,
+  rubyRangeError,
+  rustSteppedHeader,
+  scalaRangeEnd,
+  scalaRangeError,
+  swiftRangeError,
+  emitSteppedLoop,
+  rangeRuntimeLines,
+  rangeRuntimeName,
+} from './stepped-range.js';
+import * as wide from './wide-accumulators.js';
 import { writeArrayAppend } from './array-growth.js';
 import {
   rustCompoundDeclaration,
@@ -76,10 +99,15 @@ import {
   renderLines,
 } from '../translation/emission-map.js';
 import {
+  comparisons,
+  gmlPrecedence,
+  gmlPrecedenceStep,
   isReal,
   realValue,
   slashIsReal,
   withRealOperands,
+  needsBinary64Operands,
+  roundGoProduct,
   withReals,
 } from './numbers.js';
 
@@ -111,14 +139,14 @@ const precedence = {
   remainder: 6,
   modulo: 6,
 };
-const comparisons = new Set([
-  'equal',
-  'notEqual',
-  'less',
-  'lessOrEqual',
-  'greater',
-  'greaterOrEqual',
-]);
+
+function binaryPrecedence(syntax, operator) {
+  const level = syntax.id === 'gml' ? gmlPrecedence(operator) : undefined;
+  return level === undefined
+    ? [precedence[operator], 1]
+    : [level, gmlPrecedenceStep];
+}
+
 function operatorSpelling(syntax, operator) {
   if (['stream', 'rightShift'].includes(operator) && syntax.id !== 'cpp') {
     throw new Error(
@@ -201,15 +229,27 @@ const importsBeforeLibrary = [
   ['strformat', 'import std/strformat'],
   ['std.conv', 'import std.conv;'],
   ['dart:io', "import 'dart:io';"],
+  ['utf8-strings', '{$codepage utf8}'],
 ];
 const importsAfterLibrary = [
+  ['common_library.h', '#include "common_library.h"'],
+  ['Darwin', 'import Darwin'],
+  ['Foundation', 'import Foundation'],
   ['objc', objectiveCRuntimeHeader],
   ['stdbool', '#include <stdbool.h>'],
   ['stdio', '#include <stdio.h>'],
+  ['math.h', '#include <math.h>'],
+  ['stdlib.h', '#include <stdlib.h>'],
+  ['string.h', '#include <string.h>'],
   ['iostream', '#include <iostream>'],
+  ['charconv', '#include <charconv>'],
+  ['cmath', '#include <cmath>'],
   ['string', '#include <string>'],
   ['functional', '#include <functional>'],
   ['fmt', 'import "fmt"'],
+  ['strconv', 'import "strconv"'],
+  ['math/rand', 'import "math/rand"'],
+  ['os', 'import "os"'],
 ];
 
 export function commentLines(syntax, id, text, { block: preferred } = {}) {
@@ -306,7 +346,7 @@ class BaseEmitter {
       .replace(/\n/g, '\\n')
       .replace(/\t/g, '\\t')
       .replace(/\r/g, '\\r');
-    result = escapeTextNul(result, this.id);
+    result = escapeTextControls(result, this.id);
     // Characters that would start an embedded variable, such as $ in PHP.
     for (const sigil of this.syntax.escapeSigils ?? []) {
       result = result.replaceAll(sigil, `\\${sigil}`);
@@ -353,6 +393,7 @@ class BaseEmitter {
       case 'Text':
         return this.quote(expression.value);
       case 'Boolean':
+        this.type('boolean');
         return (
           (this.syntax.words ?? {})[String(expression.value)] ??
           String(expression.value)
@@ -387,8 +428,8 @@ class BaseEmitter {
     if (ioOperations.has(expression.kind)) {
       return writeIo(this, expression);
     }
-    if (textOperations[expression.kind]) {
-      return writeTextOperation(this, expression);
+    if (runtimeOperations[expression.kind]) {
+      return writeRuntimeOperation(this, expression);
     }
     if (expression.kind === 'CollectionCall') {
       return writeCollectionCall(this, expression);
@@ -449,23 +490,33 @@ class BaseEmitter {
     const types = typeArguments
       ? `<${namedType(`source:${typeArguments}`, this.id)}>`
       : '';
-    return `${receiver}${callee}${types}(${arguments0.map((value) => this.expression(value)).join(', ')})`;
+    return `${receiver}${callee}${types}(${arguments0.map((value) => this.callArgument(value)).join(', ')})`;
   }
 
-  number({ value }, parent) {
+  number({ value, type }, parent) {
     // R needs a suffix to keep integers integral: 1L.
-    const suffix =
+    let suffix =
       typeof value === 'string' || Number.isInteger(value)
         ? (this.syntax.numberSuffix ?? '')
         : '';
+    if (
+      this.id === 'scala' &&
+      type !== 'real' &&
+      Number.isInteger(value) &&
+      (value < -2147483648 || value > 2147483647)
+    ) {
+      suffix = this.syntax.longSuffix;
+    }
     const written = `${value}${suffix}`;
     return value < 0 && parent > 6 ? `(${written})` : written;
   }
 
   binary(expression, parent) {
-    const level = precedence[expression.operator];
-    // R's %% and %/% bind tighter than * and /, so their operands that are
-    // themselves operations keep parentheses.
+    const [level, rightStep] = binaryPrecedence(
+      this.syntax,
+      expression.operator
+    );
+    // R's %% and %/% bind tighter than * and /.
     const tight =
       this.id === 'r' &&
       ['divide', 'floorDivide', 'remainder', 'modulo'].includes(
@@ -474,16 +525,17 @@ class BaseEmitter {
     // `a && b || c` keeps its meaning without parentheses, but readers (and
     // C compilers with -Wparentheses) expect them around the inner "and".
     const inner = expression.operator === 'or' ? precedence.and + 1 : level;
-    const left = this.expression(
+    const lhs = this.expression(
       expression.left,
       comparisonParent(expression.operator, expression.left, tight ? 7 : inner)
     );
+    const left = groupLengthCast(this.id, expression.operator, lhs);
     const right = this.expression(
       expression.right,
       comparisonParent(
         expression.operator,
         expression.right,
-        tight ? 7 : Math.max(inner, level + 1)
+        tight ? 7 : Math.max(inner, level + rightStep)
       )
     );
     let result;
@@ -504,7 +556,10 @@ class BaseEmitter {
       }
     } else {
       const operator = operatorSpelling(this.syntax, expression.operator);
-      result = `${left} ${operator} ${right}`;
+      result = wide.operation(this.syntax, expression, left, operator, right);
+    }
+    if (roundGoProduct(expression, this.syntax)) {
+      return `float64(${result})`;
     }
     return level < parent ? `(${result})` : result;
   }
@@ -514,27 +569,32 @@ class BaseEmitter {
   concatenation(parts) {
     const [convert] = this.syntax.textConversions;
     return parts
-      .map((part) =>
-        part.kind === 'Text'
-          ? this.quote(part.value)
-          : part.type === 'text'
-            ? this.expression(part, 6)
-            : `${convert}(${this.expression(part)})`
-      )
+      .map((part) => {
+        if (part.kind === 'Text') {
+          return this.quote(part.value);
+        }
+        if (part.type === 'text' && this.syntax.textJoin !== 'concatenation') {
+          return this.expression(part, 6);
+        }
+        if (this.syntax.id === 'gml' && isReal(part)) {
+          return `string(${this.printed(part)})`;
+        }
+        return `${convert}(${this.expression(part)})`;
+      })
       .join(' + ');
   }
 
   // Text with the computed parts embedded between delimiters.
   embedded(parts, { prefix = '', open, close, format }) {
     if (this.id === 'nim') {
-      this.uses.add('strformat');
+      return nimInterpolation(this, parts);
     }
     return `${prefix}"${parts.map((part) => (part.kind === 'Text' ? this.escape(part.value, { format }) : `${open}${this.expression(part)}${close}`)).join('')}"`;
   }
 
   // Text built from literal and computed parts, outside of output calls.
   interpolation(parts) {
-    if (this.syntax.textJoin === 'concatenation') {
+    if (requiresConcatenation(this.syntax, parts)) {
       return this.concatenation(parts);
     }
     if (embeddings[this.id]) {
@@ -543,36 +603,22 @@ class BaseEmitter {
     switch (this.id) {
       case 'javascript':
       case 'typescript':
-        return `\`${parts.map((part) => (part.kind === 'Text' ? part.value.replace(/[`\\]/g, '\\$&').replace(/\$\{/g, '\\${').replace(/\n/g, '\\n') : `\${${this.expression(part)}}`)).join('')}\``;
+        return `\`${parts.map((part) => (part.kind === 'Text' ? part.value.replace(/[`\\]/g, '\\$&').replace(/\$\{/g, '\\${').replace(/\n/g, '\\n').replace(/\r/g, '\\r') : `\${${this.expression(part)}}`)).join('')}\``;
       case 'r':
-        return `paste0(${parts.map((part) => this.expression(part)).join(', ')})`;
+        return `paste0(${parts.map((part) => exactIntegerText(this, part) ?? this.expression(part)).join(', ')})`;
       case 'php':
       case 'perl':
-        // PHP and Perl interpolate only variables, so computed parts are
-        // concatenated.
-        return parts
-          .map((part) =>
-            part.kind === 'Text'
-              ? this.quote(part.value)
-              : this.expression(part, 6)
-          )
-          .join(' . ');
+        return dotConcatenation(this, parts);
       case 'd':
         this.uses.add('std.conv');
         return `text(${parts.map((part) => this.expression(part)).join(', ')})`;
       case 'rust':
-        return `format!(${this.formatArguments(parts, 'braces')})`;
+        return `format!(${formatArguments(this, parts, 'braces')})`;
       case 'go':
         this.uses.add('fmt');
-        return `fmt.Sprintf(${this.formatArguments(parts, 'percent')})`;
+        return `fmt.Sprintf(${formatArguments(this, parts, 'percent')})`;
       case 'lua':
-        return parts
-          .map((part) =>
-            part.kind === 'Text'
-              ? this.quote(part.value)
-              : this.expression(part, 6)
-          )
-          .join(' .. ');
+        return luaConcatenation(this, parts);
       case 'c':
         return cTextInterpolation(this, parts);
       case 'cpp':
@@ -580,7 +626,7 @@ class BaseEmitter {
         return parts
           .map((part, index) =>
             part.kind === 'Text'
-              ? index === 0
+              ? index === 0 && !part.value.includes('\0')
                 ? `std::string(${this.quote(part.value)})`
                 : this.quote(part.value)
               : part.type === 'text'
@@ -595,32 +641,6 @@ class BaseEmitter {
           `${this.syntax.label} has no text interpolation in this translator`
         );
     }
-  }
-
-  // "format string", value, value  — for printf-like and format!-like calls.
-  formatArguments(parts, style) {
-    const placeholders = {
-      integer: '%d',
-      real: '%g',
-      text: '%s',
-      boolean: '%d',
-    };
-    if (this.id === 'go') {
-      placeholders.boolean = '%t';
-    }
-    const format = parts
-      .map((part) =>
-        part.kind === 'Text'
-          ? this.escape(part.value, { format: style })
-          : style === 'braces'
-            ? '{}'
-            : (placeholders[part.type] ?? '%d')
-      )
-      .join('');
-    const values = parts
-      .filter((part) => part.kind !== 'Text')
-      .map((part) => this.expression(part));
-    return [`"${format}"`, ...values].join(', ');
   }
 
   // ---- statements ----
@@ -717,6 +737,10 @@ class BaseEmitter {
       : `return ${this.expression(value)}${end}`;
   }
 
+  printError(statement) {
+    return writeStandardError(this, statement);
+  }
+
   condition(expression) {
     const value = this.expression(expression);
     return conditionParentheses.has(this.id) ? `(${value})` : value;
@@ -804,6 +828,15 @@ class BaseEmitter {
 
   compoundStatement(statement, end) {
     switch (statement.kind) {
+      case 'PrintError':
+        return this.line(this.printError(statement));
+      case 'LoopControl': {
+        const word = loopControlWord(this.id, statement.action);
+        if (!word) {
+          throw new Error(`Cannot emit loop ${statement.action} in ${this.id}`);
+        }
+        return this.line(`${word}${end}`);
+      }
       case 'ArrayAppend':
         return this.line(writeArrayAppend(this, statement));
       case 'RecordFieldWrite':
@@ -820,7 +853,7 @@ class BaseEmitter {
     if (compound !== undefined) {
       return compound;
     }
-    const { name, type, value, mutable, cppTemplateType, cppType } = statement;
+    const { name, type, value, cppTemplateType, cppType } = statement;
     if (value?.kind === 'CppDirectInitializer') {
       if (this.id !== 'cpp') {
         throw new Error(
@@ -847,18 +880,24 @@ class BaseEmitter {
       realValue(value ?? number(0), type, this.syntax)
     );
     const declare = declarers[this.id] ?? declarers.typedPrefix;
-    return declare(this, { name, type, mutable, initial });
+    return (
+      wide.declaration(this.id, statement, initial) ??
+      declare(this, { ...statement, initial })
+    );
   }
 
-  // The meta language only knows `x = value`; `x = x + 1` is written back
-  // as `x += 1` in every language that has compound assignment.
-  assignment({ name: identifier, value: original }) {
+  // Recover compound assignments such as `x += 1` from `x = x + 1`.
+  assignment({ name: identifier, value: original, operator }) {
     const target = this.variable(identifier);
+    // Only the D owned-array lowering produces this assignment operator.
+    if (operator === '~=') {
+      return `${target} ~= [${this.expression(original)}]${this.terminator()}`;
+    }
     const value =
       original.kind === 'Binary'
         ? withRealOperands(original, this.syntax)
         : original;
-    const compound = compoundOperators[value.operator];
+    const compound = compoundOperator(this.syntax, value);
     // Languages that spell integer division as a call or a wrapper, or with
     // an operator of its own, would lose the truncation with `/=`; `/=` of
     // an integer variable divides integers where `/` depends on the types.
@@ -871,8 +910,6 @@ class BaseEmitter {
     if (
       compound &&
       plainDivision &&
-      this.syntax.compoundAssignment !== false &&
-      value.kind === 'Binary' &&
       value.left.kind === 'Name' &&
       value.left.name === identifier
     ) {
@@ -921,41 +958,54 @@ class BaseEmitter {
     return `${this.syntax.elseIf} ${condition}`;
   }
 
-  whileStatement(statement) {
-    const condition = this.condition(statement.condition);
-    const header =
-      this.id === 'go'
-        ? `for ${condition}`
-        : this.id === 'lua'
-          ? `while ${condition} do`
-          : `while ${condition}`;
-    this.openBlock(header);
-    this.body(statement.body);
+  whileStatement({ condition: test, body }) {
+    // Only the unconditional forms can satisfy a function's return check.
+    const forever = test.kind === 'Boolean' && test.value === true;
+    const condition = this.condition(test);
+    const header = {
+      go: forever ? 'for' : `for ${condition}`,
+      rust: forever ? 'loop' : `while ${condition}`,
+      lua: `while ${condition} do`,
+    }[this.id];
+    this.openBlock(header ?? `while ${condition}`);
+    this.body(body);
     this.closeBlock();
   }
 
   countingLoop(loop) {
-    const { variable: identifier, start, end, body } = loop;
-    if (this.id === 'r' && !isLiteralRange(start, end)) {
-      return this.countingWhile(loop);
+    const { variable: identifier, start, end, step, body } = loop;
+    if (step && this.rangeIterator) {
+      return emitSteppedLoop(this, loop);
     }
     const from = this.expression(start);
+    if (step && literalSteppedTarget(this.id)) {
+      this.openBlock(
+        this.id === 'rust'
+          ? rustSteppedHeader(loop, from)
+          : this.literalSteppedHeader(loop, from)
+      );
+      this.body(body);
+      this.closeBlock();
+      return;
+    }
     const last = this.expression(add(end, number(-1)), 5);
     const to = this.expression(end, 5);
     const target = this.variable(identifier);
     const headers = {
-      c: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
-      cpp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      c: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      cpp: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       csharp: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
-      java: `for (int ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
+      java: `for (${this.type('integer')} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       javascript: `for (${this.syntax.declarationKeyword ?? 'let'} ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       typescript: `for (let ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       php: `for (${target} = ${from}; ${target} < ${to}; ${target}++)`,
       go: `for ${identifier} := ${from}; ${identifier} < ${to}; ${identifier}++`,
       python:
-        start.kind === 'Number' && start.value === 0
-          ? `for ${identifier} in range(${this.expression(end)})`
-          : `for ${identifier} in range(${from}, ${this.expression(end)})`,
+        step !== undefined
+          ? `for ${identifier} in range(${from}, ${this.expression(end)}, ${this.expression(step)})`
+          : start.kind === 'Number' && start.value === 0
+            ? `for ${identifier} in range(${this.expression(end)})`
+            : `for ${identifier} in range(${from}, ${this.expression(end)})`,
       ruby: `for ${identifier} in ${from}...${to}`,
       lua: `for ${identifier} = ${from}, ${this.expression(add(end, number(-1)))} do`,
       rust: `for ${identifier} in ${from}..${to}`,
@@ -964,9 +1014,15 @@ class BaseEmitter {
       perl: `for my ${target} (${from} .. ${last})`,
       dart: `for (var ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
       // A Long start makes the range Long, so a Long end fits.
-      scala: `for (${identifier} <- ${start.kind === 'Number' ? `${from}${this.syntax.longSuffix}` : from} until ${to})`,
+      scala: `for (${identifier} <- ${start.kind === 'Number' && !from.endsWith('L') ? `${from}${this.syntax.longSuffix}` : from} until ${to})`,
       julia: `for ${identifier} in ${from}:${last}`,
-      r: `for (${identifier} in ${from}:${last})`,
+      r: rLoopHeader(
+        identifier,
+        isLiteralRange(start, end)
+          ? `${from}:${last}`
+          : `${rDynamicRange}(${from}, ${to})`,
+        this.syntax
+      ),
       groovy: `for (${identifier} in ${from}..<${to})`,
       nim: `for ${identifier} in ${from} ..< ${to}`,
       d: `for (long ${identifier} = ${from}; ${identifier} < ${to}; ${identifier}++)`,
@@ -974,6 +1030,62 @@ class BaseEmitter {
     this.openBlock(headers[this.id]);
     this.body(body);
     this.closeBlock();
+  }
+
+  literalSteppedHeader({ variable, start, end, step }, from) {
+    if (this.id === 'r') {
+      return rSteppedHeader({ variable, start, end, step }, this.syntax);
+    }
+    if (this.id === 'ruby') {
+      return this.rubySteppedHeader(variable, from, start, end, step);
+    }
+    if (this.id === 'swift') {
+      return this.swiftSteppedHeader(variable, from, start, end, step);
+    }
+    if (this.id === 'scala') {
+      return this.scalaSteppedHeader(variable, start, end, step);
+    }
+    if (this.id === 'kotlin') {
+      return kotlinSteppedHeader({ variable, start, end, step }, from);
+    }
+    const lua = this.id === 'lua';
+    const last = lua
+      ? luaRangeBound(start, end, step, true)
+      : literalRangeBound(start, end, step, -1);
+    if (last === undefined) {
+      throw new Error(lua ? luaRangeError : juliaRangeError);
+    }
+    const stride = this.expression(step);
+    return lua
+      ? `for ${variable} = ${from}, ${last}, ${stride} do`
+      : `for ${variable} in ${from}:${stride}:${last}`;
+  }
+
+  swiftSteppedHeader(variable, from, start, end, step) {
+    if (this.syntax.version === '1') {
+      throw new Error('Swift 1 stepped ranges require a separate lowering');
+    }
+    const limit = literalRangeBound(start, end, step, 0);
+    if (limit === undefined) {
+      throw new Error(swiftRangeError);
+    }
+    return `for ${variable} in Swift.stride(from: ${from}, to: ${limit}, by: ${this.expression(step)})`;
+  }
+
+  rubySteppedHeader(variable, from, start, end, step) {
+    const last = literalRangeBound(start, end, step, -1);
+    if (last === undefined) {
+      throw new Error(rubyRangeError);
+    }
+    return `(${from}).step(${last}, ${this.expression(step)}) do |${variable}|`;
+  }
+
+  scalaSteppedHeader(variable, start, end, step) {
+    const limit = scalaRangeEnd(start, end, step);
+    if (limit === undefined) {
+      throw new Error(scalaRangeError);
+    }
+    return `for (${variable} <- ${start.value}L until ${limit}L by ${step.value}L)`;
   }
 
   // The loop header is the language's `forEach` template with the loop
@@ -994,30 +1106,6 @@ class BaseEmitter {
     this.closeBlock();
   }
 
-  // R's a:b counts down when b < a, so a range that may be empty becomes
-  // a while loop.
-  countingWhile({ variable: identifier, start, end, body }) {
-    const counter = name(identifier);
-    this.statement(
-      node('Declaration', { name: identifier, value: start, mutable: true })
-    );
-    this.whileStatement({
-      condition: node('Binary', {
-        operator: 'less',
-        left: counter,
-        right: end,
-      }),
-      body: block([
-        ...body.statements,
-        node('Assignment', {
-          name: identifier,
-          operator: '=',
-          value: add(counter, number(1)),
-        }),
-      ]),
-    });
-  }
-
   // ---- functions and program ----
   signature(item) {
     const write = signatures[this.id] ?? signatures.typedPrefix;
@@ -1025,20 +1113,24 @@ class BaseEmitter {
       this.type(this.id === 'cpp' ? (cppType ?? type) : type);
     const typed = (render) =>
       item.parameters
-        .map((parameter) => render(parameter.name, parameterType(parameter)))
+        .map((parameter) =>
+          render(parameter.name, parameterType(parameter), parameter.type)
+        )
         .join(', ');
     const names = item.parameters.map((parameter) => parameter.name).join(', ');
     const returns = item.returnType;
     const after = (arrow) =>
       returns === 'nothing'
         ? ''
-        : `${this.ownSpelling('returnArrow', arrow)}${this.type(returns)}`;
+        : `${this.ownSpelling('returnArrow', arrow)}${wide.typeName(this.id, item) ?? this.type(returns)}`;
     const head = write({
+      version: this.syntax.version,
+      integer: this.syntax.types?.integer,
       name: item.name,
       typed,
       names,
       after,
-      returns: this.type(returns),
+      returns: wide.typeName(this.id, item) ?? this.type(returns),
     });
     // A version of one's own may spell the function keyword differently.
     const own = this.syntax.functionKeyword;
@@ -1121,14 +1213,39 @@ class BaseEmitter {
     return header && this.ownSpelling('mainName', header);
   }
 
+  fileHeader(program) {
+    // File comments come first, except where a header must open the file.
+    if (this.id === 'php') {
+      this.lines.push(this.syntax.header ?? '<?php', '');
+    }
+    this.comments(program, 'comments');
+    if (program.comments.length) {
+      this.line();
+    }
+  }
+
+  declareSourceEncoding(lines) {
+    if (this.id !== 'python' || this.syntax.version !== '2') {
+      return;
+    }
+    const index = String(lines[0]).startsWith('#!') ? 1 : 0;
+    if (
+      String(lines[index]) !== pythonUtf8Declaration &&
+      lines.some((line) => /[\u0080-\u{10ffff}]/u.test(line))
+    ) {
+      lines.splice(index, 0, pythonUtf8Declaration);
+    }
+  }
+
   program(program) {
     prepareLibraryWriter(this, program);
     prepareCText(this, program);
     prepareCallableWriter(this, program);
-    prepareTextOperations(this, program);
+    prepareRuntimeOperations(this, program);
+    this.rangeIterator = rangeRuntimeName(program, this.syntax);
     const items = this.id === 'cpp' ? cppFileItems(program) : program.functions;
     const insideClass = this.syntax.entryPoint === 'class-method';
-    const textDefinitions = textOperationDefinitions(this);
+    const textDefinitions = runtimeOperationDefinitions(this);
     if (insideClass) {
       this.openBlock(
         this.syntax.container ??
@@ -1176,20 +1293,16 @@ class BaseEmitter {
     }
     const body = this.lines;
     this.lines = [];
-    // File comments come first, except where a header must open the file.
-    if (this.id === 'php') {
-      this.lines.push(this.syntax.header ?? '<?php', '');
-    }
-    this.comments(program, 'comments');
-    if (program.comments.length) {
-      this.line();
-    }
-    return renderLines(this, [
+    this.fileHeader(program);
+    const lines = [
       ...this.lines,
       ...this.prelude(program),
       ...textDefinitions,
+      ...rangeRuntimeLines(this.rangeIterator, this.id),
       ...body,
-    ]);
+    ];
+    this.declareSourceEncoding(lines);
+    return renderLines(this, lines);
   }
 
   typeDefinition(definition) {
@@ -1231,6 +1344,13 @@ class BaseEmitter {
       lines.push('package main', '');
     }
     lines.push(...(this.syntax.prelude ?? []));
+    if (
+      this.id === 'perl' &&
+      (this.uses.has('perl-utf8') ||
+        [...declaredNames(program)].some((id) => /[^\p{ASCII}]/u.test(id)))
+    ) {
+      lines.push('use utf8;', 'use open qw(:std :encoding(UTF-8));');
+    }
     const used = (headers) =>
       headers.filter(([use]) => this.uses.has(use)).map(([, line]) => line);
     const library = program.libraryImports ?? [];
@@ -1289,14 +1409,26 @@ const isLiteralRange = (start, end) =>
   end.kind === 'Number' &&
   Number(start.value) < Number(end.value);
 
-const compoundOperators = {
-  add: '+=',
-  subtract: '-=',
-  multiply: '*=',
-  divide: '/=',
-  realDivide: '/=',
-  remainder: '%=',
-};
+// A word operator such as Mod has no corresponding %= assignment.
+function compoundOperator(syntax, value) {
+  if (
+    syntax.compoundAssignment === false ||
+    value.kind !== 'Binary' ||
+    needsBinary64Operands(value, syntax) ||
+    roundGoProduct(value, syntax)
+  ) {
+    return undefined;
+  }
+  const { operator } = value;
+  if (
+    ['add', 'subtract', 'multiply', 'divide', 'realDivide'].includes(operator)
+  ) {
+    return `${symbols[operator]}=`;
+  }
+  return operator === 'remainder' && operatorSpelling(syntax, operator) === '%'
+    ? '%='
+    : undefined;
+}
 
 // Arrays are written by a mixin of their own, which the dialects inherit.
 const Emitter = withRealPrinting(
@@ -1313,7 +1445,15 @@ export function emitProgram(program, languageId) {
   const LanguageEmitter = emitterFor(languageId);
   const syntax = languageSyntax(languageId);
   requireProgramWriterSupport(program, languageId, syntax);
-  return mappedEmitter(new LanguageEmitter(syntax)).program(program);
+  const reduction =
+    writeReduction(program, languageId) ?? writeLookup(program, languageId);
+  if (reduction) {
+    return reduction;
+  }
+  const scalar = wide.scalarSyntax(program, syntax);
+  const stored = prepareStorage(program, scalar, syntax);
+  const writer = mappedEmitter(new LanguageEmitter(scalar));
+  return stored.prelude + writer.program(stored.program);
 }
 
 // Module items have crate scope. Reuse the Rust expression writer for the

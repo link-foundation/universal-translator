@@ -19,3 +19,4 @@ export {
   renameGrammarRule,
 } from '../../../vendor/meta-language-grammar/src/grammar-merge.js';
 export { validateGrammar } from '../../../vendor/meta-language-grammar/src/grammar-validate.js';
+export { parseGrammarLinks, renderGrammarLinks } from './links.js';

@@ -11,6 +11,10 @@ pub(crate) struct Operation {
     pub result: String,
     pub borrows: Option<Vec<usize>>,
     pub rust_type: Option<String>,
+    #[serde(default)]
+    pub stream: bool,
+    #[serde(default)]
+    pub filesystem: bool,
 }
 
 pub(crate) static OPERATIONS: LazyLock<BTreeMap<String, Operation>> = LazyLock::new(|| {

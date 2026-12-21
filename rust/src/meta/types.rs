@@ -11,13 +11,16 @@ use std::rc::Rc;
 
 use super::callables::{function_signature, infer_callables};
 use super::collections::{OPERATIONS, receiver_name};
-use super::tree::{Node, Value, walk};
+use super::language_id::split_version;
+use super::library_members::{LibrarySource, library_source};
+use super::tree::{Node, Value, binary, name, number, offset, walk};
 
 #[derive(Clone, Default)]
 struct Scope {
     types: HashMap<String, String>,
     native_byte_text: bool,
     member_language: Option<Rc<str>>,
+    library_source: Rc<LibrarySource>,
     // Child scopes share the sort of a collection from the enclosing scope.
     elements: HashMap<String, Rc<OnceCell<String>>>,
 }
@@ -59,7 +62,7 @@ impl FromIterator<(String, String)> for Scope {
 }
 
 /// What is known about a function: its parameter types and result type.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Signature {
     parameters: Vec<Option<String>>,
     declared_parameters: Vec<Option<String>>,
@@ -81,7 +84,7 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
     if let Some(result) = super::io::result(&expression.kind) {
         return Some(result.into());
     }
-    if let Some(operation) = super::text_operations::operation(&expression.kind) {
+    if let Some(operation) = super::runtime_operations::operation(&expression.kind) {
         return Some(operation.result.to_owned());
     }
     match expression.kind.as_str() {
@@ -150,7 +153,16 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
             let (left, right) = (side("left"), side("right"));
             let is_text = |value: &Option<String>| value.as_deref() == Some("text");
             let is_real = |value: &Option<String>| value.as_deref() == Some("real");
-            if operator == "add" && (is_text(&left) || is_text(&right)) {
+            let repeat_count =
+                |value: &Option<String>| matches!(value.as_deref(), Some("integer" | "boolean"));
+            let repetition = scope
+                .member_language
+                .as_deref()
+                .is_some_and(|language| split_version(language).0 == "python")
+                && operator == "multiply"
+                && ((is_text(&left) && repeat_count(&right))
+                    || (is_text(&right) && repeat_count(&left)));
+            if (operator == "add" && (is_text(&left) || is_text(&right))) || repetition {
                 Some("text".into())
             } else if operator == "realDivide"
                 || is_real(&left)
@@ -196,33 +208,37 @@ fn expression_type(expression: &Node, scope: &Scope, signatures: &Signatures) ->
                 Some(result.clone())
             }
         }
-        "ArrayLiteral" => Some(
-            if expression.str("type") == Some("array<real>")
-                || expression
-                    .nodes("elements")
+        "ArrayLiteral" => {
+            let elements = expression.nodes("elements");
+            let kind = if expression.str("type") == Some("array<real>")
+                || elements
                     .iter()
                     .any(|item| expression_type(item, scope, signatures).as_deref() == Some("real"))
             {
                 "array<real>"
-            } else {
-                "array"
-            }
-            .into(),
-        ),
-        "NewArray" => Some(
-            if expression.str("type") == Some("array<real>")
-                || expression
-                    .node("fill")
-                    .and_then(|item| expression_type(item, scope, signatures))
-                    .as_deref()
-                    == Some("real")
+            } else if expression.str("type") == Some("array<text>")
+                || (!elements.is_empty()
+                    && elements.iter().all(|item| {
+                        expression_type(item, scope, signatures).as_deref() == Some("text")
+                    }))
             {
-                "array<real>"
+                "array<text>"
             } else {
                 "array"
-            }
-            .into(),
-        ),
+            };
+            Some(kind.into())
+        }
+        "NewArray" => {
+            let fill = expression
+                .node("fill")
+                .and_then(|item| expression_type(item, scope, signatures));
+            let kind = match (expression.str("type"), fill.as_deref()) {
+                (Some("array<real>"), _) | (_, Some("real")) => "array<real>",
+                (Some("array<text>"), _) | (_, Some("text")) => "array<text>",
+                _ => "array",
+            };
+            Some(kind.into())
+        }
         "Length" => Some("integer".into()),
         "ProcessArguments" => Some("array<text>".into()),
         "SetLiteral" => Some("set<text>".into()),
@@ -305,6 +321,22 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
             other => other,
         }
     }
+    // Only the call site establishes that this untyped MATLAB parameter is
+    // a vector. Its parenthesized argument is a one-based subscript.
+    if scope.member_language.as_deref() == Some("matlab")
+        && expression.is("Call")
+        && let Some(callee) = expression.str("callee")
+        && scope
+            .get(callee)
+            .is_some_and(|kind| kind.starts_with("array"))
+        && let [argument] = expression.nodes("arguments").as_slice()
+    {
+        let mut indexed = Node::new("Index")
+            .with("array", name(callee))
+            .with("index", offset((*argument).clone(), -1));
+        indexed.origin = expression.origin;
+        expression = indexed;
+    }
     let local = if expression.is("Query") {
         Some(query_scope(&expression, scope, signatures))
     } else if expression.is("Lambda") || expression.is("BlockLambda") {
@@ -328,6 +360,7 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
                 .cloned()
                 .unwrap_or_else(|| Node::new("Block"));
             let body = Context {
+                owner: None,
                 signatures,
                 returns: &mut returns,
                 reals: &mut reals,
@@ -362,10 +395,42 @@ fn annotate(mut expression: Node, scope: &Scope, signatures: &Signatures) -> Nod
                     .or_else(|| expression_type(value, scope, signatures))
             },
             |word| scope.get(word).is_some() || signatures.contains_key(word),
+            &scope.library_source,
         )
     {
         resolved.origin = expression.origin;
         expression = resolved;
+    }
+    if expression.is("Call")
+        && let Some(signature) = expression
+            .str("callee")
+            .and_then(|name| signatures.get(name))
+        && signature
+            .parameters
+            .iter()
+            .any(|kind| matches!(kind.as_deref(), Some("array<real>" | "array<text>")))
+    {
+        let arguments = expression
+            .node_list("arguments")
+            .into_iter()
+            .enumerate()
+            .map(|(index, argument)| {
+                match signature.parameters.get(index).and_then(Option::as_deref) {
+                    Some("array<real>")
+                        if matches!(argument.kind.as_str(), "ArrayLiteral" | "NewArray") =>
+                    {
+                        real_array(argument)
+                    }
+                    Some("array<text>")
+                        if argument.is("ArrayLiteral") && argument.nodes("elements").is_empty() =>
+                    {
+                        argument.with("type", "array<text>")
+                    }
+                    _ => argument,
+                }
+            })
+            .collect::<Vec<_>>();
+        expression.set("arguments", arguments);
     }
     let slash_division = expression.flag("slashDivision").unwrap_or(false);
     expression.remove("slashDivision");
@@ -425,6 +490,13 @@ fn promote_literal(statement: &mut Node, field: &str) {
 fn stored(statement: &mut Node, kind: Option<&str>) {
     if kind == Some("real") {
         promote_literal(statement, "value");
+    } else if kind == Some("array<text>")
+        && statement
+            .node("value")
+            .is_some_and(|value| value.is("ArrayLiteral") && value.nodes("elements").is_empty())
+        && let Some(Value::Node(value)) = statement.fields.remove("value")
+    {
+        statement.set("value", value.with("type", "array<text>"));
     } else if kind == Some("array<real>")
         && statement
             .node("value")
@@ -435,13 +507,14 @@ fn stored(statement: &mut Node, kind: Option<&str>) {
     }
 }
 
-/// The variables whose type the source writes down.
+/// Explicit and shadowed names cannot be promoted by name across the body.
 fn declared_names(body: &Node) -> HashSet<String> {
     let mut names = HashSet::new();
+    let mut seen = HashSet::new();
     walk(body, |current| {
         if current.is("Declaration")
-            && known(current.str("type")).is_some()
             && let Some(name) = current.str("name")
+            && (!seen.insert(name.to_owned()) || current.str("type").is_some())
         {
             names.insert(name.to_owned());
         }
@@ -480,10 +553,133 @@ fn known(kind: Option<&str>) -> Option<String> {
     kind.map(str::to_owned)
 }
 
+// Empty literals carry no element evidence. Feed a consistent append
+// sort back into the next inference pass, including writes inside loops.
+fn infer_appends(body: &Node, typed: &[Node], reals: &mut Reals) {
+    let mut candidates = HashMap::new();
+    for declaration in body.nodes("statements") {
+        if declaration.is("Declaration")
+            && declaration.str("type").is_none()
+            && declaration
+                .node("value")
+                .is_some_and(|v| v.is("ArrayLiteral") && v.nodes("elements").is_empty())
+            && let Some(name) = declaration.str("name")
+            && !reals.declared.contains(name)
+        {
+            candidates.insert(name, HashSet::new());
+        }
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    for statement in typed {
+        walk(statement, |item| {
+            if item.is("Assignment")
+                && let Some(name) = item.str("name")
+            {
+                candidates.remove(name);
+            }
+            if item.is("ArrayAppend")
+                && let Some(name) = item
+                    .node("array")
+                    .filter(|a| a.is("Name"))
+                    .and_then(|a| a.str("name"))
+                && let Some(types) = candidates.get_mut(name)
+            {
+                types.insert(
+                    item.node("value")
+                        .and_then(|v| v.str("type"))
+                        .unwrap_or_default()
+                        .to_owned(),
+                );
+            }
+        });
+    }
+    for (name, types) in candidates {
+        if types.len() == 1 && types.contains("text") {
+            reals.promoted.insert(name.to_owned(), "array<text>");
+        } else if types.contains("real")
+            && types
+                .iter()
+                .all(|t| matches!(t.as_str(), "integer" | "real"))
+        {
+            reals.promoted.insert(name.to_owned(), "array<real>");
+        }
+    }
+}
+
 struct Context<'a> {
+    owner: Option<&'a str>,
     signatures: &'a Signatures,
     returns: &'a mut Vec<String>,
     reals: &'a mut Reals,
+}
+
+// In a for loop a copied numeric slice iterator yields values in the
+// same order as `for &item in &values`. Keep other uses of iterators lazy.
+fn copied_iteration(value: &Node, scope: &Scope) -> Option<Node> {
+    if !value.is("Call")
+        || value.str("callee") != Some(".copied")
+        || split_version(scope.member_language.as_deref()?).0 != "rust"
+    {
+        return None;
+    }
+    let args = value.nodes("arguments");
+    let [iter] = args.as_slice() else {
+        return None;
+    };
+    if !iter.is("Call") || !iter.nodes("arguments").is_empty() {
+        return None;
+    }
+    let receiver = iter.str("callee")?.strip_suffix(".iter")?;
+    if !matches!(scope.get(receiver)?.as_str(), "array" | "array<real>") {
+        return None;
+    }
+    let mut array = name(receiver);
+    array.origin.clone_from(&value.origin);
+    Some(array)
+}
+
+// A caller can supply a real start or bound after parsing. Reinstate the
+// comparison and unit update before assigning a type to the loop variable.
+fn real_counter(statement: &Node, scope: &Scope, signatures: &Signatures) -> Option<[Node; 2]> {
+    if !statement.is("CountingLoop") || statement.node("step").is_some() {
+        return None;
+    }
+    let start = statement.node("start")?;
+    let end = statement.node("end")?;
+    if ![start, end]
+        .iter()
+        .any(|bound| expression_type(bound, scope, signatures).as_deref() == Some("real"))
+    {
+        return None;
+    }
+    let variable = statement.str("variable")?;
+    let update = Node::new("Assignment")
+        .with("name", variable)
+        .with("operator", "=")
+        .with("value", binary("add", name(variable), number(1.0)));
+    let mut body = statement.node("body")?.clone();
+    super::loop_control::update_before_continue(&mut body, &update);
+    let mut statements = body.node_list("statements");
+    if !statements.last().is_some_and(|last| last.is("LoopControl")) {
+        statements.push(update);
+    }
+    let condition = if statement.flag("inclusive") == Some(true) {
+        binary("lessOrEqual", name(variable), offset(end.clone(), -1))
+    } else {
+        binary("less", name(variable), end.clone())
+    };
+    let mut init = Node::new("Declaration")
+        .with("name", variable)
+        .with("value", start.clone())
+        .with("mutable", true);
+    let mut looped = Node::new("While")
+        .with("condition", condition)
+        .with("body", body.with("statements", statements));
+    init.origin.clone_from(&statement.origin);
+    looped.origin.clone_from(&statement.origin);
+    Some([init, looped])
 }
 
 impl Context<'_> {
@@ -495,11 +691,17 @@ impl Context<'_> {
 
     fn block(&mut self, body: Node, scope: &Scope) -> Node {
         let mut local = scope.clone();
-        let statements: Vec<Node> = body
-            .node_list("statements")
-            .into_iter()
-            .map(|statement| self.statement(statement, &mut local))
-            .collect();
+        let mut statements = Vec::new();
+        for statement in body.node_list("statements") {
+            if let Some(parts) = real_counter(&statement, &local, self.signatures) {
+                for part in parts {
+                    statements.push(self.statement(part, &mut local));
+                }
+            } else {
+                statements.push(self.statement(statement, &mut local));
+            }
+        }
+        infer_appends(&body, &statements, self.reals);
         body.with("statements", statements)
     }
 
@@ -516,7 +718,9 @@ impl Context<'_> {
                 self.typed(&mut statement, "value", scope);
                 let value_type = statement.node("value").and_then(|value| value.str("type"));
                 let declared = statement.str("type");
-                let kind = if declared == Some("array") && value_type == Some("array<real>") {
+                let kind = if declared == Some("array")
+                    && matches!(value_type, Some("array<real>" | "array<text>"))
+                {
                     known(value_type)
                 } else {
                     known(declared).or_else(|| known(value_type))
@@ -552,7 +756,7 @@ impl Context<'_> {
                 stored(&mut statement, stored_type);
                 statement
             }
-            "Print" | "Throw" => {
+            "Print" | "PrintError" | "Throw" => {
                 self.typed(&mut statement, "value", scope);
                 statement
             }
@@ -563,7 +767,9 @@ impl Context<'_> {
                     .str("name")
                     .and_then(|name| scope.get(name))
                     .map(String::as_str);
-                if kind == Some("array<real>") {
+                if kind == Some("array<text>") {
+                    statement.set("type", "text");
+                } else if kind == Some("array<real>") {
                     statement.set("type", "real");
                     promote_literal(&mut statement, "value");
                 } else if kind == Some("array")
@@ -606,11 +812,13 @@ impl Context<'_> {
             }
             "Return" => {
                 self.typed(&mut statement, "value", scope);
-                let kind = statement
-                    .node("value")
-                    .and_then(|value| value.str("type"))
-                    .unwrap_or("nothing");
-                self.returns.push(kind.to_owned());
+                // A direct self-call would feed the previous round's provisional
+                // result back into inference before reading the base case.
+                let value = statement.node("value");
+                if !value.is_some_and(|item| item.is("Call") && item.str("callee") == self.owner) {
+                    let kind = value.and_then(|item| item.str("type")).unwrap_or("nothing");
+                    self.returns.push(kind.to_owned());
+                }
                 statement
             }
             "If" => {
@@ -660,22 +868,30 @@ impl Context<'_> {
                 statement
             }
             "CountingLoop" => {
+                statement.fields.remove("inclusive");
                 let mut inner = scope.clone();
                 if let Some(variable) = statement.str("variable") {
                     inner.insert(variable.to_owned(), "integer".into());
                 }
                 self.typed(&mut statement, "start", scope);
                 self.typed(&mut statement, "end", scope);
+                self.typed(&mut statement, "step", scope);
                 self.block_field(&mut statement, "body", &inner);
                 statement
             }
             "ForEach" => {
                 let mut inner = scope.clone();
+                if let Some(array) = statement
+                    .node("array")
+                    .and_then(|value| copied_iteration(value, scope))
+                {
+                    statement.set("array", array);
+                }
                 self.typed(&mut statement, "array", scope);
                 if !scope.native_byte_text
                     && let Some(array) = statement.node("array")
                     && array.str("type") == Some("text")
-                    && let Some(chars) = super::text_operations::operation("TextCharacters")
+                    && let Some(chars) = super::runtime_operations::operation("TextCharacters")
                         .and_then(|op| op.expression(vec![array.clone()]))
                 {
                     statement.set("array", chars);
@@ -705,9 +921,9 @@ fn child_order(kind: &str) -> &'static [&'static str] {
         "Program" => &["functions", "main"],
         "Function" => &["parameters", "body"],
         "If" => &["condition", "then", "otherwise"],
-        "CountingLoop" => &["start", "end", "body"],
+        "CountingLoop" => &["start", "end", "step", "body"],
         "ForEach" => &["array", "body"],
-        "Declaration" | "Assignment" | "Return" | "Print" => &["value"],
+        "Declaration" | "Assignment" | "Return" | "Print" | "PrintError" => &["value"],
         "Evaluate" => &["expression"],
         "Question" => &["subject"],
         "Query" => &["source", "condition", "projection"],
@@ -753,11 +969,18 @@ fn ordered_walk(node: &Node, visit: &mut dyn FnMut(&Node)) {
     visit(node);
 }
 
-/// Later call sites refine a provisional integer to a real or system handle.
+/// A wrapper can forward provisional integer parameters before its own
+/// caller supplies a boolean, text, a real, an array or a system handle.
 fn merge_argument_type(slot: &mut Option<String>, next: Option<&str>) {
     if slot.is_none()
+        || (slot.as_deref() == Some("array") && matches!(next, Some("array<real>" | "array<text>")))
         || (slot.as_deref() == Some("integer")
-            && next.is_some_and(|kind| kind == "real" || super::io::rust_type(kind).is_some()))
+            && next.is_some_and(|kind| {
+                matches!(
+                    kind,
+                    "real" | "boolean" | "text" | "array" | "array<real>" | "array<text>"
+                ) || super::io::rust_type(kind).is_some()
+            }))
     {
         *slot = known(next);
     }
@@ -769,21 +992,34 @@ fn call_site_types(
 ) -> HashMap<String, Vec<Option<String>>> {
     let mut found: HashMap<String, Vec<Option<String>>> = HashMap::new();
     ordered_walk(program, &mut |current| {
-        if !current.is("Call") {
-            return;
-        }
-        let Some(callee) = current.str("callee") else {
+        // A named callback may be invoked only through a parameter.
+        // Its inferred signature supplies the missing argument types.
+        let callee = match current.kind.as_str() {
+            "Call" => current.str("callee"),
+            "FunctionReference" => current.str("name"),
+            _ => None,
+        };
+        let Some(callee) = callee else {
             return;
         };
         if !signatures.contains_key(callee) {
             return;
         }
         let types = found.entry(callee.to_owned()).or_default();
-        for (index, argument) in current.nodes("arguments").into_iter().enumerate() {
+        let mut record = |index: usize, argument: Option<&str>| {
             if types.len() <= index {
                 types.resize(index + 1, None);
             }
-            merge_argument_type(&mut types[index], argument.str("type"));
+            merge_argument_type(&mut types[index], argument);
+        };
+        if current.is("Call") {
+            for (index, argument) in current.nodes("arguments").into_iter().enumerate() {
+                record(index, argument.str("type"));
+            }
+        } else if let Some((parameters, _)) = current.str("type").and_then(function_signature) {
+            for (index, kind) in parameters.into_iter().enumerate() {
+                record(index, Some(kind));
+            }
         }
     });
     found
@@ -889,6 +1125,7 @@ fn type_classes(
                         });
                     let mut returns = Vec::new();
                     let body = Context {
+                        owner: None,
                         signatures,
                         returns: &mut returns,
                         reals: owner,
@@ -925,7 +1162,7 @@ pub fn infer_types(mut program: Node) -> Node {
     let member_language: Option<Rc<str>> = program
         .remove("memberLanguage")
         .and_then(|value| value.as_str().map(Rc::from));
-    let program = infer_callables(program);
+    let program = infer_callables(program, member_language.as_deref() == Some("ada"));
     let mut signatures: Signatures = program
         .nodes("functions")
         .iter()
@@ -978,9 +1215,24 @@ pub fn infer_types(mut program: Node) -> Node {
         .collect();
     main_scope.native_byte_text = native_byte_text;
     main_scope.member_language = member_language.clone();
+    main_scope.library_source = Rc::new(library_source(&program, member_language.as_deref()));
     let mut current = program.clone();
-    // Revisit source declarations so a provisional type does not become declared.
-    for _ in 0..4 {
+    // Arguments propagate down the call chain and results can propagate
+    // back one edge per pass. Bound recursive types that keep growing.
+    let classes = program
+        .nodes("definitions")
+        .into_iter()
+        .filter(|item| item.is("ClassDefinition"))
+        .count();
+    let limit = 4
+        + 2 * classes
+        + signatures
+            .values()
+            .map(|signature| 2 + 3 * signature.parameters.len())
+            .sum::<usize>();
+    let mut previous = None;
+    let mut stable = false;
+    for _ in 0..limit {
         type_classes(&program, &mut current, &mut signatures, &mut reals);
         let mut functions = Vec::new();
         for item in program.node_list("functions") {
@@ -1002,6 +1254,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 .collect();
             scope.native_byte_text = native_byte_text;
             scope.member_language = member_language.clone();
+            scope.library_source = Rc::clone(&main_scope.library_source);
             let mut returns = Vec::new();
             let body = item
                 .node("body")
@@ -1009,6 +1262,7 @@ pub fn infer_types(mut program: Node) -> Node {
                 .unwrap_or_else(|| Node::new("Block"));
             let owner = reals.entry(format!("function {name}")).or_default();
             let body = Context {
+                owner: Some(&name),
                 signatures: &signatures,
                 returns: &mut returns,
                 reals: owner,
@@ -1025,6 +1279,7 @@ pub fn infer_types(mut program: Node) -> Node {
             .unwrap_or_else(|| Node::new("Block"));
         let mut ignored = Vec::new();
         let main = Context {
+            owner: None,
             signatures: &signatures,
             returns: &mut ignored,
             reals: &mut main_reals,
@@ -1041,6 +1296,18 @@ pub fn infer_types(mut program: Node) -> Node {
                 }
             }
         }
+        // Field inference also reads expressions from the preceding typed body.
+        let promoted = reals
+            .iter()
+            .map(|(key, owner)| (key.clone(), owner.promoted.clone()))
+            .collect::<HashMap<_, _>>();
+        let state = (signatures.clone(), promoted, main_reals.promoted.clone());
+        let unchanged = previous.as_ref() == Some(&state);
+        if unchanged && (classes == 0 || stable) {
+            break;
+        }
+        stable = unchanged;
+        previous = Some(state);
     }
     let functions: Vec<Node> = current
         .node_list("functions")

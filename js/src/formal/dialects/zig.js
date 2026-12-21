@@ -1,11 +1,16 @@
 // Zig: functions write their result type after the parameters, output
 // goes through a buffered writer that main opens on standard output, and a
-// counting loop is a while loop with a continue expression. Integer
-// division and remainder are the builtins @divTrunc and @rem, and a value
-// the program does not use is discarded with `_ =`.
+// counting loop can be an integer range or a while with a continue expression.
+// Integer division and remainder are the builtins @divTrunc and @rem, and a
+// value the program does not use is discarded with `_ =`.
 
 import { add, block, node, number, text, walk } from '../../meta/tree.js';
-import { decodeEscapes, SyntaxError } from '../lexer.js';
+import { updateBeforeContinue } from '../../meta/loop-control.js';
+import { functionType } from '../../meta/callables.js';
+import { subprogramPrelude } from '../subprogram-closures.js';
+import { neutralName } from '../../meta/names.js';
+import { SyntaxError } from '../lexer.js';
+import { commonLibraryAccess } from '../common-library.js';
 import { sourceType } from '../type-metadata.js';
 import {
   buildsText,
@@ -13,6 +18,18 @@ import {
   textRuntimeLines,
 } from '../text-building.js';
 import { realValue } from '../numbers.js';
+import { standardErrorOutput } from '../standard-error.js';
+
+const arenaOperations = new Set(['TextCharacters', 'FormatIntegerRadix']);
+const readOperations = new Set([
+  'ReadLine',
+  'ReadCharacter',
+  'ReadFile',
+  'ReadFileBytes',
+  'ReadFileLines',
+  'RealPath',
+  'ListDirectory',
+]);
 
 // main opens the writer that every print uses; these lines are layout, not
 // part of the program.
@@ -32,6 +49,109 @@ const placeholders = {
 const builtins = { divTrunc: 'divide', rem: 'remainder' };
 // Arrays of n values live as long as the function, in pages of memory.
 const allocator = 'std.heap.page_allocator';
+const stderrCall = [')', '.', 'debug', '.', 'print'];
+const sliceElements = new Map([
+  ['array', 'i64'],
+  ['array<real>', 'f64'],
+]);
+
+// A slice parameter is writable when the function writes through it,
+// returns it as mutable storage, or forwards it to another writer. Follow
+// aliases backwards with a work list so recursive calls terminate.
+function writableSlices(program) {
+  const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
+  const aliases = new Map();
+  const work = [];
+  const key = (scope, name) => `${scope}/${name}`;
+  for (const fn of functions.values()) {
+    const bind = (dest, value) => {
+      if (value?.kind === 'Name') {
+        if (!aliases.has(dest)) {
+          aliases.set(dest, []);
+        }
+        aliases.get(dest).push(key(fn.name, value.name));
+      }
+    };
+    walk(fn.body, (item) => {
+      if (item.kind === 'IndexAssignment') {
+        work.push(key(fn.name, item.name));
+      }
+      if (
+        item.kind === 'Return' &&
+        sliceElements.has(fn.returnType) &&
+        item.value?.kind === 'Name'
+      ) {
+        work.push(key(fn.name, item.value.name));
+      }
+      if (item.kind === 'Declaration' || item.kind === 'Assignment') {
+        bind(key(fn.name, item.name), item.value);
+      }
+      if (item.kind === 'Call') {
+        functions.get(item.callee)?.parameters.forEach((parameter, index) => {
+          if (sliceElements.has(parameter.type)) {
+            bind(key(item.callee, parameter.name), item.arguments[index]);
+          }
+        });
+      }
+    });
+  }
+  const seen = new Set();
+  while (work.length) {
+    const dest = work.pop();
+    if (!seen.has(dest)) {
+      seen.add(dest);
+      for (const alias of aliases.get(dest) ?? []) {
+        work.push(alias);
+      }
+    }
+  }
+  const writable = new Set();
+  for (const fn of functions.values()) {
+    for (const parameter of fn.parameters) {
+      const id = key(fn.name, parameter.name);
+      if (sliceElements.has(parameter.type) && seen.has(id)) {
+        writable.add(id);
+      }
+    }
+  }
+  return writable;
+}
+
+// Zig's \x escapes supply individual bytes. Decode the whole literal so
+// escaped UTF-8 sequences and ordinary Unicode source text can be mixed.
+function zigText(raw) {
+  const encoder = new globalThis.TextEncoder();
+  const bytes = [];
+  const escapes = { n: '\n', r: '\r', t: '\t', '\\': '\\', '"': '"', "'": "'" };
+  const parts = /[^\\]+|\\(?:x[\da-fA-F]{2}|u\{[\da-fA-F]+\}|.)/guy;
+  while (parts.lastIndex < raw.length) {
+    const [part] = parts.exec(raw) ?? [];
+    if (part?.startsWith('\\x') && part.length === 4) {
+      bytes.push(Number.parseInt(part.slice(2), 16));
+      continue;
+    }
+    let value = part;
+    if (part?.startsWith('\\u{')) {
+      const codePoint = Number.parseInt(part.slice(3, -1), 16);
+      if (codePoint >= 0xd800 && codePoint <= 0xdfff) {
+        throw new RangeError();
+      }
+      value = String.fromCodePoint(codePoint);
+    } else if (part?.startsWith('\\')) {
+      value = escapes[part[1]];
+    }
+    if (value === undefined) {
+      throw new TypeError();
+    }
+    for (const byte of encoder.encode(value)) {
+      bytes.push(byte);
+    }
+  }
+  return new globalThis.TextDecoder('utf-8', {
+    fatal: true,
+    ignoreBOM: true,
+  }).decode(Uint8Array.from(bytes));
+}
 
 // The parts of a print format: {d}, {s} and {} take the next value, and
 // {{ and }} are braces.
@@ -69,18 +189,48 @@ function mentions(statement, variable) {
   return found;
 }
 
+// Nested blocks have already been joined. A counting loop binds its own
+// index, but its bounds and the surrounding conditions can read an outer one.
+function readsCounter(statement, variable) {
+  switch (statement.kind) {
+    case 'Block':
+      return readLater(statement.statements, variable);
+    case 'If':
+      return (
+        mentions(statement.condition, variable) ||
+        readsCounter(statement.then, variable) ||
+        (statement.otherwise && readsCounter(statement.otherwise, variable))
+      );
+    case 'While':
+      return (
+        mentions(statement.condition, variable) ||
+        mentions(statement.update, variable) ||
+        readsCounter(statement.body, variable)
+      );
+    case 'CountingLoop':
+      return (
+        mentions(statement.start, variable) ||
+        mentions(statement.end, variable) ||
+        (statement.variable !== variable &&
+          readsCounter(statement.body, variable))
+      );
+    default:
+      return mentions(statement, variable);
+  }
+}
+
 // Whether the statements read the variable before they set it again.
 function readLater(statements, variable) {
   for (const statement of statements) {
     if (
       ['Assignment', 'Declaration'].includes(statement.kind) &&
       statement.name === variable &&
-      statement.operator !== '+=' &&
+      (statement.operator ?? '=') === '=' &&
       !mentions(statement.value ?? number(0), variable)
     ) {
       return false;
     }
-    if (mentions(statement, variable)) {
+    if (readsCounter(statement, variable)) {
       return true;
     }
   }
@@ -105,8 +255,8 @@ function isCounting(start, loop, rest) {
   );
 }
 
-// Every other loop with a continue expression runs it at the end of its
-// body.
+// Every other loop with a continue expression runs it before a restart
+// or when control reaches the end of its body.
 function joinLoops(items) {
   const joined = [];
   items.forEach((item, index) => {
@@ -116,9 +266,10 @@ function joinLoops(items) {
     }
     const { condition, update, body } = item;
     if (!isCounting(joined.at(-1), item, items.slice(index + 1))) {
-      const step = node('Assignment', update);
+      const step = () => node('Assignment', update);
+      updateBeforeContinue(body, step);
       joined.push(
-        node('While', { condition, body: block([...body.statements, step]) })
+        node('While', { condition, body: block([...body.statements, step()]) })
       );
       return;
     }
@@ -137,6 +288,34 @@ function joinLoops(items) {
     );
   });
   return joined;
+}
+
+function callbackType(reader) {
+  function scalar() {
+    const line = reader.peek().line;
+    const type = reader.expectName();
+    switch (type) {
+      case 'i64':
+        return 'integer';
+      case 'f64':
+        return 'real';
+      case 'bool':
+        return 'boolean';
+      default:
+        throw new SyntaxError(`Unsupported callback type ${type}`, line);
+    }
+  }
+  reader.position += 3;
+  reader.expect('(');
+  const args = [];
+  while (!reader.is(')')) {
+    args.push(scalar());
+    if (!reader.accept(',')) {
+      break;
+    }
+  }
+  reader.expect(')');
+  return functionType(args, reader.accept('void') ? 'nothing' : scalar());
 }
 
 // Items, function heads and types.
@@ -173,9 +352,11 @@ const headParser = (Base) =>
       // const std = @import("std");
       if (this.is('const') && this.is('=', 2) && this.is('@', 3)) {
         const tokens = this.restOfLine();
-        return node('Import', {
-          text: tokens.map(({ value }) => value).join(' '),
-        });
+        const imported = tokens.map(({ value }) => value).join(' ');
+        this.numericLibrary ||=
+          imported ===
+          'const common_library = @ import ( common_library.zig ) ;';
+        return node('Import', { text: imported });
       }
       if (this.is('pub') || this.is('fn')) {
         return this.functionDefinition();
@@ -195,8 +376,7 @@ const headParser = (Base) =>
       const body = this.block();
       return node('Function', {
         name: functionName,
-        // main receives the process only to open the writer.
-        parameters: functionName === 'main' ? [] : parameters,
+        parameters,
         returnType,
         body,
       });
@@ -205,6 +385,9 @@ const headParser = (Base) =>
     // i64, bool, []const u8 and void, as languages.js spells them. An
     // error union (!void, or %void before Zig 0.1) is its value type.
     typeExpression() {
+      if (this.is('*') && this.is('const', 1) && this.is('fn', 2)) {
+        return callbackType(this);
+      }
       while (this.is('!') || this.is('%')) {
         this.next();
       }
@@ -216,6 +399,12 @@ const headParser = (Base) =>
         words.push(this.next().value);
       }
       const spelled = words.join('');
+      if (
+        spelled === '[]const[]constu8' ||
+        /^\[\d*\]\[\]constu8$/u.test(spelled)
+      ) {
+        return 'array<text>';
+      }
       const found = Object.entries(this.syntax.types).find(
         ([, written]) => written.replace(/\s+/g, '') === spelled
       );
@@ -281,12 +470,64 @@ const printParser = (Base) =>
       return this.formattedPrint(format, values);
     }
 
+    isErrorPrint() {
+      return (
+        this.is('@') &&
+        this.is('import', 1) &&
+        this.is('(', 2) &&
+        this.peek(3).type === 'text' &&
+        this.peek(3).value === 'std' &&
+        stderrCall.every((word, offset) => this.is(word, offset + 4))
+      );
+    }
+
+    errorPrintStatement() {
+      this.position += 4 + stderrCall.length;
+      this.expect('(');
+      const format = this.next();
+      this.expect(',');
+      const values = this.tuple();
+      this.expect(')');
+      this.endStatement();
+      if (format.type === 'text') {
+        const written = this.textLiteral(format).value;
+        if (
+          written === '{s}' &&
+          values.length === 1 &&
+          values[0].kind === 'Text'
+        ) {
+          return standardErrorOutput(values[0].value, false);
+        }
+        if (values.length === 0 && /^(?:[^{}]|\{\{|\}\})*$/u.test(written)) {
+          return standardErrorOutput(
+            written.replace(/\{\{|\}\}/gu, (pair) => pair[0]),
+            false
+          );
+        }
+      }
+      throw new SyntaxError(
+        'Zig standard error requires a literal text format and arguments',
+        format.line
+      );
+    }
+
+    textLiteral(token) {
+      try {
+        return text(zigText(token.value));
+      } catch {
+        throw new SyntaxError(
+          'Zig string literal is outside the UTF-8 text subset',
+          token.line
+        );
+      }
+    }
+
     // The text a format token and its values print.
     formattedPrint(format, values) {
       if (format.type !== 'text') {
         throw new SyntaxError('A format must be text', format.line);
       }
-      const written = decodeEscapes(format.value);
+      const written = this.textLiteral(format).value;
       const newline = written.endsWith('\n');
       const parts = formatParts(
         newline ? written.slice(0, -1) : written,
@@ -300,8 +541,119 @@ const printParser = (Base) =>
     }
   };
 
+const rangeParser = (Base) =>
+  class ZigRangeParser extends Base {
+    rangeCaptures = [];
+    usedRangeNames;
+    discardedRangeCount = 0;
+
+    statement() {
+      return this.is('for') ? this.rangeLoop() : super.statement();
+    }
+
+    rangeLoop() {
+      const { line } = this.next();
+      this.expect('(');
+      const start = this.expression();
+      this.expect('..');
+      const end = this.expression();
+      this.expect(')');
+      this.expect('|');
+      const variable = this.expectName();
+      this.expect('|');
+
+      // Zig evaluates usize bounds once and requires start <= end. A
+      // bounded capture is immutable and safe to use as an inner limit.
+      const literalBound = ({ kind, value }) =>
+        kind === 'Number' &&
+        Number.isInteger(value) &&
+        value >= 0 &&
+        value <= 0xffffffff;
+      const capturedEnd =
+        end.kind === 'Name' &&
+        end.name !== '_' &&
+        this.rangeCaptures.includes(end.name);
+      if (
+        !literalBound(start) ||
+        !(
+          (literalBound(end) && start.value <= end.value) ||
+          (start.value === 0 && capturedEnd)
+        )
+      ) {
+        throw new SyntaxError(
+          'Zig for requires an ordered portable integer range',
+          line
+        );
+      }
+
+      this.rangeCaptures.push(variable);
+      try {
+        return node('CountingLoop', {
+          variable: variable === '_' ? this.discardedRangeName() : variable,
+          start,
+          end,
+          body: this.block(),
+        });
+      } finally {
+        this.rangeCaptures.pop();
+      }
+    }
+
+    discardedRangeName() {
+      this.usedRangeNames ??= new Set(
+        this.tokens
+          .filter(({ type }) => type === 'name')
+          .map(({ value }) => neutralName(value))
+      );
+      let candidate;
+      do {
+        candidate = `zig_unused${this.discardedRangeCount++}`;
+      } while (this.usedRangeNames.has(neutralName(candidate)));
+      return candidate;
+    }
+  };
+
+function readStoredArray(reader) {
+  if (reader.is('.') && reader.is('{', 1)) {
+    reader.position += 2;
+    return reader.literal('}');
+  }
+  if (reader.is('&') && reader.is('.', 1) && reader.is('{', 2)) {
+    reader.position += 3;
+    return reader.literal('}');
+  }
+
+  if (
+    reader.numericLibrary &&
+    reader.is('common_library') &&
+    reader.is('.', 1) &&
+    ['makeNumbers', 'copyNumbers'].includes(reader.peek(2).value) &&
+    reader.is('(', 3) &&
+    (['i64', 'f64'].includes(reader.peek(4).value) ||
+      ['[', ']', 'const', 'u8'].every((token, i) => reader.is(token, i + 4)))
+  ) {
+    const copy = reader.is('copyNumbers', 2);
+    reader.position += reader.is('[', 4) ? 8 : 5;
+    reader.expect(',');
+    if (copy) {
+      reader.expect('&');
+      reader.expect('.');
+      reader.expect('{');
+      const literal = reader.literal('}');
+      reader.expect(')');
+      return literal;
+    }
+    const length = reader.expression();
+    reader.expect(',');
+    const fill = reader.expression();
+    reader.expect(')');
+    return node('NewArray', { length, fill });
+  }
+  return undefined;
+}
+
 const parser = (Base) =>
-  class ZigParser extends printParser(Base) {
+  class ZigParser extends rangeParser(printParser(Base)) {
     statement() {
       // `_ = f(x);` drops a result, and `_ = x;` marks an unused parameter.
       if (this.is('_') && this.is('=', 1)) {
@@ -314,6 +666,9 @@ const parser = (Base) =>
       }
       if (this.is('out') && this.is('.', 1) && this.is('print', 2)) {
         return this.printStatement();
+      }
+      if (this.isErrorPrint()) {
+        return this.errorPrintStatement();
       }
       const legacy = this.legacyPrintLength();
       if (legacy) {
@@ -332,7 +687,7 @@ const parser = (Base) =>
       this.next();
       const variable = this.expectName();
       this.position += 9;
-      this.expectName();
+      const element = this.typeExpression();
       this.expect(',');
       const length = this.expression();
       for (const word of [')', 'catch', 'unreachable']) {
@@ -358,7 +713,12 @@ const parser = (Base) =>
       }
       return node('Declaration', {
         name: variable,
-        type: 'array',
+        type:
+          element === 'text'
+            ? 'array<text>'
+            : element === 'real'
+              ? 'array<real>'
+              : 'array',
         value: node('NewArray', { length, fill }),
       });
     }
@@ -378,9 +738,42 @@ const parser = (Base) =>
       return node('While', { condition, update, body: this.block() });
     }
 
+    postfix() {
+      const value = super.postfix();
+      if (
+        this.numericLibrary &&
+        value.callee === 'common_library.appendValue'
+      ) {
+        return { ...value, zigAppend: true };
+      }
+      if (
+        value.kind === 'Call' &&
+        value.callee === 'std.unicode.utf8CountCodepoints' &&
+        !value.catchUnreachable
+      ) {
+        this.expect('catch');
+        this.expect('unreachable');
+        if (
+          ![',', ';', ')', '}', ']'].includes(this.peek().value) &&
+          this.peek().type !== 'end'
+        ) {
+          throw new SyntaxError(
+            'Group the Zig UTF-8 count before using it in an expression',
+            this.peek().line
+          );
+        }
+        return { ...value, catchUnreachable: true };
+      }
+      return value;
+    }
+
     // @divTrunc(a, b) and @rem(a, b). @intCast(x) and @as(i64, x) only
     // change the integer type, and .{ a, b } is an array literal.
     primary() {
+      if (this.closureHandles && this.is('&') && this.peek(1).type === 'name') {
+        this.next();
+        return node('FunctionReference', { name: this.expectName() });
+      }
       if (
         this.is('@') &&
         ['intCast', 'floatFromInt'].includes(this.peek(1).value) &&
@@ -399,9 +792,9 @@ const parser = (Base) =>
         this.expect(')');
         return value;
       }
-      if (this.is('.') && this.is('{', 1)) {
-        this.position += 2;
-        return this.literal('}');
+      const stored = readStoredArray(this);
+      if (stored) {
+        return stored;
       }
       const operator = builtins[this.peek(1).value];
       if (!this.is('@') || !operator || !this.is('(', 2)) {
@@ -457,8 +850,17 @@ const statementEmitter = (Base) =>
     }
 
     statement(statement) {
+      const { kind, expression, value, newline } = statement;
+      if (kind === 'PrintError') {
+        if (value.kind !== 'Text') {
+          throw new Error('Zig standard error requires literal text');
+        }
+        const output = value.value + (newline ? '\n' : '');
+        return this.line(
+          `@import("std").debug.print("{s}", .{"${this.escape(output)}"});`
+        );
+      }
       // A result the program does not use is discarded explicitly.
-      const { kind, expression } = statement;
       if (
         kind === 'Evaluate' &&
         expression.type &&
@@ -481,12 +883,42 @@ const statementEmitter = (Base) =>
       return `${keyword} ${name}: ${this.type(type ?? 'integer')} = ${initial};`;
     }
 
+    // A numeric slice that escapes a function must still own live storage
+    // when the caller indexes it. Keep allocations in that function in the
+    // program arena, including literal initializers and aliased results.
+    storedArray(value, element) {
+      if (value.kind === 'NewArray') {
+        return `common_library.makeNumbers(${element}, @intCast(${this.expression(value.length)}), ${this.expression(value.fill)})`;
+      }
+      return `common_library.copyNumbers(${element}, &${this.expression(value)})`;
+    }
+
+    returnStatement(statement) {
+      const { value } = statement;
+      if (
+        this.returnElement &&
+        ['NewArray', 'ArrayLiteral'].includes(value?.kind)
+      ) {
+        return `return ${this.storedArray(value, this.returnElement)};`;
+      }
+      return super.returnStatement(statement);
+    }
+
     // An array of values is a Zig array of their count; an array of n
     // values is allocated, freed when the function ends and filled.
     arrayDeclaration(statement) {
       const { name, value } = statement;
-      const element = statement.type === 'array<real>' ? 'f64' : 'i64';
+      const element =
+        statement.type === 'array<text>'
+          ? '[]const u8'
+          : (sliceElements.get(statement.type) ?? 'i64');
       this.scopes.at(-1).add(name);
+      if (
+        (this.returnElement || this.writable.size > 0 || this.grows) &&
+        ['NewArray', 'ArrayLiteral'].includes(value.kind)
+      ) {
+        return `${statement.mutable ? 'var' : 'const'} ${name} = ${this.storedArray(value, element)};`;
+      }
       if (value.kind === 'NewArray') {
         const length = this.expression(value.length);
         this.line(
@@ -494,6 +926,9 @@ const statementEmitter = (Base) =>
         );
         this.line(`defer ${allocator}.free(${name});`);
         return `@memset(${name}, ${this.expression(value.fill)});`;
+      }
+      if (value.kind !== 'ArrayLiteral') {
+        return `${statement.mutable ? 'var' : 'const'} ${name} = ${this.expression(value)};`;
       }
       const changes = statement.mutable || statement.elementsAssigned;
       const count = value.elements.length;
@@ -537,10 +972,35 @@ const emitter = (Base) =>
 
     signature(item) {
       const list = item.parameters
-        .map(({ name, type }) => `${name}: ${this.type(type)}`)
+        .map(({ name, type }) => {
+          const element = sliceElements.get(type);
+          const qualifier = this.writable.has(`${item.name}/${name}`)
+            ? ''
+            : 'const ';
+          return `${name}: ${element ? `[]${qualifier}${element}` : this.type(type)}`;
+        })
         .join(', ');
-      const returns = this.type(item.returnType ?? 'nothing');
+      const element = sliceElements.get(item.returnType);
+      const returns = element
+        ? `[]${element}`
+        : this.type(item.returnType ?? 'nothing');
       return `${this.syntax.functionKeyword ?? 'fn'} ${item.name}(${list}) ${returns}`;
+    }
+
+    callArgument(value) {
+      if (
+        this.writable.size > 0 &&
+        ['NewArray', 'ArrayLiteral'].includes(value.kind)
+      ) {
+        return this.storedArray(value, sliceElements.get(value.type) ?? 'i64');
+      }
+      const written = super.callArgument(value);
+      if (value.kind === 'ArrayLiteral') {
+        return `&${written}`;
+      }
+      return value.kind === 'Name' && sliceElements.has(value.type)
+        ? `${written}[0..]`
+        : written;
     }
 
     // Zig rejects a parameter that is never read, so it is discarded.
@@ -552,7 +1012,9 @@ const emitter = (Base) =>
           this.line(`_ = ${name};`);
         }
       }
+      this.returnElement = sliceElements.get(item.returnType);
       this.body(item.body);
+      this.returnElement = undefined;
       this.closeBlock();
     }
 
@@ -575,25 +1037,44 @@ const emitter = (Base) =>
       this.textBuilder = nameTextBuilder(program, this.id);
       this.writes = false;
       this.allocates = false;
+      this.reads = false;
+      this.writable = writableSlices(program);
+      this.grows = false;
+      this.usesArena =
+        Boolean(program.subprogramClosures) ||
+        this.writable.size > 0 ||
+        program.functions.some((fn) => sliceElements.has(fn.returnType));
       walk(program, (current) => {
+        this.grows ||= current.callee === 'common_library.appendValue';
+        this.usesArena ||= arenaOperations.has(current.kind) || this.grows;
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
+        this.reads ||= readOperations.has(current.kind);
       });
       return super.program(program);
     }
 
     main(program) {
       this.comments(program, 'mainComments');
+      const init = this.objpakHasArguments ? this.objpakNativeArgs : 'init';
       this.openBlock(
-        this.writes
-          ? 'pub fn main(init: std.process.Init) void'
+        this.writes || this.objpakHasArguments
+          ? `pub fn main(${init}: std.process.Init) void`
           : 'pub fn main() void'
       );
+      if (this.objpakHasArguments) {
+        this.line(`common_library.setProcessArguments(${init});`);
+      }
+      if (this.reads || this.objpakHasArguments || this.usesArena) {
+        this.line('defer common_library.releaseInput();');
+      }
       if (this.builtText) {
         this.line(`defer ${this.textBuilder}_arena.deinit();`);
       }
       if (this.writes) {
-        writerSetup.forEach((line) => this.line(line));
+        writerSetup.forEach((line) =>
+          this.line(line.replace('init.io', `${init}.io`))
+        );
         this.line();
       }
       this.body(program.main);
@@ -601,19 +1082,32 @@ const emitter = (Base) =>
     }
 
     prelude(program) {
-      // Printing and the allocator of filled arrays need the standard
-      // library.
+      // Printing, allocation, scalar counting and bounded draws use std.
       const lines =
-        this.writes || this.allocates || this.builtText
+        this.writes ||
+        this.objpakHasArguments ||
+        this.allocates ||
+        this.builtText ||
+        [
+          'TextLength',
+          'TextItem',
+          'TextCompare',
+          'TextUtf16Length',
+          'RandomBelow',
+        ].some((kind) => this.runtimeOperations.has(kind))
           ? ['const std = @import("std");']
           : [];
       if (this.writes) {
         lines.push('', 'var out: *std.Io.Writer = undefined;');
       }
       lines.push(...(program.libraryImports ?? []));
+      if (this.usesArena && !program.libraryImports?.length) {
+        lines.push(...commonLibraryAccess.zig.imports());
+      }
       if (this.builtText) {
         lines.push('', ...textRuntimeLines(this.id, this.textBuilder));
       }
+      lines.push(...subprogramPrelude(program, 'zig'));
       return lines.length ? [...lines, ''] : lines;
     }
   };

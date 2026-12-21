@@ -49,6 +49,32 @@ fn translate(source: &str, from: &str, to: &str) -> String {
 }
 
 #[test]
+fn uses_shared_utf8_input_and_file_bindings_in_python_2() {
+    for (task, bindings) in [
+        ("user-input-text", "read_line"),
+        ("write-entire-file", "read_file, write_file"),
+        ("read-a-file-line-by-line", "read_file_lines"),
+    ] {
+        let source = fs::read_to_string(format!("examples/programs/{task}.js")).expect("a task");
+        let written = translate(&source, "javascript", "python@2");
+        assert!(written.contains(&format!("from common_library import {bindings}")));
+    }
+    let source = r#"import { appendFile, listDirectory } from './common-library.mjs';
+for (const name of listDirectory("tree")) {
+  appendFile("names", name);
+}
+"#;
+    let written = translate(source, "javascript", "python@2");
+    assert!(written.contains("list_directory(\"tree\")"));
+    assert!(written.contains("append_file(\"names\", name)"));
+    let translator = Translator::new();
+    assert!(same_meaning(
+        &translator.to_meta(source, "javascript").unwrap(),
+        &translator.to_meta(&written, "python@2").unwrap()
+    ));
+}
+
+#[test]
 fn divides_integers_in_lua_5_1_and_php_5_without_operators_and_intdiv() {
     for target in ["lua", "lua@5.1"] {
         assert!(translate(SOURCE, "javascript", target).contains("return ut_integer_divide(n, 2)"));
@@ -96,9 +122,7 @@ fn keeps_the_meaning_of_every_task_written_in_every_older_version() {
             let written = translator
                 .from_meta(&meta, target, None, Mode::default())
                 .expect("the older version");
-            let back = translator
-                .to_meta(&written, split_version(target).0)
-                .expect("read back");
+            let back = translator.to_meta(&written, target).expect("read back");
             assert!(same_meaning(&meta, &back), "{target} {task}:\n{written}");
         }
     }

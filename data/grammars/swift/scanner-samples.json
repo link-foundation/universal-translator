@@ -1,0 +1,349 @@
+[
+  {
+    "feature": "assignment",
+    "source": "let n = 1",
+    "ok": true
+  },
+  {
+    "feature": "nested",
+    "source": "/* outer /* nested */ */ let n = 2",
+    "ok": true,
+    "spans": [["multiline_comment", "/* outer /* nested */ */"]]
+  },
+  {
+    "feature": "raw",
+    "source": "let x = #\"abc\"#",
+    "ok": true,
+    "spans": [["raw_string_literal", " #\"abc\"#"]]
+  },
+  {
+    "feature": "embedded",
+    "source": "let x = ##\"a\"#b\"##",
+    "ok": true,
+    "spans": [["raw_string_literal", " ##\"a\"#b\"##"]]
+  },
+  {
+    "feature": "raw-space",
+    "source": "let x = #\"  // not a comment  \"#",
+    "ok": true,
+    "spans": [["raw_string_literal", " #\"  // not a comment  \"#"]]
+  },
+  {
+    "feature": "raw-empty",
+    "source": "let x = #\"\"#",
+    "ok": true,
+    "spans": [["raw_string_literal", " #\"\"#"]]
+  },
+  {
+    "feature": "raw-text",
+    "source": "let x = #\"before \\#(name) after\"#",
+    "ok": true,
+    "spans": [
+      ["raw_string_literal", " #\"before \\#(name) after\"#"],
+      ["raw_str_interpolation", "\\#(name)"]
+    ]
+  },
+  {
+    "feature": "raw-leading",
+    "source": "let x = #\"\\#(name)\"#",
+    "ok": true,
+    "spans": [
+      ["raw_string_literal", " #\"\\#(name)\"#"],
+      ["raw_str_interpolation", "\\#(name)"]
+    ]
+  },
+  {
+    "feature": "raw-sequential",
+    "source": "let x = #\"a\\#(a)\\#(b)\"#",
+    "ok": true,
+    "spans": [
+      ["raw_string_literal", " #\"a\\#(a)\\#(b)\"#"],
+      ["raw_str_interpolation", "\\#(a)"],
+      ["raw_str_interpolation", "\\#(b)"]
+    ]
+  },
+  {
+    "feature": "raw-nested",
+    "source": "let x = ##\"a\\##(#\"inner\"#)b\"##",
+    "ok": true,
+    "spans": [
+      ["raw_string_literal", " ##\"a\\##(#\"inner\"#)b\"##"],
+      ["raw_str_interpolation", "\\##(#\"inner\"#)"],
+      ["raw_string_literal", "#\"inner\"#"]
+    ]
+  },
+  {
+    "feature": "raw-multiline",
+    "source": "let x = #\"\"\"\nabc\n\"\"\"#",
+    "ok": true,
+    "spans": [["raw_string_literal", " #\"\"\"\nabc\n\"\"\"#"]]
+  },
+  {
+    "feature": "escaped",
+    "source": "let x = #\"ab\\#\"cd\"#",
+    "ok": true,
+    "spans": [["raw_string_literal", " #\"ab\\#\"cd\"#"]]
+  },
+  {
+    "feature": "literal",
+    "source": "let x = ##\"one \\#(two)\"##",
+    "ok": true,
+    "spans": [["raw_string_literal", " ##\"one \\#(two)\"##"]]
+  },
+  {
+    "feature": "ordinary",
+    "source": "let x = \"before \\(name) after\"",
+    "ok": true
+  },
+  {
+    "feature": "explicit",
+    "source": "let x = 1; let y = 2",
+    "ok": true
+  },
+  {
+    "feature": "implicit",
+    "source": "let x = 1\nlet y = 2",
+    "ok": true
+  },
+  {
+    "feature": "trailing",
+    "source": "let x = 1 // comment\nprint(x)",
+    "ok": true
+  },
+  {
+    "feature": "chain",
+    "source": "let s = a\n  .b()\n  .c()",
+    "ok": true
+  },
+  {
+    "feature": "alternative",
+    "source": "if x { print(1) }\nelse { print(2) }",
+    "ok": true
+  },
+  {
+    "feature": "continuation",
+    "source": "let x = a\n  + b",
+    "ok": true
+  },
+  {
+    "feature": "unicode",
+    "source": "let π = 3",
+    "ok": true
+  },
+  {
+    "feature": "emoji",
+    "source": "let 🐈 = 1",
+    "ok": true
+  },
+  {
+    "feature": "backtick",
+    "source": "let `class` = 3",
+    "ok": true
+  },
+  {
+    "feature": "forced",
+    "source": "let x = try! load()",
+    "ok": true,
+    "spans": [["try_operator", " try!"]]
+  },
+  {
+    "feature": "optional",
+    "source": "let x = try? load()",
+    "ok": true,
+    "spans": [["try_operator", " try?"]]
+  },
+  {
+    "feature": "conditional",
+    "source": "let x = y as? Int",
+    "ok": true
+  },
+  {
+    "feature": "cast",
+    "source": "let x = y as! Int",
+    "ok": true
+  },
+  {
+    "feature": "default",
+    "source": "let x = y ?? 2",
+    "ok": true
+  },
+  {
+    "feature": "optionals",
+    "source": "let x: Int?? = nil",
+    "ok": true
+  },
+  {
+    "feature": "conjunction",
+    "source": "let x = a && b || c",
+    "ok": true,
+    "spans": [
+      ["custom_operator", " &&"],
+      ["custom_operator", " ||"]
+    ]
+  },
+  {
+    "feature": "arrow",
+    "source": "func f() throws -> Int { return 1 }",
+    "ok": true
+  },
+  {
+    "feature": "async",
+    "source": "func f() async throws -> Int { return 1 }",
+    "ok": true
+  },
+  {
+    "feature": "catch",
+    "source": "do { try f() } catch { print(error) }",
+    "ok": true,
+    "spans": [["try_operator", " try"]]
+  },
+  {
+    "feature": "switch",
+    "source": "switch x { case 1: break\ndefault: break }",
+    "ok": true
+  },
+  {
+    "feature": "operator",
+    "source": "let x = a <+> b",
+    "ok": true,
+    "spans": [["custom_operator", " <+>"]]
+  },
+  {
+    "feature": "unicode-operator",
+    "source": "let x = a ⊕ b",
+    "ok": true,
+    "spans": [["custom_operator", " ⊕"]]
+  },
+  {
+    "feature": "dot-operator",
+    "source": "let x = a .+. b",
+    "ok": true,
+    "spans": [["custom_operator", " .+."]]
+  },
+  {
+    "feature": "directive",
+    "source": "#if DEBUG\nprint(1)\n#else\nprint(2)\n#endif",
+    "ok": true,
+    "spans": [
+      ["directive", "#if DEBUG"],
+      ["directive", "#else"],
+      ["directive", "#endif"]
+    ]
+  },
+  {
+    "feature": "where",
+    "source": "for x in values where x > 0 { print(x) }",
+    "ok": true
+  },
+  {
+    "feature": "unary",
+    "source": "let x = -1",
+    "ok": true
+  },
+  {
+    "feature": "subtract",
+    "source": "let x = a - b",
+    "ok": true
+  },
+  {
+    "feature": "call",
+    "source": "print(42)",
+    "ok": true
+  },
+  {
+    "feature": "range",
+    "source": "for x in 1...3 { print(x) }",
+    "ok": true
+  },
+  {
+    "feature": "unclosed",
+    "source": "/* open",
+    "ok": false
+  },
+  {
+    "feature": "nested-open",
+    "source": "/* a /* b */",
+    "ok": false
+  },
+  {
+    "feature": "raw-open",
+    "source": "let x = #\"abc\"",
+    "ok": false
+  },
+  {
+    "feature": "raw-short",
+    "source": "let x = ##\"abc\"#",
+    "ok": false
+  },
+  {
+    "feature": "raw-long",
+    "source": "let x = #\"abc\"##",
+    "ok": false
+  },
+  {
+    "feature": "raw-unclosed-interpolation",
+    "source": "let x = #\"a\\#(b\"#",
+    "ok": false
+  },
+  {
+    "feature": "raw-newline",
+    "source": "let x = #\"a\nb\"#",
+    "ok": false
+  },
+  {
+    "feature": "missing",
+    "source": "let x =",
+    "ok": false
+  },
+  {
+    "feature": "same-line",
+    "source": "let x = 1 let y = 2",
+    "ok": false
+  },
+  {
+    "feature": "incomplete",
+    "source": "let x = a +",
+    "ok": false
+  },
+  {
+    "feature": "missing-end",
+    "source": "if true { print(1)",
+    "ok": false
+  },
+  {
+    "feature": "stray",
+    "source": "let x = 1 )",
+    "ok": false
+  },
+  {
+    "feature": "raw-multiline-inline",
+    "source": "let x = #\"\"\"abc\"\"\"#",
+    "ok": true,
+    "spans": [["raw_string_literal", " #\"\"\"abc\"\"\"#"]]
+  },
+  {
+    "feature": "bell",
+    "source": "print(\"\u0007\")",
+    "ok": false
+  },
+  {
+    "feature": "esc",
+    "source": "print(\"\u001b\")",
+    "ok": false
+  },
+  {
+    "feature": "linebreak",
+    "source": "print(\"a\nb\")",
+    "ok": false
+  },
+  {
+    "feature": "delete",
+    "source": "print(\"\")",
+    "ok": false
+  },
+  {
+    "feature": "escaped-controls",
+    "source": "print(\"\\u{7}\\u{1b}\")",
+    "ok": true
+  }
+]

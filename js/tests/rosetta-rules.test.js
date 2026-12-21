@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'test-anywhere';
+import { checkEquivalence } from '../src/index.js';
 import { createGrammarTranslator } from '../src/translator.js';
 
 // Rules that the Rosetta Code tasks in examples/programs rely on.
@@ -6,6 +7,62 @@ const translator = createGrammarTranslator();
 const to = (code, target) => translator.translate(code, 'javascript', target);
 
 describe('Rosetta Code translation rules', () => {
+  const outputPrograms = {
+    kotlin: 'fun main() {\n  print("*")\n  println()\n}\n',
+    dart: 'import "dart:io";\nvoid main() {\n  stdout.write("*");\n  stdout.writeln();\n}\n',
+  };
+  for (const [language, program] of Object.entries(outputPrograms)) {
+    it(`distinguishes ${language} writes from line output`, () => {
+      const { equivalent, differences } = checkEquivalence(translator, {
+        source: program,
+        from: language,
+        to: 'javascript',
+        translation: 'process.stdout.write("*");\nconsole.log("");\n',
+      });
+      expect(differences).toEqual([]);
+      expect(equivalent).toBe(true);
+    });
+  }
+
+  it('reads nested Zig ranges with an exclusive upper bound', () => {
+    const source = `for (1..6) |length| {
+  for (0..length) |_| {
+    out.print("*", .{}) catch {};
+  }
+  out.print("\\n", .{}) catch {};
+}`;
+    const { equivalent, differences } = checkEquivalence(translator, {
+      source,
+      from: 'zig',
+      to: 'javascript',
+      translation: `for (let length = 1; length < 6; length++) {
+  for (let zigUnused0 = 0; zigUnused0 < length; zigUnused0++) {
+    process.stdout.write("*");
+  }
+  console.log("");
+}`,
+    });
+    expect(differences).toEqual([]);
+    expect(equivalent).toBe(true);
+  });
+
+  it('rejects Zig ranges whose bounds may be reversed', () => {
+    for (const range of ['6..1', '0..limit', '1..length']) {
+      const source = `for (0..5) |length| { for (${range}) |_| {} }`;
+      expect(() => translator.translate(source, 'zig', 'javascript')).toThrow(
+        'Zig for requires an ordered portable integer range'
+      );
+    }
+  });
+
+  it('keeps discarded Zig range captures separate from source names', () => {
+    const source = `const zig_unused0: i64 = 3;
+for (0..2) |_| { out.print("{d}\\n", .{zig_unused0}) catch {}; }`;
+    expect(translator.translate(source, 'zig', 'javascript')).toContain(
+      'for (let zigUnused1 = 0; zigUnused1 < 2; zigUnused1++)'
+    );
+  });
+
   it('renames identifiers that are reserved in the target language', () => {
     const r = to('let next = 1;\nconsole.log(next);\n', 'r');
     expect(r).toContain('next_ <- 1L');
@@ -91,5 +148,95 @@ describe('Rosetta Code translation rules', () => {
     expect(translator.translate(nasm, 'nasm', 'python')).toContain(
       'if odd(3):'
     );
+  });
+});
+
+describe('Inclusive counting loops', () => {
+  const vbStep = (first, last, step) => `Module Countdown
+    Sub Main()
+        For term As Long = ${first} To ${last} Step ${step}
+            Console.WriteLine(term)
+        Next
+    End Sub
+End Module`;
+
+  const nimCountdown = (first, last, step = '') =>
+    `for term in system.countdown(${first}, ${last}${step}):\n  echo term\n`;
+
+  const descendingLoops = {
+    ada: (first, last) => `procedure Main is
+begin
+  for Term in reverse Long_Long_Integer range ${last} .. ${first} loop
+    Put (Term, 0); New_Line;
+  end loop;
+end Main;`,
+    nim: nimCountdown,
+    pascal: (first, last) => `program Countdown;
+var Term: Int64;
+begin
+  for Term := ${first} downto ${last} do WriteLn(Term);
+end.`,
+    rust: (first, last) => `fn main() {
+  for term in (${last}..=${first}).rev() {
+    println!("{}", term);
+  }
+}`,
+    vb: (first, last) => vbStep(first, last, -1),
+  };
+  for (const [from, source] of Object.entries(descendingLoops)) {
+    it(`reads inclusive, signed and empty descending ranges in ${from}`, () => {
+      for (const [first, last] of [
+        [2, -2],
+        [0, 0],
+        [-4, -2],
+      ]) {
+        const { equivalent, differences } = checkEquivalence(translator, {
+          source: source(first, last),
+          from,
+          to: 'python',
+          translation: `for term in range(${first}, ${last - 1}, -1):\n    print(term)\n`,
+        });
+        expect(differences).toEqual([]);
+        expect(equivalent).toBe(true);
+      }
+    });
+
+    it(`rejects a descending ${from} range without a safe exclusive end`, () => {
+      expect(() =>
+        translator.translate(source(0, -9007199254740991), from, 'javascript', {
+          mode: 'literal',
+        })
+      ).toThrow(/descending ranges|Rust stepped ranges|safe literal range/iu);
+    });
+  }
+
+  it('reads Nim countdown strides and rejects invalid integer controls', () => {
+    const result = checkEquivalence(translator, {
+      source: nimCountdown(7, 0, ', 2'),
+      from: 'nim',
+      to: 'python',
+      translation: 'for term in range(7, -1, -2):\n    print(term)\n',
+    });
+    expect(result.differences).toEqual([]);
+    for (const step of ['0', '-1', '1.0', 'size()']) {
+      expect(() =>
+        translator.toMeta(nimCountdown(7, 0, `, ${step}`), 'nim')
+      ).toThrow(/positive literal integer stride/u);
+    }
+  });
+
+  it('reads ascending Visual Basic Step loops and rejects unsupported controls', () => {
+    const result = checkEquivalence(translator, {
+      source: vbStep(-2, 4, 2),
+      from: 'vb',
+      to: 'python',
+      translation: 'for term in range(-2, 5, 2):\n    print(term)\n',
+    });
+    expect(result.differences).toEqual([]);
+    for (const step of ['0', '1.0', 'Size()']) {
+      expect(() => translator.toMeta(vbStep(0, 4, step), 'vb')).toThrow(
+        /nonzero literal integer stride/u
+      );
+    }
   });
 });

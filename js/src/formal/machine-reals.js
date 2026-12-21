@@ -95,8 +95,13 @@ export function machineTypeComment(item, prefix, managed = false) {
   const hidden = managed
     ? ['text', 'array<text>']
     : ['real', 'array<real>', 'text', 'array<text>'];
-  const types = [item.returnType, ...item.slotTypes].map((type) =>
-    hidden.includes(type) ? type : '_'
+  // An array parameter or result can be indistinguishable from an integer.
+  const types = [item.returnType, ...item.slotTypes].map((type, index) =>
+    hidden.includes(type) ||
+    (index > 0 && type === 'boolean') ||
+    (!managed && index <= item.parameterCount && type === 'array')
+      ? type
+      : '_'
   );
   return types.some((type) => type !== '_')
     ? [`${prefix} @types ${types.join(' ')}`]
@@ -105,7 +110,7 @@ export function machineTypeComment(item, prefix, managed = false) {
 
 export function readMachineTypes(lines) {
   const index = lines.findIndex((line) =>
-    /^(?:;;?|#|\/\/) @types(?: (?:real|text|array<(?:real|text)>|_))+$/.test(
+    /^(?:;;?|#|\/\/) @types(?: (?:real|text|boolean|array(?:<(?:real|text)>)?|_))+$/.test(
       line
     )
   );

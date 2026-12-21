@@ -1,0 +1,168 @@
+{
+  "revision": 417902,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nfunction encode(image) {\n  const bytes = [80, 54, 10];\n  for (let i = 0; i < 3; i++) {\n    let n = image[i];\n    let place = 1;\n    while (place * 10 <= n) place *= 10;\n    while (place > 0) {\n      bytes.push(48 + Math.floor(n / place));\n      n = n % place;\n      place = Math.floor(place / 10);\n    }\n    if (i === 0) {\n      bytes.push(32);\n    } else {\n      bytes.push(10);\n    }\n  }\n  for (let j = 3; j < image.length; j++) {\n    if (image[2] > 255) bytes.push(Math.floor(image[j] / 256));\n    bytes.push(image[j] % 256);\n  }\n  return bytes;\n}\n\nfunction decode(bytes) {\n  const image = [];\n  let pos = 2;\n  for (let i = 0; i < 3; i++) {\n    while (bytes[pos] <= 32 || bytes[pos] === 35) {\n      if (bytes[pos] === 35) {\n        while (bytes[pos] !== 10 && bytes[pos] !== 13) pos++;\n      }\n      pos++;\n    }\n    let field = 0;\n    while (bytes[pos] >= 48 && bytes[pos] <= 57) {\n      field = 10 * field + bytes[pos] - 48;\n      pos++;\n    }\n    image.push(field);\n  }\n  pos++;\n  while (pos < bytes.length) {\n    let sample = bytes[pos];\n    pos++;\n    if (image[2] > 255) {\n      sample = sample * 256 + bytes[pos];\n      pos++;\n    }\n    image.push(sample);\n  }\n  return image;\n}\n\nconst input = readFileBytes(\"color.ppm\");\nconst rgb = decode(input);\nfor (let i = 3; i < rgb.length; i += 3) {\n  const value = Math.floor((2126 * rgb[i] + 7152 * rgb[i + 1] + 722 * rgb[i + 2] + 5000) / 10000);\n  for (let j = 0; j < 3; j++) rgb[i + j] = value;\n}\nconst gray = encode(rgb);\nwriteFileBytes(\"gray.ppm\", gray);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ndef encode(image):\n    data = [80, 54, 10]\n    delimiters = [32, 10, 10]\n    for i in range(3):\n        value = image[i]\n        digits = []\n        while value > 0:\n            digits.append(value % 10 + 48)\n            value = value // 10\n        for j in range(len(digits) - 1, -1, -1):\n            data.append(digits[j])\n        data.append(delimiters[i])\n    for k in range(3, len(image)):\n        sample = image[k]\n        if image[2] >= 256:\n            data.append(sample // 256)\n        data.append(sample % 256)\n    return data\n\ndef decode(source):\n    raster = []\n    pos = 2\n    while len(raster) < 3:\n        if source[pos] == 35:\n            while source[pos] != 10 and source[pos] != 13:\n                pos += 1\n        elif source[pos] > 32:\n            number = 0\n            while source[pos] >= 48 and source[pos] <= 57:\n                number = number * 10 + source[pos] - 48\n                pos += 1\n            raster.append(number)\n            pos -= 1\n        pos += 1\n    pos += 1\n    for i in range(raster[0] * raster[1] * 3):\n        if raster[2] < 256:\n            raster.append(source[pos])\n            pos += 1\n        else:\n            raster.append(256 * source[pos] + source[pos + 1])\n            pos += 2\n    return raster\n\nraw = read_file_bytes(\"color.ppm\")\npixels = decode(raw)\nfor i in range(3, len(pixels), 3):\n    gray = (pixels[i] * 2126 + pixels[i + 1] * 7152 + pixels[i + 2] * 722 + 5000) // 10000\n    pixels[i] = gray\n    pixels[i + 1] = gray\n    pixels[i + 2] = gray\noutput = encode(pixels)\nwrite_file_bytes(\"gray.ppm\", output)\n",
+    "go": "package main\n\nfunc encode(image []int) []int {\n    result := []int{80, 54, 10}\n    for i := 0; i < 3; i++ {\n        power := 1\n        for power <= image[i] / 10 {\n            power *= 10\n        }\n        for power > 0 {\n            result = append(result, image[i] / power % 10 + 48)\n            power = power / 10\n        }\n        separator := 10\n        if i == 0 {\n            separator = 32\n        }\n        result = append(result, separator)\n    }\n    for p := 0; p < image[0] * image[1] * 3; p++ {\n        v := image[p + 3]\n        if image[2] > 255 {\n            result = append(result, v / 256)\n        }\n        result = append(result, v % 256)\n    }\n    return result\n}\n\nfunc decode(input []int) []int {\n    bitmap := []int{0, 0, 0}\n    p := 2\n    for field := 0; field < 3; field++ {\n        for input[p] <= 32 || input[p] == 35 {\n            if input[p] == 35 {\n                for input[p] != 10 && input[p] != 13 {\n                    p++\n                }\n            }\n            p++\n        }\n        for input[p] >= 48 && input[p] <= 57 {\n            bitmap[field] = 10 * bitmap[field] + input[p] - 48\n            p++\n        }\n    }\n    stride := 1\n    if bitmap[2] >= 256 {\n        stride = 2\n    }\n    for i := p + 1; i < len(input); i += stride {\n        color := input[i]\n        if stride == 2 {\n            color = color * 256 + input[i + 1]\n        }\n        bitmap = append(bitmap, color)\n    }\n    return bitmap\n}\n\nfunc main() {\n    bytes := utReadFileBytes(\"color.ppm\")\n    img := decode(bytes)\n    for i := 1; i <= img[0] * img[1]; i++ {\n        start := 3 * i\n        value := (img[start] * 2126 + img[start + 1] * 7152 + img[start + 2] * 722 + 5000) / 10000\n        for j := start; j < start + 3; j++ {\n            img[j] = value\n        }\n    }\n    output := encode(img)\n    utWriteFileBytes(\"gray.ppm\", output)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn encode(image: Vec<i64>) -> Vec<i64> {\n    let mut output = vec![80, 54, 10];\n    for field in 0..3 {\n        let n = image[field as usize];\n        let mut scale = 1;\n        while n / scale >= 10 {\n            scale *= 10;\n        }\n        while scale != 0 {\n            output.push(48 + n / scale % 10);\n            scale = scale / 10;\n        }\n        if field == 0 {\n            output.push(32);\n        } else {\n            output.push(10);\n        }\n    }\n    for k in 3..image.len() as i64 {\n        let channel = image[k as usize];\n        if image[2] >= 256 {\n            output.push(channel / 256);\n        }\n        output.push(channel % 256);\n    }\n    return output;\n}\n\nfn decode(data: Vec<i64>) -> Vec<i64> {\n    let mut image: Vec<i64> = vec![];\n    let mut offset = 2;\n    while (image.len() as i64) < 3 {\n        let c = data[offset as usize];\n        if c == 35 {\n            while data[offset as usize] != 10 && data[offset as usize] != 13 {\n                offset += 1;\n            }\n        } else if c <= 32 {\n            offset += 1;\n        } else {\n            let mut field = 0;\n            while data[offset as usize] >= 48 && data[offset as usize] <= 57 {\n                field = field * 10 + data[offset as usize] - 48;\n                offset += 1;\n            }\n            image.push(field);\n        }\n    }\n    offset += 1;\n    while offset < data.len() as i64 {\n        if image[2] >= 256 {\n            image.push(data[offset as usize] * 256 + data[(offset + 1) as usize]);\n            offset += 2;\n        } else {\n            image.push(data[offset as usize]);\n            offset += 1;\n        }\n    }\n    return image;\n}\n\nfn main() {\n    let bytes = read_file_bytes(\"color.ppm\");\n    let mut pixels = decode(bytes);\n    let mut pos = 3;\n    while pos < pixels.len() as i64 {\n        let red = pixels[pos as usize];\n        let green = pixels[(pos + 1) as usize];\n        let blue = pixels[(pos + 2) as usize];\n        let gray = (red * 2126 + green * 7152 + blue * 722 + 5000) / 10000;\n        for i in 0..3 {\n            pixels[(pos + i) as usize] = gray;\n        }\n        pos += 3;\n    }\n    let gray = encode(pixels);\n    write_file_bytes(\"gray.ppm\", &gray);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYKMSAxCjEKAQAA"
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMSAxCjEKAAAA"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYJIyBjb21tZW50IDQyDQoxICAJMQojIG1heHZhbAoxCgEAAA=="
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMSAxCjEKAAAA"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYKMiAxCjEwMAojCgBkZGQ="
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMiAxCjEwMAoPDw9kZGQ="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYJIyBjb21tZW50IDQyDQoyICAJMQojIG1heHZhbAoxMDAKIwoAZGRk"
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMiAxCjEwMAoPDw9kZGQ="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYKMiAyCjI1NQoKDSD/AAAA/wAAAP8="
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMiAyCjI1NQoODg42Nja2trYSEhI="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYJIyBjb21tZW50IDQyDQoyICAJMgojIG1heHZhbAoyNTUKCg0g/wAAAP8AAAD/"
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMiAyCjI1NQoODg42Nja2trYSEhI="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYKMSAyCjI1NgoAAAD/AQABAAEAAQA="
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMSAyCjI1NgoAyQDJAMkBAAEAAQA="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYJIyBjb21tZW50IDQyDQoxICAJMgojIG1heHZhbAoyNTYKAAAA/wEAAQABAAEA"
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMSAyCjI1NgoAyQDJAMkBAAEAAQA="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYKMiAxCjY1NTM1Cv//AACAAAAA//8AAA=="
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMiAxCjY1NTM1Cj+rP6s/q7cXtxe3Fw=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYJIyBjb21tZW50IDQyDQoyICAJMQojIG1heHZhbAo2NTUzNQr//wAAgAAAAP//AAA="
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMiAxCjY1NTM1Cj+rP6s/q7cXtxe3Fw=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYKMTAgMQoyNTUKICcuNTxDSlFYX2ZtdHuCiZCXnqWss7rByM/W3eTr"
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMTAgMQoyNTUKJiYmOzs7UFBQZWVlenp6j4+PpKSkubm5zs7O4+Pj"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "color.ppm": {
+          "base64": "UDYJIyBjb21tZW50IDQyDQoxMCAgCTEKIyBtYXh2YWwKMjU1CiAnLjU8Q0pRWF9mbXR7gomQl56lrLO6wcjP1t3k6w=="
+        }
+      },
+      "written": {
+        "gray.ppm": {
+          "base64": "UDYKMTAgMQoyNTUKJiYmOzs7UFBQZWVlenp6j4+PpKSkubm5zs7O4+Pj"
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # FizzBuzz in R
 
+# Universal Translator I/O operation: ut_integer_text
+ut_integer_text <- function(value) {
+    if (value == 0) return("0")
+    base::sprintf("%.0f", value)
+}
+
 ut_integer_divide <- function(first, second) {
     quotient <- first %/% second
     residue <- first - quotient * second
@@ -27,6 +33,6 @@ for (number in 1L:100L) {
     } else if (ut_integer_remainder(number, 5L) == 0L) {
         cat("Buzz\n", sep = "")
     } else {
-        cat(number, "\n", sep = "")
+        cat(ut_integer_text(number), "\n", sep = "")
     }
 }

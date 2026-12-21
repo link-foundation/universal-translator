@@ -1,5 +1,6 @@
 //! Preserve native C and C++ library imports and C++ file scope.
 
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -8,8 +9,89 @@ use crate::meta::{Node, Settings};
 
 use super::emitter::{Emitter, Result, field};
 
+// The one-argument character-pointer constructor truncates at NUL.
+fn string_literal(value: &Node) -> Option<&Node> {
+    if !value.is("Call") || value.str("callee") != Some("std::string") {
+        return None;
+    }
+    match value.nodes("arguments").as_slice() {
+        [part] if part.is("Text") && part.str("value").is_some_and(|s| !s.contains('\0')) => {
+            Some(*part)
+        }
+        _ => None,
+    }
+}
+
+// Name-based inference cannot distinguish overloads. Only use the
+// arity of an unambiguous integer function for decimal conversions.
+pub(crate) fn integer_calls(program: &Node) -> HashMap<String, Option<usize>> {
+    let mut calls = HashMap::new();
+    for function in program.nodes("functions") {
+        if let Some(name) = function.str("name") {
+            calls
+                .entry(name.to_owned())
+                .and_modify(|arity| *arity = None)
+                .or_insert_with(|| {
+                    (function.str("returnType") == Some("integer"))
+                        .then(|| function.nodes("parameters").len())
+                });
+        }
+    }
+    calls
+}
+
+// Check the operands too. Integer results can include promoted char or bool.
+fn decimal_integer(part: &Node, calls: &HashMap<String, Option<usize>>) -> bool {
+    if part.str("type") != Some("integer") {
+        return false;
+    }
+    if part.is("Binary") {
+        return matches!(
+            part.str("operator"),
+            Some("add" | "subtract" | "multiply" | "divide" | "remainder")
+        ) && part
+            .node("left")
+            .is_some_and(|operand| decimal_integer(operand, calls))
+            && part
+                .node("right")
+                .is_some_and(|operand| decimal_integer(operand, calls));
+    }
+    if part.is("Call") {
+        return part
+            .str("callee")
+            .and_then(|name| calls.get(name))
+            .copied()
+            .flatten()
+            == Some(part.nodes("arguments").len());
+    }
+    part.is("Name")
+        || part.is("Number")
+        || (part.is("Index") && part.node("array").and_then(|a| a.str("type")) == Some("array"))
+}
+
+pub(crate) fn decimal_text(call: Node, calls: &HashMap<String, Option<usize>>) -> Node {
+    if call.str("callee") == Some("std::to_string")
+        && let [part] = call.nodes("arguments").as_slice()
+        && decimal_integer(part, calls)
+    {
+        return Node::new("Interpolation")
+            .with("parts", vec![(**part).clone()])
+            .with("type", "text");
+    }
+    call
+}
+
+// A text literal plus an integer can be pointer arithmetic.
+pub(crate) fn string_part(value: &Node) -> Option<&Node> {
+    if let Some(literal) = string_literal(value) {
+        return Some(literal);
+    }
+    (value.is("Text") || string_value(value)).then_some(value)
+}
+
 fn string_value(value: &Node) -> bool {
-    (value.str("type") == Some("text") && !value.is("Text"))
+    string_literal(value).is_some()
+        || (value.str("type") == Some("text") && !value.is("Text"))
         || matches!(
             value.str("type"),
             Some("source:std :: string &" | "source:const std :: string &")

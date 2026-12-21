@@ -11,21 +11,33 @@ import { itUnless, noPosixShell, sandboxed } from './helpers/skip.js';
 
 describe('cross-language JavaScript runtime', () => {
   itUnless(sandboxed)('starts its executable parity fixtures with Bun', () => {
-    const workflow = readFileSync('.github/workflows/release.yml', 'utf8');
+    const release = readFileSync('.github/workflows/release.yml', 'utf8');
+    const workflow = readFileSync(
+      '.github/workflows/cross-language.yml',
+      'utf8'
+    );
+    const comparisonScript = 'scripts/check-cross-language.sh';
+    const commands = readFileSync(comparisonScript, 'utf8');
+    const nativeScript = 'scripts/check-native-examples.sh';
+    const nativeCommands = readFileSync(nativeScript, 'utf8');
+    expect(release).toContain('uses: ./.github/workflows/cross-language.yml');
+    expect(workflow).toContain(`bash ${comparisonScript} "$CHECK_GROUP"`);
+    expect(commands).toContain('translator=target/debug/universal-translator');
     for (const script of [
       'examples/translation/verify-records.mjs',
       'examples/programs/collections/verify-native.mjs',
     ]) {
-      expect(workflow).toContain(
-        `bun ${script} target/debug/universal-translator`
-      );
+      expect(commands).toContain(`bun ${script} "$translator"`);
     }
-    expect(workflow).toContain(
+    expect(release).toContain(`bash ${nativeScript} sources`);
+    expect(nativeCommands).toContain(
       'bun examples/programs/collections/verify-native.mjs --extended-arrays'
     );
-    expect(workflow).not.toMatch(
-      /^\s+(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
-    );
+    for (const source of [release, workflow, commands, nativeCommands]) {
+      expect(source).not.toMatch(
+        /^\s*(?:OBJC=gcc |run: )?node (?:examples|experiments|bin)\//m
+      );
+    }
   });
 
   itUnless(sandboxed, !process.versions.bun)(
@@ -49,6 +61,30 @@ describe('cross-language JavaScript runtime', () => {
 });
 
 describe('Bun coverage verification', () => {
+  itUnless(sandboxed)(
+    'starts long suites first with the same worker limit in both modes',
+    () => {
+      const script = readFileSync('scripts/test-bun.sh', 'utf8');
+      const timings = JSON.parse(
+        readFileSync('scripts/bun-test-timings.json', 'utf8')
+      );
+      expect(script).toContain(
+        '--parallel=2 --no-isolate --timings=scripts/bun-test-timings.json'
+      );
+      expect(
+        script.match(/bun test --timeout 30000 "\$\{workers\[@\]\}"/gu)?.length
+      ).toBe(2);
+      expect(timings.version).toBe(1);
+      expect(
+        timings.files['js/tests/rosetta-integer-search.test.js']
+      ).toBeGreaterThan(0);
+      for (const [file, ms] of Object.entries(timings.files)) {
+        expect(ms).toBeGreaterThan(0);
+        expect(readFileSync(file, 'utf8')).toBeTruthy();
+      }
+    }
+  );
+
   itUnless(sandboxed)(
     'requires both library and CLI coverage at the configured floor',
     () => {

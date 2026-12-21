@@ -221,6 +221,7 @@ fn rebuilds_nested_conditions_loops_and_boolean_values() {
             machine,
             "{lifted}"
         );
+        assert!(lifted.contains("while (index < 4 &&"), "{lifted}");
         assert!(
             lifted.contains("for (let step = 0; step < 3; step++)"),
             "{lifted}"
@@ -316,4 +317,129 @@ fn command_line_traces_with_the_trace_flag() {
         stages,
         ["parsed", "understood", "typed", "transformed", "adapted"]
     );
+}
+
+#[test]
+fn separates_machine_boolean_literals_from_adjacent_integer_slots() {
+    let source = "let more = true;
+let n = 0;
+while (more) {
+  more = false;
+  n = 1;
+}
+if (!more) { console.log(n); }";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        for expected in ["let more = true;", "more = false;", "let n = 0;", "n = 1;"] {
+            assert!(lifted.contains(expected), "{target}: {lifted}");
+        }
+        assert_eq!(translate(&lifted, "javascript", target), machine);
+    }
+}
+
+#[test]
+fn rejects_invalid_literals_in_an_annotated_boolean_slot() {
+    let machine = translate(
+        "let ok = true; if (ok) { console.log(5); }",
+        "javascript",
+        "wat",
+    );
+    let invalid = machine.replacen("i64.const 1", "i64.const 2", 1);
+    let error = Translator::new().to_meta(&invalid, "wat").unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("expected zero or one in a boolean slot")
+    );
+}
+
+#[test]
+fn distinguishes_case_and_unicode_names_in_machine_slots_and_calls() {
+    let source = "function Δ(d, δ) {
+  const dog = d;
+  const Dog = δ;
+  const DOG = 4;
+  const utid_394 = 8;
+  return dog + Dog + DOG + utid_394;
+}
+console.log(Δ(1, 2));";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        for expected in ["function Δ(d, δ)", "dog + Dog + DOG", "Δ(1, 2)"] {
+            assert!(lifted.contains(expected), "{target}: {lifted}");
+        }
+        assert_same_program(&lifted, source);
+    }
+}
+
+#[test]
+fn lifts_llvm_array_literals_in_call_argument_order() {
+    let source = "function total(first, a, between, b) {
+    return first + a[1] + between + b[0];
+  }
+  console.log(total(20, [3, 5], 4, [7]));";
+    let machine = translate(source, "javascript", "llvm");
+    let lifted = translate(&machine, "llvm", "javascript");
+    assert!(lifted.contains("total(20, [3, 5], 4, [7])"), "{lifted}");
+    assert_eq!(translate(&lifted, "javascript", "llvm"), machine);
+}
+
+#[test]
+fn recovers_sibling_counting_loops_that_reuse_one_machine_slot() {
+    let source = "let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+n += 3;
+for (let i = 1; i < 4; i++) { n += i; }
+console.log(n);";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        assert_eq!(lifted.matches("for (").count(), 2, "{lifted}");
+        assert_same_program(&lifted, source);
+    }
+}
+
+#[test]
+fn keeps_the_counter_when_its_previous_or_final_value_is_read() {
+    for (restart, output) in [("i + 1", "n"), ("0", "i")] {
+        let source = format!(
+            "let n = 0;
+let i = 0;
+while (i < 2) {{ n += i; i++; }}
+i = {restart};
+while (i < 4) {{ n += i; i++; }}
+console.log({output});"
+        );
+        let machine = translate(&source, "javascript", "wat");
+        let lifted = translate(&machine, "wat", "javascript");
+        assert_eq!(lifted.matches("while (").count(), 2, "{lifted}");
+        assert_same_program(&lifted, &source);
+    }
+}
+
+#[test]
+fn keeps_fresh_and_borrowed_array_results_distinct_in_machine_calls() {
+    let source = "function make(a) {
+  const out = new Array(a.length).fill(0);
+  out[0] = a[0] + 1;
+  return out;
+}
+function shift(a, d) {
+  a[0] = a[0] + d;
+  return a;
+}
+function test(data) {
+  const x = make(data);
+  const y = shift(x, 4);
+  return x[0] + y[0] + data[0];
+}
+console.log(test([3]));";
+    for target in machine_target_ids() {
+        let machine = translate(source, "javascript", target);
+        let lifted = translate(&machine, target, "javascript");
+        assert_same_program(&lifted, source);
+        assert_eq!(translate(&lifted, "javascript", target), machine);
+    }
 }

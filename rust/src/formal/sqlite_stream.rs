@@ -1,0 +1,363 @@
+//! Ordered SQLite transitions for streams and line-consuming scalar queries.
+use super::{
+    lexer::TokenType,
+    parser::{Parsed, Parser},
+    sqlite_recurrence::SqliteQueries,
+};
+use crate::meta::{
+    GrammarError, Node, name, number,
+    sqlite_flow::{FLOW_LIMIT, Step},
+    sqlite_stream::{self, OPERATIONS, OPERATORS, Program, Query},
+    text,
+};
+
+fn table(query: &Query) -> String {
+    query.signature.as_ref().map_or_else(
+        || "ut_stream".to_owned(),
+        |(name, ty)| format!("fn_{}_{name}", &ty[..1]),
+    )
+}
+fn column(query: &Query, key: &str) -> String {
+    format!("{}_{key}", &query.types[key][..1])
+}
+fn render(value: &Node, query: &Query, helper: Option<&Query>) -> String {
+    let write = |v| render(v, query, helper);
+    match value.kind.as_str() {
+        "Number" => (value.number("value").unwrap() as i64).to_string(),
+        "Text" => format!("'{}'", value.str("value").unwrap().replace('\'', "''")),
+        "Name" => column(query, value.str("name").unwrap()),
+        "Binary" => {
+            let op = OPERATORS
+                .iter()
+                .find(|(key, _)| Some(*key) == value.str("operator"))
+                .unwrap()
+                .1;
+            format!(
+                "({} {op} {})",
+                write(value.node("left").unwrap()),
+                write(value.node("right").unwrap())
+            )
+        }
+        "ReadLine" => "ut_read_line()".to_owned(),
+        "Call" => format!("({})", write_query(helper.unwrap(), None)),
+        kind => {
+            let op = OPERATIONS.iter().find(|op| op.0 == kind).unwrap().1;
+            let args = value
+                .nodes("arguments")
+                .into_iter()
+                .map(write)
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("{op}({args})")
+        }
+    }
+}
+
+fn write_query(query: &Query, helper: Option<&Query>) -> String {
+    let table = table(query);
+    let names = &query.flow.names;
+    let columns = names
+        .iter()
+        .map(|key| column(query, key))
+        .collect::<Vec<_>>();
+    let nested = query.signature.is_some();
+    let mut fields = vec!["ut_pc", "ut_row"];
+    fields.extend(columns.iter().map(String::as_str));
+    let mut initial = vec!["0", "NULL"];
+    initial.extend(names.iter().enumerate().map(|(i, _)| {
+        if nested && i == 0 {
+            "ut_read_line()"
+        } else {
+            "NULL"
+        }
+    }));
+    let write = |v| render(v, query, helper);
+    let mut lines = vec![
+        format!("WITH RECURSIVE {table}({}) AS (", fields.join(", ")),
+        format!("  VALUES ({})", initial.join(", ")),
+    ];
+    for (i, row) in query.flow.steps.iter().enumerate() {
+        let next = row.guard.as_ref().map_or_else(
+            || row.next.to_string(),
+            |guard| {
+                format!(
+                    "CASE WHEN {} THEN {} ELSE {} END",
+                    write(guard),
+                    i + 1,
+                    row.next
+                )
+            },
+        );
+        let result = match (&row.value, &row.key) {
+            (Some(value), None) if nested => write(value),
+            (Some(value), None) => format!("ut_emit({})", write(value)),
+            _ => "NULL".to_owned(),
+        };
+        let mut updates = vec![next, result];
+        for (key, col) in names.iter().zip(&columns) {
+            updates.push(if row.key.as_ref() == Some(key) {
+                write(row.value.as_ref().unwrap())
+            } else {
+                col.clone()
+            });
+        }
+        lines.push(format!(
+            "  UNION ALL SELECT {} FROM {table} WHERE ut_pc = {i}",
+            updates.join(", ")
+        ));
+    }
+    lines.push(format!(
+        ") SELECT ut_row FROM {table} WHERE ut_row IS NOT NULL"
+    ));
+    lines.join("\n")
+}
+
+pub(super) fn write(program: &Program) -> String {
+    format!("{};", write_query(&program.main, program.helper.as_ref()))
+}
+
+fn invalid() -> GrammarError {
+    GrammarError::syntax("Invalid SQLite input flow", 1)
+}
+fn consume(p: &mut Parser, tokens: &str) -> Parsed<()> {
+    for word in tokens.split_whitespace() {
+        p.skip_newlines();
+        p.expect(word)?;
+    }
+    Ok(())
+}
+fn integer(p: &mut Parser, limit: u64) -> Parsed<u64> {
+    if p.kind(0) != TokenType::Number {
+        return Err(invalid());
+    }
+    let id = p.next_value()?;
+    let n = id.parse::<u64>().map_err(|_| invalid())?;
+    if n > limit || n.to_string() != id {
+        return Err(invalid());
+    }
+    Ok(n)
+}
+fn index(p: &mut Parser) -> Parsed<usize> {
+    Ok(integer(p, FLOW_LIMIT as u64)? as usize)
+}
+fn read_line() -> Node {
+    Node::new("ReadLine").with("arguments", Vec::<Node>::new())
+}
+
+fn nested(p: &mut Parser, helper: &mut Option<Query>) -> Parsed {
+    let query = read_query(p, &mut None, true)?;
+    if helper.as_ref().is_some_and(|other| other != &query) {
+        return Err(invalid());
+    }
+    let callee = query.signature.as_ref().ok_or_else(invalid)?.0.clone();
+    *helper = Some(query);
+    Ok(Node::new("Call")
+        .with("callee", callee)
+        .with("arguments", vec![read_line()]))
+}
+
+fn expression(p: &mut Parser, query: &Query, helper: &mut Option<Query>, depth: usize) -> Parsed {
+    if depth > 32 {
+        return Err(invalid());
+    }
+    if p.accept("(") {
+        let value = if p.is("with") && query.signature.is_none() {
+            nested(p, helper)?
+        } else {
+            let left = expression(p, query, helper, depth + 1)?;
+            let op = OPERATORS
+                .iter()
+                .find(|(_, token)| p.is(token))
+                .ok_or_else(invalid)?
+                .0;
+            p.next()?;
+            let right = expression(p, query, helper, depth + 1)?;
+            crate::meta::binary(op, left, right)
+        };
+        p.expect(")")?;
+        return Ok(value);
+    }
+    if p.kind(0) == TokenType::Text {
+        return Ok(text(p.next_value()?));
+    }
+    if p.kind(0) == TokenType::Number || p.is("-") {
+        let sign = if p.accept("-") { -1.0 } else { 1.0 };
+        return Ok(number(sign * integer(p, 9_007_199_254_740_991)? as f64));
+    }
+    let id = p.expect_name()?.to_ascii_lowercase();
+    if let Some(key) = id.get(2..)
+        && query.types.contains_key(key)
+        && column(query, key) == id
+    {
+        return Ok(name(key));
+    }
+    if id == "ut_read_line" {
+        consume(p, "( )")?;
+        return Ok(read_line());
+    }
+    let (kind, _, _, params) = OPERATIONS
+        .iter()
+        .find(|op| op.1 == id)
+        .ok_or_else(invalid)?;
+    let mut args = Vec::new();
+    for i in 0..params.len() {
+        p.expect(if i == 0 { "(" } else { "," })?;
+        args.push(expression(p, query, helper, depth + 1)?);
+    }
+    p.expect(")")?;
+    Ok(Node::new(kind).with("arguments", args))
+}
+
+fn transition(p: &mut Parser, query: &Query, helper: &mut Option<Query>) -> Parsed<Step> {
+    consume(p, "all select")?;
+    let mut row = Step::default();
+    let i = query.flow.steps.len();
+    if p.accept("case") {
+        p.expect("when")?;
+        row.guard = Some(expression(p, query, helper, 0)?);
+        p.expect("then")?;
+        if index(p)? != i + 1 {
+            return Err(invalid());
+        }
+        p.expect("else")?;
+    }
+    row.next = index(p)?;
+    if row.guard.is_some() {
+        p.expect("end")?;
+    }
+    p.expect(",")?;
+    if !p.accept("null") {
+        if query.signature.is_none() {
+            consume(p, "ut_emit (")?;
+        }
+        row.value = Some(expression(p, query, helper, 0)?);
+        if query.signature.is_none() {
+            p.expect(")")?;
+        }
+    }
+    for key in &query.flow.names {
+        p.expect(",")?;
+        if !p.accept(&column(query, key)) {
+            if row.value.is_some() {
+                return Err(invalid());
+            }
+            row.key = Some(key.clone());
+            row.value = Some(expression(p, query, helper, 0)?);
+        }
+    }
+    consume(p, &format!("from {} where ut_pc =", table(query)))?;
+    if index(p)? != i || (row.guard.is_some() && row.value.is_some()) {
+        return Err(invalid());
+    }
+    Ok(row)
+}
+
+fn typed_key(id: &str) -> Parsed<(String, String)> {
+    let (ty, key) = id.split_once('_').ok_or_else(invalid)?;
+    if !sqlite_stream::identifier(key) {
+        return Err(invalid());
+    }
+    let ty = match ty {
+        "t" => "text",
+        "i" => "integer",
+        _ => return Err(invalid()),
+    };
+    Ok((key.to_owned(), ty.to_owned()))
+}
+
+fn read_query(p: &mut Parser, helper: &mut Option<Query>, is_helper: bool) -> Parsed<Query> {
+    consume(p, "with recursive")?;
+    let mut query = Query::default();
+    if is_helper {
+        let table = p.expect_name()?.to_ascii_lowercase();
+        query.signature = Some(typed_key(table.strip_prefix("fn_").ok_or_else(invalid)?)?);
+    } else {
+        p.expect("ut_stream")?;
+    }
+    consume(p, "( ut_pc , ut_row")?;
+    while p.accept(",") {
+        let (key, ty) = typed_key(&p.expect_name()?.to_ascii_lowercase())?;
+        if query.types.len() >= 16 || query.types.insert(key.clone(), ty).is_some() {
+            return Err(invalid());
+        }
+        query.flow.names.push(key);
+    }
+    consume(p, ") as ( values (")?;
+    if index(p)? != 0 {
+        return Err(invalid());
+    }
+    consume(p, ", null")?;
+    for i in 0..query.flow.names.len() {
+        consume(
+            p,
+            if is_helper && i == 0 {
+                ", ut_read_line ( )"
+            } else {
+                ", null"
+            },
+        )?;
+    }
+    p.expect(")")?;
+    loop {
+        p.skip_newlines();
+        if !p.accept("union") {
+            break;
+        }
+        if query.flow.steps.len() >= FLOW_LIMIT {
+            return Err(invalid());
+        }
+        let row = transition(p, &query, helper)?;
+        query.flow.steps.push(row);
+    }
+    consume(
+        p,
+        &format!(
+            ") select ut_row from {} where ut_row is not null",
+            table(&query)
+        ),
+    )?;
+    Ok(query)
+}
+
+fn lift_helper(query: &Query) -> Option<Node> {
+    let (key, ty) = query.signature.as_ref()?;
+    let arg = query.flow.names.first()?;
+    if query.types.get(arg)? != "text" {
+        return None;
+    }
+    let param = Node::new("Parameter")
+        .with("name", arg.as_str())
+        .with("type", "text");
+    Some(
+        Node::new("Function")
+            .with("name", key.as_str())
+            .with("returnType", ty.as_str())
+            .with("parameters", vec![param])
+            .with("body", query.flow.read_block(Some(&query.types), true)?),
+    )
+}
+
+pub(super) fn read(p: &mut Parser) -> Parsed {
+    let mut helper = None;
+    let main = read_query(p, &mut helper, false)?;
+    p.expect(";")?;
+    let mut functions = Vec::new();
+    if let Some(query) = &helper {
+        functions.push(lift_helper(query).ok_or_else(invalid)?);
+    }
+    let body = main
+        .flow
+        .read_block(Some(&main.types), false)
+        .ok_or_else(invalid)?;
+    let mut statements = functions.clone();
+    statements.extend(body.node_list("statements"));
+    let program = Node::new("Program")
+        .with("functions", functions)
+        .with("main", body);
+    let plan = sqlite_stream::plan(&program).ok_or_else(invalid)?;
+    if plan.main != main || plan.helper != helper {
+        return Err(invalid());
+    }
+    p.state::<SqliteQueries>().flow_items = Some(statements.len());
+    Ok(Node::new("Statements").with("statements", statements))
+}

@@ -1,5 +1,6 @@
 //! Exception bodies and handlers retain their control-flow boundaries.
 use super::{Parsed, Parser, source_type};
+use crate::formal::exceptions::MARKER;
 use crate::formal::lexer::{Token, TokenType};
 use crate::meta::{GrammarError, Node};
 
@@ -17,7 +18,57 @@ fn cpp_int_literal(tokens: &[Token]) -> bool {
         && text.parse::<i16>().is_ok()
 }
 
+fn text_exception_payload(value: &Node, language: &str) -> Option<Node> {
+    let contents = match language {
+        "python" if value.is("Call") && value.str("callee") == Some("BaseException") => {
+            value.nodes("arguments")
+        }
+        "javascript" | "typescript" if value.is("ArrayLiteral") => value.nodes("elements"),
+        _ => return None,
+    };
+    match contents.as_slice() {
+        [marker, tag, payload]
+            if marker.is("Text")
+                && marker.str("value") == Some(MARKER)
+                && tag.is("Text")
+                && tag.str("value") == Some("text")
+                && payload.is("Text") =>
+        {
+            Some((*payload).clone())
+        }
+        _ => None,
+    }
+}
+
 impl Parser {
+    /// Skip a Java throws clause. The checked declarations affect type
+    /// checking, while the shared program executes the method body.
+    pub(super) fn java_throws_end(&self, offset: usize) -> Option<usize> {
+        if self.syntax.id != "java" {
+            return Some(offset);
+        }
+        let line_ends = |mut index| {
+            while self.kind(index) == TokenType::Newline {
+                index += 1;
+            }
+            index
+        };
+        let mut end = line_ends(offset);
+        if !self.is_at("throws", end) {
+            return Some(offset);
+        }
+        loop {
+            end = line_ends(end + 1);
+            if self.kind(end) != TokenType::Name {
+                return None;
+            }
+            end = line_ends(end + 1);
+            if !self.is_at(".", end) && !self.is_at(",", end) {
+                return Some(end);
+            }
+        }
+    }
+
     pub(crate) fn is_exception_start(&self) -> bool {
         ["cpp", "javascript", "typescript", "python"].contains(&self.syntax.id)
             && (self.is("try")
@@ -46,17 +97,18 @@ impl Parser {
             && cpp_int_literal(&self.tokens[start..self.position]))
         .then_some("int");
         self.end_statement()?;
+        let payload = value
+            .as_ref()
+            .and_then(|value| text_exception_payload(value, self.syntax.id));
+        let mode = if self.syntax.id == "python" && payload.is_none() {
+            "exception"
+        } else {
+            "value"
+        };
         Ok(Node::new("Throw")
-            .with_opt("value", value)
+            .with_opt("value", payload.or(value))
             .with_opt("cppType", cpp_type)
-            .with(
-                "mode",
-                if self.syntax.id == "python" {
-                    "exception"
-                } else {
-                    "value"
-                },
-            ))
+            .with("mode", mode))
     }
 
     fn try_statement(&mut self) -> Parsed {

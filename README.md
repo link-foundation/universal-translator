@@ -332,13 +332,26 @@ and compares them line by line. Comments, blank lines, imports, declared
 types and mutability are left out, because they do not change what a
 program does. Without a translation it checks what the translator writes.
 When the programs differ it prints the first differing lines of the meta
-programs and exits with status 1:
+programs and exits with status 1.
+
+Use `translate --check-equivalence` to translate a complete program and
+check it in one invocation. This option writes only the checked translation
+to standard output. It fails on incomplete input or a difference in the
+recovered meta program, and cannot be combined with fragments or candidates.
+
+For a collection of text programs, both CLIs support
+`translate-checked-batch [file|-]`. Send a JSON array such as
+`[{"from":"python","to":"go","source":"print(3)\n"}]`. Each item uses
+literal mode and the same equivalence check. Read every result in order.
+Each contains either `translation` or `error`. A valid batch exits successfully
+even when an individual program fails. Malformed input fails the command.
 
 ```bash
 universal-translator check-equivalence javascript python sum.js sum.py
 # equivalent: true
 # metaLines: 7
 universal-translator check-equivalence javascript rust sum.js   # checks the translation
+universal-translator translate javascript rust sum.js --mode literal --check-equivalence
 universal-translator check-equivalence javascript python sum.js changed.py
 # equivalent: false
 # metaLines: 7
@@ -436,7 +449,7 @@ A version changes how a program is written, and a language reads the
 programs of all its versions; it changes how a program is read only where
 two versions disagree (`print(x)` ends the line in Swift 2 and later, not
 in `swift@1`). Besides `python@2` and `python@3.5` (no f-strings),
-`javascript@es5` writes `var`, `+` joins, `~~(a / b)` and a fill loop
+`javascript@es5` writes `var`, `+` joins, a signed truncation helper and a fill loop
 instead of `let`, `const`, template strings, `Math.trunc` and
 `Array(n).fill`; `php@5` writes `(int) (a / b)` and `array(...)` instead of
 `intdiv` and `[...]`; `csharp@5` joins text with `Convert.ToString` and `+`

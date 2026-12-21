@@ -10,7 +10,8 @@
 
 import { linesOrigin } from './machine-source.js';
 
-import { jasminVariable } from './machine.js';
+import { jasminVariable, jvmParameterLayout } from './machine.js';
+import { utf8 } from './machine-shared.js';
 import { readArm64, readGas } from './machine-reader-assembly.js';
 import { readLlvm } from './machine-reader-llvm.js';
 import {
@@ -28,8 +29,18 @@ import {
 import { readWat } from './machine-reader-wasm.js';
 import { mapOrigins, pushComment } from '../translation/source-origins.js';
 
-import { nativeIoEntry, nativeIoRules } from './machine-native-io.js';
-import { managedHostEntry, managedHostRules } from './machine-managed-io.js';
+import {
+  nativeCStrings,
+  nativeErrorTextRules,
+  nativeIoEntry,
+  nativeIoRules,
+} from './machine-native-io.js';
+import {
+  cilErrorStream,
+  cilWriteError,
+  managedHostEntry,
+  managedHostRules,
+} from './machine-managed-io.js';
 
 import {
   floatingArithmetic,
@@ -118,6 +129,94 @@ function nasmTexts(lines) {
     texts.set(match[1], decodeBytes(bytes));
   }
   return texts;
+}
+
+// Match only byte fields whose exact bytes are known without assembling or
+// evaluating directives. Backslashes are literal within single- and
+// double-quoted strings.
+function nasmReadOnlyData(lines) {
+  const field = /"[^"]*"|'[^']*'|0x[\dA-Fa-f]+|[0-9]+/.source;
+  const declaration = new RegExp(
+    `^([A-Za-z_][\\w.$]*): db ((?:${field})(?:\\s*,\\s*(?:${field}))*)$`
+  );
+  const fields = new RegExp(field, 'g');
+  const data = new Map();
+  let readOnly = false;
+  for (const line of lines) {
+    if (line.startsWith('section ')) {
+      readOnly = line === 'section .rodata';
+    }
+    const found = readOnly && line.match(declaration);
+    if (!found) {
+      continue;
+    }
+    const [, name, fieldsText] = found;
+    const bytes = [];
+    for (const [part] of fieldsText.matchAll(fields)) {
+      if (part.startsWith('"') || part.startsWith("'")) {
+        for (const byte of utf8(part.slice(1, -1))) {
+          bytes.push(byte);
+        }
+      } else {
+        bytes.push(Number(part));
+      }
+    }
+    if (bytes.every((byte) => byte <= 255)) {
+      data.set(name, bytes);
+    }
+  }
+  return data;
+}
+
+const nasmMainReturn = [exact('xor eax, eax'), exact('leave'), exact('ret')];
+
+function readPlainNasmMain(comments, body, putsTexts, errorRules) {
+  const [push, move, ...instructions] = body.filter(
+    (line) => line && !line.startsWith(';')
+  );
+  if (push !== 'push rbp' || move !== 'mov rbp, rsp') {
+    throw readError('nasm', push ?? '', 'expected a System V frame prologue');
+  }
+  const code = readInstructions(
+    instructions,
+    [
+      ...errorRules,
+      [
+        [/^lea rdi, \[rel ([\w.$]+)\]$/, exact('call puts wrt ..plt')],
+        ([line, symbol]) => {
+          if (!putsTexts.has(symbol)) {
+            throw readError(
+              'nasm',
+              line,
+              'puts requires a read-only UTF-8 string'
+            );
+          }
+          return [['print-text', putsTexts.get(symbol)], ['print-newline']];
+        },
+      ],
+      [nasmMainReturn, () => [['return-nothing']]],
+    ],
+    'nasm'
+  );
+  if (
+    !code.length ||
+    code.findIndex(([operation]) => operation === 'return-nothing') !==
+      code.length - 1
+  ) {
+    throw readError(
+      'nasm',
+      'main:',
+      'expected a single successful return at the end of main'
+    );
+  }
+  return {
+    name: 'main',
+    comments,
+    code,
+    parameterCount: 0,
+    slotNames: [],
+    returns: false,
+  };
 }
 
 function nasmRules(texts, slots) {
@@ -241,11 +340,21 @@ function nasmRules(texts, slots) {
     [[/^\.(\w+):$/], ([, label]) => [['label', label]]],
     [[/^jmp \.(\w+)$/], ([, label]) => [['jump', label]]],
     [
-      [/^lea rdi, \[(text_\d+)\]$/, /^call print_text$/],
-      ([, label]) => [['print-text', texts.get(label)]],
+      [/^lea rdi, \[([A-Za-z_][\w.$]*)\]$/, /^call print_text$/],
+      ([line, label]) => {
+        const value = texts.get(label);
+        if (value === undefined) {
+          throw readError(
+            'nasm',
+            line,
+            'print_text requires a defined UTF-8 string'
+          );
+        }
+        return [['print-text', value]];
+      },
     ],
     [[/^call print_newline$/], () => [['print-newline']]],
-    [[/^xor eax, eax$/, /^leave$/, /^ret$/], () => [['return-nothing']]],
+    [nasmMainReturn, () => [['return-nothing']]],
     [[/^leave$/, /^ret$/], () => [['return-nothing']]],
     ...[6, 5, 4, 3, 2, 1, 0].map(callRule),
     [
@@ -257,7 +366,7 @@ function nasmRules(texts, slots) {
   ];
 }
 
-function readNasmProcedure(name, comments, lines, texts) {
+function readNasmProcedure(name, comments, lines, texts, errorRules) {
   const slots = new Map();
   let index = 0;
   const expect = (pattern) => {
@@ -280,8 +389,9 @@ function readNasmProcedure(name, comments, lines, texts) {
   }
   let parameterCount = 0;
   while (
+    parameterCount < argumentRegisters.length &&
     lines[index]?.match(/^mov %\$\w+, (\w+)$/)?.[1] ===
-    argumentRegisters[parameterCount]
+      argumentRegisters[parameterCount]
   ) {
     parameterCount += 1;
     index += 1;
@@ -293,7 +403,11 @@ function readNasmProcedure(name, comments, lines, texts) {
   const { lines: instructions, types } = readMachineTypes(
     lines.slice(index, end)
   );
-  const raw = readInstructions(instructions, nasmRules(texts, slots), 'nasm');
+  const raw = readInstructions(
+    instructions,
+    [...errorRules, ...nasmRules(texts, slots)],
+    'nasm'
+  );
   const code = resolveResults(raw, 'nasm', 'push rax');
   return {
     name,
@@ -308,28 +422,61 @@ function readNasmProcedure(name, comments, lines, texts) {
 
 export function readNasm(source) {
   const lines = sourceLines(nativeRealSource(source, 'nasm'));
-  const { comments, rest } = leadingComments(lines, ';', /^default rel$/);
-  const texts = nasmTexts(rest);
-  const text = rest.slice(rest.indexOf('section .text') + 1);
+  const { comments, rest } = leadingComments(
+    lines,
+    ';',
+    /^(?:default rel|global main|extern (?:puts|ut_host_print_error_text)|section \.(?:text|rodata))$/
+  );
+  const data = nasmReadOnlyData(lines);
+  const cStrings = nativeCStrings(data);
+  const putsTexts = lines.includes('extern puts') ? cStrings : new Map();
+  const texts = new Map([...cStrings, ...nasmTexts(rest)]);
+  const errorRules = nativeErrorTextRules('nasm', data, lines);
+  const start = rest.indexOf('section .text');
+  const text = rest.slice(start + 1);
   const items = [];
   let pending = [];
+  let inText = start >= 0;
+  const exportedMain = rest.includes('global main');
   for (let index = 0; index < text.length; index += 1) {
     const line = text[index];
     const label = line.match(/^(\w+):$/);
+    if (line.startsWith('section ')) {
+      inText = line === 'section .text';
+    }
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(text, index));
     } else if (label && text[index + 1]?.startsWith('%push')) {
       const end = text.indexOf('%pop', index);
+      if (end < 0) {
+        throw readError('nasm', line, 'no %pop for the function');
+      }
       items.push(
         readNasmProcedure(
           label[1],
           pending,
           text.slice(index + 1, end + 1),
-          texts
+          texts,
+          errorRules
         )
       );
       pending = [];
       index = end;
+    } else if (line === 'main:' && inText && exportedMain) {
+      const end = text.findIndex(
+        (entry, at) =>
+          at > index && /^(?:section |[A-Za-z_][\w.$]*:)/.test(entry)
+      );
+      items.push(
+        readPlainNasmMain(
+          pending,
+          text.slice(index + 1, end < 0 ? text.length : end),
+          putsTexts,
+          errorRules
+        )
+      );
+      pending = [];
+      index = end < 0 ? text.length : end - 1;
     } else if (line) {
       pending = [];
     }
@@ -341,6 +488,10 @@ export function readNasm(source) {
 // CIL (ILAsm)
 // ---------------------------------------------------------------------------
 
+function managedEscape(escaped) {
+  return { n: '\n', r: '\r', t: '\t' }[escaped] ?? escaped;
+}
+
 function cilString(literal) {
   const bytes = literal.match(/^bytearray \(([0-9a-f ]*)\)$/);
   if (bytes) {
@@ -351,15 +502,28 @@ function cilString(literal) {
     }
     return result;
   }
-  return literal.slice(1, -1).replace(/\\(["\\])/g, '$1');
+  return literal
+    .slice(1, -1)
+    .replace(/\\(["\\nrt])/g, (_, escaped) => managedEscape(escaped));
 }
 
 function cilRules(parameterCount) {
   const access = (kind, index) =>
     kind.endsWith('arg') ? Number(index) : parameterCount + Number(index);
   const console = 'call void \\[System\\.Console\\]System\\.Console::';
+  const loadText =
+    /^ldstr ("(?:[^"\\]|\\["\\nrt])*"|bytearray \((?:[\da-f]{2} [\da-f]{2} )*[\da-f]{2} [\da-f]{2}\))$/;
   return [
     ...managedHostRules('cil', cilString),
+    ...['Write', 'WriteLine'].map((method) => [
+      [exact(cilErrorStream), loadText, exact(cilWriteError(method))],
+      (_stream, [, literal]) => [
+        [
+          'print-error-text',
+          cilString(literal) + (method === 'WriteLine' ? '\n' : ''),
+        ],
+      ],
+    ]),
     [[/^\/\/ ?(.*)$/], ([, text]) => [['comment', text]]],
     [[/^ldc\.i8 (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [[/^ldc\.r8 (\S+)$/], ([, value]) => [['push-real', Number(value)]]],
@@ -418,14 +582,28 @@ function cilRules(parameterCount) {
     ],
     [[new RegExp(`^${console}Write\\(int64\\)$`)], () => [['print-integer']]],
     [
+      [new RegExp(`^${console}WriteLine\\(int64\\)$`)],
+      () => [['print-integer'], ['print-newline']],
+    ],
+    [
       [/^ldstr (.*)$/, new RegExp(`^${console}Write\\(string\\)$`)],
       ([, literal]) => [['print-text', cilString(literal)]],
     ],
+    [
+      [loadText, new RegExp(`^${console}WriteLine\\(string\\)$`)],
+      ([, literal]) => [['print-text', cilString(literal)], ['print-newline']],
+    ],
     [[new RegExp(`^${console}WriteLine\\(\\)$`)], () => [['print-newline']]],
     [
-      [/^call (?:int64|float64|void) Program::(\w+)\(([^)]*)\)$/],
+      [
+        /^call (?:(?:int64|float64)(?:\[\])?|void) Program::(\w+|'\w+')\(([^)]*)\)$/,
+      ],
       ([, callee, parameters]) => [
-        ['call', callee, parameters ? parameters.split(',').length : 0],
+        [
+          'call',
+          callee.replaceAll("'", ''),
+          parameters ? parameters.split(',').length : 0,
+        ],
       ],
     ],
     [[/^ret$/], () => [['ret']]],
@@ -440,7 +618,7 @@ export function readCil(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^\.method public static (int64|float64|void) (\w+)\(([^)]*)\) cil managed$/
+      /^\.method public static ((?:int64|float64)(?:\[\])?|void) (\w+|'\w+')\(([^)]*)\) cil managed$/
     );
     if (line.startsWith('//')) {
       pushComment(
@@ -454,7 +632,8 @@ export function readCil(source) {
       pending = [];
       continue;
     }
-    const [, returnType, methodName, parameterList] = header;
+    const [, returnType, spelling, parameterList] = header;
+    const methodName = spelling.replaceAll("'", '');
     const hostEntry =
       methodName === 'Main' && parameterList === 'string[] args';
     const parameters =
@@ -513,16 +692,23 @@ export function readCil(source) {
 function jvmString(literal) {
   return literal
     .slice(1, -1)
-    .replace(/\\u([0-9a-f]{4})|\\(["\\])/g, (_, code, escaped) =>
-      code ? String.fromCharCode(parseInt(code, 16)) : escaped
+    .replace(/\\u([0-9a-fA-F]{4})|\\(["\\nrt])/g, (_, code, escaped) =>
+      code ? String.fromCharCode(parseInt(code, 16)) : managedEscape(escaped)
     );
 }
 
 function jvmRules(slotOf) {
   const out = /^getstatic java\/lang\/System\/out Ljava\/io\/PrintStream;$/;
+  const stream =
+    /^getstatic java\/lang\/System\/(out|err) Ljava\/io\/PrintStream;$/;
+  const lineEnd = /^invokevirtual java\/io\/PrintStream\/println\(\)V$/;
+  const printLong = /^invokevirtual java\/io\/PrintStream\/print(ln)?\(J\)V$/;
+  const integerOutput = (newline) =>
+    newline ? [['print-integer'], ['print-newline']] : [['print-integer']];
   return [
     ...managedHostRules('jvm', jvmString),
     [[/^; ?(.*)$/], ([, text]) => [['comment', text]]],
+    [[/^lconst_([01])$/], ([, value]) => [['push', Number(value)]]],
     [[/^ldc2_w (-?\d+)$/], ([, value]) => [['push', integer(value)]]],
     [
       [/^ldc2_w (-?\d+(?:\.\d+)(?:e[+-]?\d+)?)$/i],
@@ -585,35 +771,148 @@ function jvmRules(slotOf) {
       (_, [, jump, label]) => [['compare-jump', jvmRelations[jump], label]],
     ],
     [
-      [/^invokestatic Program\/(\w+)\(((?:\[?[JD])*)\)[JDV]$/],
+      [/^invokestatic Program\/(\w+)\(((?:\[?[JD])*)\)(?:\[?[JD]|V)$/],
       ([, callee, parameters]) => [
         ['call', callee, (parameters.match(/[JD]/g) ?? []).length],
       ],
     ],
-    [[/^[ld]return$/], () => [['return']]],
+    [[/^[ald]return$/], () => [['return']]],
     [[/^return$/], () => [['return-nothing']]],
     [
-      [
-        out,
-        /^dup_x2$/,
-        /^pop$/,
-        /^invokevirtual java\/io\/PrintStream\/print\(J\)V$/,
+      [out, /^dup_x2$/, /^pop$/, printLong],
+      (_, _duplicate, _pop, [, newline]) => integerOutput(newline),
+    ],
+    [
+      [out, /^lload (\d+)$/, printLong],
+      (_, [, index], [, newline]) => [
+        ['load', slotOf(index)],
+        ...integerOutput(newline),
       ],
-      () => [['print-integer']],
     ],
     [
       [
-        out,
-        /^ldc (".*")$/,
-        /^invokevirtual java\/io\/PrintStream\/print\(Ljava\/lang\/String;\)V$/,
+        stream,
+        /^ldc(?:_w)? (".*")$/,
+        /^invokevirtual java\/io\/PrintStream\/(print|println)\(Ljava\/lang\/String;\)V$/,
       ],
-      (_, [, literal]) => [['print-text', jvmString(literal)]],
+      ([, channel], [, literal], [, method]) => {
+        const text = jvmString(literal);
+        const newline = method === 'println';
+        if (channel === 'err') {
+          return [['print-error-text', text + (newline ? '\n' : '')]];
+        }
+        const code = [['print-text', text]];
+        if (newline) {
+          code.push(['print-newline']);
+        }
+        return code;
+      },
     ],
     [
-      [out, /^invokevirtual java\/io\/PrintStream\/println\(\)V$/],
-      () => [['print-newline']],
+      [stream, lineEnd],
+      ([, channel]) =>
+        channel === 'err' ? [['print-error-text', '\n']] : [['print-newline']],
     ],
   ];
+}
+
+function readJvmLocals(body, parameters, isMain, declaredTypes, header) {
+  const { slots, localsBase } = jvmParameterLayout(parameters, isMain ? 1 : 0);
+  const variables = [];
+  while (body[0]?.startsWith('.var')) {
+    const declaration = body.shift();
+    const variable = declaration.match(/^\.var (\d+) is (\w+) (\[?[JD])$/);
+    if (!variable) {
+      throw readError('jvm', declaration, 'unknown variable');
+    }
+    variables.push(variable);
+  }
+  if (isMain && managedHostEntry('jvm').every((line, i) => line === body[i])) {
+    body.splice(0, 2);
+  }
+  // Independent methods can pack reference locals or leave gaps.
+  const locals = new Set(
+    variables
+      .map(([, number]) => Number(number))
+      .filter((index) => index >= localsBase)
+  );
+  for (const instruction of body) {
+    const access = instruction.match(/^[lad](?:load|store) (\d+)$/);
+    if (access && Number(access[1]) >= localsBase) {
+      locals.add(Number(access[1]));
+    }
+  }
+  const indices = new Map(
+    [...slots, ...[...locals].sort((a, b) => a - b)].map((index, slot) => [
+      index,
+      slot,
+    ])
+  );
+  const slotOf = (number) => {
+    const slot = indices.get(Number(number));
+    if (slot === undefined) {
+      throw readError('jvm', header, `invalid local slot ${number}`);
+    }
+    return slot;
+  };
+  const slotNames = [];
+  const slotTypes = parameters.map(jvmMetaType);
+  for (const [, number, name, type] of variables) {
+    const slot = slotOf(number);
+    slotNames[slot] = jasminVariable(name);
+    slotTypes[slot] = declaredTypes?.[slot] ?? jvmMetaType(type);
+  }
+  return { slotNames, slotTypes, slotOf };
+}
+
+// A branch can bypass a store even when the matching load is later in
+// the source. Follow paths from entry until a store kills the corresponding
+// bit. Process 32 locals at a time to keep scratch space linear in code size.
+function checkJvmPaths(code, labels, group, mask, header) {
+  const seen = new Int32Array(code.length);
+  const work = [[0, mask]];
+  while (work.length) {
+    const [pc, pending] = work.pop();
+    let unset = pending & ~seen[pc];
+    if (!unset || !code[pc]) {
+      continue;
+    }
+    seen[pc] |= unset;
+    const [op, arg, target] = code[pc];
+    if ((op === 'store' || op === 'load') && Math.floor(arg / 32) === group) {
+      const bit = 1 << (arg % 32);
+      if (op === 'load' && unset & bit) {
+        throw readError('jvm', header, `uninitialized local ${arg}`);
+      }
+      unset &= ~bit;
+    }
+    if (op === 'jump') {
+      work.push([labels.get(arg), unset]);
+      continue;
+    }
+    if (op === 'compare-jump' || op === 'compare-real-jump') {
+      work.push([labels.get(target), unset]);
+    }
+    if (!['return', 'return-nothing', 'trap'].includes(op)) {
+      work.push([pc + 1, unset]);
+    }
+  }
+}
+
+function requireJvmStores(code, parameters, header) {
+  const labels = new Map();
+  const groups = new Map();
+  for (const [pc, [op, arg]] of code.entries()) {
+    if (op === 'label') {
+      labels.set(arg, pc);
+    } else if (op === 'load' && arg >= parameters) {
+      const group = Math.floor(arg / 32);
+      groups.set(group, (groups.get(group) ?? 0) | (1 << (arg % 32)));
+    }
+  }
+  for (const [group, mask] of groups) {
+    checkJvmPaths(code, labels, group, mask, header);
+  }
 }
 
 export function readJvm(source) {
@@ -624,7 +923,7 @@ export function readJvm(source) {
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^\.method public static (\w+)\(([^)]*)\)([JDV])$/
+      /^\.method public static (\w+)\(([^)]*)\)(\[?[JD]|V)$/
     );
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(rest, index));
@@ -636,37 +935,32 @@ export function readJvm(source) {
     }
     const [, methodName, descriptor, result] = header;
     const isMain = methodName === 'main';
-    const base = isMain ? 1 : 0;
+    const parameters = isMain ? [] : (descriptor.match(/\[?[JD]/g) ?? []);
     const end = rest.indexOf('.end method', index);
+    if (end < 0) {
+      throw readError('jvm', line, 'no .end method for the function');
+    }
     const { lines: body, types } = readMachineTypes(
       rest.slice(index + 1, end).filter((item) => !/^\.limit/.test(item))
     );
-    const slotNames = [];
-    const slotTypes = [];
-    while (body[0]?.startsWith('.var')) {
-      const [, number, slotName, descriptor] = body
-        .shift()
-        .match(/^\.var (\d+) is (\w+) (\[?[JD])$/);
-      slotNames[(Number(number) - base) / 2] = jasminVariable(slotName);
-      const slot = (Number(number) - base) / 2;
-      slotTypes[slot] = types.slotTypes?.[slot] ?? jvmMetaType(descriptor);
-    }
-    if (
-      isMain &&
-      managedHostEntry('jvm').every((line, i) => line === body[i])
-    ) {
-      body.splice(0, 2);
-    }
-    const slotOf = (number) => (Number(number) - base) / 2;
+    const { slotNames, slotTypes, slotOf } = readJvmLocals(
+      body,
+      parameters,
+      isMain,
+      types.slotTypes,
+      line
+    );
+    const code = readInstructions(body, jvmRules(slotOf), 'jvm');
+    requireJvmStores(code, parameters.length, line);
     items.push({
       name: methodName,
-      parameterCount: isMain ? 0 : (descriptor.match(/[JD]/g) ?? []).length,
+      parameterCount: parameters.length,
       slotNames,
       slotTypes,
       returnType: types.returnType ?? jvmMetaType(result),
       returns: result !== 'V',
       comments: pending,
-      code: readInstructions(body, jvmRules(slotOf), 'jvm'),
+      code,
     });
     pending = [];
     index = end;

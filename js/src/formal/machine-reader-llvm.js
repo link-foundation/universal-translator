@@ -7,7 +7,7 @@
 // but the last. A value saved in a "%stack.N" alloca around a jump or a label
 // is a value that stays on the stack.
 
-import { machineIoOperations, machineIoParameters } from './machine-io.js';
+import { machineIoOperationsFor, machineIoParameters } from './machine-io.js';
 import { utf8 } from './machine-shared.js';
 import {
   decodeBytes,
@@ -54,6 +54,14 @@ const llvmRelations = relationsByJump({
   greater: 'sgt',
   greaterOrEqual: 'sge',
 });
+const opposite = {
+  equal: 'notEqual',
+  notEqual: 'equal',
+  less: 'greaterOrEqual',
+  lessOrEqual: 'greater',
+  greater: 'lessOrEqual',
+  greaterOrEqual: 'less',
+};
 const llvmArithmetic = {
   add: 'add',
   sub: 'subtract',
@@ -61,21 +69,55 @@ const llvmArithmetic = {
   sdiv: 'divide',
   srem: 'remainder',
 };
-const temporary = /%t\.\d+/g;
+const spillSlot = /^%stack\.(?:(?:ptr|double)\.)?(\d+)$/;
+const localName = '%(?:[-A-Za-z$._][-A-Za-z0-9$._]*|\\d+)';
+const localReference = new RegExp(localName, 'g');
+const localDefinition = new RegExp(`^${localName} = `);
 const generatedBlock = /^(entry|next|dead)\.\d+$/;
+const blockLabel = /^([-A-Za-z0-9$._]+):(?:\s*;.*)?$/;
+const jump = /^br label %([-A-Za-z0-9$._]+)$/;
+const conditionalJump =
+  /^br i1 (\S+), label %([-A-Za-z0-9$._]+), label %([-A-Za-z0-9$._]+)$/;
+const putsDeclaration = 'declare i32 @puts(ptr)';
+const printfDeclaration = 'declare i32 @printf(ptr, ...)';
+const randomDeclaration = 'declare i64 @ut_host_random_below(i64)';
+const byteReader = 'ut_host_read_file_bytes';
+const byteWriter = 'ut_host_write_file_bytes';
+const byteReadArgs = new RegExp(`^i64 ${localName}$`);
+const byteWriteArgs = new RegExp(`^i64 ${localName}, ptr ${localName}$`);
+const stderrDeclaration = 'declare void @ut_host_print_error_text(ptr, i64)';
+const hostOperations = new Set(machineIoOperationsFor('llvm'));
+const globalName = '[-A-Za-z$._][-A-Za-z0-9$._]*';
+const constantString = new RegExp(
+  `^@(${globalName}) = private (?:unnamed_addr )?constant \\[(\\d+) x i8\\] c"(.*)"(?:, align [1-9]\\d*)?$`
+);
+const putsCall = new RegExp(`^call i32 @puts\\(ptr @(${globalName})\\)$`);
+const drawUse = new RegExp(
+  `^(?:store i64 (${localName}), ptr ${localName}\\.addr` +
+    `|call i32 \\(ptr, \\.\\.\\.\\) @printf\\(ptr @${globalName}, i64 (${localName})\\))$`
+);
 
-// The bytes of a constant string, without the zero byte that ends it.
-function llvmString(body) {
+function llvmStringBytes(body) {
   const bytes = [];
   for (let index = 0; index < body.length; index += 1) {
-    if (body[index] === '\\') {
-      bytes.push(parseInt(body.slice(index + 1, index + 3), 16));
+    const character = body.charCodeAt(index);
+    if (character === 0x5c && body[index + 1] === '\\') {
+      bytes.push(character);
+      index += 1;
+    } else if (character === 0x5c) {
+      const escaped = body.slice(index + 1, index + 3);
+      if (!/^[\da-fA-F]{2}$/u.test(escaped)) {
+        return undefined;
+      }
+      bytes.push(Number.parseInt(escaped, 16));
       index += 2;
+    } else if (character >= 0x20 && character <= 0x7e && character !== 0x22) {
+      bytes.push(character);
     } else {
-      bytes.push(body.charCodeAt(index));
+      return undefined;
     }
   }
-  return decodeBytes(bytes.slice(0, -1));
+  return bytes;
 }
 
 // `@text.0 = ... c"<body>"`: the body runs from the last ` c"` to the
@@ -96,22 +138,50 @@ function llvmTexts(lines) {
   for (const line of lines) {
     const text = llvmText(line);
     if (text) {
-      texts.set(text[0], llvmString(text[1]));
+      const bytes = llvmStringBytes(text[1]);
+      if (bytes) {
+        texts.set(text[0], decodeBytes(bytes.slice(0, -1)));
+      }
     }
   }
   return texts;
+}
+
+function llvmByteConstants(lines) {
+  const constants = new Map();
+  for (const line of lines) {
+    const definition = line.match(constantString);
+    if (!definition) {
+      continue;
+    }
+    const [, name, size, body] = definition;
+    const bytes = llvmStringBytes(body);
+    if (bytes && bytes.length === Number(size)) {
+      constants.set(name, bytes);
+    }
+  }
+  return constants;
+}
+
+function validUtf8(bytes) {
+  const text = decodeBytes(bytes);
+  const encoded = utf8(text);
+  return encoded.length === bytes.length &&
+    encoded.every((byte, index) => byte === bytes[index])
+    ? text
+    : undefined;
 }
 
 // How often each temporary is used.
 function useCounts(lines) {
   const uses = new Map();
   for (const line of lines) {
-    for (const name of line.match(temporary) ?? []) {
-      uses.set(name, (uses.get(name) ?? 0) + 1);
+    if (line.startsWith(';')) {
+      continue;
     }
-    const defined = line.match(/^(%t\.\d+) = /)?.[1];
-    if (defined) {
-      uses.set(defined, uses.get(defined) - 1);
+    const operands = line.replace(localDefinition, '');
+    for (const name of operands.match(localReference) ?? []) {
+      uses.set(name, (uses.get(name) ?? 0) + 1);
     }
   }
   return uses;
@@ -120,19 +190,64 @@ function useCounts(lines) {
 const argumentList = (text) => (text ? text.split(', ') : []);
 const argumentValue = (text) => text.replace(/^\S+ /, '');
 
+function branchLayout(lines) {
+  const branches = new Map();
+  const destinations = new Set();
+  const fallthroughs = new Set();
+  for (const [index, line] of lines.entries()) {
+    const branch = line.match(conditionalJump) ?? line.match(jump);
+    if (!branch) {
+      continue;
+    }
+    let following = index + 1;
+    while (lines[following]?.startsWith(';')) {
+      following += 1;
+    }
+    const next = lines[following]?.match(blockLabel)?.[1];
+    if (branch.length === 2) {
+      if (branch[1] === next) {
+        fallthroughs.add(next);
+      } else {
+        destinations.add(branch[1]);
+        branches.set(index, { target: branch[1] });
+      }
+      continue;
+    }
+    const [, , whenTrue, whenFalse] = branch;
+    if (whenTrue === whenFalse || (next !== whenTrue && next !== whenFalse)) {
+      throw readError(
+        'llvm',
+        line,
+        whenTrue === whenFalse
+          ? 'both branch targets are the same'
+          : 'neither branch target immediately follows the comparison'
+      );
+    }
+    const inverted = next === whenTrue;
+    const target = inverted ? whenFalse : whenTrue;
+    branches.set(index, { target, inverted });
+    destinations.add(target);
+    fallthroughs.add(next);
+  }
+  return { branches, destinations, fallthroughs };
+}
+
 class LlvmBody {
-  constructor(lines, texts, slots, parameters) {
+  constructor(lines, constants, slots, parameters) {
     this.lines = lines;
-    this.texts = texts;
+    this.constants = constants;
     this.slots = slots;
     this.parameters = parameters;
     this.uses = useCounts(lines);
     this.defs = new Map();
     this.emitted = new Set();
     this.remaining = new Map();
+    this.initializers = new Map();
     this.spills = [];
     this.code = [];
     this.pendingOrigins = [];
+    this.entryLine = lines.findIndex((line) => !line.startsWith(';'));
+    this.layout = branchLayout(lines);
     this.index = 0;
   }
 
@@ -160,6 +275,15 @@ class LlvmBody {
   // A temporary with a single use is written at that use; a temporary with
   // several uses is written at the first and stays on the stack.
   emitTemporary(name) {
+    // Replay the stores at the argument's position. Remove the pending
+    // entries first because each element address uses this same temporary.
+    const entries = this.initializers.get(name);
+    if (entries) {
+      this.initializers.delete(name);
+      for (const { address, value, origin } of entries) {
+        this.storeElement(address, value, origin);
+      }
+    }
     const node = this.defs.get(name);
     const total = this.uses.get(name) ?? 0;
     if (total <= 1) {
@@ -262,10 +386,86 @@ class LlvmBody {
     }
   }
 
+  checkByteCall(name, type, callee, args) {
+    const read = callee === byteReader;
+    const valid = read
+      ? this.constants.byteRead && type === 'ptr' && byteReadArgs.test(args)
+      : this.constants.byteWrite && type === 'i64' && byteWriteArgs.test(args);
+    if (!valid) {
+      throw readError('llvm', args, 'invalid byte file host signature');
+    }
+    // Evaluating an SSA value twice or across a branch changes file effects.
+    const uses = this.uses.get(name);
+    const next = this.lines[this.index + 1] ?? '';
+    if (uses && (!read || uses !== 1 || !next.split(/[ ,()]/).includes(name))) {
+      throw readError('llvm', name, 'invalid use of byte file host result');
+    }
+  }
+
+  callValue(name, type, callee, args) {
+    if (callee === byteReader || callee === byteWriter) {
+      this.checkByteCall(name, type, callee, args);
+    }
+    if (callee === 'ut_host_print_error_text') {
+      throw readError('llvm', args, 'standard error host call returns void');
+    }
+    if (callee === 'ut_host_random_below') {
+      if (
+        !this.constants.random ||
+        type !== 'i64' ||
+        !/^i64 -?\d+$/.test(args)
+      ) {
+        throw readError('llvm', args, 'invalid native random draw signature');
+      }
+      // The stack reader otherwise evaluates SSA values at their use, which
+      // can move a draw across another effect or into a different branch.
+      const next = this.lines[this.index + 1]?.match(drawUse);
+      if (
+        this.uses.get(name) &&
+        (this.uses.get(name) !== 1 || (next?.[1] ?? next?.[2]) !== name)
+      ) {
+        throw readError(
+          'llvm',
+          name,
+          'random draw needs an immediate consumer'
+        );
+      }
+    }
+    this.define(name, this.callNode(callee, argumentList(args)));
+  }
+
+  callVoid(callee, args) {
+    if (callee === byteReader || callee === byteWriter) {
+      throw readError('llvm', args, 'invalid byte file host signature');
+    }
+    if (callee === 'ut_host_print_error_text') {
+      const call = args.match(new RegExp(`^ptr @(${globalName}), i64 (\\d+)$`));
+      const bytes = call && this.constants.bytes.get(call[1]);
+      const length = Number(call?.[2]);
+      const text =
+        this.constants.stderr && bytes && length <= bytes.length
+          ? validUtf8(bytes.slice(0, length))
+          : undefined;
+      if (text === undefined) {
+        throw readError(
+          'llvm',
+          args,
+          'invalid standard error byte range or host declaration'
+        );
+      }
+      this.code.push(['print-error-text', text]);
+      return;
+    }
+    if (callee === 'ut_host_random_below') {
+      throw readError('llvm', args, 'invalid native random draw signature');
+    }
+    this.emit(this.callNode(callee, argumentList(args)));
+  }
+
   callNode(name, args) {
     if (name === 'ut_host_text_value') {
       const label = argumentValue(args[0] ?? '').replace(/^@/, '');
-      const text = this.texts.get(label);
+      const text = this.constants.texts.get(label);
       if (
         text === undefined ||
         args.length !== 2 ||
@@ -283,7 +483,7 @@ class LlvmBody {
     }
     const operation = name.startsWith('ut_host_') && name.slice(8);
     if (
-      machineIoOperations.has(operation) &&
+      hostOperations.has(operation) &&
       values.length === machineIoParameters(operation)
     ) {
       return { kind: 'host-io', name: operation, args: values };
@@ -294,7 +494,7 @@ class LlvmBody {
   }
 
   load(name, address) {
-    if (/^%stack\./.test(address)) {
+    if (spillSlot.test(address)) {
       return this.define(name, { kind: 'onstack' });
     }
     const target = this.defs.get(address);
@@ -311,11 +511,46 @@ class LlvmBody {
     return this.define(name, { kind: 'load', slot: this.slot(address) });
   }
 
+  // Ordinary SSA values are emitted at their use. If a freshly allocated
+  // literal is built on the stack earlier, it jumps ahead of scalar
+  // arguments. Hold only ascending, single-use element initializers.
+  bufferElement(address, value, origin) {
+    const { array, index } = this.defs.get(address);
+    const allocation = this.defs.get(array.name);
+    const entries = this.initializers.get(array.name) ?? [];
+    if (
+      allocation?.kind !== 'new-array' ||
+      allocation.args[0]?.kind !== 'push' ||
+      allocation.args[0].value + 1 !== this.uses.get(array.name) ||
+      this.uses.get(address) !== 1 ||
+      this.emitted.has(array.name) ||
+      index.kind !== 'push' ||
+      index.value !== entries.length ||
+      index.value >= allocation.args[0].value
+    ) {
+      return false;
+    }
+    entries.push({ address, value, origin });
+    this.initializers.set(array.name, entries);
+    return true;
+  }
+
+  storeElement(address, value, origin) {
+    this.element(address);
+    this.emit(value);
+    this.code.push(
+      withOrigin(
+        [this.defs.get(address).real ? 'store-real-element' : 'store-element'],
+        origin
+      )
+    );
+  }
+
   store(value, address) {
     if (this.parameters.has(value)) {
       return;
     }
-    const spill = address.match(/^%stack\.(?:(?:ptr|double)\.)?(\d+)$/);
+    const spill = address.match(spillSlot);
     if (spill) {
       this.spills.push({
         index: Number(spill[1]),
@@ -325,11 +560,11 @@ class LlvmBody {
         ),
       });
     } else if (this.defs.get(address)?.kind === 'gep') {
-      this.element(address);
-      this.emit(this.operand(value));
-      this.code.push([
-        this.defs.get(address).real ? 'store-real-element' : 'store-element',
-      ]);
+      const operand = this.operand(value);
+      const origin = linesOrigin(this.lines, this.index);
+      if (!this.bufferElement(address, operand, origin)) {
+        this.storeElement(address, operand, origin);
+      }
     } else {
       this.emit(this.operand(value));
       this.code.push(['store', this.slot(address)]);
@@ -345,10 +580,11 @@ class LlvmBody {
     this.spills = [];
   }
 
-  branch(target) {
+  branch() {
     this.flushSpills();
-    if (this.lines[this.index + 1] !== `${target}:`) {
-      this.code.push(['jump', target]);
+    const branch = this.layout.branches.get(this.index);
+    if (branch) {
+      this.code.push(['jump', branch.target]);
     } else {
       this.pendingOrigins.push(linesOrigin(this.lines, this.index));
     }
@@ -361,16 +597,21 @@ class LlvmBody {
     }
   }
 
-  conditionalBranch(condition, target) {
+  conditionalBranch(condition) {
     this.flushSpills();
-    const { relation, left, right, when } = this.defs.get(condition);
+    const comparison = this.defs.get(condition);
+    if (comparison?.kind !== 'compare') {
+      throw readError('llvm', condition, 'not a comparison');
+    }
+    const { relation, left, right, when } = comparison;
+    const { target, inverted } = this.layout.branches.get(this.index);
     this.emit(left);
     this.emit(right);
     this.code.push(
       withOrigin(
         when === undefined
-          ? ['compare-jump', relation, target]
-          : ['compare-real-jump', relation, target, when],
+          ? ['compare-jump', inverted ? opposite[relation] : relation, target]
+          : ['compare-real-jump', relation, target, inverted ? !when : when],
         combineOrigins([
           sourceOrigin(this.defs.get(condition)),
           linesOrigin(this.lines, this.index),
@@ -379,21 +620,65 @@ class LlvmBody {
     );
   }
 
-  print(text) {
-    const parts = text.split(', ');
-    if (parts[0] === 'ptr @integer_format') {
-      this.emit(this.operand(argumentValue(parts[1])));
+  cString(argument) {
+    if (argument?.startsWith('ptr @')) {
+      const bytes = this.constants.bytes.get(argument.slice(5));
+      const end = bytes?.indexOf(0) ?? -1;
+      return end < 0 ? undefined : validUtf8(bytes.slice(0, end));
+    }
+    return undefined;
+  }
+
+  print(line, argumentsText) {
+    const [address, ...args] = argumentList(argumentsText);
+    const format = this.constants.printf ? this.cString(address) : undefined;
+    const unsupported = () =>
+      readError('llvm', line, 'unsupported printf format or arguments');
+    if (format === undefined) {
+      throw unsupported();
+    }
+    if (args.length === 0 && !format.includes('%')) {
+      this.code.push(
+        format === '\n' ? ['print-newline'] : ['print-text', format]
+      );
+      return;
+    }
+    const trailingNewline = format.endsWith('\n');
+    const conversion = trailingNewline ? format.slice(0, -1) : format;
+    const [value] = args;
+    if (args.length !== 1) {
+      throw unsupported();
+    }
+    if (conversion === '%lld' && value.startsWith('i64 ')) {
+      this.emit(this.operand(value.slice(4)));
       this.code.push(['print-integer']);
-    } else if (parts[0] === 'ptr @text_format') {
-      this.code.push(['print-text', this.texts.get(parts[1].slice(5))]);
     } else {
+      const text = conversion === '%s' ? this.cString(value) : undefined;
+      if (text === undefined) {
+        throw unsupported();
+      }
+      this.code.push(['print-text', text]);
+    }
+    if (trailingNewline) {
       this.code.push(['print-newline']);
     }
   }
 
+  printPuts(line, name) {
+    const text = this.constants.puts ? this.cString(`ptr @${name}`) : undefined;
+    if (text === undefined) {
+      throw readError(
+        'llvm',
+        line,
+        'puts requires a private UTF-8 constant and the external declaration'
+      );
+    }
+    this.code.push(['print-text', text], ['print-newline']);
+  }
+
   rules() {
     const value = '(\\S+)';
-    const named = (pattern) => new RegExp(`^(%t\\.\\d+) = ${pattern}$`);
+    const named = (pattern) => new RegExp(`^(${localName}) = ${pattern}$`);
     return [
       [
         named(`sitofp i64 ${value} to double`),
@@ -492,9 +777,9 @@ class LlvmBody {
           }),
       ],
       [
-        named('call (?:i64|double|ptr) @(\\w+)\\((.*)\\)'),
-        ([, name, callee, args]) =>
-          this.define(name, this.callNode(callee, argumentList(args))),
+        named('call (i64|double|ptr) @(\\w+)\\((.*)\\)'),
+        ([, name, type, callee, args]) =>
+          this.callValue(name, type, callee, args),
       ],
       [
         new RegExp(`^store (?:i64|double|ptr) ${value}, ptr ${value}$`),
@@ -502,23 +787,18 @@ class LlvmBody {
       ],
       [
         /^call void @(\w+)\((.*)\)$/,
-        ([, callee, args]) => {
-          const node = this.callNode(callee, argumentList(args));
-          this.emit(node);
-        },
+        ([, callee, args]) => this.callVoid(callee, args),
       ],
       [
         /^call i32 \(ptr, \.\.\.\) @printf\((.*)\)$/,
-        ([, text]) => this.print(text),
+        ([line, text]) => this.print(line, text),
       ],
-      [/^br label %(\S+)$/, ([, target]) => this.branch(target)],
-      [
-        /^br i1 (\S+), label %(\S+), label %\S+$/,
-        ([, condition, target]) => this.conditionalBranch(condition, target),
-      ],
+      [putsCall, ([line, name]) => this.printPuts(line, name)],
+      [jump, () => this.branch()],
+      [conditionalJump, ([, condition]) => this.conditionalBranch(condition)],
       [/^ret (?:void|i32 0)$/, () => this.code.push(['return-nothing'])],
       [
-        /^ret (?:i64|double) (\S+)$/,
+        /^ret (?:i64|double|ptr) (\S+)$/,
         ([, returned]) => {
           this.emit(this.operand(returned));
           this.code.push(['return']);
@@ -526,9 +806,14 @@ class LlvmBody {
       ],
       [/^unreachable$/, () => {}],
       [
-        /^([\w.]+):$/,
+        blockLabel,
         ([, label]) => {
-          if (!generatedBlock.test(label)) {
+          if (
+            this.index !== this.entryLine &&
+            (this.layout.destinations.has(label) ||
+              (!this.layout.fallthroughs.has(label) &&
+                !generatedBlock.test(label)))
+          ) {
             this.code.push(['label', label]);
           } else {
             this.attachLast(linesOrigin(this.lines, this.index));
@@ -566,20 +851,31 @@ class LlvmBody {
   }
 }
 
-function readLlvmFunction(header, comments, lines, texts) {
+function readLlvmFunction(header, comments, lines, constants) {
   const [, result, name, parameterList] = header;
   const hostEntry = name === 'main' && parameterList === 'i32 %argc, ptr %argv';
-  const parameters = argumentList(hostEntry ? '' : parameterList).map((item) =>
-    item.replace(/^\S+ /, '')
+  const declarations = argumentList(hostEntry ? '' : parameterList);
+  const parameters = new Set(declarations.map(argumentValue));
+  const arrayParameters = new Set(
+    declarations.filter((item) => item.startsWith('ptr ')).map(argumentValue)
   );
   const slots = new Map();
   const slotTypes = [];
   const metadata = readMachineTypes(lines);
   const body = metadata.lines.filter((line) => {
+    if (!line) {
+      return false;
+    }
     const slot = line.match(/^%(.+)\.addr = alloca (\w+)$/);
     if (slot) {
       slots.set(slot[1], slots.size);
-      slotTypes.push(slot[2] === 'double' ? 'real' : undefined);
+      slotTypes.push(
+        slot[2] === 'double'
+          ? 'real'
+          : slot[2] === 'ptr' && arrayParameters.has(`%${slot[1]}`)
+            ? 'array'
+            : undefined
+      );
       return false;
     }
     return (
@@ -587,15 +883,18 @@ function readLlvmFunction(header, comments, lines, texts) {
       !(hostEntry && line === 'call void @ut_host_start(i32 %argc, ptr %argv)')
     );
   });
-  const code = new LlvmBody(body, texts, slots, new Set(parameters)).read();
+  const code = new LlvmBody(body, constants, slots, parameters).read();
   return {
     name,
-    parameterCount: parameters.length,
+    parameterCount: declarations.length,
     slotNames: [...slots.keys()],
-    slotTypes: metadata.types.slotTypes ?? slotTypes,
-    returns: ['i64', 'double'].includes(result),
+    slotTypes: slotTypes.map(
+      (type, slot) => metadata.types.slotTypes?.[slot] ?? type
+    ),
+    returns: ['i64', 'double', 'ptr'].includes(result),
     returnType:
-      metadata.types.returnType ?? (result === 'double' ? 'real' : 'integer'),
+      metadata.types.returnType ??
+      (result === 'double' ? 'real' : result === 'ptr' ? 'array' : 'integer'),
     comments,
     code,
   };
@@ -606,22 +905,31 @@ export function readLlvm(source) {
   const { comments, rest } = leadingComments(
     lines,
     ';',
-    /^declare i32 @printf/
+    /^(?:@|declare |define )/
   );
-  const texts = llvmTexts(rest);
+  const constants = {
+    texts: llvmTexts(rest),
+    bytes: llvmByteConstants(rest),
+    puts: rest.includes(putsDeclaration),
+    printf: rest.includes(printfDeclaration),
+    random: rest.includes(randomDeclaration),
+    byteRead: rest.includes(`declare ptr @${byteReader}(i64)`),
+    byteWrite: rest.includes(`declare i64 @${byteWriter}(i64, ptr)`),
+    stderr: rest.includes(stderrDeclaration),
+  };
   const items = [];
   let pending = [];
   for (let index = 0; index < rest.length; index += 1) {
     const line = rest[index];
     const header = line.match(
-      /^define (i32|i64|double|void) @(\w+)\((.*)\) \{$/
+      /^define (i32|i64|double|ptr|void) @(\w+)\((.*)\) \{$/
     );
     if (line.startsWith(';')) {
       pushComment(pending, line.replace(/^; ?/, ''), linesOrigin(rest, index));
     } else if (header) {
       const end = rest.indexOf('}', index);
       items.push(
-        readLlvmFunction(header, pending, rest.slice(index + 1, end), texts)
+        readLlvmFunction(header, pending, rest.slice(index + 1, end), constants)
       );
       pending = [];
       index = end;

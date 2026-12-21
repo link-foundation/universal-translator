@@ -315,7 +315,7 @@ fn updates_keep_prefix_postfix_values_and_a_previous_binding() {
         updates,
         [(1.0, false), (-1.0, true), (-1.0, false), (1.0, true)]
     );
-    for target in ["javascript", "python", "rust", "objc"] {
+    for target in ["javascript", "python", "rust", "objc", "java"] {
         let written = t.from_meta(&meta, target, None, Mode::default()).unwrap();
         assert!(
             same_meaning(&meta, &t.to_meta(&written, target).unwrap()),
@@ -390,4 +390,184 @@ fn split_operators_and_hexadecimal_literals_have_no_library_contract() {
         assert!(written.contains(before));
         assert!(t.to_meta(&written.replace(before, after), target).is_err());
     }
+}
+
+#[test]
+fn go_program_name_boundary_survives_argument_translation() {
+    let translator = Translator::new();
+    for (offset, expression) in [(1, "os.Args"), (2, "os.Args[1:]")] {
+        let source = format!(
+            "const values = process.argv.slice({offset});\nfor (const value of values) {{\n  console.log(value);\n}}"
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let program = translator
+            .from_meta(&meta, "go", Some("javascript"), Mode::default())
+            .unwrap();
+        assert!(
+            program.contains("import \"os\"") && program.contains(expression),
+            "{program}"
+        );
+        let tree = translator.to_meta(&program, "go").unwrap();
+        let args = kinds(&tree, "ProcessArguments");
+        assert_eq!(args.len(), 1);
+        assert_eq!(args[0].flag("includeProgram"), Some(offset == 1));
+        assert!(same_meaning(&meta, &tree));
+    }
+}
+
+#[test]
+fn argument_offsets_require_numbers_and_unshadowed_modules() {
+    let translator = Translator::new();
+    for (language, program) in [
+        ("python", "import sys\nvalues = sys.argv[1:]"),
+        (
+            "go",
+            "package main\nimport \"os\"\nfunc main(){ values := os.Args[1:] }",
+        ),
+        (
+            "rust",
+            "fn main(){ let values = std::env::args().skip(1).collect::<Vec<String>>(); }",
+        ),
+    ] {
+        let meta = translator.to_meta(program, language).unwrap();
+        let args = kinds(&meta, "ProcessArguments");
+        assert_eq!(args.len(), 1);
+        assert_eq!(args[0].flag("includeProgram"), Some(false));
+        assert!(
+            translator
+                .to_meta(&program.replace('1', "\"1\""), language)
+                .is_err()
+        );
+    }
+    for (language, program) in [
+        ("python", "def f(sys):\n    return sys.argv[1:]"),
+        (
+            "go",
+            "package main\nfunc f(os int){ values := os.Args[1:] }",
+        ),
+    ] {
+        assert!(
+            translator
+                .to_meta(program, language)
+                .unwrap_err()
+                .to_string()
+                .contains("unshadowed")
+        );
+    }
+}
+
+#[test]
+fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
+    let t = Translator::new();
+    for target in [
+        "ada",
+        "pascal",
+        "d",
+        "nim",
+        "julia",
+        "dart",
+        "zig",
+        "c",
+        "cpp",
+        "java",
+        "java@1.4",
+        "php",
+        "php@5",
+        "csharp",
+        "csharp@5",
+        "swift",
+        "swift@1",
+        "vb",
+        "perl",
+        "scala",
+        "scala@2.9",
+        "kotlin",
+        "groovy",
+    ] {
+        for offset in [1, 2] {
+            let source = format!(
+                "const utNativeArgs = process.argv.slice({offset});\nfor (const utNativeCount of utNativeArgs) {{\n  console.log(utNativeCount);\n}}"
+            );
+            let meta = t.to_meta(&source, "javascript").unwrap();
+            let program = t
+                .from_meta(&meta, target, Some("javascript"), Mode::default())
+                .unwrap();
+            let tree = t.to_meta(&program, target).unwrap();
+            let arguments = kinds(&tree, "ProcessArguments");
+            assert_eq!(arguments.len(), 1, "{program}");
+            assert_eq!(
+                arguments[0].flag("includeProgram"),
+                Some(offset == 1),
+                "{program}"
+            );
+            assert!(same_meaning(&meta, &tree), "{program}");
+        }
+    }
+}
+
+#[test]
+fn argument_helpers_require_the_real_entry_parameters() {
+    let t = Translator::new();
+    let source = t
+        .to_meta("const words = process.argv.slice(2);", "javascript")
+        .unwrap();
+    for target in [
+        "dart",
+        "zig",
+        "c",
+        "cpp",
+        "java",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
+    ] {
+        let program = t
+            .from_meta(&source, target, Some("javascript"), Mode::default())
+            .unwrap();
+        // A consistent rename of the parameter and its use still forwards argv.
+        if target != "groovy" {
+            let renamed = program.replace("utNativeArgs", "other");
+            let tree = t.to_meta(&renamed, target).unwrap();
+            assert_eq!(
+                kinds(&tree, "ProcessArguments").len(),
+                1,
+                "{target}: {renamed}"
+            );
+        }
+        // Change only the registration, leaving the entry signature intact.
+        let (before, after) = match target {
+            "groovy" => ("(this, args)", "(this, other)"),
+            "c" | "cpp" => (", utNativeArgs)", ", other)"),
+            _ => ("(utNativeArgs)", "(other)"),
+        };
+        let changed = program.replace(before, after);
+        assert_ne!(program, changed, "{target}: {program}");
+        if let Ok(tree) = t.to_meta(&changed, target) {
+            assert!(
+                kinds(&tree, "ProcessArguments").is_empty(),
+                "{target}: {changed}"
+            );
+        }
+    }
+}
+
+#[test]
+fn groovy_launcher_follows_only_methods_and_trivia() {
+    let t = Translator::new();
+    let script = r#"void greeting() {
+    println("Hello")
+}
+
+// Launch
+CommonLibrary.setProcessArguments(this, args)
+List<String> words = CommonLibrary.processArguments(false)"#;
+    let arguments_in =
+        |program: &str| kinds(&t.to_meta(program, "groovy").unwrap(), "ProcessArguments").len();
+    assert_eq!(arguments_in(script), 1);
+    let registration = "CommonLibrary.setProcessArguments(this, args)";
+    for prefix in ["greeting()", "import other.CommonLibrary", registration] {
+        assert_eq!(arguments_in(&format!("{prefix}\n{script}")), 0);
+    }
+    assert_eq!(arguments_in(&script.replace(registration, "")), 0);
 }

@@ -6,22 +6,26 @@
 //! "context" rules adapt the program to its target (for example comments).
 
 use crate::meta::ontology::library_spellings;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
 use super::arrays::{expand_array_fills, raise_array_fills, recognize_arrays};
 use super::common_library::{recognize_common_library, spell_common_library};
 use super::documentation::recognize_documentation;
 use super::for_each::{expand_for_each, raise_for_each};
-use super::languages::{Blocks, ImmutableParameters, IntegerDivision, Syntax, language_syntax};
-use super::lifting::counting_loops;
+use super::function_scope::declare_bindings;
+pub use super::function_scope::declare_on_first_assignment;
+use super::languages::{
+    Blocks, ImmutableParameters, IntegerDivision, Role, Syntax, language_syntax,
+};
 use super::names::{
-    ascii_name, avoid_reserved, name_words, neutral_name, rename_declared, restore_reserved,
-    spell_name,
+    ascii_name, avoid_reserved, is_reserved, name_words, neutral_name, rename_declared,
+    restore_reserved, spell_name,
 };
 use super::numbers::{arithmetic_operator, slash_operator};
 use super::questions::recognize_questions;
 use super::versions::split_version;
+pub use crate::meta::counting_loops::raise_counting_loops;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Mode, Rule, Settings};
 use crate::meta::{Node, binary, block, layout, rewrite, rewrite_opt, text, walk};
@@ -48,9 +52,17 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("recognizeRealPrinting", super::real_printing::recognize),
         rule("finishNativeText", super::text_building::finish_native),
         rule("recognizeTextHelpers", |program, _| {
-            super::text_operations::recognize(program)
+            super::runtime_operations::recognize(program)
         }),
+        rule("recognizeSteppedRanges", super::stepped_range::recognize),
+        rule("recognizeRandomIntegers", super::random_integers::recognize),
         rule("recognizeObjpak", super::objpak::recognize_objpak),
+        rule("lowerJavaStringBuilders", |program, settings| {
+            super::java_string_builders::lower(program, &settings.from)
+        }),
+        rule("lowerJavaNio", |program, settings| {
+            super::java_nio::lower(program, &settings.from)
+        }),
         rule("findEntryPoint", |program, settings| {
             entry_point(program, Some(split_version(&settings.from).0))
         }),
@@ -65,6 +77,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             recognize_common_library(program, &settings.from)
         }),
         rule("recognizeArrays", recognize_arrays),
+        rule("recognizeStandardError", super::standard_error::recognize),
         rule("recognizePrint", recognize_print),
         rule("dropTextConversions", drop_text_conversions),
         rule("dropEmptyStatements", drop_empty_statements),
@@ -75,13 +88,13 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("dropParameterCopies", |program, _| {
             drop_parameter_copies(program)
         }),
-        rule("declareOnFirstAssignment", |program, _| {
-            declare_on_first_assignment(program)
+        rule("declareOnFirstAssignment", |program, settings| {
+            declare_bindings(program, &settings.from)
         }),
         rule("raiseCountingLoops", |program, _| {
             raise_counting_loops(program)
         }),
-        rule("raiseArrayFills", |program, _| raise_array_fills(program)),
+        rule("raiseArrayFills", raise_array_fills),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule("raiseTruthValues", raise_truth_values),
         rule("recognizeObjects", super::objects::recognize),
@@ -90,6 +103,12 @@ pub fn understanding_rules() -> Vec<Rule> {
             super::record_instances::recognize,
         ),
         rule("recognizeArrayGrowth", super::array_growth::recognize),
+        rule("captureRangeBounds", |program, settings| {
+            crate::meta::counting_loops::capture_range_bounds(
+                program,
+                split_version(&settings.from).0,
+            )
+        }),
         rule("inferMutability", |program, _| infer_mutability(program)),
         rule("dropSourceDetails", |program, _| {
             drop_source_details(program)
@@ -97,15 +116,27 @@ pub fn understanding_rules() -> Vec<Rule> {
         rule("neutralNames", |program, settings| {
             neutral_names(program, &settings.from)
         }),
+        rule("raiseCArrayResults", super::c_array_results::raise_results),
     ]
 }
 
 /// The rules that run after type inference.
 pub fn meaning_rules() -> Vec<Rule> {
     vec![
+        rule("lowerVectorClones", super::rust_texts::lower_vector_clones),
         rule("recognizeTextReceivers", |program, settings| {
-            super::text_operations::recognize_receivers(program, split_version(&settings.from).0)
+            super::runtime_operations::recognize_receivers(program, split_version(&settings.from).0)
         }),
+        // A repeated v.size() can look like a mutating method call until
+        // type inference resolves it to a Length.
+        rule("raiseTypedCountingLoops", |program, settings| {
+            if split_version(&settings.from).0 == "cpp" {
+                raise_counting_loops(program)
+            } else {
+                program
+            }
+        }),
+        rule("lowerTextRepetition", super::text_repetition::lower),
         rule("raiseForEach", |program, _| raise_for_each(program)),
         rule(
             "raiseIntegerArithmetic",
@@ -114,10 +145,19 @@ pub fn meaning_rules() -> Vec<Rule> {
         rule("concatenationToInterpolation", |program, settings| {
             normalize_concatenation(program, split_version(&settings.from).0 == "cpp")
         }),
+        rule("raiseBufferedGmlLines", super::gml_output::raise),
         rule(
             "normalizeObjectiveCConditions",
             super::objpak::normalize_objc_conditions,
         ),
+        rule("normalizeIntegerConditions", |program, settings| {
+            let language = split_version(&settings.from).0;
+            if matches!(language, "python" | "javascript" | "typescript") {
+                crate::meta::truth::normalize_numeric_tests(program, language)
+            } else {
+                program
+            }
+        }),
     ]
 }
 
@@ -126,10 +166,20 @@ pub fn context_rules() -> Vec<Rule> {
     vec![
         rule("adaptComments", adapt_comments),
         rule("copyReassignedParameters", copy_reassigned_parameters),
+        rule("lowerCArrayResults", super::c_array_results::lower_results),
         rule("expandArrayFills", expand_array_fills),
         rule("expandForEach", expand_for_each),
         rule("lowerTextEquality", |program, settings| {
-            super::text_operations::lower_equality(program, &settings.to)
+            super::runtime_operations::lower_equality(program, &settings.to)
+        }),
+        rule("spellTruthBindings", |program, settings| {
+            if settings.to == "perl"
+                && let Ok(syntax) = language_syntax(&settings.target)
+                && let Some(words) = syntax.words
+            {
+                return crate::meta::truth::spell_truth_bindings(program, words);
+            }
+            program
         }),
         rule("spellNames", spell_names),
         rule("spellCommonLibrary", spell_common_library),
@@ -141,27 +191,23 @@ pub fn context_rules() -> Vec<Rule> {
 // Understanding layer
 // ---------------------------------------------------------------------------
 
-/// `i = a; while (i < b) { ...; i += 1 }` is the counting loop `for i in a..b`
-/// written at a lower level, as languages without a counting loop over a
-/// computed range (R, for example) spell it. Raising it lets every language
-/// write its own counting loop again.
-pub fn raise_counting_loops(program: Node) -> Node {
-    rewrite(program, |mut current| {
-        if current.is("Block") {
-            let statements = counting_loops(current.node_list("statements"));
-            current.set("statements", statements);
-        }
-        current
-    })
-}
-
 /// Perl writes true and false as 1 and 0.
 pub fn raise_truth_values(program: Node, settings: &Settings) -> Node {
     let words = language_syntax(&settings.from)
         .ok()
         .and_then(|syntax| syntax.words);
-    if words.is_some_and(|(truth, _)| truth == "1") {
-        raise_truth_functions(program)
+    if words.is_some_and(|(yes, no)| yes == "1" || no == "0") {
+        rewrite(raise_truth_functions(program), |mut current| {
+            if matches!(current.kind.as_str(), "If" | "While")
+                && let Some(condition) = current.node("condition")
+                && (condition.is_number(0.0) || condition.is_number(1.0))
+            {
+                let mut value = Node::new("Boolean").with("value", condition.is_number(1.0));
+                value.origin = condition.origin.clone();
+                current.set("condition", value);
+            }
+            crate::meta::truth::read_truth_binding(current)
+        })
     } else {
         program
     }
@@ -346,12 +392,22 @@ pub fn find_entry_point(source: Node) -> Node {
 }
 
 fn entry_point(source: Node, language: Option<&str>) -> Node {
-    let language = language.or_else(|| source.str("language"));
+    let language = language
+        .or_else(|| source.str("language"))
+        .map(str::to_owned);
+    let language = language.as_deref();
+    let source = match language {
+        Some(id @ ("c" | "cpp" | "kotlin" | "scala" | "groovy" | "dart" | "zig")) => {
+            super::io::raise_argument_calls(source, id)
+        }
+        _ => source,
+    };
     let mut items = source.node_list("items");
     if language == Some("cpp") {
         super::cpp_library::mark_cpp_file_items(&mut items);
     }
-    let mut program = unqualify_class_calls(collect_items(flatten_classes(items.clone())), &items);
+    let program = unqualify_class_calls(collect_items(flatten_classes(items.clone())), &items);
+    let mut program = super::parser::callbacks::read_callbacks(program, language);
     let mut functions = program.node_list("functions");
     let Some(index) = functions
         .iter()
@@ -549,10 +605,19 @@ enum PrintKind {
 /// Which kind of output procedure a call names, from the source language's
 /// own output procedures where it lists them.
 fn print_kind(callee: &str, syntax: Option<&Syntax>) -> Option<PrintKind> {
-    if let Some(own) = syntax.and_then(|syntax| syntax.print_calls) {
-        return if own.line.contains(&callee) {
+    if let Some((syntax, own)) =
+        syntax.and_then(|syntax| syntax.print_calls.map(|own| (syntax, own)))
+    {
+        let matches = |name: &&str| {
+            if syntax.case_insensitive {
+                name.eq_ignore_ascii_case(callee)
+            } else {
+                *name == callee
+            }
+        };
+        return if own.line.iter().any(matches) {
             Some(PrintKind::Line)
-        } else if own.text.contains(&callee) {
+        } else if own.text.iter().any(matches) {
             Some(PrintKind::Text)
         } else {
             None
@@ -617,6 +682,9 @@ fn print_line(values: Vec<Node>, named: &[Node]) -> Node {
 }
 
 fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
+    if super::standard_error::redirects_native_print(call, syntax.map(|syntax| syntax.id)) {
+        return None;
+    }
     let callee = call.str("callee").unwrap_or_default();
     let kind = print_kind(callee, syntax);
     let arguments = call.node_list("arguments");
@@ -625,6 +693,12 @@ fn print_from_call(call: &Node, syntax: Option<&Syntax>) -> Option<Node> {
         .partition(|value| value.is("NamedArgument"));
     if super::rust_print::is_print(callee) {
         return print_from_rust(call, &values, &named);
+    }
+    if syntax.is_some_and(|s| s.id == "ruby") && callee == "puts" && values.len() == 1 {
+        let (parts, newline) = without_trailing_newline(spread_interpolations(values.clone()));
+        if newline {
+            return Some(print(parts_to_value(parts), true));
+        }
     }
     // D's writeln prints its arguments one after another, without spaces.
     let adjacent = syntax.and_then(|syntax| syntax.print_calls);
@@ -698,6 +772,10 @@ pub fn drop_empty_statements(program: Node, settings: &Settings) -> Node {
 
 pub fn recognize_print(program: Node, settings: &Settings) -> Node {
     let syntax = language_syntax(&settings.from).ok();
+    recognize_output(program, syntax.as_ref())
+}
+
+pub(super) fn recognize_output(program: Node, syntax: Option<&Syntax>) -> Node {
     rewrite(program, |current| {
         if !current.is("Evaluate") {
             return current;
@@ -706,7 +784,7 @@ pub fn recognize_print(program: Node, settings: &Settings) -> Node {
             return current;
         };
         if expression.is("Call") {
-            return print_from_call(expression, syntax.as_ref()).unwrap_or(current);
+            return print_from_call(expression, syntax).unwrap_or(current);
         }
         if expression.is("Binary") && expression.str("operator") == Some("stream") {
             let mut values = stream_parts(expression);
@@ -731,7 +809,10 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
         return program;
     };
     let conversions = syntax.text_conversions;
-    if conversions.is_empty() {
+    let Some(root) = conversions.first().and_then(|name| name.split('.').next()) else {
+        return program;
+    };
+    if super::names::declared_names(&program).contains(root) {
         return program;
     }
     let is_conversion = |value: &Node| -> bool {
@@ -782,7 +863,7 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
             .collect();
         Node::new("Interpolation").with("parts", parts)
     };
-    rewrite(program, |current| {
+    let joined_text = rewrite(program, |current| {
         if current.is("Print") {
             return match current.node("value").cloned() {
                 Some(value) => current.with("value", unwrap(value)),
@@ -810,163 +891,16 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
             return changed;
         }
         current
+    });
+    // Printing and joins already consume their conversions. Any remaining
+    // conversion is a single field, including inside comparisons and calls.
+    rewrite(joined_text, |value| {
+        if is_conversion(&value) {
+            Node::new("Interpolation").with("parts", value.node_list("arguments"))
+        } else {
+            value
+        }
     })
-}
-
-/// Map the function bodies and the main block of a program.
-fn map_bodies(mut program: Node, mut change: impl FnMut(&Node, Node) -> Node) -> Node {
-    let functions: Vec<Node> = program
-        .node_list("functions")
-        .into_iter()
-        .map(|mut item| {
-            let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
-            let body = change(&item, body);
-            item.set("body", body);
-            item
-        })
-        .collect();
-    program.set("functions", functions);
-    program
-}
-
-fn parameter_names(item: &Node) -> Vec<String> {
-    item.nodes("parameters")
-        .iter()
-        .filter_map(|parameter| parameter.str("name").map(str::to_owned))
-        .collect()
-}
-
-/// Add the names a tree reads to a set.
-fn add_read_names(tree: &Node, names: &mut HashSet<String>) {
-    walk(tree, |current| {
-        if current.is("Name") {
-            names.extend(current.str("name").map(str::to_owned));
-        }
-    });
-}
-
-/// Declares variables in one function body; the scope spans nested blocks.
-/// `read` holds the names read so far: a variable read before its first
-/// assignment comes from outside and is not declared there.
-struct Declarer {
-    scope: HashSet<String>,
-    read: HashSet<String>,
-}
-
-impl Declarer {
-    fn new(scope: HashSet<String>) -> Self {
-        Declarer {
-            scope,
-            read: HashSet::new(),
-        }
-    }
-
-    fn visit_block(&mut self, mut current: Node) -> Node {
-        let statements: Vec<Node> = current
-            .node_list("statements")
-            .into_iter()
-            .map(|statement| self.visit_statement(statement))
-            .collect();
-        current.set("statements", statements);
-        current
-    }
-
-    fn visit_field(&mut self, statement: &mut Node, field: &str) {
-        if let Some(body) = statement.node(field).cloned() {
-            let visited = self.visit_block(body);
-            statement.set(field, visited);
-        }
-    }
-
-    fn read_field(&mut self, statement: &Node, field: &str) {
-        if let Some(expression) = statement.node(field) {
-            add_read_names(expression, &mut self.read);
-        }
-    }
-
-    fn visit_statement(&mut self, mut statement: Node) -> Node {
-        match statement.kind.as_str() {
-            "If" => {
-                self.read_field(&statement, "condition");
-                self.visit_field(&mut statement, "then");
-                if let Some(otherwise) = statement.node("otherwise").cloned() {
-                    let visited = if otherwise.is("Block") {
-                        self.visit_block(otherwise)
-                    } else {
-                        self.visit_statement(otherwise)
-                    };
-                    statement.set("otherwise", visited);
-                }
-                return statement;
-            }
-            "While" => {
-                self.read_field(&statement, "condition");
-                self.visit_field(&mut statement, "body");
-                return statement;
-            }
-            "CountingLoop" => {
-                self.read_field(&statement, "start");
-                self.read_field(&statement, "end");
-                if let Some(variable) = statement.str("variable") {
-                    self.scope.insert(variable.to_owned());
-                }
-                self.visit_field(&mut statement, "body");
-                return statement;
-            }
-            "ForEach" => {
-                self.read_field(&statement, "array");
-                if let Some(variable) = statement.str("variable") {
-                    self.scope.insert(variable.to_owned());
-                }
-                self.visit_field(&mut statement, "body");
-                return statement;
-            }
-            _ => {}
-        }
-        // The value is read before the variable is assigned.
-        add_read_names(&statement, &mut self.read);
-        let name = statement.str("name").unwrap_or_default().to_owned();
-        if statement.is("Assignment")
-            && statement.str("operator") == Some("=")
-            && !self.scope.contains(&name)
-            && !self.read.contains(&name)
-        {
-            self.scope.insert(name.clone());
-            // A Python hint (`total: int = 0`) gives the declared type.
-            return crate::source_origins::inherit(
-                Node::new("Declaration")
-                    .with("name", name)
-                    .with_opt("type", statement.str("type"))
-                    .with_opt("value", statement.node("value").cloned())
-                    .with("mutable", true),
-                &statement,
-            );
-        }
-        if statement.is("Declaration") {
-            self.scope.insert(name);
-        }
-        statement
-    }
-}
-
-/// Languages without declarations (Python, Ruby, PHP) declare a variable by
-/// assigning it for the first time. A variable read before its first
-/// assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
-/// there: it comes from outside, as in a statement translated on its own.
-pub fn declare_on_first_assignment(program: Node) -> Node {
-    let mut program = map_bodies(program, |item, body| {
-        Declarer::new(parameter_names(item).into_iter().collect()).visit_block(body)
-    });
-    if let Some(main) = program.node("main").cloned() {
-        let scope = program
-            .nodes("mainParameters")
-            .into_iter()
-            .filter_map(|parameter| parameter.str("name").map(str::to_owned))
-            .collect();
-        let main = Declarer::new(scope).visit_block(main);
-        program.set("main", main);
-    }
-    program
 }
 
 fn assigned_names(tree: &Node, kind: &str) -> HashSet<String> {
@@ -995,7 +929,25 @@ fn compound_mutation(current: &Node) -> Option<&Node> {
     }
 }
 
+// Do not let writes in one function mark bindings in its siblings or main.
+fn by_function(mut program: Node, mark: fn(Node) -> Node) -> Node {
+    if !program.is("Program") || program.nodes("functions").is_empty() {
+        return mark(program);
+    }
+    let functions: Vec<Node> = program
+        .node_list("functions")
+        .into_iter()
+        .map(mark)
+        .collect();
+    program.remove("functions");
+    mark(program).with("functions", functions)
+}
+
 pub(crate) fn infer_compound_mutability(program: Node) -> Node {
+    by_function(program, mark_compound_mutability)
+}
+
+fn mark_compound_mutability(program: Node) -> Node {
     let mut changed = HashSet::new();
     walk(&program, |node| {
         if let Some(name) = compound_mutation(node)
@@ -1018,10 +970,10 @@ pub(crate) fn infer_compound_mutability(program: Node) -> Node {
 
 /// A variable is mutable exactly when the program assigns it again. Rust,
 /// Swift and Nim also need mutable bindings for modified containers.
-pub fn infer_mutability(program: Node) -> Node {
-    let mut assigned = assigned_names(&program, "Assignment");
-    let mut stored = assigned_names(&program, "IndexAssignment");
-    walk(&program, |current| {
+fn mutations(program: &Node) -> (HashSet<String>, HashSet<String>) {
+    let mut assigned = assigned_names(program, "Assignment");
+    let mut stored = assigned_names(program, "IndexAssignment");
+    walk(program, |current| {
         if current.is("AssignmentExpression") {
             assigned.extend(current.str("name").map(str::to_owned));
         }
@@ -1053,6 +1005,15 @@ pub fn infer_mutability(program: Node) -> Node {
             stored.insert(receiver.to_owned());
         }
     });
+    (assigned, stored)
+}
+
+pub fn infer_mutability(program: Node) -> Node {
+    by_function(program, mark_mutability)
+}
+
+fn mark_mutability(program: Node) -> Node {
+    let (assigned, stored) = mutations(&program);
     rewrite(program, |mut current| {
         if !current.is("Declaration") {
             return current;
@@ -1140,6 +1101,7 @@ fn flatten_parts(parts: &[Option<&Node>]) -> Vec<Node> {
 /// PHP's "." operator, R's `paste0(...)` and Go's `fmt.Sprintf(...)` join
 /// text: the same concept as an interpolation.
 pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
+    use super::text_building::constructed_text;
     let syntax = language_syntax(&settings.from).ok();
     let call = syntax.as_ref().and_then(|syntax| syntax.concatenate_call);
     let format = syntax.as_ref().and_then(|syntax| syntax.format_call);
@@ -1151,20 +1113,16 @@ pub fn concatenation_operator(program: Node, settings: &Settings) -> Node {
             {
                 let values: Vec<Node> = values.iter().map(|value| (*value).clone()).collect();
                 if let Some(parts) = read_percent_format(format, &values) {
-                    return parts_to_value(parts);
+                    return constructed_text(parts);
                 }
             }
         }
         if current.is("Binary") && current.str("operator") == Some("concatenate") {
-            return parts_to_value(flatten_parts(&[
-                current.node("left"),
-                current.node("right"),
-            ]));
+            let parts = [current.node("left"), current.node("right")];
+            return constructed_text(parts.into_iter().flatten().cloned().collect());
         }
         if current.is("Call") && call.is_some() && current.str("callee") == call {
-            let arguments = current.nodes("arguments");
-            let parts: Vec<Option<&Node>> = arguments.into_iter().map(Some).collect();
-            return parts_to_value(flatten_parts(&parts));
+            return constructed_text(current.node_list("arguments"));
         }
         current
     })
@@ -1217,19 +1175,19 @@ pub fn integer_division_calls(program: Node, settings: &Settings) -> Node {
         ("method", IntegerDivision::Method),
     ];
     let language = Some(split_version(&settings.from).0);
-    let spellings = forms
-        .into_iter()
-        .flat_map(|(form, bind)| {
-            library_spellings("library-integer-division", form, language)
+    let spellings = [
+        ("library-integer-division", "divide"),
+        ("library-floor-division", "floorDivide"),
+    ]
+    .into_iter()
+    .flat_map(|(library, operator)| {
+        forms.into_iter().flat_map(move |(form, bind)| {
+            library_spellings(library, form, language)
                 .into_iter()
-                .map(move |word| (bind(word), "divide"))
+                .map(move |word| (bind(word), operator))
         })
-        .chain(
-            library_spellings("library-floor-division", "wrapper", language)
-                .into_iter()
-                .map(|word| (IntegerDivision::Wrapper(word), "floorDivide")),
-        )
-        .collect::<Vec<_>>();
+    })
+    .collect::<Vec<_>>();
     rewrite(program, |current| {
         if !current.is("Call") {
             return current;
@@ -1292,12 +1250,138 @@ fn copied_parameter(statement: &Node, parameters: &[Node]) -> Option<usize> {
     })
 }
 
-/// `greatest_common_divisor` and `greatestCommonDivisor` are one name.
+static PERL_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/perl-functions.json"))
+        .expect("Perl built-in function names")
+});
+
+static PHP_BUILTINS: LazyLock<HashSet<&'static str>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../data/runtime/php-functions.json"))
+        .expect("PHP built-in function names")
+});
+
+// Escape the whole suffix family so box and box_ stay distinct in Rust.
+// Python uses range() for loops. Go uses range and the predeclared
+// slice operations even when the source has locals with those names.
+fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
+    let stem = name.trim_end_matches('_');
+    match language {
+        "rust" | "javascript" | "typescript" => is_reserved(stem, language),
+        "perl" => role == Role::Function && PERL_BUILTINS.contains(stem),
+        "php" => {
+            role == Role::Function && PHP_BUILTINS.contains(stem.to_ascii_lowercase().as_str())
+        }
+        "go" => matches!(
+            stem.to_ascii_lowercase().as_str(),
+            "range" | "len" | "make" | "cap" | "copy" | "append"
+        ),
+        "python" => stem.eq_ignore_ascii_case("range"),
+        "lua" => matches!(
+            stem.to_ascii_lowercase().as_str(),
+            "table" | "common_library" | "tostring"
+        ),
+        _ => false,
+    }
+}
+
+fn folded_bindings(language: &str) -> bool {
+    matches!(language, "vb" | "ada" | "pascal" | "fortran" | "nim")
+}
+
+/// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
+    let neutral = |name: &str| {
+        if folded_bindings(language)
+            && name
+                .get(..5)
+                .is_some_and(|s| s.eq_ignore_ascii_case("utid_"))
+        {
+            return super::names::read_machine_symbol(&name.to_ascii_lowercase());
+        }
+        neutral_name(&restore_reserved(name, language))
+    };
+    if !matches!(
+        language,
+        "javascript"
+            | "typescript"
+            | "python"
+            | "rust"
+            | "go"
+            | "c"
+            | "cpp"
+            | "java"
+            | "kotlin"
+            | "scala"
+            | "groovy"
+            | "dart"
+            | "zig"
+            | "d"
+            | "swift"
+            | "csharp"
+            | "ruby"
+            | "julia"
+            | "lua"
+            | "r"
+            | "php"
+            | "perl"
+    ) {
+        return super::names::rename_declared_with_member_spelling(
+            program,
+            |identifier, _| neutral(identifier),
+            true,
+        );
+    }
+    let mut names = HashMap::new();
+    let mut used = HashSet::new();
+    let mut collisions = HashSet::new();
+    for identifier in super::names::declared_names(&program) {
+        let key = neutral(&identifier);
+        // "new Array" is one callee, so preserve a local constructor's name.
+        if identifier == "Array" && matches!(language, "javascript" | "typescript") {
+            collisions.insert(key.clone());
+        }
+        if !used.insert(key.clone()) {
+            collisions.insert(key.clone());
+        }
+        names.insert(identifier, key);
+    }
     super::names::rename_declared_with_member_spelling(
         program,
-        |identifier, _| neutral_name(&restore_reserved(identifier, language)),
+        |identifier, role| {
+            let key = &names[identifier];
+            if (matches!(language, "dart" | "lua" | "r" | "zig") || from == "python@2")
+                && identifier.starts_with("utid_")
+            {
+                return super::names::read_machine_symbol(identifier);
+            }
+            if language == "ruby"
+                && let Some(local) = identifier.strip_prefix('_')
+                && local
+                    .trim_start_matches('_')
+                    .chars()
+                    .next()
+                    .is_some_and(char::is_uppercase)
+                && !names.contains_key(local)
+                && (collisions.contains(key) || (!local.is_ascii() && local.chars().count() == 1))
+            {
+                return local.to_owned();
+            }
+            if collisions.contains(key)
+                && escaped_binding(identifier, language, role)
+                && !names.contains_key(identifier.trim_end_matches('_'))
+                && let Some(binding) = identifier.strip_suffix('_')
+            {
+                return binding.to_owned();
+            }
+            if collisions.contains(key)
+                || (!identifier.is_ascii() && identifier.chars().count() == 1)
+            {
+                identifier.to_owned()
+            } else {
+                key.clone()
+            }
+        },
         true,
     )
 }
@@ -1313,7 +1397,15 @@ pub fn concatenation_to_interpolation(program: Node) -> Node {
 }
 
 fn normalize_concatenation(program: Node, cpp: bool) -> Node {
+    let calls = if cpp {
+        super::cpp_library::integer_calls(&program)
+    } else {
+        HashMap::new()
+    };
     rewrite(program, |mut current| {
+        if cpp && current.is("Call") {
+            return super::cpp_library::decimal_text(current, &calls);
+        }
         if !current.is("Binary") || current.str("operator") != Some("add") {
             return current;
         }
@@ -1326,13 +1418,17 @@ fn normalize_concatenation(program: Node, cpp: bool) -> Node {
             current.kind = "CppCharacterConcat".into();
             return current.with("type", "text");
         }
-        if current.str("type") != Some("text") {
+        let sides = if cpp {
+            sides.and_then(|(left, right)| {
+                super::cpp_library::string_part(left).zip(super::cpp_library::string_part(right))
+            })
+        } else {
+            sides.filter(|_| current.str("type") == Some("text"))
+        };
+        let Some((left, right)) = sides else {
             return current;
-        }
-        let value = parts_to_value(flatten_parts(&[
-            current.node("left"),
-            current.node("right"),
-        ]));
+        };
+        let value = parts_to_value(flatten_parts(&[Some(left), Some(right)]));
         // `"" + year` is the text of `year`: the name keeps its own type.
         if value.is("Text") || value.is("Interpolation") {
             value.with("type", "text")
@@ -1505,9 +1601,10 @@ pub fn adapt_comments(program: Node, settings: &Settings) -> Node {
 /// parameter itself is renamed: `def f(initialFirst: Long)` with
 /// `var first: Long = initialFirst`.
 pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Node {
-    let immutable = language_syntax(&settings.to).map_or(ImmutableParameters::No, |syntax| {
-        syntax.immutable_parameters
-    });
+    let Ok(syntax) = language_syntax(&settings.to) else {
+        return program;
+    };
+    let immutable = syntax.immutable_parameters;
     if immutable == ImmutableParameters::No {
         return program;
     }
@@ -1517,7 +1614,10 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
         .into_iter()
         .map(|mut item| {
             let body = item.node("body").cloned().unwrap_or_else(|| block(vec![]));
-            let assigned = assigned_names(&body, "Assignment");
+            let (mut assigned, stored) = mutations(&body);
+            if matches!(syntax.id, "rust" | "swift" | "nim") {
+                assigned.extend(stored);
+            }
             let source = |name: &str| {
                 if renamed && assigned.contains(name) {
                     copy_name(name)
@@ -1570,13 +1670,98 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
     program
 }
 
+// A target can merge two otherwise reversible spellings, such as dogCount
+// and dogcount. Compare names after applying the target's reserved words.
+fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
+    // Nim ignores underscores. Fixed-width scalar codes keep adjacent
+    // digits unambiguous even when a compiler drops the separators.
+    let nim = syntax.id == "nim";
+    let fold = |name: &str| {
+        let lower = name.to_lowercase();
+        if nim { lower.replace('_', "") } else { lower }
+    };
+    let (prefix, width) = if nim { ("utid", 6) } else { ("utid_", 1) };
+    let functions: HashSet<_> = program
+        .nodes("functions")
+        .iter()
+        .filter_map(|item| item.str("name").map(str::to_owned))
+        .collect();
+    let mut names = HashMap::new();
+    let mut used = HashSet::new();
+    let mut collisions = HashSet::new();
+    for id in super::names::declared_names(&program) {
+        let role = if functions.contains(&id) {
+            Role::Function
+        } else {
+            Role::Variable
+        };
+        let spelled = spell_name(&id, syntax.naming_convention(role));
+        let name = avoid_reserved(ascii_name(spelled, syntax.id, false), syntax.id);
+        let key = fold(&name);
+        if !used.insert(key.clone()) {
+            collisions.insert(key);
+        }
+        names.insert(id, name);
+    }
+    rename_declared(program, |id, _| {
+        let name = &names[id];
+        let key = fold(name);
+        if key.starts_with(prefix)
+            || collisions.contains(&key)
+            || (!id.is_ascii() && id.chars().count() == 1)
+            || (id.is_ascii() && neutral_name(&restore_reserved(name, syntax.id)) != id)
+        {
+            super::names::encoded_symbol(id, width)
+        } else {
+            name.clone()
+        }
+    })
+}
+
 /// Spell every declared name in the target's naming convention.
 pub fn spell_names(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.to) else {
         return program;
     };
+    let program = super::function_scope::adapt(program, settings);
+    if folded_bindings(syntax.id) {
+        return spell_folded_bindings(program, &syntax);
+    }
     rename_declared(program, |identifier, role| {
+        // Transliterating a mathematical letter could merge Δ with D or δ with d.
+        if matches!(syntax.id, "c" | "cpp" | "perl")
+            && !identifier.is_ascii()
+            && identifier.chars().count() == 1
+        {
+            return identifier.to_owned();
+        }
         let spelled = spell_name(identifier, syntax.naming_convention(role));
-        avoid_reserved(ascii_name(spelled, syntax.id, syntax.machine), syntax.id)
+        if settings.target == "javascript@es5" && matches!(spelled.as_str(), "require" | "utCommon")
+        {
+            return format!("{spelled}_");
+        }
+        let name = if syntax.machine
+            || ((matches!(syntax.id, "dart" | "lua" | "r" | "zig")
+                || settings.target == "python@2")
+                && (!spelled.is_ascii() || spelled.starts_with("utid_")))
+        {
+            super::names::machine_symbol(identifier, spelled)
+        } else {
+            ascii_name(spelled, syntax.id, false)
+        };
+        // Ruby treats an initial capital as a constant, even inside a method.
+        if syntax.id == "ruby"
+            && name
+                .trim_start_matches('_')
+                .chars()
+                .next()
+                .is_some_and(char::is_uppercase)
+        {
+            return format!("_{name}");
+        }
+        if escaped_binding(&name, syntax.id, role) {
+            return format!("{name}_");
+        }
+        avoid_reserved(name, syntax.id)
     })
 }

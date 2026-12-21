@@ -1,0 +1,16 @@
+{
+  "revision": 415911,
+  "scope": "priority",
+  "source": "console.log(.5);\nconsole.log(125.e-2);\nconsole.log(3_1.2_5);\nconsole.log(1.25E-1);\nconsole.log(10.25);\nconsole.log(375e-0_2);\nconsole.log(.0625);\nconsole.log(-2.5);\n",
+  "sources": {
+    "python": "print(.50)\nprint(1_25.e-2)\nprint(31.25)\nprint(125E-3)\nprint(1.025e+1)\nprint(3.75e+0_0)\nprint(.06_25)\nprint(-.25E1)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    fmt.Println(0X.8P+0)\n    fmt.Println(125.e-2)\n    fmt.Println(0x_1.f_4p+0_4)\n    fmt.Println(0x1.p-3)\n    fmt.Println(010.25)\n    fmt.Println(3_75e-2)\n    fmt.Println(0x1p-4)\n    fmt.Println(-.25E1)\n}\n",
+    "rust": "fn main() {\n    println!(\"{}\", 0.5_f64);\n    println!(\"{}\", 1.25f64);\n    println!(\"{}\", 3_1.2_5);\n    println!(\"{}\", 1_25e-3);\n    println!(\"{}\", 1025E-02_f64);\n    println!(\"{}\", 3.75e+0_0);\n    println!(\"{}\", 6.25e-2f64);\n    println!(\"{}\", -2.5);\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "0.5\n1.25\n31.25\n0.125\n10.25\n3.75\n0.0625\n-2.5\n"
+    }
+  ]
+}

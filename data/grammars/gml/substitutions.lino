@@ -1,0 +1,10 @@
+grammar-substitutions:
+  start gml Start
+  extend gml Keyword modern GML_FunctionToken
+  extend gml Statement modern GML_Function
+  extend gml PrimaryExpression modern GML_Value
+  replace modern GML_Layout gml __
+  replace modern GML_Block gml Block
+  replace modern GML_IdentifierPart gml IdentifierPart
+  replace modern GML_Identifier gml Identifier
+  replace modern GML_AssignmentExpression gml AssignmentExpression

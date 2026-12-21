@@ -1,0 +1,15 @@
+{
+  "revision": 417999,
+  "scope": "priority",
+  "source": "function offsets(offset, length) {\n  let out = \"\";\n  let power = 1;\n  for (let n = 1; n < length + 1; n++) {\n    power = power * 2;\n    const term = n * power + offset;\n    if (n > 1) {\n      out += \" \";\n    }\n    out = `${out}${term}`;\n  }\n  return out;\n}\n\nconsole.log(offsets(1, 1));\nconsole.log(offsets(-1, 1));\nconsole.log(offsets(1, 20));\nconsole.log(offsets(-1, 20));\n",
+  "sources": {
+    "python": "def offsets(offset, length):\n    out = \"\"\n    power = 1\n    for n in range(1, length + 1):\n        power = power * 2\n        term = n * power + offset\n        if n > 1:\n            out += \" \"\n        out = f\"{out}{term}\"\n    return out\n\nprint(offsets(1, 1))\nprint(offsets(-1, 1))\nprint(offsets(1, 20))\nprint(offsets(-1, 20))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc offsets(offset int, length int) string {\n  out := \"\"\n  power := 1\n  for n := 1; n < length + 1; n++ {\n    power = power * 2\n    term := n * power + offset\n    if n > 1 {\n      out += \" \"\n    }\n    out = fmt.Sprintf(\"%v%v\", out, term)\n  }\n  return out\n}\n\nfunc main() {\n    fmt.Println(offsets(1, 1))\n    fmt.Println(offsets(-1, 1))\n    fmt.Println(offsets(1, 20))\n    fmt.Println(offsets(-1, 20))\n}\n",
+    "rust": "fn offsets(offset: i64, length: i64) -> String {\n  let mut out = String::new();\n  let mut power = 1;\n  for n in 1..length + 1 {\n    power = power * 2;\n    let term = n * power + offset;\n    if n > 1 {\n      out.push_str(\" \");\n    }\n    out = format!(\"{}{}\", out, term);\n  }\n  return out;\n}\n\nfn main() {\n    println!(\"{}\", offsets(1, 1));\n    println!(\"{}\", offsets(-1, 1));\n    println!(\"{}\", offsets(1, 20));\n    println!(\"{}\", offsets(-1, 20));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "3\n1\n3 9 25 65 161 385 897 2049 4609 10241 22529 49153 106497 229377 491521 1048577 2228225 4718593 9961473 20971521\n1 7 23 63 159 383 895 2047 4607 10239 22527 49151 106495 229375 491519 1048575 2228223 4718591 9961471 20971519\n"
+    }
+  ]
+}

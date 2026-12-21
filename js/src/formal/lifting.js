@@ -14,8 +14,8 @@
 // "and", for example). The condition is rebuilt from the last comparison
 // back to the first.
 
-import { walk } from '../meta/tree.js';
-import { neutralName } from './names.js';
+import { isLiteralEmptyArray, walk } from '../meta/tree.js';
+import { readMachineSymbol } from './names.js';
 import { raiseTruthFunctions } from '../meta/truth.js';
 import {
   combineOrigins,
@@ -26,6 +26,10 @@ import {
 } from '../translation/source-origins.js';
 
 import { liftMachineIo, machineIoParameters } from './machine-io.js';
+import { readMachineRange, slotSpans } from './machine-stepped-range.js';
+import { countingLoops } from '../meta/counting-loops.js';
+
+export { countingLoops };
 
 const opposite = {
   equal: 'notEqual',
@@ -61,12 +65,31 @@ function liftError(message) {
   return new Error(`Cannot lift machine code: ${message}`);
 }
 
+// A literal stored in a declared boolean slot has the same machine
+// representation as an integer. Preserve all unmarked numeric stores.
+function slotValue(value, type) {
+  if (type !== 'boolean' || value.kind !== 'Number') {
+    return value;
+  }
+  if (value.type === 'real' || ![0, 1].includes(value.value)) {
+    throw liftError('expected zero or one in a boolean slot');
+  }
+  return inheritOrigin({ kind: 'Boolean', value: value.value === 1 }, value);
+}
+
 const binary = (operator, left, right) => ({
   kind: 'Binary',
   operator,
   left,
   right,
 });
+
+function negateNumber(value, real) {
+  if (real) {
+    return { kind: 'Number', value: -value, type: 'real' };
+  }
+  return { kind: 'Number', value: value === 0 ? 0 : -value };
+}
 
 function negate(condition) {
   if (
@@ -190,6 +213,9 @@ class BlockLifting {
   }
 
   store(name, value) {
+    if (this.scope.has(name)) {
+      this.saveStackBeforeStore(name);
+    }
     if (this.lifting.isBoolean(value)) {
       this.lifting.booleans.add(name);
     }
@@ -198,6 +224,43 @@ class BlockLifting {
     } else {
       this.scope.add(name);
       this.add({ kind: 'Declaration', name, value });
+    }
+  }
+
+  // Machine operands already on the stack must observe the old slot value.
+  // Save the affected prefix in stack order before assigning to that slot.
+  saveStackBeforeStore(name) {
+    const last = this.stack.findLastIndex((value) => {
+      let readsSlot = false;
+      walk(value, (node) => {
+        readsSlot ||= node.kind === 'Name' && node.name === name;
+      });
+      return readsSlot;
+    });
+    for (let index = 0; index <= last; index += 1) {
+      const value = this.stack[index];
+      if (
+        value.kind === 'Building' ||
+        (value.kind === 'ArrayLiteral' &&
+          this.building.get(value) > value.elements.length)
+      ) {
+        throw liftError('a store interrupts an unfinished array literal');
+      }
+      const saved = this.lifting.savedStackName();
+      if (this.lifting.isBoolean(value)) {
+        this.lifting.booleans.add(saved);
+      }
+      this.scope.add(saved);
+      this.add(
+        withOrigin(
+          { kind: 'Declaration', name: saved, value },
+          combineOrigins(expressionOrigins(value))
+        )
+      );
+      this.stack[index] = inheritOrigin(
+        { kind: 'Name', name: saved, ...(value.type && { type: value.type }) },
+        value
+      );
     }
   }
 
@@ -273,9 +336,9 @@ class BlockLifting {
     }
   }
 
-  instruction(operation, operands, origin) {
+  instruction(operation, operands, origin, loop) {
     this.origin = origin;
-    if (operation.startsWith('print-')) {
+    if (operation.startsWith('print-') && operation !== 'print-error-text') {
       this.printOrigins.push(origin);
     }
     const { lifting } = this;
@@ -285,22 +348,38 @@ class BlockLifting {
         const [slot] = operands;
         const value = this.pop();
         lifting.slotTypes[slot] ??= value.type;
-        this.store(lifting.names[slot], value);
+        this.store(
+          lifting.names[slot],
+          slotValue(value, lifting.slotTypes[slot])
+        );
       },
       pop: () => this.add({ kind: 'Evaluate', expression: this.pop() }),
       return: () => this.add({ kind: 'Return', value: this.pop() }),
       'return-nothing': () => this.add({ kind: 'Return' }),
+      trap: () =>
+        this.add({
+          kind: 'Throw',
+          mode: 'value',
+          value: { kind: 'Text', value: 'Machine trap' },
+        }),
       'print-integer': () => this.prints.push(this.pop()),
       'print-text-value': () => this.prints.push(this.pop()),
       'print-real': () => this.prints.push({ ...this.pop(), type: 'real' }),
       'print-text': () => this.printText(operands[0]),
       'print-newline': () => this.flush(true),
+      'print-error-text': () => {
+        const [text] = operands;
+        const newline = text.endsWith('\n');
+        this.add({
+          kind: 'PrintError',
+          value: { kind: 'Text', value: newline ? text.slice(0, -1) : text },
+          newline,
+        });
+      },
       dup: () => this.duplicate(),
       'store-element': () => this.storeElement(),
       'store-real-element': () => this.storeElement(),
-      jump: () => {
-        throw liftError(`an unexpected jump to "${operands[0]}"`);
-      },
+      jump: () => this.loopJump(operands[0], loop),
     };
     if (statements[operation]) {
       statements[operation]();
@@ -311,6 +390,14 @@ class BlockLifting {
     if (operation === 'call' && !lifting.functions.get(operands[0])) {
       this.add({ kind: 'Evaluate', expression: this.stack.pop() });
     }
+  }
+
+  loopJump(label, loop) {
+    const action = loop?.get(label);
+    if (!action || this.stack.length) {
+      throw liftError(`an unexpected jump to "${label}"`);
+    }
+    this.add({ kind: 'LoopControl', action });
   }
 
   finish() {
@@ -328,7 +415,8 @@ class FunctionLifting {
     this.functions = functions;
     this.booleanFunctions = booleanFunctions;
     this.code = item.code;
-    this.names = item.slotNames.map(neutralName);
+    this.slotSpans = slotSpans(this.code);
+    this.names = item.slotNames.map(readMachineSymbol);
     this.labels = new Map();
     this.code.forEach(([operation, label], index) => {
       if (operation === 'label') {
@@ -337,6 +425,26 @@ class FunctionLifting {
     });
     this.booleans = new Set();
     this.slotTypes = [...(item.slotTypes ?? [])];
+    this.savedStackCount = 0;
+  }
+
+  savedStackName() {
+    for (;;) {
+      this.savedStackCount += 1;
+      // The digits stay with the word when a camelCase reader sees the name.
+      const name = `machine-saved-value${this.savedStackCount}`;
+      const alternate = `machine-saved-value-${this.savedStackCount}`;
+      const taken = (identifier) =>
+        identifier === name || identifier === alternate;
+      if (
+        !this.names.some(taken) &&
+        !Array.from(this.functions.keys()).some((callee) =>
+          taken(readMachineSymbol(callee))
+        )
+      ) {
+        return name;
+      }
+    }
   }
 
   at(index) {
@@ -563,7 +671,7 @@ class FunctionLifting {
         }
         stack.push({
           kind: 'Call',
-          callee: neutralName(callee),
+          callee: readMachineSymbol(callee),
           arguments: callArguments,
         });
         return;
@@ -595,6 +703,10 @@ class FunctionLifting {
       case 'real-negate': {
         const operand = pop();
         const real = operation === 'real-negate' || operand.type === 'real';
+        if (operand.kind === 'Number') {
+          stack.push(negateNumber(operand.value, real));
+          return;
+        }
         stack.push({
           kind: 'Unary',
           operator: 'negate',
@@ -616,10 +728,9 @@ class FunctionLifting {
       case 'new-real-array': {
         const fill = pop();
         const length = pop();
-        const array =
-          length.kind === 'Number' && length.value === 0
-            ? { kind: 'ArrayLiteral', elements: [] }
-            : { kind: 'NewArray', length, fill };
+        const array = isLiteralEmptyArray(length, fill)
+          ? { kind: 'ArrayLiteral', elements: [] }
+          : { kind: 'NewArray', length, fill };
         stack.push(
           operation === 'new-real-array' || fill.type === 'real'
             ? { ...array, type: 'array<real>' }
@@ -647,10 +758,11 @@ class FunctionLifting {
   }
 
   // Lift the instructions in [start, end) into a block.
-  block(start, end, outer) {
+  block(start, end, outer, loop) {
     const lifted = new BlockLifting(this, outer);
     let index = start;
     while (index < end) {
+      const current = index;
       lifted.origin = sourceOrigin(this.at(index));
       const [operation, ...operands] = this.at(index);
       if (operation === 'label') {
@@ -679,11 +791,16 @@ class FunctionLifting {
             )
           );
         } else {
-          index = this.branch(found, lifted);
+          index = this.branch(found, lifted, end, loop);
         }
       } else {
-        lifted.instruction(operation, operands, lifted.origin);
+        lifted.instruction(operation, operands, lifted.origin, loop);
         index += 1;
+      }
+      if (index <= current) {
+        throw liftError(
+          `expected forward progress after instruction ${current}`
+        );
       }
     }
     return lifted.finish();
@@ -706,16 +823,38 @@ class FunctionLifting {
     );
   }
 
+  // A single arm can end in a return, break or complete statement.
+  // A nested arm may end at its own join. The enclosing arm can join
+  // at the exact range update label even though it ends the body.
+  singleArm({ end, falseLabel }, otherwise, limit, loop) {
+    const [jump, done] = this.at(otherwise - 1);
+    return (
+      otherwise > end &&
+      (otherwise < limit ||
+        (otherwise === limit && loop?.get(falseLabel) === 'continue')) &&
+      (['return', 'return-nothing', 'store', 'print-newline', 'label'].includes(
+        jump
+      ) ||
+        (jump === 'jump' && loop?.get(done) === 'break'))
+    );
+  }
+
   // condition → O; then; jump D; label O; otherwise; label D
-  branch({ condition, end, falseLabel }, lifted) {
+  branch(found, lifted, limit, loop) {
+    const { condition, end, falseLabel } = found;
     const otherwise = this.labelIndex(falseLabel);
     const [jump, done] = this.at(otherwise - 1);
-    if (jump !== 'jump') {
+    const singleArm = this.singleArm(found, otherwise, limit, loop);
+    if (jump !== 'jump' && !singleArm) {
       throw liftError(`the "if" before "${falseLabel}" has no jump to its end`);
     }
-    const doneIndex = this.labelIndex(done);
-    const then = this.block(end, otherwise - 1, lifted.scope);
-    const rest = this.block(otherwise + 1, doneIndex, lifted.scope);
+    const doneIndex = singleArm ? otherwise : this.labelIndex(done);
+    const then = this.block(
+      end,
+      singleArm ? otherwise : otherwise - 1,
+      lifted.scope,
+      loop
+    );
     const statement = withOrigin(
       { kind: 'If', condition, then },
       combineOrigins([
@@ -725,10 +864,13 @@ class FunctionLifting {
         ),
       ])
     );
-    if (rest.statements.length === 1 && rest.statements[0].kind === 'If') {
-      statement.otherwise = rest.statements[0];
-    } else if (rest.statements.length) {
-      statement.otherwise = rest;
+    if (!singleArm) {
+      const rest = this.block(otherwise + 1, doneIndex, lifted.scope, loop);
+      if (rest.statements.length === 1 && rest.statements[0].kind === 'If') {
+        statement.otherwise = rest.statements[0];
+      } else if (rest.statements.length) {
+        statement.otherwise = rest;
+      }
     }
     lifted.add(statement);
     return doneIndex + 1;
@@ -743,12 +885,63 @@ class FunctionLifting {
     if (jump !== 'jump' || target !== top) {
       throw liftError(`the label "${top}" does not start a loop`);
     }
+    const range = readMachineRange(
+      this.item,
+      this.slotSpans,
+      index,
+      found.end,
+      exit
+    );
+    const initialization = lifted.statements.at(-1);
+    if (
+      range &&
+      initialization?.kind === 'Declaration' &&
+      initialization.name === this.names[range.cursor] &&
+      (range.cursor === range.variable ||
+        !lifted.scope.has(this.names[range.variable]))
+    ) {
+      const variable = this.names[range.variable];
+      lifted.statements.pop();
+      lifted.scope.delete(initialization.name);
+      const scope = new Set([...lifted.scope, variable]);
+      const targets = new Map([[found.falseLabel, 'break']]);
+      if (range.restart) {
+        targets.set(range.restart, 'continue');
+      }
+      const body = this.block(range.bodyStart, range.bodyEnd, scope, targets);
+      lifted.add(
+        withOrigin(
+          {
+            kind: 'CountingLoop',
+            variable,
+            start: range.start,
+            end: range.end,
+            ...(range.step ? { step: range.step } : {}),
+            body,
+          },
+          combineOrigins([
+            ...expressionOrigins(initialization),
+            ...this.code.slice(index, range.bodyStart).map(sourceOrigin),
+            ...this.code.slice(range.bodyEnd, exit + 1).map(sourceOrigin),
+          ])
+        )
+      );
+      return exit + 1;
+    }
     lifted.add(
       withOrigin(
         {
           kind: 'While',
           condition: found.condition,
-          body: this.block(found.end, exit - 1, lifted.scope),
+          body: this.block(
+            found.end,
+            exit - 1,
+            lifted.scope,
+            new Map([
+              [top, 'continue'],
+              [found.falseLabel, 'break'],
+            ])
+          ),
         },
         combineOrigins([
           lifted.origin,
@@ -775,87 +968,6 @@ class FunctionLifting {
       body,
     };
   }
-}
-
-const isName = (expression, name) =>
-  expression?.kind === 'Name' && expression.name === name;
-
-const mentions = (tree, name) =>
-  JSON.stringify(tree).includes(`"name":${JSON.stringify(name)}`);
-
-// "i = start; while (i < end) { ...; i = i + 1 }" is a counting loop when
-// the loop body does not change i otherwise and i is not used afterwards.
-const isStep = (step, variable) =>
-  step?.kind === 'Assignment' &&
-  step.name === variable &&
-  step.value.kind === 'Binary' &&
-  step.value.operator === 'add' &&
-  isName(step.value.left, variable) &&
-  step.value.right.kind === 'Number' &&
-  step.value.right.value === 1;
-
-const isBound = (loop, variable) =>
-  loop?.kind === 'While' &&
-  loop.condition.kind === 'Binary' &&
-  loop.condition.operator === 'less' &&
-  isName(loop.condition.left, variable) &&
-  !mentions(loop.condition.right, variable);
-
-function isCountingLoop(start, loop, after) {
-  const variable = start.name;
-  if (
-    start.kind !== 'Declaration' ||
-    !isBound(loop, variable) ||
-    !isStep(loop.body.statements.at(-1), variable)
-  ) {
-    return false;
-  }
-  const assigned = (identifier) =>
-    JSON.stringify(loop.body.statements.slice(0, -1)).includes(
-      `"kind":"Assignment","name":${JSON.stringify(identifier)}`
-    );
-  // A counting loop computes its bound once, so the body must not change it.
-  const boundNames = [];
-  walk(loop.condition.right, (current) => {
-    if (current.kind === 'Name') {
-      boundNames.push(current.name);
-    }
-  });
-  return (
-    !assigned(variable) &&
-    !boundNames.some(assigned) &&
-    !mentions(after, variable)
-  );
-}
-
-export function countingLoops(statements) {
-  const result = [];
-  for (let index = 0; index < statements.length; index += 1) {
-    const start = statements[index];
-    const loop = statements[index + 1];
-    if (!isCountingLoop(start, loop, statements.slice(index + 2))) {
-      result.push(start);
-      continue;
-    }
-    result.push(
-      withOrigin(
-        {
-          kind: 'CountingLoop',
-          variable: start.name,
-          start: start.value,
-          end: loop.condition.right,
-          body: { ...loop.body, statements: loop.body.statements.slice(0, -1) },
-        },
-        combineOrigins([
-          ...expressionOrigins(start),
-          ...expressionOrigins(loop),
-          ...expressionOrigins(loop.body.statements.at(-1)),
-        ])
-      )
-    );
-    index += 1;
-  }
-  return result;
 }
 
 // A comparison, a logical operation or a call to a function that returns
@@ -915,7 +1027,7 @@ export function liftProgram(machine) {
             item.returns &&
             returnsTruthValue(lifted[index].body, booleanFunctions)
         )
-        .map((item) => neutralName(item.name))
+        .map((item) => readMachineSymbol(item.name))
     );
     if (
       [...found].every((item) => booleanFunctions.has(item)) &&
@@ -930,10 +1042,15 @@ export function liftProgram(machine) {
     if (!item.returns) {
       return 'nothing';
     }
-    if (['real', 'text'].includes(item.returnType)) {
+    if (
+      ['real', 'text'].includes(item.returnType) ||
+      item.returnType?.startsWith('array')
+    ) {
       return item.returnType;
     }
-    return booleanFunctions.has(neutralName(item.name)) ? 'boolean' : 'integer';
+    return booleanFunctions.has(readMachineSymbol(item.name))
+      ? 'boolean'
+      : 'integer';
   };
   return raiseTruthFunctions({
     kind: 'Program',
@@ -941,7 +1058,7 @@ export function liftProgram(machine) {
     imports: [],
     functions: machine.functions.map((item, index) => ({
       kind: 'Function',
-      name: neutralName(item.name),
+      name: readMachineSymbol(item.name),
       ...lifted[index],
       returnType: returnType(item),
       comments: item.comments,

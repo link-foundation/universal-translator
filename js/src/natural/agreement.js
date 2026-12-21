@@ -1,6 +1,7 @@
 // The words a wording places before a slot govern its grammatical case, while
 // names and constants keep their neutral identity. The same inflection tables
 // serve reading and writing.
+import { literalNamePrefix } from './tokens.js';
 import { grammarOf } from './vocabulary.js';
 
 const grammar = (language) => grammarOf(language.base ?? language.id);
@@ -65,9 +66,11 @@ export function agree(tokens, language, grammaticalCase) {
       ? {
           ...token,
           grammaticalCase,
-          value: String(token.value).includes(language.nameJoiner)
-            ? token.value
-            : inflect(String(token.value), language, grammaticalCase),
+          value:
+            String(token.value).includes(language.nameJoiner) ||
+            String(token.value).startsWith(literalNamePrefix)
+              ? token.value
+              : inflect(String(token.value), language, grammaticalCase),
         }
       : token
   );
@@ -75,7 +78,11 @@ export function agree(tokens, language, grammaticalCase) {
 
 export function normalize(tokens, language, grammaticalCase) {
   return tokens.map((token) => {
-    if (token.type !== 'word' || token.value.includes(language.nameJoiner)) {
+    if (
+      token.type !== 'word' ||
+      token.value.includes(language.nameJoiner) ||
+      token.value.startsWith(literalNamePrefix)
+    ) {
       return token;
     }
     const value = lemma(token.value.toLowerCase(), language, grammaticalCase);

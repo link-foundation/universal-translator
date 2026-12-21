@@ -1,9 +1,7 @@
 sum_of_squares <- function(limit) {
     total <- 0L
-    i <- 1L
-    while (i < limit + 1L) {
+    for (i in (function(lo, hi) if (lo < hi) lo:(hi - 1L) else base::integer())(1L, limit + 1L)) {
         total <- total + square(i)
-        i <- i + 1L
     }
     return(total)
 }

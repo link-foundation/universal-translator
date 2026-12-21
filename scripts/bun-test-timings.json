@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "files": {
+    "js/tests/rosetta-integer-search.test.js": 243956,
+    "js/tests/grammar-catalog.test.js": 101453,
+    "js/tests/rosetta-progress.test.js": 66457,
+    "js/tests/run-with-budget-warning.test.js": 24550,
+    "js/tests/detect-goldens.test.js": 22845,
+    "js/tests/package-artifact.test.js": 12265
+  }
+}

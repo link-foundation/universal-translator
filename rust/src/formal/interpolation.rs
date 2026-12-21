@@ -1,7 +1,8 @@
 //! Interpolated text literals: splitting their text into literal pieces
 //! and embedded code, by interpolation style.
 
-use super::lexer::InterpolationStyle;
+use super::languages::Syntax;
+use super::lexer::{InterpolationStyle, Token, TokenType, tokenize};
 use crate::meta::GrammarError;
 
 type Parsed<T> = Result<T, GrammarError>;
@@ -18,8 +19,13 @@ fn interpolation_openers(
     style: InterpolationStyle,
 ) -> &'static [(&'static str, char, &'static str)] {
     match style {
-        InterpolationStyle::Braces => &[("{", '}', "")],
-        InterpolationStyle::DollarBraces => &[("${", '}', "")],
+        InterpolationStyle::Braces
+        | InterpolationStyle::CSharp
+        | InterpolationStyle::VisualBasic => &[("{", '}', "")],
+        InterpolationStyle::DollarBraces
+        | InterpolationStyle::Kotlin
+        | InterpolationStyle::Groovy
+        | InterpolationStyle::Dart => &[("${", '}', "")],
         InterpolationStyle::HashBraces => &[("#{", '}', "")],
         InterpolationStyle::Dollar => &[("${", '}', ""), ("{$", '}', "$")],
         InterpolationStyle::BackslashParentheses => &[("\\(", ')', "")],
@@ -39,12 +45,21 @@ fn starts_with_at(value: &[char], index: usize, prefix: &str) -> bool {
 /// Split interpolated text into literal strings and code pieces. Nested
 /// brackets inside the embedded expression are balanced, so `"\(f(x))"`
 /// works.
-pub fn split_interpolation(value: &str, style: InterpolationStyle) -> Parsed<Vec<Piece>> {
+pub fn split_interpolation(
+    value: &str,
+    style: InterpolationStyle,
+    nim: bool,
+) -> Parsed<Vec<Piece>> {
     let characters: Vec<char> = value.chars().collect();
     let mut pieces = Vec::new();
     let mut literal = String::new();
     let mut index = 0;
     while index < characters.len() {
+        if nim && characters[index] == '\\' {
+            literal.push('\\');
+            index += 1;
+            continue;
+        }
         if let Some((code, end)) = embedded_code(&characters, index, style)? {
             if !literal.is_empty() {
                 pieces.push(Piece::Literal(std::mem::take(&mut literal)));
@@ -71,12 +86,23 @@ pub fn split_interpolation(value: &str, style: InterpolationStyle) -> Parsed<Vec
 /// How many characters of literal text start at `index`: an escape sequence
 /// or a doubled brace counts as two.
 fn literal_length(value: &[char], index: usize, style: InterpolationStyle) -> usize {
+    if style == InterpolationStyle::VisualBasic {
+        return if matches!(value[index], '"' | '{' | '}')
+            && value.get(index + 1) == Some(&value[index])
+        {
+            2
+        } else {
+            1
+        };
+    }
     let backslash = value[index] == '\\';
     if backslash && style != InterpolationStyle::BackslashParentheses {
         return 2;
     }
-    if style == InterpolationStyle::Braces
-        && (starts_with_at(value, index, "{{") || starts_with_at(value, index, "}}"))
+    if matches!(
+        style,
+        InterpolationStyle::Braces | InterpolationStyle::CSharp
+    ) && (starts_with_at(value, index, "{{") || starts_with_at(value, index, "}}"))
     {
         return 2;
     }
@@ -106,6 +132,9 @@ fn embedded_code(
         let dollar = matches!(
             style,
             InterpolationStyle::Dollar
+                | InterpolationStyle::Kotlin
+                | InterpolationStyle::Dart
+                | InterpolationStyle::Groovy
                 | InterpolationStyle::DollarDoubled
                 | InterpolationStyle::DollarParentheses
         );
@@ -125,7 +154,20 @@ fn embedded_code(
         return Ok(None);
     };
     let start = index + open.chars().count();
-    let end = closing_index(value, start, *close)?;
+    let end = if has_nested_quotes(style) {
+        braced_delimiter_end(value, start, *close, style).ok_or_else(|| {
+            GrammarError::syntax(
+                if *close == ')' {
+                    "Unclosed \"(\" in text"
+                } else {
+                    "Unclosed \"{\" in text"
+                },
+                0,
+            )
+        })?
+    } else {
+        closing_index(value, start, *close)?
+    };
     let code: String = value[start..end - 1].iter().collect();
     Ok(Some((format!("{keep}{code}"), end)))
 }
@@ -135,10 +177,20 @@ fn closing_index(value: &[char], start: usize, close: char) -> Parsed<usize> {
     let inner = if close == '}' { '{' } else { '(' };
     let mut depth = 1;
     let mut end = start;
+    let mut quote = None;
     while end < value.len() && depth > 0 {
-        if value[end] == inner {
+        let ch = value[end];
+        if let Some(delimiter) = quote {
+            if ch == '\\' {
+                end += 1;
+            } else if ch == delimiter {
+                quote = None;
+            }
+        } else if matches!(ch, '"' | '\'') {
+            quote = Some(ch);
+        } else if ch == inner {
             depth += 1;
-        } else if value[end] == close {
+        } else if ch == close {
             depth -= 1;
         }
         end += 1;
@@ -150,4 +202,155 @@ fn closing_index(value: &[char], start: usize, close: char) -> Parsed<usize> {
         ));
     }
     Ok(end)
+}
+
+// An inline comment separates tokens in a field without introducing
+// a statement. Its delimiters were skipped by the scanner.
+pub(super) fn field_tokens(
+    code: &str,
+    syntax: &Syntax,
+    style: InterpolationStyle,
+) -> Parsed<Vec<Token>> {
+    let mut tokens = if syntax.id == "nim" {
+        tokenize(
+            &code
+                .replace("\\}", "}")
+                .replace("\\{", "{")
+                .replace("\\:", ":"),
+            syntax,
+        )?
+    } else {
+        tokenize(code, syntax)?
+    };
+    if has_nested_quotes(style) && style != InterpolationStyle::HashBraces {
+        tokens.retain(|t| t.kind != TokenType::Comment);
+    }
+    Ok(tokens)
+}
+
+pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
+    matches!(
+        style,
+        InterpolationStyle::HashBraces
+            | InterpolationStyle::DollarBraces
+            | InterpolationStyle::CSharp
+            | InterpolationStyle::VisualBasic
+            | InterpolationStyle::BackslashParentheses
+            | InterpolationStyle::DollarParentheses
+            | InterpolationStyle::Kotlin
+            | InterpolationStyle::DollarDoubled
+            | InterpolationStyle::Dart
+            | InterpolationStyle::Groovy
+    )
+}
+
+// A quoted argument inside a field opens its own context. In C#, VB and Scala only
+// a prefixed string interpolates. Plain strings can contain unmatched braces.
+pub(super) fn braced_delimiter_end(
+    source: &[char],
+    start: usize,
+    delimiter: char,
+    style: InterpolationStyle,
+) -> Option<usize> {
+    let vb = style == InterpolationStyle::VisualBasic;
+    let swift = style == InterpolationStyle::BackslashParentheses;
+    let dollar_prefix = style == InterpolationStyle::CSharp || vb;
+    let ruby = style == InterpolationStyle::HashBraces;
+    let template = style == InterpolationStyle::DollarBraces;
+    let interpolated = if template { '`' } else { '"' };
+    let scala = style == InterpolationStyle::DollarDoubled;
+    let dart = style == InterpolationStyle::Dart;
+    let julia = style == InterpolationStyle::DollarParentheses;
+    let slash_comments = !ruby && !vb && !julia;
+    let nested_comments = matches!(
+        style,
+        InterpolationStyle::Kotlin
+            | InterpolationStyle::DollarDoubled
+            | InterpolationStyle::Dart
+            | InterpolationStyle::BackslashParentheses
+    );
+    let &(open, close, _) = interpolation_openers(style).first()?;
+    let mut pending = vec![(delimiter, true)];
+    let mut index = start;
+    while let Some(&ch) = source.get(index) {
+        let (context, interpolates) = *pending.last()?;
+        let escape = if vb {
+            context == '"' && starts_with_at(source, index, "\"\"")
+        } else {
+            ch == '\\' && !(swift && context == '"' && source.get(index + 1) == Some(&'('))
+        };
+        if escape {
+            index += 2;
+        } else if ch == context {
+            index += 1;
+            pending.pop();
+            if pending.is_empty() {
+                return Some(index);
+            }
+        } else if matches!(context, '}' | ')') {
+            if julia && starts_with_at(source, index, "#=") {
+                index = super::comment_syntax::block_comment_end(
+                    source,
+                    index,
+                    &['#', '='],
+                    &['=', '#'],
+                    true,
+                    false,
+                )
+                .0;
+                continue;
+            }
+            if slash_comments && starts_with_at(source, index, "/*") {
+                index = super::comment_syntax::block_comment_end(
+                    source,
+                    index,
+                    &['/', '*'],
+                    &['*', '/'],
+                    nested_comments,
+                    false,
+                )
+                .0;
+                continue;
+            }
+            if (julia && ch == '#') || (slash_comments && starts_with_at(source, index, "//")) {
+                index += source[index..].iter().position(|&c| c == '\n')?;
+                continue;
+            }
+            if (swift || julia) && ch == '(' {
+                pending.push((')', false));
+            } else if ch == '{' {
+                pending.push(('}', false));
+            } else if template && ch == '`' {
+                pending.push((ch, true));
+            } else if matches!(ch, '"' | '\'') {
+                let prefix = source.get(index.wrapping_sub(1));
+                let interpolates = if dollar_prefix {
+                    prefix == Some(&'$')
+                } else if scala {
+                    prefix == Some(&'s')
+                } else {
+                    true
+                };
+                pending.push((ch, interpolates));
+            }
+            index += 1;
+        } else if ch == '\n' && !ruby && !vb && context != '`' {
+            return None;
+        } else if context == '"'
+            && interpolates
+            && ((dollar_prefix && starts_with_at(source, index, "{{"))
+                || (scala && starts_with_at(source, index, "$$")))
+        {
+            index += 2;
+        } else if (context == interpolated || (dart && context == '\''))
+            && interpolates
+            && starts_with_at(source, index, open)
+        {
+            pending.push((close, false));
+            index += open.len();
+        } else {
+            index += 1;
+        }
+    }
+    None
 }

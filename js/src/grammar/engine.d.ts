@@ -108,6 +108,9 @@ export declare function grammarEmitter(format: string):
   | null;
 export declare function parseNativeGrammar(source: string): Grammar;
 export declare function renderNativeGrammar(grammar: Grammar): string;
+/** Native Links Notation, preserving declarations, docs and concept metadata. */
+export declare function parseGrammarLinks(source: string): Grammar;
+export declare function renderGrammarLinks(grammar: Grammar): string;
 export interface GrammarMergeGroup {
   key: string;
   language: string;

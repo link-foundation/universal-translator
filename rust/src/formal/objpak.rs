@@ -1,8 +1,6 @@
 //! Interpret Portable Object Compiler string/set operations compositionally.
 use crate::meta::for_each::used_names;
-use crate::meta::{
-    GrammarError, Node, Settings, Value, binary, block, name, number, rewrite, walk,
-};
+use crate::meta::{GrammarError, Node, Settings, Value, block, name, number, rewrite, walk};
 use std::collections::HashMap;
 
 type Scope = HashMap<String, String>;
@@ -484,24 +482,9 @@ pub(crate) fn recognize_objpak(mut program: Node, settings: &Settings) -> Node {
 }
 
 pub(crate) fn normalize_objc_conditions(program: Node, settings: &Settings) -> Node {
-    if settings.from.split('@').next() != Some("objc") {
-        return program;
+    if settings.from.split('@').next() == Some("objc") {
+        crate::meta::truth::normalize_numeric_tests(program, "objc")
+    } else {
+        program
     }
-    rewrite(program, |mut current| {
-        if matches!(current.kind.as_str(), "While" | "If")
-            && let Some(condition) = current.node("condition")
-            && matches!(condition.str("type"), Some("integer" | "real"))
-        {
-            current.set(
-                "condition",
-                binary(
-                    "notEqual",
-                    condition.clone(),
-                    number(0.0).with("type", "integer"),
-                )
-                .with("type", "boolean"),
-            );
-        }
-        current
-    })
 }

@@ -1,22 +1,23 @@
 // Hailstone sequence in C++: count the steps to reach 1
 
 #include <iostream>
+#include <cstdint>
 
-int hailstone_steps(int number) {
-    int steps = 0;
-    while (number != 1) {
-        if (number % 2 == 0) {
-            number /= 2;
+std::int64_t hailstone_steps(std::int64_t number) {
+    std::int64_t steps = 0LL;
+    while (number != 1LL) {
+        if (number % 2LL == 0LL) {
+            number /= 2LL;
         } else {
-            number = 3 * number + 1;
+            number = 3LL * number + 1LL;
         }
-        steps += 1;
+        steps += 1LL;
     }
     return steps;
 }
 
 int main() {
-    for (int number = 1; number < 11; number++) {
+    for (std::int64_t number = 1LL; number < 11LL; number++) {
         std::cout << number << " takes " << hailstone_steps(number) << " steps" << std::endl;
     }
 }

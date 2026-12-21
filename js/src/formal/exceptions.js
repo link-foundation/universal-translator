@@ -10,6 +10,20 @@ import {
 } from './exception-handlers.js';
 const supported = new Set(['cpp', 'python', 'javascript', 'typescript']);
 
+// A return inside a nested callable exits only that callable.
+function returnsFromEntry(item) {
+  if (Array.isArray(item)) {
+    return item.some(returnsFromEntry);
+  }
+  if (
+    !item?.kind ||
+    ['Function', 'Lambda', 'BlockLambda', 'Closure'].includes(item.kind)
+  ) {
+    return false;
+  }
+  return item.kind === 'Return' || Object.values(item).some(returnsFromEntry);
+}
+
 export const withExceptions = (Base) =>
   class extends withCExceptions(withExceptionHandlers(Base)) {
     program(program) {
@@ -121,13 +135,10 @@ export const withExceptions = (Base) =>
     }
 
     main(program) {
-      let returns = false;
-      walk(program.main, (item) => {
-        if (item.kind === 'Return') {
-          returns = true;
-        }
-      });
-      if (!returns || this.syntax.entryPoint !== 'top-level') {
+      if (
+        this.syntax.entryPoint !== 'top-level' ||
+        !returnsFromEntry(program.main)
+      ) {
         return super.main(program);
       }
       if (!['python', 'javascript', 'typescript'].includes(this.id)) {

@@ -69,6 +69,7 @@ natural:
       else: (choice: (sequence: (reference: otherwise) (literal: ', ') (reference: do-this)) (literal: Else) (reference: otherwise))
       while: (choice: (sequence: (literal: 'While ') (capture: condition) (literal: ', ') (reference: repeat-this)) (sequence: (literal: 'While ') (capture: condition) (literal: ', ') (reference: do-this)) (sequence: (literal: 'While ') (capture: condition)))
       for: (choice: (sequence: (reference: range-loop) (literal: ', ') (reference: repeat-this)) (sequence: (reference: range-loop) (literal: ', ') (reference: do-this)) (reference: range-loop))
+      for-stepped: (sequence: (reference: collection-loop) (literal: ' from ') (capture: start) (literal: ' to ') (capture: end) (literal: ' exclusive in steps of ') (capture: step) (literal: ', ') (reference: repeat-this))
       for-each: (choice: (sequence: (reference: in-loop) (literal: ', ') (reference: repeat-this)) (sequence: (reference: in-loop) (literal: ', ') (reference: do-this)) (reference: in-loop))
       call: (sequence: (capture: callee) (literal: ' of (') (capture: arguments) (literal: ')'))
       call-without-arguments: (sequence: (capture: callee) (literal: ' of nothing'))

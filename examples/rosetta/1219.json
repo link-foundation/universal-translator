@@ -1,0 +1,16 @@
+{
+  "revision": 418131,
+  "scope": "priority",
+  "source": "function display(...values) {\n  let pos = 0;\n  while (pos < values.length) {\n    console.log(values[pos]);\n    pos++;\n  }\n}\ndisplay(11, 12, 13);\ndisplay();\ndisplay(7);\nconst squares = [];\nlet n = 1;\nwhile (n <= 4) {\n  squares.push(n * n);\n  n++;\n}\ndisplay(...squares);\n",
+  "sources": {
+    "python": "def display(*values):\n    pos = 0\n    while pos < len(values):\n        print(values[pos])\n        pos += 1\ndisplay(11, 12, 13)\ndisplay()\ndisplay(7)\nsquares = []\nn = 1\nwhile n <= 4:\n    squares.append(n * n)\n    n += 1\ndisplay(*squares)\n",
+    "go": "package main\nimport \"fmt\"\n\nfunc display(values ...int) {\n    pos := 0\n    for pos < len(values) {\n        fmt.Println(values[pos])\n        pos++\n    }\n}\nfunc main() {\n    display(11, 12, 13)\n    display()\n    display(7)\n    squares := []int{}\n    n := 1\n    for n <= 4 {\n        squares = append(squares, n * n)\n        n++\n    }\n    display(squares...)\n}\n",
+    "rust": "fn display(values: Vec<i64>) {\n    let mut pos = 0;\n    while pos < values.len() as i64 {\n        println!(\"{}\", values[pos as usize]);\n        pos += 1;\n    }\n}\nfn main() {\n    display(vec![11, 12, 13]);\n    display(vec![]);\n    display(vec![7]);\n    let mut squares: Vec<i64> = Vec::new();\n    let mut n = 1;\n    while n <= 4 {\n        squares.push(n * n);\n        n += 1;\n    }\n    display(squares);\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "11\n12\n13\n7\n1\n4\n9\n16\n"
+    }
+  ]
+}

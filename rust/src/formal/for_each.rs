@@ -11,9 +11,13 @@ pub use crate::meta::for_each::raise_for_each;
 /// Languages without a for-each loop write a counting loop over an index, and
 /// so do loops that change their own variable or array.
 pub fn expand_for_each(program: Node, settings: &Settings) -> Node {
-    let native = language_syntax(&settings.target)
-        .ok()
-        .is_some_and(|syntax| syntax.for_each.is_some());
+    if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
+        return program;
+    }
+    let native = settings.to == "sql"
+        || language_syntax(&settings.target)
+            .ok()
+            .is_some_and(|syntax| syntax.for_each.is_some());
     lower_for_each(program, &|each| {
         (native
             || settings.to == "rocq"

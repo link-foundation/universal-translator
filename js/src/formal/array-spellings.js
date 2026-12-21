@@ -5,12 +5,11 @@
 // the array and a fill loop from expandArrayFills (arrays.js) instead, and
 // languages that count from 1 add 1 to every index here.
 //
-// C has no array that knows its own length, so an array is a local
-// variable-length array (`int a[n];`) whose length is `sizeof a / sizeof
-// a[0]`; that is why arrays are only ever local variables.
+// Small C arrays expose their length through sizeof. The storage and
+// length passes carry counts for heap buffers and array parameters.
 
 import { realText, realValue } from './numbers.js';
-import { offset } from './arrays.js';
+import { cRealElements, goFillFunction, offset } from './arrays.js';
 
 const realArray = 'array<real>';
 const sharedNumber = new Set([
@@ -21,7 +20,10 @@ const sharedNumber = new Set([
   'gml',
 ]);
 
-function arrayValue(emitter, value, type) {
+export function arrayValue(emitter, value, type) {
+  if (type === 'array<text>' && emitter.id === 'rust') {
+    return emitter.expression(emitter.owned(value));
+  }
   if (
     type === realArray &&
     value.kind === 'Number' &&
@@ -86,12 +88,12 @@ const spellings = {
   },
   java: {
     literal: (elements) => `{${elements}}`,
-    create: (length) => `new int[${length}]`,
+    create: (length, fill, emitter) =>
+      `new ${emitter.syntax.types.integer}[${length}]`,
     length: (array) => `${array}.length`,
   },
   go: {
     literal: (elements) => `[]int{${elements}}`,
-    create: (length) => `make([]int, ${length})`,
     length: (array) => `len(${array})`,
   },
   rust: {
@@ -114,14 +116,15 @@ const spellings = {
     length: (array) => `${array}.count`,
   },
   perl: {
-    literal: (elements) => `(${elements})`,
-    create: (length, fill) => `(${fill}) x ${length}`,
-    createParent: 7,
-    length: (array) => `scalar(@${array.slice(1)})`,
+    literal: (elements) => `[${elements}]`,
+    create: (length, fill) => `[(${fill}) x ${length}]`,
+    lengthParent: 7,
+    open: '->[',
+    length: (array) => `scalar(@{${array}})`,
   },
   dart: {
     literal: (elements) => `[${elements}]`,
-    create: (length, fill) => `List.filled(${length}, ${fill})`,
+    create: (length, fill) => `List.filled(${length}, ${fill}, growable: true)`,
     length: (array) => `${array}.length`,
   },
   scala: {
@@ -243,9 +246,17 @@ const textArrayTypes = {
   java: 'String[]',
   go: '[]string',
   rust: 'Vec<String>',
-  kotlin: 'List<String>',
+  kotlin: 'Array<String>',
+  csharp: 'string[]',
+  scala: 'Array[String]',
+  d: 'string[]',
+  groovy: 'List<String>',
+  nim: 'seq[string]',
+  vb: 'String()',
+  pascal: 'array of UTF8String',
   swift: '[String]',
   dart: 'List<String>',
+  zig: '[]const []const u8',
 };
 
 function arrayType(emitter, meta) {
@@ -260,6 +271,12 @@ function arrayType(emitter, meta) {
     if (meta === 'array<text>') {
       emitter.uses.add('string');
     }
+  }
+  if (meta === 'array' && emitter.id === 'cpp') {
+    return `std::vector<${emitter.syntax.types.integer}>`;
+  }
+  if (meta === 'array' && emitter.id === 'java') {
+    return `${emitter.syntax.types.integer}[]`;
   }
   return written;
 }
@@ -286,6 +303,11 @@ const realArrayTypes = {
   rocq: 'list float',
 };
 
+const textLiterals = {
+  go: (elements) => `[]string{${elements}}`,
+  kotlin: (elements) => `arrayOf(${elements})`,
+};
+
 const realLiterals = {
   go: (elements) => `[]float64{${elements}}`,
   kotlin: (elements) => `doubleArrayOf(${elements})`,
@@ -294,29 +316,24 @@ const realLiterals = {
 const realConstructors = {
   csharp: (length) => `new double[${length}]`,
   java: (length) => `new double[${length}]`,
-  go: (length) => `make([]float64, ${length})`,
   kotlin: (length, fill) => `DoubleArray(${length}) { ${fill} }`,
   swift: (length, fill) => `[Double](repeating: ${fill}, count: ${length})`,
   d: (length) => `new double[${length}]`,
 };
 
 const mutableContainers = new Set(['rust', 'swift', 'nim']);
-const emptyArrayTypes = { swift: '[Int]', nim: 'seq[int]' };
 
 function emptyGrowingArray(
   emitter,
   { name, value, elementsAssigned, type: kind }
 ) {
-  const type = (kind === realArray ? realArrayTypes : emptyArrayTypes)[
-    emitter.id
-  ];
   if (
-    type &&
+    ['swift', 'nim'].includes(emitter.id) &&
     elementsAssigned &&
     value.kind === 'ArrayLiteral' &&
     !value.elements.length
   ) {
-    return `var ${name}: ${type} = ${emitter.expression(value)}`;
+    return `var ${name}: ${emitter.type(kind)} = ${emitter.expression(value)}`;
   }
   return undefined;
 }
@@ -327,8 +344,8 @@ function filledArrayDeclaration(emitter, name, value, type) {
       emitter.uses.add('vector');
       return `${emitter.type(type)} ${name}(${emitter.expression(value.length)}, ${emitter.expression(value.fill)});`;
     case 'pascal':
-      // SetLength fills the new elements with zeros.
-      return `SetLength(${name}, ${emitter.expression(value.length)});`;
+      // Pascal hoists locals out of loops. SetLength alone preserves old elements.
+      return `${name} := nil; SetLength(${name}, ${emitter.expression(value.length)});`;
     case 'vb':
       // Dim a(last) As Long: the bound is the last index, and the new
       // elements are zeros.
@@ -338,10 +355,91 @@ function filledArrayDeclaration(emitter, name, value, type) {
   }
 }
 
+function textAllocation(emitter, length, fill) {
+  if (emitter.id === 'java') {
+    if (fill.kind !== 'Null') {
+      throw new Error('Java needs a declaration to fill a text array');
+    }
+    return `new String[${emitter.expression(length)}]`;
+  }
+  if (fill.kind !== 'Text' || fill.value !== '') {
+    throw new Error(
+      `${emitter.syntax.label} needs a declaration to fill nonempty strings`
+    );
+  }
+  return `new string[${emitter.expression(length)}]`;
+}
+
+function goAllocation(emitter, length, fill, type) {
+  const element =
+    type === realArray ? 'float64' : type === 'array<text>' ? 'string' : 'int';
+  const size = emitter.expression(length);
+  if (
+    (fill.kind === 'Number' && fill.value === 0) ||
+    (fill.kind === 'Text' && fill.value === '')
+  ) {
+    return `make([]${element}, ${size})`;
+  }
+  return `${goFillFunction(element)}(${size}, ${arrayValue(emitter, fill, type)})`;
+}
+
+function newArray(emitter, { length, fill, type }, parent) {
+  if (emitter.id === 'go') {
+    return goAllocation(emitter, length, fill, type);
+  }
+  if (type === 'array<text>' && ['java', 'd'].includes(emitter.id)) {
+    return textAllocation(emitter, length, fill);
+  }
+  if (emitter.id === 'swift' && emitter.syntax.version === '1') {
+    const element = type === realArray ? 'Double' : 'Int';
+    return `[${element}](count: ${emitter.expression(length)}, repeatedValue: ${arrayValue(emitter, fill, type)})`;
+  }
+  const spelling = emitter.spelling();
+  const create =
+    (type === realArray && realConstructors[emitter.id]) || spelling.create;
+  if (!create) {
+    throw new Error(`${emitter.syntax.id} cannot write a filled array`);
+  }
+  if (spelling.uses) {
+    emitter.uses.add(spelling.uses);
+  }
+  const result = create(
+    emitter.expression(
+      length,
+      spelling.lengthParent ?? spelling.createParent ?? 0
+    ),
+    arrayValue(emitter, fill, type),
+    emitter
+  );
+  return spelling.createParent && parent > 6 ? `(${result})` : result;
+}
+
+function cArrayDeclaration(emitter, statement, type) {
+  const { name, value } = statement;
+  if (statement.fileBuffer) {
+    const buffer = type === 'array<text>' ? 'ut_file_lines' : 'ut_file_bytes';
+    return `${buffer} ${name} = ${emitter.expression(value)};`;
+  }
+  const element =
+    type === 'array<text>'
+      ? emitter.type('text')
+      : type === realArray
+        ? emitter.type('real')
+        : emitter.type('integer');
+  return value.kind === 'NewArray'
+    ? `${element} ${name}[${emitter.expression(value.length)}];`
+    : `${element} ${name}[] = ${emitter.expression(value)};`;
+}
+
 function arrayDeclaration(emitter, statement) {
   const { name, value } = statement;
   const real = statement.type === realArray;
-  const type = real ? realArray : 'array';
+  const type =
+    statement.type === 'array<text>'
+      ? statement.type
+      : real
+        ? realArray
+        : 'array';
   if (value.kind === 'NewArray') {
     const filled = filledArrayDeclaration(emitter, name, value, type);
     if (filled) {
@@ -350,14 +448,8 @@ function arrayDeclaration(emitter, statement) {
   }
   const mutable = statement.mutable || statement.elementsAssigned;
   switch (emitter.id) {
-    case 'c': {
-      const element = real ? emitter.type('real') : 'int';
-      return value.kind === 'NewArray'
-        ? `${element} ${name}[${emitter.expression(value.length)}];`
-        : `${element} ${name}[] = ${emitter.expression(value)};`;
-    }
-    case 'perl':
-      return `my @${name} = ${emitter.expression(value)};`;
+    case 'c':
+      return cArrayDeclaration(emitter, statement, type);
     case 'rust':
       return `let ${mutable ? 'mut ' : ''}${name}: ${emitter.type(type)} = ${emitter.expression(value)};`;
     default:
@@ -372,8 +464,70 @@ function arrayDeclaration(emitter, statement) {
   });
 }
 
+function cCompoundLiteral(emitter, value) {
+  if (value.type === 'array<text>') {
+    if (
+      !value.elements.length ||
+      value.elements.some((element) => element.kind !== 'Text')
+    ) {
+      throw new Error('C compound arrays require nonempty text literals');
+    }
+    return `(const char *[])${emitter.expression(value)}`;
+  }
+  if (value.type === realArray) {
+    if (
+      !cRealElements(value.elements) ||
+      value.elements.some(
+        (part) => part.kind !== 'Number' && part.type !== 'real'
+      )
+    ) {
+      throw new Error('C compound arrays require independent real elements');
+    }
+    return `(double[])${emitter.expression(value)}`;
+  }
+  const wide = emitter.type('integer') === 'long long';
+  if (
+    !value.elements.length ||
+    value.elements.some(
+      (element) =>
+        element.kind !== 'Number' ||
+        element.type !== 'integer' ||
+        !Number.isSafeInteger(element.value) ||
+        (!wide && (element.value < -2147483648 || element.value > 2147483647))
+    )
+  ) {
+    throw new Error('C compound arrays require nonempty numeric literals');
+  }
+  return `(${emitter.type('integer')}[])${emitter.expression(value)}`;
+}
+
 export const withArrays = (Base) =>
   class ArrayEmitter extends Base {
+    returnStatement(statement) {
+      const { value } = statement;
+      if (
+        ['java', 'csharp'].includes(this.id) &&
+        value?.kind === 'ArrayLiteral'
+      ) {
+        return `return ${this.callArgument(value)}${this.terminator()}`;
+      }
+      return super.returnStatement(statement);
+    }
+
+    callArgument(value) {
+      // A bare braced initializer is only valid in a declaration.
+      if (
+        ['java', 'csharp'].includes(this.id) &&
+        value.kind === 'ArrayLiteral'
+      ) {
+        return `new ${this.type(value.type ?? 'array')}${this.expression(value)}`;
+      }
+      if (this.id === 'c' && value.kind === 'ArrayLiteral') {
+        return cCompoundLiteral(this, value);
+      }
+      return this.expression(value);
+    }
+
     spelling() {
       return (
         versionSpellings[`${this.id}@${this.syntax.version}`] ??
@@ -392,7 +546,7 @@ export const withArrays = (Base) =>
         case 'ArrayLiteral':
           return this.arrayLiteral(expression.elements, expression.type);
         case 'NewArray':
-          return this.newArray(expression, parent);
+          return newArray(this, expression, parent);
         case 'Index':
           return this.indexed(expression);
         case 'Length':
@@ -404,31 +558,12 @@ export const withArrays = (Base) =>
 
     arrayLiteral(elements, type) {
       const literal =
+        (type === 'array<text>' && textLiterals[this.id]) ||
         (type === realArray && realLiterals[this.id]) ||
         this.spelling().literal;
       return literal(
         elements.map((element) => arrayValue(this, element, type)).join(', ')
       );
-    }
-
-    newArray({ length, fill, type }, parent) {
-      const spelling = this.spelling();
-      const create =
-        (type === realArray && realConstructors[this.id]) || spelling.create;
-      if (!create) {
-        throw new Error(`${this.syntax.id} cannot write a filled array`);
-      }
-      if (spelling.uses) {
-        this.uses.add(spelling.uses);
-      }
-      const result = create(
-        this.expression(
-          length,
-          spelling.lengthParent ?? spelling.createParent ?? 0
-        ),
-        arrayValue(this, fill, type)
-      );
-      return spelling.createParent && parent > 6 ? `(${result})` : result;
     }
 
     // The written index of an element: counted from 1 where arrays start
@@ -448,7 +583,12 @@ export const withArrays = (Base) =>
       return `${this.variable(array)}${open}${this.writtenIndex(index)}${close}`;
     }
 
-    indexed({ array, index }) {
+    indexed({ array, index, type }) {
+      // An input scalar can contain a raw NUL. Extract the element of
+      // the list, as single brackets would leave a one-element list.
+      if (this.id === 'r' && type === 'text' && this.uses.has('input-lines')) {
+        return `${this.variable(array.name)}[[${this.writtenIndex(index)}]]`;
+      }
       return this.element(array.name, index);
     }
 
@@ -467,7 +607,8 @@ export const withArrays = (Base) =>
       }
       if (
         statement.kind === 'Declaration' &&
-        (statement.type === 'array' ||
+        (statement.fileBuffer ||
+          statement.type === 'array' ||
           statement.type === realArray ||
           statement.value?.kind === 'ArrayLiteral' ||
           statement.value?.kind === 'NewArray')
@@ -480,7 +621,7 @@ export const withArrays = (Base) =>
 
     indexAssignment({ name, index, value, type }) {
       const operator = this.syntax.assignment ?? '=';
-      return `${this.element(name, index)} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : undefined)}${this.terminator()}`;
+      return `${this.element(name, index)} ${operator} ${arrayValue(this, value, type === 'real' ? realArray : type === 'text' ? 'array<text>' : undefined)}${this.terminator()}`;
     }
 
     arrayDeclaration(statement) {
@@ -489,7 +630,11 @@ export const withArrays = (Base) =>
 
     prelude(program) {
       const lines = super.prelude(program);
+      if (this.id === 'cpp' && this.syntax.types.integer === 'std::int64_t') {
+        this.uses.add('cstdint');
+      }
       const extra = {
+        cstdint: ['#include <cstdint>', /^#(include|import) /],
         vector: ['#include <vector>', /^#(include|import) /],
         sequtils: ['import std/sequtils', /^import /],
       };
@@ -507,3 +652,11 @@ export const withArrays = (Base) =>
       return lines;
     }
   };
+
+// A bare cast before < starts a generic argument list in Rust. This also
+// covers a larger expression ending with a cast of a collection length.
+export function groupLengthCast(language, operator, left) {
+  return language === 'rust' && operator === 'less' && left.endsWith(' as i64')
+    ? `(${left})`
+    : left;
+}

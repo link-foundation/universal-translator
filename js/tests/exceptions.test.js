@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'test-anywhere';
 import { createTranslator, detectLanguage } from '../src/index.js';
+import { languageSyntax } from '../src/formal/languages.js';
+import { parseProgram } from '../src/formal/parser.js';
 
 const translator = createTranslator();
 const source = readFileSync(
@@ -20,6 +22,29 @@ function execute(source, language) {
 }
 
 describe('typed exception handling', () => {
+  it('reads Java qualified throws lists and local byte array declarations', () => {
+    const java = `class Main {
+      static void main(String[] args)
+          throws java.io.IOException,
+                 InterruptedException {
+        byte[] contents = readBytes();
+      }
+    }`;
+    const [mainClass] = parseProgram(java, languageSyntax('java')).items;
+    const [method] = mainClass.items;
+    expect(method.name).toBe('main');
+    const [contents] = method.body.statements;
+    expect(contents.kind).toBe('Declaration');
+    expect(contents.type).toBe('source:byte [ ]');
+    expect(contents.value.callee).toBe('readBytes');
+    expect(() =>
+      parseProgram(
+        java.replace('InterruptedException {', '{'),
+        languageSyntax('java')
+      )
+    ).toThrow();
+  });
+
   it('distinguishes a try body, typed handler and throw value', () => {
     const meta = translator.toMeta(source, 'cpp');
     const [attempt] = meta.main.statements;
@@ -128,4 +153,16 @@ console.log(result());`;
     expect(result.text).toContain('return e');
     expect(result.text.includes('SystemExit')).toBe(false);
   });
+});
+
+it('separates entry returns from returns in a nested callable', () => {
+  const local =
+    'const n = (() => {if(flag){return 1;}else{return 3;}})(); console.log(n);';
+  const main = 'int main(){if(1>0){return 8;}}';
+  for (const to of ['javascript', 'typescript']) {
+    const nested = translator.translate(local, 'javascript', to);
+    expect(nested.includes('process.exit(')).toBe(false);
+    expect(nested).toContain('return 3;');
+    expect(translator.translate(main, 'cpp', to)).toContain('process.exit(');
+  }
 });

@@ -1,0 +1,124 @@
+{
+  "revision": 419744,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "source.txt": "",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": ""
+      },
+      "stdout": "0\n"
+    },
+    {
+      "files": {
+        "source.txt": "no directives here\n\nend",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": "no directives here\n\nend"
+      },
+      "stdout": "0\n"
+    },
+    {
+      "files": {
+        "source.txt": "before\n#include \"one.inc\"\n#include \"two.inc\"\nafter\n",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": "before\nconst n = 1;\nα = \"🍎\"\r\nafter\n"
+      },
+      "stdout": "2\n"
+    },
+    {
+      "files": {
+        "source.txt": "include!(\"one.inc\");\r\ninclude!(\"two.inc\");",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": "const n = 1;\nα = \"🍎\"\r\n"
+      },
+      "stdout": "2\n"
+    },
+    {
+      "files": {
+        "source.txt": "#include \"empty.inc\"\n#include \"tail.inc\"\nmore\n",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": "lastmore\n"
+      },
+      "stdout": "2\n"
+    },
+    {
+      "files": {
+        "source.txt": "#include \"one.inc\"\n#include \"nested.inc\"\ninclude!(\"one.inc\");\n",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": "const n = 1;\n#include \"one.inc\"\nconst n = 1;\n"
+      },
+      "stdout": "3\n"
+    },
+    {
+      "files": {
+        "source.txt": " #include \"one.inc\"\n#include \"../one.inc\"\ninclude!(\"two.inc\")\n#include \".inc\"\n#include \"one.inc\" // tail",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": " #include \"one.inc\"\n#include \"../one.inc\"\ninclude!(\"two.inc\")\n#include \".inc\"\n#include \"one.inc\" // tail"
+      },
+      "stdout": "0\n"
+    },
+    {
+      "files": {
+        "source.txt": "✓\r\n#include \"one.inc\"\r\n\r\n#include \"tail.inc\"",
+        "one.inc": "const n = 1;\n",
+        "two.inc": "α = \"🍎\"\r\n",
+        "empty.inc": "",
+        "nested.inc": "#include \"one.inc\"\n",
+        "tail.inc": "last"
+      },
+      "written": {
+        "expanded.txt": "✓\r\nconst n = 1;\n\r\nlast"
+      },
+      "stdout": "2\n"
+    }
+  ],
+  "source": "import { readFile, writeFile } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_compare\n// prettier-ignore\n/* eslint-disable no-var -- This runtime helper also runs in ES5. */\nfunction ut_scalar_compare(left, right) {\n    var a = left.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    var b = right.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n    function scalar(character) {\n        var high = character.charCodeAt(0);\n        return character.length === 1 ? high\n            : (high - 0xD800) * 0x400 + character.charCodeAt(1) - 0xDC00 + 0x10000;\n    }\n    for (var index = 0; index < Math.min(a.length, b.length); index++) {\n        var order = scalar(a[index]) - scalar(b[index]);\n        if (order !== 0) {\n            return order < 0 ? -1 : 1;\n        }\n    }\n    return a.length < b.length ? -1 : a.length > b.length ? 1 : 0;\n}\n/* eslint-enable no-var */\n\nfunction expand(path) {\n  const text = readFile(path);\n  const size = ut_scalar_length(text);\n  let count = 0;\n  let out = \"\";\n  let start = 0;\n  while (start < size) {\n    let end = start;\n    while (end < size && ut_scalar_at(text, end) !== \"\\n\") end++;\n    let next = end;\n    if (end < size) {\n      next++;\n      if (end > start && ut_scalar_at(text, end - 1) === \"\\r\") end--;\n    }\n    let cut = 0;\n    if (end - start >= 16) {\n      const prefix = ut_scalar_slice(text, start, start + 10);\n      if (prefix === \"#include \\\"\" && ut_scalar_at(text,end - 1) === \"\\\"\") cut = end - 1;\n      if (prefix === \"include!(\\\"\" && ut_scalar_slice(text,end - 3,end) === \"\\\");\") cut = end - 3;\n    }\n    let valid = 0;\n    if (cut > start + 14 && ut_scalar_slice(text, cut - 4, cut) === \".inc\") {\n      valid = 1;\n      for (let i = start + 10; i < cut - 4; i++) {\n        const c = ut_scalar_at(text,i);\n        if (ut_scalar_compare(c,\"a\") < 0 || ut_scalar_compare(c,\"z\") > 0) valid = 0;\n      }\n    }\n    if (valid === 1) {\n      const file = ut_scalar_slice(text, start + 10, cut);\n      const body = readFile(file);\n      out += body;\n      count++;\n    } else {\n      out += ut_scalar_slice(text,start,next);\n    }\n    start = next;\n  }\n  writeFile(\"expanded.txt\", out);\n  return count;\n}\n\nconsole.log(expand(\"source.txt\"));\n",
+  "sources": {
+    "python": "from common_library import read_file, write_file\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\n# Universal Translator Unicode scalar operation: ut_scalar_compare\ndef ut_scalar_compare(left, right):\n    return (left > right) - (left < right)\n\ndef expand(path):\n    source = read_file(path)\n    output = \"\"\n    pos = 0\n    count = 0\n    size = ut_scalar_length(source)\n    while pos < size:\n        begin = pos\n        while pos < size and ut_scalar_at(source, pos) != \"\\n\":\n            pos += 1\n        limit = pos\n        if pos < size:\n            if limit > begin and ut_scalar_at(source, limit - 1) == \"\\r\":\n                limit -= 1\n            pos += 1\n        line = ut_scalar_slice(source, begin, limit)\n        length = limit - begin\n        stop = 0\n        if length >= 16:\n            tag = ut_scalar_slice(line, 0, 10)\n            if tag == \"#include \\\"\" and ut_scalar_slice(line, length - 5, length) == \".inc\\\"\":\n                stop = length - 5\n            if tag == \"include!(\\\"\" and ut_scalar_slice(line, length - 7, length) == \".inc\\\");\":\n                stop = length - 7\n        end = 10\n        while end < stop:\n            ch = ut_scalar_at(line, end)\n            if ut_scalar_compare(ch, \"a\") < 0 or ut_scalar_compare(ch, \"z\") > 0:\n                stop = 0\n            end += 1\n        if stop > 10:\n            name = ut_scalar_slice(line, 10, stop + 4)\n            content = read_file(name)\n            output += content\n            count += 1\n        else:\n            output += ut_scalar_slice(source, begin, pos)\n    write_file(\"expanded.txt\", output)\n    return count\n\nprint(expand(\"source.txt\"))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_compare\nfunc ut_scalar_compare(left string, right string) int {\n    if left < right {\n        return -1\n    }\n    if left > right {\n        return 1\n    }\n    return 0\n}\n\nfunc expand(path string) int {\n    input := utReadFile(path)\n    length := ut_scalar_length(input)\n    result := \"\"\n    copies := 0\n    start := 0\n    for start < length {\n        finish := start\n        for finish < length && ut_scalar_at(input,finish) != \"\\n\" {\n            finish++\n        }\n        next := finish\n        if finish < length {\n            next++\n            if finish > start && ut_scalar_at(input,finish - 1) == \"\\r\" {\n                finish--\n            }\n        }\n        i := start + 10\n        for i < finish && ut_scalar_compare(ut_scalar_at(input,i),\"a\") >= 0 && ut_scalar_compare(ut_scalar_at(input,i),\"z\") <= 0 {\n            i++\n        }\n        use := 0\n        if i > start + 10 {\n            prefix := ut_scalar_slice(input,start,start+10)\n            suffix := ut_scalar_slice(input,i,finish)\n            if prefix == \"#include \\\"\" && suffix == \".inc\\\"\" {\n                use = 1\n            }\n            if prefix == \"include!(\\\"\" && suffix == \".inc\\\");\" {\n                use = 1\n            }\n        }\n        if use == 1 {\n            file := ut_scalar_slice(input,start+10,i+4)\n            included := utReadFile(file)\n            result += included\n            copies++\n        } else {\n            result += ut_scalar_slice(input,start,next)\n        }\n        start = next\n    }\n    utWriteFile(\"expanded.txt\", result)\n    return copies\n}\n\nfunc main() {\n    fmt.Println(expand(\"source.txt\"))\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file, write_file};\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_compare\nfn ut_scalar_compare(left: &str, right: &str) -> i64 {\n    match left.cmp(right) {\n        std::cmp::Ordering::Less => -1,\n        std::cmp::Ordering::Equal => 0,\n        std::cmp::Ordering::Greater => 1,\n    }\n}\n\nfn expand(path: &str) -> i64 {\n    let source = read_file(path);\n    let mut buffer = String::new();\n    let mut copies = 0;\n    let size = ut_scalar_length(&source);\n    let mut start = 0;\n    while start < size {\n        let mut stop = start;\n        while stop < size && ut_scalar_at(&source, stop) != \"\\n\" {\n            stop += 1;\n        }\n        let mut next = stop;\n        if stop < size {\n            next += 1;\n            if stop > start && ut_scalar_at(&source, stop - 1) == \"\\r\" {\n                stop -= 1;\n            }\n        }\n        let mut edge = 0;\n        if stop - start >= 16 {\n            let prefix = ut_scalar_slice(&source, start, start + 10);\n            if prefix == \"#include \\\"\" && ut_scalar_slice(&source, stop - 5, stop) == \".inc\\\"\" {\n                edge = stop - 5;\n            }\n            if prefix == \"include!(\\\"\" && ut_scalar_slice(&source, stop - 7, stop) == \".inc\\\");\" {\n                edge = stop - 7;\n            }\n        }\n        let mut i = edge;\n        while i > start + 10 {\n            i -= 1;\n            let c = ut_scalar_at(&source, i);\n            if ut_scalar_compare(&c, \"a\") < 0 || ut_scalar_compare(&c, \"z\") > 0 {\n                edge = 0;\n            }\n        }\n        if edge > start + 10 {\n            let file = ut_scalar_slice(&source, start + 10, edge + 4);\n            let inserted = read_file(&file);\n            buffer.push_str(&inserted);\n            copies += 1;\n        } else {\n            buffer.push_str(&ut_scalar_slice(&source, start, next));\n        }\n        start = next;\n    }\n    write_file(\"expanded.txt\", &buffer);\n    copies\n}\n\nfn main() {\n    println!(\"{}\", expand(\"source.txt\"));\n}\n"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "revision": 416002,
+  "scope": "priority",
+  "source": "import { readCharacter } from './common-library.mjs';\n\nlet ch = readCharacter();\nwhile (ch !== \"\") {\n  console.log(ch);\n  ch = readCharacter();\n}\n",
+  "sources": {
+    "python": "from common_library import read_character\n\nsymbol = read_character()\nwhile symbol != \"\":\n    print(symbol)\n    symbol = read_character()\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    current := utReadCharacter()\n    for current != \"\" {\n        fmt.Println(current)\n        current = utReadCharacter()\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_character;\n\nfn main() {\n    let mut scalar = read_character();\n    while scalar != \"\" {\n        println!(\"{}\", scalar);\n        scalar = read_character();\n    }\n}\n"
+  },
+  "runs": [
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": ""
+      },
+      "stdout": ""
+    },
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": "Aé終🦊é"
+      },
+      "stdout": "A\né\n終\n🦊\ne\ń\n"
+    },
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": "\u0000\r\n\t"
+      },
+      "stdout": "\u0000\n\r\n\n\n\t\n"
+    },
+    {
+      "stdinFile": "data/in.txt",
+      "files": {
+        "data/in.txt": "𐐀"
+      },
+      "stdout": "𐐀\n"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "revision": 417341,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "a.txt": "Goodbye London!",
+        "b.txt": "🍏Goodbye London!\r\nGoodbye London!Goodbye London!!",
+        "c.txt": "Goodbye London"
+      },
+      "stdout": "1\n3\n0\n",
+      "written": {
+        "a.txt": "Hello New York!",
+        "b.txt": "🍏Hello New York!\r\nHello New York!Hello New York!!",
+        "c.txt": "Goodbye London"
+      }
+    },
+    {
+      "files": {
+        "a.txt": "",
+        "b.txt": "no matches\n",
+        "c.txt": "Goodbye London? Goodbye London!"
+      },
+      "stdout": "0\n0\n1\n",
+      "written": {
+        "a.txt": "",
+        "b.txt": "no matches\n",
+        "c.txt": "Goodbye London? Hello New York!"
+      }
+    }
+  ],
+  "source": "import { readFile, writeFile } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nfunction rewrite(path) {\n  const text = readFile(path);\n  let changed = 0;\n  const size = ut_scalar_length(text);\n  let result = \"\";\n  let start = 0;\n  let i = 0;\n  while (i + 15 <= size) {\n    if (ut_scalar_slice(text, i, i + 15) === \"Goodbye London!\") {\n      result += ut_scalar_slice(text, start, i);\n      result += \"Hello New York!\";\n      changed++;\n      i += 15;\n      start = i;\n    } else {\n      i++;\n    }\n  }\n  result += ut_scalar_slice(text, start, size);\n  writeFile(path, result);\n  return changed;\n}\n\nconsole.log(rewrite(\"a.txt\"));\nconsole.log(rewrite(\"b.txt\"));\nconsole.log(rewrite(\"c.txt\"));\n",
+  "sources": {
+    "python": "from common_library import read_file, write_file\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\ndef rewrite(path):\n    original = read_file(path)\n    changed = 0\n    end = ut_scalar_length(original)\n    result = \"\"\n    pos = 0\n    while pos < end:\n        if pos + 15 <= end and ut_scalar_slice(original, pos, pos + 15) == \"Goodbye London!\":\n            result += \"Hello New York!\"\n            changed += 1\n            pos += 15\n        else:\n            result += ut_scalar_at(original, pos)\n            pos += 1\n    write_file(path, result)\n    return changed\n\nprint(rewrite(\"a.txt\"))\nprint(rewrite(\"b.txt\"))\nprint(rewrite(\"c.txt\"))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc rewrite(path string) int {\n    source := utReadFile(path)\n    changed := 0\n    needle := \"Goodbye London!\"\n    width := ut_scalar_length(needle)\n    n := ut_scalar_length(source)\n    result := \"\"\n    start := 0\n    for end := width; end <= n; end++ {\n        if end - width >= start && ut_scalar_slice(source, end - width, end) == needle {\n            result += ut_scalar_slice(source, start, end - width)\n            result += \"Hello New York!\"\n            changed++\n            start = end\n        }\n    }\n    result += ut_scalar_slice(source, start, n)\n    utWriteFile(path, result)\n    return changed\n}\n\nfunc main() {\n    fmt.Println(rewrite(\"a.txt\"))\n    fmt.Println(rewrite(\"b.txt\"))\n    fmt.Println(rewrite(\"c.txt\"))\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file, write_file};\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfn ut_scalar_length(text: &str) -> i64 {\n    text.chars().count() as i64\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn rewrite(path: &str) -> i64 {\n    let text = read_file(path);\n    let mut changed = 0;\n    let mut buffer = String::new();\n    let mut pos = 0;\n    let size = ut_scalar_length(&text);\n    while pos < size {\n        if size - pos >= 15 && ut_scalar_slice(&text, pos, pos + 15) == \"Goodbye London!\" {\n            buffer.push_str(\"Hello New York!\");\n            changed += 1;\n            pos += 15;\n        } else {\n            buffer.push_str(&ut_scalar_at(&text, pos));\n            pos += 1;\n        }\n    }\n    write_file(path, &buffer);\n    changed\n}\n\nfn main() {\n    println!(\"{}\", rewrite(\"a.txt\"));\n    println!(\"{}\", rewrite(\"b.txt\"));\n    println!(\"{}\", rewrite(\"c.txt\"));\n}\n"
+  }
+}

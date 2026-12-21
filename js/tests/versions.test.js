@@ -63,13 +63,30 @@ describe('programming language versions', () => {
     ).toBe(translateFragment('print("a" + 1)', 'python', 'javascript'));
   });
 
-  it('declines host I/O that requires Python 3 when writing Python 2', () => {
-    expect(() =>
+  it('uses the shared UTF-8 input and file bindings in Python 2', () => {
+    expect(
       translate(read('user-input-text'), 'javascript', 'python@2')
-    ).toThrow('python@2 does not support standard-input');
-    expect(() =>
+    ).toContain('from common_library import read_line');
+    expect(
       translate(read('write-entire-file'), 'javascript', 'python@2')
-    ).toThrow('python@2 does not support file-io');
+    ).toContain('from common_library import read_file, write_file');
+    expect(
+      translate(read('read-a-file-line-by-line'), 'javascript', 'python@2')
+    ).toContain('from common_library import read_file_lines');
+    const source = `import { appendFile, listDirectory } from './common-library.mjs';
+for (const name of listDirectory("tree")) {
+  appendFile("names", name);
+}
+`;
+    const written = translate(source, 'javascript', 'python@2');
+    expect(written).toContain('list_directory("tree")');
+    expect(written).toContain('append_file("names", name)');
+    expect(
+      sameMeaning(
+        translator.toMeta(source, 'javascript'),
+        translator.toMeta(written, 'python@2')
+      )
+    ).toBe(true);
   });
 
   it('keeps the meaning of every supported task written in Python 2', () => {
@@ -84,7 +101,7 @@ describe('programming language versions', () => {
         continue;
       }
       const python2 = translator.fromMeta(meta, target);
-      const back = translator.toMeta(python2, 'python');
+      const back = translator.toMeta(python2, target);
       expect([task, sameMeaning(meta, back)]).toEqual([task, true]);
     }
   });
@@ -146,7 +163,7 @@ describe('older versions of Lua, PHP and C#', () => {
           continue; // Declined by the support declarations.
         }
         const written = translator.fromMeta(meta, target);
-        const back = translator.toMeta(written, splitVersion(target).id);
+        const back = translator.toMeta(written, target);
         expect([target, task, sameMeaning(meta, back)]).toEqual([
           target,
           task,

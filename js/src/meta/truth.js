@@ -5,7 +5,8 @@
 // truth value besides 0 and 1: `return 1` alone is a number. Its literal
 // returns then become false and true.
 
-import { node, rewrite, walk } from './tree.js';
+import { inheritOrigin } from '../translation/source-origins.js';
+import { node, number, rewrite, walk } from './tree.js';
 
 const comparisons = new Set([
   'equal',
@@ -47,13 +48,13 @@ const isZeroTest = (expression) =>
   expression.left?.kind === 'Call' &&
   isZero(expression.right);
 
-// Functions called somewhere other than as a condition. The tree is
-// copied while walking, so calls are counted per function name.
-function callUses(program) {
+// Count each use per function name. The same call node may occur in
+// both a condition and a value expression.
+function callUses(program, zeroOnly) {
   const asCondition = new Map();
   const count = (map, callee) => map.set(callee, (map.get(callee) ?? 0) + 1);
   const conditions = (expression) => {
-    if (expression?.kind === 'Call') {
+    if (!zeroOnly && expression?.kind === 'Call') {
       count(asCondition, expression.callee);
     } else if (isZeroTest(expression)) {
       count(asCondition, expression.left.callee);
@@ -92,9 +93,20 @@ function returnedValues(body) {
   return values;
 }
 
-export function raiseTruthFunctions(program) {
+// An explicit numeric test can be compared with the recovered predicate
+// only if no caller observes the number and no path can fall through.
+function integerPredicate(item, called) {
+  return (
+    called.has(item.name) &&
+    item.returnType === 'integer' &&
+    item.body.statements.at(-1)?.kind === 'Return' &&
+    returnedValues(item.body).every(isBit)
+  );
+}
+
+export function raiseTruthFunctions(program, { zeroOnly = false } = {}) {
   const functions = program.functions ?? [];
-  const usedOtherwise = callUses(program);
+  const usedOtherwise = callUses(program, zeroOnly);
   const called = new Set();
   walk(program, (current) => {
     if (current.kind === 'Call') {
@@ -104,6 +116,7 @@ export function raiseTruthFunctions(program) {
   const candidates = functions.filter(
     (item) =>
       !usedOtherwise.has(item.name) &&
+      (!zeroOnly || integerPredicate(item, called)) &&
       ['integer', 'boolean', undefined].includes(item.returnType)
   );
   // A function may return the result of another truth function, so the set
@@ -162,4 +175,85 @@ export function raiseTruthFunctions(program) {
         : item
     ),
   });
+}
+
+// Test each operand only in a truth context. Replacing the operands of
+// an ordinary Python or JavaScript `a or b` would change its returned value.
+export function normalizeNumericTests(program, language) {
+  function predicate(value) {
+    if (value.kind === 'Binary' && ['and', 'or'].includes(value.operator)) {
+      value.left = predicate(value.left);
+      value.right = predicate(value.right);
+    }
+    if (
+      value.type !== 'integer' &&
+      !(language === 'objc' && value.type === 'real')
+    ) {
+      return value;
+    }
+    return inheritOrigin(
+      node('Binary', {
+        operator: 'notEqual',
+        left: value,
+        right: { ...number(0), type: 'integer' },
+        type: 'boolean',
+      }),
+      value
+    );
+  }
+  return rewrite(program, (current) => {
+    if (['If', 'While', 'Query'].includes(current.kind) && current.condition) {
+      current.condition = predicate(current.condition);
+    } else if (current.kind === 'Unary' && current.operator === 'not') {
+      current.operand = predicate(current.operand);
+    }
+    return current;
+  });
+}
+
+// Perl stores both bits and predicates in scalars. Double negation makes
+// the Boolean intent explicit without turning ordinary counters into flags.
+function mapBindings(current, transform) {
+  if (current.kind === 'Call') {
+    current.arguments = current.arguments.map(transform);
+  } else if (
+    ['Declaration', 'Assignment'].includes(current.kind) &&
+    current.value
+  ) {
+    current.value = transform(current.value);
+  }
+  return current;
+}
+
+export function spellTruthBindings(program, words) {
+  const negate = (operand) => node('Unary', { operator: 'not', operand });
+  function spell(value) {
+    if (value.kind !== 'Boolean') {
+      return value;
+    }
+    const bit = Number(value.value);
+    return words?.[value.value] === String(bit)
+      ? inheritOrigin(negate(negate(number(bit))), value)
+      : value;
+  }
+  return rewrite(program, (current) => mapBindings(current, spell));
+}
+
+const negation = (v) => v?.kind === 'Unary' && v.operator === 'not';
+
+// Read the predicate itself wherever it occurs, including return expressions
+// and collection elements. Only the literal bits carry this spelling.
+export function readTruthBinding(value) {
+  if (
+    negation(value) &&
+    negation(value.operand) &&
+    value.operand.operand.kind === 'Number' &&
+    [0, 1].includes(value.operand.operand.value)
+  ) {
+    return inheritOrigin(
+      node('Boolean', { value: value.operand.operand.value === 1 }),
+      value
+    );
+  }
+  return value;
 }

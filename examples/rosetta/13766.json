@@ -1,0 +1,36 @@
+{
+  "revision": 420758,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "input.txt": "  \"Diplomacy is the art of\n    saying  'Nice Doggy'\n until you can find a rock.\"\n \n                             --- Will Rodgers\n"
+      },
+      "stdout": "                             --- Will Rodgers\n \n until you can find a rock.\"\n    saying  'Nice Doggy'\n  \"Diplomacy is the art of\n"
+    },
+    {
+      "files": {
+        "input.txt": ""
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.txt": "\n"
+      },
+      "stdout": "\n"
+    },
+    {
+      "files": {
+        "input.txt": "α\r\n\r\n  🍏  "
+      },
+      "stdout": "  🍏  \n\nα\n"
+    }
+  ],
+  "source": "import { readFileLines } from './common-library.mjs';\n\nconst lines = readFileLines(\"input.txt\");\nlet remaining = lines.length;\nwhile (remaining > 0) {\n  remaining--;\n  console.log(lines[remaining]);\n}\n",
+  "sources": {
+    "python": "from common_library import read_file_lines\n\nrows = read_file_lines(\"input.txt\")\nfor pos in range(len(rows) - 1, -1, -1):\n    print(rows[pos])\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    records := utReadFileLines(\"input.txt\")\n    for offset := 1; offset <= len(records); offset++ {\n        fmt.Println(records[len(records) - offset])\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file_lines;\n\nfn main() {\n    let rows = read_file_lines(\"input.txt\");\n    let size = rows.len() as i64;\n    for i in 0..size {\n        let index = size - 1 - i;\n        println!(\"{}\", rows[index as usize]);\n    }\n}\n"
+  }
+}

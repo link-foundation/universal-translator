@@ -1,0 +1,460 @@
+{
+  "revision": 420908,
+  "scope": "priority",
+  "source": "import { readFileBytes, writeFileBytes } from \"./common-library.mjs\";\n\nfunction encode(n) {\n  let size = 1;\n  if (n > 127) size = 2;\n  if (n > 2047) size = 3;\n  if (n > 65535) size = 4;\n  if (n > 1114111 || (n >= 55296 && n <= 57343)) size = 0;\n  const bytes = new Array(size).fill(0);\n  const markers = [0, 0, 192, 224, 240];\n  let rest = n;\n  for (let i = size - 1; i > 0; i--) {\n    bytes[i] = 128 + rest % 64;\n    rest = Math.floor(rest / 64);\n  }\n  if (size > 0) bytes[0] = markers[size] + rest;\n  return bytes;\n}\n\nfunction unquote(bytes) {\n  const keys = [34, 47, 92, 98, 102, 110, 114, 116];\n  const values = [34, 47, 92, 8, 12, 10, 13, 9];\n  const result = [];\n  let i = 0;\n  let high = 0;\n  while (i < bytes.length) {\n    const ch = bytes[i];\n    i++;\n    if (ch < 32 || ch === 34) return [255];\n    if (ch !== 92) {\n      if (high !== 0) return [255];\n      result.push(ch);\n    } else {\n      if (i === bytes.length) return [255];\n      const key = bytes[i];\n      i++;\n      if (key === 117) {\n        if (i + 4 > bytes.length) return [255];\n        let value = 0;\n        for (let k = 0; k < 4; k++) {\n          const code = bytes[i];\n          let nibble = -1;\n          if (code >= 48 && code <= 57) nibble = code - 48;\n          if (code >= 65 && code <= 70) nibble = code - 55;\n          if (code >= 97 && code <= 102) nibble = code - 87;\n          if (nibble < 0) return [255];\n          value = 16 * value + nibble;\n          i++;\n        }\n        if (high > 0) {\n          if (value < 56320 || value > 57343) return [255];\n          value = 65536 + (high - 55296) * 1024 + value - 56320;\n          high = 0;\n        }\n        if (value >= 55296 && value < 56320) {\n          high = value;\n        } else {\n          if (value >= 56320 && value <= 57343) return [255];\n          const encoded = encode(value);\n          for (const octet of encoded) result.push(octet);\n        }\n      } else {\n        if (high !== 0) return [255];\n        let j = 0;\n        while (j < 8 && keys[j] !== key) j++;\n        if (j === 8) return [255];\n        result.push(values[j]);\n      }\n    }\n  }\n  if (high !== 0) return [255];\n  return result;\n}\n\nconst input = readFileBytes(\"input.bin\");\nwriteFileBytes(\"before.bin\", input);\nconst output = unquote(input);\nwriteFileBytes(\"after.bin\", output);\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes, write_file_bytes\n\ndef encode(n):\n    data = []\n    if n > 1114111 or (n >= 55296 and n < 57344):\n        return data\n    if n < 128:\n        data.append(n)\n    else:\n        if n < 2048:\n            data.append(192 + n // 64)\n        else:\n            if n < 65536:\n                data.append(224 + n // 4096)\n            else:\n                data.append(240 + n // 262144)\n                data.append(128 + n // 4096 % 64)\n            data.append(128 + n // 64 % 64)\n        data.append(128 + n % 64)\n    return data\n\ndef unquote(data):\n    out = []\n    pos = 0\n    size = len(data)\n    while pos < size:\n        b = data[pos]\n        pos += 1\n        if b == 34 or b < 32:\n            return [255]\n        if b == 92:\n            if pos == size:\n                return [255]\n            b = data[pos]\n            pos += 1\n            if b == 117:\n                scalar = 0\n                needed = 1\n                while needed > 0:\n                    if pos + 4 > size:\n                        return [255]\n                    unit = 0\n                    for i in range(4):\n                        d = data[pos]\n                        pos += 1\n                        if d >= 97 and d <= 102:\n                            d -= 32\n                        if d >= 65 and d <= 70:\n                            d -= 55\n                        else:\n                            if d < 48 or d > 57:\n                                return [255]\n                            d -= 48\n                        unit = 16 * unit + d\n                    needed = 0\n                    if scalar > 0:\n                        if unit < 56320 or unit >= 57344:\n                            return [255]\n                        scalar += unit - 56320\n                    else:\n                        scalar = unit\n                        if unit >= 55296 and unit < 57344:\n                            if unit >= 56320 or pos + 6 > size or data[pos] != 92 or data[pos + 1] != 117:\n                                return [255]\n                            pos += 2\n                            scalar = (unit - 55296) * 1024 + 65536\n                            needed = 1\n                encoded = encode(scalar)\n                for byte in encoded:\n                    out.append(byte)\n            else:\n                letters = [98, 102, 110, 114, 116, 34, 47, 92]\n                choices = [8, 12, 10, 13, 9, 34, 47, 92]\n                index = 7\n                while index >= 0 and letters[index] != b:\n                    index -= 1\n                if index < 0:\n                    return [255]\n                out.append(choices[index])\n        else:\n            out.append(b)\n    return out\n\nsource = read_file_bytes(\"input.bin\")\nwrite_file_bytes(\"before.bin\", source)\ndecoded = unquote(source)\nwrite_file_bytes(\"after.bin\", decoded)\n",
+    "go": "package main\n\nfunc encode(n int) []int {\n    result := []int{}\n    if n > 1114111 || (n >= 55296 && n <= 57343) {\n        return result\n    }\n    if n < 128 {\n        result = append(result, n)\n        return result\n    }\n    base := 192\n    power := 64\n    if n >= 2048 {\n        base = 224\n        power = 4096\n    }\n    if n >= 65536 {\n        base = 240\n        power = 262144\n    }\n    result = append(result, base + n / power)\n    for power > 1 {\n        power = power / 64\n        result = append(result, 128 + n / power % 64)\n    }\n    return result\n}\n\nfunc unquote(data []int) []int {\n    keys := []int{92,34,47,98,102,110,114,116}\n    mapping := []int{92,34,47,8,12,10,13,9}\n    out := []int{}\n    pending := 0\n    i := 0\n    for i < len(data) {\n        b := data[i]\n        i++\n        if b < 32 || b == 34 {\n            return []int{255}\n        }\n        if pending > 0 && b != 92 {\n            return []int{255}\n        }\n        if b == 92 {\n            if i >= len(data) {\n                return []int{255}\n            }\n            key := data[i]\n            i++\n            if key != 117 {\n                value := -1\n                for j := 0; j < len(keys); j++ {\n                    if key == keys[j] {\n                        value = mapping[j]\n                    }\n                }\n                if value < 0 || pending > 0 {\n                    return []int{255}\n                }\n                out = append(out,value)\n            } else {\n                if len(data) - i < 4 {\n                    return []int{255}\n                }\n                unit := 0\n                for k := 0; k < 4; k++ {\n                    digit := data[i] - 48\n                    i++\n                    if digit >= 49 && digit <= 54 {\n                        digit -= 32\n                    }\n                    if digit >= 17 && digit <= 22 {\n                        digit -= 7\n                    } else {\n                        if digit < 0 || digit > 9 {\n                            return []int{255}\n                        }\n                    }\n                    unit = 16 * unit + digit\n                }\n                if unit >= 56320 && unit < 57344 {\n                    if pending == 0 {\n                        return []int{255}\n                    }\n                    unit = pending + unit - 56320\n                    pending = 0\n                }\n                if pending > 0 {\n                    return []int{255}\n                }\n                if unit >= 55296 && unit < 56320 {\n                    pending = 65536 + 1024 * (unit - 55296)\n                } else {\n                    block := encode(unit)\n                    for n := 0; n < len(block); n++ {\n                        out = append(out,block[n])\n                    }\n                }\n            }\n        } else {\n            out = append(out,b)\n        }\n    }\n    if pending > 0 {\n        return []int{255}\n    }\n    return out\n}\n\nfunc main() {\n    input := utReadFileBytes(\"input.bin\")\n    utWriteFileBytes(\"before.bin\",input)\n    result := unquote(input)\n    utWriteFileBytes(\"after.bin\",result)\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_bytes, write_file_bytes};\n\nfn encode(n: i64) -> Vec<i64> {\n    let mut result: Vec<i64> = vec![];\n    if n > 1114111 || (n >= 55296 && n <= 57343) {\n        return result;\n    }\n    if n < 128 {\n        result.push(n);\n    } else {\n        if n >= 65536 {\n            result.push(240 + n / 262144);\n            result.push(128 + n / 4096 % 64);\n        } else if n >= 2048 {\n            result.push(224 + n / 4096);\n        } else {\n            result.push(192 + n / 64);\n        }\n        if n >= 2048 {\n            result.push(128 + n / 64 % 64);\n        }\n        result.push(128 + n % 64);\n    }\n    result\n}\n\nfn unquote(bytes: Vec<i64>) -> Vec<i64> {\n    let mut out: Vec<i64> = vec![];\n    let mut cursor = 0;\n    let size = bytes.len() as i64;\n    let mut lead = 0;\n    let symbols = vec![34,47,92,98,102,110,114,116];\n    let replacements = vec![34,47,92,8,12,10,13,9];\n    while cursor < size {\n        let c = bytes[cursor as usize];\n        cursor += 1;\n        if c < 32 || c == 34 {\n            return vec![255];\n        }\n        if c == 92 {\n            if cursor >= size {\n                return vec![255];\n            }\n            let esc = bytes[cursor as usize];\n            cursor += 1;\n            if esc == 117 {\n                if cursor + 4 > size {\n                    return vec![255];\n                }\n                let mut value = 0;\n                let end = cursor + 4;\n                while cursor < end {\n                    let v = bytes[cursor as usize];\n                    cursor += 1;\n                    value *= 16;\n                    if v >= 48 && v <= 57 {\n                        value += v - 48;\n                    } else if v >= 65 && v <= 70 {\n                        value += v - 55;\n                    } else if v >= 97 && v <= 102 {\n                        value += v - 87;\n                    } else {\n                        return vec![255];\n                    }\n                }\n                if lead != 0 {\n                    if value < 56320 || value >= 57344 {\n                        return vec![255];\n                    }\n                    value = 65536 + (lead - 55296) * 1024 + (value - 56320);\n                    lead = 0;\n                }\n                if value >= 55296 && value <= 56319 {\n                    lead = value;\n                } else {\n                    let encoded = encode(value);\n                    if encoded.len() == 0 {\n                        return vec![255];\n                    }\n                    for octet in encoded {\n                        out.push(octet);\n                    }\n                }\n            } else {\n                let mut index = 0;\n                while index < 8 && symbols[index as usize] != esc {\n                    index += 1;\n                }\n                if lead != 0 || index == 8 {\n                    return vec![255];\n                }\n                out.push(replacements[index as usize]);\n            }\n        } else {\n            if lead != 0 {\n                return vec![255];\n            }\n            out.push(c);\n        }\n    }\n    if lead != 0 {\n        return vec![255];\n    }\n    return out;\n}\n\nfn main() {\n    let data = read_file_bytes(\"input.bin\");\n    write_file_bytes(\"before.bin\", &data);\n    let output = unquote(data);\n    write_file_bytes(\"after.bin\", &output);\n}\n"
+  },
+  "runs": [
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YWJj"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YWJj"
+        },
+        "after.bin": {
+          "base64": "YWJj"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YeKYumM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YeKYumM="
+        },
+        "after.bin": {
+          "base64": "YeKYumM="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVwiYw=="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVwiYw=="
+        },
+        "after.bin": {
+          "base64": "YSJj"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHUwMDYxXHUwMDYyXHUwMDYz"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHUwMDYxXHUwMDYyXHUwMDYz"
+        },
+        "after.bin": {
+          "base64": "YWJj"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVxcYw=="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVxcYw=="
+        },
+        "after.bin": {
+          "base64": "YVxj"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1MjYzQWM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1MjYzQWM="
+        },
+        "after.bin": {
+          "base64": "YeKYumM="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVxcdTI2M0Fj"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVxcdTI2M0Fj"
+        },
+        "after.bin": {
+          "base64": "YVx1MjYzQWM="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1RDgzNFx1REQxRWM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1RDgzNFx1REQxRWM="
+        },
+        "after.bin": {
+          "base64": "YfCdhJ5j"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1ZDgzNFx1ZGQxZWM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1ZDgzNFx1ZGQxZWM="
+        },
+        "after.bin": {
+          "base64": "YfCdhJ5j"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1MjYz"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1MjYz"
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1MjYzWGM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1MjYzWGM="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1REQxRWM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1REQxRWM="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1RDgzNGM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1RDgzNGM="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YVx1RDgzNFx1MjYzQWM="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YVx1RDgzNFx1MjYzQWM="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": ""
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": ""
+        },
+        "after.bin": {
+          "base64": ""
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XFxcIlwvXGJcZlxuXHJcdA=="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XFxcIlwvXGJcZlxuXHJcdA=="
+        },
+        "after.bin": {
+          "base64": "XCIvCAwKDQk="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHUwMDAwXHUwMDFGXHUwMDdGXHUwMDgwXHUwN2ZmXHUwODAw"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHUwMDAwXHUwMDFGXHUwMDdGXHUwMDgwXHUwN2ZmXHUwODAw"
+        },
+        "after.bin": {
+          "base64": "AB9/woDfv+CggA=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHVEN0ZGXHVEODAwXHVEQzAwXHVEQkZGXHVERkZGXHVlMDAwXHVGRkZG"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHVEN0ZGXHVEODAwXHVEQzAwXHVEQkZGXHVERkZGXHVlMDAwXHVGRkZG"
+        },
+        "after.bin": {
+          "base64": "7Z+/8JCAgPSPv7/ugIDvv78="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "8J+SoVxu8J+Zgg=="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "8J+SoVxu8J+Zgg=="
+        },
+        "after.bin": {
+          "base64": "8J+SoQrwn5mC"
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHVEODAwXHVEODAw"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHVEODAwXHVEODAw"
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHVEODAwXG4="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHVEODAwXG4="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHVEODAw"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHVEODAw"
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHVEQzAw"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHVEQzAw"
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "XHgwMQ=="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "XHgwMQ=="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YSJi"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YSJi"
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "YQpi"
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "YQpi"
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "AA=="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "AA=="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.bin": {
+          "base64": "Ylw="
+        }
+      },
+      "written": {
+        "before.bin": {
+          "base64": "Ylw="
+        },
+        "after.bin": {
+          "base64": "/w=="
+        }
+      },
+      "stdout": ""
+    }
+  ]
+}

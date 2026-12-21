@@ -1,0 +1,15 @@
+{
+  "revision": 419833,
+  "scope": "priority",
+  "source": "function sign(value) {\n  if (value < 0) {\n    return -1;\n  } else if (value > 0) {\n    return 1;\n  } else {\n    return 0;\n  }\n}\n\nconsole.log(sign(-31));\nconsole.log(sign(0));\nconsole.log(sign(19));\n",
+  "sources": {
+    "python": "def classify(n):\n    if n == 0:\n        return 0\n    elif n > 0:\n        return 1\n    else:\n        return -1\n\nprint(classify(-31))\nprint(classify(0))\nprint(classify(19))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc direction(x int) int {\n    if x > 0 {\n        return 1\n    } else if x < 0 {\n        return -1\n    } else {\n        return 0\n    }\n}\n\nfunc main() {\n    fmt.Println(direction(-31))\n    fmt.Println(direction(0))\n    fmt.Println(direction(19))\n}\n",
+    "rust": "fn polarity(n: i64) -> i64 {\n    if n < 0 {\n        return -1;\n    } else if n == 0 {\n        return 0;\n    } else {\n        return 1;\n    }\n}\n\nfn main() {\n    println!(\"{}\", polarity(-31));\n    println!(\"{}\", polarity(0));\n    println!(\"{}\", polarity(19));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "-1\n0\n1\n"
+    }
+  ]
+}

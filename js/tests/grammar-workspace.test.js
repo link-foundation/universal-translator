@@ -24,6 +24,55 @@ const descriptor = (id = 'one', source = 'start = "hello", " ", "мир" ;') => 
   revision: 'v1',
 });
 
+it('preserves native scanner behavior for JavaScript, TypeScript and Rust', () => {
+  const cases = JSON.parse(
+    readFileSync(
+      new URL('../../data/grammar-native-smoke.json', import.meta.url)
+    )
+  );
+  for (const { language, samples } of cases) {
+    const workspace = createGrammarWorkspace();
+    workspace.import({
+      id: language,
+      language,
+      format: 'links',
+      source: readFileSync(
+        new URL(
+          `../../vendor/meta-language-grammar/src/data/native-grammars/${language}.lino`,
+          import.meta.url
+        ),
+        'utf8'
+      ),
+    });
+    for (const sample of samples) {
+      const result = workspace.parse(sample.source, {
+        sourceId: language,
+        limits: {
+          maxDepth: 128,
+          stepLimit: 200_000,
+          memoLimit: 20_000,
+          memoryLimit: 40_000,
+        },
+      });
+      expect(result.ok).toBe(sample.ok);
+      expect(reconstructConcrete(result.syntax)).toBe(sample.source);
+    }
+  }
+});
+
+it('nests legacy Links without moving any or empty past a child expression', () => {
+  const flat =
+    '(grammar (start s))\n(rule s normal (seq (literal a) any empty (literal b)))';
+  const original = grammarEngine.parseGrammarLinks(flat);
+  const nested = grammarEngine.renderGrammarLinks(original);
+  expect(nested).toContain('grammar-document:\n  grammar\n    start s');
+  expect(nested).toContain('    seq (literal a) any empty\n      literal b');
+  expect(grammarEngine.parseGrammarLinks(nested).normalized()).toEqual(
+    original.normalized()
+  );
+  expect(() => grammarEngine.parseGrammarLinks(nested + nested)).toThrow();
+});
+
 describe('executable grammar interchange', () => {
   it('exposes the same grammar APIs from the browser-safe package entry', () => {
     expect(browserGrammar.createGrammarWorkspace).toBe(createGrammarWorkspace);
@@ -37,7 +86,7 @@ describe('executable grammar interchange', () => {
       { encoding: 'utf8' }
     );
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain('198 pinned grammar files');
+    expect(result.stdout).toContain('201 pinned grammar files');
   });
 
   it('writes JavaScript for escaped names, literal text and clamped casts', async () => {
@@ -94,6 +143,34 @@ describe('executable grammar interchange', () => {
       });
       expect(copy.parse('hello мир', { language: 'toy' }).ok).toBe(true);
     }
+  });
+
+  it('imports and exports native Links with concept and source metadata', () => {
+    const source = readFileSync(
+      new URL('../../data/grammar-links.lino', import.meta.url),
+      'utf8'
+    );
+    const workspace = createGrammarWorkspace();
+    const entry = workspace.import({
+      ...descriptor(),
+      format: 'links',
+      source,
+    });
+    expect(workspace.parse('hello мир', { sourceId: 'one' }).ok).toBe(true);
+    const output = workspace.export('links', { sourceId: 'one' });
+    expect(grammarEngine.parseGrammarLinks(output).normalized()).toEqual(
+      entry.grammar.normalized()
+    );
+    expect(output).toBe(source);
+    expect(output).toContain('    concept greeting');
+    expect(output).toContain('    source-names\n      upstream greeting');
+    workspace.import({
+      ...descriptor('copy'),
+      format: 'links',
+      source: output,
+    });
+    expect(workspace.merge().groups.length).toBe(1);
+    expect(workspace.parse('bye мир', { sourceId: 'copy' }).ok).toBe(false);
   });
 
   it('preserves nesting, trivia, CRLF and error records', () => {
@@ -376,4 +453,58 @@ describe('grammar translator integration', () => {
       expect(() => invalid.parse('мир', { sourceId: 'one' })).toThrow();
     }
   });
+});
+
+it('composes original productions by substitution and preserves their source aliases', () => {
+  const workspace = createGrammarWorkspace();
+  workspace.import(descriptor('base', 'start = item, "!" ; item = "a" ;'));
+  workspace.import({
+    ...descriptor('extension', '<item> ::= "b"'),
+    format: 'bnf',
+  });
+  const document = readFileSync(
+    new URL('../../data/grammar-substitutions.lino', import.meta.url),
+    'utf8'
+  );
+  const options = { language: 'toy' };
+  const before = workspace.export('links', { sourceId: 'base' });
+  const replay = (source) => {
+    const grammar = workspace.compose(source, options);
+    const links = grammarEngine.renderGrammarLinks(grammar);
+    const copy = createGrammarWorkspace();
+    copy.import({ ...descriptor('result', links), format: 'links' });
+    expect(copy.grammar(options).start).toBe('start');
+    return (input) => copy.parse(input, { sourceId: 'result' });
+  };
+  const combined = replay(document);
+  for (const text of ['a!', 'b!']) {
+    const result = combined(text);
+    expect(result.ok).toBe(true);
+    expect(reconstructConcrete(result.syntax)).toBe(text);
+  }
+  expect(combined('c!').ok).toBe(false);
+  const replaced = replay(document.replace('extend', 'replace'));
+  expect(replaced('b!').ok).toBe(true);
+  expect(replaced('a!').ok).toBe(false);
+  expect(workspace.compose(document, options).rule('item').sourceNames).toEqual(
+    [{ source: 'base', name: 'item' }]
+  );
+  expect(workspace.export('links', { sourceId: 'base' })).toBe(before);
+  expect(workspace.parse('b!', { sourceId: 'base' }).ok).toBe(false);
+  workspace.import({ ...descriptor('old', 'item = "c" ;'), edition: 'old' });
+  for (const invalid of [
+    '',
+    'start base missing',
+    'extend base item old item',
+    'replace base item base item',
+    'start base start\n  start extension item',
+    'extend base item extension item\n  replace extension item base item',
+    'extend base item extension item\n  replace base item extension item',
+    'discard base item',
+    'start base start extra',
+  ]) {
+    expect(() =>
+      workspace.compose(`grammar-substitutions:\n  ${invalid}`, options)
+    ).toThrow();
+  }
 });

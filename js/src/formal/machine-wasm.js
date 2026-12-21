@@ -8,8 +8,12 @@
 // The host provides output and optional I/O imports. Runtime text values are
 // opaque i64 handles that the host interns by text content.
 
+// The shared allocator checks that the length and eight-byte header fit
+// before converting to i32. It grows memory in 64 KiB pages as needed.
+import watNewArray from '../../../data/runtime/wasm-array.json' with { type: 'json' };
 import watRemainder from '../../../data/runtime/wasm-remainder.json' with { type: 'json' };
 import { machineTypeComment, floatingOperator } from './machine-reals.js';
+import { wasmTextSignatureLines } from './machine-wasm-abi.js';
 import {
   allFunctions,
   mapInstructions,
@@ -22,7 +26,11 @@ import {
   returnsByName,
   utf8,
 } from './machine-shared.js';
-import { machineIoParameters } from './machine-io.js';
+import {
+  machineIoParameters,
+  typedWasmIoImports,
+  wasmIoSignature,
+} from './machine-io.js';
 
 const watRelations = {
   equal: 'i64.eq',
@@ -275,7 +283,10 @@ class WatFunction {
         this.compareJump(relation, name, when),
       return: () => this.add('return'),
       'return-nothing': () => this.add('return'),
+      trap: () => this.add('unreachable'),
       'print-text': ([text]) => this.literalText(text, 'print_text'),
+      'print-error-text': ([text]) =>
+        this.literalText(text, 'ut.print_error_text'),
       'text-value': ([text]) => this.literalText(text, 'ut.text_value'),
     };
     if (special[operation]) {
@@ -296,7 +307,7 @@ class WatFunction {
     } else {
       this.change(stackEffect[operation] ?? 0);
     }
-    if (['return', 'return-nothing'].includes(operation)) {
+    if (['return', 'return-nothing', 'trap'].includes(operation)) {
       this.terminated = true;
     }
   }
@@ -357,6 +368,7 @@ class WatFunction {
       `  (func $${item.name}${exported}${parameters}${result}`,
       ...machineTypeComment(item, ';;').map((line) => `    ${line}`),
       ...this.declarations().map((line) => `    ${line}`),
+      ...wasmTextSignatureLines(item).map((line) => `    ${line}`),
       ...prologue.map((line) => `    ${line}`),
       ...this.body,
       ...(this.dispatch ? ['    end ;; dispatch'] : []),
@@ -366,54 +378,6 @@ class WatFunction {
   }
 }
 
-// new_array(length, fill): the next free memory holds the length and then the
-// elements; the memory is never freed. It returns the address of the first
-// element.
-const watNewArray = [
-  '  (func $new_array (param $length i64) (param $fill i64) (result i64)',
-  '    (local $block i32)',
-  '    (local $index i64)',
-  '    global.get $heap',
-  '    local.set $block',
-  '    global.get $heap',
-  '    local.get $length',
-  '    i32.wrap_i64',
-  '    i32.const 3',
-  '    i32.shl',
-  '    i32.const 8',
-  '    i32.add',
-  '    i32.add',
-  '    global.set $heap',
-  '    local.get $block',
-  '    local.get $length',
-  '    i64.store',
-  '    loop $fill',
-  '      local.get $index',
-  '      local.get $length',
-  '      i64.lt_s',
-  '      if',
-  '        local.get $block',
-  '        local.get $index',
-  '        i32.wrap_i64',
-  '        i32.const 3',
-  '        i32.shl',
-  '        i32.add',
-  '        local.get $fill',
-  '        i64.store offset=8',
-  '        local.get $index',
-  '        i64.const 1',
-  '        i64.add',
-  '        local.set $index',
-  '        br $fill',
-  '      end',
-  '    end',
-  '    local.get $block',
-  '    i32.const 8',
-  '    i32.add',
-  '    i64.extend_i32_u',
-  '  )',
-];
-
 function hostImports(program) {
   const signatures = new Map();
   for (const { code } of allFunctions(program)) {
@@ -422,10 +386,10 @@ function hostImports(program) {
         signatures.set('text_value', '(param i32 i32) (result i64)');
       } else if (operation === 'print-text-value') {
         signatures.set('print_text_value', '(param i64)');
+      } else if (operation === 'print-error-text') {
+        signatures.set('print_error_text', '(param i32 i32)');
       } else if (operation === 'host-io') {
-        const parameters = ' i64'.repeat(machineIoParameters(name));
-        const args = parameters ? `(param${parameters}) ` : '';
-        signatures.set(name, `${args}(result i64)`);
+        signatures.set(name, wasmIoSignature(name));
       }
     }
   }
@@ -449,9 +413,12 @@ export function writeWat(program) {
     new WatFunction(item, calls, text).write()
   );
   const imports = hostImports(program);
-  const textArrays =
-    imports.has('read_file_lines') || imports.has('process_arguments');
-  const arrays = createsArrays(program) || textArrays;
+  const hostArrays = [
+    'read_file_lines',
+    'process_arguments',
+    'read_file_bytes',
+  ].some((name) => imports.has(name));
+  const arrays = createsArrays(program) || hostArrays;
   const uses = (instruction, operand) =>
     allFunctions(program).some((item) =>
       item.code.some(
@@ -474,7 +441,7 @@ export function writeWat(program) {
         .sort(([left], [right]) => left.localeCompare(right))
         .map(
           ([name, signature]) =>
-            `  (import "env" "${name}" (func $ut.${name} ${signature}))`
+            `  (import "env" "${typedWasmIoImports.get(name) ?? name}" (func $ut.${name} ${signature}))`
         ),
       '  (memory (export "memory") 256)',
       ...[...texts].map(
@@ -482,7 +449,7 @@ export function writeWat(program) {
           `  (data (i32.const ${offset}) ${watText(value)})`
       ),
       ...(arrays ? [`  (global $heap (mut i32) (i32.const ${heap}))`] : []),
-      ...(textArrays
+      ...(hostArrays
         ? [
             '  (export "array_heap" (global $heap))',
             '  (export "allocate_array" (func $new_array))',

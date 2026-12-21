@@ -1,6 +1,11 @@
 // Input, output and collection operations of the common library for JavaScript.
 import { Buffer } from 'node:buffer';
-import { readFileSync, readSync, writeFileSync } from 'node:fs';
+import fs, {
+  appendFileSync,
+  readFileSync,
+  readSync,
+  writeFileSync,
+} from 'node:fs';
 import process from 'node:process';
 
 export function printLine(text) {
@@ -84,11 +89,32 @@ export function queuePeek(queue) {
 }
 export const queueSize = stackSize;
 
-// Retain the unread bytes so each call consumes exactly one line from stdin.
-function lineReader(fd) {
+// Line reads may fetch part of the next character, so both operations
+// consume the same buffer. A character read never needs another line.
+function inputReader(fd) {
   let pending = Buffer.alloc(0);
   const buffer = Buffer.alloc(4096);
-  return () => {
+  function character() {
+    const bytes = Buffer.alloc(4);
+    let width = 1;
+    for (let i = 0; i < width; i++) {
+      if (pending.length) {
+        bytes[i] = pending[0];
+        pending = pending.subarray(1);
+      } else if (!readSync(fd, bytes, i, 1, null)) {
+        if (!i) {
+          return '';
+        }
+        throw new Error('Truncated UTF-8 character');
+      }
+      if (!i) {
+        width =
+          bytes[0] < 128 ? 1 : bytes[0] < 224 ? 2 : bytes[0] < 240 ? 3 : 4;
+      }
+    }
+    return bytes.toString('utf8', 0, width);
+  }
+  function line() {
     const parts = [];
     for (;;) {
       const end = pending.indexOf(10);
@@ -110,13 +136,18 @@ function lineReader(fd) {
       }
       pending = Buffer.from(buffer.subarray(0, size));
     }
-  };
+  }
+  return { character, line };
 }
 
-const readStdin = lineReader(0);
+const stdin = inputReader(0);
+
+export function readCharacter() {
+  return stdin.character();
+}
 
 export function readLine() {
-  return readStdin();
+  return stdin.line();
 }
 
 export function readFile(path) {
@@ -133,6 +164,104 @@ export function readFileLines(path) {
 
 export function writeFile(path, contents) {
   writeFileSync(path, contents, 'utf8');
+}
+
+export function appendFile(path, contents) {
+  appendFileSync(path, contents, 'utf8');
+}
+
+export function isFile(path) {
+  return fs.statSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+
+export function isDirectory(path) {
+  return fs.statSync(path, { throwIfNoEntry: false })?.isDirectory() ?? false;
+}
+
+export function isSymlink(path) {
+  return (
+    fs.lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false
+  );
+}
+
+function pathText(bytes) {
+  const name = bytes.toString('utf8');
+  if (!Buffer.from(name).equals(bytes)) {
+    throw new Error('Expected a UTF-8 path');
+  }
+  return name;
+}
+
+export function listDirectory(path) {
+  // Valid UTF-8 sorts in scalar order. JS string comparison uses UTF-16.
+  return fs
+    .readdirSync(path, { encoding: 'buffer' })
+    .sort(Buffer.compare)
+    .map(pathText);
+}
+
+export function realPath(path) {
+  return pathText(fs.realpathSync.native(path, { encoding: 'buffer' }));
+}
+
+export function fileSize(path) {
+  return fs.statSync(path).size;
+}
+
+export function makeDirectory(path) {
+  try {
+    fs.mkdirSync(path);
+  } catch (error) {
+    if (error.code !== 'EEXIST' || !isDirectory(path)) {
+      throw error;
+    }
+  }
+}
+
+export function removeFile(path) {
+  fs.unlinkSync(path);
+}
+
+export function removeDirectory(path) {
+  fs.rmdirSync(path);
+}
+
+export function renamePath(path, destination) {
+  fs.renameSync(path, destination);
+}
+
+export function tryTruncateFile(path, size) {
+  if (!Number.isSafeInteger(size) || size < 0) {
+    return false;
+  }
+  try {
+    const fd = fs.openSync(path, fs.constants.O_WRONLY);
+    try {
+      const info = fs.fstatSync(fd);
+      if (!info.isFile() || size >= info.size) {
+        return false;
+      }
+      fs.ftruncateSync(fd, size);
+      return true;
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return false;
+  }
+}
+
+export function readFileBytes(path) {
+  return Array.from(readFileSync(path));
+}
+
+export function writeFileBytes(path, contents) {
+  for (const byte of contents) {
+    if (!Number.isInteger(byte) || byte < 0 || byte > 255) {
+      throw new RangeError('File byte values must be integers from 0 to 255');
+    }
+  }
+  writeFileSync(path, Buffer.from(contents));
 }
 
 export function processArguments(includeProgram) {

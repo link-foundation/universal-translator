@@ -4,51 +4,49 @@
 //! languages without a filled array constructor write instead.
 
 use crate::meta::ontology::library_spellings;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-use super::languages::{ArrayFill, Syntax, language_syntax};
+use super::array_returns::{lower_array_returns, raise_array_returns};
+use super::languages::{ArrayFill, Convention, Syntax, language_syntax};
+use super::names::{for_each_name_part, spell_name};
+use super::wide_accumulators::java_index_operand;
 use crate::meta::Settings;
 use crate::meta::for_each::{fresh_name, used_names};
-use crate::meta::{Node, block, essence, name, number, rewrite, walk};
+use crate::meta::{GrammarError, Node, block, essence, name, number, rewrite, text, walk};
 
-/// `index + delta` with the constants folded, so that adding 1 for a
-/// language that counts from 1 and subtracting it again gives back the
-/// original index: `a[i] <-> a[i + 1]`, `a[i + 1] <-> a[i + 2]`,
-/// `a[i - 1] <-> a[i]`.
-pub fn offset(expression: Node, delta: i64) -> Node {
-    if delta == 0 {
-        return expression;
-    }
-    if expression.is("Number")
-        && let Some(value) = expression.number("value")
-    {
-        return number(value + delta as f64);
-    }
-    if expression.is("Binary") {
-        let operator = expression.str("operator").unwrap_or_default();
-        let right = expression.node("right").and_then(|right| {
-            if right.is("Number") {
-                right.number("value")
-            } else {
-                None
-            }
-        });
-        if let Some(value) = right
-            && (operator == "add" || operator == "subtract")
-            && value > 0.0
-        {
-            let current = if operator == "add" { value } else { -value };
-            let left = expression
-                .node("left")
-                .cloned()
-                .unwrap_or_else(|| number(0.0));
-            return offset(left, current as i64 + delta);
+pub use crate::meta::tree::offset;
+
+/// Languages that index with parentheses, like a call: a(i).
+pub(crate) const PARENTHESES_INDEX: [&str; 5] = ["scala", "matlab", "fortran", "vb", "ada"];
+
+// Keep both operands outside the loop, including in an argument list where
+// introducing a preceding statement could change evaluation order.
+pub(crate) fn go_fill_function(element: &str) -> String {
+    format!(
+        "func(utN int, utV {element}) []{element} {{ utA := make([]{element}, utN); for utI := range utA {{ utA[utI] = utV }}; return utA }}"
+    )
+}
+
+// C leaves the initializer order unspecified. A call may appear alongside
+// constants, but must not be reordered with another computation.
+pub(crate) fn c_real_elements<'a>(elements: impl Iterator<Item = &'a Node>) -> bool {
+    let mut count = 0;
+    let mut computed = 0;
+    let mut calls = false;
+    let mut valid = true;
+    for element in elements {
+        count += 1;
+        if !element.is("Number") {
+            computed += 1;
         }
+        walk(element, |part| match part.kind.as_str() {
+            "Number" => valid &= part.number("value").is_some_and(f64::is_finite),
+            "Call" => calls = true,
+            "Name" | "Index" | "Binary" | "Unary" => {}
+            _ => valid = false,
+        });
     }
-    Node::new("Binary")
-        .with("operator", if delta > 0 { "add" } else { "subtract" })
-        .with("left", expression)
-        .with("right", number(delta.unsigned_abs() as f64))
+    valid && count > 0 && (!calls || computed == 1)
 }
 
 /// The index of the first element: 0, or 1 in Lua, Julia, R, Fortran and
@@ -59,6 +57,36 @@ pub fn array_base(syntax: &Syntax) -> i64 {
 
 pub fn is_array_value(value: Option<&Node>) -> bool {
     value.is_some_and(|value| value.is("ArrayLiteral") || value.is("NewArray"))
+}
+
+/// A nonnumeric argument is the initial element of a one-element JS
+/// array. A complete fill replaces it, but must preserve side effects.
+pub(crate) fn check_filled_array_lengths(program: Node) -> Result<Node, GrammarError> {
+    let mut invalid = false;
+    let checked = rewrite(program, |node| {
+        if !node.is("NewArray") {
+            return node;
+        }
+        let Some(length) = node.node("length") else {
+            return node;
+        };
+        if matches!(length.str("type"), None | Some("integer" | "real")) {
+            return node;
+        }
+        if !matches!(length.kind.as_str(), "Name" | "Text" | "Boolean")
+            || length.str("name").is_some_and(|name| name.contains('.'))
+        {
+            invalid = true;
+            return node;
+        }
+        node.with("length", number(1.0).with("type", "integer"))
+    });
+    if invalid {
+        return Err(GrammarError::new(
+            "Cannot discard evaluation of the initial Array element",
+        ));
+    }
+    Ok(checked)
 }
 
 fn same_expression(left: &Node, right: &Node) -> bool {
@@ -137,18 +165,31 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         "php" => (call(expression, "array_fill", Some(3)) && arguments[0].is_number(0.0))
             .then(|| new_array(argument(expression, 1), argument(expression, 2))),
         "go" => (call(expression, "make", Some(2)) && arguments[0].is("ArrayType")).then(|| {
-            let fill = number(0.0);
-            let fill = if arguments[0].str("type") == Some("array<real>") {
-                fill.with("type", "real")
-            } else {
-                fill
-            };
+            let fill = zero_value(arguments[0].str("type"));
             new_array(argument(expression, 1), fill)
         }),
-        "kotlin" => (call(expression, "intArrayOf", None)
+        "kotlin" => (call(expression, "arrayOf", None)
+            || call(expression, "intArrayOf", None)
             || call(expression, "doubleArrayOf", None))
         .then(|| array_literal(expression.node_list("arguments"))),
-        "dart" => filled("List.filled", 0, 1),
+        "dart" if call(expression, "List.filled", None) => {
+            let growable = match arguments.as_slice() {
+                [_, _] => false,
+                [_, _, option]
+                    if option.is("NamedArgument") && option.str("name") == Some("growable") =>
+                {
+                    option
+                        .node("value")
+                        .filter(|v| v.is("Boolean"))?
+                        .flag("value")?
+                }
+                _ => return None,
+            };
+            Some(
+                new_array(argument(expression, 0), argument(expression, 1))
+                    .with("growable", growable),
+            )
+        }
         "scala" => call(expression, "Array", None)
             .then(|| array_literal(expression.node_list("arguments"))),
         "julia" => filled("fill", 1, 0),
@@ -161,7 +202,7 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         "nim" => filled("newSeqWith", 0, 1),
         "fortran" => (call(expression, "spread", Some(3)) && arguments[1].is_number(1.0))
             .then(|| new_array(argument(expression, 2), argument(expression, 0))),
-        // Pascal: SetLength(a, n) gives a the length n, filled with zeros.
+        // Pascal: SetLength(a, n) on a fresh or reset array initializes n zeros.
         "pascal" => {
             let made = expression.node("expression")?;
             let made_arguments = made.nodes("arguments");
@@ -174,7 +215,17 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
                 Node::new("Assignment")
                     .with("name", made_arguments[0].str("name").unwrap_or_default())
                     .with("operator", "=")
-                    .with("value", new_array(argument(made, 1), number(0.0)))
+                    .with(
+                        "value",
+                        new_array(
+                            argument(made, 1),
+                            if made_arguments[0].str("type") == Some("array<real>") {
+                                number(0.0).with("type", "real")
+                            } else {
+                                number(0.0)
+                            },
+                        ),
+                    )
             })
         }
         "matlab" => (call(expression, "repmat", Some(3)) && arguments[1].is_number(1.0))
@@ -204,10 +255,25 @@ impl ArrayNames {
 
 /// A fragment may index an array it does not declare. Preserve that evidence
 /// for overloaded length expressions while leaving declared values to typing.
-fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames {
+fn array_names(
+    scope: &Node,
+    fixed_arrays: &mut HashSet<String>,
+    returning_arrays: &HashSet<String>,
+) -> ArrayNames {
     let mut names = ArrayNames::default();
     let mut indexed = HashSet::new();
-    walk(program, |current| {
+    for parameter in scope.nodes("parameters") {
+        names
+            .bindings
+            .extend(parameter.str("name").map(str::to_owned));
+        if parameter
+            .str("type")
+            .is_some_and(|kind| kind.starts_with("array"))
+        {
+            names.known.extend(parameter.str("name").map(str::to_owned));
+        }
+    }
+    walk(scope, |current| {
         if current.is("Declaration") && current.flag("cppFixedArray") == Some(true) {
             fixed_arrays.extend(current.str("name").map(str::to_owned));
         }
@@ -219,9 +285,15 @@ fn array_names(program: &Node, fixed_arrays: &mut HashSet<String>) -> ArrayNames
         names.bindings.extend(binding.map(str::to_owned));
         if (current.is("Declaration") || current.is("Assignment"))
             && (is_array_value(current.node("value"))
-                || current
-                    .node("value")
-                    .is_some_and(|value| value.is("ReadFileLines") || value.is("ProcessArguments"))
+                || current.node("value").is_some_and(|value| {
+                    matches!(
+                        value.kind.as_str(),
+                        "ReadFileBytes" | "ReadFileLines" | "ListDirectory" | "ProcessArguments"
+                    ) || (value.is("Call")
+                        && value
+                            .str("callee")
+                            .is_some_and(|name| returning_arrays.contains(name)))
+                })
                 || current
                     .str("type")
                     .is_some_and(|kind| kind.starts_with("array")))
@@ -390,13 +462,33 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
         .filter_map(|item| item.str("name").map(str::to_owned))
         .collect();
     let construction = library_spellings("library-array-construction", "call", Some(language));
+    let shadowed = matches!(language, "javascript" | "typescript")
+        && super::names::declared_names(&program).contains("Array");
+    // Resolve overloaded array/string calls before neutral names can
+    // turn a local len_ or length_ into the built-in's spelling.
+    let builtin_length = match language {
+        "go" => Some("len"),
+        "julia" => Some("length"),
+        _ => None,
+    }
+    .filter(|member| !super::names::declared_names(&program).contains(*member));
+    let kotlin_names = (language == "kotlin").then(|| super::names::declared_names(&program));
     let constructed = rewrite(program, |current| {
+        if shadowed {
+            return current;
+        }
         let callee = current.str("callee").or_else(|| {
             current
                 .node("expression")
                 .and_then(|value| value.str("callee"))
         });
         if callee.is_none_or(|callee| {
+            if kotlin_names
+                .as_ref()
+                .is_some_and(|names| names.contains(callee))
+            {
+                return false;
+            }
             if language == "pascal" {
                 construction
                     .iter()
@@ -410,117 +502,183 @@ pub fn recognize_arrays(program: Node, settings: &Settings) -> Node {
             current
         }
     });
-    let mut fixed_arrays = HashSet::new();
-    let arrays = array_names(&constructed, &mut fixed_arrays);
     let base = array_base(&syntax);
-    rewrite(constructed, |mut current| {
-        if current.is("ArrayLiteral") {
-            let mut real = false;
-            let values = current
-                .node_list("elements")
-                .into_iter()
-                .map(|value| {
-                    if let Some(operand) = real_array_operand(&value, language) {
-                        real = true;
-                        operand
-                    } else {
-                        value
-                    }
-                })
-                .collect::<Vec<_>>();
-            if real {
-                return current.with("elements", values).with("type", "array<real>");
+    let returning_arrays: HashSet<_> = constructed
+        .nodes("functions")
+        .iter()
+        .filter(|item| {
+            item.str("returnType")
+                .is_some_and(|kind| kind.starts_with("array"))
+        })
+        .filter_map(|item| item.str("name").map(str::to_owned))
+        .collect();
+    let scan = |scope: Node| {
+        let mut fixed_arrays = HashSet::new();
+        let arrays = array_names(&scope, &mut fixed_arrays, &returning_arrays);
+        rewrite(scope, |mut current| {
+            if current.is("ArrayLiteral") {
+                let mut real = false;
+                let values = current
+                    .node_list("elements")
+                    .into_iter()
+                    .map(|value| {
+                        if let Some(operand) = real_array_operand(&value, language) {
+                            real = true;
+                            operand
+                        } else {
+                            value
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                if real {
+                    return current.with("elements", values).with("type", "array<real>");
+                }
+                return current;
             }
-            return current;
-        }
-        let field = match current.kind.as_str() {
-            "NewArray" => Some("fill"),
-            "IndexAssignment" => Some("value"),
-            _ => None,
-        };
-        if let Some(field) = field
-            && let Some(operand) = current
-                .node(field)
-                .and_then(|value| real_array_operand(value, language))
-        {
-            current.set(field, operand);
-            if field == "fill" {
-                current.set("type", "array<real>");
+            let field = match current.kind.as_str() {
+                "NewArray" => Some("fill"),
+                "IndexAssignment" => Some("value"),
+                _ => None,
+            };
+            if let Some(field) = field
+                && let Some(operand) = current
+                    .node(field)
+                    .and_then(|value| real_array_operand(value, language))
+            {
+                current.set(field, operand);
+                if field == "fill" {
+                    current.set("type", "array<real>");
+                }
+                return current;
             }
-            return current;
-        }
-        // Scala indexes with an Int: a(i.toInt).
-        if current.is("Name")
-            && let Some(owner) = current
-                .str("name")
-                .and_then(|name| name.strip_suffix(".toInt"))
-        {
-            return name(owner);
-        }
-        if current.is("Method") && current.str("name") == Some("toInt") {
-            return current.node("receiver").cloned().unwrap_or(current);
-        }
-        if let Some(recognized) = fixed_array_call(&current, &fixed_arrays)
-            .or_else(|| length_of(&current, &arrays, &functions, language))
-            .or_else(|| size_of_length(&current))
-        {
-            return recognized;
-        }
-        let callee = current.str("callee").unwrap_or_default();
-        if current.is("Call")
-            && arrays.known.contains(callee)
-            && !functions.contains(callee)
-            && current.nodes("arguments").len() == 1
-        {
-            return Node::new("Index")
-                .with("array", name(callee))
-                .with("index", offset(argument(&current, 0), -base));
-        }
-        current
-    })
+            // Scala indexes with an Int: a(i.toInt).
+            if current.is("Name")
+                && let Some(owner) = current
+                    .str("name")
+                    .and_then(|name| name.strip_suffix(".toInt"))
+            {
+                return name(owner);
+            }
+            if current.is("Method") && current.str("name") == Some("toInt") {
+                return current.node("receiver").cloned().unwrap_or(current);
+            }
+            if let Some(recognized) = fixed_array_call(&current, &fixed_arrays)
+                .or_else(|| length_of(&current, &arrays, &functions, language))
+                .or_else(|| size_of_length(&current))
+            {
+                return recognized;
+            }
+            let callee = current.str("callee").unwrap_or_default();
+            if let Some(member) = builtin_length
+                && current.is("Call")
+                && callee == member
+            {
+                return current.with("sourceMember", member);
+            }
+            if current.is("Call")
+                && PARENTHESES_INDEX.contains(&syntax.id)
+                && arrays.known.contains(callee)
+                && !functions.contains(callee)
+                && current.nodes("arguments").len() == 1
+            {
+                return Node::new("Index")
+                    .with("array", name(callee))
+                    .with("index", offset(argument(&current, 0), -base));
+            }
+            current
+        })
+    };
+    if !matches!(syntax.id, "scala" | "vb" | "ada") {
+        return scan(constructed);
+    }
+    // A callback in one function may share a name with an array
+    // in another. Subscripts must be recognized before array fill loops.
+    let functions = constructed
+        .node_list("functions")
+        .into_iter()
+        .map(scan)
+        .collect::<Vec<_>>();
+    let main = constructed.node("main").cloned().map(scan);
+    let mut program = constructed.with("functions", functions);
+    if let Some(main) = main {
+        program.set("main", main);
+    }
+    program
 }
 
 // ---------------------------------------------------------------------------
 // Fill loops
 // ---------------------------------------------------------------------------
 
+fn zero_value(kind: Option<&str>) -> Node {
+    match kind {
+        Some("array<text>") => text(""),
+        Some("array<real>") => number(0.0).with("type", "real"),
+        _ => number(0.0),
+    }
+}
+
+fn empty_text(fill: &Node) -> bool {
+    fill.is("Text") && fill.str("value") == Some("")
+}
+
+fn default_text(fill: &Node) -> bool {
+    fill.is("Null") || empty_text(fill)
+}
+
+fn fill_store(loop_: &Node) -> Option<&Node> {
+    let statements = loop_.node("body")?.nodes("statements");
+    let [store] = statements.as_slice() else {
+        return None;
+    };
+    (loop_.is("CountingLoop")
+        && loop_.node("step").is_none()
+        && loop_.node("start")?.is_number(0.0))
+    .then_some(*store)
+}
+
 /// The loop `for i in 0..n: a[i] = v` right after `a = NewArray(n, 0)` (or
 /// after `a = []` where an array grows as it is filled) is the array
 /// `NewArray(n, v)` written at a lower level.
-fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
+fn filled_array(declaration: Option<&Node>, loop_: &Node, java: bool) -> Option<Node> {
     let declaration = declaration?;
     let created = declaration.node("value")?;
     let empty = created.is("ArrayLiteral") && created.nodes("elements").is_empty();
-    let zero =
-        created.is("NewArray") && created.node("fill").is_some_and(|fill| fill.is_number(0.0));
-    let statements = loop_.node("body").map(|body| body.nodes("statements"));
-    if !declaration.is("Declaration")
-        || !(empty || zero)
-        || !loop_.is("CountingLoop")
-        || !loop_
-            .node("start")
-            .is_some_and(|start| start.is_number(0.0))
-        || statements
-            .as_ref()
-            .is_none_or(|statements| statements.len() != 1)
-    {
+    let zero = created.is("NewArray")
+        && created
+            .node("fill")
+            .is_some_and(|fill| fill.is_number(0.0) || default_text(fill));
+    if !declaration.is("Declaration") || !(empty || zero) {
         return None;
     }
-    let store = statements?[0];
+    let store = fill_store(loop_)?;
     let array = declaration.str("name")?;
     let variable = loop_.str("variable")?;
     let end = loop_.node("end")?;
+    // Keep the checked allocation intact until inference validates the type.
+    let size = if java && zero {
+        java_index_operand(created.node("length")?)
+    } else {
+        None
+    };
     let ends = |end: &Node| {
         (end.is("Length") && end.node("array").and_then(|array| array.str("name")) == Some(array))
             || (zero
                 && created
                     .node("length")
                     .is_some_and(|length| same_expression(end, length)))
+            || size.is_some_and(|n| call_free(n) && same_expression(end, n))
             || (empty && !mentions(end, array))
     };
     let index = store.node("index")?;
+    let index = size
+        .and_then(|_| java_index_operand(index))
+        .unwrap_or(index);
     let value = store.node("value")?;
-    if !store.is("IndexAssignment")
+    if (size.is_some() && !call_free(value))
+        || (created.node("fill").is_some_and(default_text)
+            && !matches!(value.kind.as_str(), "Name" | "Text"))
+        || !store.is("IndexAssignment")
         || store.str("name") != Some(array)
         || !index.is_name(variable)
         || mentions(value, variable)
@@ -541,21 +699,134 @@ fn filled_array(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
     )
 }
 
-pub fn raise_array_fills(program: Node) -> Node {
-    rewrite(program, |mut current| {
+// The reader may still represent the untyped array's length as a dotted
+// name. A computed size must not be evaluated a second time.
+fn complete_sparse_fill(length: &Node, end: &Node, array: &str) -> bool {
+    if length.is("Number") {
+        let Some(size) = length.number("value") else {
+            return false;
+        };
+        if size.fract() != 0.0 || !(0.0..=f64::from(u32::MAX)).contains(&size) {
+            return false;
+        }
+        if end.is_number(size) {
+            return true;
+        }
+    }
+    end.is_name(&format!("{array}.length"))
+        || (end.is("Length") && end.node("array").is_some_and(|value| value.is_name(array)))
+}
+
+/// A sparse ES5 array becomes filled after a complete literal fill loop.
+fn sparse_fill(declaration: Option<&Node>, loop_: &Node) -> Option<Node> {
+    let declaration = declaration?;
+    let created = declaration.node("value")?;
+    if !declaration.is("Declaration") || !call(created, "new Array", Some(1)) {
+        return None;
+    }
+    let store = fill_store(loop_)?;
+    if !store.is("IndexAssignment")
+        || store.str("name")? != declaration.str("name")?
+        || !store.node("index")?.is_name(loop_.str("variable")?)
+    {
+        return None;
+    }
+    let length = argument(created, 0);
+    let value = store.node("value")?;
+    if !complete_sparse_fill(&length, loop_.node("end")?, declaration.str("name")?)
+        || !matches!(value.kind.as_str(), "Number" | "Text")
+    {
+        return None;
+    }
+    Some(
+        declaration
+            .clone()
+            .with("value", new_array(length, value.clone())),
+    )
+}
+
+fn fresh_es5_fill_counter(program: &Node) -> String {
+    let mut used = HashSet::new();
+    for_each_name_part(program, |part| {
+        used.insert(spell_name(part, Convention::Camel));
+    });
+    // Use a separate name from the counters introduced by for-each lowering.
+    let base = "array-fill-index";
+    let mut candidate = base.to_owned();
+    let mut suffix = 2;
+    while used.contains(&spell_name(&candidate, Convention::Camel)) {
+        candidate = format!("{base}-{suffix}");
+        suffix += 1;
+    }
+    candidate
+}
+
+fn private_fill_counters(program: &Node) -> HashSet<String> {
+    let mut remaining = HashMap::new();
+    walk(program, |node| {
+        if node.is("Block") {
+            for pair in node.nodes("statements").windows(2) {
+                if let [declaration, loop_] = pair
+                    && let Some(variable) = loop_.str("variable")
+                    && sparse_fill(Some(declaration), loop_).is_some()
+                {
+                    // The loop declares the counter and references it as the slot.
+                    *remaining.entry(variable.to_owned()).or_insert(0) += 2;
+                }
+            }
+        }
+    });
+    if remaining.is_empty() {
+        return HashSet::new();
+    }
+    let mut observable_globals = false;
+    for_each_name_part(program, |part| {
+        if matches!(
+            part,
+            "Array" | "eval" | "Function" | "this" | "window" | "global" | "globalThis" | "self"
+        ) {
+            observable_globals = true;
+        }
+        if let Some(count) = remaining.get_mut(part) {
+            *count -= 1;
+        }
+    });
+    if observable_globals {
+        return HashSet::new();
+    }
+    remaining
+        .into_iter()
+        .filter_map(|(name, count)| (count == 0).then_some(name))
+        .collect()
+}
+
+pub fn raise_array_fills(program: Node, settings: &Settings) -> Node {
+    let java = settings.from.split('@').next() == Some("java");
+    let counters = if settings.from.split('@').next() == Some("javascript") {
+        private_fill_counters(&program)
+    } else {
+        HashSet::new()
+    };
+    let raised = rewrite(program, |mut current| {
         if !current.is("Block") {
             return current;
         }
         let mut statements: Vec<Node> = Vec::new();
         for statement in current.node_list("statements") {
-            match filled_array(statements.last(), &statement) {
+            let previous = statements.last();
+            let sparse = statement
+                .str("variable")
+                .filter(|variable| counters.contains(*variable));
+            let filled = sparse.and_then(|_| sparse_fill(previous, &statement));
+            match filled.or_else(|| filled_array(previous, &statement, java)) {
                 Some(filled) => *statements.last_mut().expect("a declaration") = filled,
                 None => statements.push(statement),
             }
         }
         current.set("statements", statements);
         current
-    })
+    });
+    raise_array_returns(raised, settings)
 }
 
 fn call_free(expression: &Node) -> bool {
@@ -572,13 +843,19 @@ fn call_free(expression: &Node) -> bool {
 /// Bash and others, as `array_fill` in languages.rs says) create the array
 /// and fill it with a counting loop.
 pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
+    if settings.to == "bash" && crate::meta::real_reductions::plan(&program).is_some() {
+        return program;
+    }
+    program = lower_array_returns(program, settings);
     let Some(style) = language_syntax(&settings.target)
         .ok()
         .and_then(|syntax| syntax.array_fill)
     else {
         return program;
     };
-    let expand = |body: Node, parameters: &[&Node]| {
+    let es5 = settings.target == "javascript@es5";
+    let mut es5_counter = None;
+    let mut expand = |body: Node, parameters: &[&Node]| {
         let mut variable: Option<String> = None;
         let original = body.clone();
         rewrite(body, |mut current| {
@@ -594,13 +871,44 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     .cloned();
                 let Some(created) = created.filter(|created| {
                     style != ArrayFill::NonZero
-                        || !created.node("fill").is_some_and(|fill| fill.is_number(0.0))
+                        // D initializes floating-point elements to NaN.
+                        || (settings.to == "d" && created.str("type") == Some("array<real>"))
+                        || !created.node("fill").is_some_and(|fill| {
+                            fill.is_number(0.0) || (matches!(settings.to.as_str(), "go" | "d") && empty_text(fill))
+                        })
                 }) else {
                     statements.push(statement);
                     continue;
                 };
+                // Evaluate computed Go fills once, even for an empty slice.
+                if settings.to == "go"
+                    && created.node("fill").is_some_and(|fill| {
+                        !matches!(fill.kind.as_str(), "Number" | "Name" | "Text")
+                    })
+                {
+                    statements.push(statement);
+                    continue;
+                }
+                // Keep effectful or computed text outside the loop.
+                if matches!(settings.to.as_str(), "go" | "java" | "d")
+                    && created.str("type") == Some("array<text>")
+                    && !created
+                        .node("fill")
+                        .is_some_and(|fill| matches!(fill.kind.as_str(), "Name" | "Text"))
+                {
+                    statements.push(statement);
+                    continue;
+                }
                 let variable = variable
-                    .get_or_insert_with(|| fresh_name(&used_names(&original, parameters)))
+                    .get_or_insert_with(|| {
+                        if es5 {
+                            es5_counter
+                                .get_or_insert_with(|| fresh_es5_fill_counter(&program))
+                                .clone()
+                        } else {
+                            fresh_name(&used_names(&original, parameters))
+                        }
+                    })
                     .clone();
                 let empty = style == ArrayFill::Empty;
                 let length = created
@@ -614,14 +922,19 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                 } else {
                     created.clone().with(
                         "fill",
-                        if created.str("type") == Some("array<real>") {
-                            number(0.0).with("type", "real")
+                        if settings.to == "java" && created.str("type") == Some("array<text>") {
+                            Node::new("Null")
                         } else {
-                            number(0.0)
+                            zero_value(created.str("type"))
                         },
                     )
                 };
-                let end = if empty || call_free(&length) {
+                let reuse_size = if es5 {
+                    length.is("Number")
+                } else {
+                    call_free(&length)
+                };
+                let end = if empty || reuse_size {
                     length
                 } else {
                     Node::new("Length")
@@ -659,10 +972,10 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
             item.with("body", expanded)
         })
         .collect();
-    program.set("functions", functions);
     if let Some(main) = program.node("main").cloned() {
         let expanded = expand(main, &[]);
         program.set("main", expanded);
     }
+    program.set("functions", functions);
     program
 }

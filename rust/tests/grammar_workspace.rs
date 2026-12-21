@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use universal_translator::grammar_workspace::{
     FeatureParseOptions, GrammarHooks, GrammarReader, GrammarSource, GrammarWorkspace, SyntaxTree,
-    source_node,
+    parse_grammar_links, render_grammar_links, source_node,
 };
 use universal_translator::meta::{GrammarError, Node};
 use universal_translator::{Mode, Translator, reconstruct_concrete};
@@ -67,6 +67,658 @@ fn all_import_formats_produce_executable_lossless_concrete_trees() {
                 let rule = production.alias.strip_prefix("copy:").unwrap();
                 assert_eq!(Some(&production.rule), original.rule(rule));
             }
+        }
+    }
+}
+
+#[test]
+fn nested_links_preserve_inline_atoms_and_reject_duplicate_documents() {
+    let flat = "(grammar (start s))\n(rule s normal (seq (literal a) any empty (literal b)))";
+    let original = parse_grammar_links(flat).unwrap();
+    let nested = render_grammar_links(&original).unwrap();
+    assert!(nested.starts_with("grammar-document:\n  grammar\n    start s"));
+    assert!(nested.contains("    seq (literal a) any empty\n      literal b"));
+    assert_eq!(parse_grammar_links(&nested).unwrap(), original);
+    assert!(parse_grammar_links(&format!("{nested}{nested}")).is_err());
+}
+
+#[test]
+fn native_links_preserve_concepts_source_names_and_executable_rules() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammar-links.lino");
+    let original = workspace
+        .import(GrammarSource::new("one", "toy", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    assert!(parse(&workspace, "hello мир", Some("one")).outcome.ok);
+    let output = workspace.export("links", "toy", "", Some("one")).unwrap();
+    let copy = parse_grammar_links(&output).unwrap();
+    assert_eq!(copy, original);
+    assert_eq!(output, source);
+    assert!(output.contains("    concept greeting"));
+    assert!(output.contains("    source-names\n      upstream greeting"));
+    workspace
+        .import(GrammarSource::new("copy", "toy", "links", &output))
+        .unwrap();
+    assert_eq!(
+        workspace.merge(&Default::default()).unwrap().groups.len(),
+        1
+    );
+    assert!(!parse(&workspace, "bye мир", Some("copy")).outcome.ok);
+}
+
+#[test]
+fn parser_generator_productions_round_trip_in_native_links() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-parser-generators.json")).unwrap();
+    for case in cases {
+        let id = case["format"].as_str().unwrap();
+        let links = case["links"].as_str().unwrap();
+        let mut workspace = GrammarWorkspace::new();
+        let original = workspace
+            .import(GrammarSource::new(id, "toy", "links", links))
+            .unwrap()
+            .grammar
+            .clone()
+            .unwrap();
+        let output = workspace.export("links", "toy", "", Some(id)).unwrap();
+        let copy = parse_grammar_links(&output).unwrap();
+        assert_eq!(copy, original);
+        for (field, expected) in [("accept", true), ("reject", false)] {
+            let source = case[field].as_str().unwrap();
+            let reading = workspace
+                .parse(
+                    source,
+                    "toy",
+                    "",
+                    Some(id),
+                    FeatureParseOptions {
+                        max_depth: Some(32),
+                        step_limit: Some(10_000),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(reading.outcome.ok, expected, "{id}: {source}");
+        }
+    }
+}
+
+#[test]
+fn pinned_gamemaker_syntax_round_trips_in_native_links() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/gml/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("gml", "gml", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "gml", "", Some("gml")).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<(String, bool)> =
+        serde_json::from_str(include_str!("../../data/grammars/gml/syntax-samples.json")).unwrap();
+    for (sample, accepted) in samples {
+        let result = workspace
+            .parse(
+                &sample,
+                "gml",
+                "",
+                Some("gml"),
+                FeatureParseOptions::default(),
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok, accepted,
+            "{sample}: {:?}",
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), sample);
+    }
+}
+
+#[test]
+fn pinned_antlr_wat_module_syntax_round_trips_in_links() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/wat/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("wat", "wat", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    assert_eq!(original.start_rule().unwrap().name, "module");
+    for (name, source, alias) in [
+        ("WAT_COMMENT", "wat-comments", "WAT_COMMENT"),
+        ("FXX", "wat", "MFXX"),
+    ] {
+        assert!(
+            original
+                .rule(name)
+                .unwrap()
+                .source_names()
+                .iter()
+                .any(|entry| entry.source == source && entry.name == alias)
+        );
+    }
+    let output = workspace.export("links", "wat", "", Some("wat")).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<(String, bool)> =
+        serde_json::from_str(include_str!("../../data/grammars/wat/syntax-samples.json")).unwrap();
+    let comments: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/wat/comment-samples.json")).unwrap();
+    let strings: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/wat/string-samples.json")).unwrap();
+    let comments = comments.iter().chain(&strings).map(|comment| {
+        (
+            comment["source"].as_str().unwrap(),
+            comment["ok"].as_bool().unwrap(),
+        )
+    });
+    for (sample, accepted) in samples
+        .iter()
+        .map(|(sample, ok)| (sample.as_str(), *ok))
+        .chain(comments)
+    {
+        let result = workspace
+            .parse(
+                sample,
+                "wat",
+                "",
+                Some("wat"),
+                FeatureParseOptions::default(),
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok, accepted,
+            "{sample}: {:?}",
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), sample);
+    }
+}
+
+#[test]
+fn pinned_go_global_reserved_words_round_trip_in_links() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/go/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("go", "go", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "go", "", Some("go")).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../data/grammars/go/reserved-word-samples.json"
+    ))
+    .unwrap();
+    for sample in samples {
+        let source = sample["source"].as_str().unwrap();
+        let result = workspace
+            .parse(
+                source,
+                "go",
+                "",
+                Some("go"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(200_000),
+                    memo_limit: Some(20_000),
+                    memory_limit: Some(40_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            sample["ok"].as_bool().unwrap(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+    }
+}
+
+#[test]
+fn gnu_assembly_dialects_preserve_addressing_and_directives() {
+    let samples: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/gnu-asm/samples.json")).unwrap();
+    for (target, grammar) in [
+        ("gas", include_str!("../../data/grammars/gnu-asm/gas.lino")),
+        (
+            "arm64",
+            include_str!("../../data/grammars/gnu-asm/arm64.lino"),
+        ),
+    ] {
+        let mut workspace = GrammarWorkspace::new();
+        let original = workspace
+            .import(GrammarSource::new(target, target, "links", grammar))
+            .unwrap()
+            .grammar
+            .clone()
+            .unwrap();
+        let output = workspace.export("links", target, "", Some(target)).unwrap();
+        let restored = parse_grammar_links(&output).unwrap();
+        assert_eq!(restored, original);
+        for sample in samples.iter().filter(|case| case["target"] == target) {
+            let source = sample["source"].as_str().unwrap();
+            let result = workspace
+                .parse(
+                    source,
+                    target,
+                    "",
+                    Some(target),
+                    FeatureParseOptions {
+                        max_depth: Some(128),
+                        step_limit: Some(120_000),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(
+                result.outcome.ok,
+                sample["ok"].as_bool().unwrap(),
+                "{target} {}: {:?}",
+                sample["feature"],
+                result.outcome.rejection
+            );
+            assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        }
+    }
+}
+
+#[test]
+fn pinned_dart_templates_and_nested_comments_round_trip_in_links() {
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/dart/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("dart", "dart", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "dart", "", Some("dart")).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+    let samples: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/dart/string-samples.json")).unwrap();
+    for sample in samples {
+        let source = sample["source"].as_str().unwrap();
+        let result = workspace
+            .parse(
+                source,
+                "dart",
+                "",
+                Some("dart"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(160_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            sample["ok"].as_bool().unwrap(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+    }
+}
+
+#[test]
+fn pinned_lua_long_brackets_round_trip_in_links() {
+    fn strings<'a>(tree: &SyntaxTree, source: &'a str, values: &mut Vec<&'a str>) {
+        if let SyntaxTree::Node { kind, children, .. } = tree {
+            if kind == "string_content" {
+                values.push(&source[tree.start()..tree.end()]);
+                return;
+            }
+            for child in children {
+                strings(child, source, values);
+            }
+        }
+    }
+
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/lua/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("lua", "lua", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "lua", "", Some("lua")).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammars/lua/bracket-samples.json")).unwrap();
+    for sample in samples {
+        let level = usize::try_from(sample["level"].as_u64().unwrap_or_default()).unwrap();
+        let source = sample["source"]
+            .as_str()
+            .unwrap()
+            .replace('@', &"=".repeat(level));
+        let expected = sample["contents"].as_array();
+        let result = workspace
+            .parse(
+                &source,
+                "lua",
+                "",
+                Some("lua"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(160_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            expected.is_some(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        if let Some(expected) = expected {
+            let mut actual = Vec::new();
+            strings(result.outcome.tree.as_ref().unwrap(), &source, &mut actual);
+            assert_eq!(
+                actual,
+                expected
+                    .iter()
+                    .map(|value| value.as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                "{}",
+                sample["feature"]
+            );
+        }
+    }
+}
+
+#[test]
+fn pinned_cpp_raw_strings_round_trip_in_links() {
+    fn raw_contents<'a>(tree: &SyntaxTree, source: &'a str, contents: &mut Vec<&'a str>) {
+        match tree {
+            SyntaxTree::Node { children, .. } => {
+                for child in children {
+                    raw_contents(child, source, contents);
+                }
+            }
+            SyntaxTree::Token {
+                kind: Some(kind),
+                start,
+                end,
+                ..
+            } if kind == "raw_string_content" => contents.push(&source[*start..*end]),
+            _ => {}
+        }
+    }
+
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/cpp/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("cpp", "cpp", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "cpp", "", Some("cpp")).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../data/grammars/cpp/raw-string-samples.json"
+    ))
+    .unwrap();
+    for sample in samples {
+        let source = sample["source"].as_str().unwrap();
+        let expected = sample["contents"].as_array();
+        let result = workspace
+            .parse(
+                source,
+                "cpp",
+                "",
+                Some("cpp"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(800_000),
+                    memo_limit: Some(35_000),
+                    memory_limit: Some(60_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            expected.is_some(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        if let Some(expected) = expected {
+            let mut actual = Vec::new();
+            raw_contents(result.outcome.tree.as_ref().unwrap(), source, &mut actual);
+            assert_eq!(
+                actual,
+                expected
+                    .iter()
+                    .map(|value| value.as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                "{}",
+                sample["feature"]
+            );
+        }
+    }
+}
+
+#[test]
+fn pinned_sql_dollar_quotes_round_trip_in_links() {
+    fn content_start(tree: &SyntaxTree) -> usize {
+        if let SyntaxTree::Node { children, .. } = tree
+            && let Some(child) = children.iter().find(|child| {
+                !matches!(
+                    child,
+                    SyntaxTree::Node { trivia: true, .. } | SyntaxTree::Token { trivia: true, .. }
+                )
+            })
+        {
+            return content_start(child);
+        }
+        tree.start()
+    }
+
+    fn payloads<'a>(tree: &SyntaxTree, source: &'a str, values: &mut Vec<&'a str>) {
+        let SyntaxTree::Node { kind, children, .. } = tree else {
+            return;
+        };
+        if kind == "literal" {
+            let text = &source[content_start(tree)..tree.end()];
+            if let Some(after_dollar) = text.strip_prefix('$')
+                && let Some(second_dollar) = after_dollar.find('$')
+            {
+                let tag_length = second_dollar + 2;
+                values.push(&text[tag_length..text.len() - tag_length]);
+                return;
+            }
+        }
+        if matches!(kind.as_str(), "function_body" | "procedure_body") {
+            let tags: Vec<_> = children
+                .iter()
+                .filter(|child| matches!(child, SyntaxTree::Node { kind, .. } if kind == "dollar_quote"))
+                .collect();
+            if let [open, close] = tags.as_slice() {
+                values.push(&source[open.end()..content_start(close)]);
+                return;
+            }
+        }
+        for child in children {
+            payloads(child, source, values);
+        }
+    }
+
+    let mut workspace = GrammarWorkspace::new();
+    let source = include_str!("../../data/grammars/sql/grammar.lino");
+    let original = workspace
+        .import(GrammarSource::new("sql", "sql", "links", source))
+        .unwrap()
+        .grammar
+        .clone()
+        .unwrap();
+    let output = workspace.export("links", "sql", "", Some("sql")).unwrap();
+    let restored = parse_grammar_links(&output).unwrap();
+    assert_eq!(restored, original);
+
+    let samples: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../data/grammars/sql/dollar-quote-samples.json"
+    ))
+    .unwrap();
+    for sample in samples {
+        let source = sample["source"].as_str().unwrap();
+        let expected = sample["contents"].as_array();
+        let result = workspace
+            .parse(
+                source,
+                "sql",
+                "",
+                Some("sql"),
+                FeatureParseOptions {
+                    max_depth: Some(128),
+                    step_limit: Some(800_000),
+                    memo_limit: Some(35_000),
+                    memory_limit: Some(60_000),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            result.outcome.ok,
+            expected.is_some(),
+            "{}: {:?}",
+            sample["feature"],
+            result.outcome.rejection
+        );
+        assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+        if let Some(expected) = expected {
+            let mut actual = Vec::new();
+            payloads(result.outcome.tree.as_ref().unwrap(), source, &mut actual);
+            assert_eq!(
+                actual,
+                expected
+                    .iter()
+                    .map(|value| value.as_str().unwrap())
+                    .collect::<Vec<_>>(),
+                "{}",
+                sample["feature"]
+            );
+        }
+    }
+}
+
+#[test]
+fn imported_unicode_simple_folding_preserves_scalar_and_set_semantics() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-case-folding.json")).unwrap();
+    for case in cases {
+        let mut workspace = GrammarWorkspace::new();
+        workspace
+            .import(GrammarSource::new(
+                "unicode",
+                "toy",
+                "links",
+                case["grammar"].as_str().unwrap(),
+            ))
+            .unwrap();
+        for (field, expected) in [("accept", true), ("reject", false)] {
+            for sample in case[field].as_array().unwrap() {
+                let source = sample.as_str().unwrap();
+                let result = workspace
+                    .parse(
+                        source,
+                        "toy",
+                        "",
+                        Some("unicode"),
+                        FeatureParseOptions {
+                            max_depth: Some(32),
+                            step_limit: Some(10_000),
+                            ..Default::default()
+                        },
+                    )
+                    .unwrap();
+                assert_eq!(
+                    result.outcome.ok, expected,
+                    "{}: {source}: {:?}",
+                    case["name"], result.outcome.rejection
+                );
+                assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
+            }
+        }
+    }
+}
+
+#[test]
+fn native_scanners_preserve_javascript_typescript_and_rust_syntax() {
+    let cases: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-native-smoke.json")).unwrap();
+    for case in cases {
+        let language = case["language"].as_str().unwrap();
+        let grammar = match language {
+            "javascript" => include_str!(
+                "../../vendor/meta-language-grammar/src/data/native-grammars/javascript.lino"
+            ),
+            "typescript" => include_str!(
+                "../../vendor/meta-language-grammar/src/data/native-grammars/typescript.lino"
+            ),
+            "rust" => include_str!(
+                "../../vendor/meta-language-grammar/src/data/native-grammars/rust.lino"
+            ),
+            _ => panic!("No native grammar fixture for {language}"),
+        };
+        let mut workspace = GrammarWorkspace::new();
+        workspace
+            .import(GrammarSource::new(language, language, "links", grammar))
+            .unwrap();
+        for sample in case["samples"].as_array().unwrap() {
+            let source = sample["source"].as_str().unwrap();
+            let result = workspace
+                .parse(
+                    source,
+                    language,
+                    "",
+                    Some(language),
+                    FeatureParseOptions {
+                        max_depth: Some(128),
+                        step_limit: Some(200_000),
+                        memo_limit: Some(20_000),
+                        memory_limit: Some(40_000),
+                        ..Default::default()
+                    },
+                )
+                .unwrap();
+            assert_eq!(
+                result.outcome.ok,
+                sample["ok"].as_bool().unwrap(),
+                "{language}: {}: {:?}",
+                sample["feature"],
+                result.outcome.rejection
+            );
+            assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), source);
         }
     }
 }
@@ -430,4 +1082,139 @@ fn bad_configuration_lossy_conversion_and_invalid_ranges_are_errors() {
             .parse("мир", "toy", "", None, Default::default())
             .is_err()
     );
+}
+
+#[test]
+fn links_replay_aligns_all_interchange_readings() {
+    use universal_translator::grammar_workspace::round_trip_grammars;
+    use universal_translator::meta::Value;
+
+    let fixtures: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../data/grammar-interchange.json")).unwrap();
+    let mut sources = vec![descriptor("whole", "start = \"hello мир\" ;")];
+    for fixture in fixtures {
+        let format = fixture["format"].as_str().unwrap();
+        let mut source = descriptor(format, fixture["source"].as_str().unwrap());
+        source.format = format.into();
+        sources.push(source);
+    }
+    for source in &mut sources {
+        source.edition = "2026".into();
+        source.url = Some("fixture.g".into());
+    }
+    let result =
+        round_trip_grammars(&sources, "hello мир", &FeatureParseOptions::default()).unwrap();
+    assert_eq!(result.links.len(), sources.len());
+    assert_eq!(result.readings.len(), sources.len());
+    assert_eq!(result.syntax.str("edition"), Some("2026"));
+    assert_eq!(reconstruct_concrete(&result.syntax).unwrap(), "hello мир");
+    let fragments = result.syntax.nodes("children");
+    assert!(fragments.len() >= 3);
+    for (index, reading) in result.readings.iter().enumerate() {
+        let provenance = reading.syntax.nodes("grammar")[0];
+        assert_eq!(provenance.str("id"), Some(sources[index].id.as_str()));
+        assert_eq!(provenance.str("revision"), Some("v1"));
+        assert_eq!(provenance.str("url"), Some("fixture.g"));
+        assert_eq!(reconstruct_concrete(&reading.syntax).unwrap(), "hello мир");
+        let leaves = reading.syntax.nodes("children");
+        for fragment in &fragments {
+            let indices = fragment.fields["leaves"].as_list().unwrap();
+            let Value::Number(position) = &indices[index] else {
+                panic!("missing leaf index")
+            };
+            let leaf = leaves[*position as usize];
+            assert!(leaf.number("start") <= fragment.number("start"));
+            assert!(leaf.number("end") >= fragment.number("end"));
+        }
+    }
+}
+
+#[test]
+fn replay_rejects_mixed_languages_editions_duplicates_and_invalid_input() {
+    use universal_translator::grammar_workspace::round_trip_grammars;
+    let first = descriptor("one", "start = \"a\" ;");
+    let second = descriptor("two", "start = \"a\" ;");
+    let limits = FeatureParseOptions::default();
+    for other in [
+        GrammarSource {
+            language: "other".into(),
+            ..second.clone()
+        },
+        GrammarSource {
+            edition: "other".into(),
+            ..second
+        },
+        first.clone(),
+    ] {
+        assert!(round_trip_grammars(&[first.clone(), other], "a", &limits).is_err());
+    }
+    assert!(round_trip_grammars(&[first], "b", &limits).is_err());
+    assert!(round_trip_grammars(&[], "", &limits).is_err());
+}
+
+#[test]
+fn compose_preserves_aliases_and_independent_grammar_sources() {
+    let mut workspace = GrammarWorkspace::new();
+    workspace
+        .import(descriptor("base", r#"start = item, "!" ; item = "a" ;"#))
+        .unwrap();
+    workspace
+        .import(GrammarSource::new(
+            "extension",
+            "toy",
+            "bnf",
+            r#"<item> ::= "b""#,
+        ))
+        .unwrap();
+    let document = include_str!("../../data/grammar-substitutions.lino");
+    let before = workspace.export("links", "toy", "", Some("base")).unwrap();
+    for (op, accepts_original) in [("extend", true), ("replace", false)] {
+        let grammar = workspace
+            .compose(&document.replace("extend", op), "toy", "")
+            .unwrap();
+        assert_eq!(grammar.start(), Some("start"));
+        let names = grammar.rule("item").unwrap().source_names();
+        assert!(
+            names
+                .iter()
+                .any(|alias| alias.source == "base" && alias.name == "item")
+        );
+        let links = render_grammar_links(&grammar).unwrap();
+        let mut copy = GrammarWorkspace::new();
+        copy.import(GrammarSource::new("result", "toy", "links", &links))
+            .unwrap();
+        for (text, expected) in [("a!", accepts_original), ("b!", true), ("c!", false)] {
+            let reading = parse(&copy, text, Some("result"));
+            assert_eq!(reading.outcome.ok, expected, "{op} {text}");
+            if expected {
+                assert_eq!(reconstruct_concrete(&reading.syntax).unwrap(), text);
+            }
+        }
+    }
+    assert_eq!(
+        workspace.export("links", "toy", "", Some("base")).unwrap(),
+        before
+    );
+    assert!(!parse(&workspace, "b!", Some("base")).outcome.ok);
+    let mut old = descriptor("old", r#"item = "c" ;"#);
+    old.edition = "old".into();
+    workspace.import(old).unwrap();
+    for invalid in [
+        "",
+        "start base missing",
+        "extend base item old item",
+        "replace base item base item",
+        "start base start\n  start extension item",
+        "extend base item extension item\n  replace extension item base item",
+        "extend base item extension item\n  replace base item extension item",
+        "discard base item",
+        "start base start extra",
+    ] {
+        assert!(
+            workspace
+                .compose(&format!("grammar-substitutions:\n  {invalid}"), "toy", "")
+                .is_err(),
+            "{invalid}"
+        );
+    }
 }

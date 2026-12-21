@@ -1,6 +1,6 @@
 //! Template-slot cases preserve the neutral identity of names and constants.
 use super::catalog::Language;
-use super::tokens::{Kind, Token};
+use super::tokens::{Kind, LITERAL_NAME_PREFIX, Token};
 use super::vocabulary::grammar_of;
 
 fn base(language: &Language) -> &str {
@@ -66,7 +66,9 @@ pub(super) fn agree(tokens: &[Token], language: &Language, case: Option<String>)
                 // A name joined from several words keeps its spelling: without
                 // the part of speech of each word, inflecting every part would
                 // garble verbs such as the first part of "является-простое".
-                if !token.value.contains(&language.name_joiner) {
+                if !token.value.contains(&language.name_joiner)
+                    && !token.value.starts_with(LITERAL_NAME_PREFIX)
+                {
                     result.value = inflect(&token.value, language, &case);
                 }
                 result.folded = result.value.to_lowercase();
@@ -85,7 +87,10 @@ pub(super) fn normalize(tokens: &[Token], language: &Language, case: &str) -> Ve
     tokens
         .iter()
         .map(|token| {
-            if token.kind != Kind::Word || token.value.contains(&language.name_joiner) {
+            if token.kind != Kind::Word
+                || token.value.contains(&language.name_joiner)
+                || token.value.starts_with(LITERAL_NAME_PREFIX)
+            {
                 return token.clone();
             }
             let folded = token.value.to_lowercase();

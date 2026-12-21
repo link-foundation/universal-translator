@@ -1,0 +1,57 @@
+{
+  "revision": 420332,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "table.csv": "C1,C2,C3,C4,C5\n1,5,9,13,17\n2,6,10,14,18\n3,7,11,15,19\n4,8,12,16,20\n"
+      },
+      "written": {
+        "table.csv": "C1,C2,C3,C4,C5,SUM\n1,5,9,13,17,45\n2,6,10,14,18,50\n3,7,11,15,19,55\n4,8,12,16,20,60\n"
+      },
+      "stdout": "5\n"
+    },
+    {
+      "files": {
+        "table.csv": "α,β,🍏\r\n-12,9,0\r\n003,+9, -12\r\n10,30,-1"
+      },
+      "written": {
+        "table.csv": "α,β,🍏,SUM\n-12,9,0,-3\n003,+9, -12,0\n10,30,-1,39\n"
+      },
+      "stdout": "4\n"
+    },
+    {
+      "files": {
+        "table.csv": "one\n-123"
+      },
+      "written": {
+        "table.csv": "one,SUM\n-123,-123\n"
+      },
+      "stdout": "2\n"
+    },
+    {
+      "files": {
+        "table.csv": "heading"
+      },
+      "written": {
+        "table.csv": "heading,SUM\n"
+      },
+      "stdout": "1\n"
+    },
+    {
+      "files": {
+        "table.csv": ""
+      },
+      "written": {
+        "table.csv": ""
+      },
+      "stdout": "0\n"
+    }
+  ],
+  "source": "import { readFileLines, writeFile } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\nconst lines = readFileLines(\"table.csv\");\nlet result = \"\";\nif (lines.length > 0) {\n  result = lines[0] + \",SUM\\n\";\n}\nfor (let i = 1; i < lines.length; i++) {\n  const row = lines[i];\n  const n = ut_scalar_length(row);\n  let total = 0;\n  let value = 0;\n  let sign = 1;\n  for (let j = 0; j <= n; j++) {\n    const ch = ut_scalar_at(row, j);\n    if (j === n || ch === \",\") {\n      total += sign * value;\n      sign = 1;\n      value = 0;\n    } else {\n      if (ch === \"-\") {\n        sign = -1;\n      }\n      for (let d = 0; d < 10; d++) {\n        if (ut_scalar_at(\"0123456789\", d) === ch) {\n          value = value * 10 + d;\n        }\n      }\n    }\n  }\n  result = `${result}${row},${total}\\n`;\n}\nwriteFile(\"table.csv\", result);\nconsole.log(lines.length);\n",
+  "sources": {
+    "python": "from common_library import read_file_lines, write_file\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\nrows = read_file_lines(\"table.csv\")\noutput = \"\"\nfor index in range(len(rows)):\n    line = rows[index]\n    output += line\n    if index == 0:\n        output += \",SUM\\n\"\n    else:\n        pos = ut_scalar_length(line)\n        place = 1\n        subtotal = 0\n        amount = 0\n        while pos > 0:\n            pos -= 1\n            ch = ut_scalar_at(line, pos)\n            if ch == \",\":\n                amount += subtotal\n                subtotal = 0\n                place = 1\n            else:\n                if ch == \"-\":\n                    subtotal = 0 - subtotal\n                digit = 0\n                while digit < 10 and ut_scalar_at(\"0123456789\", digit) != ch:\n                    digit += 1\n                if digit < 10:\n                    subtotal += place * digit\n                    place *= 10\n        amount += subtotal\n        output = f\"{output},{amount}\\n\"\nwrite_file(\"table.csv\", output)\nprint(len(rows))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\nfunc main() {\n    input := utReadFileLines(\"table.csv\")\n    updated := \"\"\n    if len(input) > 0 {\n        updated += input[0]\n        updated += \",SUM\\n\"\n    }\n    for i := 1; i < len(input); i++ {\n        record := input[i]\n        n := ut_scalar_length(record)\n        sum := 0\n        start := 0\n        for end := 0; end <= n; end++ {\n            if end == n || ut_scalar_at(record, end) == \",\" {\n                number := 0\n                factor := 1\n                for pos := start; pos < end; pos++ {\n                    symbol := ut_scalar_at(record, pos)\n                    if symbol == \"-\" {\n                        factor = -1\n                    }\n                    d := 0\n                    for d < 10 && symbol != ut_scalar_at(\"0123456789\", d) {\n                        d++\n                    }\n                    if d < 10 {\n                        number = number * 10 + factor * d\n                    }\n                }\n                sum += number\n                start = end + 1\n            }\n        }\n        updated = fmt.Sprintf(\"%v%v,%v\\n\", updated, record, sum)\n    }\n    utWriteFile(\"table.csv\", updated)\n    fmt.Println(len(input))\n}\n",
+    "rust": "mod common_library;\nuse common_library::{read_file_lines, write_file};\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_characters\nfn ut_scalar_characters(text: &str) -> Vec<String> {\n    text.chars().map(|value| value.to_string()).collect()\n}\n\nfn main() {\n    let rows = read_file_lines(\"table.csv\");\n    let mut output = String::new();\n    let count = rows.len() as i64;\n    for k in 0..count {\n        let row = &rows[k as usize];\n        output.push_str(row);\n        if k == 0 {\n            output.push_str(\",SUM\\n\");\n        } else {\n            let mut total: i64 = 0;\n            let mut cell: i64 = 0;\n            let mut negative = 0;\n            for ch in ut_scalar_characters(row) {\n                if ch == \",\" {\n                    total += cell;\n                    cell = 0;\n                    negative = 0;\n                } else {\n                    if ch == \"-\" {\n                        negative = 1;\n                    }\n                    for d in 0..10 {\n                        if ch == ut_scalar_at(\"0123456789\", d) {\n                            cell *= 10;\n                            if negative == 1 {\n                                cell -= d;\n                            } else {\n                                cell += d;\n                            }\n                        }\n                    }\n                }\n            }\n            total += cell;\n            output = format!(\"{},{}\\n\", output, total);\n        }\n    }\n    write_file(\"table.csv\", &output);\n    println!(\"{}\", count);\n}\n"
+  }
+}

@@ -16,19 +16,54 @@
 //! "and", for example). The condition is rebuilt from the last comparison
 //! back to the first.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use super::lowering::{Instruction, LoweredProgram, Procedure};
-use super::names::neutral_name;
+use super::machine_stepped_range::{SlotSpan, read_machine_range, slot_spans};
+use super::names::read_machine_symbol;
 use crate::emission_map::{Origins, active_instruction, current, instruction_origins};
 use crate::meta::GrammarError;
+use crate::meta::counting_loops::counting_loops;
+use crate::meta::tree::is_literal_empty_array;
 use crate::meta::truth::raise_truth_functions;
 use crate::meta::{Node, Value, binary, block, name, number, text, walk};
 use crate::source_origins::{combine_origins, expression_origins};
 
 type Result<T> = std::result::Result<T, GrammarError>;
+
+#[derive(Clone, Copy)]
+struct LoopTargets<'a> {
+    restart: Option<&'a str>,
+    exit: &'a str,
+}
+
+impl LoopTargets<'_> {
+    fn action(self, label: &str) -> Option<&'static str> {
+        if self.restart == Some(label) {
+            Some("continue")
+        } else if label == self.exit {
+            Some("break")
+        } else {
+            None
+        }
+    }
+}
+
+// Integer constants and boolean literals share the same representation.
+// Only interpret them as flags when the destination declares a boolean.
+fn slot_value(value: Node, kind: &str) -> Result<Node> {
+    if kind != "boolean" || !value.is("Number") {
+        return Ok(value);
+    }
+    if value.str("type") == Some("real") || !(value.is_number(0.0) || value.is_number(1.0)) {
+        return Err(lift_error("expected zero or one in a boolean slot"));
+    }
+    let mut flag = Node::new("Boolean").with("value", value.is_number(1.0));
+    flag.origin = value.origin;
+    Ok(flag)
+}
 
 fn lift_error(message: impl AsRef<str>) -> GrammarError {
     GrammarError::new(format!("Cannot lift machine code: {}", message.as_ref()))
@@ -232,7 +267,10 @@ impl BlockLifting {
         self.statements.push(statement);
     }
 
-    fn store(&mut self, lifting: &FunctionLifting, variable: String, value: Node) {
+    fn store(&mut self, lifting: &FunctionLifting, variable: String, value: Node) -> Result<()> {
+        if self.scope.contains(&variable) {
+            self.save_stack_before_store(lifting, &variable)?;
+        }
         if lifting.is_boolean(&value) {
             lifting.booleans.borrow_mut().insert(variable.clone());
         }
@@ -251,6 +289,49 @@ impl BlockLifting {
                     .with("value", value),
             );
         }
+        Ok(())
+    }
+
+    /// Machine operands already on the stack must observe the old slot value.
+    /// Save the affected prefix in stack order before assigning to that slot.
+    fn save_stack_before_store(&mut self, lifting: &FunctionLifting, variable: &str) -> Result<()> {
+        let last = self.stack.iter().rposition(|value| {
+            let mut reads_slot = false;
+            walk(value, |node| {
+                reads_slot |= node.is("Name") && node.str("name") == Some(variable);
+            });
+            reads_slot
+        });
+        let Some(last) = last else {
+            return Ok(());
+        };
+        for index in 0..=last {
+            let value = &self.stack[index];
+            if value.is("Building")
+                || (value.is("ArrayLiteral")
+                    && self.building.iter().any(|&(place, _)| place == index))
+            {
+                return Err(lift_error("a store interrupts an unfinished array literal"));
+            }
+            let saved = lifting.saved_stack_name();
+            if lifting.is_boolean(value) {
+                lifting.booleans.borrow_mut().insert(saved.clone());
+            }
+            self.scope.insert(saved.clone());
+            let mut reference = name(&saved);
+            reference.origin = value.origin.clone();
+            if let Some(kind) = value.str("type") {
+                reference.set("type", kind);
+            }
+            let value = std::mem::replace(&mut self.stack[index], reference);
+            let origin = combine_origins(&expression_origins(&value));
+            let mut declaration = Node::new("Declaration")
+                .with("name", saved)
+                .with("value", value);
+            declaration.origin = origin;
+            self.add(declaration);
+        }
+        Ok(())
     }
 
     /// An array literal is lowered as a new array of zeros whose elements are
@@ -349,7 +430,12 @@ impl BlockLifting {
         }
     }
 
-    fn instruction(&mut self, lifting: &FunctionLifting, instruction: &Instruction) -> Result<()> {
+    fn instruction(
+        &mut self,
+        lifting: &FunctionLifting,
+        instruction: &Instruction,
+        targets: Option<LoopTargets<'_>>,
+    ) -> Result<()> {
         let _origin = active_instruction(instruction);
         if matches!(
             instruction,
@@ -373,7 +459,8 @@ impl BlockLifting {
                         types[*slot] = kind.to_owned();
                     }
                 }
-                self.store(lifting, lifting.name(*slot), value);
+                let value = slot_value(value, &lifting.slot_types.borrow()[*slot])?;
+                self.store(lifting, lifting.name(*slot), value)?;
             }
             Instruction::Pop | Instruction::PopArray => {
                 let expression = self.pop()?;
@@ -384,6 +471,11 @@ impl BlockLifting {
                 self.add(Node::new("Return").with("value", value));
             }
             Instruction::ReturnNothing => self.add(Node::new("Return")),
+            Instruction::Trap => self.add(
+                Node::new("Throw")
+                    .with("mode", "value")
+                    .with("value", Node::new("Text").with("value", "Machine trap")),
+            ),
             Instruction::PrintInteger | Instruction::PrintReal | Instruction::PrintTextValue => {
                 let mut value = self.pop()?;
                 if matches!(instruction, Instruction::PrintReal) {
@@ -393,10 +485,24 @@ impl BlockLifting {
             }
             Instruction::PrintText(value) => self.print_text(value),
             Instruction::PrintNewline => self.flush(true),
+            Instruction::PrintErrorText(value) => {
+                let line = value.strip_suffix('\n');
+                self.add(
+                    Node::new("PrintError")
+                        .with("value", text(line.unwrap_or(value)))
+                        .with("newline", line.is_some()),
+                );
+            }
             Instruction::Dup => self.duplicate()?,
             Instruction::StoreElement | Instruction::StoreRealElement => self.store_element()?,
             Instruction::Jump(label) => {
-                return Err(lift_error(format!("an unexpected jump to \"{label}\"")));
+                let Some(action) = targets
+                    .and_then(|targets| targets.action(label))
+                    .filter(|_| self.stack.is_empty())
+                else {
+                    return Err(lift_error(format!("an unexpected jump to \"{label}\"")));
+                };
+                self.add(Node::new("LoopControl").with("action", action));
             }
             other => {
                 lifting.expression(&mut self.stack, other)?;
@@ -427,8 +533,10 @@ struct FunctionLifting<'a> {
     boolean_functions: &'a HashSet<String>,
     names: Vec<String>,
     labels: HashMap<String, usize>,
+    slot_spans: HashMap<usize, SlotSpan>,
     booleans: RefCell<HashSet<String>>,
     slot_types: RefCell<Vec<String>>,
+    saved_stack_count: Cell<usize>,
 }
 
 impl<'a> FunctionLifting<'a> {
@@ -453,15 +561,36 @@ impl<'a> FunctionLifting<'a> {
             names: item
                 .slot_names
                 .iter()
-                .map(|slot| neutral_name(slot))
+                .map(|slot| read_machine_symbol(slot))
                 .collect(),
             labels,
+            slot_spans: slot_spans(&item.code),
             booleans: RefCell::new(HashSet::new()),
             slot_types: RefCell::new({
                 let mut types = item.slot_types.clone();
                 types.resize(item.slot_count, String::new());
                 types
             }),
+            saved_stack_count: Cell::new(0),
+        }
+    }
+
+    fn saved_stack_name(&self) -> String {
+        loop {
+            let count = self.saved_stack_count.get() + 1;
+            self.saved_stack_count.set(count);
+            // The digits stay with the word when a camelCase reader sees the name.
+            let name = format!("machine-saved-value{count}");
+            let alternate = format!("machine-saved-value-{count}");
+            let taken = |identifier: &str| identifier == name || identifier == alternate;
+            if !self.names.iter().any(|name| taken(name))
+                && !self
+                    .functions
+                    .keys()
+                    .any(|callee| taken(&read_machine_symbol(callee)))
+            {
+                return name;
+            }
         }
     }
 
@@ -695,9 +824,17 @@ impl<'a> FunctionLifting<'a> {
                 let operand = pop(stack)?;
                 let real = matches!(instruction, Instruction::RealNegate)
                     || operand.str("type") == Some("real");
-                let expression = Node::new("Unary")
-                    .with("operator", "negate")
-                    .with("operand", operand);
+                let literal = operand
+                    .is("Number")
+                    .then(|| operand.number("value"))
+                    .flatten();
+                let expression = match literal {
+                    Some(value) if !real && value == 0.0 => number(0.0),
+                    Some(value) => number(-value),
+                    None => Node::new("Unary")
+                        .with("operator", "negate")
+                        .with("operand", operand),
+                };
                 stack.push(if real {
                     expression.with("type", "real")
                 } else {
@@ -710,7 +847,7 @@ impl<'a> FunctionLifting<'a> {
                 let length = pop(stack)?;
                 let real = matches!(instruction, Instruction::NewRealArray)
                     || fill.str("type") == Some("real");
-                let array = if length.is_number(0.0) {
+                let array = if is_literal_empty_array(&length, &fill) {
                     Node::new("ArrayLiteral").with("elements", Vec::<Node>::new())
                 } else {
                     Node::new("NewArray")
@@ -748,7 +885,7 @@ impl<'a> FunctionLifting<'a> {
                 let arguments = stack.split_off(stack.len() - count);
                 stack.push(
                     Node::new("Call")
-                        .with("callee", neutral_name(callee))
+                        .with("callee", read_machine_symbol(callee))
                         .with("arguments", arguments),
                 );
             }
@@ -763,10 +900,17 @@ impl<'a> FunctionLifting<'a> {
     }
 
     /// Lift the instructions in `start..end` into a block.
-    fn block(&self, start: usize, end: usize, outer: &HashSet<String>) -> Result<Node> {
+    fn block(
+        &self,
+        start: usize,
+        end: usize,
+        outer: &HashSet<String>,
+        targets: Option<LoopTargets<'_>>,
+    ) -> Result<Node> {
         let mut lifted = BlockLifting::new(outer);
         let mut index = start;
         while index < end {
+            let previous = index;
             let Some(instruction) = self.at(index) else {
                 break;
             };
@@ -797,13 +941,18 @@ impl<'a> FunctionLifting<'a> {
                         condition.origin = combine_origins(&origins);
                         lifted.stack.push(condition);
                     } else {
-                        index = self.branch(found, &mut lifted)?;
+                        index = self.branch(found, &mut lifted, end, targets)?;
                     }
                 }
                 other => {
-                    lifted.instruction(self, other)?;
+                    lifted.instruction(self, other, targets)?;
                     index += 1;
                 }
+            }
+            if index <= previous {
+                return Err(lift_error(format!(
+                    "expected forward progress after instruction {previous}"
+                )));
             }
         }
         lifted.finish()
@@ -824,18 +973,44 @@ impl<'a> FunctionLifting<'a> {
     }
 
     /// condition → O; then; jump D; label O; otherwise; label D
-    fn branch(&self, found: Found, lifted: &mut BlockLifting) -> Result<usize> {
+    /// A single arm can end in a return, break or complete statement.
+    /// A nested arm may end at its own join. The enclosing arm can join
+    /// at the exact range update label even though it ends the body.
+    fn branch(
+        &self,
+        found: Found,
+        lifted: &mut BlockLifting,
+        limit: usize,
+        targets: Option<LoopTargets<'_>>,
+    ) -> Result<usize> {
         let otherwise = self.label_index(&found.false_label)?;
-        let Some(Instruction::Jump(done)) = otherwise.checked_sub(1).and_then(|at| self.at(at))
-        else {
-            return Err(lift_error(format!(
-                "the \"if\" before \"{}\" has no jump to its end",
-                found.false_label
-            )));
+        let inside = otherwise < limit
+            || (otherwise == limit
+                && targets.and_then(|scope| scope.action(&found.false_label)) == Some("continue"));
+        let (then_end, done_index) = match otherwise.checked_sub(1).and_then(|at| self.at(at)) {
+            Some(Instruction::Jump(target))
+                if found.end < otherwise
+                    && inside
+                    && targets.and_then(|scope| scope.action(target)) == Some("break") =>
+            {
+                (otherwise, otherwise)
+            }
+            Some(Instruction::Jump(done)) => (otherwise - 1, self.label_index(done)?),
+            Some(
+                Instruction::Return
+                | Instruction::ReturnNothing
+                | Instruction::Store(_)
+                | Instruction::PrintNewline
+                | Instruction::Label(_),
+            ) if found.end < otherwise && inside => (otherwise, otherwise),
+            _ => {
+                return Err(lift_error(format!(
+                    "the \"if\" before \"{}\" has no jump to its end",
+                    found.false_label
+                )));
+            }
         };
-        let done_index = self.label_index(done)?;
-        let then = self.block(found.end, otherwise - 1, &lifted.scope)?;
-        let rest = self.block(otherwise + 1, done_index, &lifted.scope)?;
+        let then = self.block(found.end, then_end, &lifted.scope, targets)?;
         let mut statement = Node::new("If")
             .with("condition", found.condition)
             .with("then", then);
@@ -844,11 +1019,14 @@ impl<'a> FunctionLifting<'a> {
             origins.extend(instruction_origins(&self.item.code[index]));
         }
         statement.origin = combine_origins(&origins);
-        let mut rest_statements = rest.node_list("statements");
-        if rest_statements.len() == 1 && rest_statements[0].is("If") {
-            statement.set("otherwise", rest_statements.remove(0));
-        } else if !rest_statements.is_empty() {
-            statement.set("otherwise", rest);
+        if then_end != otherwise {
+            let rest = self.block(otherwise + 1, done_index, &lifted.scope, targets)?;
+            let mut rest_statements = rest.node_list("statements");
+            if rest_statements.len() == 1 && rest_statements[0].is("If") {
+                statement.set("otherwise", rest_statements.remove(0));
+            } else if !rest_statements.is_empty() {
+                statement.set("otherwise", rest);
+            }
         }
         lifted.add(statement);
         Ok(done_index + 1)
@@ -870,14 +1048,58 @@ impl<'a> FunctionLifting<'a> {
                 )));
             }
         }
-        let body = self.block(found.end, exit - 1, &lifted.scope)?;
-        let mut statement = Node::new("While")
-            .with("condition", found.condition)
-            .with("body", body);
-        let mut origins = current();
-        for index in [exit - 1, exit] {
-            origins.extend(instruction_origins(&self.item.code[index]));
-        }
+        let (mut statement, origins) = if let Some(range) =
+            read_machine_range(self.item, &self.slot_spans, index, found.end, exit)
+            && let Some(cursor) = self.names.get(range.cursor)
+            && let Some(variable) = self.names.get(range.variable)
+            && (range.cursor == range.variable || !lifted.scope.contains(variable))
+            && lifted
+                .statements
+                .last()
+                .is_some_and(|node| node.is("Declaration") && node.str("name") == Some(cursor))
+        {
+            lifted.scope.remove(cursor);
+            let mut scope = lifted.scope.clone();
+            scope.insert(variable.clone());
+            let targets = LoopTargets {
+                restart: range.restart,
+                exit: &found.false_label,
+            };
+            let body = self.block(range.body_start, range.body_end, &scope, Some(targets))?;
+            let statement = Node::new("CountingLoop")
+                .with("variable", variable.clone())
+                .with("start", range.start)
+                .with("end", range.end)
+                .with_opt("step", range.step)
+                .with("body", body);
+            let mut origins = lifted
+                .statements
+                .pop()
+                .iter()
+                .flat_map(expression_origins)
+                .collect::<Vec<_>>();
+            for instruction in self.item.code[index..range.body_start]
+                .iter()
+                .chain(&self.item.code[range.body_end..=exit])
+            {
+                origins.extend(instruction_origins(instruction));
+            }
+            (statement, origins)
+        } else {
+            let targets = LoopTargets {
+                restart: Some(&top),
+                exit: &found.false_label,
+            };
+            let body = self.block(found.end, exit - 1, &lifted.scope, Some(targets))?;
+            let statement = Node::new("While")
+                .with("condition", found.condition)
+                .with("body", body);
+            let mut origins = current();
+            for instruction in &self.item.code[exit - 1..=exit] {
+                origins.extend(instruction_origins(instruction));
+            }
+            (statement, origins)
+        };
         statement.origin = combine_origins(&origins);
         lifted.add(statement);
         Ok(exit + 1)
@@ -894,6 +1116,7 @@ impl<'a> FunctionLifting<'a> {
             0,
             self.item.code.len(),
             &parameters.iter().cloned().collect(),
+            None,
         )?;
         let mut statements = body.node_list("statements");
         if statements
@@ -978,8 +1201,10 @@ fn operation_name(instruction: &Instruction) -> &'static str {
         Instruction::Call(..) => "call",
         Instruction::Return => "return",
         Instruction::ReturnNothing => "return-nothing",
+        Instruction::Trap => "trap",
         Instruction::PrintInteger => "print-integer",
         Instruction::PrintText(_) => "print-text",
+        Instruction::PrintErrorText(_) => "print-error-text",
         Instruction::PrintTextValue => "print-text-value",
         Instruction::TextValue(_) => "text-value",
         Instruction::HostIo(operation) => operation.name(),
@@ -991,135 +1216,6 @@ fn operation_name(instruction: &Instruction) -> &'static str {
         Instruction::StoreElement => "store-element",
         Instruction::ArrayLength => "array-length",
     }
-}
-
-fn is_name(expression: Option<&Node>, variable: &str) -> bool {
-    expression.is_some_and(|expression| expression.is("Name") && expression.is_name(variable))
-}
-
-/// Whether any node of the trees has the name `variable`.
-fn mentions<'n>(trees: impl IntoIterator<Item = &'n Node>, variable: &str) -> bool {
-    trees.into_iter().any(|tree| {
-        let mut found = false;
-        walk(tree, |node| found |= node.str("name") == Some(variable));
-        found
-    })
-}
-
-/// "i = i + 1"
-fn is_step(step: Option<&Node>, variable: &str) -> bool {
-    let Some(step) = step else { return false };
-    let Some(value) = step.node("value") else {
-        return false;
-    };
-    step.is("Assignment")
-        && step.str("name") == Some(variable)
-        && value.is("Binary")
-        && value.str("operator") == Some("add")
-        && is_name(value.node("left"), variable)
-        && value
-            .node("right")
-            .is_some_and(|right| right.is("Number") && right.is_number(1.0))
-}
-
-/// "while (i < end)" where end does not depend on i.
-fn is_bound(lifted: Option<&Node>, variable: &str) -> bool {
-    let Some(condition) = lifted
-        .filter(|lifted| lifted.is("While"))
-        .and_then(|lifted| lifted.node("condition"))
-    else {
-        return false;
-    };
-    condition.is("Binary")
-        && condition.str("operator") == Some("less")
-        && is_name(condition.node("left"), variable)
-        && condition
-            .node("right")
-            .is_some_and(|right| !mentions([right], variable))
-}
-
-/// "i = start; while (i < end) { ...; i = i + 1 }" is a counting loop when
-/// the loop body does not change i otherwise and i is not used afterwards.
-fn is_counting_loop(start: &Node, lifted: Option<&Node>, after: &[Node]) -> bool {
-    let variable = start.str("name").unwrap_or_default();
-    if !start.is("Declaration") || !is_bound(lifted, variable) {
-        return false;
-    }
-    let body = lifted
-        .and_then(|lifted| lifted.node("body"))
-        .map(|body| body.node_list("statements"))
-        .unwrap_or_default();
-    let Some((last, before)) = body.split_last() else {
-        return false;
-    };
-    if !is_step(Some(last), variable) {
-        return false;
-    }
-    // A counting loop computes its bound once, so the body must not change it.
-    let mut bound_names: Vec<String> = Vec::new();
-    if let Some(bound) = lifted
-        .and_then(|lifted| lifted.node("condition"))
-        .and_then(|condition| condition.node("right"))
-    {
-        walk(bound, |node| {
-            if node.is("Name")
-                && let Some(identifier) = node.str("name")
-            {
-                bound_names.push(identifier.to_owned());
-            }
-        });
-    }
-    let mut assigned_in_body = false;
-    for statement in before {
-        walk(statement, |node| {
-            assigned_in_body |= node.is("Assignment")
-                && node.str("name").is_some_and(|assigned| {
-                    assigned == variable || bound_names.iter().any(|bound| bound == assigned)
-                });
-        });
-    }
-    !assigned_in_body && !mentions(after, variable)
-}
-
-pub(crate) fn counting_loops(statements: Vec<Node>) -> Vec<Node> {
-    let mut result = Vec::new();
-    let mut index = 0;
-    while index < statements.len() {
-        let start = &statements[index];
-        let lifted = statements.get(index + 1);
-        let after = statements.get(index + 2..).unwrap_or_default();
-        if !is_counting_loop(start, lifted, after) {
-            result.push(start.clone());
-            index += 1;
-            continue;
-        }
-        let lifted = lifted.expect("the loop");
-        let mut body = lifted.node("body").cloned().expect("the loop body");
-        let mut inner = body.node_list("statements");
-        let step = inner.pop();
-        body.set("statements", inner);
-        let end = lifted
-            .node("condition")
-            .and_then(|condition| condition.node("right"))
-            .cloned()
-            .expect("the loop bound");
-        let mut counting = Node::new("CountingLoop")
-            .with("variable", start.str("name").unwrap_or_default())
-            .with("end", end)
-            .with("body", body);
-        let mut origins = expression_origins(start);
-        origins.extend(expression_origins(lifted));
-        if let Some(step) = step {
-            origins.extend(expression_origins(&step));
-        }
-        counting.origin = combine_origins(&origins);
-        if let Some(value) = start.get("value") {
-            counting.set("start", value.clone());
-        }
-        result.push(counting);
-        index += 2;
-    }
-    result
 }
 
 /// Lift a machine program read by [`super::machine_reader`] into a meta
@@ -1178,7 +1274,7 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
             .filter(|(item, (_, body))| {
                 item.returns && returns_truth_value(body, &boolean_functions)
             })
-            .map(|(item, _)| neutral_name(&item.name))
+            .map(|(item, _)| read_machine_symbol(&item.name))
             .collect();
         if found == boolean_functions {
             break;
@@ -1190,16 +1286,18 @@ pub fn lift_program(machine: &LoweredProgram) -> Result<Node> {
     for (item, (parameters, body)) in machine.functions.iter().zip(lifted) {
         let return_type = if !item.returns {
             "nothing"
-        } else if matches!(item.return_type.as_str(), "text" | "real") {
+        } else if matches!(item.return_type.as_str(), "text" | "real")
+            || item.return_type.starts_with("array")
+        {
             &item.return_type
-        } else if boolean_functions.contains(&neutral_name(&item.name)) {
+        } else if boolean_functions.contains(&read_machine_symbol(&item.name)) {
             "boolean"
         } else {
             "integer"
         };
         lifted_functions.push(crate::source_origins::attach_comment_texts(
             Node::new("Function")
-                .with("name", neutral_name(&item.name))
+                .with("name", read_machine_symbol(&item.name))
                 .with("parameters", parameters)
                 .with("body", body)
                 .with("returnType", return_type),

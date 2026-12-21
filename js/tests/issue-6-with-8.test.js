@@ -5,6 +5,7 @@ import { describe, expect, it } from 'test-anywhere';
 
 import {
   createTranslationServer,
+  translateFragment,
   translatePartial,
 } from '../../js/src/index.js';
 import { runCli } from '../../bin/universal-translator.js';
@@ -22,6 +23,7 @@ const cli = (argv, input = '') => {
 };
 
 const commented = '// number\nlet x = 1;\nconsole.log(x);\n';
+const encoded = '# -*- coding: utf-8 -*-\n# число\nx = 1\nprint x\n';
 
 describe('comment languages and versions with partial translation', () => {
   it('writes comments in another language into a version of a language', () => {
@@ -29,7 +31,39 @@ describe('comment languages and versions with partial translation', () => {
       commentLanguage: 'russian',
     });
     expect(result.complete).toBe(true);
-    expect(result.text).toBe('# число\nx = 1\nprint x\n');
+    expect(result.text).toBe(encoded);
+  });
+
+  it('places the Python 2 declaration above source-layout blank lines', () => {
+    const source = '\r\n\r\n\r\n// number\r\nconsole.log("café");\r\n';
+    const result = translatePartial(source, 'javascript', 'python@2');
+    expect(result.complete).toBe(true);
+    expect(result.text).toBe(
+      '# -*- coding: utf-8 -*-\r\n\r\n\r\n\r\n# number\r\nprint "café"\r\n'
+    );
+    expect(result.lineMap).toEqual([
+      [3, 4],
+      [4, 5],
+    ]);
+  });
+
+  it('declares UTF-8 once in complete fragments and partial recoveries', () => {
+    const source = 'console.log("café");\n';
+    const expected = '# -*- coding: utf-8 -*-\nprint "café"\n';
+    expect(translateFragment(source, 'javascript', 'python@2')).toBe(expected);
+    expect(
+      translatePartial(source, 'javascript', 'python@2', { fragment: true })
+        .text
+    ).toBe(expected);
+    const result = translatePartial(
+      `${source}invalid @ token\nconsole.log("été");\n`,
+      'javascript',
+      'python@2'
+    );
+    expect(result.complete).toBe(false);
+    expect(result.text.startsWith(expected)).toBe(true);
+    expect(result.text.endsWith('\nprint "été"\n')).toBe(true);
+    expect(result.text.match(/coding: utf-8/gu)?.length).toBe(1);
   });
 
   it('keeps comment languages and versions in parts that translate', () => {
@@ -51,7 +85,7 @@ describe('comment languages and versions with partial translation', () => {
     );
     expect(versioned).toEqual({
       status: 0,
-      output: '# число\nx = 1\nprint x\n',
+      output: encoded,
       errors: '',
     });
     const strict = cli(
@@ -120,21 +154,21 @@ describe('comment languages and versions with partial translation', () => {
         }),
       });
       expect(await response.json()).toEqual({
-        output: '# число\ncount = 1\nprint count\n',
+        output: '# -*- coding: utf-8 -*-\n# число\ncount = 1\nprint count\n',
         complete: true,
         errors: [],
         coverage: 1,
-        // Semantic ownership survives comment translation, renaming and
-        // the different print spelling used by Python 2.
+        // The declaration has no source region. The comment, the renamed
+        // identifier and the print statement retain their source regions.
         lineMap: [
-          [0, 0],
-          [1, 1],
-          [2, 2],
+          [0, 1],
+          [1, 2],
+          [2, 3],
         ],
         regionMap: [
-          { source: { start: 0, end: 9 }, target: { start: 0, end: 12 } },
-          { source: { start: 18, end: 19 }, target: { start: 21, end: 22 } },
-          { source: { start: 21, end: 36 }, target: { start: 23, end: 34 } },
+          { source: { start: 0, end: 9 }, target: { start: 24, end: 36 } },
+          { source: { start: 18, end: 19 }, target: { start: 45, end: 46 } },
+          { source: { start: 21, end: 36 }, target: { start: 47, end: 58 } },
         ],
         detected: 'javascript',
       });

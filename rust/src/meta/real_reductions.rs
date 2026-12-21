@@ -1,0 +1,215 @@
+//! Match a closed sum or sum of squares. Calls, bindings and the entire
+//! loop participate in the match, so specialization cannot omit effects.
+use super::sqlite_recurrence::executable_statements;
+use super::{Node, binary, block, name, number, same_meaning};
+use std::collections::HashMap;
+
+const ARRAY: &str = "array<real>";
+const CALLEE: &str = "reduce-vector";
+
+pub(crate) struct Reduction {
+    pub squared: bool,
+    pub rows: Vec<Vec<f64>>,
+}
+
+fn real(value: f64) -> Node {
+    number(value).with("type", "real")
+}
+
+fn definition(squared: bool, callee: &str, vector: &str, total: &str, element: &str) -> Node {
+    let x = name(element).with("type", "real");
+    let term = if squared {
+        binary("multiply", x.clone(), x).with("type", "real")
+    } else {
+        x
+    };
+    let sum = name(total).with("type", "real");
+    let assignment = Node::new("Assignment")
+        .with("name", total)
+        .with("operator", "=")
+        .with(
+            "value",
+            binary("add", sum.clone(), term).with("type", "real"),
+        );
+    let body = block(vec![
+        Node::new("Declaration")
+            .with("name", total)
+            .with("type", "real")
+            .with("value", real(0.0))
+            .with("mutable", true),
+        Node::new("ForEach")
+            .with("variable", element)
+            .with("type", "real")
+            .with("array", name(vector).with("type", ARRAY))
+            .with("body", block(vec![assignment])),
+        Node::new("Return").with("value", sum),
+    ]);
+    Node::new("Function")
+        .with("name", callee)
+        .with(
+            "parameters",
+            vec![
+                Node::new("Parameter")
+                    .with("name", vector)
+                    .with("type", ARRAY),
+            ],
+        )
+        .with("returnType", "real")
+        .with("body", body)
+        .with("comments", Vec::<String>::new())
+        .with("blankAfter", true)
+}
+
+fn operation(function: &Node) -> Option<bool> {
+    let [param] = function.nodes("parameters").try_into().ok()?;
+    let [init, loop_, _] = executable_statements(function.node("body")?)
+        .try_into()
+        .ok()?;
+    let callee = function.str("name")?;
+    let vector = param.str("name")?;
+    let total = init.str("name")?;
+    let item = loop_.str("variable")?;
+    if param.str("type")? != ARRAY
+        || function.str("returnType")? != "real"
+        || vector == total
+        || vector == item
+        || total == item
+        || [vector, total, item].contains(&"")
+    {
+        return None;
+    }
+    [false, true]
+        .into_iter()
+        .find(|&squared| same_meaning(function, &definition(squared, callee, vector, total, item)))
+}
+
+// Each partial sum times 2^20 is an integer of magnitude at most 2^52.
+pub(crate) fn valid(rows: &[Vec<f64>]) -> bool {
+    !rows.is_empty()
+        && rows.len() <= 256
+        && rows.iter().map(Vec::len).sum::<usize>() <= 4096
+        && rows.iter().flatten().all(|&x| {
+            x.abs() <= 1024.0 && (x * 1024.0).fract() == 0.0 && !(x == 0.0 && x.is_sign_negative())
+        })
+}
+
+fn literal(expr: &Node) -> Option<Vec<f64>> {
+    let value = |x: &Node| x.is("Number").then(|| x.number("value")).flatten();
+    match expr.kind.as_str() {
+        "ArrayLiteral" => {
+            let elements = expr.nodes("elements");
+            if elements.len() > 4096 {
+                return None;
+            }
+            elements.into_iter().map(value).collect()
+        }
+        "NewArray" => {
+            let n = value(expr.node("length")?)?;
+            let fill = value(expr.node("fill")?)?;
+            if !(0.0..=4096.0).contains(&n) || n.fract() != 0.0 {
+                return None;
+            }
+            Some(vec![fill; n as usize])
+        }
+        _ => None,
+    }
+}
+
+fn output(statement: &Node, callee: &str, arrays: &HashMap<&str, Vec<f64>>) -> Option<Vec<f64>> {
+    let call = statement.node("value")?;
+    if !statement.is("Print")
+        || !statement.flag("newline")?
+        || !call.is("Call")
+        || call.str("callee")? != callee
+    {
+        return None;
+    }
+    let [arg] = call.nodes("arguments").try_into().ok()?;
+    if arg.is("Name") && arg.get("parts").is_none() {
+        arrays.get(arg.str("name")?).cloned()
+    } else {
+        literal(arg)
+    }
+}
+
+pub(crate) fn plan(program: &Node) -> Option<Reduction> {
+    let [function] = program.nodes("functions").try_into().ok()?;
+    let squared = operation(function)?;
+    let main = program.node("main")?;
+    let body = executable_statements(main);
+    if body.len() > 512
+        || ["definitions", "imports", "mainParameters"]
+            .iter()
+            .any(|key| !program.nodes(key).is_empty() || !program.texts(key).is_empty())
+        || !main.nodes("parameters").is_empty()
+        || !main.texts("parameters").is_empty()
+    {
+        return None;
+    }
+    let mut arrays = HashMap::new();
+    let mut rows = Vec::new();
+    let mut remaining = 4096usize;
+    let mut outputs = 4096usize;
+    for statement in body {
+        if statement.is("Declaration") && statement.str("type")? == ARRAY {
+            let row = literal(statement.node("value")?)?;
+            remaining = remaining.checked_sub(row.len())?;
+            if arrays.insert(statement.str("name")?, row).is_some() {
+                return None;
+            }
+        } else {
+            let row = output(statement, function.str("name")?, &arrays)?;
+            outputs = outputs.checked_sub(row.len())?;
+            rows.push(row);
+        }
+    }
+    valid(&rows).then_some(Reduction { squared, rows })
+}
+
+pub(crate) fn lift(plan: Reduction) -> Node {
+    let mut statements = Vec::new();
+    let mut outputs = Vec::new();
+    for (index, row) in plan.rows.into_iter().enumerate() {
+        let id = format!("vector{index}");
+        let value = if row.is_empty() {
+            Node::new("NewArray")
+                .with("length", number(0.0).with("type", "integer"))
+                .with("fill", real(0.0))
+        } else {
+            Node::new("ArrayLiteral")
+                .with("elements", row.into_iter().map(real).collect::<Vec<_>>())
+        }
+        .with("type", ARRAY);
+        statements.push(
+            Node::new("Declaration")
+                .with("name", id.as_str())
+                .with("type", ARRAY)
+                .with("value", value)
+                .with("mutable", false),
+        );
+        outputs.push(
+            Node::new("Print").with("newline", true).with(
+                "value",
+                Node::new("Call")
+                    .with("callee", CALLEE)
+                    .with("type", "real")
+                    .with("arguments", vec![name(id).with("type", ARRAY)]),
+            ),
+        );
+    }
+    statements.extend(outputs);
+    Node::new("Program")
+        .with("comments", Vec::<String>::new())
+        .with("imports", Vec::<Node>::new())
+        .with(
+            "functions",
+            vec![definition(
+                plan.squared,
+                CALLEE,
+                "vector",
+                "total",
+                "coordinate",
+            )],
+        )
+        .with("main", block(statements))
+}

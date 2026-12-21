@@ -1,0 +1,36 @@
+{
+  "revision": 420487,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "mlijobs.txt": ""
+      },
+      "stdout": "0\n"
+    },
+    {
+      "files": {
+        "mlijobs.txt": "License OUT @ 2008/10/03_08:39:12 for job 12"
+      },
+      "stdout": "1\n2008/10/03_08:39:12\n"
+    },
+    {
+      "files": {
+        "mlijobs.txt": "License OUT @ 2008/10/03_08:39:20 for job 1\nLicense IN  @ 2008/10/03_08:39:21 for job 1\nLicense OUT @ 2008/10/03_08:39:22 for job 2\nLicense OUT @ 2008/10/03_08:39:23 for job 3\nLicense IN  @ 2008/10/03_08:39:25 for job 2\nLicense OUT @ 2008/10/03_08:39:29 for job 4\nLicense IN  @ 2008/10/03_08:39:30 for job 3\nLicense IN  @ 2008/10/03_08:39:31 for job 4\n"
+      },
+      "stdout": "2\n2008/10/03_08:39:23\n2008/10/03_08:39:29\n"
+    },
+    {
+      "files": {
+        "mlijobs.txt": "License OUT @ 2008/10/03_08:39:57 for job 0\r\nLicense IN  @ 2008/10/03_08:39:57 for job 0\r\nLicense OUT @ 2008/10/03_08:39:57 for job 10\r\nLicense IN  @ 2008/10/03_08:39:58 for job 10"
+      },
+      "stdout": "1\n2008/10/03_08:39:57\n2008/10/03_08:39:57\n"
+    }
+  ],
+  "source": "import { readFileLines } from './common-library.mjs';\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\n// prettier-ignore\nfunction ut_scalar_slice(text, start, end) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).slice(Math.max(0, start), Math.max(0, end)).join(\"\");\n}\n\nconst lines = readFileLines(\"mlijobs.txt\");\nlet active = 0;\nlet peak = 0;\nlet times = \"\";\nfor (let i = 0; i < lines.length; i++) {\n  if (ut_scalar_at(lines[i], 8) === \"O\") {\n    active++;\n    if (active > peak) {\n      peak = active;\n      times = \"\";\n    }\n    if (active === peak) {\n      const stamp = ut_scalar_slice(lines[i], 14, 33);\n      times += \"\\n\" + stamp;\n    }\n  } else {\n    active--;\n  }\n}\nconsole.log(`${peak}${times}`);\n",
+  "sources": {
+    "python": "from common_library import read_file_lines\n\n# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_slice\ndef ut_scalar_slice(text, start, end):\n    return text[max(0, start):max(0, end)]\n\nrecords = read_file_lines(\"mlijobs.txt\")\nhigh = 0\ncount = 0\nfor row in records:\n    if ut_scalar_slice(row, 8, 11) == \"OUT\":\n        count += 1\n        if high < count:\n            high = count\n    else:\n        count -= 1\nprint(high)\ncount = 0\nfor item in records:\n    if ut_scalar_at(item, 8) == \"I\":\n        count -= 1\n    else:\n        count += 1\n        if count == high:\n            print(ut_scalar_slice(item, 14, 33))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfunc ut_scalar_at(text string, index int) string {\n    for _, value := range text {\n        if index == 0 {\n            return string(value)\n        }\n        index--\n    }\n    return \"\"\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc main() {\n    entries := utReadFileLines(\"mlijobs.txt\")\n    used := 0\n    maximum := 0\n    stamps := \"\"\n    for _, entry := range entries {\n        if ut_scalar_at(entry, 8) == \"I\" {\n            used--\n        } else {\n            used++\n            if used >= maximum {\n                moment := ut_scalar_slice(entry, 14, 33)\n                if used > maximum {\n                    maximum = used\n                    stamps = \"\"\n                }\n                stamps += \"\\n\"\n                stamps += moment\n            }\n        }\n    }\n    fmt.Println(fmt.Sprintf(\"%v%v\", maximum, stamps))\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file_lines;\n\n// Universal Translator Unicode scalar operation: ut_scalar_at\nfn ut_scalar_at(text: &str, index: i64) -> String {\n    <usize as std::convert::TryFrom<i64>>::try_from(index).ok()\n        .and_then(|index| text.chars().nth(index))\n        .map_or_else(String::new, |value| value.to_string())\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfn ut_scalar_slice(text: &str, start: i64, end: i64) -> String {\n    let start = <usize as std::convert::TryFrom<i64>>::try_from(start.max(0)).unwrap_or(usize::MAX);\n    let end = <usize as std::convert::TryFrom<i64>>::try_from(end.max(0)).unwrap_or(usize::MAX);\n    text.chars().skip(start).take(end.saturating_sub(start)).collect()\n}\n\nfn main() {\n    let events = read_file_lines(\"mlijobs.txt\");\n    let n = events.len() as i64;\n    let mut best: i64 = 0;\n    let mut running: i64 = 0;\n    let mut first: i64 = 0;\n    for i in 0..n {\n        if ut_scalar_at(&events[i as usize], 8) == \"I\" {\n            running -= 1;\n        } else {\n            running += 1;\n            if running > best {\n                first = i;\n                best = running;\n            }\n        }\n    }\n    println!(\"{}\", best);\n    let mut free: i64 = 1;\n    for j in first..n {\n        if ut_scalar_at(&events[j as usize], 8) == \"O\" {\n            free -= 1;\n            if free == 0 {\n                println!(\"{}\", ut_scalar_slice(&events[j as usize], 14, 33));\n            }\n        } else {\n            free += 1;\n        }\n    }\n}\n"
+  }
+}

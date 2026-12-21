@@ -2,6 +2,12 @@ use super::lowering::Instruction;
 use super::machine_io::HostIo;
 use super::machine_reader_shared::{ReadRule, exact, fixed, rule};
 
+pub(super) const CIL_ERROR_STREAM: &str =
+    "call class [System.Runtime]System.IO.TextWriter [System.Console]System.Console::get_Error()";
+pub(super) fn cil_write_error(method: &str) -> String {
+    format!("callvirt instance void [System.Runtime]System.IO.TextWriter::{method}(string)")
+}
+
 #[derive(Clone, Copy)]
 pub(super) enum ManagedAbi {
     Cil,
@@ -23,14 +29,25 @@ impl ManagedAbi {
             (Self::Jvm, "text_value") => {
                 return "invokestatic MachineHostIO/text_value(Ljava/lang/String;)J".into();
             }
+            (Self::Cil, "write_file_bytes") => {
+                return "call int64 [MachineHostIO]MachineHostIO::write_file_bytes(int64, int64[])"
+                    .into();
+            }
+            (Self::Jvm, "write_file_bytes") => {
+                return "invokestatic MachineHostIO/write_file_bytes(J[J)J".into();
+            }
             _ => {}
         }
         let print = name == "print_text_value";
-        let array = matches!(name, "process_arguments" | "read_file_lines");
+        let array = matches!(
+            name,
+            "process_arguments" | "read_file_lines" | "read_file_bytes"
+        );
         let arity = if print {
             1
         } else {
-            HostIo::from_name(name)
+            HostIo::all_native()
+                .find(|operation| operation.name() == name)
                 .expect("known host operation")
                 .parameters()
         };
@@ -89,7 +106,7 @@ impl ManagedAbi {
                 vec![Instruction::PrintTextValue],
             ),
         ];
-        rules.extend(HostIo::all().map(|operation| {
+        rules.extend(HostIo::all_native().map(|operation| {
             fixed(
                 &[exact(&self.call(operation.name()))],
                 vec![Instruction::HostIo(operation)],

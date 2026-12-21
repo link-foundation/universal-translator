@@ -1,0 +1,5 @@
+grammar-substitutions:
+  start jvm jasmin_source
+  extend jvm SEP jvm-end JVM_FINAL_SEPARATOR
+  replace jvm limit_expr jvm JVM_LIMIT
+  replace jvm set_expr jvm JVM_SET

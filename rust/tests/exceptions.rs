@@ -1,7 +1,31 @@
 use std::process::Command;
+use universal_translator::formal::{languages::language_syntax, parser::parse_program};
 use universal_translator::{Mode, Translator};
 
 const SOURCE: &str = include_str!("../../examples/translation/exceptions.cpp");
+
+#[test]
+fn reads_java_qualified_throws_lists_and_local_byte_arrays() {
+    let source = "class Main {
+      static void main(String[] args)
+          throws java.io.IOException,
+                 InterruptedException {
+        byte[] contents = readBytes();
+      }
+    }";
+    let java = language_syntax("java").unwrap();
+    let program = parse_program(source, &java).unwrap();
+    let method = program.nodes("items")[0].nodes("items")[0];
+    assert_eq!(method.str("name"), Some("main"));
+    let contents = method.node("body").unwrap().nodes("statements")[0];
+    assert!(contents.is("Declaration"));
+    assert_eq!(contents.str("type"), Some("source:byte [ ]"));
+    assert_eq!(
+        contents.node("value").unwrap().str("callee"),
+        Some("readBytes")
+    );
+    assert!(parse_program(&source.replace("InterruptedException {", "{"), &java).is_err());
+}
 
 fn execute(source: &str, target: &str) -> i32 {
     let (command, flag) = if target == "python" {
@@ -123,5 +147,23 @@ fn finally_runs_before_a_function_returns() {
             String::from_utf8_lossy(&result.stderr)
         );
         assert_eq!(String::from_utf8_lossy(&result.stdout), "1\n8\n");
+    }
+}
+
+#[test]
+fn separates_entry_returns_from_returns_in_a_nested_callable() {
+    let translator = Translator::new();
+    let local = "const n = (() => {if(flag){return 1;}else{return 3;}})(); console.log(n);";
+    let main = "int main(){if(1>0){return 8;}}";
+    for to in ["javascript", "typescript"] {
+        let nested = translator
+            .translate(local, "javascript", to, Mode::default())
+            .unwrap();
+        assert!(!nested.contains("process.exit("));
+        assert!(nested.contains("return 3;"));
+        let entry = translator
+            .translate(main, "cpp", to, Mode::default())
+            .unwrap();
+        assert!(entry.contains("process.exit("));
     }
 }

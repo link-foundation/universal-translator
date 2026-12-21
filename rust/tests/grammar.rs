@@ -14,6 +14,20 @@ use universal_translator::translator::{
 use universal_translator::{Mode, Options};
 
 #[test]
+fn reads_fixed_width_unicode_escapes_in_javascript_and_typescript_text() {
+    let translator = Translator::new();
+    let source = r#"const message = "caf\u00E9\u00005\uD83C\uDF0D\\u00E9";"#;
+    for language in ["javascript", "typescript"] {
+        let program = translator.to_meta(source, language).unwrap();
+        let statements = program.node("main").unwrap().nodes("statements");
+        assert_eq!(
+            statements[0].node("value").unwrap().str("value"),
+            Some("café\u{0}5🌍\\u00E9")
+        );
+    }
+}
+
+#[test]
 fn c_entry_point_retains_argument_bindings_and_types() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/library/c-command-line.c");
@@ -450,6 +464,30 @@ int main() {
             .to_string()
             .contains("C++ shift or stream operator requires a mapping")
     );
+}
+
+#[test]
+fn distinguishes_repeated_cpp_size_reads_from_a_changing_vector_bound() {
+    let translator = Translator::new();
+    for (body, expected) in [
+        ("sum += v[i] + (int) v.size();", "CountingLoop"),
+        ("sum += (int) v.size();", "CountingLoop"),
+        ("v.push_back(i);", "While"),
+    ] {
+        let source = format!(
+            "int total(std::vector<int> v) {{
+            int sum = 0;
+            for (int i = 0; i < (int) v.size(); i++) {{ {body} }}
+            return sum;
+        }}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        let statements = meta.nodes("functions")[0]
+            .node("body")
+            .unwrap()
+            .nodes("statements");
+        assert!(statements[statements.len() - 2].is(expected), "{body}");
+    }
 }
 
 #[test]
@@ -1073,7 +1111,11 @@ fn matches_every_golden_file_for_all_targets() {
             let written = translator
                 .from_meta(&meta, target, Some(from), Mode::ContextDependent)
                 .unwrap_or_else(|error| panic!("{task} -> {target}: {error}"));
-            if written != read(golden(task, target)) {
+            let expected = read(golden(task, target));
+            if written != expected {
+                if std::env::var("UT_TRACE_GOLDENS").as_deref() == Ok("1") {
+                    eprintln!("{task} -> {target}\nexpected\n{expected}\nwritten\n{written}");
+                }
                 mismatches.push(format!("{task} -> {target}"));
             }
         }
@@ -1361,9 +1403,11 @@ fn lets_callers_remove_or_decorate_a_rule() {
         *calls.lock().unwrap(),
         [
             "copyReassignedParameters",
+            "lowerCArrayResults",
             "expandArrayFills",
             "expandForEach",
             "lowerTextEquality",
+            "spellTruthBindings",
             "spellNames",
             "spellCommonLibrary",
             "lowerSocketParameters"
@@ -1579,21 +1623,7 @@ fn shows_the_meta_program_as_links_notation() {
         .expect("python");
     assert_eq!(
         universal_translator::meta::notation::format_meta(&meta),
-        "program (comments hi)
-  main
-    declaration x (mutable false) (type text)
-      value
-        text 'a b' (type text)
-    evaluate
-      expression
-        call print-line (library standard)
-          arguments
-            binary multiply (type integer)
-              left
-                name x (type text)
-              right
-                number 3 (type integer)
-"
+        include_str!("../../data/text-repetition-meta.lino")
     );
 }
 
@@ -1656,6 +1686,155 @@ fn growing_text_reads_back_from_each_native_target() {
             meaning_difference(&expected, &read_back),
             None,
             "{target}:\n{written}"
+        );
+    }
+}
+
+#[test]
+fn cpp_decimal_interpolation_and_string_vectors_read_back_in_both_directions() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = r#"function label(n) { const words = ["red", "blue"]; const copy = new Array(2).fill(""); copy[1] = words[0]; const values = [5,7]; return `n=${n} ${copy[1]} ${values[0]}`; }
+console.log(label(4));"#;
+    let check = |translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "cpp"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let report = check(None);
+    assert!(report.equivalent, "{:?}", report.differences);
+    let back = check_equivalence(
+        &translator,
+        (&report.translation, "cpp"),
+        (None, "javascript"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(back.equivalent, "{:?}", back.differences);
+    assert!(
+        back.translation
+            .contains("return `n=${n} ${copy[1]} ${values[0]}`;")
+    );
+    for (before, after) in [
+        ("std::to_string(n)", "std::to_string(3.0)"),
+        ("std::to_string(values[0])", "std::to_string(values[1])"),
+        (r#""red", "blue""#, r#""blue", "red""#),
+        (r#"copy(2, "")"#, r#"copy(2, "x")"#),
+        (r#"copy(2, "")"#, r#"copy(3, "")"#),
+    ] {
+        assert!(
+            !check(Some(&report.translation.replace(before, after))).equivalent,
+            "{before}"
+        );
+    }
+}
+
+#[test]
+fn cpp_decimal_calls_require_a_unique_integer_result_and_matching_arity() {
+    let translator = Translator::new();
+    let read = |part: &str, prefix: &str| {
+        let source = format!(
+            "{prefix}int square(int n) {{return n * n;}}
+             bool truth(int n) {{return n > 0;}}
+             char letter(int n) {{return 'a';}}
+             double half(int n) {{return n / 2.0;}}
+             std::string report(int n) {{return std::to_string({part});}}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        meta.nodes("functions")
+            .last()
+            .unwrap()
+            .node("body")
+            .unwrap()
+            .nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .kind
+            .clone()
+    };
+    for part in ["square(n)", "square(n) + 1"] {
+        assert_eq!(read(part, ""), "Interpolation", "{part}");
+    }
+    for part in [
+        "missing(n)",
+        "truth(n)",
+        "letter(n)",
+        "half(n)",
+        "square(n, n)",
+    ] {
+        assert_eq!(read(part, ""), "Call", "{part}");
+    }
+    assert_eq!(
+        read("square(1.0)", "double square(double x) {return x;}"),
+        "Call"
+    );
+}
+
+#[test]
+fn cpp_native_overloads_pointer_arithmetic_and_nul_truncation_stay_distinct() {
+    let translator = Translator::new();
+    let read = |expression: &str| {
+        let source = format!(
+            "std::string sample(bool flag, char letter, std::string word, int n) {{return {expression};}}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        meta.nodes("functions")[0]
+            .node("body")
+            .unwrap()
+            .nodes("statements")[0]
+            .node("value")
+            .unwrap()
+            .clone()
+    };
+    for expression in ["n", "n + 1", "(n - 2) * (n + 1)", "n / 3", "n % 5"] {
+        assert!(
+            read(&format!("std::to_string({expression})")).is("Interpolation"),
+            "{expression}"
+        );
+    }
+    for argument in [
+        "flag",
+        "3.0",
+        "letter",
+        "word[0]",
+        "word[0] + 1",
+        "n + 3.0",
+        "n + flag",
+        "unknown",
+        "n,3",
+    ] {
+        assert!(
+            read(&format!("std::to_string({argument})")).is("Call"),
+            "{argument}"
+        );
+    }
+    assert!(read(r#"std::string("a") + letter"#).is("CppCharacterConcat"));
+    assert!(read(r#"std::string("a\0b") + word"#).is("Binary"));
+    assert!(read(r#""abc" + n"#).is("Binary"));
+}
+
+#[test]
+fn cpp_string_vectors_preserve_other_constructors_and_ambiguous_lists() {
+    let translator = Translator::new();
+    for (initializer, kind) in [
+        ("(first,last)", "CppDirectInitializer"),
+        (r#"{3, "a"}"#, "CppInitializerList"),
+        (r#"= {"a\0b"}"#, "CppInitializerList"),
+    ] {
+        let source = format!(
+            "int main(){{ int first = 0;int last = 1;std::vector<std::string> a{initializer}; return 0;}}"
+        );
+        let meta = translator.to_meta(&source, "cpp").unwrap();
+        assert!(
+            meta.node("main").unwrap().nodes("statements")[2]
+                .node("value")
+                .unwrap()
+                .is(kind),
+            "{initializer}"
         );
     }
 }

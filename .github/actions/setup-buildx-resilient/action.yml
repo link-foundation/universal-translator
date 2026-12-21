@@ -1,16 +1,8 @@
 name: 'Set up Docker Buildx (resilient)'
 description: >
-  Wrapper around docker/setup-buildx-action that first pre-pulls the pinned
-  BuildKit image with retries and exponential backoff, and — when Docker Hub
-  itself is unreachable — falls back to a pull-through registry mirror
-  (mirror.gcr.io by default) before re-tagging the image to its canonical
-  reference. Booting the docker-container driver otherwise pulls moby/buildkit
-  straight from Docker Hub, and a transient registry timeout there fails the
-  whole publish job (see issue #75, and the upstream investigations in
-  link-foundation/box issues #97 and #100). Seeding the image locally first
-  means the boot reuses the cached image instead of hitting the registry, and
-  the mirror fallback keeps the seed working even during a full Docker Hub
-  registry outage.
+  Pull the BuildKit image with retries. If Docker Hub is unavailable, pull
+  from the configured mirror and use it for the setup action's own pull
+  and for base images. See issue 75 and link-foundation/box issues 97 and 100.
 inputs:
   buildkit-image:
     description: 'Pinned BuildKit image used by the docker-container driver.'
@@ -36,6 +28,7 @@ runs:
   using: 'composite'
   steps:
     - name: Pre-pull BuildKit image (retry + registry-mirror fallback)
+      id: prepull
       shell: bash
       env:
         BUILDKIT_IMAGE: ${{ inputs.buildkit-image }}
@@ -75,7 +68,7 @@ runs:
 
         # 1) Canonical Docker Hub. The common transient-blip case recovers here.
         if pull_with_retries "${BUILDKIT_IMAGE}"; then
-          echo "==> BuildKit image cached locally from canonical registry; boot will not need a registry pull"
+          echo "==> BuildKit image available from canonical registry"
           exit 0
         fi
 
@@ -83,16 +76,16 @@ runs:
         #    fully unreachable (issue #75 / box #100: registry-1.docker.io timed
         #    out for ~2.5 minutes), the canonical pull above cannot recover no
         #    matter how many times it retries. mirror.gcr.io is a pull-through
-        #    cache of Docker Hub on independent infrastructure, so it usually
-        #    still serves the image. We pull from there and re-tag to the
-        #    canonical reference so the docker-container driver boot finds it
-        #    locally and never touches the failing registry.
+        #    cache of Docker Hub. The v4 setup action explicitly pulls the
+        #    driver image even after a successful local tag. Forward the
+        #    working reference and retain the canonical local tag.
         if [ -n "${REGISTRY_MIRROR}" ]; then
           mirror_ref="${REGISTRY_MIRROR}/${BUILDKIT_IMAGE}"
           echo "==> Canonical pull failed; trying registry mirror ${mirror_ref}"
           if pull_with_retries "${mirror_ref}"; then
             docker tag "${mirror_ref}" "${BUILDKIT_IMAGE}"
-            echo "==> BuildKit image cached locally via mirror and tagged as ${BUILDKIT_IMAGE}; boot will reuse it"
+            echo "mirror=true" >> "$GITHUB_OUTPUT"
+            echo "==> Using ${mirror_ref} for the BuildKit driver"
             exit 0
           fi
           echo "==> Mirror pull from ${REGISTRY_MIRROR} also failed"
@@ -106,4 +99,7 @@ runs:
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
       with:
-        driver-opts: image=${{ inputs.buildkit-image }}
+        driver-opts: image=${{ steps.prepull.outputs.mirror == 'true' && format('{0}/{1}', inputs.registry-mirror, inputs.buildkit-image) || inputs.buildkit-image }}
+        buildkitd-config-inline: |
+          [registry."docker.io"]
+          mirrors = ${{ steps.prepull.outputs.mirror == 'true' && format('["{0}"]', inputs.registry-mirror) || '[]' }}

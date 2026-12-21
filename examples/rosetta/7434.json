@@ -1,0 +1,16 @@
+{
+  "revision": 419821,
+  "scope": "priority",
+  "source": "function initial() {\n  return 7;\n}\nfunction increment(n) {\n  return n + 1;\n}\nfunction combine(left, right) {\n  return left + right;\n}\nfunction invoke(action, n) {\n  return action(n);\n}\nfunction report(n) {\n  console.log(n);\n}\nconst start = initial();\nreport(start);\nreport(combine(start, 3));\nreport(combine(invoke(increment, start), increment(start)));\n",
+  "sources": {
+    "python": "def initial():\n    return 7\ndef increment(n):\n    return n + 1\ndef combine(left, right):\n    return left + right\ndef invoke(action, n):\n    return action(n)\ndef report(n):\n    print(n)\nstart = initial()\nreport(start)\nreport(combine(start, 3))\nreport(combine(invoke(increment, start), increment(start)))\n",
+    "go": "package main\nimport \"fmt\"\n\nfunc initial() int {\n    return 7\n}\nfunc increment(n int) int {\n    return n + 1\n}\nfunc combine(left int, right int) int {\n    return left + right\n}\nfunc invoke(action func(int) int, n int) int {\n    return action(n)\n}\nfunc report(n int) {\n    fmt.Println(n)\n}\nfunc main() {\n    start := initial()\n    report(start)\n    report(combine(start, 3))\n    report(combine(invoke(increment, start), increment(start)))\n}\n",
+    "rust": "fn initial() -> i64 {\n    return 7;\n}\nfn increment(n: i64) -> i64 {\n    return n + 1;\n}\nfn combine(left: i64, right: i64) -> i64 {\n    return left + right;\n}\nfn invoke(action: std::rc::Rc<dyn Fn(i64) -> i64>, n: i64) -> i64 {\n    return action(n);\n}\nfn report(n: i64) {\n    println!(\"{}\", n);\n}\nfn main() {\n    let start = initial();\n    report(start);\n    report(combine(start, 3));\n    report(combine(invoke(std::rc::Rc::new(increment), start), increment(start)));\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "7\n10\n16\n"
+    }
+  ]
+}

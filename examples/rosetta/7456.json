@@ -1,0 +1,72 @@
+{
+  "revision": 419970,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "data.bin": {
+          "base64": "/wABAgM="
+        },
+        "erase.bin": "x",
+        "untouched.bin": "same"
+      },
+      "written": {
+        "data.bin": {
+          "base64": "/wAB"
+        },
+        "erase.bin": "",
+        "untouched.bin": "same"
+      },
+      "absent": ["missing.bin"],
+      "stdout": "1\n1\n0\n0\n"
+    },
+    {
+      "files": {
+        "data.bin": "café",
+        "erase.bin": "x",
+        "untouched.bin": "same"
+      },
+      "written": {
+        "data.bin": "caf",
+        "erase.bin": "",
+        "untouched.bin": "same"
+      },
+      "absent": ["missing.bin"],
+      "stdout": "1\n1\n0\n0\n"
+    },
+    {
+      "files": {
+        "data.bin": "abc",
+        "erase.bin": "x",
+        "untouched.bin": "same"
+      },
+      "written": {
+        "data.bin": "abc",
+        "erase.bin": "",
+        "untouched.bin": "same"
+      },
+      "absent": ["missing.bin"],
+      "stdout": "0\n1\n0\n0\n"
+    },
+    {
+      "files": {
+        "data.bin": "xy",
+        "erase.bin": "x",
+        "untouched.bin": "same"
+      },
+      "written": {
+        "data.bin": "xy",
+        "erase.bin": "",
+        "untouched.bin": "same"
+      },
+      "absent": ["missing.bin"],
+      "stdout": "0\n1\n0\n0\n"
+    }
+  ],
+  "source": "import { tryTruncateFile } from './common-library.mjs';\n\nfunction shorten(path, size) {\n  if (tryTruncateFile(path, size)) {\n    return 1;\n  }\n  return 0;\n}\n\nconsole.log(shorten(\"data.bin\", 3));\nconsole.log(shorten(\"erase.bin\", 0));\nconsole.log(shorten(\"untouched.bin\", -1));\nconsole.log(shorten(\"missing.bin\", 0));\n",
+  "sources": {
+    "python": "from common_library import try_truncate_file\n\ndef shrink(filename, count):\n    if count < 0:\n        return 0\n    if try_truncate_file(filename, count):\n        return 1\n    return 0\n\nprint(shrink(\"data.bin\", 3))\nprint(shrink(\"erase.bin\", 0))\nprint(shrink(\"untouched.bin\", -1))\nprint(shrink(\"missing.bin\", 0))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc reduce(path string, length int) int {\n    ok := utTryTruncateFile(path, length)\n    if ok {\n        return 1\n    }\n    return 0\n}\n\nfunc main() {\n    fmt.Println(reduce(\"data.bin\", 3))\n    fmt.Println(reduce(\"erase.bin\", 0))\n    fmt.Println(reduce(\"untouched.bin\", -1))\n    fmt.Println(reduce(\"missing.bin\", 0))\n}\n",
+    "rust": "mod common_library;\nuse common_library::try_truncate_file;\n\nfn cut(path: &str, bytes: i64) -> i64 {\n    let mut status = 0;\n    if try_truncate_file(path, bytes) {\n        status = 1;\n    }\n    status\n}\n\nfn main() {\n    println!(\"{}\", cut(\"data.bin\", 3));\n    println!(\"{}\", cut(\"erase.bin\", 0));\n    println!(\"{}\", cut(\"untouched.bin\", -1));\n    println!(\"{}\", cut(\"missing.bin\", 0));\n}\n"
+  }
+}

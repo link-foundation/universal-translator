@@ -123,7 +123,11 @@ pub(super) fn type_comment(item: &Procedure, prefix: &str, managed: bool) -> Opt
     let types = [&item.return_type]
         .into_iter()
         .chain(&item.slot_types)
-        .map(|kind| match kind.as_str() {
+        .enumerate()
+        .map(|(index, kind)| match kind.as_str() {
+            // An array parameter or result can be indistinguishable from an integer.
+            "array" if !managed && index <= item.parameter_count => "array",
+            "boolean" if index > 0 => "boolean",
             "text" | "array<text>" => kind.as_str(),
             "real" | "array<real>" if !managed => kind.as_str(),
             _ => "_",

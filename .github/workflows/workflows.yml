@@ -34,6 +34,8 @@ env:
   GIT_CONFIG_COUNT: '1'
   GIT_CONFIG_KEY_0: init.defaultBranch
   GIT_CONFIG_VALUE_0: main
+  GIT_HTTP_LOW_SPEED_LIMIT: '100'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
 
 jobs:
   detect-changes:
@@ -78,20 +80,19 @@ jobs:
         with:
           persist-credentials: false
 
-      # The Docker image bundles shellcheck and pyflakes, so this also lints
-      # every `run:` block. A native actionlint binary without shellcheck on
-      # PATH silently skips the shell checks and exits 0 - worth knowing when
-      # reproducing a failure locally:
-      #   docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
-      # Pinned by digest because a mutable tag of a repository we do not
-      # control is arbitrary code execution in any job that holds
-      # credentials (the same reasoning as the `'*': hash-pin` policy in
-      # .github/zizmor.yml). Re-resolve when bumping:
-      #   docker pull rhysd/actionlint:<tag> &&
-      #   docker inspect --format='{{index .RepoDigests 0}}' rhysd/actionlint:<tag>
-      - uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # v1.7.12
-        with:
-          args: -color -ignore "unexpected key .queue. for .concurrency. section"
+      # Pin the upstream archive and verify it before extraction. Docker Hub
+      # rate limits can stop container actions before any job step runs.
+      - name: Check workflows and embedded scripts
+        run: |
+          tools="$RUNNER_TEMP/actionlint"
+          python3 -m venv "$tools"
+          bash scripts/run-with-budget-warning.sh 120 "Actionlint helpers" "$tools/bin/pip" install --quiet --disable-pip-version-check shellcheck-py==0.11.0.1 pyflakes==3.4.0
+          bash scripts/run-with-budget-warning.sh 120 "Actionlint download" curl --fail --silent --show-error --location --retry 3 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$tools/actionlint.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tools/actionlint.tar.gz" | sha256sum --check
+          tar -xzf "$tools/actionlint.tar.gz" -C "$tools/bin" actionlint
+          "$tools/bin/shellcheck" --version
+          "$tools/bin/pyflakes" --version
+          "$tools/bin/actionlint" -shellcheck "$tools/bin/shellcheck" -pyflakes "$tools/bin/pyflakes" -color -ignore "unexpected key .queue. for .concurrency. section"
 
   # actionlint runs ShellCheck on `run:` blocks only. Scripts and hooks that
   # the workflows call by path need their own pass.
@@ -116,7 +117,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/shellcheck-venv"
           bash scripts/run-with-budget-warning.sh 120 "ShellCheck install" "$RUNNER_TEMP/shellcheck-venv/bin/pip" install --quiet --disable-pip-version-check shellcheck-py==0.11.0.1
-          git ls-files -z '*.sh' '.husky/*' | xargs -0 "$RUNNER_TEMP/shellcheck-venv/bin/shellcheck"
+          git ls-files -z '*.sh' '.husky/*' | xargs -0 "$RUNNER_TEMP/shellcheck-venv/bin/shellcheck" -P common-library
 
   # The terminal status job of release.yml keys branch protection; its
   # needs list is hand-maintained, so a job left out of it could fail while
@@ -234,8 +235,18 @@ jobs:
       - zizmor
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: gate-checkout
+        continue-on-error: true
+        with: &gate-inputs
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/workflows.yml
+            /scripts/check-pipeline-status.sh
+            /scripts/read-job-cancel-in-progress.sh
+      - uses: actions/checkout@v7
+        if: steps.gate-checkout.outcome == 'failure'
+        with: *gate-inputs
 
       - name: Setup Node.js
         uses: actions/setup-node@v7

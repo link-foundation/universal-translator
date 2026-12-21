@@ -1,6 +1,7 @@
 with Ada.Text_IO; use Ada.Text_IO;
 with Ada.Numerics.Big_Numbers.Big_Integers;
 with Ada.Strings.Fixed;
+with GNAT.IO;
 
 procedure Main is
     package Long_IO is new Integer_IO (Long_Long_Integer); use Long_IO;
@@ -72,7 +73,7 @@ procedure Main is
                 Ada.Strings.Fixed.Trim (Big.To_String (Pick / Step), Ada.Strings.Left);
             Count : constant Natural := Shown'Length;
             Point : constant Integer := Count + Power - Places;
-            Zeros : constant String (1 .. 21) := (others => '0');
+            Zeros : constant String (1 .. 21) := [others => '0'];
         begin
             if Count <= Point and then Point <= 21 then
                 return Sign & Shown & Zeros (1 .. Point - Count);
@@ -109,7 +110,7 @@ begin
     Put ("whole "); Put_Line (Real_Text (Whole));
     Put (Real_Text (Ratio)); Put (" "); Put (Count, 0); New_Line;
     Put (Real_Text (Ratio));
-    Put (" and ");
+    GNAT.IO.Put (GNAT.IO.Standard_Output, " and ");
     Put_Line (Real_Text (Half (Ratio)));
     while Ratio > 10.0 loop
         Ratio := Half (Ratio);

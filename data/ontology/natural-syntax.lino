@@ -16,6 +16,10 @@ natural-syntax:
       means: Documentation
       required: no
       captures: (text: word)
+    read-character:
+      means: ReadCharacter
+      required: no
+      captures:
     read-line:
       means: ReadLine
       required: no
@@ -28,8 +32,64 @@ natural-syntax:
       means: ReadFileLines
       required: no
       captures: (path: expression)
+    read-file-bytes:
+      means: ReadFileBytes
+      required: no
+      captures: (path: expression)
     write-file:
       means: WriteFile
+      required: no
+      captures: (path: expression) (contents: expression)
+    append-file:
+      means: AppendFile
+      required: no
+      captures: (path: expression) (contents: expression)
+    is-file:
+      means: IsFile
+      required: no
+      captures: (path: expression)
+    is-directory:
+      means: IsDirectory
+      required: no
+      captures: (path: expression)
+    is-symlink:
+      means: IsSymlink
+      required: no
+      captures: (path: expression)
+    list-directory:
+      means: ListDirectory
+      required: no
+      captures: (path: expression)
+    real-path:
+      means: RealPath
+      required: no
+      captures: (path: expression)
+    file-size:
+      means: FileSize
+      required: no
+      captures: (path: expression)
+    make-directory:
+      means: MakeDirectory
+      required: no
+      captures: (path: expression)
+    remove-file:
+      means: RemoveFile
+      required: no
+      captures: (path: expression)
+    remove-directory:
+      means: RemoveDirectory
+      required: no
+      captures: (path: expression)
+    rename-path:
+      means: RenamePath
+      required: no
+      captures: (path: expression) (destination: expression)
+    try-truncate-file:
+      means: TryTruncateFile
+      required: no
+      captures: (path: expression) (size: expression)
+    write-file-bytes:
+      means: WriteFileBytes
       required: no
       captures: (path: expression) (contents: expression)
     thread-start:
@@ -76,6 +136,34 @@ natural-syntax:
       means: SetLiteral
       required: no
       captures:
+    function-reference:
+      means: FunctionReference
+      required: no
+      captures: (name: word)
+    invoke:
+      means: Invoke
+      required: no
+      captures: (target: expression) (arguments: expressions)
+    invoke-without-arguments:
+      means: Invoke
+      required: no
+      captures: (target: expression)
+    lambda:
+      means: Lambda
+      required: no
+      captures: (parameters: parameters) (body: expression)
+    lambda-without-parameters:
+      means: Lambda
+      required: no
+      captures: (body: expression)
+    format-text:
+      means: Interpolation
+      required: no
+      captures: (value: expression)
+    array-append:
+      means: ArrayAppend
+      required: no
+      captures: (array: primary-expression) (value: expression)
     set-insert:
       means: SetInsert
       required: no
@@ -192,6 +280,14 @@ natural-syntax:
       means: Print
       required: yes
       captures: (value: expression)
+    print-error-line:
+      means: PrintError
+      required: no
+      captures: (value: expression)
+    print-error:
+      means: PrintError
+      required: no
+      captures: (value: expression)
     print:
       means: Print
       required: yes
@@ -203,6 +299,14 @@ natural-syntax:
     return:
       means: Return
       required: yes
+      captures:
+    break-loop:
+      means: LoopControl
+      required: no
+      captures:
+    continue-loop:
+      means: LoopControl
+      required: no
       captures:
     nothing:
       means: Block
@@ -232,6 +336,10 @@ natural-syntax:
       means: CountingLoop
       required: yes
       captures: (variable: word) (start: expression) (last: expression)
+    for-stepped:
+      means: CountingLoop
+      required: no
+      captures: (variable: word) (start: expression) (end: expression) (step: expression)
     for-each:
       means: ForEach
       required: no

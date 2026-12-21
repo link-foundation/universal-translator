@@ -78,7 +78,10 @@ impl ParserDialect for ObjectiveC {
 
 impl Parser {
     pub(crate) fn objc_prefix(&mut self) -> Parsed<Option<Node>> {
-        if !matches!(self.syntax.id, "objc" | "javascript" | "typescript") {
+        if !matches!(
+            self.syntax.id,
+            "objc" | "java" | "javascript" | "typescript"
+        ) {
             return Ok(None);
         }
         if self.syntax.id == "objc" && self.accept("*") {
@@ -103,8 +106,10 @@ impl Parser {
     }
 
     pub(crate) fn objc_postfix(&mut self, operand: Node) -> Parsed {
-        if matches!(self.syntax.id, "objc" | "javascript" | "typescript")
-            && (self.is("++") || self.is("--"))
+        if matches!(
+            self.syntax.id,
+            "objc" | "java" | "javascript" | "typescript"
+        ) && (self.is("++") || self.is("--"))
         {
             let delta = if self.next_value()? == "++" {
                 1.0
@@ -122,6 +127,29 @@ impl Parser {
 }
 
 impl EmitterDialect for ObjectiveC {
+    fn body(&self, e: &mut Emitter, block: &Node) -> Result<()> {
+        let previous = e.state::<objpak_objc::State>().collections.clone();
+        let result = e.base_body(block);
+        e.state::<objpak_objc::State>().collections = previous;
+        result
+    }
+    fn statement(&self, e: &mut Emitter, statement: &Node) -> Result<()> {
+        e.base_statement(statement)?;
+        if statement.is("Declaration") {
+            let name = statement.str("name").unwrap_or_default();
+            if statement
+                .node("value")
+                .is_some_and(|v| objpak_objc::collection(e, v))
+            {
+                e.state::<objpak_objc::State>()
+                    .collections
+                    .insert(name.into());
+            } else {
+                e.state::<objpak_objc::State>().collections.remove(name);
+            }
+        }
+        Ok(())
+    }
     fn expression_in(&self, e: &mut Emitter, value: &Node, parent: f64) -> Result<String> {
         objpak_objc::expression(e, value, parent)
     }

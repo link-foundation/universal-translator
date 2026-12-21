@@ -146,7 +146,11 @@ fn gas_function(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
-            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+            Instruction::Trap => body.push("ud2".into()),
+            Instruction::PrintTextValue
+            | Instruction::TextValue(_)
+            | Instruction::HostIo(_)
+            | Instruction::PrintErrorText(_) => {
                 body.extend(NativeAbi::Gas.emit(instruction, texts));
             }
             Instruction::Comment(text) => {
@@ -346,7 +350,7 @@ pub fn write_gas(program: &LoweredProgram) -> Result<String> {
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
     let mut functions = Vec::new();
-    let host = machine_native_io::calls(program);
+    let host = machine_native_io::calls(program, "gas");
     for item in all_functions(program) {
         functions.push(gas_function(
             item,
@@ -451,7 +455,11 @@ fn arm_function(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
-            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+            Instruction::Trap => body.push("brk #0".into()),
+            Instruction::PrintTextValue
+            | Instruction::TextValue(_)
+            | Instruction::HostIo(_)
+            | Instruction::PrintErrorText(_) => {
                 body.extend(NativeAbi::Arm64.emit(instruction, texts));
             }
             Instruction::Comment(text) => {
@@ -652,7 +660,7 @@ pub fn write_arm64(program: &LoweredProgram) -> Result<String> {
     let mut texts = Vec::new();
     let calls = returns_by_name(program);
     let mut functions = Vec::new();
-    let host = machine_native_io::calls(program);
+    let host = machine_native_io::calls(program, "arm64");
     for item in all_functions(program) {
         functions.push(arm_function(
             item,

@@ -2,8 +2,7 @@
 
 function apply_to_each(callback)
     values = [1, 2, 3];
-    for index = 0:numel(values) - 1
-        value = values(index + 1);
+    for value = builtin('reshape', values, 1, [])
         fprintf('%d\n', feval(callback, value));
     end
 end

@@ -22,15 +22,22 @@ curl --fail --location --silent --show-error --retry 3 "https://codeload.github.
 curl --fail --location --silent --show-error --retry 3 "https://codeload.github.com/fkhannouf/objc/tar.gz/$revision" |
   tar -xz --strip-components=1 -C "$work/source"
 export PATH="$prefix/bin:$PATH"
+configure_args=(--prefix="$prefix")
+# Both pinned config.guess scripts predate AArch64. Their config.sub
+# accepts the full build tuple. Keep _prelink.o with the runtime archives.
+if [[ $(gcc -dumpmachine) == aarch64-linux-gnu ]]; then
+  configure_args+=(--build=aarch64-unknown-linux-gnu)
+  export LIB64NAME=lib64
+fi
 (
   cd "$work/bootstrap"
-  LEX=true YACC=true ./configure --prefix="$prefix" CC='cc -std=gnu89 -w -O0'
+  LEX=true YACC=true ./configure "${configure_args[@]}" CC='cc -std=gnu89 -w -O0'
   make -j1
   make install
 ) > "$prefix/bootstrap-build.log" 2>&1
 (
   cd "$work/source"
-  LEX=true YACC=true ./configure --prefix="$prefix" CC='cc -std=gnu89 -w -O0'
+  LEX=true YACC=true ./configure "${configure_args[@]}" CC='cc -std=gnu89 -w -O0'
   # Fortified modern glibc declarations exceed the historical compiler parser.
   # The experiment is deliberately unoptimized and finite; do not change host headers.
   make -j1 objcrt objpak MFLAGS='-DNDEBUG -O0 -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0'

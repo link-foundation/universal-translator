@@ -1,10 +1,19 @@
+import { readCallbacks } from './callbacks.js';
+import { lowerCArrayResults, raiseCArrayResults } from './c-array-results.js';
+import perlFunctions from '../../../data/runtime/perl-functions.json' with { type: 'json' };
+import phpFunctions from '../../../data/runtime/php-functions.json' with { type: 'json' };
 import { librarySpellings } from '../meta/ontology.js';
 import {
   lowerTextEquality,
-  recognizeTextHelpers,
+  recognizeRuntimeHelpers,
   recognizeTextReceivers,
-} from './text-operations.js';
+} from './runtime-operations.js';
 import { lexicalArrows } from '../meta/callables.js';
+import { recognizeRandomIntegers } from './random-integers.js';
+import {
+  recognizeStandardError,
+  redirectsNativePrint,
+} from './standard-error.js';
 // Rule layers. Each rule is a small, named function from tree to tree, so
 // callers can reorder, remove, replace or decorate any of them.
 //
@@ -16,10 +25,21 @@ import {
   recognizeCommonLibrary,
   spellCommonLibrary,
 } from './common-library.js';
-import { lowerSocketParameters } from './io.js';
+import { lowerSocketParameters, raiseArgumentCalls } from './io.js';
+import {
+  functionScope,
+  declareOnFirstAssignment,
+  captureRangeBounds,
+} from './function-scope.js';
 import { block, layout, node, rewrite, text, walk } from '../meta/tree.js';
-import { countingLoops } from './lifting.js';
-import { raiseTruthFunctions } from '../meta/truth.js';
+import { raiseCountingLoops } from '../meta/counting-loops.js';
+export { raiseCountingLoops };
+import {
+  normalizeNumericTests,
+  raiseTruthFunctions,
+  readTruthBinding,
+  spellTruthBindings as spellNumericTruthBindings,
+} from '../meta/truth.js';
 import { languageSyntax, namingConvention } from './languages.js';
 import { splitVersion } from './versions.js';
 import { arithmeticOperator, slashOperator } from './numbers.js';
@@ -28,24 +48,38 @@ import { recognizeDocumentation } from './documentation.js';
 import { normalizeObjectiveCConditions, recognizeObjpak } from './objpak.js';
 import { recognizeSqlValues } from './sql-values.js';
 import {
+  constructedText,
   finishNativeText,
   recognizeBuiltTextCalls,
   recognizeNativeText,
 } from './text-building.js';
-import { recognizeRealPrinting } from './real-printing.js';
+import { recognizeSteppedRanges } from './stepped-range.js';
+import {
+  recognizeBinary64,
+  recognizeRealPrinting as unwrapRealPrinting,
+} from './real-printing.js';
+import { lowerTextRepetition } from './text-repetition.js';
+import { raiseBufferedGmlLines } from './gml-output.js';
+import { lowerJavaStringBuilders } from './java-string-builders.js';
+import { lowerJavaNio } from './java-nio.js';
 import { recognizeRecordInstances } from './record-instances.js';
 import { recognizeObjects } from './objects.js';
 import { recognizeArrayGrowth } from './array-growth.js';
 import { collectionOperations } from '../meta/collections.js';
 import { isRustPrint, nativeRustPrint, rustPrintParts } from './rust-print.js';
-import { recognizeOwnedTexts } from './rust-texts.js';
+import { lowerVectorClones, recognizeOwnedTexts } from './rust-texts.js';
 import { raiseIntegerArithmetic } from '../meta/integer-arithmetic.js';
 import {
   asciiName,
   avoidReserved,
+  declaredNames,
+  encodedSymbol,
+  machineSymbol,
+  readMachineSymbol,
   nameWords,
   neutralName,
   renameDeclared,
+  reservedWords,
   restoreReserved,
   spellName,
 } from './names.js';
@@ -55,7 +89,13 @@ import {
   recognizeArrays,
 } from './arrays.js';
 import { expandForEach, raiseForEach } from './for-each.js';
-import { isCppCharacterConcat, markCppFileItems } from './cpp-library.js';
+import {
+  cppDecimalText,
+  cppIntegerCalls,
+  cppStringParts,
+  isCppCharacterConcat,
+  markCppFileItems,
+} from './cpp-library.js';
 import {
   attachComments,
   inheritOrigin,
@@ -228,10 +268,13 @@ function cEntryParameters(entry) {
 // body of `main` becomes the program's main block.
 export function findEntryPoint(source, { from } = {}) {
   const id = from ? splitVersion(from).id : source.language;
+  if (['c', 'cpp', 'scala', 'kotlin', 'groovy', 'dart', 'zig'].includes(id)) {
+    source = raiseArgumentCalls(source, id);
+  }
   const items = id === 'cpp' ? markCppFileItems(source.items) : source.items;
-  const program = unqualifyClassCalls(
-    collectItems(flattenClasses(items)),
-    items
+  const program = readCallbacks(
+    unqualifyClassCalls(collectItems(flattenClasses(items)), items),
+    id
   );
   const own = from && languageSyntax(from).mainName;
   const entry = program.functions.find(
@@ -363,15 +406,22 @@ const knownPrint = (callee) =>
 
 // Which kind of output procedure a call names: 'line' when it ends the line,
 // 'text' when the text carries its own line ends.
-function printKind(callee, { printCalls: own, print: renamed }) {
+function printKind(
+  callee,
+  { printCalls: own, print: renamed, caseInsensitive }
+) {
   // A version of one's own may give the line output another name.
   if (renamed?.line === callee && !knownPrint(callee)) {
     return 'line';
   }
   if (own) {
-    return own.line.includes(callee)
+    const matches = (name) =>
+      caseInsensitive
+        ? name.toLowerCase() === callee.toLowerCase()
+        : name === callee;
+    return own.line.some(matches)
       ? 'line'
-      : own.text.includes(callee)
+      : own.text.some(matches)
         ? 'text'
         : undefined;
   }
@@ -385,7 +435,16 @@ function printKind(callee, { printCalls: own, print: renamed }) {
 // terminator:): an empty end keeps the line open ("" reads as an empty
 // interpolation where quotes interpolate), and any other end is printed
 // after the values, so `end="!"` is not lost.
-function printLine(values, named) {
+function printLine(values, named, rubyPuts) {
+  if (rubyPuts && values.length === 1) {
+    const [value] = values;
+    const { parts, newline } = withoutTrailingNewline(
+      value.kind === 'Interpolation' ? value.parts : [value]
+    );
+    if (newline) {
+      return node('Print', { value: partsToValue(parts), newline });
+    }
+  }
   const separator = named.sep ?? named.separator;
   const joined = values.length ? joinWithSpaces(values, separator) : text('');
   const end = named.end ?? named.terminator;
@@ -427,7 +486,11 @@ function printFromCall(call, syntax) {
     return node('Print', { value: partsToValue(flat), newline: true });
   }
   if (kind === 'line') {
-    return printLine(values, named);
+    return printLine(
+      values,
+      named,
+      syntax.id === 'ruby' && call.callee === 'puts'
+    );
   }
   if (kind === 'text') {
     const flat = values.flatMap((value) =>
@@ -476,7 +539,9 @@ export function recognizePrint(program, { from } = {}) {
     }
     const expression = current.expression;
     if (expression.kind === 'Call') {
-      return printFromCall(expression, syntax) ?? current;
+      return redirectsNativePrint(expression, syntax)
+        ? current
+        : (printFromCall(expression, syntax) ?? current);
     }
     if (expression.kind === 'Binary' && expression.operator === 'stream') {
       const [stream, ...values] = streamParts(expression);
@@ -493,11 +558,25 @@ export function recognizePrint(program, { from } = {}) {
   });
 }
 
+function recognizeRealPrinting(program, settings) {
+  // Recognize native output before unwrapping its real arguments.
+  const parsed =
+    program.realPrintingBindings?.length &&
+    ['c', 'cpp', 'objc'].includes(languageSyntax(settings.from).id)
+      ? recognizePrint(program, settings)
+      : program;
+  return unwrapRealPrinting(recognizeBinary64(parsed), settings);
+}
+
 // `str(total)` printed or joined to a text converts only what printing and
 // interpolation already convert, so the conversion is dropped there.
 export function dropTextConversions(program, { from } = {}) {
-  const conversions = from ? languageSyntax(from).textConversions : undefined;
-  if (!conversions) {
+  const syntax = from && languageSyntax(from);
+  const conversions = syntax?.textConversions;
+  if (
+    !conversions?.length ||
+    declaredNames(program).has(conversions[0].split('.')[0])
+  ) {
     return program;
   }
   const isConversion = (value) =>
@@ -524,7 +603,7 @@ export function dropTextConversions(program, { from } = {}) {
     node('Interpolation', {
       parts: [...partsOf(current.left), ...partsOf(current.right)],
     });
-  return rewrite(program, (current) => {
+  const joinedText = rewrite(program, (current) => {
     if (current.kind === 'Print') {
       return { ...current, value: unwrap(current.value) };
     }
@@ -551,95 +630,16 @@ export function dropTextConversions(program, { from } = {}) {
     }
     return current;
   });
+  // Printing and joins already consume their conversions. Any remaining
+  // conversion is a single field, including inside comparisons and calls.
+  return rewrite(joinedText, (value) =>
+    isConversion(value)
+      ? node('Interpolation', { parts: value.arguments })
+      : value
+  );
 }
 
-// Add the names a tree reads to a set.
-function addReadNames(tree, names) {
-  walk(tree, (current) => {
-    if (current.kind === 'Name') {
-      names.add(current.name);
-    }
-  });
-}
-
-// Languages without declarations (Python, Ruby, PHP) declare a variable by
-// assigning it for the first time. A variable read before its first
-// assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
-// there: it comes from outside, as in a statement translated on its own.
-export function declareOnFirstAssignment(program) {
-  const declareIn = (body, known) => {
-    const scope = new Set(known);
-    const read = new Set();
-    const visitBlock = (current) => ({
-      ...current,
-      statements: mapOrigins(current.statements, visitStatement),
-    });
-    const visitStatement = (statement) => {
-      if (statement.kind === 'If') {
-        addReadNames(statement.condition, read);
-        return {
-          ...statement,
-          then: visitBlock(statement.then),
-          otherwise:
-            statement.otherwise &&
-            (statement.otherwise.kind === 'Block'
-              ? visitBlock(statement.otherwise)
-              : visitStatement(statement.otherwise)),
-        };
-      }
-      if (statement.kind === 'While') {
-        addReadNames(statement.condition, read);
-        return { ...statement, body: visitBlock(statement.body) };
-      }
-      if (statement.kind === 'CountingLoop') {
-        addReadNames([statement.start, statement.end], read);
-        scope.add(statement.variable);
-        return { ...statement, body: visitBlock(statement.body) };
-      }
-      if (statement.kind === 'ForEach') {
-        addReadNames(statement.array, read);
-        scope.add(statement.variable);
-        return { ...statement, body: visitBlock(statement.body) };
-      }
-      // The value is read before the variable is assigned.
-      addReadNames(statement, read);
-      if (
-        statement.kind === 'Assignment' &&
-        statement.operator === '=' &&
-        !scope.has(statement.name) &&
-        !read.has(statement.name)
-      ) {
-        scope.add(statement.name);
-        // A Python hint (`total: int = 0`) gives the declared type.
-        return node('Declaration', {
-          name: statement.name,
-          ...(statement.type ? { type: statement.type } : {}),
-          value: statement.value,
-          mutable: true,
-        });
-      }
-      if (statement.kind === 'Declaration') {
-        scope.add(statement.name);
-      }
-      return statement;
-    };
-    return visitBlock(body);
-  };
-  return {
-    ...program,
-    functions: mapOrigins(program.functions, (item) => ({
-      ...item,
-      body: declareIn(
-        item.body,
-        item.parameters.map((parameter) => parameter.name)
-      ),
-    })),
-    main: declareIn(
-      program.main,
-      (program.mainParameters ?? []).map(({ name }) => name)
-    ),
-  };
-}
+export { declareOnFirstAssignment };
 
 function compoundMutation(current) {
   switch (current.kind) {
@@ -656,7 +656,24 @@ function compoundMutation(current) {
   }
 }
 
+// Separate a function's local writes from identically named bindings in
+// other functions and in the entry point.
+function byFunction(program, mark) {
+  if (program.kind !== 'Program' || !program.functions?.length) {
+    return mark(program);
+  }
+  const functions = mapOrigins(program.functions, mark);
+  return inheritOrigin(
+    { ...mark({ ...program, functions: [] }), functions },
+    program
+  );
+}
+
 export function inferCompoundMutability(program) {
+  return byFunction(program, markCompoundMutability);
+}
+
+function markCompoundMutability(program) {
   const changed = new Set();
   walk(program, (current) => {
     const receiver = compoundMutation(current);
@@ -675,7 +692,7 @@ export function inferCompoundMutability(program) {
 
 // A variable is mutable exactly when the program assigns it again. Rust,
 // Swift and Nim also need mutable bindings for modified containers.
-export function inferMutability(program) {
+function mutations(program) {
   const assigned = new Set();
   const stored = new Set();
   rewrite(program, (current) => {
@@ -706,6 +723,15 @@ export function inferMutability(program) {
     }
     return current;
   });
+  return { assigned, stored };
+}
+
+export function inferMutability(program) {
+  return byFunction(program, markMutability);
+}
+
+function markMutability(program) {
+  const { assigned, stored } = mutations(program);
   return rewrite(program, (current) => {
     if (current.kind !== 'Declaration') {
       return current;
@@ -799,14 +825,7 @@ export function concatenationOperator(program, { from } = {}) {
                 current.arguments.slice(1)
               )
             : undefined;
-    if (!joined) {
-      return current;
-    }
-    return partsToValue(
-      joined.flatMap((part) =>
-        part.kind === 'Interpolation' ? part.parts : [part]
-      )
-    );
+    return joined ? constructedText(joined) : current;
   });
 }
 
@@ -891,20 +910,16 @@ function integerDivision(
 export function integerDivisionCalls(program, { from } = {}) {
   const { id } = splitVersion(from ?? '');
   const spellings = [
-    ...['wrapper', 'call', 'method'].flatMap((form) =>
-      librarySpellings('library-integer-division', form, id).map(
-        (spelling) => ({
-          [form]: spelling,
-        })
-      )
-    ),
-    ...librarySpellings('library-floor-division', 'wrapper', id).map(
-      (wrapper) => ({
-        wrapper,
-        operator: 'floorDivide',
-      })
-    ),
-  ];
+    ['library-integer-division', 'divide'],
+    ['library-floor-division', 'floorDivide'],
+  ].flatMap(([library, operator]) =>
+    ['wrapper', 'call', 'method'].flatMap((form) =>
+      librarySpellings(library, form, id).map((spelling) => ({
+        [form]: spelling,
+        operator,
+      }))
+    )
+  );
   return rewrite(program, (current) => {
     if (current.kind !== 'Call') {
       return current;
@@ -919,35 +934,160 @@ export function integerDivisionCalls(program, { from } = {}) {
   });
 }
 
-// `greatest_common_divisor` and `greatestCommonDivisor` are one name.
+const perlBuiltins = new Set(perlFunctions);
+const phpBuiltins = new Set(phpFunctions);
+
+// Escape the entire suffix family so box and box_ stay distinct in Rust.
+// Python uses range() for loops. Go uses range and the predeclared
+// slice operations even when the source has locals with those names.
+function escapedBinding(identifier, language, role) {
+  const stem = identifier.replace(/_+$/u, '').toLowerCase();
+  if (language === 'perl') {
+    return (
+      role === 'function' && perlBuiltins.has(identifier.replace(/_+$/u, ''))
+    );
+  }
+  if (language === 'php') {
+    return role === 'function' && phpBuiltins.has(stem);
+  }
+  if (language === 'go') {
+    return ['range', 'len', 'make', 'cap', 'copy', 'append'].includes(stem);
+  }
+  if (language === 'lua') {
+    return ['table', 'common_library', 'tostring'].includes(stem);
+  }
+  return ['rust', 'javascript', 'typescript'].includes(language)
+    ? reservedWords[language].has(stem)
+    : language === 'python' && stem === 'range';
+}
+
+const foldedBindings = new Set(['vb', 'ada', 'pascal', 'fortran', 'nim']);
+
+// Fold naming conventions only where a spelling identifies one binding.
+// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 export function neutralNames(program, { from } = {}) {
   const language = from && splitVersion(from).id;
+  const neutral = (identifier) => {
+    if (foldedBindings.has(language) && /^utid_/iu.test(identifier)) {
+      return readMachineSymbol(identifier.toLowerCase());
+    }
+    return neutralName(
+      language ? restoreReserved(identifier, language) : identifier
+    );
+  };
+  if (
+    ![
+      'javascript',
+      'typescript',
+      'python',
+      'rust',
+      'go',
+      'c',
+      'cpp',
+      'java',
+      'kotlin',
+      'scala',
+      'groovy',
+      'dart',
+      'zig',
+      'd',
+      'swift',
+      'csharp',
+      'ruby',
+      'julia',
+      'lua',
+      'r',
+      'php',
+      'perl',
+    ].includes(language)
+  ) {
+    return renameDeclared(program, neutral, Boolean(language));
+  }
+  const names = new Map();
+  const used = new Set();
+  const collisions = new Set();
+  for (const identifier of declaredNames(program)) {
+    const key = neutral(identifier);
+    // The parser keeps "new Array" as one callee. A local constructor
+    // must keep its spelling so that it still shadows the built-in.
+    if (
+      identifier === 'Array' &&
+      ['javascript', 'typescript'].includes(language)
+    ) {
+      collisions.add(key);
+    }
+    if (used.has(key)) {
+      collisions.add(key);
+    }
+    used.add(key);
+    names.set(identifier, key);
+  }
   return renameDeclared(
     program,
-    (identifier) =>
-      neutralName(
-        language ? restoreReserved(identifier, language) : identifier
-      ),
-    Boolean(language)
+    (identifier, role) => {
+      const key = names.get(identifier);
+      if (
+        (['dart', 'lua', 'r', 'zig'].includes(language) ||
+          from === 'python@2') &&
+        identifier.startsWith('utid_')
+      ) {
+        return readMachineSymbol(identifier);
+      }
+      if (
+        language === 'ruby' &&
+        /^_+\p{Lu}/u.test(identifier) &&
+        !names.has(identifier.slice(1))
+      ) {
+        const local = identifier.slice(1);
+        if (collisions.has(key) || /^[^\p{ASCII}]$/u.test(local)) {
+          return local;
+        }
+      }
+      if (
+        collisions.has(key) &&
+        escapedBinding(identifier, language, role) &&
+        identifier.endsWith('_') &&
+        !names.has(identifier.replace(/_+$/u, ''))
+      ) {
+        return identifier.slice(0, -1);
+      }
+      return collisions.has(key) || /^[^\p{ASCII}]$/u.test(identifier)
+        ? identifier
+        : key;
+    },
+    true
   );
 }
 
-// `i = a; while (i < b) { ...; i += 1 }` is the counting loop `for i in a..b`
-// written at a lower level, as languages without a counting loop over a
-// computed range (R, for example) spell it. Raising it lets every language
-// write its own counting loop again.
-export function raiseCountingLoops(program) {
-  return rewrite(program, (current) =>
-    current.kind === 'Block'
-      ? { ...current, statements: countingLoops(current.statements) }
-      : current
-  );
+// A Perl dialect may give one or both Boolean literals their own words.
+function spellTruthBindings(program, { to, target }) {
+  return to === 'perl'
+    ? spellNumericTruthBindings(program, languageSyntax(target ?? to).words)
+    : program;
 }
 
-// Perl writes true and false as 1 and 0.
 export function raiseTruthValues(program, context = {}) {
   const words = context.from && languageSyntax(context.from).words;
-  return words?.true === '1' ? raiseTruthFunctions(program) : program;
+  if (words?.true !== '1' && words?.false !== '0') {
+    return program;
+  }
+  return rewrite(raiseTruthFunctions(program), (current) => {
+    const { condition } = current;
+    if (
+      ['If', 'While'].includes(current.kind) &&
+      condition?.kind === 'Number' &&
+      [0, 1].includes(condition.value)
+    ) {
+      return {
+        ...current,
+        condition: inheritOrigin(
+          node('Boolean', { value: condition.value === 1 }),
+          condition
+        ),
+      };
+    }
+    return readTruthBinding(current);
+  });
 }
 
 // The statement an indentation language writes into an empty block
@@ -976,8 +1116,12 @@ export const understandingRules = [
   recognizeNativeText,
   recognizeRealPrinting,
   finishNativeText,
-  recognizeTextHelpers,
+  recognizeRuntimeHelpers,
+  recognizeSteppedRanges,
+  recognizeRandomIntegers,
   recognizeObjpak,
+  lowerJavaStringBuilders,
+  lowerJavaNio,
   findEntryPoint,
   recognizeQuestions,
   concatenationOperator,
@@ -985,6 +1129,7 @@ export const understandingRules = [
   integerDivisionCalls,
   recognizeCommonLibrary,
   recognizeArrays,
+  recognizeStandardError,
   recognizePrint,
   dropTextConversions,
   dropEmptyStatements,
@@ -998,9 +1143,11 @@ export const understandingRules = [
   recognizeObjects,
   recognizeRecordInstances,
   recognizeArrayGrowth,
+  captureRangeBounds,
   inferMutability,
   dropSourceDetails,
   neutralNames,
+  raiseCArrayResults,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1011,16 +1158,23 @@ export const understandingRules = [
 // as one interpolation independent of the target's operator.
 export function concatenationToInterpolation(program, { from } = {}) {
   const cpp = from && splitVersion(from).id === 'cpp';
+  const calls = cpp && cppIntegerCalls(program);
   return rewrite(program, (current) => {
+    if (cpp && current.kind === 'Call') {
+      return cppDecimalText(current, calls);
+    }
     if (current.kind === 'Binary' && current.operator === 'add') {
       if (cpp && isCppCharacterConcat(current.left, current.right)) {
         // The native overload adds a character, not its decimal code.
         return { ...current, kind: 'CppCharacterConcat', type: 'text' };
       }
-      if (current.type !== 'text') {
+      const sides = cpp
+        ? cppStringParts(current.left, current.right)
+        : [current.left, current.right];
+      if (!sides || (!cpp && current.type !== 'text')) {
         return current;
       }
-      const parts = [current.left, current.right].flatMap((part) =>
+      const parts = sides.flatMap((part) =>
         part.kind === 'Interpolation' ? part.parts : [part]
       );
       const value = partsToValue(parts);
@@ -1033,12 +1187,32 @@ export function concatenationToInterpolation(program, { from } = {}) {
   });
 }
 
+function normalizeIntegerConditions(program, { from } = {}) {
+  const language = from && splitVersion(from).id;
+  return ['python', 'javascript', 'typescript'].includes(language)
+    ? normalizeNumericTests(program, language)
+    : program;
+}
+
+// A repeated v.size() can look like a mutating
+// method call until type inference resolves it to a Length.
+function raiseTypedCountingLoops(program, { from } = {}) {
+  return from && splitVersion(from).id === 'cpp'
+    ? raiseCountingLoops(program)
+    : program;
+}
+
 export const meaningRules = [
+  lowerVectorClones,
   recognizeTextReceivers,
+  raiseTypedCountingLoops,
+  lowerTextRepetition,
   raiseForEach,
   raiseIntegerArithmetic,
   concatenationToInterpolation,
+  raiseBufferedGmlLines,
   normalizeObjectiveCConditions,
+  normalizeIntegerConditions,
 ];
 
 // ---------------------------------------------------------------------------
@@ -1135,20 +1309,19 @@ export function commentGlossary(phrases) {
 // parameter itself is renamed: `def f(initialFirst: Long)` with
 // `var first: Long = initialFirst`.
 export function copyReassignedParameters(program, { to }) {
-  const immutable = languageSyntax(to).immutableParameters;
+  const { id, immutableParameters: immutable } = languageSyntax(to);
   if (!immutable) {
     return program;
   }
   return {
     ...program,
     functions: mapOrigins(program.functions, (item) => {
-      const assigned = new Set();
-      rewrite(item.body, (current) => {
-        if (current.kind === 'Assignment') {
-          assigned.add(current.name);
+      const { assigned, stored } = mutations(item.body);
+      if (['rust', 'swift', 'nim'].includes(id)) {
+        for (const identifier of stored) {
+          assigned.add(identifier);
         }
-        return current;
-      });
+      }
       const source = (parameter) =>
         assigned.has(parameter.name) && immutable === 'renamed'
           ? copyName(parameter.name)
@@ -1181,27 +1354,94 @@ export function copyReassignedParameters(program, { to }) {
   };
 }
 
+// A target can merge two otherwise reversible spellings, such as dogCount
+// and dogcount. Compare names after applying the target's reserved words.
+function spellFoldedBindings(program, syntax) {
+  // Nim ignores underscores. Fixed-width scalar codes keep adjacent
+  // digits unambiguous even when a compiler drops the separators.
+  const nim = syntax.id === 'nim';
+  const fold = nim
+    ? (name) => name.toLowerCase().replaceAll('_', '')
+    : (name) => name.toLowerCase();
+  const prefix = nim ? 'utid' : 'utid_';
+  const width = nim ? 6 : 1;
+  const functions = new Set(program.functions.map((item) => item.name));
+  const names = new Map();
+  const used = new Set();
+  const collisions = new Set();
+  for (const id of declaredNames(program)) {
+    const role = functions.has(id) ? 'function' : 'variable';
+    const spelled = spellName(id, namingConvention(syntax, role));
+    const name = avoidReserved(
+      asciiName(spelled, syntax.id, syntax),
+      syntax.id
+    );
+    const key = fold(name);
+    if (used.has(key)) {
+      collisions.add(key);
+    }
+    used.add(key);
+    names.set(id, name);
+  }
+  return renameDeclared(program, (id) => {
+    const name = names.get(id);
+    const key = fold(name);
+    return key.startsWith(prefix) ||
+      collisions.has(key) ||
+      /^[^\p{ASCII}]$/u.test(id) ||
+      (/^\p{ASCII}+$/u.test(id) &&
+        neutralName(restoreReserved(name, syntax.id)) !== id)
+      ? encodedSymbol(id, width)
+      : name;
+  });
+}
+
 // Spell every declared name in the target's naming convention.
-export function spellNames(program, { to }) {
+export function spellNames(program, { from, to, target }) {
   const syntax = languageSyntax(to);
-  return renameDeclared(program, (identifier, role) =>
-    avoidReserved(
-      asciiName(
-        spellName(identifier, namingConvention(syntax, role)),
-        to,
-        syntax
-      ),
-      to
-    )
-  );
+  const scoped = functionScope(program, from, to);
+  if (foldedBindings.has(to)) {
+    return spellFoldedBindings(scoped, syntax);
+  }
+  return renameDeclared(scoped, (identifier, role) => {
+    // Transliterating a mathematical letter could merge Δ with D or δ with d.
+    if (
+      ['c', 'cpp', 'perl'].includes(to) &&
+      /^[^\p{ASCII}]$/u.test(identifier)
+    ) {
+      return identifier;
+    }
+    const spelled = spellName(identifier, namingConvention(syntax, role));
+    // Preserve mathematical letters and escape the marker itself on ASCII targets.
+    const name =
+      syntax.machine ||
+      ((['dart', 'lua', 'r', 'zig'].includes(to) || target === 'python@2') &&
+        (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
+        ? machineSymbol(identifier, spelled)
+        : asciiName(spelled, to, syntax);
+    // Ruby treats an initial capital as a constant, even inside a method.
+    if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
+      return `_${name}`;
+    }
+    if (escapedBinding(name, to, role)) {
+      return `${name}_`;
+    }
+    const spelling = avoidReserved(name, to);
+    return target === 'javascript@es5' &&
+      ['require', 'utCommon'].includes(spelling)
+      ? `${spelling}_`
+      : spelling;
+  });
 }
 
 export const contextRules = [
   adaptComments,
   copyReassignedParameters,
+  lowerCArrayResults,
   expandArrayFills,
   expandForEach,
   lowerTextEquality,
+  spellTruthBindings,
   spellNames,
   spellCommonLibrary,
   lowerSocketParameters,

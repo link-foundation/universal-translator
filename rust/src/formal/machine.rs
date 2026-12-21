@@ -12,7 +12,7 @@ use super::lowering::{
 };
 use super::machine_assembly::{write_arm64, write_gas};
 use super::machine_llvm::write_llvm;
-use super::machine_managed_io::ManagedAbi;
+use super::machine_managed_io::{CIL_ERROR_STREAM, ManagedAbi, cil_write_error};
 use super::machine_native_io::{self, NativeAbi};
 use super::machine_reals::{
     floating_operator, managed_runtime, native_runtime, opposite, real_bits, real_literal,
@@ -121,7 +121,10 @@ fn nasm_procedure(
     for instruction in &item.code {
         let _origin = active_instruction(instruction);
         match instruction {
-            Instruction::PrintTextValue | Instruction::TextValue(_) | Instruction::HostIo(_) => {
+            Instruction::PrintTextValue
+            | Instruction::TextValue(_)
+            | Instruction::HostIo(_)
+            | Instruction::PrintErrorText(_) => {
                 body.extend(NativeAbi::Nasm.emit(instruction, texts));
             }
             Instruction::Comment(text) => {
@@ -222,6 +225,7 @@ fn nasm_procedure(
             Instruction::Return => {
                 body.extend(["pop rax", "leave", "ret"].map(String::from));
             }
+            Instruction::Trap => body.push("ud2".into()),
             Instruction::ReturnNothing => {
                 if item.name == "main" {
                     body.push("xor eax, eax".into());
@@ -326,7 +330,7 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
         .map(|item| (item.name.clone(), item.returns))
         .collect();
     let mut procedures = Vec::new();
-    let host = machine_native_io::calls(program);
+    let host = machine_native_io::calls(program, "nasm");
     for item in program.functions.iter().chain([&program.main]) {
         procedures.push(nasm_procedure(
             item,
@@ -352,7 +356,11 @@ fn write_nasm(program: &LoweredProgram) -> Result<String> {
         [
             "global main",
             "",
-            "section .data",
+            if host.contains("print_error_text") {
+                "section .rodata"
+            } else {
+                "section .data"
+            },
             "integer_format: db \"%lld\", 0",
             "text_format: db \"%s\", 0",
             "newline_format: db 10, 0",
@@ -449,11 +457,26 @@ fn jvm_type(kind: &str) -> &'static str {
     }
 }
 
+// JVM method arguments use one local slot for a reference and two for J or D.
+pub(crate) fn jvm_parameter_layout<'a>(
+    descriptors: impl IntoIterator<Item = &'a str>,
+    base: usize,
+) -> (Vec<usize>, usize) {
+    let mut locals_base = base;
+    let slots = descriptors
+        .into_iter()
+        .map(|kind| {
+            let index = locals_base;
+            locals_base += if kind.starts_with('[') { 1 } else { 2 };
+            index
+        })
+        .collect();
+    (slots, locals_base)
+}
+
 fn cil_result(item: &Procedure) -> &'static str {
-    if item.return_type == "real" {
-        "float64"
-    } else if item.returns {
-        "int64"
+    if item.returns {
+        cil_type(&item.return_type)
     } else {
         "void"
     }
@@ -469,20 +492,36 @@ fn cil_real_jump(relation: &str, label: &str, when: bool) -> String {
     format!("{opcode}{suffix} {label}")
 }
 
+fn cil_name(name: &str) -> String {
+    static WORDS: std::sync::LazyLock<Vec<&str>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../../data/runtime/cil-words.json"))
+            .expect("pinned ILAsm vocabulary")
+    });
+    if WORDS.binary_search(&name).is_ok() {
+        format!("'{name}'")
+    } else {
+        name.to_owned()
+    }
+}
+
 fn cil_method(
     item: &Procedure,
     signatures: &HashMap<String, String>,
     initialize_arguments: bool,
 ) -> SourceLines {
     let is_main = item.name == "main";
-    let name = if is_main { "Main" } else { item.name.as_str() };
+    let name = if is_main {
+        "Main".to_owned()
+    } else {
+        cil_name(&item.name)
+    };
     let host_entry = is_main && initialize_arguments;
     let slots: Vec<String> = item
         .slot_names
         .iter()
         .enumerate()
         .map(|(slot, name)| {
-            let name = if name == "value" { "'value'" } else { name };
+            let name = cil_name(name);
             format!("{} {name}", cil_type(&item.slot_types[slot]))
         })
         .collect();
@@ -498,7 +537,16 @@ fn cil_method(
     if is_main {
         body.push(".entrypoint".into());
     }
-    body.push(format!(".maxstack {}", item.max_depth.max(1)));
+    let minimum_depth = if item
+        .code
+        .iter()
+        .any(|instruction| matches!(instruction, Instruction::PrintErrorText(_)))
+    {
+        2
+    } else {
+        1
+    };
+    body.push(format!(".maxstack {}", item.max_depth.max(minimum_depth)));
     if !locals.is_empty() {
         body.push(format!(".locals init ({})", locals.join(", ")));
     }
@@ -514,7 +562,13 @@ fn cil_method(
                 ManagedAbi::Cil.call("text_value"),
             ]),
             Instruction::PrintTextValue => body.push(ManagedAbi::Cil.call("print_text_value")),
+            Instruction::PrintErrorText(text) => body.extend([
+                CIL_ERROR_STREAM.into(),
+                format!("ldstr {}", cil_text(text)),
+                cil_write_error("Write"),
+            ]),
             Instruction::HostIo(operation) => body.push(ManagedAbi::Cil.call(operation.name())),
+            Instruction::Trap => body.extend(["ldnull", "throw"].map(String::from)),
             Instruction::Comment(text) => {
                 body.extend(comments("//", std::slice::from_ref(text), ""))
             }
@@ -622,7 +676,7 @@ fn cil_new_array_method() -> Vec<String> {
 }
 
 fn write_cil(program: &LoweredProgram) -> String {
-    let host = machine_native_io::calls(program);
+    let host = machine_native_io::calls(program, "cil");
     let signatures: HashMap<String, String> = program
         .functions
         .iter()
@@ -630,7 +684,7 @@ fn write_cil(program: &LoweredProgram) -> String {
             let signature = format!(
                 "{} Program::{}({})",
                 cil_result(item),
-                item.name,
+                cil_name(&item.name),
                 item.slot_types
                     .iter()
                     .take(item.parameter_count)
@@ -761,6 +815,10 @@ const JASMIN_WORDS: &str = "
     lstore_2 lstore_3 lsub lushr lxor method monitorenter monitorexit multianewarray native new
     newarray nop pop pop2 private public putfield putstatic ret ret_w return saload sastore
     sipush static strictfp swap synchronized tableswitch to using volatile wide
+    aload_w astore_w bridge class dload_w dstore_w field fload_w fpstrict
+    fstore_w iinc_w iload_w inner invisible invisibleparam istore_w lload_w
+    locals lstore_w offset outer protected signature stack synthetic transient
+    use varargs visible visibleparam
 ";
 
 fn is_jasmin_word(name: &str) -> bool {
@@ -788,8 +846,19 @@ fn jvm_method(
     initialize_arguments: bool,
 ) -> SourceLines {
     let is_main = item.name == "main";
-    let base = usize::from(is_main);
-    let slot = |index: usize| base + 2 * index;
+    let (slots, locals_base) = jvm_parameter_layout(
+        item.slot_types
+            .iter()
+            .take(item.parameter_count)
+            .map(|kind| jvm_type(kind)),
+        usize::from(is_main),
+    );
+    let slot = |index: usize| {
+        slots
+            .get(index)
+            .copied()
+            .unwrap_or_else(|| locals_base + 2 * (index - item.parameter_count))
+    };
     // Arrays are references, loaded with aload; integers are longs.
     let prefix = |index: usize| match jvm_type(&item.slot_types[index]) {
         "D" => "d",
@@ -798,7 +867,7 @@ fn jvm_method(
     };
     let mut body: SourceLines = vec![
         format!(".limit stack {}", 2 * item.max_depth + 3),
-        format!(".limit locals {}", base + 2 * item.slot_count),
+        format!(".limit locals {}", slot(item.slot_count)),
     ]
     .into();
     body.extend(item.slot_names.iter().enumerate().map(|(index, name)| {
@@ -824,6 +893,7 @@ fn jvm_method(
             ]),
             Instruction::PrintTextValue => body.push(ManagedAbi::Jvm.call("print_text_value")),
             Instruction::HostIo(operation) => body.push(ManagedAbi::Jvm.call(operation.name())),
+            Instruction::Trap => body.extend(["aconst_null", "athrow"].map(String::from)),
             Instruction::Comment(text) => {
                 body.extend(comments(";", std::slice::from_ref(text), ""))
             }
@@ -872,7 +942,9 @@ fn jvm_method(
                 body.push(format!("invokestatic Program/{}", descriptor(callee)));
             }
             Instruction::Return => body.push(
-                if item.return_type == "real" {
+                if jvm_type(&item.return_type).starts_with('[') {
+                    "areturn"
+                } else if item.return_type == "real" {
                     "dreturn"
                 } else {
                     "lreturn"
@@ -888,6 +960,11 @@ fn jvm_method(
             ]),
             Instruction::PrintText(text) => body.extend([
                 format!("getstatic {PRINT_STREAM}"),
+                format!("ldc {}", jvm_text(text)),
+                "invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V".into(),
+            ]),
+            Instruction::PrintErrorText(text) => body.extend([
+                "getstatic java/lang/System/err Ljava/io/PrintStream;".into(),
                 format!("ldc {}", jvm_text(text)),
                 "invokevirtual java/io/PrintStream/print(Ljava/lang/String;)V".into(),
             ]),
@@ -940,7 +1017,7 @@ const JVM_NEW_ARRAY_METHOD: [&str; 12] = [
 ];
 
 fn write_jvm(program: &LoweredProgram) -> String {
-    let initialize_arguments = machine_native_io::calls(program).contains("start");
+    let initialize_arguments = machine_native_io::calls(program, "jvm").contains("start");
     let descriptors: HashMap<String, String> = program
         .functions
         .iter()
@@ -953,10 +1030,8 @@ fn write_jvm(program: &LoweredProgram) -> String {
                     .take(item.parameter_count)
                     .map(|kind| jvm_type(kind))
                     .collect::<String>(),
-                if item.return_type == "real" {
-                    "D"
-                } else if item.returns {
-                    "J"
+                if item.returns {
+                    jvm_type(&item.return_type)
                 } else {
                     "V"
                 }

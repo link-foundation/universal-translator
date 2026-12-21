@@ -1,7 +1,18 @@
-import { functionSignature } from '../meta/callables.js';
+import { conditionalInvocation, functionSignature } from '../meta/callables.js';
 import { walk } from '../meta/tree.js';
+import { declaredNames } from '../meta/names.js';
 
 export function prepareCallableWriter(emitter, program) {
+  if (
+    emitter.id === 'pascal' &&
+    program.functions.some((fn) =>
+      fn.parameters?.some(({ type }) => functionSignature(type))
+    )
+  ) {
+    emitter.callbackNames = new Set(
+      [...declaredNames(program)].map((name) => name.toLowerCase())
+    );
+  }
   if (emitter.id === 'r') {
     walk(program, ({ kind }) => {
       if (
@@ -13,7 +24,32 @@ export function prepareCallableWriter(emitter, program) {
   }
 }
 
+function subprogramType({ emitter, type, args, returns, voidResult }) {
+  const ada = emitter.id === 'ada';
+  const argsList = args.map((part, i) => `Arg${i} : ${part}`).join('; ');
+  const list = args.length ? ` (${argsList})` : '';
+  const signature = voidResult
+    ? `procedure${list}`
+    : `function${list}${ada ? ' return ' : ': '}${returns}`;
+  if (ada) {
+    return `access ${signature}`;
+  }
+  const aliases = (emitter.callbackTypes ??= new Map());
+  if (!aliases.has(type)) {
+    let name = `UtCallback${aliases.size}`;
+    while (emitter.callbackNames.has(name.toLowerCase())) {
+      name += '_';
+    }
+    aliases.set(type, { name, declaration: `type ${name} = ${signature};` });
+  }
+  return aliases.get(type).name;
+}
+
 const functionTypes = {
+  zig: ({ list, returns }) => `*const fn (${list}) ${returns}`,
+  ada: subprogramType,
+  pascal: subprogramType,
+  c: ({ list, returns }) => `${returns} (*)(${list || 'void'})`,
   typescript: ({ args, returns }) =>
     `(${args.map((part, index) => `arg${index}: ${part}`).join(', ')}) => ${returns}`,
   go: ({ list, returns, voidResult }) =>
@@ -80,9 +116,28 @@ export function callableType(emitter, type) {
   });
 }
 
+function writeDelegate(emitter, expression) {
+  const { name } = expression;
+  const { parameters, result } = functionSignature(expression.type);
+  const args = parameters.map((_, i) => `arg${i}`);
+  const typed = parameters.map((type, i) => `${emitter.type(type)} ${args[i]}`);
+  const owner = emitter.id === 'java' ? 'Main.' : '.';
+  const call = `${result === 'nothing' ? '' : 'return '}${owner}${name}(${args.join(', ')});`;
+  return emitter.id === 'java'
+    ? `new ${emitter.type(expression.type)}() { public ${emitter.type(result)} invoke(${typed.join(', ')}) { ${call} } }`
+    : `delegate (${typed.join(', ')}) { ${call} }`;
+}
+
+// A named argument coerces to a function pointer at its call site. Use
+// explicit addresses for the runtime constructors checked by the reader.
+const zigReference = ({ closureEntry, name }) =>
+  closureEntry ? `&${name}` : name;
+
 export function writeFunctionReference(emitter, expression) {
   const { name } = expression;
   switch (emitter.id) {
+    case 'zig':
+      return zigReference(expression);
     case 'rust':
       return `std::rc::Rc::new(${name})`;
     case 'ruby':
@@ -91,6 +146,9 @@ export function writeFunctionReference(emitter, expression) {
       return emitter.quote(name);
     case 'perl':
       return `\\&${name}`;
+    case 'ada':
+      return `${name}'Access`;
+    case 'pascal':
     case 'matlab':
       return `@${name}`;
     case 'kotlin':
@@ -102,24 +160,75 @@ export function writeFunctionReference(emitter, expression) {
     case 'vb':
       return `CType(AddressOf ${name}, ${emitter.type(expression.type)})`;
     case 'd':
-    case 'java': {
-      const { parameters, result } = functionSignature(expression.type);
-      const args = parameters.map((_, i) => `arg${i}`);
-      const typed = parameters.map(
-        (type, i) => `${emitter.type(type)} ${args[i]}`
-      );
-      const owner = emitter.id === 'java' ? 'Main.' : '';
-      const call = `${result === 'nothing' ? '' : 'return '}${owner}${name}(${args.join(', ')});`;
-      return emitter.id === 'java'
-        ? `new ${emitter.type(expression.type)}() { public ${emitter.type(result)} invoke(${typed.join(', ')}) { ${call} } }`
-        : `delegate (${typed.join(', ')}) { ${call} }`;
-    }
+    case 'java':
+      return writeDelegate(emitter, expression);
     default:
       return name;
   }
 }
 
+function writeChoice(emitter, branch) {
+  if (branch.kind === 'Block') {
+    return writeChoice(emitter, branch.statements[0]);
+  }
+  if (branch.kind === 'Return') {
+    return emitter.expression(branch.value);
+  }
+  const test = emitter.expression(branch.condition);
+  const yes = writeChoice(emitter, branch.then);
+  const no = writeChoice(emitter, branch.otherwise);
+  if (emitter.id === 'python') {
+    return `(${yes} if ${test} else ${no})`;
+  }
+  if (['c', 'objc'].includes(emitter.id)) {
+    return `(${test} ? ${yes} : ${no})`;
+  }
+  const other = branch.otherwise.kind === 'If' ? no : `{ ${no} }`;
+  return `if ${test} { ${yes} } else ${other}`;
+}
+
+function fitsChoiceType(branch, type, target) {
+  if (branch.kind === 'Block') {
+    return fitsChoiceType(branch.statements[0], type, target);
+  }
+  if (branch.kind === 'Return') {
+    const { value } = branch;
+    return (
+      !value.type ||
+      value.type === type ||
+      (target === 'go' && type === 'real' && value.kind === 'Number')
+    );
+  }
+  return (
+    fitsChoiceType(branch.then, type, target) &&
+    fitsChoiceType(branch.otherwise, type, target)
+  );
+}
+
+function writeConditional(emitter, expression) {
+  const branch = conditionalInvocation(expression);
+  if (!branch) {
+    return undefined;
+  }
+  if (
+    ['go', 'rust', 'c', 'objc'].includes(emitter.id) &&
+    expression.type &&
+    !fitsChoiceType(branch, expression.type, emitter.id)
+  ) {
+    throw new Error('Conditional branches require a common result type');
+  }
+  if (['python', 'rust', 'c', 'objc'].includes(emitter.id)) {
+    const value = writeChoice(emitter, branch);
+    return emitter.id === 'rust' ? `(${value})` : value;
+  }
+  return undefined;
+}
+
 export function writeInvocation(emitter, expression) {
+  const choice = writeConditional(emitter, expression);
+  if (choice) {
+    return choice;
+  }
   const { target } = expression;
   if (['lean', 'rocq'].includes(emitter.id)) {
     return emitter.application(
@@ -141,8 +250,19 @@ export function writeInvocation(emitter, expression) {
   const args = expression.arguments
     .map((argument) => emitter.expression(argument))
     .join(', ');
+  // PHP 5 accepts $f(x), but not factory()(x) or (function () {...})().
+  if (
+    emitter.id === 'php' &&
+    emitter.syntax.version === '5' &&
+    target.kind !== 'Name'
+  ) {
+    return `call_user_func(${[subject, args].filter(Boolean).join(', ')})`;
+  }
   if (emitter.id === 'matlab') {
     return `feval(${[subject, args].filter(Boolean).join(', ')})`;
+  }
+  if (emitter.id === 'ada') {
+    return args ? `${callee} (${args})` : `${callee}.all`;
   }
   const suffix =
     {

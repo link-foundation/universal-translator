@@ -18,6 +18,12 @@ const helperBodies = Object.entries(data.helpers).map(
 export const floorDivision = (id) => data.floorDivision.includes(id);
 export const floorModulo = (id) => data.floorModulo.includes(id);
 
+const C_ZERO_OPERATORS = ['divide', 'remainder'];
+const MACHINE_ZERO_OPERATORS = [...C_ZERO_OPERATORS, 'multiply'];
+const hasSignedZero = (id) => ['javascript', 'typescript'].includes(id);
+const normalizesSourceIntegerZero = (from, to) =>
+  ['c', 'cpp', 'objc'].includes(from) && hasSignedZero(to);
+
 function mayProduceNegativeZero({ operator, left, right }) {
   if (left.kind !== 'Number' || right.kind !== 'Number') {
     return true;
@@ -44,13 +50,24 @@ function normalizeIntegerZero(item) {
     : item;
 }
 
-export function normalizeMachineIntegerZero(program) {
+function normalizeIntegerZeros(program, operators) {
   return rewrite(program, (item) =>
-    item.kind === 'Binary' &&
-    ['divide', 'remainder', 'multiply'].includes(item.operator)
+    item.kind === 'Binary' && operators.includes(item.operator)
       ? normalizeIntegerZero(item)
       : item
   );
+}
+
+export function normalizeMachineIntegerZero(program, id) {
+  return hasSignedZero(id)
+    ? normalizeIntegerZeros(program, MACHINE_ZERO_OPERATORS)
+    : program;
+}
+
+export function normalizeSourceIntegerZero(program, from, to) {
+  return normalizesSourceIntegerZero(from, to)
+    ? normalizeIntegerZeros(program, C_ZERO_OPERATORS)
+    : program;
 }
 
 const native = (operator, id) => {
@@ -69,9 +86,6 @@ const native = (operator, id) => {
 };
 
 export function lowerIntegerArithmetic(program, { from, to: id, target }) {
-  const normalizeZero =
-    ['c', 'cpp', 'objc'].includes(from) &&
-    ['javascript', 'typescript'].includes(id);
   const used = new Set();
   walk(program, (current) => {
     if (current.name) {
@@ -103,16 +117,17 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
     }
     used.add(callee);
     names.set(operator, callee);
-    const definition = lower({ ...template, name: callee });
+    // The helper already corrects signed zero. Keep its algorithm recognizable.
+    const definition = lower({ ...template, name: callee }, false);
     functions.push(definition);
     return callee;
   };
-  const lower = (tree) =>
+  const lower = (tree, normalizeZero) =>
     rewrite(tree, (current) => {
       if (
         normalizeZero &&
         current.kind === 'Binary' &&
-        ['divide', 'remainder'].includes(current.operator)
+        C_ZERO_OPERATORS.includes(current.operator)
       ) {
         return normalizeIntegerZero(current);
       }
@@ -130,7 +145,7 @@ export function lowerIntegerArithmetic(program, { from, to: id, target }) {
         type: 'integer',
       });
     });
-  const lowered = lower(program);
+  const lowered = lower(program, normalizesSourceIntegerZero(from, id));
   return functions.length
     ? { ...lowered, functions: [...functions, ...lowered.functions] }
     : lowered;

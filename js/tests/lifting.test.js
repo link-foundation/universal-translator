@@ -158,6 +158,7 @@ describe('lifting machine code into the meta language', () => {
       const lifted = translator.translate(machine, target, 'javascript');
       expect(run(lifted)).toBe(expected);
       expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
+      expect(lifted).toContain('while (index < 4 &&');
       expect(lifted).toContain('for (let step = 0; step < 3; step++)');
       expect(lifted).toContain('const small = index < 1 || index > 2;');
     }
@@ -177,4 +178,121 @@ describe('lifting machine code into the meta language', () => {
     expect(python).toContain('def greatest_common_divisor(first, second):');
     expect(python).toContain('# Greatest common divisor in Python');
   });
+});
+
+it('separates machine boolean literals from adjacent integer slots', () => {
+  const input = `let more = true;
+let n = 0;
+while (more) {
+  more = false;
+  n = 1;
+}
+if (!more) { console.log(n); }`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted).toContain('let more = true;');
+    expect(lifted).toContain('more = false;');
+    expect(lifted).toContain('let n = 0;');
+    expect(lifted).toContain('n = 1;');
+    expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
+  }
+});
+
+it('rejects invalid literals in an annotated boolean slot', () => {
+  const machine = translator.translate(
+    'let ok = true; if (ok) { console.log(5); }',
+    'javascript',
+    'wat'
+  );
+  expect(() =>
+    translator.toMeta(machine.replace('i64.const 1', 'i64.const 2'), 'wat')
+  ).toThrow('expected zero or one in a boolean slot');
+});
+
+it('distinguishes case and Unicode names in machine slots and calls', () => {
+  const input = `function Δ(d, δ) {
+  const dog = d;
+  const Dog = δ;
+  const DOG = 4;
+  const utid_394 = 8;
+  return dog + Dog + DOG + utid_394;
+}
+console.log(Δ(1, 2));`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted).toContain('function Δ(d, δ)');
+    expect(lifted).toContain('dog + Dog + DOG');
+    expect(lifted).toContain('Δ(1, 2)');
+    expect(run(lifted)).toBe('15\n');
+  }
+});
+
+it('lifts LLVM array literals in call argument order', () => {
+  const input = `function total(first, a, between, b) {
+    return first + a[1] + between + b[0];
+  }
+  console.log(total(20, [3, 5], 4, [7]));`;
+  const machine = translator.translate(input, 'javascript', 'llvm');
+  const lifted = translator.translate(machine, 'llvm', 'javascript');
+  expect(lifted).toContain('total(20, [3, 5], 4, [7])');
+  expect(run(lifted)).toBe('36\n');
+  expect(translator.translate(lifted, 'javascript', 'llvm')).toBe(machine);
+});
+
+it('recovers sibling counting loops that reuse one machine slot', () => {
+  const input = `let n = 0;
+for (let i = 0; i < 2; i++) { n += i; }
+n += 3;
+for (let i = 1; i < 4; i++) { n += i; }
+console.log(n);`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(lifted.split('for (').length).toBe(3);
+    expect(run(lifted)).toBe('10\n');
+  }
+});
+
+it('keeps the counter when its previous or final value is read', () => {
+  for (const [restart, output] of [
+    ['i + 1', 'n'],
+    ['0', 'i'],
+  ]) {
+    const input = `let n = 0;
+let i = 0;
+while (i < 2) { n += i; i++; }
+i = ${restart};
+while (i < 4) { n += i; i++; }
+console.log(${output});`;
+    const machine = translator.translate(input, 'javascript', 'wat');
+    const lifted = translator.translate(machine, 'wat', 'javascript');
+    expect(lifted.split('while (').length).toBe(3);
+    expect(run(lifted)).toBe('4\n');
+  }
+});
+
+it('keeps fresh and borrowed array results distinct in machine calls', () => {
+  const input = `function make(a) {
+  const out = new Array(a.length).fill(0);
+  out[0] = a[0] + 1;
+  return out;
+}
+function shift(a, d) {
+  a[0] = a[0] + d;
+  return a;
+}
+function test(data) {
+  const x = make(data);
+  const y = shift(x, 4);
+  return x[0] + y[0] + data[0];
+}
+console.log(test([3]));`;
+  for (const target of machineTargetIds) {
+    const machine = translator.translate(input, 'javascript', target);
+    const lifted = translator.translate(machine, target, 'javascript');
+    expect(run(lifted)).toBe('19\n');
+    expect(translator.translate(lifted, 'javascript', target)).toBe(machine);
+  }
 });

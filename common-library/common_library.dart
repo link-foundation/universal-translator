@@ -1,4 +1,5 @@
-// Standard-output operations of the common library for Dart.
+// Standard streams, arguments and files for Dart.
+import 'dart:convert';
 import 'dart:io';
 
 void printLine(String text) => stdout.write('$text\n');
@@ -8,3 +9,158 @@ void writeText(String text) => stdout.write(text);
 void writeInteger(int integer) => stdout.write(integer);
 
 void endLine() => stdout.write('\n');
+
+// UTF-8 decoders drop an initial BOM. Here it is an ordinary input scalar.
+String _text(List<int> bytes) {
+  final bom = bytes.length >= 3 &&
+      bytes[0] == 0xef &&
+      bytes[1] == 0xbb &&
+      bytes[2] == 0xbf;
+  return (bom ? '\ufeff' : '') + utf8.decode(bytes);
+}
+
+String readCharacter() {
+  final first = stdin.readByteSync();
+  if (first < 0) return '';
+  if (first < 0x80) return String.fromCharCode(first);
+  if (first < 0xc2 || first > 0xf4) {
+    throw const FormatException('Invalid UTF-8 lead byte');
+  }
+  final width = first < 0xe0
+      ? 2
+      : first < 0xf0
+          ? 3
+          : 4;
+  final bytes = [first];
+  while (bytes.length < width) {
+    final byte = stdin.readByteSync();
+    if (byte < 0x80 || byte > 0xbf) {
+      throw const FormatException('Expected UTF-8 continuation byte');
+    }
+    bytes.add(byte);
+  }
+  return _text(bytes);
+}
+
+late final List<String> _arguments;
+void utSetProcessArguments(List<String> values) {
+  _arguments = List.unmodifiable(values);
+}
+
+List<String> processArguments(bool includeProgram) =>
+    [if (includeProgram) Platform.script.toFilePath(), ..._arguments];
+
+String readFile(String path) => _text(File(path).readAsBytesSync());
+
+List<String> readFileLines(String path) {
+  final lines = readFile(path).split(RegExp(r'\r?\n'));
+  if (lines.last.isEmpty) lines.removeLast();
+  return lines;
+}
+
+void writeFile(String path, String contents) {
+  File(path).writeAsStringSync(contents);
+}
+
+void appendFile(String path, String contents) {
+  File(path).writeAsStringSync(contents, mode: FileMode.append);
+}
+
+bool isFile(String path) => FileSystemEntity.isFileSync(path);
+bool isDirectory(String path) => FileSystemEntity.isDirectorySync(path);
+bool isSymlink(String path) => FileSystemEntity.isLinkSync(path);
+String realPath(String path) => File(path).resolveSymbolicLinksSync();
+int fileSize(String path) {
+  final info = FileStat.statSync(path);
+  if (info.type == FileSystemEntityType.notFound) {
+    throw FileSystemException('Cannot stat path', path);
+  }
+  return info.size;
+}
+
+// String.compareTo uses UTF-16 code units, not scalar order.
+int _compareNames(String left, String right) {
+  final a = left.runes.iterator;
+  final b = right.runes.iterator;
+  while (a.moveNext()) {
+    if (!b.moveNext()) return 1;
+    if (a.current != b.current) return a.current.compareTo(b.current);
+  }
+  return b.moveNext() ? -1 : 0;
+}
+
+List<String> listDirectory(String path) => Directory(path)
+    .listSync(followLinks: false)
+    .map((entry) => entry.path.split(Platform.pathSeparator).last)
+    .toList()
+  ..sort(_compareNames);
+
+void makeDirectory(String path) {
+  Directory(path).createSync();
+}
+
+void removeFile(String path) {
+  if (isSymlink(path)) {
+    Link(path).deleteSync();
+  } else {
+    File(path).deleteSync();
+  }
+}
+
+void removeDirectory(String path) {
+  if (isSymlink(path)) throw FileSystemException('Expected directory', path);
+  Directory(path).deleteSync();
+}
+
+void renamePath(String path, String destination) {
+  if (isSymlink(path)) {
+    Link(path).renameSync(destination);
+  } else if (isDirectory(path)) {
+    Directory(path).renameSync(destination);
+  } else {
+    File(path).renameSync(destination);
+  }
+}
+
+bool tryTruncateFile(String path, int size) {
+  if (size < 0 || size > 9007199254740991) return false;
+  try {
+    if (!isFile(path)) return false;
+    final file = File(path).openSync(mode: FileMode.writeOnlyAppend);
+    try {
+      if (size >= file.lengthSync()) return false;
+      file.truncateSync(size);
+      return true;
+    } finally {
+      file.closeSync();
+    }
+  } on FileSystemException {
+    return false;
+  }
+}
+
+String readLine() {
+  final bytes = <int>[];
+  while (true) {
+    final value = stdin.readByteSync();
+    if (value == -1) break;
+    if (value == 10) {
+      if (bytes.isNotEmpty && bytes.last == 13) bytes.removeLast();
+      break;
+    }
+    bytes.add(value);
+  }
+  return _text(bytes);
+}
+
+List<int> readFileBytes(String path) =>
+    List<int>.of(File(path).readAsBytesSync());
+
+void writeFileBytes(String path, List<int> contents) {
+  for (final value in contents) {
+    if (value < 0 || value > 255) {
+      throw RangeError.range(value, 0, 255, 'byte');
+    }
+  }
+  File(path).writeAsBytesSync(contents);
+}

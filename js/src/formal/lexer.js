@@ -2,12 +2,52 @@
 // language description only decides which comment markers, quotes and
 // layout rules (indentation, line ends) apply.
 
+import { asciiLowercase } from '../meta/names.js';
 import { rocqReals } from './rocq-runtime.js';
 import { objectiveCRuntimeHeader } from './dialects/objc.js';
 import { blockCommentEnd } from '../translation/comment-syntax.js';
+import { SyntaxError } from '../translation/source-syntax.js';
+import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
+import { goHexReal } from './lexer/hex-real.js';
+import { pythonLiteral } from './lexer/python.js';
+import { sourceLocator, withOrigin } from '../translation/source-origins.js';
 
-export const asciiLowercase = (value) =>
-  value.replace(/[A-Z]/gu, (letter) => letter.toLowerCase());
+export { SyntaxError };
+
+export function rubyDelimiterEnd(source, start, delimiter) {
+  return bracedDelimiterEnd(source, start, delimiter, 'hash-braces');
+}
+
+// Bash command substitution inside double quotes has its own quoting context.
+export function bashDelimiterEnd(source, start, delimiter) {
+  const pending = [delimiter];
+  for (let index = start; index < source.length; index += 1) {
+    const character = source[index];
+    const context = pending.at(-1);
+    if (character === '\\' && context !== "'") {
+      index += 1;
+    } else if (character === (context === 'ansi' ? "'" : context)) {
+      pending.pop();
+      if (!pending.length) {
+        return index + 1;
+      }
+    } else if (')"'.includes(context)) {
+      const next = source[index + 1];
+      if (character === '$' && next === '(') {
+        pending.push(')');
+        index += 1;
+      } else if (context === ')') {
+        if (character === '$' && next === "'") {
+          pending.push('ansi');
+          index += 1;
+        } else if ('("\''.includes(character)) {
+          pending.push(character === '(' ? ')' : character);
+        }
+      }
+    }
+  }
+  return undefined;
+}
 
 const symbols = [
   '...',
@@ -72,7 +112,6 @@ const escapes = {
   t: '\t',
   r: '\r',
   0: '\0',
-  u0000: '\0',
   x00: '\0',
   '\\': '\\',
   '"': '"',
@@ -81,11 +120,72 @@ const escapes = {
   $: '$',
 };
 
-export class SyntaxError extends Error {
-  constructor(message, line) {
-    super(`${message} (line ${line})`);
-    this.line = line;
+// Rust char literals contain exactly one Unicode scalar. A hex byte
+// escape is restricted to ASCII, while braced Unicode permits separators.
+function rustCharacter(raw) {
+  if (/^[^\\\r\n\t]$/u.test(raw)) {
+    return /^[\uD800-\uDFFF]$/u.test(raw) ? undefined : raw;
   }
+  if (/^\\[nrt0\\'"]$/u.test(raw)) {
+    return escapes[raw[1]];
+  }
+  if (/^\\x[0-7][a-fA-F0-9]$/u.test(raw)) {
+    return String.fromCodePoint(parseInt(raw.slice(2), 16));
+  }
+  if (/^\\u\{[a-fA-F0-9][a-fA-F0-9_]*\}$/u.test(raw)) {
+    const digits = raw.slice(3, -1).replaceAll('_', '');
+    const point = parseInt(digits, 16);
+    if (
+      digits.length <= 6 &&
+      point <= 0x10ffff &&
+      !(point >= 0xd800 && point <= 0xdfff)
+    ) {
+      return String.fromCodePoint(point);
+    }
+  }
+  return undefined;
+}
+
+// A Rust line continuation drops the following ASCII indentation, including
+// blank lines. Consume escapes in order so an escaped backslash stays literal.
+function rustString(raw, line) {
+  return raw.replace(
+    /\\(?:\n[ \t\n]*|x[\da-fA-F]{2}|u\{[\da-fA-F_]*\}|.)/gsu,
+    (escape) => {
+      if (escape[1] === '\n') {
+        return '';
+      }
+      const value = rustCharacter(escape);
+      if (value === undefined) {
+        throw new SyntaxError('Invalid Rust text escape', line);
+      }
+      return value;
+    }
+  );
+}
+
+// A Go rune is an integer code point. Octal and two-digit hexadecimal
+// escapes in rune literals denote individual bytes, even outside ASCII.
+function goRune(raw) {
+  if (/^[^\\\n\0]$/u.test(raw)) {
+    const point = raw.codePointAt(0);
+    return point >= 0xd800 && point <= 0xdfff ? undefined : point;
+  }
+  if (/^\\[abfnrtv\\']$/u.test(raw)) {
+    return (
+      { a: 7, b: 8, f: 12, v: 11 }[raw[1]] ?? escapes[raw[1]].codePointAt(0)
+    );
+  }
+  if (/^\\[0-3][0-7]{2}$/u.test(raw)) {
+    return parseInt(raw.slice(1), 8);
+  }
+  if (/^\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8})$/u.test(raw)) {
+    const point = parseInt(raw.slice(2), 16);
+    if (point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff)) {
+      return point;
+    }
+  }
+  return undefined;
 }
 
 // Text between quotes. Most languages escape with a backslash; Pascal, Ada,
@@ -96,8 +196,7 @@ function readQuoted(
   start,
   quote,
   line,
-  doubled = false,
-  triple = false
+  { doubled, triple, multiline, python }
 ) {
   const delimiter = triple ? quote.repeat(3) : quote;
   let index = start + delimiter.length;
@@ -110,10 +209,11 @@ function readQuoted(
       raw += quote;
       index += 2;
     } else if (source[index] === '\\' && !doubled) {
-      raw += source.slice(index, index + 2);
-      index += 2;
+      const width = python && source.startsWith('\\\r\n', index) ? 3 : 2;
+      raw += source.slice(index, index + width);
+      index += width;
     } else {
-      if (source[index] === '\n' && quote !== '`' && !triple) {
+      if (source[index] === '\n' && !multiline) {
         throw new SyntaxError('Unterminated text literal', line);
       }
       raw += source[index];
@@ -126,12 +226,31 @@ function readQuoted(
   return { raw, end: index + delimiter.length };
 }
 
-export function decodeEscapes(raw) {
-  return raw.replace(/\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g, (_, code) =>
-    code.startsWith('u{')
-      ? String.fromCodePoint(parseInt(code.slice(2, -1), 16))
-      : (escapes[code] ?? code)
-  );
+export function decodeEscapes(raw, language) {
+  let pattern = /\\(u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
+  if (language === 'javascript' || language === 'typescript') {
+    // Normalize source line endings before decoding escaped CR. Consume a
+    // continuation in the same pass as escaped backslashes so parity matters.
+    raw = raw.replace(/\r\n?/gu, '\n');
+    pattern = /\\(u\{[0-9a-fA-F]+\}|u[0-9a-fA-F]{4}|x[0-9a-fA-F]{2}|[\s\S])/g;
+  } else if (language === 'lua' || language === 'cpp') {
+    pattern = /\\(000|u\{[0-9a-fA-F]+\}|u0000|x00|.)/g;
+  }
+  return raw.replace(pattern, (_, code) => {
+    if (/[\n\u2028\u2029]/u.test(code)) {
+      return '';
+    }
+    if (code.startsWith('u{')) {
+      return String.fromCodePoint(parseInt(code.slice(2, -1), 16));
+    }
+    if (
+      (code.startsWith('u') && code.length === 5) ||
+      (code.startsWith('x') && code.length === 3)
+    ) {
+      return String.fromCharCode(parseInt(code.slice(1), 16));
+    }
+    return escapes[code === '000' ? '0' : code] ?? code;
+  });
 }
 
 // Concrete syntax: the text of a comment keeps its inner whitespace. Only
@@ -214,6 +333,7 @@ class Lexer {
     this.line = source.slice(0, this.index).split('\n').length;
     this.lineStart = true;
     this.indentation = [0];
+    this.blockDepths = [];
     this.depth = 0; // open brackets; newlines inside them are not significant
     this.symbols = [...(syntax.symbols ?? []), ...symbols];
     this.readers = [
@@ -222,6 +342,8 @@ class Lexer {
       () => this.blockComment(),
       () => this.lineComment(),
       () => this.directive(),
+      () => this.goLiteral(),
+      () => this.rustLiteral(),
       () => this.text(),
       () => this.number(),
       () => this.name(),
@@ -360,6 +482,20 @@ class Lexer {
   }
 
   newline() {
+    // Join only an immediate backslash-newline outside literals and comments.
+    // Keep the first physical line's indentation for the logical statement.
+    if (this.syntax.id === 'python' && this.source[this.index] === '\\') {
+      const continuation = /^\\\r?\n/u.exec(this.rest());
+      if (
+        !continuation ||
+        this.index + continuation[0].length === this.source.length
+      ) {
+        throw new SyntaxError('Invalid Python line continuation', this.line);
+      }
+      this.index += continuation[0].length;
+      this.line += 1;
+      return true;
+    }
     if (this.syntax.id === 'fortran' && this.source[this.index] === '&') {
       const continuation = /^&[ \t]*\r?\n[ \t]*&?/u.exec(this.rest());
       if (continuation) {
@@ -494,8 +630,19 @@ class Lexer {
     return true;
   }
 
-  // Preprocessor lines such as #include <stdio.h>.
+  // Preprocessor lines and supported SQLite shell commands.
   directive() {
+    if (
+      this.syntax.id === 'sql' &&
+      this.column() === 0 &&
+      /^\.(?:separator|output|print)\b/u.test(this.rest())
+    ) {
+      const stop = this.untilLineEnd();
+      const command = this.source.slice(this.index, stop);
+      this.push('directive', command.replace(/[ \t\r]+$/u, ''));
+      this.index = stop;
+      return true;
+    }
     // This known header alternative defines the same scalar type on both
     // runtimes. Arbitrary conditional code still requires preprocessing.
     if (
@@ -522,10 +669,53 @@ class Lexer {
     return true;
   }
 
-  text() {
+  goLiteral() {
+    if (this.syntax.id !== 'go') {
+      return false;
+    }
+    const quote = this.source[this.index];
+    if (quote === "'") {
+      const { raw, end } = readQuoted(
+        this.source,
+        this.index,
+        quote,
+        this.line,
+        {}
+      );
+      const point = goRune(raw);
+      if (point === undefined) {
+        throw new SyntaxError('Invalid Go rune literal', this.line);
+      }
+      this.push('number', String(point));
+      this.index = end;
+      return true;
+    }
+    if (quote !== '`') {
+      return false;
+    }
+    const end = this.source.indexOf(quote, this.index + 1);
+    if (end < 0) {
+      throw new SyntaxError('Unterminated Go raw string', this.line);
+    }
+    const value = this.source.slice(this.index + 1, end).replaceAll('\r', '');
+    this.push('text', value, { quote, decoded: true });
+    this.line += value.split('\n').length - 1;
+    this.index = end + 1;
+    return true;
+  }
+
+  rustLiteral() {
     const character = this.source[this.index];
+    if (this.syntax.id !== 'rust') {
+      return false;
+    }
+    if (character === 'r' || character === '"') {
+      return this.rustText(character === 'r');
+    }
+    if (character !== "'") {
+      return false;
+    }
     if (
-      this.syntax.id === 'rust' &&
       this.source.startsWith("'static", this.index) &&
       !/[\w']/u.test(this.source[this.index + 7] ?? '')
     ) {
@@ -533,6 +723,62 @@ class Lexer {
       this.index += 7;
       return true;
     }
+    const { raw, end } = readQuoted(
+      this.source,
+      this.index,
+      character,
+      this.line,
+      {}
+    );
+    const value = rustCharacter(raw);
+    if (value === undefined) {
+      throw new SyntaxError('Invalid Rust character literal', this.line);
+    }
+    this.push('text', value, { quote: character, decoded: true });
+    this.index = end;
+    return true;
+  }
+
+  rustText(verbatim) {
+    let raw;
+    let end;
+    if (verbatim) {
+      const marker = /^r(#*)"/u.exec(this.source.slice(this.index));
+      if (!marker) {
+        return false;
+      }
+      if (marker[1].length > 255) {
+        throw new SyntaxError('Invalid Rust raw string delimiter', this.line);
+      }
+      const start = this.index + marker[0].length;
+      const closing = `"${marker[1]}`;
+      const stop = this.source.indexOf(closing, start);
+      if (stop < 0) {
+        throw new SyntaxError('Unterminated Rust raw string', this.line);
+      }
+      raw = this.source.slice(start, stop);
+      end = stop + closing.length;
+    } else {
+      ({ raw, end } = readQuoted(this.source, this.index, '"', this.line, {
+        multiline: true,
+      }));
+    }
+    raw = raw.replaceAll('\r\n', '\n');
+    if (raw.includes('\r')) {
+      throw new SyntaxError('Bare carriage return in Rust text', this.line);
+    }
+    const value = verbatim ? raw : rustString(raw, this.line);
+    this.push('text', value, { quote: '"', decoded: true });
+    this.line += raw.split('\n').length - 1;
+    this.index = end;
+    return true;
+  }
+
+  text() {
+    if (this.syntax.id === 'python' && pythonLiteral(this, readQuoted)) {
+      return true;
+    }
+    const character = this.source[this.index];
     // A prefix such as Python's f or Nim's fmt marks an interpolated literal.
     const prefixed = (this.syntax.interpolation ?? []).find(
       ({ prefix }) =>
@@ -545,43 +791,220 @@ class Lexer {
     }
     const start = prefixed ? this.index + prefixed.length : this.index;
     const quote = this.source[start];
-    const doubled = Boolean(this.syntax.doubledQuotes);
-    const { raw, end } = readQuoted(
-      this.source,
+    const doubled =
+      Boolean(this.syntax.doubledQuotes) ||
+      (this.syntax.id === 'nim' && prefixed === 'fmt');
+    const triple =
+      this.syntax.id === 'python' &&
+      this.source.startsWith(quote.repeat(3), start);
+    const style = interpolationStyle(this.syntax, quote, prefixed);
+    const rawGml = this.syntax.id === 'gml' && !prefixed;
+    const { raw, end } = this.quotedText(
       start,
       quote,
-      this.line,
       doubled,
-      this.syntax.id === 'python' &&
-        this.source.startsWith(quote.repeat(3), start)
+      triple,
+      rawGml,
+      style
     );
-    const style = interpolationStyle(this.syntax, quote, prefixed);
     // Doubled quotes are already read, so the text has no escapes left.
     const identifier = this.syntax.id === 'sql' && quote === '"';
     this.push(identifier ? 'name' : 'text', raw, {
       quote,
       style,
-      decoded: doubled,
+      decoded: doubled || rawGml,
     });
     this.line += raw.split('\n').length - 1;
     this.index = end;
     return true;
   }
 
-  number() {
-    // Fortran writes the exponent of a double precision real with d: 1.5d-7.
-    const pattern =
-      this.syntax.id === 'fortran'
-        ? /^\d+(\.\d+)?([eEdD][+-]?\d+)?/
-        : /^\d+(\.\d+)?([eE][+-]?\d+)?/;
-    const number = pattern.exec(this.rest());
-    if (!number) {
+  quotedText(start, quote, doubled, triple, rawGml, style) {
+    if (rawGml) {
+      const end = this.source.indexOf(quote, start + 1);
+      if (end < 0) {
+        throw new SyntaxError('Unterminated GameMaker text literal', this.line);
+      }
+      return { raw: this.source.slice(start + 1, end), end: end + 1 };
+    }
+    if (hasNestedQuotes(style)) {
+      const end = bracedDelimiterEnd(this.source, start + 1, quote, style);
+      if (end === undefined) {
+        throw new SyntaxError(
+          `Unterminated ${this.syntax.label} text literal`,
+          this.line
+        );
+      }
+      return { raw: this.source.slice(start + 1, end - 1), end };
+    }
+    if (this.syntax.id === 'bash' && quote === '"') {
+      const end = bashDelimiterEnd(this.source, start + 1, quote);
+      if (end === undefined) {
+        throw new SyntaxError('Unterminated Bash text literal', this.line);
+      }
+      return { raw: this.source.slice(start + 1, end - 1), end };
+    }
+    return readQuoted(this.source, start, quote, this.line, {
+      doubled,
+      triple,
+      python: this.syntax.id === 'python',
+      multiline:
+        triple ||
+        quote === '`' ||
+        ['rocq', 'sql', 'vb'].includes(this.syntax.id),
+    });
+  }
+
+  // Keep the original token span even when the decimal form is shorter.
+  basedInteger() {
+    const id = this.syntax.id;
+    if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
       return false;
     }
-    this.push('number', number[0].replace(/d/i, 'e'));
-    this.index += number[0].length;
+    const match = /^0([bBoOxX])([\p{Alphabetic}\p{N}_]*)/u.exec(this.rest());
+    if (!match) {
+      return false;
+    }
+    const [spelling, prefix, body] = match;
+    // In Rust, underscores may also precede a suffix or another underscore.
+    const rustSuffix =
+      id === 'rust' ? /(?:i64|usize)$/u.exec(body)?.[0] : undefined;
+    const digits = rustSuffix ? body.slice(0, -rustSuffix.length) : body;
+    const value = Number(`0${prefix}${digits.replaceAll('_', '')}`);
+    if (
+      (id === 'rust' && /[BOX]/u.test(prefix)) ||
+      (['javascript', 'typescript'].includes(id) && digits.startsWith('_')) ||
+      (id !== 'rust' && (digits.endsWith('_') || digits.includes('__'))) ||
+      !Number.isSafeInteger(value)
+    ) {
+      throw new SyntaxError('Unsupported integer literal', this.line);
+    }
+    this.index += spelling.length;
+    this.push('number', String(value), { rustSuffix });
+    return true;
+  }
+
+  // These readers share single separators between decimal digits.
+  // A dot before a member or another dot belongs to the next token.
+  decimal() {
+    const source = this.rest();
+    const id = this.syntax.id;
+    if (!['javascript', 'typescript', 'go', 'python', 'rust'].includes(id)) {
+      const pattern =
+        id === 'fortran'
+          ? /^\d+(\.\d+)?([eEdD][+-]?\d+)?/
+          : /^\d+(\.\d+)?([eE][+-]?\d+)?/;
+      return pattern.exec(source)?.[0];
+    }
+    if (source.startsWith('.') && id === 'rust') {
+      return undefined;
+    }
+    const match =
+      /^(?:\d(?:_?\d)*(?:\.(?:\d(?:_?\d)*|(?=[eE][+-]?\d)|(?![.\p{Alphabetic}_])))?|\.\d(?:_?\d)*)(?:[eE][+-]?\d(?:_?\d)*)?/u.exec(
+        source
+      )?.[0];
+    // Rust tokenizes 125.e2 as integer, dot and member name.
+    if (id === 'rust' && /\.[eE]/.test(match)) {
+      return match.split('.')[0];
+    }
+    if (!match?.includes('_')) {
+      return match;
+    }
+    this.checkSeparatedDigits(match.replaceAll('_', ''));
+    return match;
+  }
+
+  checkSeparatedDigits(normalized) {
+    const id = this.syntax.id;
+    if (
+      (!['rust', 'go'].includes(id) && /^0\d/u.test(normalized)) ||
+      (id !== 'python' &&
+        !(id === 'go' && /^0\d/u.test(normalized)) &&
+        /^\d+$/u.test(normalized) &&
+        !Number.isSafeInteger(Number(normalized)))
+    ) {
+      throw new SyntaxError('Unsupported separated integer literal', this.line);
+    }
+  }
+
+  integerSuffix(number) {
+    if (!/^\d+$/u.test(number)) {
+      return;
+    }
+    if (this.syntax.id === 'kotlin') {
+      return /^L(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+    if (['java', 'csharp'].includes(this.syntax.id)) {
+      return /^[Ll](?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+    if (['c', 'cpp', 'objc'].includes(this.syntax.id)) {
+      return /^(?:LL|ll)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    }
+  }
+
+  // The hexadecimal real and integer spellings share a prefix.
+  basedNumber() {
+    if (this.source[this.index] !== '0') {
+      return false;
+    }
+    if (this.syntax.id === 'go') {
+      const real = goHexReal(this.rest(), this.line);
+      if (real) {
+        this.index += real.length;
+        this.push('number', real.decimal);
+        return true;
+      }
+    }
+    return this.basedInteger();
+  }
+
+  // A type suffix alone makes an otherwise integral spelling real.
+  rustReal(number) {
+    if (this.syntax.id !== 'rust' || number.endsWith('.')) {
+      return false;
+    }
+    const suffix = /^_*f64(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0];
+    if (!suffix) {
+      return false;
+    }
+    this.index += suffix.length;
+    this.push('number', /[.eE]/.test(number) ? number : `${number}.0`);
+    return true;
+  }
+
+  number() {
+    if (this.basedNumber()) {
+      return true;
+    }
+    const spelling = this.decimal();
+    if (!spelling) {
+      return false;
+    }
+    this.index += spelling.length;
+    let number = spelling.replaceAll('_', '').replace(/d/i, 'e');
+    // Go's leading zero selects octal only for integers. A decimal
+    // fraction or exponent still denotes a base-ten floating literal.
+    if (this.syntax.id === 'go' && /^0\d+$/u.test(number)) {
+      const value = Number(`0o${number}`);
+      if (!Number.isSafeInteger(value)) {
+        throw new SyntaxError('Unsupported Go octal integer', this.line);
+      }
+      number = String(value);
+    }
+    if (this.rustReal(number)) {
+      return true;
+    }
+    const rustSuffix =
+      this.syntax.id === 'rust' && /^\d+$/.test(number)
+        ? /^(i64|usize)(?![\p{Alphabetic}\p{N}_])/u.exec(this.rest())?.[0]
+        : undefined;
+    this.push('number', number, { rustSuffix });
     // R writes integers as 1L and Scala long ones.
-    const suffix = this.syntax.numberSuffix ?? this.syntax.longSuffix;
+    const suffix =
+      rustSuffix ??
+      this.integerSuffix(number) ??
+      this.syntax.numberSuffix ??
+      this.syntax.longSuffix;
     if (suffix && this.source.startsWith(suffix, this.index)) {
       this.index += suffix.length;
     }
@@ -594,9 +1017,11 @@ class Lexer {
   // so identifiers can be renamed in place.
   name() {
     const pattern =
-      this.syntax.lineComment === '!'
-        ? /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*/u
-        : /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*!?/u;
+      this.syntax.id === 'java'
+        ? /^[\p{Alphabetic}_$][\p{Alphabetic}\p{N}_$]*/u
+        : this.syntax.lineComment === '!'
+          ? /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*/u
+          : /^[\p{Alphabetic}_][\p{Alphabetic}\p{N}_]*!?/u;
     const name = pattern.exec(this.rest());
     if (!name) {
       return false;
@@ -616,7 +1041,7 @@ class Lexer {
     return true;
   }
 
-  // PHP's $ before variable names carries no meaning of its own.
+  // Keep the sigil in rawSpan but outside the identifier's rename span.
   sigil() {
     if (
       this.syntax.variableSigil !== this.source[this.index] ||
@@ -625,7 +1050,7 @@ class Lexer {
       return false;
     }
     this.index += 1;
-    return true;
+    return this.name();
   }
 
   symbol() {
@@ -633,21 +1058,49 @@ class Lexer {
       this.source.startsWith(candidate, this.index)
     );
     if (!symbol) {
-      throw new SyntaxError(
-        `Unexpected character "${this.source[this.index]}"`,
-        this.line
+      const character = String.fromCodePoint(
+        this.source.codePointAt(this.index)
+      );
+      throw withOrigin(
+        new SyntaxError(`Unexpected character "${character}"`, this.line),
+        sourceLocator(this.source)(this.index, this.index + character.length)
       );
     }
-    // Newlines inside parentheses and brackets do not end a statement.
-    // Braces delimit blocks, so their contents keep line structure.
-    if (symbol === '(' || symbol === '[') {
-      this.depth += 1;
-    } else if ((symbol === ')' || symbol === ']') && this.depth > 0) {
-      this.depth -= 1;
-    }
+    this.trackDepth(symbol);
     this.push('symbol', symbol);
     this.index += symbol.length;
     return true;
+  }
+
+  startsClosureBody(symbol) {
+    return (
+      symbol === '=' &&
+      this.depth > 0 &&
+      ['}', '.', 'closure', '.', '{'].every(
+        (value, i) => this.tokens.at(-1 - i)?.value === value
+      )
+    );
+  }
+
+  // Keep the newlines in R blocks and Nim closure bodies even when
+  // the block is inside a call. Restore the surrounding depth on exit.
+  trackDepth(symbol) {
+    const nim = this.syntax.id === 'nim';
+    if (nim && this.startsClosureBody(symbol)) {
+      this.blockDepths.push(this.depth - 1);
+      this.depth = 0;
+    } else if (nim && symbol === ')' && this.depth === 0) {
+      this.depth = this.blockDepths.pop() ?? 0;
+    } else if (this.syntax.id === 'r' && symbol === '{') {
+      this.blockDepths.push(this.depth);
+      this.depth = 0;
+    } else if (this.syntax.id === 'r' && symbol === '}') {
+      this.depth = this.blockDepths.pop() ?? 0;
+    } else if (['(', '['].includes(symbol)) {
+      this.depth += 1;
+    } else if ([')', ']'].includes(symbol) && this.depth > 0) {
+      this.depth -= 1;
+    }
   }
 }
 

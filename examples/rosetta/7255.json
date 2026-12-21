@@ -1,0 +1,15 @@
+{
+  "revision": 419505,
+  "scope": "priority",
+  "source": "function splits(base, limit) {\n  let out = \"\";\n  let scale = base;\n  for (let n = 1; n < limit; n++) {\n    if (n === scale) {\n      scale = scale * base;\n    }\n    let place = scale;\n    const square = n * n;\n    let found = 0;\n    while (place <= square && found === 0) {\n      if (Math.floor(square / place) + square % place === n) {\n        found = 1;\n      }\n      place = place * base;\n    }\n    if (n === 1 || found === 1) {\n      if (n > 1) {\n        out += \" \";\n      }\n      out = `${out}${n}`;\n    }\n  }\n  return out;\n}\n\nconsole.log(splits(10, 101));\nconsole.log(splits(10, 10000));\nconsole.log(splits(2, 256));\nconsole.log(splits(17, 10000));\n",
+  "sources": {
+    "python": "def splits(base, limit):\n    out = \"\"\n    scale = base\n    for n in range(1, limit):\n        if n == scale:\n            scale = scale * base\n        place = scale\n        square = n * n\n        found = 0\n        while place <= square and found == 0:\n            if square // place + square % place == n:\n                found = 1\n            place = place * base\n        if n == 1 or found == 1:\n            if n > 1:\n                out += \" \"\n            out = f\"{out}{n}\"\n    return out\n\nprint(splits(10, 101))\nprint(splits(10, 10000))\nprint(splits(2, 256))\nprint(splits(17, 10000))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc splits(base int, limit int) string {\n  out := \"\"\n  scale := base\n  for n := 1; n < limit; n++ {\n    if n == scale {\n      scale = scale * base\n    }\n    place := scale\n    square := n * n\n    found := 0\n    for place <= square && found == 0 {\n      if square / place + square % place == n {\n        found = 1\n      }\n      place = place * base\n    }\n    if n == 1 || found == 1 {\n      if n > 1 {\n        out += \" \"\n      }\n      out = fmt.Sprintf(\"%v%v\", out, n)\n    }\n  }\n  return out\n}\n\nfunc main() {\n    fmt.Println(splits(10, 101))\n    fmt.Println(splits(10, 10000))\n    fmt.Println(splits(2, 256))\n    fmt.Println(splits(17, 10000))\n}\n",
+    "rust": "fn splits(base: i64, limit: i64) -> String {\n  let mut out = String::new();\n  let mut scale = base;\n  for n in 1..limit {\n    if n == scale {\n      scale = scale * base;\n    }\n    let mut place = scale;\n    let square = n * n;\n    let mut found = 0;\n    while place <= square && found == 0 {\n      if square / place + square % place == n {\n        found = 1;\n      }\n      place = place * base;\n    }\n    if n == 1 || found == 1 {\n      if n > 1 {\n        out.push_str(\" \");\n      }\n      out = format!(\"{}{}\", out, n);\n    }\n  }\n  return out;\n}\n\nfn main() {\n    println!(\"{}\", splits(10, 101));\n    println!(\"{}\", splits(10, 10000));\n    println!(\"{}\", splits(2, 256));\n    println!(\"{}\", splits(17, 10000));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "1 9 45 55 99\n1 9 45 55 99 297 703 999 2223 2728 4879 4950 5050 5292 7272 7777 9999\n1 3 6 7 10 15 28 31 36 51 63 85 91 120 127 136 147 171 187 205 255\n1 16 64 225 288 1536 3377 4912 7425 9280\n"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "revision": 420619,
+  "scope": "priority",
+  "source": "function square(x) {\n  return x * x;\n}\nfunction capture(value) {\n  return () => square(value);\n}\nconst actions = [];\nlet i = 0;\nwhile (i < 10) {\n  actions.push(capture(i));\n  i++;\n}\nlet j = 0;\nwhile (j < 10) {\n  const slot = 9 - j;\n  console.log(actions[slot]());\n  j++;\n}\nconsole.log(actions[5]());\n",
+  "sources": {
+    "python": "def square(x):\n    return x * x\ndef capture(value):\n    return lambda: square(value)\nactions = []\ni = 0\nwhile i < 10:\n    actions.append(capture(i))\n    i += 1\nj = 0\nwhile j < 10:\n    slot = 9 - j\n    print(actions[slot]())\n    j += 1\nprint(actions[5]())\n",
+    "go": "package main\nimport \"fmt\"\n\nfunc square(x int) int {\n    return x * x\n}\nfunc capture(value int) func() int {\n    return func() int { return square(value) }\n}\nfunc main() {\n    actions := []func() int{}\n    i := 0\n    for i < 10 {\n        actions = append(actions, capture(i))\n        i++\n    }\n    j := 0\n    for j < 10 {\n        slot := 9 - j\n        fmt.Println(actions[slot]())\n        j++\n    }\n    fmt.Println(actions[5]())\n}\n",
+    "rust": "fn square(x: i64) -> i64 {\n    return x * x;\n}\nfn capture(value: i64) -> impl Fn() -> i64 {\n    return move || square(value);\n}\nfn main() {\n    let mut actions = Vec::new();\n    let mut i = 0;\n    while i < 10 {\n        actions.push(capture(i));\n        i += 1;\n    }\n    let mut j = 0;\n    while j < 10 {\n        let slot = 9 - j;\n        println!(\"{}\", actions[slot as usize]());\n        j += 1;\n    }\n    println!(\"{}\", actions[5 as usize]());\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "81\n64\n49\n36\n25\n16\n9\n4\n1\n0\n25\n"
+    }
+  ]
+}

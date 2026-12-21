@@ -52,6 +52,7 @@ natural:
       else: (literal: 'Anders, doe dit')
       while: (sequence: (literal: 'Zolang ') (capture: condition) (literal: ', herhaal dit'))
       for: (sequence: (literal: 'Voor elke ') (capture: variable) (literal: ' van ') (capture: start) (literal: ' tot en met ') (capture: last) (literal: ', herhaal dit'))
+      for-stepped: (sequence: (literal: 'Voor elke ') (capture: variable) (literal: ' van ') (capture: start) (literal: ' tot ') (capture: end) (literal: ' niet inbegrepen, met stapgrootte ') (capture: step) (literal: ', herhaal dit'))
       call: (sequence: (capture: callee) (literal: ' van (') (capture: arguments) (literal: ')'))
       call-without-arguments: (sequence: (capture: callee) (literal: ' zonder argumenten'))
       join: (sequence: (capture: left) (literal: ' gevolgd door ') (capture: right))

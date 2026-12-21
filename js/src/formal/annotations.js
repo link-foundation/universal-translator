@@ -1,7 +1,9 @@
 // Declaration and parameter annotations are explicit expression nodes.
-import { node } from '../meta/tree.js';
-import { sourceType } from './type-metadata.js';
-import { tokenize } from './lexer.js';
+import { javaInterface } from './callbacks.js';
+import { functionType } from '../meta/callables.js';
+import { node, walk } from '../meta/tree.js';
+import { prefixType, sourceType } from './type-metadata.js';
+import { SyntaxError, tokenize } from './lexer.js';
 import {
   cppFirstArgumentIsExpression,
   cppQualifiedParameter,
@@ -19,7 +21,39 @@ export function typeDepth(value) {
     : ({ '>': -1, ']': -1, '>>': -2 }[value] ?? 0);
 }
 
+function cppCallbackHead(parser) {
+  return (
+    parser.syntax.id === 'cpp' &&
+    ['std', '::', 'function', '<'].every((value, i) => parser.is(value, i))
+  );
+}
+
+function typeToken(token, depth, callback, fixedArray) {
+  if (
+    token.type === 'name' ||
+    ['*', '::', '.', '[', ']', '<', '>', '>>'].includes(token.value)
+  ) {
+    return true;
+  }
+  if (depth <= 0) {
+    return false;
+  }
+  return (
+    [',', '?'].includes(token.value) ||
+    (callback && depth === 1 && ['(', ')'].includes(token.value)) ||
+    (fixedArray && token.type === 'number')
+  );
+}
+
 export function typeHeadLength(parser) {
+  if (
+    ((parser.syntax.id === 'd' && parser.is('delegate', 1)) ||
+      (parser.syntax.id === 'dart' && parser.is('Function', 1))) &&
+    parser.is('(', 2)
+  ) {
+    const after = parser.afterParentheses(2);
+    return parser.peek(after).type === 'name' ? after + 1 : 0;
+  }
   if (
     parser.syntax.id === 'csharp' &&
     parser.is('from') &&
@@ -30,6 +64,7 @@ export function typeHeadLength(parser) {
   let offset = 0;
   let depth = 0;
   const cppFixedArray = isCppFixedArray(parser);
+  const callback = cppCallbackHead(parser);
   while (true) {
     const token = parser.peek(offset);
     if (
@@ -39,12 +74,7 @@ export function typeHeadLength(parser) {
     ) {
       return offset;
     }
-    if (
-      token.type !== 'name' &&
-      !['*', '::', '.', '[', ']', '<', '>', '>>'].includes(token.value) &&
-      !(depth > 0 && [',', '?'].includes(token.value)) &&
-      !(cppFixedArray && depth > 0 && token.type === 'number')
-    ) {
+    if (!typeToken(token, depth, callback, cppFixedArray)) {
       return offset;
     }
     depth += typeDepth(token.value);
@@ -75,9 +105,23 @@ export function prototypeLength(parser) {
   return end && parser.is(';', end + 1) ? end + 2 : 0;
 }
 
-// Remove and return the parameter name from its declaration words. In a
+// Read a parameter from its declaration words. In a
 // C-family parameter list, `char *args[]` adjusts to `char **args`.
-function takeParameterName(syntax, words) {
+function takeParameter(syntax, words) {
+  if (
+    (syntax.family ?? syntax.id) === 'c' &&
+    words.at(-2) === '[' &&
+    words.at(-1) === ']'
+  ) {
+    const type = words.slice(0, -3).join(' ');
+    if (['c', 'objc'].includes(syntax.id) && type === 'const char *') {
+      return { name: words.at(-3), type: 'array<text>' };
+    }
+    if (/^(?:const )?(?:int|long long|double)(?: const)?$/u.test(type)) {
+      const [name] = words.splice(-3, 1);
+      return { name, type: sourceType(words.join(' ')) };
+    }
+  }
   const charPointerArray =
     ['c', 'cpp'].includes(syntax.id) &&
     words.length === 5 &&
@@ -85,11 +129,35 @@ function takeParameterName(syntax, words) {
     words[1] === '*' &&
     words[3] === '[' &&
     words[4] === ']';
-  if (!charPointerArray) {
-    return words.pop();
+  const name = charPointerArray ? words.splice(2, 3, '*')[0] : words.pop();
+  return { name, type: prefixType(syntax.id, words.join(' ')) };
+}
+
+// Array declarators in C parameter lists describe pointers. In particular,
+// sizeof on a parameter measures a pointer in the source ABI.
+export function rejectCArrayParameterSize(parser, parameters, body) {
+  if ((parser.syntax.family ?? parser.syntax.id) !== 'c') {
+    return;
   }
-  const [name] = words.splice(2, 3, '*');
-  return name;
+  const arrays = new Set(
+    parameters
+      .filter(({ type }) => type?.startsWith('array'))
+      .map(({ name }) => name)
+  );
+  if (arrays.size) {
+    walk(body, (current) => {
+      if (
+        current.kind === 'SizeOf' &&
+        current.operand.kind === 'Name' &&
+        arrays.has(current.operand.name)
+      ) {
+        throw new SyntaxError(
+          'sizeof on a C array parameter measures a pointer',
+          parser.peek().line
+        );
+      }
+    });
+  }
 }
 
 export const withAnnotations = (Base) =>
@@ -105,7 +173,7 @@ export const withAnnotations = (Base) =>
 
     item() {
       const annotations = this.annotations();
-      const item = super.item();
+      const item = javaInterface(this) ?? super.item();
       return annotations.length ? { ...item, annotations } : item;
     }
 
@@ -131,21 +199,14 @@ export const withAnnotations = (Base) =>
       }
       while (!this.is(')')) {
         const annotations = this.annotations();
-        const words = [];
-        let depth = 0;
-        while (depth > 0 || (!this.is(',') && !this.is(')'))) {
-          depth += typeDepth(this.peek().value);
-          if (this.peek().type === 'newline') {
-            this.next();
-          } else {
-            words.push(this.next().value);
-          }
-        }
-        const name = takeParameterName(this.syntax, words);
+        const words = parameterWords(this);
+        const parameter =
+          this.syntax.id === 'c' && words.includes('(')
+            ? functionPointer(words, this.peek().line)
+            : takeParameter(this.syntax, words);
         const cppType = cppQualifiedParameter(this.syntax, words);
         parameters.push({
-          name,
-          type: sourceType(words.join(' ')),
+          ...parameter,
           ...(cppType ? { cppType } : {}),
           ...(annotations.length ? { annotations } : {}),
         });
@@ -203,3 +264,44 @@ export const withAnnotations = (Base) =>
       return { ...parameter, type, annotations };
     }
   };
+
+// A callback declarator encloses its name in (*...) and has a second
+// parameter list. Empty parentheses in pre-C23 C are not a prototype.
+function functionPointer(words, line) {
+  const match =
+    /^(void|int|long long|bool|double) \( \* ([A-Za-z_]\w*) \) \( (void|(?:int|long long|bool|double)(?: , (?:int|long long|bool|double))*) \)$/u.exec(
+      words.join(' ')
+    );
+  if (!match) {
+    throw new SyntaxError('Unsupported C callback parameter', line);
+  }
+  const [, returns, name, args] = match;
+  return {
+    name,
+    type: functionType(
+      args === 'void' ? [] : args.split(' , ').map(sourceType),
+      sourceType(returns)
+    ),
+  };
+}
+
+function parameterWords(parser) {
+  const words = [];
+  let depth = 0;
+  while (depth > 0 || (!parser.is(',') && !parser.is(')'))) {
+    if (
+      ['c', 'd', 'dart'].includes(parser.syntax.id) &&
+      (parser.is('(') || parser.is(')'))
+    ) {
+      depth += parser.is('(') ? 1 : -1;
+    } else {
+      depth += typeDepth(parser.peek().value);
+    }
+    if (parser.peek().type === 'newline') {
+      parser.next();
+    } else {
+      words.push(parser.next().value);
+    }
+  }
+  return words;
+}

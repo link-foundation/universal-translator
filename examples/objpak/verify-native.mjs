@@ -2,7 +2,13 @@
 // Original POC program versus finite generated native runs, including set order.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +30,7 @@ const prefix = run('bash', [join(root, 'experiments/build-objpak.sh')]).trim();
 const env = { ...process.env, PATH: `${prefix}/bin:${process.env.PATH}` };
 const folder = mkdtempSync(join(tmpdir(), 'universal-objpak-'));
 const translator = createTranslator();
-const native = (program, args) =>
+const native = (program, args, input) =>
   run(
     'bash',
     [
@@ -34,7 +40,7 @@ const native = (program, args) =>
       program,
       ...args,
     ],
-    { env, cwd: folder }
+    { env, cwd: folder, input }
   );
 const compile = (source, binary) =>
   native('objc', [
@@ -87,6 +93,32 @@ const argumentSets = [
   [...Array.from({ length: 9 }, (_, i) => `slot-${i}`), 'slot-0'],
 ];
 try {
+  // POC parses the shared header even when only output routines are used.
+  // Compile it alongside Objpak and exercise binary and line operations too.
+  for (const header of ['CommonLibrary.h', 'common_library.h']) {
+    copyFileSync(join(root, 'common-library', header), join(folder, header));
+  }
+  const librarySource = join(folder, 'library.m');
+  const libraryProgram = join(folder, 'library');
+  writeFileSync(
+    librarySource,
+    `#import "CommonLibrary.h"
+#include <objpak.h>
+int main(void) {
+    ut_file_bytes bytes = readFileBytes("input.bin");
+    writeFileBytes("output.bin", bytes);
+    printLine(readLine());
+    return 0;
+}
+`
+  );
+  compile(librarySource, libraryProgram);
+  const bytes = Buffer.from([0, 1, 128, 255]);
+  writeFileSync(join(folder, 'input.bin'), bytes);
+  assert.equal(native(libraryProgram, [], 'café\0x\r\n'), 'café\0x\n');
+  assert.deepEqual(readFileSync(join(folder, 'output.bin')), bytes);
+  console.log('PASS Objpak with shared file and line operations');
+
   for (const [variant, source] of variants) {
     const originalPath = join(folder, `${variant}-original.m`);
     const originalBinary = join(folder, `${variant}-original`);

@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Translate every program in this folder into every grammar language, run
-// the original and each translation with the native toolchain, and compare
-// standard output and any declared written files. Languages whose toolchain is missing are reported as
-// skipped, never as passed.
+// the originals and translations natively and compare stdout and files.
+// A missing toolchain counts as skipped, never passed.
 //
 //   node examples/programs/verify-native.mjs [--require-all]
 //     [--common-library] [--tasks=task,task] [--translator=path] [language ...]
@@ -13,18 +12,18 @@
 // common-library/ next to each program. LUA names the Lua
 // interpreter when it is not called lua, OBJC_CC and OBJC_FLAGS the
 // Objective-C compiler when it is not gcc, DC the D compiler when it is not
-// gdc. The checks run in parallel worker
-// processes, one per CPU unless --jobs=N says otherwise; the targets of each
-// task are dealt to the workers in turn (--shard=K/N).
+// gdc. The checks use one worker per CPU unless --jobs=N says otherwise.
+// Targets are dealt to the workers in turn (--shard=K/N).
 // The target groups split the five costly compiler targets from the rest;
 // omitting the group still checks every target. NATIVE_DEBUG=1 prints each
 // successful pair's elapsed translation, compile and execution time.
 
 import { spawn, spawnSync } from 'node:child_process';
 import {
+  closeSync,
   copyFileSync,
-  existsSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
   writeFileSync,
@@ -35,10 +34,35 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bunRuntime, javascriptRuntime } from './javascript-runtime.mjs';
+import { runDSource } from './d-source.mjs';
+import {
+  runAdaSource,
+  runFortranSource,
+  runPascalSource,
+  runRustSource,
+  runZigSource,
+} from './compiled-source.mjs';
+import { runDartSource } from './dart-source.mjs';
+import { runDotNetSource } from './dotnet-source.mjs';
+import { runGoSource } from './go-source.mjs';
+import { runGroovy, runJava, runKotlin, runScala } from './java-source.mjs';
+import { luaEnvironment } from './lua-source.mjs';
+import { withRandomProgress } from './random-progress.mjs';
+import { createRocqRunner } from './rocq-source.mjs';
+import { createSqliteRunner } from './sqlite-source.mjs';
+import { runSwiftSource, swiftOneRunner } from './swift-source.mjs';
+import { rCommonLibraryPath } from '../../js/src/formal/common-library.js';
+import {
+  adjacentLibraryModules,
+  libraryFiles,
+  usesContractLibrary,
+} from './contract-libraries.mjs';
+import { jvmClassLaunchInfo } from '../../js/src/formal/machine-reader-jvm-class.js';
 import { createGrammarTranslator } from '../../js/src/translator.js';
 import {
   compareExecution,
   ioFixtures,
+  isRandomDrawFixture,
   observeFiles,
   prepareExecution,
 } from './io-fixtures.mjs';
@@ -46,47 +70,7 @@ import {
 const folder = dirname(fileURLToPath(import.meta.url));
 const translator = createGrammarTranslator();
 
-// The common library implementation of each language.
-export const libraryFiles = {
-  javascript: 'common-library.mjs',
-  typescript: [
-    'common-library.ts',
-    'common-library.mjs',
-    'common-library.d.mts',
-  ],
-  python: 'common_library.py',
-  ruby: 'common_library.rb',
-  lua: 'common_library.lua',
-  php: 'common_library.php',
-  c: 'common_library.h',
-  cpp: 'common_library.hpp',
-  csharp: 'CommonLibrary.cs',
-  java: 'CommonLibrary.java',
-  go: 'common_library.go',
-  rust: 'common_library.rs',
-  kotlin: 'CommonLibrary.kt',
-  swift: 'CommonLibrary.swift',
-  perl: 'common_library.pl',
-  dart: 'common_library.dart',
-  scala: 'CommonLibrary.scala',
-  julia: 'common_library.jl',
-  r: 'common_library.R',
-  groovy: 'CommonLibrary.groovy',
-  objc: 'CommonLibrary.h',
-  nim: 'common_library.nim',
-  d: 'common_library.d',
-  pascal: 'CommonLibrary.pas',
-  fortran: 'common_library.f90',
-  // A package specification and its body.
-  ada: ['common_library.ads', 'common_library.adb'],
-  vb: 'CommonLibrary.vb',
-  bash: 'common_library.sh',
-  matlab: 'common_library.m',
-  zig: 'common_library.zig',
-  lean: 'CommonLibrary.lean',
-  rocq: ['common_library.v', 'common_library_io.v', 'rocq_host_io.ml'],
-  gml: 'common_library.gml',
-};
+export { libraryFiles };
 const libraryFolder = join(folder, '..', '..', 'common-library');
 
 function copyLibraries(directory, target) {
@@ -197,41 +181,242 @@ const objpakBuild = join(folder, '../../experiments/build-objpak.sh');
 const octave = process.env.OCTAVE || 'octave';
 const zig = process.env.ZIG || 'zig';
 const lean = process.env.LEAN || 'lean';
-const rocq = process.env.ROCQ || 'rocq';
-const ocamlfind = process.env.OCAMLFIND || 'ocamlfind';
+const ogm = process.env.OGM || 'ogm';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
-const run = (command, args, options = {}) => {
+const run = (command, args, { observeStderr, ...options } = {}) => {
+  const started = Date.now();
   const result = spawnSync(command, args, {
     encoding: 'utf8',
     timeout: 120000,
     ...options,
   });
-  if (result.status !== 0) {
+  if (result.status !== 0 || result.error) {
+    const reason = [
+      result.error,
+      result.signal && `signal ${result.signal}`,
+      Number.isInteger(result.status) && `exit status ${result.status}`,
+    ]
+      .filter(Boolean)
+      .join(', ');
+    const diagnostics = [result.stderr, result.stdout].join('\n').trimEnd();
     throw new Error(
-      `${command} ${args.join(' ')} failed:\n${result.stderr || result.stdout || result.error}`
+      `${command} ${args.join(' ')} failed: ${reason} after ${Date.now() - started}ms\n${diagnostics}`
     );
   }
+  observeStderr?.(result.stderr);
   return result.stdout;
 };
 
-function machineHostSources(file) {
-  const source = readFileSync(file, 'utf8');
-  return /^\s*(?:extern ut_host_|call ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
-    source
-  )
-    ? [join(libraryFolder, 'machine_host_io.c')]
-    : [];
+export function assembleJvm(file, directory) {
+  return jasmin
+    ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', directory, file])
+    : run('jasmin', ['-d', directory, file]);
 }
 
-const execute = (command, args, execution, options) =>
-  execution
-    ? run(command, [...args, ...execution.args], {
-        ...options,
-        cwd: execution.cwd,
-        input: execution.input,
-      })
-    : run(command, args, options);
+export function compileJvmHostFixture(file, directory) {
+  return run('javac', [
+    '--release',
+    '11',
+    '-g:none',
+    '-d',
+    directory,
+    join(libraryFolder, 'MachineHostIO.java'),
+    file,
+  ]);
+}
+
+function compileMachineHost(directory, { replay = false } = {}) {
+  const sources = [join(libraryFolder, 'MachineHostIO.java')];
+  if (replay) {
+    sources.push(join(folder, 'drivers', 'ReplayJvmRandom.java'));
+  }
+  run('javac', ['-d', directory, ...sources]);
+}
+
+function runJvmClass(directory, className, execution, options) {
+  const fixture = execution?.randomDraws;
+  const target = fixture
+    ? [
+        'ReplayJvmRandom',
+        className,
+        String(fixture.bound),
+        fixture.values.join(','),
+      ]
+    : [className];
+  return execute('java', ['-cp', directory, ...target], execution, options);
+}
+
+const nativeMachineTargets = ['nasm', 'gas', 'arm64', 'llvm'];
+const compiledMachines = [...nativeMachineTargets, 'jvm', 'jvm-class', 'cil'];
+const cFamilyTargets = ['c', 'cpp', 'objc'];
+const nativeRandomDriver = join(folder, 'drivers', 'replay-random-native.c');
+const cRandomReplayArgs = (execution) =>
+  execution?.randomDraws ? ['-DUT_REPLAY_RANDOM', nativeRandomDriver] : [];
+
+function compileNativeRandomDriver(file) {
+  const object = `${file}.replay.o`;
+  run('gcc', ['-std=c11', '-c', nativeRandomDriver, '-o', object]);
+  return object;
+}
+
+function machineHostSources(file, execution) {
+  const source = readFileSync(file, 'utf8');
+  const sources =
+    /^\s*(?:extern ut_host_|(?:call|jmp) ut_host_\w+@PLT|bl ut_host_|declare \w+ @ut_host_)/m.test(
+      source
+    )
+      ? [join(libraryFolder, 'machine_host_io.c')]
+      : [];
+  return [...cRandomReplayArgs(execution), ...sources];
+}
+
+const execute = (command, args, execution, options) => {
+  execution?.onCompiled?.((next) => execute(command, args, next, options));
+  if (!execution) {
+    return run(command, args, options);
+  }
+  const argv = [...args, ...execution.args];
+  const { cwd, input, stdinFile, observeStderr } = execution;
+  const launch = { ...options, cwd, observeStderr };
+  if (stdinFile === undefined) {
+    return run(command, argv, { ...launch, input });
+  }
+  // Open a fresh descriptor for each launch, even when reusing a binary.
+  const fd = openSync(stdinFile, 'r');
+  try {
+    return run(command, argv, { ...launch, stdio: [fd, 'pipe', 'pipe'] });
+  } finally {
+    closeSync(fd);
+  }
+};
+
+function executeWithRandomFixture(command, args, execution, replayEnv) {
+  const fixture = execution?.randomDraws;
+  const options = fixture
+    ? {
+        env: {
+          ...process.env,
+          UT_NATIVE_RANDOM_BOUND: String(fixture.bound),
+          UT_NATIVE_RANDOM_VALUES: fixture.values.join(','),
+          ...replayEnv,
+        },
+      }
+    : undefined;
+  return execute(command, args, execution, options);
+}
+
+function executeNativeReplay(file, command, args, execution, replayEnv) {
+  if (!execution?.randomDraws) {
+    return execute(command, args, execution, { env: replayEnv });
+  }
+  const progress = join(dirname(file), 'random-progress');
+  return withRandomProgress(progress, execution.randomDraws, (env) =>
+    executeWithRandomFixture(command, args, execution, { ...replayEnv, ...env })
+  );
+}
+const compiledReplay = { run, executeNativeReplay, compileNativeRandomDriver };
+
+function runPhp(tool, args, file, execution) {
+  const replay = execution?.randomDraws
+    ? [
+        '-d',
+        `auto_prepend_file=${join(folder, 'drivers', 'replay-random.php')}`,
+      ]
+    : [];
+  const memory = tool === 'php5' ? '768M' : '192M';
+  const options = [...args, '-d', `memory_limit=${memory}`, ...replay];
+  return executeWithRandomFixture(tool, [...options, file], execution);
+}
+
+function runScriptWithRandomProgress(
+  tool,
+  file,
+  execution,
+  replay,
+  options = {}
+) {
+  if (!execution?.randomDraws) {
+    return execute(
+      tool,
+      [...(replay.defaultArgs ?? []), file],
+      execution,
+      options
+    );
+  }
+  const progress = join(dirname(file), 'random-progress');
+  return withRandomProgress(progress, execution.randomDraws, (env) =>
+    executeWithRandomFixture(tool, [...(replay.args ?? []), file], execution, {
+      ...options.env,
+      ...replay.env,
+      ...env,
+    })
+  );
+}
+
+function runRandomReplay(tool, args, execution, driver, file, options) {
+  if (!execution?.randomDraws) {
+    return execute(tool, [...args, file], execution, options);
+  }
+  const { randomDraws } = execution;
+  const fixture =
+    driver === 'replay-random.lua'
+      ? [String(randomDraws.bound), randomDraws.values.join(',')]
+      : [JSON.stringify(randomDraws)];
+  return execute(
+    tool,
+    [...args, join(folder, 'drivers', driver), file, ...fixture],
+    execution,
+    { ...options, timeout: 10_000 }
+  );
+}
+
+function runTypeScript(file, _library, execution) {
+  if (bunRuntime) {
+    return runRandomReplay(
+      javascriptRuntime,
+      [],
+      execution,
+      'replay-random.mjs',
+      file
+    );
+  }
+  const args = ['run', '--quiet'];
+  if (execution) {
+    const readPaths = execution.randomDraws
+      ? [execution.cwd, dirname(file)]
+      : [execution.cwd];
+    args.push(
+      `--allow-read=${readPaths.join(',')}`,
+      `--allow-write=${execution.cwd}`
+    );
+  }
+  return runRandomReplay('deno', args, execution, 'replay-random.mjs', file);
+}
+
+const runLua = (tool, file, execution) =>
+  runRandomReplay(tool, [], execution, 'replay-random.lua', file, {
+    env: luaEnvironment(tool, file),
+  });
+
+function runWebAssembly(tool, file, execution, options) {
+  if (execution?.randomDraws) {
+    return runRandomReplay(
+      tool,
+      [],
+      execution,
+      'replay-random-wasm.mjs',
+      file,
+      options
+    );
+  }
+  return execute(
+    tool,
+    [join(folder, 'run-wasm.mjs'), file],
+    execution,
+    options
+  );
+}
 
 export function available(command) {
   if (command === 'jasmin' && jasmin) {
@@ -240,166 +425,182 @@ export function available(command) {
   return spawnSync('sh', ['-c', `command -v "${command}"`]).status === 0;
 }
 
-// The string that `Eval vm_compute in run main.` prints, with its doubled
-// quotes undone.
-function rocqOutput(printed) {
-  const start = printed.indexOf('= "');
-  const end = printed.lastIndexOf('"\n');
-  if (start < 0 || end < start) {
-    throw new Error(`Rocq printed no output string:\n${printed}`);
-  }
-  return printed.slice(start + 3, end).replace(/""/g, '"');
-}
-
 // The installed .NET is asked for its version once per worker.
 let framework;
 const dotnetFramework = () =>
   (framework ??= `net${run('dotnet', ['--version']).split('.')[0]}.0`);
 
-// A .NET project around one C# or Visual Basic file and the library.
-function dotnet(file, library) {
-  const project = join(dirname(file), 'project');
-  const extension = extname(file);
-  mkdirSync(project, { recursive: true });
-  const framework = dotnetFramework();
-  writeFileSync(
-    join(project, `Program${extension}proj`),
-    `<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>${framework}</TargetFramework><ImplicitUsings>disable</ImplicitUsings></PropertyGroup></Project>`
-  );
-  writeFileSync(
-    join(project, `Program${extension}`),
-    readFileSync(file, 'utf8')
-  );
-  for (const path of library) {
-    copyFileSync(path, join(project, basename(path)));
-  }
-  return run('dotnet', ['run', '--project', project]);
-}
+const dotnet = (file, library, execution, languageVersion) =>
+  runDotNetSource(file, library, execution, languageVersion, {
+    framework: dotnetFramework(),
+    run,
+    execute,
+    executeWithRandomFixture,
+  });
 
 // How to run a single source file in each language.
 export const runners = {
   javascript: {
     tool: javascriptRuntime,
     run: (file, _library, execution) =>
-      execute(javascriptRuntime, [file], execution),
+      runRandomReplay(
+        javascriptRuntime,
+        [],
+        execution,
+        'replay-random.mjs',
+        file
+      ),
   },
   typescript: {
     tool: bunRuntime ? 'bun' : 'deno',
-    run: (file, _library, execution) =>
-      bunRuntime
-        ? execute(javascriptRuntime, [file], execution)
-        : execute(
-            'deno',
-            [
-              'run',
-              '--quiet',
-              ...(execution
-                ? [
-                    `--allow-read=${execution.cwd}`,
-                    `--allow-write=${execution.cwd}`,
-                  ]
-                : []),
-              file,
-            ],
-            execution
-          ),
+    run: runTypeScript,
   },
   python: {
     tool: 'python3',
-    run: (file, _library, execution) => execute('python3', [file], execution),
+    run: (file, _library, execution) =>
+      runRandomReplay('python3', [], execution, 'replay-random.py', file),
   },
   ruby: {
     tool: 'ruby',
-    run: (file, _library, execution) => execute('ruby', [file], execution),
+    run: (file, _library, execution) =>
+      runRandomReplay('ruby', [], execution, 'replay-random.rb', file),
   },
   // Lua's require searches LUA_PATH, so the program's folder is added.
   lua: {
     tool: lua,
-    run: (file) =>
-      run(lua, [file], {
-        env: { ...process.env, LUA_PATH: `${dirname(file)}/?.lua;;` },
-      }),
+    run: (file, _library, execution) => runLua(lua, file, execution),
   },
-  php: { tool: 'php', run: (file) => run('php', [file]) },
+  php: {
+    tool: 'php',
+    run: (file, _library, execution) => runPhp('php', [], file, execution),
+  },
   c: {
     tool: 'gcc',
-    run: (file) => (
-      run('gcc', ['-std=c11', '-Wall', '-Werror', '-o', `${file}.out`, file]),
-      run(`${file}.out`, [])
+    run: (file, _library, execution) => (
+      run('gcc', [
+        '-std=c11',
+        '-Wall',
+        '-Werror',
+        '-o',
+        `${file}.out`,
+        file,
+        ...cRandomReplayArgs(execution),
+      ]),
+      executeNativeReplay(file, `${file}.out`, [], execution)
     ),
   },
   cpp: {
     tool: 'g++',
-    run: (file) => (
-      run('g++', ['-std=c++17', '-Wall', '-Werror', '-o', `${file}.out`, file]),
-      run(`${file}.out`, [])
+    run: (file, _library, execution) => (
+      run('g++', [
+        '-std=c++17',
+        '-Wall',
+        '-Werror',
+        '-o',
+        `${file}.out`,
+        file,
+        ...cRandomReplayArgs(execution),
+      ]),
+      executeNativeReplay(file, `${file}.out`, [], execution)
     ),
   },
   go: {
     tool: 'go',
-    run: (file, library) => run('go', ['run', file, ...library]),
+    run: (file, library, execution) =>
+      runGoSource(file, library, execution, {
+        run,
+        execute,
+        executeWithRandomFixture,
+      }),
   },
   rust: {
     tool: 'rustc',
-    run: (file, _library, execution) => (
-      run('rustc', ['-o', `${file}.out`, file]),
-      execute(`${file}.out`, [], execution)
-    ),
+    run: (file, _library, execution) =>
+      runRustSource(file, execution, compiledReplay),
   },
   java: {
     tool: 'java',
-    run: (file, library) =>
-      library.length === 0
-        ? run('java', [file])
-        : (run('javac', ['-d', dirname(file), file, ...library]),
-          run('java', ['-cp', dirname(file), 'Main'])),
+    run: (file, library, execution) =>
+      runJava('java', file, library, execution, { run, execute }),
   },
   kotlin: {
     tool: 'kotlinc',
-    run: (file, library) => (
-      run(
-        'kotlinc',
-        [file, ...library, '-include-runtime', '-d', `${file}.jar`],
-        {
-          stdio: 'pipe',
-        }
-      ),
-      run('java', ['-jar', `${file}.jar`])
-    ),
+    run: (file, library, execution) =>
+      runKotlin(file, library, execution, { run, execute }),
   },
   swift: {
     tool: 'swiftc',
-    run: (file, library) => (
-      run('swiftc', ['-o', `${file}.out`, file, ...library]),
-      run(`${file}.out`, [])
-    ),
+    run: (file, library, execution) =>
+      runSwiftSource(file, library, execution, {
+        run,
+        execute,
+        executeWithRandomFixture,
+      }),
   },
   // Perl and R find the library relative to the working folder.
   perl: {
     tool: 'perl',
-    run: (file) => run('perl', [file], { cwd: dirname(file) }),
+    run: (file, _library, execution) =>
+      runScriptWithRandomProgress(
+        'perl',
+        file,
+        execution,
+        {
+          defaultArgs: ['-I', dirname(file)],
+          args: [
+            '-I',
+            dirname(file),
+            '-I',
+            join(folder, 'drivers'),
+            '-MReplayPerlRandom',
+          ],
+        },
+        { cwd: dirname(file) }
+      ),
   },
-  dart: { tool: 'dart', run: (file) => run('dart', ['run', file]) },
+  dart: {
+    tool: 'dart',
+    run: (file, _library, execution) =>
+      runDartSource(file, execution, { execute, executeWithRandomFixture }),
+  },
   // Both the Scala 2 runner and Scala 3's command line run a single file.
   scala: {
     tool: 'scala',
-    run: (file, library) =>
-      library.length === 0
-        ? run('scala', [file])
-        : (run('scalac', ['-d', dirname(file), file, ...library]),
-          run('scala', ['-classpath', dirname(file), 'Main'])),
+    run: (file, library, execution) =>
+      runScala('scalac', file, library, execution, { run, execute }),
   },
   julia: {
     tool: 'julia',
-    run: (file) => run('julia', ['--startup-file=no', file]),
+    run: (file, _library, execution) =>
+      runScriptWithRandomProgress('julia', file, execution, {
+        defaultArgs: ['--startup-file=no'],
+        args: [
+          '--startup-file=no',
+          join(folder, 'drivers', 'replay-random.jl'),
+        ],
+      }),
   },
   r: {
     tool: 'Rscript',
-    run: (file) => run('Rscript', [file], { cwd: dirname(file) }),
+    run: (file, _library, execution) =>
+      runScriptWithRandomProgress(
+        'Rscript',
+        file,
+        execution,
+        { env: { R_PROFILE_USER: join(folder, 'drivers', 'replay-random.R') } },
+        {
+          cwd: dirname(file),
+          env: {
+            ...process.env,
+            [rCommonLibraryPath]: join(dirname(file), libraryFiles.r),
+          },
+        }
+      ),
   },
   groovy: {
     tool: 'groovy',
-    run: (file) => run('groovy', ['-cp', dirname(file), file]),
+    run: (file, _library, execution) =>
+      runGroovy(file, execution, { run, execute }),
   },
   // GCC's Objective-C front end (gobjc) brings the GNU runtime headers.
   // OBJC_CC and OBJC_FLAGS choose another compiler, such as clang with
@@ -407,12 +608,24 @@ export const runners = {
   objc: {
     tool: objc,
     run: (file, _library, execution) => {
-      if (execution) {
+      const source = readFileSync(file, 'utf8');
+      if (
+        (execution &&
+          !execution.randomDraws &&
+          !source.includes('"CommonLibrary.h"')) ||
+        /^\s*#\s*(?:include|import)\s+(?:<objpak\.h>|"objpak\.h")/mu.test(
+          source
+        )
+      ) {
         const prefix = run('bash', [objpakBuild]).trim();
         const env = {
           ...process.env,
           PATH: `${prefix}/bin:${process.env.PATH}`,
         };
+        const replay = [];
+        if (execution?.randomDraws) {
+          replay.push('-DUT_REPLAY_RANDOM', compileNativeRandomDriver(file));
+        }
         run(
           'objc',
           [
@@ -421,12 +634,13 @@ export const runners = {
             '-D_FORTIFY_SOURCE=0',
             '-O0',
             file,
+            ...replay,
             '-o',
             `${file}.out`,
           ],
           { cwd: dirname(file), env }
         );
-        return execute(`${file}.out`, [], execution, { env });
+        return executeNativeReplay(file, `${file}.out`, [], execution, env);
       }
       run(objc, [
         ...objcFlags,
@@ -440,113 +654,101 @@ export const runners = {
         '-o',
         `${file}.out`,
         file,
+        ...cRandomReplayArgs(execution),
       ]);
-      return run(`${file}.out`, []);
+      return executeNativeReplay(file, `${file}.out`, [], execution);
     },
   },
-  // DC names another D compiler with GDC's options, such as LDC's ldc2
-  // (which takes -w and -of= instead).
   // Nim finds the copied common library beside the program.
   nim: {
     tool: nim,
-    run: (file) =>
+    run: (file, _library, execution) => {
+      const binary = `${file}.out`;
+      const replay = execution?.randomDraws
+        ? [
+            '--define:utReplayRandom',
+            `--passL:${compileNativeRandomDriver(file)}`,
+          ]
+        : [];
       run(
         nim,
         [
           'c',
-          '-r',
           '--hints:off',
           '--warningAsError:User:on',
+          ...replay,
           `--nimcache:${dirname(file)}/nimcache`,
+          `--out:${binary}`,
           file,
         ],
-        {
-          cwd: dirname(file),
-        }
-      ),
+        { cwd: dirname(file) }
+      );
+      return execution?.randomDraws
+        ? executeNativeReplay(file, binary, [], execution)
+        : execute(binary, [], execution, { cwd: dirname(file) });
+    },
   },
   d: {
     tool: d,
-    run: (file, library) => (
-      run(d, [
-        ...(d.endsWith('ldc2')
-          ? ['-w', `-of=${file}.out`]
-          : ['-Wall', '-Werror', '-o', `${file}.out`]),
-        file,
-        ...library,
-      ]),
-      run(`${file}.out`, [])
-    ),
+    run: (file, library, execution) =>
+      runDSource(d, file, library, execution, {
+        run,
+        executeNativeReplay,
+        compileNativeRandomDriver,
+      }),
   },
   // Free Pascal finds the CommonLibrary unit beside the program.
   pascal: {
     tool: 'fpc',
-    run: (file) => (
-      run('fpc', ['-v0', '-Sew', `-o${file}.out`, file], {
-        cwd: dirname(file),
-      }),
-      run(`${file}.out`, [])
-    ),
+    run: (file, _library, execution) =>
+      runPascalSource(file, execution, compiledReplay),
   },
   // The common library module is compiled before the program that uses it.
   fortran: {
     tool: 'gfortran',
-    run: (file, library) => (
-      run(
-        'gfortran',
-        [
-          '-std=f2018',
-          '-Wall',
-          '-Werror',
-          '-o',
-          `${file}.out`,
-          ...library,
-          file,
-        ],
-        { cwd: dirname(file) }
-      ),
-      run(`${file}.out`, [])
-    ),
+    run: (file, library, execution) =>
+      runFortranSource(file, library, execution, compiledReplay),
   },
-  // GNAT finds the Common_Library package beside the main procedure, which
-  // must be in main.adb.
+  // GNAT finds Common_Library beside the main procedure in main.adb.
   ada: {
     tool: 'gnatmake',
-    run: (file) => (
-      run(
-        'gnatmake',
-        ['-q', '-gnat2022', '-gnatwa', '-gnatwe', '-o', `${file}.out`, file],
-        { cwd: dirname(file) }
-      ),
-      run(`${file}.out`, [])
-    ),
+    run: (file, _library, execution) =>
+      runAdaSource(file, execution, compiledReplay),
   },
-  csharp: { tool: 'dotnet', run: (file, library) => dotnet(file, library) },
-  vb: { tool: 'dotnet', run: (file, library) => dotnet(file, library) },
-  bash: { tool: 'bash', run: (file) => run('bash', [file]) },
+  csharp: { tool: 'dotnet', run: dotnet },
+  vb: { tool: 'dotnet', run: dotnet },
+  bash: {
+    tool: 'bash',
+    run: (file, _library, execution) =>
+      runScriptWithRandomProgress('bash', file, execution, {
+        env: { BASH_ENV: join(folder, 'drivers', 'replay-random.sh') },
+      }),
+  },
   // OCTAVE names the Octave interpreter when it is not on PATH; the common
   // library is sourced from the working folder.
   matlab: {
     tool: octave,
-    run: (file) =>
-      run(octave, ['--no-gui', '--quiet', '--norc', file], {
-        cwd: dirname(file),
-      }),
+    run: (file, _library, execution) => {
+      const args = ['--no-gui', '--quiet', '--norc'];
+      return runScriptWithRandomProgress(
+        octave,
+        file,
+        execution,
+        {
+          defaultArgs: args,
+          args: [...args, '--path', join(folder, 'drivers')],
+        },
+        { cwd: dirname(file) }
+      );
+    },
   },
   // ZIG names the Zig compiler when it is not on PATH. The programs of a
   // shard share one global cache, so its runtime support is built once;
   // @import finds the common library beside the program.
   zig: {
     tool: zig,
-    run: (file) =>
-      run(zig, [
-        'run',
-        file,
-        '--cache-dir',
-        join(dirname(file), 'zig-cache'),
-        '--global-cache-dir',
-        join(dirname(dirname(file)), 'zig-global-cache'),
-      ]),
+    run: (file, _library, execution) =>
+      runZigSource(zig, file, execution, compiledReplay),
   },
   // LEAN names the Lean 4 executable when it is not on PATH. The common
   // library is compiled beside the program, where LEAN_PATH finds it. A
@@ -561,52 +763,19 @@ export const runners = {
       if (library.length > 0) {
         run(lean, ['-o', 'CommonLibrary.olean', 'CommonLibrary.lean'], options);
       }
-      return execute(
+      const args = ['-Dlinter.unusedVariables=false', '--run'];
+      return runScriptWithRandomProgress(
         lean,
-        ['-Dlinter.unusedVariables=false', '--run', file],
+        file,
         execution,
+        { defaultArgs: args, args },
         options
       );
     },
   },
-  // ROCQ names the Rocq prover when it is not on PATH. A program computes
-  // its output as a string, which the last command evaluates and prints.
-  rocq: {
-    tool: rocq,
-    run: (file, _library, execution) => {
-      const cwd = dirname(file);
-      const printed = run(rocq, ['compile', file], { cwd });
-      if (!existsSync(join(cwd, 'extracted.ml'))) {
-        return rocqOutput(printed);
-      }
-      writeFileSync(
-        join(cwd, 'run.ml'),
-        'let () = ignore (Extracted.main () "")\n'
-      );
-      const program = join(cwd, 'program');
-      run(
-        ocamlfind,
-        [
-          'ocamlopt',
-          '-thread',
-          '-package',
-          'rocq-runtime.kernel',
-          '-linkpkg',
-          'rocq_host_io.ml',
-          'extracted.mli',
-          'extracted.ml',
-          'run.ml',
-          '-o',
-          program,
-        ],
-        { cwd }
-      );
-      return execute(program, [], execution, { cwd });
-    },
-  },
-  // No command-line runtime: GameMaker runs GML only inside its IDE and its
-  // game runner, so the translations are checked by reading them back.
-  gml: { unavailable: 'GameMaker runs GML only inside its IDE' },
+  rocq: createRocqRunner({ run, execute, executeNativeReplay }),
+  // The repository has no pinned GML engine and project runner installed.
+  gml: { unavailable: 'No configured native runtime for GML' },
   nasm: {
     tool: 'nasm',
     run: (file, _libraries, io) => (
@@ -615,16 +784,16 @@ export const runners = {
         '-o',
         `${file}.out`,
         `${file}.o`,
-        ...machineHostSources(file),
+        ...machineHostSources(file, io),
       ]),
-      execute(`${file}.out`, [], io)
+      executeNativeReplay(file, `${file}.out`, [], io)
     ),
   },
   gas: {
     tool: 'gcc',
     run: (file, _libraries, io) => (
-      run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file)]),
-      execute(`${file}.out`, [], io)
+      run('gcc', ['-o', `${file}.out`, file, ...machineHostSources(file, io)]),
+      executeNativeReplay(file, `${file}.out`, [], io)
     ),
   },
   arm64: {
@@ -639,11 +808,11 @@ export const runners = {
         file,
         '-x',
         'none',
-        ...machineHostSources(file),
+        ...machineHostSources(file, io),
       ]),
       arm64
-        ? execute(`${file}.out`, [], io)
-        : execute(arm64Run, [`${file}.out`], io)
+        ? executeNativeReplay(file, `${file}.out`, [], io)
+        : executeNativeReplay(file, arm64Run, [`${file}.out`], io)
     ),
   },
   cil: {
@@ -651,7 +820,10 @@ export const runners = {
     run: (file, _libraries, io) => {
       const cwd = dirname(file);
       const assembly = join(cwd, 'Program.dll');
+      const host = join(cwd, 'MachineHostIO.dll');
+      const replay = Boolean(io?.randomDraws);
       if (
+        replay ||
         readFileSync(file, 'utf8').includes('.assembly extern MachineHostIO')
       ) {
         const project = join(cwd, 'host');
@@ -664,6 +836,12 @@ export const runners = {
           join(libraryFolder, 'MachineHostIO.cs'),
           join(project, 'MachineHostIO.cs')
         );
+        if (replay) {
+          copyFileSync(
+            join(folder, 'drivers', 'ReplayDotNetRandom.cs'),
+            join(project, 'ReplayDotNetRandom.cs')
+          );
+        }
         const output = join(project, 'out');
         run('dotnet', [
           'build',
@@ -673,12 +851,10 @@ export const runners = {
           '-v',
           'quiet',
           '--disable-build-servers',
+          ...(replay ? ['-p:DefineConstants=UT_REPLAY_RANDOM'] : []),
           project,
         ]);
-        copyFileSync(
-          join(output, 'MachineHostIO.dll'),
-          join(cwd, 'MachineHostIO.dll')
-        );
+        copyFileSync(join(output, 'MachineHostIO.dll'), host);
       }
       run(ilasm, ['-dll', '-quiet', `-output=${assembly}`, file]);
       const version = run('dotnet', ['--list-runtimes'])
@@ -695,40 +871,398 @@ export const runners = {
           },
         })
       );
-      return execute('dotnet', [assembly], io);
+      return executeWithRandomFixture('dotnet', [assembly], io, {
+        DOTNET_STARTUP_HOOKS: host,
+      });
     },
   },
   jvm: {
     tool: 'jasmin',
     run: (file, _libraries, io) => {
       const cwd = dirname(file);
-      if (readFileSync(file, 'utf8').includes('invokestatic MachineHostIO/')) {
-        run('javac', ['-d', cwd, join(libraryFolder, 'MachineHostIO.java')]);
+      const source = readFileSync(file, 'utf8');
+      const className = source
+        .match(/^[ \t]*\.class[ \t]+([^\r\n;]+)/m)?.[1]
+        .trim()
+        .split(/\s+/)
+        .at(-1);
+      if (!/^[\w$]+(?:\/[\w$]+)*$/.test(className ?? '')) {
+        throw new Error('Expected a Jasmin .class directive with a class name');
       }
-      jasmin
-        ? run('java', ['-cp', jasmin, 'jasmin.Main', '-d', cwd, file])
-        : run('jasmin', ['-d', cwd, file]);
-      return execute('java', ['-cp', cwd, 'Program'], io);
+      if (io?.randomDraws || source.includes('invokestatic MachineHostIO/')) {
+        compileMachineHost(cwd, { replay: Boolean(io?.randomDraws) });
+      }
+      assembleJvm(file, cwd);
+      return runJvmClass(cwd, className.replaceAll('/', '.'), io);
     },
   },
   llvm: {
     tool: lli,
     run: (file, _libraries, io) => {
-      const sources = machineHostSources(file);
+      const sources = machineHostSources(file, io);
       if (sources.length === 0) {
         return execute(lli, [file], io);
       }
       const runtime = join(dirname(file), 'machine_host_io.so');
       run('gcc', ['-shared', '-fPIC', '-o', runtime, ...sources]);
-      return execute(lli, [`--dlopen=${runtime}`, file], io);
+      return executeNativeReplay(file, lli, [`--dlopen=${runtime}`, file], io);
     },
   },
   wat: {
     tool: wat2wasm,
-    run: (file, _libraries, io) =>
-      execute(javascriptRuntime, [join(folder, 'run-wasm.mjs'), file], io),
+    run: (file, _libraries, io) => runWebAssembly(javascriptRuntime, file, io),
+  },
+  sql: createSqliteRunner({
+    run,
+    executeNativeReplay,
+    source: join(libraryFolder, 'sqlite_random.c'),
+    replayArgs: cRandomReplayArgs,
+  }),
+};
+
+function editionRunner(tool, extension, probe, version, runSource) {
+  let verified = false;
+  return {
+    tool,
+    extension,
+    run(file, library, execution) {
+      if (!verified) {
+        const reported = run(tool, probe).trim();
+        const matches =
+          typeof version === 'string'
+            ? reported === version
+            : version.test(reported);
+        if (!matches) {
+          throw new Error(`${tool} must report ${version}, got ${reported}`);
+        }
+        verified = true;
+      }
+      return runSource(tool, file, execution, library);
+    },
+  };
+}
+
+const pythonEdition = (version) =>
+  editionRunner(
+    `python${version}`,
+    '.py',
+    ['-c', 'import sys; print("%d.%d" % sys.version_info[:2])'],
+    version,
+    (tool, file, execution) =>
+      runRandomReplay(tool, [], execution, 'replay-random.py', file)
+  );
+
+function runOpenGml(file, _library, execution) {
+  const replay = {
+    env: {
+      // Each decimal draw occupies ten characters, including leading zeroes.
+      UT_NATIVE_RANDOM_VALUES: execution?.randomDraws?.values
+        .map((value) => String(value).padStart(10, '0'))
+        .join(''),
+    },
+  };
+  if (!/\/dev\/std(?:in|out|err)/u.test(readFileSync(file, 'utf8'))) {
+    return runScriptWithRandomProgress(ogm, file, execution, replay);
+  }
+  // OpenGML can reopen POSIX pipes via /dev/stdin, /dev/stdout and /dev/stderr.
+  // Relay those pipes to the native observer's socket descriptors.
+  const shell =
+    'exec 3>&2; exec "$@" < <(exec cat) > >(exec cat) 2> >(exec cat >&3 3>&-) 3>&-';
+  const args = ['-c', shell, 'bash', ogm];
+  return runScriptWithRandomProgress('bash', file, execution, {
+    ...replay,
+    args,
+    defaultArgs: args,
+  });
+}
+
+const observationRunners = {
+  'swift@1': swiftOneRunner({ run, execute, executeWithRandomFixture }),
+  // OpenGML's headless script profile writes directly to stdout.
+  gml: { tool: ogm, run: runOpenGml },
+  'javascript@es5': editionRunner(
+    'node-es5',
+    '.js',
+    ['-p', 'process.version.split(".").slice(0, 2).join(".")'],
+    'v0.10',
+    (tool, file, execution) =>
+      runRandomReplay(tool, [], execution, 'replay-random.cjs', file)
+  ),
+  'php@5': editionRunner(
+    'php5',
+    '.php',
+    ['-n', '-r', 'echo PHP_MAJOR_VERSION;'],
+    '5',
+    (tool, file, execution) => runPhp(tool, ['-n'], file, execution)
+  ),
+  'csharp@5': {
+    tool: 'dotnet',
+    extension: '.cs',
+    run: (file, library, execution) => dotnet(file, library, execution, '5'),
+  },
+  'java@1.4': editionRunner(
+    'java-1.4',
+    '.java',
+    ['-version'],
+    /Engine: Interpreter +Version: 1\.1\.8 +Java Version: 1\.4\b/u,
+    (tool, file, execution, library) =>
+      runJava(tool, file, library, execution, { run, execute })
+  ),
+  'scala@2.9': editionRunner(
+    'scalac-2.9',
+    '.scala',
+    ['-version'],
+    /^Scala compiler version 2\.9\.\d+\b/u,
+    (tool, file, execution, library) =>
+      runScala(tool, file, library, execution, { run, execute })
+  ),
+  'python@2': pythonEdition('2.7'),
+  'python@3.5': pythonEdition('3.5'),
+  'python@3.12': pythonEdition('3.12'),
+  'python@3.13': pythonEdition('3.13'),
+  'lua@5.1': editionRunner(
+    'lua5.1',
+    '.lua',
+    ['-e', 'io.write(_VERSION)'],
+    'Lua 5.1',
+    runLua
+  ),
+};
+
+const binaryRunners = {
+  wasm: {
+    tool: 'node',
+    prepare(_source, directory) {
+      const file = join(directory, 'program.wasm');
+      return {
+        file,
+        run: (execution) =>
+          runWebAssembly('node', file, execution, {
+            timeout: 30_000,
+          }),
+      };
+    },
+  },
+  'jvm-class': {
+    tool: 'java',
+    prepare(source, directory) {
+      const { entryPoint: name, usesMachineHost } = jvmClassLaunchInfo(source);
+      const file = `${join(directory, ...name)}.class`;
+      mkdirSync(dirname(file), { recursive: true });
+      return {
+        file,
+        run(execution) {
+          if (usesMachineHost || execution?.randomDraws) {
+            compileMachineHost(directory, {
+              replay: Boolean(execution?.randomDraws),
+            });
+          }
+          return runJvmClass(directory, name.join('.'), execution, {
+            timeout: 30_000,
+          });
+        },
+      };
+    },
   },
 };
+
+function hasFixtureIO({
+  input,
+  stdinFile,
+  args,
+  files,
+  written,
+  stderr,
+  rootArgument,
+  symlinks,
+  directories,
+  emptyDirectories,
+  absent,
+}) {
+  return (
+    input !== undefined ||
+    stdinFile !== undefined ||
+    stderr !== undefined ||
+    Object.keys(files ?? {}).length ||
+    symlinks !== undefined ||
+    rootArgument ||
+    [args, written, directories, emptyDirectories, absent].some(
+      (items) => items?.length
+    )
+  );
+}
+
+function nativeSourceFile(target, runner, randomDraws) {
+  const [base] = target.split('@');
+  if (base === 'kotlin' && randomDraws) {
+    return 'Main.kt';
+  }
+  return (
+    {
+      java: 'Main.java',
+      swift: 'main.swift',
+      ada: 'main.adb',
+    }[base] ?? `program${runner.extension ?? extensions[target]}`
+  );
+}
+
+function prepareContractExecution(binary, workdir, fixture, target) {
+  const { randomDraws } = fixture;
+  if (randomDraws === undefined) {
+    return binary || hasFixtureIO(fixture)
+      ? prepareExecution(workdir, fixture)
+      : undefined;
+  }
+  if (!isRandomDrawFixture(randomDraws)) {
+    throw new Error('malformed random draw fixture');
+  }
+  const [base] = target.split('@');
+  if (
+    ![
+      'javascript',
+      'csharp',
+      'vb',
+      'typescript',
+      'python',
+      'java',
+      'kotlin',
+      'groovy',
+      'scala',
+      'julia',
+      'dart',
+      'swift',
+      'nim',
+      'd',
+      'rust',
+      'fortran',
+      'pascal',
+      'ada',
+      'zig',
+      'matlab',
+      'lean',
+      'gml',
+      'rocq',
+      'sql',
+      'bash',
+      'go',
+      'perl',
+      'r',
+      'php',
+      'lua',
+      'ruby',
+      'wat',
+      'wasm',
+      ...compiledMachines,
+      ...cFamilyTargets,
+    ].includes(base)
+  ) {
+    throw new Error(`no native random replay for ${target}`);
+  }
+  return { ...prepareExecution(workdir, fixture), randomDraws };
+}
+
+function observeContractProcess(runProgram, execution, fixture, target) {
+  if (fixture.stderr === undefined) {
+    return { stdout: runProgram(execution) };
+  }
+  let stderr;
+  const stdout = runProgram({
+    ...execution,
+    observeStderr(value) {
+      stderr = value;
+    },
+  });
+  if (typeof stderr !== 'string') {
+    throw new Error(`No native stderr observation for ${target}`);
+  }
+  return { stdout, stderr };
+}
+
+// Run a reviewed conformance program with the same toolchains as the
+// existing native translation checks. A missing runtime fails the caller.
+export function observeProgram(source, target, fixture) {
+  return observeBatch(source, target, [fixture])[0];
+}
+
+// Only reuse a compiled launch for ordinary input cases. Random replay
+// can change driver code and setup between runs, even with identical source.
+export function observePrograms(source, target, fixtures) {
+  const [base] = target.split('@');
+  if (
+    fixtures.length > 1 &&
+    [
+      ...compiledMachines,
+      'lean',
+      'rocq',
+      'java',
+      'scala',
+      'kotlin',
+      'csharp',
+      'vb',
+      'swift',
+      'go',
+      'rust',
+      'zig',
+      'nim',
+      'd',
+      'cpp',
+    ].includes(base) &&
+    fixtures.every((f) => !f.randomDraws && hasFixtureIO(f))
+  ) {
+    return observeBatch(source, target, fixtures);
+  }
+  return fixtures.map((f) => observeProgram(source, target, f));
+}
+
+function observeBatch(source, target, fixtures) {
+  const [fixture] = fixtures;
+  const binary = binaryRunners[target];
+  const runner = binary ?? observationRunners[target] ?? runners[target];
+  if (!runner || runner.unavailable || !available(runner.tool)) {
+    throw new Error(
+      runner?.unavailable ?? `No available native runner for ${target}`
+    );
+  }
+  const [base] = target.split('@');
+  const directory = mkdtempSync(join(tmpdir(), 'rosetta-native-'));
+  try {
+    const prepared = binary?.prepare(source, directory);
+    const file =
+      prepared?.file ??
+      join(directory, nativeSourceFile(target, runner, fixture.randomDraws));
+    writeFileSync(file, source);
+    if (adjacentLibraryModules.has(base)) {
+      copyLibraries(directory, base);
+    }
+    const library = usesContractLibrary(base, source)
+      ? copyLibraries(directory, target === 'swift@1' ? target : base)
+      : [];
+    let launch;
+    return fixtures.map((sample, index) => {
+      const workdir = join(directory, index === 0 ? 'files' : `files-${index}`);
+      const execution = prepareContractExecution(
+        binary,
+        workdir,
+        sample,
+        target
+      );
+      if (fixtures.length > 1 && !launch) {
+        execution.onCompiled = (runProgram) => {
+          launch = runProgram;
+        };
+      }
+      const runProgram =
+        launch ??
+        ((io) => (prepared ? prepared.run(io) : runner.run(file, library, io)));
+      return {
+        ...observeContractProcess(runProgram, execution, sample, target),
+        files: observeFiles(workdir, sample),
+      };
+    });
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
 
 const languageOf = (file) =>
   Object.keys(extensions).find((id) => extensions[id] === extname(file));
@@ -765,6 +1299,7 @@ export function programFiles({
         (io || !ioFixtures.has(task))
     ),
     ...listed('hand-written'),
+    ...listed('independent'),
     ...(callables ? listed('callables') : []),
     ...(objects ? listed('objects-and-concurrency') : []),
   ];
@@ -899,6 +1434,9 @@ if (
         );
         const library =
           commonLibrary ||
+          // C and Zig share managed storage for scalar sequences.
+          target === 'c' ||
+          target === 'zig' ||
           collectionTasks.has(task) ||
           runtimeTasks.has(task) ||
           fixture

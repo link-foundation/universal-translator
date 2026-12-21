@@ -1,4 +1,6 @@
+import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
@@ -15,8 +17,12 @@ import {
   extractLycheeRequestOptions,
   parseAcceptRanges,
   parseLycheeFailures,
+  recoverRosettaLinks,
+  remainingFailures,
+  reportVerdict,
   recheckUnanswered,
 } from '../../scripts/recheck-broken-links.mjs';
+import { CatalogChallenge } from '../../scripts/rosetta-catalog.mjs';
 import { splitRecoveredUrls } from '../../scripts/check-web-archive.mjs';
 import { itUnless, sandboxed } from './helpers/skip.js';
 
@@ -37,7 +43,146 @@ function once(fn) {
   };
 }
 
+describe('pinned Rosetta Code URLs', () => {
+  it('pins task and dictionary references to revisions in the catalog', async () => {
+    for (const file of [
+      'README.md',
+      'priority.md',
+      'integer-search/text-scalars.md',
+    ]) {
+      const doc = readFileSync(`examples/rosetta/${file}`, 'utf8');
+      const links = [
+        ...doc.matchAll(/\((https:\/\/rosettacode\.org\/[^)\s]+)\)/gu),
+      ];
+      assert.ok(links.length > 0, file);
+      const failures = parseLycheeFailures(
+        links.map(([, url]) => `- [403] <${url}>`).join('\n')
+      );
+      const review = await recoverRosettaLinks(failures, () => {
+        throw new CatalogChallenge('HTTP 403 (Cloudflare challenge)');
+      });
+      expect(remainingFailures(failures, review)).toEqual([]);
+    }
+  });
+
+  it('only recovers a challenged permalink with verified MediaWiki content for its pinned page', async () => {
+    const url = 'https://rosettacode.org/wiki/Special:PermanentLink/420285';
+    const old = 'https://rosettacode.org/w/index.php?oldid=420285';
+    const failures = parseLycheeFailures(
+      [
+        `- [403] <${old}>`,
+        `- [403] <${old}&diff=123>`,
+        `- [403] <${url}> | Rejected status code: 403 Forbidden`,
+        `- [403] <${url}/extra>`,
+        `- [403] <${url}0>`,
+        `- [403] <${url.replace('rosettacode.org', 'example.com')}>`,
+        `- [404] <${url.replace('420285', '418313')}>`,
+      ].join('\n')
+    );
+    const content = 'pinned text';
+    const revision = {
+      revid: 420285,
+      sha1: createHash('sha1').update(content).digest('hex'),
+      slots: { main: { contentmodel: 'wikitext', content } },
+    };
+    const page = { ns: 0, pageid: 832, revisions: [revision] };
+    const recover = (entry) =>
+      recoverRosettaLinks(
+        failures,
+        once((query) => {
+          expect(query.revids).toBe('420285');
+          return { query: { pages: [entry] } };
+        })
+      );
+    const review = await recover(page);
+    expect([...review.recovered].sort()).toEqual([old, url].sort());
+    expect(remainingFailures(failures, review)).toEqual([
+      failures[1],
+      ...failures.slice(3),
+    ]);
+    for (const other of [
+      { ...page, pageid: 999 },
+      { ...page, revisions: [] },
+      { ...page, revisions: [{ ...revision, revid: 418313 }] },
+      { ...page, revisions: [{ ...revision, sha1: 'bad' }] },
+    ]) {
+      await assert.rejects(recover(other), /invalid content/u);
+    }
+  });
+
+  it('identifies only exact revision queries in a challenged batch', async () => {
+    const old = 'https://rosettacode.org/w/index.php?oldid=420276';
+    const failures = parseLycheeFailures(
+      [
+        `- [403] <${old}>`,
+        `- [403] <${old}&action=edit>`,
+        `- [403] <${old}0>`,
+        `- [403] <${old.replace('index.php', 'indexXphp')}>`,
+        `- [404] <${old}>`,
+      ].join('\n')
+    );
+    const review = await recoverRosettaLinks(failures, () => {
+      throw new CatalogChallenge('HTTP 403 (Cloudflare challenge)');
+    });
+    expect([...review.blocked]).toEqual([old]);
+    expect(remainingFailures(failures, review)).toEqual(failures.slice(1));
+  });
+
+  it('separates a challenged catalog batch from real failures and recoveries', async () => {
+    const url = 'https://rosettacode.org/wiki/Special:PermanentLink/420285';
+    const failures = parseLycheeFailures(
+      [
+        `- [403] <${url}> (at 85:188) | Rejected status code: 403 Forbidden`,
+        `- [403] <${url.replace('420285', '418313')}>`,
+        `- [403] <${url}0>`,
+        `- [403] <${url}.>`,
+        `- [404] <${url}>`,
+        '- [403] <https://example.com/>',
+      ].join('\n')
+    );
+    const review = await recoverRosettaLinks(failures, () => {
+      throw new CatalogChallenge('HTTP 403 (Cloudflare challenge)');
+    });
+    expect(review.recovered.size).toBe(0);
+    expect(review.blocked.size).toBe(2);
+    const counts = {
+      blockedCount: review.blocked.size,
+      finalFailureCount: 0,
+      stillBrokenCount: 0,
+      recoveredCount: 0,
+      unansweredCount: 0,
+    };
+    expect(reportVerdict(counts)).toBe('challenge_only');
+    expect(reportVerdict({ ...counts, finalFailureCount: 1 })).toBe(null);
+    expect(reportVerdict({ ...counts, stillBrokenCount: 1 })).toBe(null);
+    expect(remainingFailures(failures.slice(0, 2), review)).toEqual([]);
+    expect(remainingFailures(failures, review)).toEqual(failures.slice(2));
+    await assert.rejects(
+      recoverRosettaLinks(failures, () => {
+        throw new Error('HTTP 403');
+      }),
+      /HTTP 403/u
+    );
+  });
+});
+
 describe('lychee report classification', () => {
+  it('keeps bare 404s after a challenged link and ignores redirect entries', () => {
+    const report = [
+      '## Errors per input',
+      '- [403] <https://rosettacode.org/w/index.php?oldid=420276>',
+      '- [404] <https://example.com/missing>',
+      '## Redirects per input',
+      '- [301] <https://example.com/redirect>',
+    ].join('\r\n');
+    expect(
+      parseLycheeFailures(report).map(({ status, detail }) => [status, detail])
+    ).toEqual([
+      [403, ''],
+      [404, ''],
+    ]);
+  });
+
   it('marks a failure carrying a status code as final', () => {
     const failures = parseLycheeFailures(fixtureReport);
     const answered = failures.filter((failure) => failure.answered);

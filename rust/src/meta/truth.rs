@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::tree::{Node, rewrite, walk};
+use super::tree::{Node, Value, binary, number, rewrite, walk};
 
 const COMPARISONS: [&str; 6] = [
     "equal",
@@ -55,14 +55,14 @@ fn zero_test(expression: &Node) -> Option<&Node> {
 }
 
 /// Functions called somewhere other than as a condition.
-fn used_otherwise(program: &Node) -> HashSet<String> {
+fn used_otherwise(program: &Node, zero_only: bool) -> HashSet<String> {
     let mut as_condition: HashMap<String, usize> = HashMap::new();
     let mut all: HashMap<String, usize> = HashMap::new();
     let mut condition = |expression: Option<&Node>| {
         let Some(expression) = expression else {
             return;
         };
-        let call = if expression.is("Call") {
+        let call = if !zero_only && expression.is("Call") {
             Some(expression)
         } else {
             zero_test(expression)
@@ -111,8 +111,39 @@ fn returns_bits_or_truth(body: &Node, truth_functions: &HashSet<String>, called:
 }
 
 pub fn raise_truth_functions(program: Node) -> Node {
+    raise_functions(program, false)
+}
+
+/// Numeric predicate results must be used exclusively in zero tests.
+/// Check the final return as well, so no path can fall through.
+pub(crate) fn raise_integer_predicates(program: Node) -> Node {
+    raise_functions(program, true)
+}
+
+fn integer_predicate(item: &Node) -> bool {
+    let Some(body) = item.node("body") else {
+        return false;
+    };
+    if item.str("returnType") != Some("integer")
+        || !body
+            .nodes("statements")
+            .last()
+            .is_some_and(|stmt| stmt.is("Return"))
+    {
+        return false;
+    }
+    let mut bits = true;
+    walk(body, |node| {
+        if node.is("Return") {
+            bits &= is_number(node.node("value"), &[0.0, 1.0]);
+        }
+    });
+    bits
+}
+
+fn raise_functions(program: Node, zero_only: bool) -> Node {
     let functions = program.node_list("functions");
-    let otherwise = used_otherwise(&program);
+    let otherwise = used_otherwise(&program, zero_only);
     let mut called = HashSet::new();
     walk(&program, |current| {
         if current.is("Call") {
@@ -124,6 +155,7 @@ pub fn raise_truth_functions(program: Node) -> Node {
         .filter(|item| {
             let name = item.str("name").unwrap_or_default();
             !otherwise.contains(name)
+                && (!zero_only || (called.contains(name) && integer_predicate(item)))
                 && matches!(item.str("returnType"), None | Some("integer" | "boolean"))
         })
         .collect();
@@ -199,6 +231,100 @@ fn raise_return(mut current: Node) -> Node {
             "value",
             Node::new("Boolean").with("value", value == Some(1.0)),
         );
+    }
+    current
+}
+
+// Python and JavaScript short-circuit operators return operands. Only
+// convert their operands where the surrounding expression tests truth.
+pub(crate) fn normalize_numeric_tests(program: Node, language: &str) -> Node {
+    fn predicate(parent: &mut Node, key: &str, language: &str) {
+        let Some(Value::Node(mut value)) = parent.remove(key) else {
+            return;
+        };
+        if is_logical(&value) {
+            predicate(&mut value, "left", language);
+            predicate(&mut value, "right", language);
+        }
+        let kind = value.str("type");
+        if kind == Some("integer") || (language == "objc" && kind == Some("real")) {
+            let origin = value.origin.clone();
+            value = binary("notEqual", value, number(0.0).with("type", "integer"))
+                .with("type", "boolean");
+            value.origin = origin;
+        }
+        parent.set(key, value);
+    }
+    rewrite(program, |mut current| {
+        if matches!(current.kind.as_str(), "While" | "If" | "Query") {
+            predicate(&mut current, "condition", language);
+        } else if current.is("Unary") && current.str("operator") == Some("not") {
+            predicate(&mut current, "operand", language);
+        }
+        current
+    })
+}
+
+// Double negation distinguishes stored Perl predicates from ordinary counters.
+fn map_bindings(mut current: Node, transform: impl Fn(&mut Node)) -> Node {
+    match current.kind.as_str() {
+        "Call" => {
+            if let Some(Value::List(arguments)) = current.fields.get_mut("arguments") {
+                for arg in arguments {
+                    if let Value::Node(value) = arg {
+                        transform(value);
+                    }
+                }
+            }
+        }
+        "Declaration" | "Assignment" => {
+            if let Some(Value::Node(value)) = current.fields.get_mut("value") {
+                transform(value);
+            }
+        }
+        _ => {}
+    }
+    current
+}
+
+pub(crate) fn spell_truth_bindings(program: Node, (yes, no): (&str, &str)) -> Node {
+    let spell = |value: &mut Node| {
+        if value.is("Boolean") {
+            let truth = value.flag("value") == Some(true);
+            if (truth && yes != "1") || (!truth && no != "0") {
+                return;
+            }
+            let negate = |operand: Node| {
+                Node::new("Unary")
+                    .with("operator", "not")
+                    .with("operand", operand)
+            };
+            let bit = number(if truth { 1.0 } else { 0.0 });
+            *value = crate::source_origins::inherit(negate(negate(bit)), value);
+        }
+    };
+    rewrite(program, |current| map_bindings(current, spell))
+}
+
+// Common library flags are recognized before general truth values.
+pub(crate) fn predicate_bit(value: &Node) -> Option<bool> {
+    if value.is("Unary")
+        && value.str("operator") == Some("not")
+        && let Some(inner) = value.node("operand")
+        && inner.is("Unary")
+        && inner.str("operator") == Some("not")
+        && let Some(bit) = inner.node("operand")
+        && (bit.is_number(0.0) || bit.is_number(1.0))
+    {
+        return Some(bit.is_number(1.0));
+    }
+    None
+}
+
+pub(crate) fn read_truth_binding(current: Node) -> Node {
+    if let Some(bit) = predicate_bit(&current) {
+        let predicate = Node::new("Boolean").with("value", bit);
+        return crate::source_origins::inherit(predicate, &current);
     }
     current
 }

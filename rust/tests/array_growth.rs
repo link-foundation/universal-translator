@@ -1,0 +1,949 @@
+use universal_translator::{Mode, Translator};
+
+#[test]
+fn reads_php_empty_subscript_stores_as_append_in_both_editions() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for id in ["php", "php@5"] {
+        let read = |tail: &str| translator.to_meta(&format!("<?php $items = array(7); {tail}"), id);
+        let append = read("$items[] = 1 + 2;").unwrap();
+        let call = read("array_push($items, 1 + 2);").unwrap();
+        assert_eq!(meaning_difference(&call, &append), None);
+        let store = read("$items[0] = 3;").unwrap();
+        assert!(meaning_difference(&store, &append).is_some());
+        for bad in [
+            "items[] = 3;",
+            "$items[] += 3;",
+            "$items[]++;",
+            "$items[] = ;",
+        ] {
+            assert!(read(bad).is_err(), "{bad}");
+        }
+    }
+    assert!(translator.to_meta("items[] = 1;", "javascript").is_err());
+}
+
+#[test]
+fn returns_filled_arrays_with_the_declared_element_type() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for target in [
+        "ada",
+        "pascal",
+        "vb",
+        "cpp",
+        "lua",
+        "lua@5.1",
+        "javascript@es5",
+        "c",
+    ] {
+        for fill in ["0.0", "3"] {
+            let source = format!(
+                "function makeRow(n) {{ return new Array(n + 2).fill({fill}); }} const data = makeRow(5); console.log(data[0]);"
+            );
+            let expected = translator.to_meta(&source, "javascript").unwrap();
+            let written = translator
+                .translate(&source, "javascript", target, Mode::default())
+                .unwrap();
+            let read = translator.to_meta(&written, target).unwrap();
+            assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+        }
+    }
+}
+
+#[test]
+fn forwards_real_c_buffers_without_shadowing_parameters() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = "function seed(utarrayresult1) { return new Array(utarrayresult1 + 1).fill(0.0); } function again(n) { return seed(n); } let data = again(3); data[0] = 2.5; data = again(4); console.log(data[0]);";
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let written = translator
+        .translate(source, "javascript", "c", Mode::default())
+        .unwrap();
+    assert!(written.contains("utarrayresult2"), "{written}");
+    let read = translator.to_meta(&written, "c").unwrap();
+    assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+}
+
+#[test]
+fn wraps_fortran_expressions_outside_quoted_text() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let values = [r#""a b'c""#; 36].join(", ");
+    let condition = (0..16)
+        .map(|i| format!("n === {i}"))
+        .collect::<Vec<_>>()
+        .join(" || ");
+    let source = format!(
+        r#"function pick(labels, n) {{ if ({condition}) {{ return labels[n]; }} return "?"; }} console.log(pick([{values}], 1));"#
+    );
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    let written = translator
+        .translate(&source, "javascript", "fortran", Mode::default())
+        .unwrap();
+    assert!(written.lines().all(|line| line.len() <= 132), "{written}");
+    assert!(written.contains("'a b''c'"), "{written}");
+    let read = translator.to_meta(&written, "fortran").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+}
+
+#[test]
+fn separates_objc_argument_collections_from_local_text_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = r#"const args = process.argv.slice(2); const labels=["A","B"];console.log(args[0]); console.log(labels[0]);"#;
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    let written = translator
+        .translate(source, "javascript", "objc", Mode::default())
+        .unwrap();
+    assert!(written.contains("[[args at:0] str]"), "{written}");
+    assert!(written.contains("labels[0]"), "{written}");
+    let read = translator.to_meta(&written, "objc").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+}
+
+#[test]
+fn passes_character_arrays_to_a_function() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source =
+        r#"function pick(items, i) { return items[i]; } console.log(pick(["A", "B"], 1));"#;
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    for (target, marker) in [
+        ("objc", "(const char *[])"),
+        ("fortran", "character(len=*), dimension(:)"),
+    ] {
+        let written = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains(marker), "{written}");
+        let read = translator.to_meta(&written, target).unwrap();
+        assert_eq!(meaning_difference(&expected, &read), None, "{written}");
+    }
+}
+
+#[test]
+fn zig_preserves_text_array_size_and_element_type() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for values in [r#"["a", "b"]"#, r#"new Array(2).fill("")"#] {
+        let source =
+            format!("const labels = {values}; console.log(labels.length); console.log(labels[0]);");
+        let expected = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "zig", Mode::default())
+            .unwrap();
+        assert!(written.contains("[]const u8"), "{written}");
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "zig").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
+fn zig_grows_only_owned_slices() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const a = [1]; if (true) a.push(a[0] + 1); console.log(a[1]);",
+        "const a = []; a.push(2.5); console.log(a[0]);",
+        r#"const a = ["text"]; a.push("hello"); console.log(a[1]);"#,
+        "const a = new Array(2).fill(0); a.push(7); console.log(a[2]);",
+        "function make() { const a = []; a.push(3); return a; } const xs = make(); xs.push(7); console.log(xs[1]);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "zig", Mode::default())
+            .unwrap();
+        assert!(written.contains("common_library.appendValue("), "{written}");
+        assert!(
+            written.contains("defer common_library.releaseInput();"),
+            "{written}"
+        );
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "zig").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+    let alias = "const a = [1]; const b = a; a.push(2); console.log(b.length);";
+    assert!(
+        translator
+            .translate(alias, "javascript", "zig", Mode::default())
+            .unwrap_err()
+            .to_string()
+            .contains("array-growth")
+    );
+    let foreign = "const common_library = @import(\"unrelated.zig\");\npub fn main() void { var a = .{1}; a = common_library.appendValue(a, 2); }";
+    let meta = translator.to_meta(foreign, "zig").unwrap();
+    assert!(
+        !universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"),
+        "{meta:?}"
+    );
+}
+
+#[test]
+fn empty_list_element_from_append() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for (value, kind) in [("\"hello\"", "String"), ("1.25", "double")] {
+        let source = format!("const a = []; if (true) {{ a.push({value}); }} console.log(a[0]);");
+        let expected = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "dart", Mode::default())
+            .unwrap();
+        assert!(
+            written.contains(&format!("List<{kind}> a = []")),
+            "{written}"
+        );
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "dart").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
+fn dart_grows_lists_and_preserves_fixed_or_unknown_receivers() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const a = [1]; if (true) a.push(2); console.log(a[1]);",
+        "const a = new Array(2).fill(0); a.push(7); console.log(a[2]);",
+        "function make() { const a = []; return a; } const xs = make(); xs.push(7); console.log(xs[0]);",
+        "const a = [1]; const b = a; a.push(2); console.log(b.length);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "dart", Mode::default())
+            .unwrap();
+        assert!(written.contains(".add("), "{written}");
+        if source.contains("= []") {
+            assert!(written.contains("List<int> a = []"), "{written}");
+        }
+        if source.contains(".fill(") {
+            assert!(written.contains("growable: true"), "{written}");
+        }
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "dart").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+    for source in [
+        "void main() { final a = List.filled(2, 0); a.add(1); }",
+        "void main() { final a = List.filled(2, 0, growable: false); a.add(1); }",
+        "void main() { final a = [1]; a.add(2, 3); }",
+        "void main() { final a = [1]; final b = a.add(2); }",
+        "void main() { final a = getSet(); a.add(2); }",
+        "void main() { events.add(2); }",
+    ] {
+        let meta = translator.to_meta(source, "dart").unwrap();
+        assert!(
+            !universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"),
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn julia_array_appends_and_lexical_bindings() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const a = [1]; a.push(2); console.log(a[1]);",
+        "function make() { const a = []; return a; } const xs = make(); xs.push(7);",
+        "const length = 2; const a = [3]; console.log(length + a.length);",
+        "const dog = 1; const Dog = 2; const Δ = 3; console.log(dog + Dog + Δ);",
+        "function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));",
+        "const data = [1]; for (const x of data) { console.log(x); } const x = 2; console.log(x);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "julia", Mode::default())
+            .unwrap();
+        if source.contains(".push(") {
+            assert!(written.contains("push!("), "{written}");
+        }
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "julia").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+    for source in [
+        "a = [1]\npush!(a, 2, 3)",
+        "a = [1]\nb = push!(a, 4)",
+        "function push!(a, b)\n    return b\nend\na = [1]\npush!(a, 4)",
+        "function run(push!)\n    a = [1]\n    push!(a, 4)\nend",
+    ] {
+        let meta = translator.to_meta(source, "julia").unwrap();
+        assert!(!universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"));
+    }
+}
+
+#[test]
+fn r_widens_sequence_elements_before_integer_products_overflow() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "function powers(limit) { for (let k=1; k<limit; k++) { console.log(k*k*k*k*k); } } powers(250);",
+        "for (let k=150; k<155; k++) { console.log(k*k*k*k*k); }",
+    ] {
+        let written = translator
+            .translate(source, "javascript", "r", Mode::default())
+            .unwrap();
+        assert!(written.contains(" in base::as.double("), "{written}");
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "r").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
+fn r_grows_vectors_and_preserves_returned_arrays_and_arguments() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const data = [1]; for (const x of data) { console.log(x); } for (const y of data) { const x = y+1; console.log(x); }",
+        "const values = [1]; values.push(7); console.log(values[1]);",
+        "function make() { const a = []; a.push(2); return a; } const xs = make(); xs.push(7);",
+        "const args = process.argv.slice(2); console.log(args[0]);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "r", Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "r").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
+fn lua_and_r_appends_closures_text_arguments_and_distinct_names() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "function series(n) { let total = 0; for (let i=0; i<n; i++){total+=i;}return total;}console.log(series(0));console.log(series(4));",
+        "const table = []; table.push(7); console.log(table[0]);",
+        "function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));",
+        "function format(n) { return `${n}`; } console.log(format(7));",
+        "const dog = 1; const Dog = 2; const Δ = 3; console.log(dog + Dog + Δ);",
+        "const args = process.argv.slice(2); console.log(args[0]);",
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        for target in ["lua", "lua@5.1", "r"] {
+            let written = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            if target != "r" && source.contains("table.push") {
+                assert!(written.contains("table.insert("), "{written}");
+            }
+            assert_eq!(
+                meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+                None,
+                "{written}"
+            );
+        }
+    }
+}
+
+#[test]
+fn lua_indexed_insert_and_shadowed_table_are_not_appends() {
+    let translator = Translator::new();
+    for source in [
+        "local a = {1}\ntable.insert(a, 1, 7)",
+        "local table = {}\nlocal a = {1}\ntable.insert(a, 7)",
+    ] {
+        let meta = translator.to_meta(source, "lua").unwrap();
+        assert!(!universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"));
+    }
+}
+
+#[test]
+fn appends_to_list_results_and_file_bytes() {
+    let translator = Translator::new();
+    for (language, source) in [
+        (
+            "javascript",
+            "function make() { const a = []; return a; } const xs = make(); xs.push(7);",
+        ),
+        (
+            "python",
+            "def make():\n    a = []\n    return a\nxs = make()\nxs.append(7)",
+        ),
+        (
+            "go",
+            "func makeList() []int { return []int{1} }\nfunc main() { xs := makeList()\n xs = append(xs, 7) }",
+        ),
+        (
+            "rust",
+            "fn make() -> Vec<i64> { let a = vec![1]; return a; } fn main() { let mut xs = make(); xs.push(7); }",
+        ),
+        (
+            "javascript",
+            "import { readFileBytes } from \"./common-library.mjs\";\nconst xs = readFileBytes(\"bytes.bin\"); xs.push(7);",
+        ),
+    ] {
+        let (target, call) = if language == "python" {
+            ("javascript", "xs.push(7)")
+        } else {
+            ("python", "xs.append(7)")
+        };
+        let output = translator
+            .translate(source, language, target, Mode::default())
+            .unwrap();
+        assert!(output.contains(call), "{output}");
+    }
+}
+
+#[test]
+fn leaves_uncertain_results_unresolved() {
+    let translator = Translator::new();
+    for body in [
+        "if (true) return [];",
+        "return 1;",
+        "if (true) return []; return 1;",
+        "let a = []; a = 1; return a;",
+        "let a = []; if (true) { let a = 1; return a; } return a;",
+    ] {
+        let source = format!("function make() {{ {body} }} const xs = make(); xs.push(7);");
+        let err = translator
+            .translate(&source, "javascript", "python", Mode::default())
+            .unwrap_err();
+        assert!(
+            err.to_string().contains("does not support unknown-member"),
+            "{err}"
+        );
+    }
+}
+
+#[test]
+fn copies_a_rust_vector_before_a_local_mutation() {
+    let source = r#"fn main() {
+        let index = 0;
+        let a = vec![5, 8];
+        let mut b = a.clone();
+        b[index] = 9;
+        b.push(11);
+        println!("{}", a[index]);
+        println!("{}", b[index]);
+    }"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "rust").unwrap();
+    let statements = meta.node("main").unwrap().nodes("statements");
+    assert!(statements[2].node("value").unwrap().is("NewArray"));
+    assert_ne!(statements[3].str("variable"), Some("index"));
+    for to in ["python", "go", "javascript", "rust"] {
+        let output = translator
+            .translate(source, "rust", to, Mode::default())
+            .unwrap();
+        let reread = translator.to_meta(&output, to).unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &reread),
+            None,
+            "{output}"
+        );
+    }
+    let scalar =
+        r#"fn main() { let s = String::from("a"); let b = s.clone(); println!("{}", b); }"#;
+    assert!(
+        translator
+            .translate(scalar, "rust", "python", Mode::default())
+            .unwrap()
+            .contains("b = s")
+    );
+}
+
+#[test]
+fn copies_empty_text_and_real_vectors_without_shadowing_a_local() {
+    let translator = Translator::new();
+    for (items, vector, kind) in [
+        ("", "Vec<i64>", "array"),
+        (r#"String::from("Hi")"#, "Vec<String>", "array<text>"),
+        ("1.5, 2.7", "Vec<f64>", "array<real>"),
+    ] {
+        let source = format!(
+            r#"fn main() {{
+            let copyindex0 = 0;
+            let a: {vector} = vec![{items}];
+            let b = a.clone();
+            println!("{{}}", b.len());
+            println!("{{}}", copyindex0);
+        }}"#
+        );
+        let meta = translator.to_meta(&source, "rust").unwrap();
+        let statements = meta.node("main").unwrap().nodes("statements");
+        assert_eq!(statements[2].node("value").unwrap().str("type"), Some(kind));
+        assert_ne!(statements[3].str("variable"), Some("copyindex0"));
+        for to in ["python", "go", "javascript", "rust"] {
+            let output = translator
+                .translate(&source, "rust", to, Mode::default())
+                .unwrap();
+            let reread = translator.to_meta(&output, to).unwrap();
+            assert_eq!(
+                universal_translator::translator::meaning_difference(&meta, &reread),
+                None,
+                "{output}"
+            );
+        }
+    }
+}
+
+const DYNAMIC: &str = "function build(n) { const a = [7]; a.push(9); while (n > 0) { if (n % 2 === 0) a.push(n); n -= 1; } return a; } const b = build(12); b.push(0); console.log(b.length);";
+#[test]
+fn grows_owned_c_arrays_with_logical_lengths() {
+    let translator = Translator::new();
+    let meta = translator.to_meta(DYNAMIC, "javascript").unwrap();
+    let output = translator
+        .translate(DYNAMIC, "javascript", "c", Mode::default())
+        .unwrap();
+    assert!(output.contains("ut_heap_push(a, n)"));
+    assert!(output.contains("ut_heap_length(b)"));
+    for program in [&output, &output.replace('\n', "\r\n")] {
+        let read = translator.to_meta(program, "c").unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &read),
+            None
+        );
+    }
+    for (from, to) in [
+        ("length(b)", "size(b)"),
+        ("push(a, n)", "push(b, n)"),
+        ("item->length++", "item->length"),
+    ] {
+        let edit = output.replacen(from, to, 1);
+        assert_ne!(edit, output);
+        assert!(translator.to_meta(&edit, "c").is_err());
+    }
+}
+
+#[test]
+fn rejects_aliases_and_reassignments_in_resizable_storage() {
+    let translator = Translator::new();
+    for edit in ["const other = a;", "a = [3];"] {
+        let source = format!("let a = []; {edit} if (true) a.push(2); console.log(a.length);");
+        let err = translator
+            .translate(&source, "javascript", "c", Mode::default())
+            .unwrap_err();
+        assert!(err.to_string().contains("array-growth"), "{err}");
+    }
+}
+
+#[test]
+fn java_resize_requires_a_write_to_the_new_slot() {
+    let translator = Translator::new();
+    for source in [DYNAMIC, &DYNAMIC.replace("a.push(9)", "a.push(3000000000)")] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "java", Mode::default())
+            .unwrap();
+        assert!(output.contains("java.util.Arrays.copyOf(a, "));
+        if source != DYNAMIC {
+            assert!(output.contains("copyOf(a, Math.toIntExact(a.length + 1L))"));
+        }
+        let read = translator.to_meta(&output, "java").unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &read),
+            None
+        );
+        for fragment in ["a.length + 1", "a.length - 1"] {
+            let edit = output.replacen(fragment, &fragment.replace('1', "2"), 1);
+            assert_ne!(edit, output);
+            let broken = translator.to_meta(&edit, "java").unwrap();
+            assert!(universal_translator::translator::meaning_difference(&meta, &broken).is_some());
+        }
+    }
+}
+
+#[test]
+fn resizes_text_real_and_integer_arrays_without_changing_element_types() {
+    let source = r#"const labels = ["first", "🐝"];
+    const weights = [1.5];
+    const numbers = [7];
+    if (labels.length === 2) {
+      labels.push("São Paulo");
+      weights.push(2.75);
+      numbers.push(8);
+    }
+    console.log(labels[2]);
+    console.log(weights[1]);
+    console.log(numbers[1]);"#;
+    let translator = Translator::new();
+    let meta = translator.to_meta(source, "javascript").unwrap();
+    for target in ["c", "java"] {
+        let output = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        let marker = if target == "c" {
+            "ut_heap_strings(labels,"
+        } else {
+            "copyOf(labels,"
+        };
+        assert!(output.contains(marker));
+        let read = translator.to_meta(&output, target).unwrap();
+        assert_eq!(
+            universal_translator::translator::meaning_difference(&meta, &read),
+            None
+        );
+        if target == "c" {
+            let edit = output.replace("sizeof(*(a))", "sizeof(int)");
+            assert!(translator.to_meta(&edit, target).is_err());
+        }
+    }
+}
+
+#[test]
+fn distinguishes_array_parameters_from_callbacks_of_the_same_name() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } console.log(run(twice, first([1.5])));",
+        "function first(data) { return data[0]; } function twice(x) { return 2.0*x; } function run(data, x) { return data(x); } const data = [1.5]; console.log(run(twice, first(data)));",
+        "function first(data) { return data[0]; } console.log(first([1.5]));",
+        "const a = [1]; const b = []; b.push(a[0]); b.push(5); console.log(b[0]);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        for target in ["scala", "scala@2.9", "vb", "ada"] {
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            assert_eq!(
+                meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+                None,
+                "{output}"
+            );
+        }
+    }
+}
+
+#[test]
+fn allows_iteration_after_growth_but_rejects_appending_during_iteration() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let source = "const a = [1]; if (true) { a.push(2); } for (const x of a) { console.log(x); }";
+    let expected = translator.to_meta(source, "javascript").unwrap();
+    let during = source.replace("console.log(x);", "if (x === 1) { a.push(3); }");
+    for target in ["scala", "scala@2.9", "kotlin", "csharp", "java", "groovy"] {
+        let output = translator
+            .translate(source, "javascript", target, Mode::default())
+            .unwrap();
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&output, target).unwrap()),
+            None,
+            "{output}"
+        );
+        let error = translator
+            .translate(&during, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(error.to_string().contains("array-growth"), "{error}");
+    }
+}
+
+#[test]
+fn matches_only_owned_arrays_rebound_to_the_linked_append_result() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let sources = [
+        DYNAMIC,
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ];
+    for target in [
+        "csharp",
+        "csharp@5",
+        "vb",
+        "scala",
+        "scala@2.9",
+        "kotlin",
+        "groovy",
+    ] {
+        for source in sources {
+            let meta = translator.to_meta(source, "javascript").unwrap();
+            let output = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            let marker = if source == DYNAMIC {
+                "Value(a,"
+            } else {
+                "Value(labels,"
+            };
+            assert!(output.contains(marker), "{output}");
+            let read = translator.to_meta(&output, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+            let changed = output.replacen(marker, "Value(other,", 1);
+            let broken = translator.to_meta(&changed, target).unwrap();
+            assert!(meaning_difference(&meta, &broken).is_some());
+        }
+        let alias = "const a = [1]; const b = a; if (true) a.push(2); console.log(b.length);";
+        let err = translator
+            .translate(alias, "javascript", target, Mode::default())
+            .unwrap_err();
+        assert!(err.to_string().contains("array-growth"), "{err}");
+    }
+}
+
+#[test]
+fn keeps_user_defined_kotlin_append_functions_as_calls() {
+    let source = "fun utAppendValue(xs: IntArray, item: Int): IntArray { return xs }\nfun main() { var a = intArrayOf(1)\n a = utAppendValue(a, 2)\n println(a.size) }";
+    let tree = Translator::new().to_meta(source, "kotlin").unwrap();
+    assert!(
+        !tree
+            .node("main")
+            .unwrap()
+            .nodes("statements")
+            .iter()
+            .any(|s| s.is("ArrayAppend"))
+    );
+}
+
+#[test]
+fn grows_only_owned_d_arrays_with_a_singleton_concatenation() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        DYNAMIC,
+        "const a = [1, 2]; if (true) a.push(a[0] + a[1]); console.log(a[2]);",
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "d", Mode::default())
+            .unwrap();
+        assert!(output.contains(" ~= ["), "{output}");
+        let read = translator.to_meta(&output, "d").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+        assert!(
+            translator
+                .to_meta(&output.replacen("~= [", "~= [0, ", 1), "d")
+                .is_err()
+        );
+    }
+    for body in ["long[] a = [1]; auto b = a;", "long a = 0;"] {
+        assert!(
+            translator
+                .to_meta(&format!("void main() {{ {body} a ~= [2]; }}"), "d")
+                .is_err()
+        );
+    }
+    let alias = "const a = [1]; const b = a; if (true) a.push(2); console.log(b.length);";
+    let err = translator
+        .translate(alias, "javascript", "d", Mode::default())
+        .unwrap_err();
+    assert!(err.to_string().contains("array-growth"), "{err}");
+}
+
+#[test]
+fn appends_only_at_the_end_of_owned_pascal_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        DYNAMIC,
+        "const a = [1, 2]; a.push(a[0] + a[1]); a.push(a[2]); console.log(a[3]);",
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "pascal", Mode::default())
+            .unwrap();
+        assert!(output.contains("System.Insert("), "{output}");
+        let read = translator.to_meta(&output, "pascal").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+        let changed = output.replacen("System.Length(", "Other.Length(", 1);
+        assert_ne!(changed, output);
+        let broken = translator.to_meta(&changed, "pascal").unwrap();
+        assert!(meaning_difference(&meta, &broken).is_some());
+    }
+    let alias = "const a = [1]; const b = a; a.push(2); console.log(b.length);";
+    let err = translator
+        .translate(alias, "javascript", "pascal", Mode::default())
+        .unwrap_err();
+    assert!(err.to_string().contains("array-growth"), "{err}");
+}
+
+#[test]
+fn grows_owned_ada_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        DYNAMIC,
+        "const a = [1, 2]; a.push(a[0] + a[1]); a[2] = 4; a.push(a[2]); console.log(a[3]);",
+        r#"const labels = ["first"]; const numbers = [1.5]; if (true) { labels.push("🐝"); numbers.push(2.75); } console.log(labels[1]); console.log(numbers[1]);"#,
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        let output = translator
+            .translate(source, "javascript", "ada", Mode::default())
+            .unwrap();
+        assert!(output.contains(".Push ("), "{output}");
+        if source.contains("labels") {
+            assert!(output.contains("use Ada.Strings.Unbounded;"), "{output}");
+        }
+        let read = translator.to_meta(&output, "ada").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{output}");
+        let changed = output.replacen("Common_Library.Growing_Arrays", "Other.Growing_Arrays", 1);
+        assert_ne!(changed, output);
+        assert!(translator.to_meta(&changed, "ada").is_err());
+    }
+    let alias = "const a = [1]; const b = a; a.push(2); console.log(b.length);";
+    let err = translator
+        .translate(alias, "javascript", "ada", Mode::default())
+        .unwrap_err();
+    assert!(err.to_string().contains("array-growth"), "{err}");
+}
+
+#[test]
+fn d_initializes_text_and_real_arrays() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for fill in ["\"\"", "\"ab\"", "0.0", "1.5"] {
+        let source = format!("const data = new Array(3).fill({fill});\nconsole.log(data[0]);");
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "d", Mode::default())
+            .unwrap();
+        if fill.starts_with('"') {
+            assert!(written.contains("new string[3]"), "{written}");
+        } else {
+            assert!(written.contains("new double[3]"), "{written}");
+            assert!(written.contains(&format!("] = {fill};")), "{written}");
+        }
+        let read = translator.to_meta(&written, "d").unwrap();
+        assert_eq!(meaning_difference(&meta, &read), None, "{written}");
+    }
+}
+
+#[test]
+fn captures_the_original_rectangular_stride() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    let prefix = "const rows = 3; let cols = 4; const utstride = 7;";
+    for (language, source) in [
+        (
+            "javascript",
+            "const cells = Array.from({ length: 3 }, () => new Array(4).fill(0)); console.log(cells[0][4]);",
+        ),
+        (
+            "python",
+            "cells = [[0] * 4 for i in range(3)] * 2\nprint(cells[0][1])",
+        ),
+    ] {
+        assert!(translator.to_meta(source, language).is_err(), "{source}");
+    }
+    let declaration = "const cells = Array.from({ length: rows }, () => new Array(cols).fill(0));";
+    let source = format!(
+        "{prefix} {declaration} cols = 1; cells[2][3] = utstride; console.log(cells[2][3]);"
+    );
+    let flat = format!(
+        "{prefix} const utstride1 = cols; const cells = new Array(rows * utstride1).fill(0); cols = 1; cells[2 * utstride1 + 3] = utstride; console.log(cells[2 * utstride1 + 3]);"
+    );
+    let meta = translator.to_meta(&source, "javascript").unwrap();
+    let expected = translator.to_meta(&flat, "javascript").unwrap();
+    assert_eq!(meaning_difference(&meta, &expected), None);
+    let output = translator
+        .translate(&source, "javascript", "go", Mode::default())
+        .unwrap();
+    let read = translator.to_meta(&output, "go").unwrap();
+    assert_eq!(meaning_difference(&meta, &read), None);
+    for usage in [
+        "const row = cells[0];",
+        "cells[0] = [1];",
+        "console.log(cells.length);",
+        "cells[0][0][0] = 1;",
+        "cells[0][index()] = 2;",
+        "console.log(`${cells[0]}`);",
+    ] {
+        let input = format!("{prefix} {declaration} {usage}");
+        let err = translator.to_meta(&input, "javascript").unwrap_err();
+        assert!(err.to_string().contains("rectangular"), "{err}");
+    }
+    assert!(
+        translator
+            .to_meta(
+                "n = 4\nitems = [[0] * n for n in range(n)]\nprint(items[0][1])",
+                "python"
+            )
+            .is_err()
+    );
+}
+
+#[test]
+fn evaluates_a_destructured_return_once_without_capturing_source_variables() {
+    use universal_translator::translator::meaning_difference;
+    let t = Translator::new();
+    let source = r#"function swapped(a, b) {
+  console.log(a);
+  return [b, a];
+}
+const utpair1 = 7;
+const [first, second] = swapped(utpair1, 4);
+console.log(first);
+console.log(second);"#;
+    let flat = r#"function swapped(a, b) {
+  console.log(a);
+  return [b, a];
+}
+const utpair1 = 7;
+const utpair1Guard1 = swapped(utpair1, 4);
+const first = utpair1Guard1[0];
+const second = utpair1Guard1[1];
+console.log(first);
+console.log(second);"#;
+    let meta = t.to_meta(source, "javascript").unwrap();
+    assert_eq!(
+        meaning_difference(&meta, &t.to_meta(flat, "javascript").unwrap()),
+        None
+    );
+    for change in [
+        source.replace("[b, a]", "[b]"),
+        source.replace("[first, second]", "[first, first]"),
+        source.replace("utpair1, 4", "utpair1"),
+    ] {
+        assert!(t.to_meta(&change, "javascript").is_err());
+    }
+}
+
+#[test]
+fn preserves_triple_results_across_typed_calls_and_rejects_tuple_escapes() {
+    let t = Translator::new();
+    let go = r#"package main
+import "fmt"
+func split(n int) (int, int, int) {
+    return n - 1, n, n + 1
+}
+func main() {
+    a, b, c := split(4)
+    fmt.Println(a + b + c)
+}"#;
+    let rust = r#"fn split(n: i64) -> (i64, i64, i64) {
+    return (n - 1, n, n + 1);
+}
+fn main() {
+    let (a, b, c) = split(4);
+    println!("{}", a + b + c);
+}"#;
+    assert!(
+        t.translate(go, "go", "rust", Mode::default())
+            .unwrap()
+            .contains("-> Vec<i64>")
+    );
+    assert!(
+        t.translate(rust, "rust", "go", Mode::default())
+            .unwrap()
+            .contains(") []int")
+    );
+    for (input, language) in [
+        (go.replace("a, b, c :=", "a, b :="), "go"),
+        (rust.replace("let (a, b, c)", "let triple"), "rust"),
+    ] {
+        let err = t.to_meta(&input, language).unwrap_err();
+        assert!(err.to_string().contains("multiple result"), "{err}");
+    }
+}

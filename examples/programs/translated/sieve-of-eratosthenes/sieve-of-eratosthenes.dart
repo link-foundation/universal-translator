@@ -2,7 +2,7 @@
 
 void main() {
     final limit = 100;
-    final isPrime = List.filled(limit + 1, 1);
+    final isPrime = List.filled(limit + 1, 1, growable: true);
     isPrime[0] = 0;
     isPrime[1] = 0;
     for (var number = 2; number < limit + 1; number++) {

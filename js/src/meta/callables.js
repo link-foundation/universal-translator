@@ -107,8 +107,6 @@ const scalarTypes = {
   Interpolation: 'text',
   Boolean: 'boolean',
   Length: 'integer',
-  ArrayLiteral: 'array',
-  NewArray: 'array',
   ProcessArguments: 'array<text>',
   Null: 'object',
   RecordConstruction: 'record-type',
@@ -214,12 +212,16 @@ function* children(node) {
 }
 
 class CallableTypes {
-  constructor() {
+  constructor(implicitCalls) {
+    this.implicitCalls = implicitCalls;
+    this.calls = new WeakSet();
     this.types = new WeakMap();
     this.references = new WeakSet();
     this.invocations = new WeakMap();
     this.owners = new WeakMap();
     this.operations = [];
+    this.arrays = [];
+    this.indexes = [];
   }
 
   lookup(scope, name) {
@@ -321,16 +323,30 @@ class CallableTypes {
     return fromType(expression.type);
   }
 
+  name(expression, scope) {
+    const found = this.lookup(scope, expression.name);
+    if (found?.named) {
+      // Ada invokes a parameterless function by its bare name.
+      // Resolve the binding first so a local value can hide it.
+      const shape = root(found.type).shape;
+      if (
+        this.implicitCalls &&
+        expression.kind === 'Name' &&
+        shape?.parameters?.length === 0
+      ) {
+        this.calls.add(expression);
+        return shape.result;
+      }
+      this.references.add(expression);
+    }
+    return found?.type ?? fromType(expression.type);
+  }
+
   expression(expression, scope) {
     switch (expression.kind) {
       case 'Name':
-      case 'FunctionReference': {
-        const found = this.lookup(scope, expression.name);
-        if (found?.named) {
-          this.references.add(expression);
-        }
-        return found?.type ?? fromType(expression.type);
-      }
+      case 'FunctionReference':
+        return this.name(expression, scope);
       case 'Lambda':
       case 'BlockLambda':
         return this.lambda(expression, scope);
@@ -377,10 +393,17 @@ class CallableTypes {
       return slot(numberType(expression));
     }
     if (expression.kind === 'Index') {
-      const array = root(this.types.get(expression.array)).shape;
-      const element =
-        typeof array === 'string' && /^(?:array|sequence)<(.+)>$/u.exec(array);
-      return slot(element ? element[1] : 'integer');
+      const result = slot();
+      this.indexes.push([this.types.get(expression.array), result]);
+      return result;
+    }
+    if (['ArrayLiteral', 'NewArray'].includes(expression.kind)) {
+      const result = slot(
+        expression.type === 'array' ? undefined : expression.type
+      );
+      const values = expression.elements ?? [expression.fill];
+      this.arrays.push([values.map((item) => this.types.get(item)), result]);
+      return result;
     }
     return fromType(expression.type ?? scalarTypes[expression.kind]);
   }
@@ -485,6 +508,40 @@ class CallableTypes {
     }
     this.body(program.main, main, slot());
     this.resolveOperations();
+    // Let later calls supply real or text elements before falling back to
+    // integer arrays, including empty literals passed at an earlier call.
+    for (const [, result] of this.arrays) {
+      if (root(result).shape === undefined) {
+        connect(result, slot('array'));
+      }
+    }
+    this.resolveOperations();
+  }
+
+  resolveElements() {
+    let changed = false;
+    for (const [items, result] of this.arrays) {
+      if (root(result).shape !== undefined) {
+        continue;
+      }
+      const types = items.map((item) => root(item).shape);
+      if (types.includes('real')) {
+        connect(result, slot('array<real>'));
+        changed = true;
+      } else if (types.length && types.every((type) => type === 'text')) {
+        connect(result, slot('array<text>'));
+        changed = true;
+      }
+    }
+    for (const [array, result] of this.indexes) {
+      const type = root(array).shape;
+      if (typeof type === 'string' && root(result).shape === undefined) {
+        const element = /^(?:array|sequence)<(.+)>$/u.exec(type);
+        connect(result, slot(element ? element[1] : 'integer'));
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   resolveOperations() {
@@ -492,7 +549,7 @@ class CallableTypes {
     // when a callback parameter is connected at a later call site.
     let changed;
     do {
-      changed = false;
+      changed = this.resolveElements();
       for (const [operator, left, right, result] of this.operations) {
         if (root(result).shape !== undefined) {
           continue;
@@ -519,6 +576,9 @@ class CallableTypes {
     delete current.localFunction;
     const value = this.types.get(original);
     const type = value && spelling(value);
+    if (this.calls.has(original)) {
+      return node('Call', { callee: current.name, arguments: [] });
+    }
     if (this.references.has(original)) {
       return { ...current, kind: 'FunctionReference', type };
     }
@@ -565,6 +625,10 @@ class CallableTypes {
           : {}),
       };
     }
+    return this.typedFunction(current, value, type);
+  }
+
+  typedFunction(current, value, type) {
     if (current.kind === 'Function' && value) {
       const { parameters, result } = root(value).shape;
       if (
@@ -579,12 +643,13 @@ class CallableTypes {
           returnType: current.returnType ?? spelling(result),
         };
       }
+      return current;
     }
     return type?.startsWith('function<') ? { ...current, type } : current;
   }
 }
 
-export function inferCallables(program) {
+export function inferCallables(program, implicitCalls = false) {
   const names = new Set(program.functions.map((item) => item.name));
   let needed = false;
   walk(program, (item) => {
@@ -626,7 +691,7 @@ export function inferCallables(program) {
           ),
         }
   );
-  const types = new CallableTypes();
+  const types = new CallableTypes(implicitCalls);
   types.prepare(prepared);
   // Rewrite with the original identity available for the inferred slots.
   const annotate = (value) => {
@@ -642,4 +707,128 @@ export function inferCallables(program) {
     return inheritOrigin(types.typed(value, current), value);
   };
   return annotate(prepared);
+}
+
+// An immediately invoked, parameterless choice can stay an expression in
+// languages with lazy conditional values. No statements may be lost.
+function returnsValue(item) {
+  switch (item?.kind) {
+    case 'Block':
+      return item.statements.length === 1 && returnsValue(item.statements[0]);
+    case 'If':
+      return (
+        Boolean(item.condition) &&
+        returnsValue(item.then) &&
+        returnsValue(item.otherwise)
+      );
+    case 'Return':
+      return Boolean(item.value) && item.value.kind !== 'Lambda';
+    default:
+      return false;
+  }
+}
+
+export function conditionalBody(target) {
+  if (target?.kind !== 'BlockLambda' || target.parameters.length) {
+    return undefined;
+  }
+  const [branch] = target.body.statements;
+  return branch?.kind === 'If' && returnsValue(target.body)
+    ? branch
+    : undefined;
+}
+
+export function conditionalInvocation(item) {
+  return item.kind === 'Invoke' && !item.arguments.length
+    ? conditionalBody(item.target)
+    : undefined;
+}
+
+export function onlyConditionalClosures(program) {
+  let remaining = 0;
+  walk(program, (item) => {
+    if (item.kind === 'BlockLambda') {
+      remaining += 1;
+    } else if (conditionalInvocation(item)) {
+      remaining -= 1;
+    }
+  });
+  return remaining === 0;
+}
+
+// C can evaluate a lazy choice in place, but cannot keep a closure as a
+// value. Inference also annotates ordinary top-level functions with their
+// signature, so inspect their parameters and result separately.
+export function onlyConditionalValues(program) {
+  let choices = 0;
+  let other = false;
+  walk(program, (item) => {
+    if (item.kind === 'Invoke') {
+      choices += 1;
+      other ||=
+        !conditionalInvocation(item) ||
+        !['integer', 'real', 'boolean', 'text'].includes(item.type);
+    } else if (item.kind === 'Function') {
+      other ||=
+        !!functionSignature(item.returnType) ||
+        item.parameters.some(({ type }) => functionSignature(type));
+    } else if (item.kind !== 'BlockLambda') {
+      other ||=
+        ['Lambda', 'FunctionReference'].includes(item.kind) ||
+        !!functionSignature(item.type) ||
+        !!functionSignature(item.castType);
+    }
+  });
+  return choices > 0 && !other && onlyConditionalClosures(program);
+}
+
+// C, Ada and Pascal can pass a named scalar callback without allocating a
+// closure environment. Count uses as well as definitions so a reference
+// stored in a variable or returned to the caller cannot enter this path.
+export function onlyFunctionArguments(program) {
+  const functions = new Map(program.functions.map((item) => [item.name, item]));
+  const scalar = (type) => ['integer', 'real', 'boolean'].includes(type);
+  function simple(type) {
+    const signature = functionSignature(type);
+    return (
+      !!signature &&
+      (scalar(signature.result) || signature.result === 'nothing') &&
+      signature.parameters.every(scalar)
+    );
+  }
+  let references = 0;
+  let argumentsPassed = 0;
+  let valid = true;
+  walk(program, (item) => {
+    if (item.kind === 'Function') {
+      valid &&=
+        !functionSignature(item.returnType) &&
+        item.parameters.every(
+          ({ type }) => !functionSignature(type) || simple(type)
+        );
+    } else if (item.kind === 'Call') {
+      const params = functions.get(item.callee)?.parameters;
+      item.arguments.forEach((value, i) => {
+        if (
+          value.kind === 'FunctionReference' &&
+          value.type === params?.[i]?.type
+        ) {
+          argumentsPassed++;
+        }
+      });
+    } else if (item.kind === 'FunctionReference') {
+      references++;
+      valid &&= simple(item.type);
+    } else if (item.kind === 'Invoke') {
+      valid &&= item.target.kind === 'Name' && simple(item.target.type);
+    } else if (
+      ['Lambda', 'BlockLambda'].includes(item.kind) ||
+      functionSignature(item.castType) ||
+      (!['Name', 'Parameter'].includes(item.kind) &&
+        functionSignature(item.type))
+    ) {
+      valid = false;
+    }
+  });
+  return valid && references > 0 && argumentsPassed === references;
 }

@@ -25,14 +25,12 @@ ut_scalar_compare <- function(left, right) {
 
 palindrome <- function(input) {
     size <- ut_scalar_length(input)
-    index <- 0L
-    while (index < size) {
+    for (index in (function(lo, hi) if (lo < hi) lo:(hi - 1L) else base::integer())(0L, size)) {
         first <- ut_scalar_at(input, index)
         last <- ut_scalar_at(input, size - index - 1L)
         if (ut_scalar_compare(first, last) != 0L) {
             return("no")
         }
-        index <- index + 1L
     }
     return("yes")
 }

@@ -4,7 +4,58 @@
 
 use crate::formal::lexer::{Token, TokenType};
 use crate::formal::parser::{Parsed, Parser};
-use crate::meta::{Node, number, text};
+use crate::meta::{GrammarError, Node, callables::function_type, number, text};
+
+/// Read a Pascal procedural type or the profile following Ada's access.
+pub(super) fn read_callback_type(p: &mut Parser, separator: &str) -> Parsed<String> {
+    let scalar = |p: &mut Parser| -> Parsed<&'static str> {
+        let line = p.current().line;
+        let spelling = p.expect_name()?;
+        if (separator == ":" && spelling.eq_ignore_ascii_case("double"))
+            || (separator == "return" && spelling.eq_ignore_ascii_case("long_float"))
+        {
+            return Ok("real");
+        }
+        match p.type_of(&spelling) {
+            Some(kind @ ("integer" | "boolean")) => Ok(kind),
+            _ => Err(GrammarError::syntax(
+                format!("Unsupported callback type {spelling}"),
+                line,
+            )),
+        }
+    };
+    let is_function = p.accept("function");
+    if !is_function {
+        p.expect("procedure")?;
+    }
+    let mut types = Vec::new();
+    if p.accept("(") {
+        while !p.is(")") {
+            let mut count = 1;
+            p.expect_name()?;
+            while p.accept(",") {
+                p.expect_name()?;
+                count += 1;
+            }
+            p.expect(":")?;
+            if separator == "return" {
+                p.accept("in");
+            }
+            types.extend(std::iter::repeat_n(scalar(p)?.to_owned(), count));
+            if !p.accept(";") {
+                break;
+            }
+        }
+        p.expect(")")?;
+    }
+    let result = if is_function {
+        p.expect(separator)?;
+        scalar(p)?
+    } else {
+        "nothing"
+    };
+    Ok(function_type(&types, result))
+}
 
 /// A comment token as a Comment node, keeping where it stood (after code on
 /// the same line) and whether it was a block comment.
@@ -76,7 +127,12 @@ impl Parser {
 
     /// The meta type a language spells this way (Int64, Long, ...).
     pub(crate) fn type_of(&self, spelling: &str) -> Option<&'static str> {
-        if (self.syntax.id == "pascal" && spelling.eq_ignore_ascii_case("ansistring"))
+        if spelling.eq_ignore_ascii_case("ut_fn") && self.has_closure_handles() {
+            return Some("source:ut_fn");
+        }
+        if (self.syntax.id == "pascal"
+            && (spelling.eq_ignore_ascii_case("ansistring")
+                || spelling.eq_ignore_ascii_case("utf8string")))
             || (self.syntax.id == "ada" && spelling.eq_ignore_ascii_case("unbounded_string"))
         {
             return Some("text");

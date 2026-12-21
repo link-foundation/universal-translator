@@ -18,7 +18,7 @@ use std::fmt;
 use regex::Regex;
 
 use crate::formal::dialects::declared_variables;
-use crate::formal::{emitter, languages, text_building, text_operations};
+use crate::formal::{emitter, languages, runtime_operations, text_building};
 use crate::meta::{GrammarError, Node, block, later_calls, number, same_meaning, types};
 use crate::natural;
 use crate::translator::{Options, Translator};
@@ -682,7 +682,7 @@ fn write_between_markers(
     let syntax = languages::language_syntax(to)?;
     let limit = source.find(START_MARKER).unwrap_or(0);
     let mut builder = text_building::prepare_source(&source, &syntax);
-    let operations = text_operations::prepare_source(&source, &syntax, &builder.bindings);
+    let operations = runtime_operations::prepare_source(&source, &syntax, &builder.bindings);
     if operations.definitions.is_empty() {
         builder.definitions.clear();
     }

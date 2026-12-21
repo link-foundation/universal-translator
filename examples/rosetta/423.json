@@ -1,0 +1,15 @@
+{
+  "revision": 418049,
+  "scope": "priority",
+  "source": "// Universal Translator Unicode scalar operation: ut_scalar_at\n// prettier-ignore\nfunction ut_scalar_at(text, index) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [])[index] || \"\";\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\n// prettier-ignore\nfunction ut_scalar_length(text) {\n    return (text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || []).length;\n}\n\nfunction duplicate(text) {\n  let result = \"\";\n  for (let i = 0; i < ut_scalar_length(text); i++) {\n    result += ut_scalar_at(text, i);\n  }\n  return result;\n}\n\nconsole.log(duplicate(\"\"));\nconsole.log(duplicate(\"Hello\"));\nconsole.log(duplicate(\"🍏 and 🍊\"));\nconsole.log(duplicate(\"  \"));\nconsole.log(duplicate(\"λ\"));\nconsole.log(duplicate(\"a!\"));\n",
+  "sources": {
+    "python": "# Universal Translator Unicode scalar operation: ut_scalar_at\ndef ut_scalar_at(text, index):\n    return text[index:index + 1] if index >= 0 else \"\"\n\n# Universal Translator Unicode scalar operation: ut_scalar_length\ndef ut_scalar_length(text):\n    return len(text)\n\ndef duplicate(text):\n    result = \"\"\n    pos = 0\n    while pos < ut_scalar_length(text):\n        result += ut_scalar_at(text, pos)\n        pos += 1\n    return result\n\nprint(duplicate(\"\"))\nprint(duplicate(\"Hello\"))\nprint(duplicate(\"🍏 and 🍊\"))\nprint(duplicate(\"  \"))\nprint(duplicate(\"λ\"))\nprint(duplicate(\"a!\"))\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_length\nfunc ut_scalar_length(text string) int {\n    count := 0\n    for range text {\n        count++\n    }\n    return count\n}\n\n// Universal Translator Unicode scalar operation: ut_scalar_slice\nfunc ut_scalar_slice(text string, start int, end int) string {\n    values := []rune(text)\n    if start < 0 {\n        start = 0\n    }\n    if end > len(values) {\n        end = len(values)\n    }\n    if end <= start {\n        return \"\"\n    }\n    return string(values[start:end])\n}\n\nfunc duplicate(text string) string {\n    limit := ut_scalar_length(text)\n    return ut_scalar_slice(text, 0, limit)\n}\n\nfunc main() {\n    fmt.Println(duplicate(\"\"))\n    fmt.Println(duplicate(\"Hello\"))\n    fmt.Println(duplicate(\"🍏 and 🍊\"))\n    fmt.Println(duplicate(\"  \"))\n    fmt.Println(duplicate(\"λ\"))\n    fmt.Println(duplicate(\"a!\"))\n}\n",
+    "rust": "fn duplicate(text: &str) -> String {\n    let mut result = String::new();\n    result.push_str(text);\n    return result;\n}\n\nfn main() {\n    println!(\"{}\", duplicate(\"\"));\n    println!(\"{}\", duplicate(\"Hello\"));\n    println!(\"{}\", duplicate(\"🍏 and 🍊\"));\n    println!(\"{}\", duplicate(\"  \"));\n    println!(\"{}\", duplicate(\"λ\"));\n    println!(\"{}\", duplicate(\"a!\"));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "\nHello\n🍏 and 🍊\n  \nλ\na!\n"
+    }
+  ]
+}

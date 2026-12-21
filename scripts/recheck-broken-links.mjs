@@ -10,8 +10,8 @@
  * address range — is reported as broken without a single retry. This script
  * asks those URLs again, outside lychee.
  *
- * Definitive HTTP errors, including 404, remain final. Transient responses
- * require a successful re-request or GitHub contents API response to recover.
+ * A Rosetta Code revision that returned 403 needs a matching page, revision
+ * and content digest from MediaWiki. Other definitive errors stay final.
  *
  * Environment variables:
  *   - LYCHEE_OUTPUT: Path to the lychee markdown report
@@ -26,6 +26,8 @@
  *     (default: 5000; capped at 30000)
  *
  * GitHub Actions outputs:
+ *   - challenge_only: only catalog-pinned 403s remain after an explicit
+ *     MediaWiki Cloudflare challenge. Only PRs may defer this check.
  *   - all_recovered: 'true' when the report contained nothing but transient
  *     failures and every one of them answered healthy on re-check. Consumers
  *     must test `!= 'true'`, never `== 'false'`: a
@@ -40,6 +42,12 @@
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { extractErrorsSection } from './check-web-archive.mjs';
+import {
+  CatalogChallenge,
+  fetchPinnedRevisions,
+  readCatalog,
+} from './rosetta-catalog.mjs';
 
 // Environment-derived settings are read inside main(), not here: the Deno
 // test leg imports this module under `--allow-read` only, and any
@@ -65,12 +73,16 @@ const ACCEPT_DEFAULT = '100..=103,200..=299';
 export function parseLycheeFailures(content) {
   const failures = [];
   const entryPattern =
-    /^\s*(?:\*|-)\s+\[([^\]]+)\]\s+<?([^\s>|)]+)>?(?:\s+\(at [^)]*\))?\s*\|?\s*(.*)$/gim;
+    /^\s*(?:\*|-)\s+\[([^\]]+)\]\s+<?([^\s>]+)>?(?:\s+\(at [^)]*\))?\s*\|?\s*(.*)$/i;
 
-  let match;
-  while ((match = entryPattern.exec(content)) !== null) {
+  // A missing detail must never let whitespace consume the next failure.
+  for (const line of extractErrorsSection(content).split(/\r?\n/u)) {
+    const match = entryPattern.exec(line);
+    if (!match) {
+      continue;
+    }
     const marker = match[1].trim();
-    const url = match[2].trim().replace(/[.,;!?]+$/, '');
+    const url = match[2].trim();
     const detail = match[3].trim();
 
     if (!url) {
@@ -84,7 +96,7 @@ export function parseLycheeFailures(content) {
       ? Number(marker)
       : Number(detail.match(/rejected status code:?\s*(\d{3})/i)?.[1]);
     const retryable = !answered || isTransientStatus(status);
-    failures.push({ marker, url, detail, answered, retryable });
+    failures.push({ marker, url, detail, answered, retryable, status });
   }
 
   return failures;
@@ -309,6 +321,72 @@ export function allFailuresRecovered(counts) {
   );
 }
 
+// Do not accept a generic 403, an archive snapshot or the latest page at a
+// matching title. Only the exact pinned revision can identify the link.
+const revisionUrl =
+  /^https:\/\/rosettacode\.org\/(?:wiki\/Special:PermanentLink\/|w\/index\.php\?oldid=)([1-9]\d*)$/u;
+
+export async function recoverRosettaLinks(failures, get) {
+  const requested = new Map();
+  for (const { status, url } of failures) {
+    const revision = status === 403 && revisionUrl.exec(url)?.[1];
+    if (revision) {
+      // Query each revision once, even when both permalink forms occur.
+      if (!requested.has(revision)) {
+        requested.set(revision, new Set());
+      }
+      requested.get(revision).add(url);
+    }
+  }
+  const recovered = new Set();
+  const blocked = new Set();
+  if (requested.size) {
+    const tasks = (await readCatalog()).filter(({ revision }) =>
+      requested.has(String(revision))
+    );
+    try {
+      for await (const { revision } of fetchPinnedRevisions(tasks, get)) {
+        for (const url of requested.get(String(revision))) {
+          recovered.add(url);
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof CatalogChallenge)) {
+        throw error;
+      }
+      // A challenge stops the batch iterator. Keep earlier verified results
+      // and distinguish the remaining catalog entries from unknown IDs.
+      for (const { revision } of tasks) {
+        for (const url of requested.get(String(revision))) {
+          if (!recovered.has(url)) {
+            blocked.add(url);
+          }
+        }
+      }
+    }
+  }
+  return { recovered, blocked };
+}
+
+export function remainingFailures(failures, { recovered, blocked }) {
+  return failures.filter(
+    ({ status, url, retryable }) =>
+      !(status === 403 && (recovered.has(url) || blocked.has(url))) &&
+      (!retryable || !/^https?:\/\//i.test(url))
+  );
+}
+
+export function reportVerdict(counts) {
+  if (counts.blockedCount) {
+    return counts.finalFailureCount === 0 &&
+      counts.stillBrokenCount === 0 &&
+      counts.recoveredCount === counts.unansweredCount
+      ? 'challenge_only'
+      : null;
+  }
+  return allFailuresRecovered(counts) ? 'all_recovered' : null;
+}
+
 async function main() {
   const lycheeOutput = process.env.LYCHEE_OUTPUT || 'lychee/out.md';
   const recoveredOutput =
@@ -317,10 +395,17 @@ async function main() {
   const options = extractLycheeRequestOptions(workflowText);
   const content = readFileSync(lycheeOutput, 'utf8');
   const failures = parseLycheeFailures(content);
-
-  const finalFailures = failures.filter(
-    (failure) => !failure.retryable || !/^https?:\/\//i.test(failure.url)
-  );
+  const review = await recoverRosettaLinks(failures).catch((error) => {
+    console.warn(`MediaWiki revision check failed: ${error.message}`);
+    return { recovered: new Set(), blocked: new Set() };
+  });
+  const { recovered: revisions, blocked } = review;
+  if (blocked.size) {
+    console.log(
+      `::warning::Cloudflare challenged the MediaWiki API. Live verification is incomplete for ${blocked.size} pinned link(s). Ask a Rosetta Code administrator to allow read-only GitHub Actions requests to /w/api.php for prop=revisions, then rerun Broken Link Checker. Main requires verification.`
+    );
+  }
+  const finalFailures = remainingFailures(failures, review);
   const unanswered = [
     ...new Set(
       failures
@@ -335,7 +420,7 @@ async function main() {
     `Re-check: ${failures.length} lychee failure(s), ${finalFailures.length} final, ${unanswered.length} unique transient or unanswered URLs`
   );
 
-  if (unanswered.length === 0) {
+  if (unanswered.length === 0 && !revisions.size && !blocked.size) {
     console.log('Re-check: nothing to re-ask.');
     return;
   }
@@ -358,25 +443,31 @@ async function main() {
     );
   }
 
-  if (result.recovered.length > 0) {
-    writeFileSync(recoveredOutput, `${result.recovered.join('\n')}\n`);
+  for (const url of revisions) {
+    console.log(
+      `::notice::MediaWiki verified the exact revision and content digest for ${url}`
+    );
+  }
+  const recovered = new Set([...result.recovered, ...revisions]);
+  if (recovered.size > 0) {
+    writeFileSync(recoveredOutput, `${[...recovered].join('\n')}\n`);
   }
 
   console.log(
-    `Re-check finished: ${result.recovered.length} recovered, ${result.stillBroken.length} still without an answer`
+    `Re-check finished: ${recovered.size} recovered, ${blocked.size} blocked by Cloudflare, ${result.stillBroken.length} still without an answer`
   );
 
-  if (
-    allFailuresRecovered({
-      finalFailureCount: finalFailures.length,
-      stillBrokenCount: result.stillBroken.length,
-      unansweredCount: unanswered.length,
-      recoveredCount: result.recovered.length,
-    })
-  ) {
+  const verdict = reportVerdict({
+    finalFailureCount: finalFailures.length,
+    stillBrokenCount: result.stillBroken.length,
+    unansweredCount: unanswered.length + revisions.size,
+    recoveredCount: result.recovered.length + revisions.size,
+    blockedCount: blocked.size,
+  });
+  if (verdict) {
     appendFileSync(
       process.env.GITHUB_OUTPUT || '/dev/null',
-      'all_recovered=true\n'
+      `${verdict}=true\n`
     );
   }
 }

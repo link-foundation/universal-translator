@@ -56,8 +56,9 @@ fn writes_the_committed_translations_of_the_sample_programs() {
         let source = text(sample);
         for (target, extension, ..) in TARGETS {
             let path = sample.with_extension(extension);
-            assert!(
-                write(&source, target) == text(&path),
+            assert_eq!(
+                write(&source, target),
+                text(&path),
                 "{} is not what the translator writes",
                 path.display()
             );
@@ -73,8 +74,9 @@ fn reads_a_translation_back_without_the_routine() {
             let path = sample.with_extension(extension);
             let written = text(&path);
             // Written again in its own language, the text is the same text.
-            assert!(
-                translate(&written, target, target) == written,
+            assert_eq!(
+                translate(&written, target, target),
+                written,
                 "{} is rewritten differently",
                 path.display()
             );
@@ -248,7 +250,12 @@ fn reads_the_call_in_any_case_where_the_language_does_not_tell_case() {
         assert_ne!(shouted, written, "{target}");
         assert_eq!(
             read(&shouted, target),
-            "let ratio = 98.6;\nratio /= 3;\nconsole.log(RATIO);\n",
+            // Ada promotes the divisor to a real literal in the assignment.
+            if *target == "ada" {
+                "let ratio = 98.6;\nratio /= 3.0;\nconsole.log(RATIO);\n"
+            } else {
+                "let ratio = 98.6;\nratio /= 3;\nconsole.log(RATIO);\n"
+            },
             "{target}"
         );
     }
@@ -289,8 +296,44 @@ fn reads_a_lean_float_as_a_real() {
 }
 
 #[test]
+fn reads_the_previous_ada_real_printer() {
+    let written = write(PROGRAM, "ada");
+    let previous = written.replace("[others => '0']", "(others => '0')");
+    assert_ne!(previous, written);
+    assert_eq!(read(&previous, "ada"), read(&written, "ada"));
+}
+
+#[test]
 fn writes_a_real_literal_ada_reads_as_a_real() {
     let ada = write("console.log(1e21);\nconsole.log(-40.0);\n", "ada");
     assert!(ada.contains("Real_Text (1.0e+21)"), "{ada}");
     assert!(ada.contains("Real_Text (-40.0)"), "{ada}");
+}
+
+#[test]
+fn round_trips_reals_in_cpp_streams() {
+    let source =
+        "const ratio = 17.828125;\nconst count = 3;\nconsole.log(`ratio ${ratio} of ${count}`);\n";
+    let cpp = write(source, "cpp");
+    assert!(cpp.contains(
+        "std::cout << \"ratio \" << ut_real_text(ratio) << \" of \" << count << std::endl;"
+    ));
+    assert_eq!(read(&cpp, "cpp"), read(source, "javascript"));
+    assert_eq!(translate(&cpp, "cpp", "cpp"), cpp);
+    assert!(!write("console.log(3);\n", "cpp").contains("ut_real_text"));
+}
+
+#[test]
+fn rejects_the_cpp_real_formatter_outside_output() {
+    let cpp = write(PROGRAM, "cpp");
+    assert!(cpp.contains("std::cout << ut_real_text(ratio)"));
+    let modified = cpp.replace("std::cout <<", "sink <<");
+    let error = Translator::new()
+        .translate(&modified, "cpp", "javascript", Mode::default())
+        .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Real printing routine is redefined or used outside a printed text")
+    );
 }

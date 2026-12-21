@@ -1,4 +1,4 @@
-// Standard-output operations of the common library for Zig.
+// Input and output operations of the common library for Zig.
 
 const std = @import("std");
 
@@ -25,4 +25,250 @@ pub fn writeInteger(integer: i64) void {
 
 pub fn endLine() void {
     write("\n");
+}
+
+// A later read must not invalidate earlier lines or mutable slices.
+var input = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+var unread: []const u8 = "";
+var buffer_in: [4096]u8 = undefined;
+
+var arguments: []const []const u8 = &.{};
+
+pub fn setProcessArguments(init: std.process.Init) void {
+    const arena = input.allocator();
+    const raw = init.minimal.args.toSlice(arena) catch @panic("cannot read arguments");
+    const values = arena.alloc([]const u8, raw.len) catch @panic("cannot allocate arguments");
+    for (raw, values) |value, *arg| arg.* = value;
+    arguments = values;
+}
+
+pub fn processArguments(include_program: bool) []const []const u8 {
+    return if (include_program or arguments.len == 0) arguments else arguments[1..];
+}
+
+// Numeric slices returned from a function may outlive its stack frame.
+// Use the same program lifetime as the input buffers, including in recursion.
+pub fn makeNumbers(comptime T: type, count: usize, fill: T) []T {
+    const values = input.allocator().alloc(T, count) catch @panic("cannot allocate array");
+    @memset(values, fill);
+    return values;
+}
+
+pub fn copyNumbers(comptime T: type, values: []const T) []T {
+    return input.allocator().dupe(T, values) catch @panic("cannot copy array");
+}
+
+// A returned slice carries its length but does not expose spare capacity.
+// Keep the full arena allocation by backing address for owned slices. The
+// translator rejects growth through aliases and during traversal.
+fn Spare(comptime T: type) type {
+    return struct {
+        var buffers: std.AutoHashMapUnmanaged(usize, []T) = .empty;
+    };
+}
+
+pub fn appendValue(values: anytype, value: std.meta.Elem(@TypeOf(values))) @TypeOf(values) {
+    const T = std.meta.Elem(@TypeOf(values));
+    if (T != i64 and T != f64 and T != []const u8) @compileError("unsupported array element");
+    const arena = input.allocator();
+    const buffers = &Spare(T).buffers;
+    const previous = if (values.len == 0) null else buffers.get(@intFromPtr(values.ptr));
+    const storage = previous orelse blk: {
+        const next = arena.alloc(T, @max(8, values.len * 2)) catch @panic("cannot grow array");
+        @memcpy(next[0..values.len], values);
+        buffers.put(arena, @intFromPtr(next.ptr), next) catch @panic("cannot track array");
+        break :blk next;
+    };
+    storage[values.len] = value;
+    const length = values.len + 1;
+    if (length == storage.len) _ = buffers.remove(@intFromPtr(storage.ptr));
+    return storage[0..length];
+}
+
+// Own one stable UTF-8 buffer and slice it at scalar boundaries.
+pub fn scalarCharacters(text: []const u8) []const []const u8 {
+    const arena = input.allocator();
+    const bytes = arena.dupe(u8, text) catch @panic("cannot copy text");
+    const count = std.unicode.utf8CountCodepoints(bytes) catch @panic("invalid UTF-8");
+    const values = arena.alloc([]const u8, count) catch @panic("cannot allocate scalars");
+    var it = (std.unicode.Utf8View.init(bytes) catch @panic("invalid UTF-8")).iterator();
+    for (values) |*value| value.* = it.nextCodepointSlice().?;
+    return values;
+}
+
+pub fn releaseInput() void {
+    arguments = &.{};
+    inline for (.{ i64, f64, []const u8 }) |T| Spare(T).buffers = .empty;
+    input.deinit();
+    input = std.heap.ArenaAllocator.init(std.heap.page_allocator);
+}
+
+fn available() bool {
+    if (unread.len == 0) {
+        const io = std.Io.Threaded.global_single_threaded.io();
+        const count = std.Io.File.stdin().readStreaming(io, &.{&buffer_in}) catch |err| switch (err) {
+            error.EndOfStream => return false,
+            else => @panic("cannot read stdin"),
+        };
+        unread = buffer_in[0..count];
+    }
+    return unread.len != 0;
+}
+
+pub fn readCharacter() []const u8 {
+    if (!available()) return "";
+    const count = std.unicode.utf8ByteSequenceLength(unread[0]) catch @panic("invalid UTF-8 character");
+    const bytes = input.allocator().alloc(u8, count) catch @panic("out of memory");
+    for (bytes) |*byte| {
+        if (!available()) @panic("incomplete UTF-8 character");
+        byte.* = unread[0];
+        unread = unread[1..];
+    }
+    _ = std.unicode.utf8Decode(bytes) catch @panic("invalid UTF-8 character");
+    return bytes;
+}
+
+pub fn readLine() []const u8 {
+    var line: std.ArrayList(u8) = .empty;
+    while (available()) {
+        const end = std.mem.indexOfScalar(u8, unread, '\n') orelse unread.len;
+        line.appendSlice(input.allocator(), unread[0..end]) catch @panic("out of memory");
+        if (end < unread.len) {
+            unread = unread[end + 1 ..];
+            if (std.mem.endsWith(u8, line.items, "\r")) _ = line.pop();
+            return line.items;
+        }
+        unread = "";
+    }
+    return line.items;
+}
+
+pub fn readFileBytes(path: []const u8) []i64 {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const data = std.Io.Dir.cwd().readFileAlloc(io, path, std.heap.page_allocator, .unlimited) catch @panic("cannot read file");
+    defer std.heap.page_allocator.free(data);
+    const bytes = input.allocator().alloc(i64, data.len) catch @panic("out of memory");
+    for (data, bytes) |byte, *item| item.* = byte;
+    return bytes;
+}
+
+pub fn writeFileBytes(path: []const u8, bytes: []const i64) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const data = std.heap.page_allocator.alloc(u8, bytes.len) catch @panic("out of memory");
+    defer std.heap.page_allocator.free(data);
+    for (bytes, data) |item, *byte| {
+        if (item < 0 or item > 255) @panic("invalid file byte");
+        byte.* = @intCast(item);
+    }
+    std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = data }) catch @panic("cannot write file");
+}
+
+pub fn readFile(path: []const u8) []const u8 {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const text = std.Io.Dir.cwd().readFileAlloc(io, path, input.allocator(), .unlimited) catch @panic("cannot read file");
+    if (!std.unicode.utf8ValidateSlice(text)) @panic("invalid UTF-8 file");
+    return text;
+}
+
+pub fn readFileLines(path: []const u8) [][]const u8 {
+    var rest = readFile(path);
+    var lines: std.ArrayList([]const u8) = .empty;
+    while (std.mem.indexOfScalar(u8, rest, '\n')) |end| {
+        const length = if (end > 0 and rest[end - 1] == '\r') end - 1 else end;
+        lines.append(input.allocator(), rest[0..length]) catch @panic("out of memory");
+        rest = rest[end + 1 ..];
+    }
+    if (rest.len > 0) lines.append(input.allocator(), rest) catch @panic("out of memory");
+    return lines.items;
+}
+
+pub fn writeFile(path: []const u8, text: []const u8) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = text }) catch @panic("cannot write file");
+}
+
+pub fn appendFile(path: []const u8, text: []const u8) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const file = std.Io.Dir.cwd().createFile(io, path, .{ .truncate = false }) catch @panic("cannot open file");
+    defer file.close(io);
+    const length = file.length(io) catch @panic("cannot measure file");
+    file.writePositionalAll(io, text, length) catch @panic("cannot append file");
+}
+
+fn stat(path: []const u8, follow: bool) ?std.Io.File.Stat {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    return std.Io.Dir.cwd().statFile(io, path, .{ .follow_symlinks = follow }) catch null;
+}
+
+pub fn isFile(path: []const u8) bool {
+    return (stat(path, true) orelse return false).kind == .file;
+}
+
+pub fn isDirectory(path: []const u8) bool {
+    return (stat(path, true) orelse return false).kind == .directory;
+}
+
+pub fn isSymlink(path: []const u8) bool {
+    return (stat(path, false) orelse return false).kind == .sym_link;
+}
+
+pub fn fileSize(path: []const u8) i64 {
+    return @intCast((stat(path, true) orelse @panic("cannot measure file")).size);
+}
+
+pub fn realPath(path: []const u8) []const u8 {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    return std.Io.Dir.cwd().realPathFileAlloc(io, path, input.allocator()) catch @panic("cannot resolve path");
+}
+
+fn nameBefore(_: void, a: []const u8, b: []const u8) bool {
+    // UTF-8 byte order agrees with Unicode scalar order.
+    return std.mem.lessThan(u8, a, b);
+}
+
+pub fn listDirectory(path: []const u8) [][]const u8 {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    var dir = std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true }) catch @panic("cannot open directory");
+    defer dir.close(io);
+    var iter = dir.iterate();
+    var names: std.ArrayList([]const u8) = .empty;
+    while (iter.next(io) catch @panic("cannot read directory")) |entry| {
+        const name = input.allocator().dupe(u8, entry.name) catch @panic("out of memory");
+        names.append(input.allocator(), name) catch @panic("out of memory");
+    }
+    std.mem.sort([]const u8, names.items, {}, nameBefore);
+    return names.items;
+}
+
+pub fn makeDirectory(path: []const u8) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    std.Io.Dir.cwd().createDir(io, path, .default_dir) catch {
+        if (!isDirectory(path)) @panic("cannot create directory");
+    };
+}
+
+pub fn removeFile(path: []const u8) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    std.Io.Dir.cwd().deleteFile(io, path) catch @panic("cannot remove file");
+}
+
+pub fn removeDirectory(path: []const u8) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    std.Io.Dir.cwd().deleteDir(io, path) catch @panic("cannot remove directory");
+}
+
+pub fn renamePath(path: []const u8, destination: []const u8) void {
+    const io = std.Io.Threaded.global_single_threaded.io();
+    std.Io.Dir.cwd().rename(path, .cwd(), destination, io) catch @panic("cannot rename path");
+}
+
+pub fn tryTruncateFile(path: []const u8, size: i64) bool {
+    if (size < 0 or size > 9007199254740991 or !isFile(path)) return false;
+    const io = std.Io.Threaded.global_single_threaded.io();
+    const file = std.Io.Dir.cwd().openFile(io, path, .{ .mode = .write_only }) catch return false;
+    defer file.close(io);
+    const length = file.length(io) catch return false;
+    if (size >= length) return false;
+    file.setLength(io, @intCast(size)) catch return false;
+    return true;
 }

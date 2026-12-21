@@ -10,6 +10,10 @@ fn concrete_tokens_partition_every_source_byte() {
             "javascript",
             "\t// Привет 😀\r\n\r\nconst x = `a\n b`; // fin\r\n",
         ),
+        (
+            "python",
+            "# π\r\ncells = [[0] * 4 for _ in range(3)]\r\nprint(cells[1][2])\r\n",
+        ),
         ("python", "# note\n\ndef f(x):\n\treturn \"é\"  # tail\n\n"),
         (
             "cpp",

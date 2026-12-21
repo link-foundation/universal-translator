@@ -1,0 +1,95 @@
+grammar-document:
+  grammar
+    start _block_comment_rest
+    matching longest
+    settling tokens precedence dynamic ambiguity
+  rule _block_comment_rest silent
+    immediateToken
+      seq
+        repeat0
+          choice ordered
+            seq
+              literal %23%3D
+              ref _block_comment_rest
+            seq (not (literal %23%3D)) (not (literal %3D%23)) any
+        literal %3D%23
+  rule _immediate_paren silent
+    immediateToken
+      and
+        literal %28
+  rule _immediate_bracket silent
+    immediateToken
+      and
+        literal %5B
+  rule _immediate_brace silent
+    immediateToken
+      and
+        literal %7B
+  rule _immediate_string_start silent
+    immediateToken
+      and
+        literal %22
+  rule _immediate_command_start silent
+    immediateToken
+      and
+        literal %60
+  rule _content_str_1 silent
+    immediateToken
+      repeat1
+        class negated
+          char %22
+          char %24
+          char %5C
+  rule _content_str_3 silent
+    immediateToken
+      repeat1
+        seq
+          not
+            literal %22%22%22
+          class negated
+            char %24
+            char %5C
+  rule _content_cmd_1 silent
+    immediateToken
+      repeat1
+        class negated
+          char %60
+          char %24
+          char %5C
+  rule _content_cmd_3 silent
+    immediateToken
+      repeat1
+        seq
+          not
+            literal %60%60%60
+          class negated
+            char %24
+            char %5C
+  rule _content_str_1_raw silent
+    immediateToken
+      repeat1
+        seq (not (literal %22)) (not (literal %5C%22)) (not (literal %5C%5C)) any
+  rule _content_str_3_raw silent
+    immediateToken
+      repeat1
+        seq (not (literal %22%22%22)) (not (literal %5C%22)) (not (literal %5C%5C)) any
+  rule _content_cmd_1_raw silent
+    immediateToken
+      repeat1
+        seq (not (literal %60)) (not (literal %5C%60)) (not (literal %5C%5C)) any
+  rule _content_cmd_3_raw silent
+    immediateToken
+      repeat1
+        seq (not (literal %60%60%60)) (not (literal %5C%60)) (not (literal %5C%5C)) any
+  rule _end_str silent
+    immediateToken
+      literal %22
+  rule _end_str_3 silent
+    immediateToken
+      literal %22%22%22
+  rule _end_cmd silent
+    immediateToken
+      literal %60
+  rule _end_cmd_3 silent
+    immediateToken
+      literal %60%60%60

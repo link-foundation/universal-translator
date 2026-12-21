@@ -3,15 +3,13 @@
 //! the surface concepts (calls, imports, classes) that later rule layers
 //! interpret. The parser never decides what a program means.
 
-use std::any::Any;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::dialects::shared::comment_node;
-use super::dialects::{ParserDialect, parser_dialect, rocq_comparison};
-use super::interpolation::{Piece, split_interpolation};
+use super::dialects::{DialectState, ParserDialect, parser_dialect, rocq_comparison};
 use super::languages::{Blocks, CommandCalls, ForwardDeclarations, Syntax, Typed};
-use super::lexer::{InterpolationStyle, Token, TokenType, decode_escapes, tokenize};
-use super::numbers::{BINARY_LEVELS, arithmetic_operator};
+use super::lexer::{Token, TokenType};
+use super::numbers::{BINARY_LEVELS, GML_ARITHMETIC, arithmetic_operator};
 use super::power::power_symbol;
 use crate::meta::GrammarError;
 use crate::meta::{Node, Value, binary, block, decimal_integer_value, name, number, text};
@@ -46,25 +44,39 @@ const ASSIGNMENT_SYMBOLS: [&str; 9] = ["=", "+=", "-=", "*=", "/=", "//=", "%=",
 mod annotations;
 mod arrays;
 mod arrows;
+pub(crate) mod callbacks;
 mod concrete;
 mod cpp_template;
 mod evaluation;
 mod exceptions;
 mod forms;
+mod function_results;
 mod loops;
+mod python_defaults;
 mod queries;
 mod questions;
 mod records;
+mod text_literals;
 mod types;
+mod variadic;
 
 pub use types::source_type;
 
+pub(super) use loops::counting_loop;
 use loops::step_operator;
 
 pub(crate) type Parsed<T = Node> = Result<T, GrammarError>;
 
 /// Parse a whole source text into a `SourceProgram` tree.
 pub fn parse_program(source: &str, syntax: &Syntax) -> Parsed {
+    if syntax.id == "sql"
+        && let Some(tree) = super::sqlite_lookup::read(source)
+    {
+        return Ok(tree);
+    }
+    if let Some(tree) = super::real_reductions::read(source, syntax.id)? {
+        return Ok(tree);
+    }
     concrete::parse_program(source, syntax)
 }
 
@@ -81,10 +93,16 @@ pub(crate) struct Parser {
     /// The statements and layout of a language with a grammar of its own.
     dialect: &'static dyn ParserDialect,
     /// What a dialect remembers while it reads (see `state`).
-    state: Box<dyn Any>,
+    state: DialectState,
     /// How many classes enclose the current item.
     class_depth: usize,
     cpp_value_scopes: Vec<HashMap<String, bool>>,
+    binding_source_names: Option<HashSet<String>>,
+    binding_first_uses: Option<HashMap<String, usize>>,
+    literal_constants: HashMap<String, usize>,
+    python_default_count: usize,
+    expanded_indices: usize,
+    has_rust_characters: bool,
     productions: Vec<Node>,
     source: Option<crate::source_origins::SourceLocator>,
 }
@@ -134,16 +152,31 @@ impl Parser {
                 vec![("stream", vec!["<<"]), ("rightShift", vec![">>"])],
             );
         }
+        if syntax.id == "gml" {
+            levels.splice(
+                ADDITIVE..,
+                GML_ARITHMETIC
+                    .iter()
+                    .map(|(operator, surfaces)| vec![(*operator, surfaces.to_vec())]),
+            );
+        }
         let dialect = parser_dialect(syntax.id);
         Parser {
+            has_rust_characters: syntax.id == "rust"
+                && tokens.iter().any(|token| token.quote == Some('\'')),
             tokens: dialect.tokens(tokens),
             position: 0,
             syntax,
             levels,
             dialect,
-            state: Box::new(()),
+            state: DialectState::default(),
             class_depth: 0,
             cpp_value_scopes: Vec::new(),
+            binding_source_names: None,
+            binding_first_uses: None,
+            literal_constants: HashMap::new(),
+            python_default_count: 0,
+            expanded_indices: 0,
             productions: Vec::new(),
             source: None,
         }
@@ -151,13 +184,21 @@ impl Parser {
 
     /// The reading state of a dialect, created on first use.
     pub(crate) fn state<T: Default + 'static>(&mut self) -> &mut T {
-        if !self.state.is::<T>() {
-            self.state = Box::new(T::default());
-        }
-        self.state.downcast_mut().expect("state of this type")
+        self.state.get_mut()
     }
 
     // ---- token helpers ----
+
+    fn assignment_follows(&self) -> bool {
+        if self.syntax.id == "d" && self.is_at("~=", 1) {
+            return true;
+        }
+        ASSIGNMENT_SYMBOLS
+            .iter()
+            .copied()
+            .chain(self.syntax.assignment)
+            .any(|symbol| self.is_at(symbol, 1))
+    }
 
     /// Import lines: `import`, `using`, `package`, `use`, `require`,
     /// `require_once`, Rust `mod name;` and Python `from module import a`.
@@ -166,18 +207,28 @@ impl Parser {
             return false;
         }
         match token.value.as_str() {
-            "from" => self.peek(2).value == "import",
+            "from" => self.is_from_import(),
+            "extern" if self.syntax.id == "rust" => {
+                self.is_at("crate", 1)
+                    && self.kind(2) == TokenType::Name
+                    && self.is_at(";", 3)
+                    && self.peek(3).line == token.line
+            }
             "mod" => self.peek(1).kind == TokenType::Name && self.is_at(";", 2),
-            other => [
-                "import",
-                "using",
-                "package",
-                "use",
-                "require",
-                "require_once",
-                "require_relative",
-            ]
-            .contains(&other),
+            other => {
+                [
+                    "import",
+                    "using",
+                    "package",
+                    "use",
+                    "require",
+                    "require_once",
+                    "require_relative",
+                ]
+                .contains(&other)
+                    && !self.assignment_follows()
+                    && ![":=", ",", "["].iter().any(|symbol| self.is_at(symbol, 1))
+            }
         }
     }
 
@@ -218,7 +269,7 @@ impl Parser {
     /// Whether the token at `offset` is the symbol or word `value`.
     pub(crate) fn is_at(&self, value: &str, offset: usize) -> bool {
         let token = self.peek(offset);
-        if self.syntax.id == "sql" && token.quote.is_some() {
+        if token.sigiled() || (self.syntax.id == "sql" && token.quote.is_some()) {
             return false;
         }
         if token.kind == TokenType::Name && self.syntax.case_insensitive {
@@ -326,7 +377,18 @@ impl Parser {
 
     pub(crate) fn program(&mut self) -> Parsed {
         let dialect = self.dialect;
-        dialect.program(self)
+        let program = dialect.program(self)?;
+        if self.python_default_count > 0
+            || (self.syntax.id == "python"
+                && self
+                    .tokens
+                    .windows(3)
+                    .any(|w| matches!(w[0].value.as_str(), "(" | ",") && w[2].value == "="))
+        {
+            self.complete_python_defaults(program)
+        } else {
+            Ok(program)
+        }
     }
 
     pub(crate) fn base_program(&mut self) -> Parsed {
@@ -401,6 +463,9 @@ impl Parser {
     }
 
     pub(crate) fn base_item(&mut self) -> Parsed {
+        if let Some(interface) = self.java_interface()? {
+            return Ok(interface);
+        }
         let token = self.current().clone();
         match token.kind {
             TokenType::Comment => {
@@ -410,6 +475,11 @@ impl Parser {
             TokenType::Directive => {
                 self.position += 1;
                 return Ok(Node::new("Import").with("text", token.value));
+            }
+            TokenType::Name
+                if self.syntax.id == "go" && self.is("import") && self.is_at("(", 1) =>
+            {
+                return self.go_imports();
             }
             TokenType::Name if self.is_import_start(&token) => {
                 return self.import_statement();
@@ -440,6 +510,30 @@ impl Parser {
             return self.static_method_definition();
         }
         self.statement()
+    }
+
+    // Go inserts semicolons after import paths even inside parentheses.
+    fn go_imports(&mut self) -> Parsed {
+        self.position += 2;
+        let mut statements = Vec::new();
+        while !self.accept(")") {
+            if self.kind(0) == TokenType::Comment {
+                statements.push(self.item()?);
+                continue;
+            }
+            let path = self.next()?;
+            if path.kind != TokenType::Text
+                || (!self.accept(";") && !self.is(")") && self.current().line == path.line)
+            {
+                return Err(GrammarError::syntax(
+                    "Expected a Go import path on its own line",
+                    path.line,
+                ));
+            }
+            statements.push(Node::new("Import").with("text", format!("import \"{}\"", path.value)));
+        }
+        self.end_statement()?;
+        Ok(Node::new("Statements").with("statements", statements))
     }
 
     pub(crate) fn import_statement(&mut self) -> Parsed {
@@ -495,7 +589,9 @@ impl Parser {
         offset > 0
             && self.is_at("(", offset)
             && self.kind(offset - 1) == TokenType::Name
-            && self.is_at("{", self.after_parentheses(offset))
+            && self
+                .java_throws_end(self.after_parentheses(offset))
+                .is_some_and(|body| self.is_at("{", body))
     }
 
     /// The number of tokens that announce a function defined later, or 0:
@@ -554,9 +650,9 @@ impl Parser {
         let mut depth = 0i64;
         let mut index = offset;
         while self.kind(index) != TokenType::End {
-            depth += match self.value(index) {
-                "(" => 1,
-                ")" => -1,
+            depth += match (self.kind(index), self.value(index)) {
+                (TokenType::Symbol, "(") => 1,
+                (TokenType::Symbol, ")") => -1,
                 _ => 0,
             };
             if depth == 0 {
@@ -593,24 +689,39 @@ impl Parser {
             self.expect(keyword)?;
             self.expect_name()?
         } else {
-            let mut words = self.words_until(&["("])?;
+            // Callable results have their own parameter list before the function name.
+            let mut words = if matches!(self.syntax.id, "cpp" | "d" | "dart") {
+                (0..self.type_head_length())
+                    .map(|_| self.next_value())
+                    .collect::<Parsed<Vec<_>>>()?
+            } else {
+                self.words_until(&["("])?
+            };
             let last = words.pop().unwrap_or_default();
             if !words.is_empty() {
-                return_type = source_type(&words.join(" "));
+                return_type = types::prefix_type(self.syntax.id, &words.join(" "));
             }
             last
         };
         // Ruby and Perl may leave out the parentheses of a parameter list.
-        let mut parameters = if self.is("(") {
+        let rest = self.rest_parameter(&function_name)?;
+        let mut parameters = if let Some(id) = &rest {
+            vec![
+                Node::new("Parameter")
+                    .with("name", id.clone())
+                    .with_opt("type", (self.syntax.id == "go").then_some("array")),
+            ]
+        } else if self.is("(") {
             self.parameter_list()?
         } else {
             Vec::new()
         };
+        let enclosing = self.begin_results();
         if self.accept("->")
             || (self.syntax.return_arrow == Some(":") && self.accept(":"))
             || (self.syntax.typed == Typed::Suffix && !self.is("{"))
         {
-            return_type = self.type_expression()?;
+            return_type = self.result_type()?;
         }
         // Scala: def name(...): Type = { ... }
         if let Some(symbol) = self.syntax.body_after
@@ -618,6 +729,8 @@ impl Parser {
         {
             self.accept(symbol);
         }
+        self.position += self.java_throws_end(0).unwrap_or_default();
+        let body_start = self.position;
         let mut body = self.with_cpp_value_scope(
             std::iter::once(function_name.as_str()).chain(
                 parameters
@@ -627,25 +740,53 @@ impl Parser {
             Self::block,
         )?;
         self.close_keyword_block()?;
-        // Perl: sub name { my ($first, $second) = @_; ... }
-        let mut statements = body.node_list("statements");
-        if statements
-            .first()
-            .is_some_and(|first| first.is("Parameters"))
-        {
-            parameters = statements
-                .remove(0)
-                .texts("names")
-                .into_iter()
-                .map(|parameter| Node::new("Parameter").with("name", parameter))
-                .collect();
-            body.set("statements", statements);
+        self.reject_c_array_parameter_size(&parameters, &body)?;
+        self.check_rest_body(rest.as_deref(), body_start, &body)?;
+        self.finish_results(enclosing, &function_name, parameters.len(), &body)?;
+        if let Some(unpacked) = self.body_parameters(&mut body, &parameters) {
+            parameters = unpacked;
         }
         Ok(Node::new("Function")
             .with("name", function_name)
             .with("parameters", parameters)
             .with_opt("returnType", return_type)
             .with("body", body))
+    }
+
+    // Only the complete sequence of forced formals in declaration order
+    // represents the R eager-evaluation prologue. Perl unpacks its formals.
+    fn body_parameters(&self, body: &mut Node, formals: &[Node]) -> Option<Vec<Node>> {
+        if self.syntax.id == "r" && !formals.is_empty() {
+            let statements = body.nodes("statements");
+            let forced = |(formal, entry): (&Node, &Node)| {
+                let Some(call) = entry.node("expression") else {
+                    return false;
+                };
+                entry.is("Evaluate")
+                    && call.is("Call")
+                    && call.str("callee") == Some("base::force")
+                    && matches!(call.nodes("arguments").as_slice(), [arg]
+                        if arg.is("Name") && arg.str("name") == formal.str("name"))
+            };
+            if statements.len() >= formals.len() && formals.iter().zip(statements).all(forced) {
+                let mut statements = body.node_list("statements");
+                statements.drain(..formals.len());
+                body.set("statements", statements);
+            }
+            return None;
+        }
+        if !body.nodes("statements").first()?.is("Parameters") {
+            return None;
+        }
+        let mut statements = body.node_list("statements");
+        let parameters = statements
+            .remove(0)
+            .texts("names")
+            .into_iter()
+            .map(|parameter| Node::new("Parameter").with("name", parameter))
+            .collect();
+        body.set("statements", statements);
+        Some(parameters)
     }
 
     pub(crate) fn parameter_list(&mut self) -> Parsed<Vec<Node>> {
@@ -681,6 +822,8 @@ impl Parser {
                 _ => {
                     if self.syntax.id == "swift" && self.kind(1) == TokenType::Name {
                         self.position += 1; // argument label such as "_"
+                    } else if self.syntax.id == "rust" {
+                        self.accept("mut");
                     }
                     let parameter_name = self.expect_name()?;
                     let kind = if self.accept(":") {
@@ -688,7 +831,12 @@ impl Parser {
                     } else {
                         None
                     };
-                    parameters.push(self.annotated_hint(parameter(parameter_name, kind))?);
+                    let mut argument = self.annotated_hint(parameter(parameter_name, kind))?;
+                    if self.syntax.id == "python" && self.accept("=") {
+                        self.python_default_count += 1;
+                        argument.set("defaultValue", self.expression()?);
+                    }
+                    parameters.push(argument);
                 }
             }
             if !self.accept(",") {
@@ -708,6 +856,9 @@ impl Parser {
     pub(crate) fn base_type_expression(&mut self) -> Parsed<Option<String>> {
         if self.syntax.id == "python" {
             return self.type_hint();
+        }
+        if let Some(callback) = self.scalar_callback_type() {
+            return Ok(Some(callback));
         }
         if self.reads_callable_type() {
             return self.callable_type().map(Some);
@@ -750,6 +901,11 @@ impl Parser {
                 while self.kind(0) == TokenType::Comment {
                     self.position += 1;
                 }
+                if self.syntax.id == "python"
+                    && !matches!(self.kind(0), TokenType::Newline | TokenType::End)
+                {
+                    return self.inline_suite();
+                }
                 if self.kind(0) != TokenType::Newline {
                     return Err(GrammarError::syntax(
                         "Expected a new line after \":\"",
@@ -787,6 +943,36 @@ impl Parser {
         }
     }
 
+    // A Python suite may contain several simple statements. end_statement
+    // consumes separators, including the final logical newline.
+    fn inline_suite(&mut self) -> Parsed {
+        let mut statements = Vec::new();
+        loop {
+            if self.is(";")
+                || ["if", "while", "for", "def", "class", "try", "with", "async"]
+                    .iter()
+                    .any(|word| self.is(word))
+            {
+                return Err(GrammarError::syntax(
+                    "Expected a simple statement",
+                    self.current().line,
+                ));
+            }
+            let item = self.item()?;
+            if item.is("Statements") {
+                statements.extend(item.node_list("statements"));
+            } else {
+                statements.push(item);
+            }
+            self.skip_separators();
+            if self.tokens[self.position - 1].kind == TokenType::Newline
+                || self.kind(0) == TokenType::End
+            {
+                return Ok(block(statements));
+            }
+        }
+    }
+
     pub(crate) fn close_keyword_block(&mut self) -> Parsed<()> {
         if self.syntax.blocks == Blocks::End {
             self.expect("end")?;
@@ -802,6 +988,11 @@ impl Parser {
     }
 
     pub(crate) fn base_statement(&mut self) -> Parsed {
+        if self.syntax.id == "perl"
+            && let Some(output) = super::standard_error::read_perl_standard_error(self)
+        {
+            return output;
+        }
         if self.kind(0) == TokenType::InlineText {
             let token = self.next()?;
             return Ok(Node::new("Print")
@@ -811,14 +1002,43 @@ impl Parser {
         if self.is_exception_start() {
             return self.exception_statement();
         }
-        let word = if self.kind(0) == TokenType::Name {
+        let word = if self.kind(0) == TokenType::Name && !self.current().sigiled() {
             self.value(0).to_owned()
         } else {
             String::new()
         };
+        if self.syntax.id == "lua"
+            && word == "do"
+            && self.value(1) == "break"
+            && self.value(2) == "end"
+        {
+            self.position += 3;
+            self.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", "break"));
+        }
+        if let Some(action) = super::loop_control::action(self.syntax.id, &word) {
+            self.position += 1;
+            self.end_statement()?;
+            return Ok(Node::new("LoopControl").with("action", action));
+        }
+        if (word == "loop" && self.syntax.id == "rust")
+            || (word == "for" && self.syntax.id == "go" && self.is_at("{", 1))
+        {
+            self.position += 1;
+            return Ok(Node::new("While")
+                .with("condition", Node::new("Boolean").with("value", true))
+                .with("body", self.block()?));
+        }
         match word.as_str() {
             "if" => return self.if_statement(),
             "while" => return self.while_statement(),
+            "do" if matches!(
+                self.syntax.id,
+                "c" | "cpp" | "csharp" | "java" | "javascript" | "typescript"
+            ) =>
+            {
+                return self.do_while_statement();
+            }
             "for" => return self.for_statement(),
             "foreach"
                 if self
@@ -832,8 +1052,10 @@ impl Parser {
             "echo" => return self.echo_statement(),
             _ => {}
         }
-        if self.syntax.id == "ruby" && self.is_range_each() {
-            return self.range_each();
+        if self.syntax.id == "ruby"
+            && let Some(method) = self.ruby_loop_method()
+        {
+            return self.ruby_loop(method);
         }
         if !word.is_empty() && self.syntax.declarations.contains(&word.as_str()) {
             return self.declaration();
@@ -846,15 +1068,23 @@ impl Parser {
 
     pub(crate) fn return_statement(&mut self) -> Parsed {
         self.position += 1;
+        if self.has_conditional_return() {
+            let result = self.conditional_return(0)?;
+            self.end_statement()?;
+            return Ok(result);
+        }
         // R leaves a function without a value by calling `return(invisible())`
         // (or `return()`, which prints NULL at the top level).
+        // An empty parameter list can also start a returned arrow function.
         let bare = [&["(", "invisible", "(", ")", ")"][..], &["(", ")"][..]]
             .into_iter()
             .find(|tokens| {
-                tokens
-                    .iter()
-                    .enumerate()
-                    .all(|(at, value)| self.value(at) == *value)
+                (tokens.len() == 2 || self.syntax.id == "r")
+                    && !matches!(self.value(tokens.len()), "=>" | "->")
+                    && tokens
+                        .iter()
+                        .enumerate()
+                        .all(|(at, value)| self.value(at) == *value)
             });
         if let Some(tokens) = bare {
             self.position += tokens.len();
@@ -864,7 +1094,7 @@ impl Parser {
         let value = if self.is_statement_end() {
             None
         } else {
-            Some(self.expression()?)
+            Some(self.result_value()?)
         };
         self.end_statement()?;
         Ok(Node::new("Return").with_opt("value", value))
@@ -891,7 +1121,9 @@ impl Parser {
                 || self.cpp_string_initializer(offset))
             && (TYPE_WORDS.contains(&self.value(0))
                 || self.kind(1) == TokenType::Name
-                || self.is_at("<", 1))
+                || self.is_at("<", 1)
+                || self.qualified_callback_type()
+                || (self.syntax.id == "java" && self.is_at("[", 1) && self.is_at("]", 2)))
     }
 
     fn plain_typed_declaration(&mut self) -> Parsed {
@@ -904,7 +1136,7 @@ impl Parser {
             .collect::<Parsed<Vec<_>>>()?;
         let variable = words.pop().unwrap_or_default();
         let spelling = words.join(" ");
-        let kind = source_type(&spelling);
+        let kind = types::prefix_type(self.syntax.id, &spelling);
         let cpp_template = cpp_template::is_cpp_template_declaration(self.syntax.id, &words);
         let value = if direct_string {
             Some(self.read_cpp_string_initializer()?)
@@ -943,6 +1175,9 @@ impl Parser {
     }
 
     fn plain_declaration(&mut self) -> Parsed {
+        if self.starts_list_declaration() {
+            return self.multiple_assignment();
+        }
         if self.syntax.unpacked_parameters && self.is_at("(", 1) {
             return self.unpacked_parameters();
         }
@@ -954,6 +1189,39 @@ impl Parser {
                 || self.syntax.id == "javascript"
                 || self.syntax.id == "typescript"
         };
+        let writable = keyword != "const" && mutable;
+        let start = self.position;
+        let first = self.declarator(writable)?;
+        if !matches!(self.syntax.id, "javascript" | "typescript") || !self.is(",") {
+            self.end_statement()?;
+            return Ok(first);
+        }
+        let mut names =
+            std::collections::HashSet::from([first.str("name").unwrap_or_default().to_owned()]);
+        // Only a list assigns separate ranges to its individual declarators.
+        let mut statements = vec![self.locate_rule("declarator", start, first)];
+        while self.accept(",") {
+            self.skip_newlines();
+            let next = self.concrete_rule("declarator", |parser| parser.declarator(writable))?;
+            if keyword != "var" && !names.insert(next.str("name").unwrap_or_default().to_owned()) {
+                return Err(GrammarError::syntax(
+                    "Duplicate lexical declaration",
+                    self.current().line,
+                ));
+            }
+            statements.push(next);
+        }
+        if keyword == "const" && statements.iter().any(|item| item.node("value").is_none()) {
+            return Err(GrammarError::syntax(
+                "Expected a constant initializer",
+                self.current().line,
+            ));
+        }
+        self.end_statement()?;
+        Ok(Node::new("Statements").with("statements", statements))
+    }
+
+    fn declarator(&mut self, mutable: bool) -> Parsed {
         let variable = self.expect_name()?;
         let mut kind = None;
         if self.accept(":") || (self.syntax.typed == Typed::Suffix && !self.is("=")) {
@@ -964,12 +1232,11 @@ impl Parser {
         } else {
             None
         };
-        self.end_statement()?;
         Ok(Node::new("Declaration")
             .with("name", variable)
             .with_opt("type", kind)
             .with_opt("value", value)
-            .with("mutable", keyword != "const" && mutable))
+            .with("mutable", mutable))
     }
 
     /// Perl passes arguments in `@_`; a function names them by unpacking it.
@@ -989,23 +1256,36 @@ impl Parser {
     }
 
     fn plain_simple_statement(&mut self) -> Parsed {
+        if matches!(self.syntax.id, "go" | "rust") && self.is("const") {
+            return self.literal_constant();
+        }
         let starts_with_name = self.kind(0) == TokenType::Name;
+        let offset = usize::from(self.syntax.id == "python" && self.is("("));
+        if matches!(self.syntax.id, "python" | "go")
+            && self.kind(offset) == TokenType::Name
+            && self.is_at(",", offset + 1)
+        {
+            return self.multiple_assignment();
+        }
         if starts_with_name && self.is_at(":=", 1) {
             return self.short_declaration();
         }
         if (self.is("++") || self.is("--")) && self.kind(1) == TokenType::Name {
             return self.prefix_step();
         }
-        if starts_with_name
-            && ASSIGNMENT_SYMBOLS
-                .iter()
-                .copied()
-                .chain(self.syntax.assignment)
-                .any(|symbol| self.is_at(symbol, 1))
-        {
+        if starts_with_name && self.assignment_follows() {
             return self.assignment();
         }
-        if self.is_command_call() {
+        if self.syntax.id == "nim"
+            && self.is("stdout")
+            && self.is_at(".", 1)
+            && self.is_at("write", 2)
+            && self.is_command_call(2)
+        {
+            self.position += 2;
+            return self.command_call(Some("stdout.write"));
+        }
+        if self.is_command_call(0) {
             return self.command_call(None);
         }
         let expression = self.expression()?;
@@ -1055,6 +1335,18 @@ impl Parser {
             None => (written, self.expression()?),
         };
         self.end_statement()?;
+        if self.syntax.id == "d" && operator == "~=" {
+            let elements = value.nodes("elements");
+            if !value.is("ArrayLiteral") || elements.len() != 1 {
+                return Err(GrammarError::syntax(
+                    "Expected a singleton array after ~=",
+                    self.current().line,
+                ));
+            }
+            return Ok(Node::new("ArrayAppend")
+                .with("array", name(&variable))
+                .with("value", elements[0].clone()));
+        }
         Ok(assignment(variable, &operator, value))
     }
 
@@ -1082,33 +1374,56 @@ impl Parser {
     }
 
     /// Ruby allows calls without parentheses, such as `puts "Hello"`.
-    pub(crate) fn is_command_call(&self) -> bool {
-        if self.kind(0) != TokenType::Name {
+    fn is_command_call(&self, offset: usize) -> bool {
+        let head = self.peek(offset);
+        if head.kind != TokenType::Name {
             return false;
         }
         match self.syntax.command_calls {
             CommandCalls::No => return false,
-            CommandCalls::Only(names) if !names.contains(&self.current().value.as_str()) => {
+            CommandCalls::Only(names) if !names.contains(&head.value.as_str()) => {
                 return false;
             }
             // A bare `print` prints an empty line.
             CommandCalls::Only(_)
-                if matches!(self.kind(1), TokenType::Newline | TokenType::End) =>
+                if matches!(self.kind(offset + 1), TokenType::Newline | TokenType::End) =>
             {
                 return true;
             }
             _ => {}
         }
-        let following = self.peek(1);
+        let following = self.peek(offset + 1);
+        // A space distinguishes Ruby puts (x) * y from puts(x) * y.
+        // Python 2's print statement keeps the operator either way.
+        let spaced = matches!((head.raw_span, following.raw_span),
+            (Some((_, end)), Some((start, _))) if start > end);
+        if following.kind == TokenType::Symbol
+            && following.value == "("
+            && following.line == head.line
+            && ((self.syntax.id == "ruby"
+                && spaced
+                && matches!(head.value.as_str(), "puts" | "print"))
+                || (self.syntax.print_statement && head.value == "print"))
+        {
+            let after = self.after_parentheses(offset + 1);
+            return self.kind(after - 1) != TokenType::Newline
+                && matches!(self.kind(after), TokenType::Symbol | TokenType::Name)
+                && self
+                    .levels
+                    .iter()
+                    .flatten()
+                    .any(|(_, surfaces)| surfaces.contains(&self.value(after)));
+        }
         (matches!(
             following.kind,
             TokenType::Text | TokenType::Number | TokenType::Name
         ) || (following.value == "-"
-            && (self.syntax.print_line == self.value(0)
+            && (self.syntax.print_line == head.value
                 || self.syntax.print_calls.is_some_and(|print| {
-                    print.line.contains(&self.value(0)) || print.text.contains(&self.value(0))
+                    print.line.contains(&head.value.as_str())
+                        || print.text.contains(&head.value.as_str())
                 }))))
-            && following.line == self.current().line
+            && following.line == head.line
             && !["do", "then", "if"].contains(&following.value.as_str())
     }
 
@@ -1117,6 +1432,13 @@ impl Parser {
     }
 
     pub(crate) fn condition(&mut self) -> Parsed {
+        // Dart's if/while parentheses can't start a block lambda.
+        if self.syntax.id == "dart" {
+            self.expect("(")?;
+            let test = self.expression()?;
+            self.expect(")")?;
+            return Ok(test);
+        }
         let value = self.expression()?;
         if self.syntax.blocks == Blocks::End {
             self.accept("then");
@@ -1128,7 +1450,7 @@ impl Parser {
     pub(crate) fn if_statement(&mut self) -> Parsed {
         self.position += 1;
         let condition = self.condition()?;
-        let then = self.block()?;
+        let then = self.control_body()?;
         let result = |otherwise: Option<Node>| {
             Node::new("If")
                 .with("condition", condition.clone())
@@ -1149,7 +1471,7 @@ impl Parser {
             if self.is("if") {
                 return Ok(result(Some(self.if_statement()?)));
             }
-            otherwise = Some(self.block()?);
+            otherwise = Some(self.control_body()?);
         }
         self.close_keyword_block()?;
         Ok(result(otherwise))
@@ -1176,7 +1498,7 @@ impl Parser {
     pub(crate) fn base_while_statement(&mut self) -> Parsed {
         self.position += 1;
         let condition = self.condition()?;
-        let body = self.block()?;
+        let body = self.control_body()?;
         self.close_keyword_block()?;
         Ok(Node::new("While")
             .with("condition", condition)
@@ -1193,11 +1515,7 @@ impl Parser {
     }
 
     pub(crate) fn base_expression(&mut self) -> Parsed {
-        if let Some(lambda) = self.lambda_expression()? {
-            return Ok(lambda);
-        }
-        let value = self.binary(0)?;
-        self.assignment_expression(value)
+        self.value_expression(false)
     }
 
     /// The meta operator spelled by the current token at a precedence level.
@@ -1283,7 +1601,7 @@ impl Parser {
                 .with("operator", "not")
                 .with("operand", operand));
         }
-        // ECMAScript 5 truncates with ~~(a / b), which reads as a call of "~~".
+        // Read the legacy 32-bit truncation spelling ~~(a / b).
         if self.is("~") && self.is_at("~", 1) {
             self.position += 2;
             let operand = self.unary()?;
@@ -1304,12 +1622,55 @@ impl Parser {
 
     pub(crate) fn postfix(&mut self) -> Parsed {
         self.concrete_rule("postfix", |parser| {
-            let value = parser.concrete_postfix().map(queries::query_call)?;
+            // Rust map/filter may be lazy iterators or methods on other types.
+            let value = parser.dialect.postfix(parser)?;
+            let value = if parser.syntax.id == "rust" {
+                value
+            } else {
+                queries::query_call(value)
+            };
             parser.objc_postfix(value)
         })
     }
 
-    fn concrete_postfix(&mut self) -> Parsed {
+    fn call_arguments(&mut self) -> Parsed<Vec<Node>> {
+        // A sole Python generator argument shares the call parentheses.
+        if self.syntax.id == "python"
+            && let Some(generator) = self.query_primary()?
+        {
+            return Ok(vec![generator]);
+        }
+        self.expect("(")?;
+        let mut values = Vec::new();
+        while !self.is(")") {
+            // Where "=" compares (Pascal, Ada, Visual Basic),
+            // `f(a = b)` passes a truth value, not a named argument.
+            // Swift and Dart label an argument with ":", print(x,
+            // terminator: "").
+            if self.kind(0) == TokenType::Name
+                && ((self.syntax.operators.equal != Some("=") && self.is_at("=", 1))
+                    || (matches!(self.syntax.id, "swift" | "dart") && self.is_at(":", 1)))
+            {
+                let label = self.next_value()?;
+                self.position += 1;
+                let value = self.expression()?;
+                values.push(
+                    Node::new("NamedArgument")
+                        .with("name", label)
+                        .with("value", value),
+                );
+            } else {
+                values.push(self.expression()?);
+            }
+            if !self.accept(",") {
+                break;
+            }
+        }
+        self.expect(")")?;
+        Ok(values)
+    }
+
+    pub(crate) fn base_postfix(&mut self) -> Parsed {
         let mut expression = self.primary()?;
         loop {
             let mut offset = 0;
@@ -1333,34 +1694,26 @@ impl Parser {
                 expression = name(format!("{}{separator}{member}", callee_name(&expression)?));
                 continue;
             }
+            if self.syntax.id == "perl"
+                && (expression.is("Call") || expression.is("Invoke"))
+                && self.is_at("(", 1)
+            {
+                self.accept("->");
+            }
             let type_arguments = self.cpp_template_arguments(&expression);
-            if self.accept("(") {
-                let mut values = Vec::new();
-                while !self.is(")") {
-                    // Where "=" compares (Pascal, Ada, Visual Basic),
-                    // `f(a = b)` passes a truth value, not a named argument.
-                    // Swift labels an argument with ":", print(x,
-                    // terminator: "").
-                    if self.kind(0) == TokenType::Name
-                        && ((self.syntax.operators.equal != Some("=") && self.is_at("=", 1))
-                            || (self.syntax.id == "swift" && self.is_at(":", 1)))
-                    {
-                        let label = self.next_value()?;
-                        self.position += 1;
-                        let value = self.expression()?;
-                        values.push(
-                            Node::new("NamedArgument")
-                                .with("name", label)
-                                .with("value", value),
-                        );
-                    } else {
-                        values.push(self.expression()?);
+            let pointer_argument = type_arguments
+                .is_none()
+                .then(|| self.cpp_string_pointer_argument(&expression))
+                .flatten();
+            if self.is("(") {
+                let mut values = self.direct_arguments(&expression)?;
+                if let Some(argument) = pointer_argument {
+                    if argument.is("Text") {
+                        expression = argument;
+                        continue;
                     }
-                    if !self.accept(",") {
-                        break;
-                    }
+                    values[0] = argument;
                 }
-                self.expect(")")?;
                 if !expression.is("Name") && !expression.is("Method") {
                     expression = Node::new("Invoke")
                         .with("target", expression)
@@ -1416,6 +1769,9 @@ impl Parser {
     }
 
     fn plain_primary(&mut self) -> Parsed {
+        if let Some(callback) = self.callback_primary()? {
+            return Ok(callback);
+        }
         let token = self.next()?;
         match token.kind {
             TokenType::Number
@@ -1425,7 +1781,18 @@ impl Parser {
             }
             TokenType::Number => return Ok(number_literal(&token.value)),
             TokenType::Text => return self.text_literal(&token),
+            TokenType::Name if token.sigiled() => return Ok(name(token.value)),
             TokenType::Name => {
+                if token.value == "fmt"
+                    && let Some(literal) = self.nim_template()?
+                {
+                    return Ok(literal);
+                }
+                if token.value == "String"
+                    && let Some(literal) = self.raw_template()?
+                {
+                    return Ok(literal);
+                }
                 return Ok(match token.value.as_str() {
                     "true" => Node::new("Boolean").with("value", true),
                     "false" => Node::new("Boolean").with("value", false),
@@ -1445,64 +1812,6 @@ impl Parser {
             format!("Unexpected \"{}\" in expression", token.shown()),
             token.line,
         ))
-    }
-
-    pub(crate) fn text_literal(&self, token: &Token) -> Parsed {
-        let single = token.quote == Some('\'');
-        if single && self.syntax.id == "cpp" {
-            return Ok(Node::new("CppCharacter").with("raw", token.value.clone()));
-        }
-        let style = if single && ["php", "ruby"].contains(&self.syntax.id) {
-            InterpolationStyle::Plain
-        } else {
-            token.style
-        };
-        // Text read with doubled quotes has no escapes.
-        let decode = |raw: &str| {
-            if token.decoded {
-                raw.to_owned()
-            } else {
-                decode_escapes(raw)
-            }
-        };
-        if style == InterpolationStyle::Plain {
-            return Ok(text(if single && self.syntax.id == "php" {
-                token.value.clone()
-            } else {
-                decode(&token.value)
-            }));
-        }
-        let mut parts = Vec::new();
-        for piece in split_interpolation(&token.value, style)? {
-            match piece {
-                Piece::Literal(literal) => parts.push(text(decode(&literal))),
-                Piece::Code(code) => {
-                    let inner = Syntax {
-                        variable_sigil: Some('$'),
-                        ..self.syntax.clone()
-                    };
-                    let tokens = tokenize(&code, &inner)?;
-                    let mut parser = Parser::new(tokens, inner);
-                    let expression = parser.expression()?;
-                    parser.skip_newlines();
-                    if parser.current().kind != TokenType::End {
-                        return Err(GrammarError::syntax(
-                            format!("Unexpected \"{}\" in interpolation", parser.value(0)),
-                            token.line,
-                        ));
-                    }
-                    parts.push(expression);
-                }
-            }
-        }
-        // `""` in Ruby or PHP is an empty text, not an empty interpolation.
-        if parts.is_empty() {
-            return Ok(text(""));
-        }
-        if parts.len() == 1 && parts[0].is("Text") && self.syntax.id != "python" {
-            return Ok(parts.remove(0));
-        }
-        Ok(Node::new("Interpolation").with("parts", parts))
     }
 }
 

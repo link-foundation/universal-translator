@@ -9,10 +9,20 @@ const NETWORK_CODES =
   /^(ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|EPIPE|UND_ERR_\w+)$/;
 
 export class HttpError extends Error {
-  constructor(status, statusText, { method, path, requestId, body } = {}) {
+  constructor(
+    status,
+    statusText,
+    { method, path, requestId, body, retryAfter } = {}
+  ) {
     super(`HTTP ${status} ${statusText || ''}`.trim());
     this.name = 'HttpError';
-    Object.assign(this, { status, method, path, requestId, body });
+    Object.assign(this, { status, method, path, requestId, body, retryAfter });
+  }
+
+  static download(response, path) {
+    return new HttpError(response.status, `retrieving ${path}`, {
+      retryAfter: response.headers?.get('retry-after'),
+    });
   }
 }
 
@@ -44,9 +54,29 @@ function isTransientReadReply(message) {
   );
 }
 
-async function retryRead(
+function retryDelay(error, attempt, delayMs) {
+  const backoff = 2 ** (attempt - 1);
+  const minimum = delayMs * backoff;
+  if (!(error instanceof HttpError)) {
+    return minimum;
+  }
+  const value = error.retryAfter?.trim();
+  const requested = /^\d+$/.test(value)
+    ? Number(value) * 1000
+    : Date.parse(value) - Date.now();
+  if (requested >= 0) {
+    // Respect the server delay within the read budget.
+    if (requested > 60_000) {
+      throw error;
+    }
+    return Math.max(minimum, requested);
+  }
+  return error.status === 429 ? Math.max(minimum, 10_000 * backoff) : minimum;
+}
+
+export async function retryRead(
   operation,
-  { attempts = 3, delayMs = 500, sleepFn = sleep } = {}
+  { attempts = 3, delayMs = 500, sleepFn = sleep, trace } = {}
 ) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -62,7 +92,9 @@ async function retryRead(
       ) {
         throw error;
       }
-      await sleepFn(delayMs * 2 ** (attempt - 1));
+      const wait = retryDelay(error, attempt, delayMs);
+      trace?.(`${error.message}, retrying in ${wait} ms`);
+      await sleepFn(wait);
     }
   }
 }
@@ -108,6 +140,7 @@ export function githubApi({
         method,
         path,
         requestId: response.headers.get('x-github-request-id'),
+        retryAfter: response.headers.get('retry-after'),
         body: text,
       });
     }

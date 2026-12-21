@@ -1,0 +1,16 @@
+{
+  "revision": 419279,
+  "scope": "priority",
+  "source": "function add(a, b) {\n  return a + b;\n}\nfunction subtract(a, b) {\n  return a - b;\n}\nfunction applyPair(operation, inputs) {\n  return operation(inputs[0], inputs[1]);\n}\nconst values = [11, 3];\nconsole.log(applyPair(add, values));\nconsole.log(applyPair(subtract, values));\nconsole.log(applyPair(subtract, [3, 11]));\n",
+  "sources": {
+    "python": "def add(a, b):\n    return a + b\ndef subtract(a, b):\n    return a - b\ndef apply_pair(operation, inputs):\n    return operation(inputs[0], inputs[1])\nvalues = [11, 3]\nprint(apply_pair(add, values))\nprint(apply_pair(subtract, values))\nprint(apply_pair(subtract, [3, 11]))\n",
+    "go": "package main\nimport \"fmt\"\n\nfunc add(a int, b int) int {\n    return a + b\n}\nfunc subtract(a int, b int) int {\n    return a - b\n}\nfunc applyPair(operation func(int, int) int, inputs []int) int {\n    return operation(inputs[0], inputs[1])\n}\nfunc main() {\n    values := []int{11, 3}\n    fmt.Println(applyPair(add, values))\n    fmt.Println(applyPair(subtract, values))\n    fmt.Println(applyPair(subtract, []int{3, 11}))\n}\n",
+    "rust": "fn add(a: i64, b: i64) -> i64 {\n    return a + b;\n}\nfn subtract(a: i64, b: i64) -> i64 {\n    return a - b;\n}\nfn apply_pair(operation: std::rc::Rc<dyn Fn(i64, i64) -> i64>, inputs: Vec<i64>) -> i64 {\n    return operation(inputs[0], inputs[1]);\n}\nfn main() {\n    let values = vec![11, 3];\n    println!(\"{}\", apply_pair(std::rc::Rc::new(add), values.clone()));\n    println!(\"{}\", apply_pair(std::rc::Rc::new(subtract), values));\n    println!(\"{}\", apply_pair(std::rc::Rc::new(subtract), vec![3, 11]));\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "14\n8\n-8\n"
+    }
+  ]
+}

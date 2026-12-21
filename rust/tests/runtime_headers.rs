@@ -79,6 +79,25 @@ fn changed_rocq_runtime_tokens_and_literal_values_are_not_discarded() {
 }
 
 #[test]
+fn preserves_the_expression_returned_as_scalar_rocq_loop_state() {
+    let syntax = language_syntax("rocq").unwrap();
+    let header = syntax.header.unwrap();
+    let action = include_str!("../../experiments/issue-57-session/rocq-loop-result.v");
+    let output = Translator::new()
+        .translate(
+            &format!("{header}\n{action}"),
+            "rocq",
+            "javascript",
+            Mode::default(),
+        )
+        .unwrap();
+    assert!(
+        output.contains("remaining = Math.trunc(remaining / 2);"),
+        "{output}"
+    );
+}
+
+#[test]
 fn php_output_whitespace_outside_tags_keeps_its_runtime_effect() {
     let translator = Translator::new();
     for (source, expected) in [

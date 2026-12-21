@@ -1,7 +1,7 @@
 //! Declaration annotations stay separate from parameter types.
 use super::{Parsed, Parser, source_type};
 use crate::formal::lexer::{TokenType, tokenize};
-use crate::meta::Node;
+use crate::meta::{GrammarError, Node, walk};
 
 pub(super) fn type_depth(value: &str) -> i64 {
     match value {
@@ -13,6 +13,41 @@ pub(super) fn type_depth(value: &str) -> i64 {
 }
 
 impl Parser {
+    pub(super) fn reject_c_array_parameter_size(
+        &self,
+        parameters: &[Node],
+        body: &Node,
+    ) -> Parsed<()> {
+        if self.syntax.family.unwrap_or(self.syntax.id) != "c" {
+            return Ok(());
+        }
+        let mut measures_pointer = false;
+        if parameters.iter().any(|parameter| {
+            parameter
+                .str("type")
+                .is_some_and(|kind| kind.starts_with("array"))
+        }) {
+            walk(body, |current| {
+                if current.is("SizeOf")
+                    && let Some(operand) = current.node("operand").filter(|item| item.is("Name"))
+                {
+                    measures_pointer |= parameters.iter().any(|parameter| {
+                        parameter.str("name") == operand.str("name")
+                            && parameter
+                                .str("type")
+                                .is_some_and(|kind| kind.starts_with("array"))
+                    });
+                }
+            });
+        }
+        if measures_pointer {
+            return Err(GrammarError::new(
+                "sizeof on a C array parameter measures a pointer",
+            ));
+        }
+        Ok(())
+    }
+
     pub(crate) fn annotations(&mut self) -> Parsed<Vec<Node>> {
         let mut annotations = Vec::new();
         while ["java", "kotlin", "python"].contains(&self.syntax.id) && self.accept("@") {
@@ -28,11 +63,46 @@ impl Parser {
         let mut words = Vec::new();
         let mut depth = 0i64;
         while depth > 0 || (!self.is(",") && !self.is(")")) {
-            depth += type_depth(self.value(0));
+            depth += match (self.syntax.id, self.value(0)) {
+                ("c" | "d" | "dart", "(") => 1,
+                ("c" | "d" | "dart", ")") => -1,
+                (_, value) => type_depth(value),
+            };
             if self.kind(0) == TokenType::Newline {
                 self.position += 1;
             } else {
                 words.push(self.next_value()?);
+            }
+        }
+        if self.syntax.id == "c" && words.iter().any(|token| token == "(") {
+            return function_pointer(&words)
+                .ok_or_else(|| GrammarError::new("Unsupported C callback parameter"));
+        }
+        if self.syntax.family.unwrap_or(self.syntax.id) == "c"
+            && let [element @ .., name, open, close] = words.as_slice()
+            && open == "["
+            && close == "]"
+        {
+            let element = element.join(" ");
+            let kind = match element.as_str() {
+                "const char *" if matches!(self.syntax.id, "c" | "objc") => Some("array<text>"),
+                "int"
+                | "const int"
+                | "int const"
+                | "const int const"
+                | "long long"
+                | "const long long"
+                | "long long const"
+                | "const long long const" => Some("array"),
+                "double" | "const double" | "double const" | "const double const" => {
+                    Some("array<real>")
+                }
+                _ => None,
+            };
+            if let Some(kind) = kind {
+                return Ok(Node::new("Parameter")
+                    .with("name", name.clone())
+                    .with("type", kind));
             }
         }
         // In a C-family parameter list, `char *args[]` adjusts to `char **args`.
@@ -55,7 +125,7 @@ impl Parser {
         let spelling = words.join(" ");
         let mut parameter = Node::new("Parameter")
             .with("name", name)
-            .with_opt("type", source_type(&spelling));
+            .with_opt("type", super::types::prefix_type(self.syntax.id, &spelling));
         if self.syntax.id == "cpp"
             && (words
                 .iter()
@@ -74,12 +144,28 @@ impl Parser {
     }
 
     pub(crate) fn type_head_length(&self) -> usize {
+        if (self.syntax.id == "d" && self.is_at("delegate", 1)
+            || self.syntax.id == "dart" && self.is_at("Function", 1))
+            && self.is_at("(", 2)
+        {
+            let after = self.after_parentheses(2);
+            return if self.kind(after) == TokenType::Name {
+                after + 1
+            } else {
+                0
+            };
+        }
         if self.syntax.id == "csharp" && self.is("from") && self.is_at("in", 2) {
             return 0;
         }
         let mut offset = 0;
         let mut depth = 0;
         let cpp_fixed_array = self.is_cpp_fixed_array();
+        let callback = self.syntax.id == "cpp"
+            && self.is("std")
+            && self.is_at("::", 1)
+            && self.is_at("function", 2)
+            && self.is_at("<", 3);
         loop {
             let value = self.value(offset);
             if self.syntax.id == "cpp"
@@ -91,6 +177,7 @@ impl Parser {
             if self.kind(offset) != TokenType::Name
                 && !["*", "::", ".", "[", "]", "<", ">", ">>"].contains(&value)
                 && !(depth > 0 && [",", "?"].contains(&value))
+                && !(callback && depth == 1 && matches!(value, "(" | ")"))
                 && !(cpp_fixed_array && depth > 0 && self.kind(offset) == TokenType::Number)
             {
                 return offset;
@@ -179,4 +266,36 @@ impl Parser {
             .with_opt("type", kind)
             .with("annotations", annotations))
     }
+}
+
+// Recognize the scalar callback declarator R (*name)(T, ...). An empty
+// list without void does not specify a prototype on older C compilers.
+fn function_pointer(words: &[String]) -> Option<Node> {
+    let scalar = |spelling: &str| match spelling {
+        "int" | "long long" | "double" | "bool" => source_type(spelling),
+        _ => None,
+    };
+    let spelling = words.join(" ");
+    let (result, tail) = spelling.split_once(" ( * ")?;
+    let (id, params) = tail.strip_suffix(" )")?.split_once(" ) ( ")?;
+    if !id.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
+        return None;
+    }
+    let params = if params == "void" {
+        Vec::new()
+    } else {
+        params
+            .split(" , ")
+            .map(scalar)
+            .collect::<Option<Vec<_>>>()?
+    };
+    let result = if result == "void" {
+        "nothing".to_owned()
+    } else {
+        scalar(result)?
+    };
+    let kind = crate::meta::callables::function_type(&params, &result);
+    Some(Node::new("Parameter").with("name", id).with("type", kind))
 }

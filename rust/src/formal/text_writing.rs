@@ -2,6 +2,7 @@
 //! arguments and print statements.
 
 use super::emitter::{Emitter, Format, Result, embedding, field, merge_texts};
+use super::numbers::is_real;
 use crate::meta::{GrammarError, Node, text};
 
 impl Emitter {
@@ -28,12 +29,24 @@ impl Emitter {
         Ok(out)
     }
 
+    // R and Lua 5.1 round large integers on implicit conversion to text.
+    fn exact_integer_text(&mut self, value: &Node) -> Result<String> {
+        let call = Node::new("IntegerText").with("arguments", vec![value.clone()]);
+        super::runtime_operations::write(self, &call)
+    }
+
     pub(crate) fn joined(&mut self, parts: &[Node], separator: &str) -> Result<String> {
         let pieces = parts
             .iter()
             .map(|part| {
                 if part.is("Text") {
                     Ok(self.quote(part.str("value").unwrap_or_default()))
+                } else if self.syntax.print_line_with_io && part.str("type") == Some("integer") {
+                    self.exact_integer_text(part)
+                } else if self.syntax.id == "lua"
+                    && (parts.len() == 1 || part.str("type") == Some("boolean"))
+                {
+                    Ok(format!("tostring({})", self.expression(part)?))
                 } else {
                     self.expression_in(part, 6.0)
                 }
@@ -62,8 +75,13 @@ impl Emitter {
             .map(|part| {
                 if part.is("Text") {
                     Ok(self.quote(part.str("value").unwrap_or_default()))
-                } else if part.str("type") == Some("text") {
+                } else if part.str("type") == Some("text") && !self.syntax.text_join_concatenation {
                     self.expression_in(part, 6.0)
+                } else if self.syntax.id == "gml" && is_real(part) {
+                    Ok(format!(
+                        "string({})",
+                        super::real_printing::printed(self, part, 0.0)?
+                    ))
                 } else {
                     Ok(format!("{convert}({})", self.expression(part)?))
                 }
@@ -72,13 +90,40 @@ impl Emitter {
         Ok(pieces.join(" + "))
     }
 
+    // strformat reads a decoded pattern. fmt"..." is a raw literal, so
+    // use an ordinary string argument for escapes and quotes in fields.
+    fn nim_interpolation(&mut self, parts: &[Node]) -> Result<String> {
+        self.uses.insert("strformat");
+        let mut pattern = String::new();
+        for part in parts {
+            if part.is("Text") {
+                pattern.push_str(
+                    &part
+                        .str("value")
+                        .unwrap_or_default()
+                        .replace('{', "{{")
+                        .replace('}', "}}"),
+                );
+            } else {
+                pattern.push('{');
+                pattern.push_str(&self.expression(part)?.replace('}', "\\}"));
+                pattern.push('}');
+            }
+        }
+        Ok(if pattern.contains(['"', '\\', '\n', '\r', '\t', '\0']) {
+            format!("fmt({})", self.quote(&pattern))
+        } else {
+            format!("fmt\"{pattern}\"")
+        })
+    }
+
     pub(crate) fn base_interpolation(&mut self, parts: &[Node]) -> Result<String> {
-        if self.syntax.text_join_concatenation {
+        if super::text_building::requires_concatenation(&self.syntax, parts) {
             return self.concatenation(parts);
         }
         if let Some((prefix, open, close, format)) = embedding(self.id()) {
             if self.id() == "nim" {
-                self.uses.insert("strformat");
+                return self.nim_interpolation(parts);
             }
             return Ok(format!(
                 "{prefix}{}",
@@ -96,7 +141,8 @@ impl Emitter {
                                 .replace('\\', "\\\\")
                                 .replace('`', "\\`")
                                 .replace("${", "\\${")
-                                .replace('\n', "\\n"),
+                                .replace('\n', "\\n")
+                                .replace('\r', "\\r"),
                         );
                     } else {
                         out.push_str(&format!("${{{}}}", self.expression(part)?));
@@ -108,12 +154,20 @@ impl Emitter {
             "r" => {
                 let pieces = parts
                     .iter()
-                    .map(|part| self.expression(part))
+                    .map(|part| {
+                        if part.str("type") == Some("integer") {
+                            self.exact_integer_text(part)
+                        } else {
+                            self.expression(part)
+                        }
+                    })
                     .collect::<Result<Vec<_>>>()?;
                 Ok(format!("paste0({})", pieces.join(", ")))
             }
-            // PHP and Perl interpolate only variables, so computed parts are
-            // concatenated.
+            // A single computed field still converts its value to text.
+            "php" | "perl" if parts.len() == 1 && !parts[0].is("Text") => {
+                Ok(format!("\"\" . {}", self.expression_in(&parts[0], 6.0)?))
+            }
             "php" | "perl" => self.joined(parts, " . "),
             "d" => {
                 self.uses.insert("std.conv");
@@ -143,8 +197,9 @@ impl Emitter {
                     .enumerate()
                     .map(|(index, part)| {
                         if part.is("Text") {
-                            let quoted = self.quote(part.str("value").unwrap_or_default());
-                            Ok(if index == 0 {
+                            let value = part.str("value").unwrap_or_default();
+                            let quoted = self.text_expression(value);
+                            Ok(if index == 0 && !value.contains('\0') {
                                 format!("std::string({quoted})")
                             } else {
                                 quoted
@@ -186,6 +241,12 @@ impl Emitter {
             }
             if style == Format::Braces {
                 format.push_str("{}");
+            } else if super::wide_accumulators::wide_argument(&self.syntax, part)
+                || (self.id() == "c" && part.flag("wideAccumulator") == Some(true))
+            {
+                format.push_str("%lld");
+            } else if self.id() == "c" && is_real(part) {
+                format.push_str("%s");
             } else {
                 format.push_str(match part.str("type") {
                     Some("text") => "%s",
@@ -196,7 +257,12 @@ impl Emitter {
             }
         }
         for part in parts.iter().filter(|part| !part.is("Text")) {
-            values.push(self.expression(part)?);
+            values.push(if self.id() == "c" {
+                let value = super::real_printing::printed(self, part, 0.0)?;
+                super::wide_accumulators::variadic_value(&self.syntax, part, value)
+            } else {
+                self.expression(part)?
+            });
         }
         let mut all = vec![format!("\"{format}\"")];
         all.extend(values);
@@ -259,14 +325,39 @@ impl Emitter {
             }
             "ruby" => {
                 let written = self.expression(value)?;
-                if written.starts_with('-') {
+                // puts suppresses the extra newline for an already terminated string.
+                if newline
+                    && parts.last().is_some_and(|part| {
+                        part.str("type") == Some("text")
+                            && (!part.is("Text")
+                                || part.str("value").is_some_and(|s| s.ends_with('\n')))
+                    })
+                {
+                    format!("print({written}, \"\\n\")")
+                } else if written.starts_with('-') {
                     format!("{}({written})", pick("puts", "print"))
                 } else {
                     format!("{} {written}", pick("puts", "print"))
                 }
             }
+            "lua" if self.syntax.print_line_with_io && value.str("type") == Some("integer") => {
+                let integer = self.exact_integer_text(value)?;
+                format!("io.write({integer}{})", pick(", \"\\n\"", ""))
+            }
+            // Lua 5.1's print truncates strings at a NUL byte.
+            "lua" if newline && self.syntax.print_line_with_io => {
+                format!("io.write(tostring({}), \"\\n\")", self.expression(value)?)
+            }
             "lua" => format!("{}({})", pick("print", "io.write"), self.expression(value)?),
             "php" => format!("echo {};", self.interpolation_or_text(&line_parts)?),
+            "c" if self.uses.contains("input-lines") && value.str("type") == Some("text") => {
+                let callee = if self.syntax.id == "objc" {
+                    pick("printLine", "writeText")
+                } else {
+                    pick("print_line", "write_text")
+                };
+                format!("{callee}({});", self.expression(value)?)
+            }
             "c" => {
                 self.uses.insert("stdio");
                 format!(
@@ -278,7 +369,7 @@ impl Emitter {
                 self.uses.insert("iostream");
                 let pieces = parts
                     .iter()
-                    .map(|part| self.expression_in(part, 6.0))
+                    .map(|part| super::real_printing::printed(self, part, 6.0))
                     .collect::<Result<Vec<_>>>()?;
                 format!(
                     "std::cout << {}{};",
@@ -329,10 +420,26 @@ impl Emitter {
                     format!("stdout.write({single});")
                 }
             }
+            "r" if self.uses.contains("input-lines")
+                && value.str("type") == Some("text")
+                && !value.is("Text") =>
+            {
+                format!(
+                    "{}({})",
+                    pick("print_line", "write_text"),
+                    self.expression(value)?
+                )
+            }
             "r" => {
                 let pieces = merge_texts(&line_parts)
                     .iter()
-                    .map(|part| self.expression(part))
+                    .map(|part| {
+                        if part.str("type") == Some("integer") {
+                            self.exact_integer_text(part)
+                        } else {
+                            super::real_printing::printed(self, part, 0.0)
+                        }
+                    })
                     .collect::<Result<Vec<_>>>()?;
                 format!("cat({}, sep = \"\")", pieces.join(", "))
             }
@@ -351,7 +458,7 @@ impl Emitter {
             "nim" | "d" => {
                 let pieces = parts
                     .iter()
-                    .map(|part| self.expression(part))
+                    .map(|part| super::real_printing::printed(self, part, 0.0))
                     .collect::<Result<Vec<_>>>()?
                     .join(", ");
                 match (self.id(), newline) {

@@ -1,0 +1,543 @@
+[
+  {
+    "feature": "hello",
+    "source": "puts \"hello\"\n",
+    "ok": true,
+    "spans": [["string_content", "hello"]]
+  },
+  {
+    "feature": "int",
+    "source": "a = 2\nb = 3\nputs a * b\n",
+    "ok": true
+  },
+  {
+    "feature": "empty",
+    "source": "",
+    "ok": true
+  },
+  {
+    "feature": "semi",
+    "source": "n = 1; puts n",
+    "ok": true
+  },
+  {
+    "feature": "comment",
+    "source": "# hello\nputs 1 # inline\nputs 2",
+    "ok": true,
+    "spans": [["comment", "# hello"]]
+  },
+  {
+    "feature": "block",
+    "source": "=begin\nexample\n=end\nputs 3",
+    "ok": true,
+    "spans": [["comment", "=begin\nexample\n=end"]]
+  },
+  {
+    "feature": "method",
+    "source": "def id(x)\n x\nend",
+    "ok": true
+  },
+  {
+    "feature": "class",
+    "source": "class A\n def ready?\n true\n end\nend",
+    "ok": true
+  },
+  {
+    "feature": "singleton",
+    "source": "class << self\nend",
+    "ok": true
+  },
+  {
+    "feature": "bang",
+    "source": "x.clear!",
+    "ok": true
+  },
+  {
+    "feature": "different",
+    "source": "x != y",
+    "ok": true
+  },
+  {
+    "feature": "power",
+    "source": "a ** b * c",
+    "ok": true
+  },
+  {
+    "feature": "negative",
+    "source": "puts -42",
+    "ok": true
+  },
+  {
+    "feature": "minus",
+    "source": "x = -n - 2",
+    "ok": true
+  },
+  {
+    "feature": "divide",
+    "source": "a = x / y\nb = x / z",
+    "ok": true
+  },
+  {
+    "feature": "mod",
+    "source": "a = n % 10\nb = n / 10",
+    "ok": true
+  },
+  {
+    "feature": "index",
+    "source": "p a[1]",
+    "ok": true
+  },
+  {
+    "feature": "amp",
+    "source": "a.map(&:to_s)",
+    "ok": true,
+    "spans": [["simple_symbol", ":to_s"]]
+  },
+  {
+    "feature": "splat",
+    "source": "f(*args, **opts, &block)",
+    "ok": true
+  },
+  {
+    "feature": "hash",
+    "source": "p({foo: 3, bar: 2})",
+    "ok": true,
+    "spans": [
+      ["hash_key_symbol", "foo"],
+      ["hash_key_symbol", "bar"]
+    ]
+  },
+  {
+    "feature": "symbol",
+    "source": "p :hello",
+    "ok": true,
+    "spans": [["simple_symbol", ":hello"]]
+  },
+  {
+    "feature": "op-symbol",
+    "source": "p :[]=",
+    "ok": true,
+    "spans": [["simple_symbol", ":[]="]]
+  },
+  {
+    "feature": "symbol-bang",
+    "source": "p :save!",
+    "ok": true,
+    "spans": [["simple_symbol", ":save!"]]
+  },
+  {
+    "feature": "quoted-symbol",
+    "source": "p :\"a #{n}\"",
+    "ok": true,
+    "spans": [
+      ["string_content", "a "],
+      ["interpolation", "#{n}"]
+    ]
+  },
+  {
+    "feature": "single",
+    "source": "p 'string #{n}'",
+    "ok": true,
+    "spans": [["string_content", "string #{n}"]]
+  },
+  {
+    "feature": "escape",
+    "source": "p \"foo\\\"bar\"",
+    "ok": true,
+    "spans": [["string_content", "foo\\\"bar"]]
+  },
+  {
+    "feature": "utf",
+    "source": "p \"α☃\"",
+    "ok": true,
+    "spans": [["string_content", "α☃"]]
+  },
+  {
+    "feature": "interpolate",
+    "source": "p \"left#{n}right\"",
+    "ok": true,
+    "spans": [
+      ["string_content", "left"],
+      ["interpolation", "#{n}"],
+      ["string_content", "right"]
+    ]
+  },
+  {
+    "feature": "short",
+    "source": "p \"hi #@name\"",
+    "ok": true,
+    "spans": [
+      ["string_content", "hi "],
+      ["interpolation", "#@name"]
+    ]
+  },
+  {
+    "feature": "nested",
+    "source": "p \"a#{\"b#{n}\"}c\"",
+    "ok": true,
+    "spans": [
+      ["string_content", "a"],
+      ["interpolation", "#{\"b#{n}\"}"],
+      ["string_content", "b"],
+      ["interpolation", "#{n}"],
+      ["string_content", "c"]
+    ]
+  },
+  {
+    "feature": "tick",
+    "source": "x = `id`",
+    "ok": true,
+    "spans": [["string_content", "id"]]
+  },
+  {
+    "feature": "raw",
+    "source": "p %q{a#{b}c}",
+    "ok": true,
+    "spans": [["string_content", "a#{b}c"]]
+  },
+  {
+    "feature": "paired",
+    "source": "p %Q(a(b)c)",
+    "ok": true,
+    "spans": [["string_content", "a(b)c"]]
+  },
+  {
+    "feature": "other",
+    "source": "p %!abc!",
+    "ok": true
+  },
+  {
+    "feature": "percent",
+    "source": "p %Q[abc#{n}]",
+    "ok": true,
+    "spans": [
+      ["string_content", "abc"],
+      ["interpolation", "#{n}"]
+    ]
+  },
+  {
+    "feature": "subshell",
+    "source": "x = %x<date>",
+    "ok": true,
+    "spans": [["string_content", "date"]]
+  },
+  {
+    "feature": "percent-symbol",
+    "source": "p %s(foo bar)",
+    "ok": true
+  },
+  {
+    "feature": "words",
+    "source": "p %w[a b]",
+    "ok": true
+  },
+  {
+    "feature": "symbols",
+    "source": "p %i[a b]",
+    "ok": true
+  },
+  {
+    "feature": "interpolated-words",
+    "source": "p %W[a b#{n}]",
+    "ok": true,
+    "spans": [
+      ["string_content", "a"],
+      ["string_content", "b"],
+      ["interpolation", "#{n}"]
+    ]
+  },
+  {
+    "feature": "interpolated-symbols",
+    "source": "p %I[a b#{n}]",
+    "ok": true,
+    "spans": [
+      ["string_content", "a"],
+      ["string_content", "b"],
+      ["interpolation", "#{n}"]
+    ]
+  },
+  {
+    "feature": "regex",
+    "source": "x = /a[b]/im",
+    "ok": true,
+    "spans": [["string_content", "a[b]"]]
+  },
+  {
+    "feature": "regexp",
+    "source": "x = %r{ab{3}}i",
+    "ok": true,
+    "spans": [["string_content", "ab{3}"]]
+  },
+  {
+    "feature": "regex-escape",
+    "source": "x = /a\\/b/",
+    "ok": true,
+    "spans": [["string_content", "a\\/b"]]
+  },
+  {
+    "feature": "regex-interpolation",
+    "source": "x = /a#{n}/x",
+    "ok": true,
+    "spans": [
+      ["string_content", "a"],
+      ["interpolation", "#{n}"]
+    ]
+  },
+  {
+    "feature": "call",
+    "source": "x\n .to_s",
+    "ok": true
+  },
+  {
+    "feature": "safe",
+    "source": "x\n &.to_s",
+    "ok": true
+  },
+  {
+    "feature": "continuation",
+    "source": "x = 1 +\n 2",
+    "ok": true
+  },
+  {
+    "feature": "doc",
+    "source": "x = <<TEXT\nhello\nTEXT\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<TEXT"],
+      ["heredoc_content", "hello\n"],
+      ["heredoc_end", "TEXT"]
+    ]
+  },
+  {
+    "feature": "squiggly",
+    "source": "x = <<~TEXT\n  hello #{n}\n  TEXT\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<~TEXT"],
+      ["heredoc_content", "  hello "],
+      ["interpolation", "#{n}"],
+      ["heredoc_content", "\n"],
+      ["heredoc_end", "  TEXT"]
+    ]
+  },
+  {
+    "feature": "quoted-doc",
+    "source": "x = <<-'END'\nfoo\nEND\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<-'END'"],
+      ["heredoc_content", "foo\n"],
+      ["heredoc_end", "END"]
+    ]
+  },
+  {
+    "feature": "crlf",
+    "source": "x = 1\r\ny = 2\r\n",
+    "ok": true
+  },
+  {
+    "feature": "range",
+    "source": "p 1..3",
+    "ok": true
+  },
+  {
+    "feature": "open",
+    "source": "p \"open",
+    "ok": false
+  },
+  {
+    "feature": "single-open",
+    "source": "p 'open",
+    "ok": false
+  },
+  {
+    "feature": "mismatch",
+    "source": "x = %q{abc]",
+    "ok": false
+  },
+  {
+    "feature": "nest-open",
+    "source": "x = %q{a{b}",
+    "ok": false
+  },
+  {
+    "feature": "array-open",
+    "source": "x = %W[one two",
+    "ok": false
+  },
+  {
+    "feature": "regex-open",
+    "source": "x = /abc",
+    "ok": false
+  },
+  {
+    "feature": "doc-open",
+    "source": "x = <<END\nhello\n",
+    "ok": false
+  },
+  {
+    "feature": "doc-wrong",
+    "source": "x = <<END\nhello\nENDING\n",
+    "ok": false
+  },
+  {
+    "feature": "unfinished",
+    "source": "x = 1 +",
+    "ok": false
+  },
+  {
+    "feature": "index-open",
+    "source": "a[1",
+    "ok": false
+  },
+  {
+    "feature": "class-open",
+    "source": "class X\n",
+    "ok": false
+  },
+  {
+    "feature": "if-open",
+    "source": "if x\ny\n",
+    "ok": false
+  },
+  {
+    "feature": "comment-open",
+    "source": "=begin\nhello\n",
+    "ok": false
+  },
+  {
+    "feature": "bad-interpolation",
+    "source": "p \"#{1 + }\"",
+    "ok": false
+  },
+  {
+    "feature": "doc-indent",
+    "source": "x = <<TEXT\nfoo\n  TEXT\n",
+    "ok": false
+  },
+  {
+    "feature": "literal-doc",
+    "source": "x = <<'DOC'\n#{name}\nDOC\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<'DOC'"],
+      ["heredoc_content", "#{name}\n"],
+      ["heredoc_end", "DOC"]
+    ]
+  },
+  {
+    "feature": "doc-more",
+    "source": "x = <<DOC\nhello #{n}\nDOC\nputs x\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<DOC"],
+      ["heredoc_content", "hello "],
+      ["interpolation", "#{n}"],
+      ["heredoc_content", "\n"],
+      ["heredoc_end", "DOC"]
+    ]
+  },
+  {
+    "feature": "doc-multi",
+    "source": "x = <<DOC\none\ntwo\nDOC\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<DOC"],
+      ["heredoc_content", "one\ntwo\n"],
+      ["heredoc_end", "DOC"]
+    ]
+  },
+  {
+    "feature": "doc-dual",
+    "source": "p <<A, <<B\nfoo\nA\nbar\nB\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<A"],
+      ["heredoc_beginning", "<<B"],
+      ["heredoc_content", "foo\n"],
+      ["heredoc_end", "A"],
+      ["heredoc_content", "bar\n"],
+      ["heredoc_end", "B"]
+    ]
+  },
+  {
+    "feature": "end-call",
+    "source": "x.end",
+    "ok": true
+  },
+  {
+    "feature": "end-prefix",
+    "source": "ending = 3",
+    "ok": true
+  },
+  {
+    "feature": "unmatched-end",
+    "source": "end\n",
+    "ok": false
+  },
+  {
+    "feature": "sibling-if",
+    "source": "if x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\nif x\ny\nend\n",
+    "ok": true
+  },
+  {
+    "feature": "postfix",
+    "source": "p n if n > 0",
+    "ok": true
+  },
+  {
+    "feature": "open-interpolation",
+    "source": "x = \"a#{b\"",
+    "ok": false
+  },
+  {
+    "feature": "doc-call",
+    "source": "p <<TEXT\nfirst\nTEXT\np 2\n",
+    "ok": true,
+    "spans": [
+      ["heredoc_beginning", "<<TEXT"],
+      ["heredoc_content", "first\n"],
+      ["heredoc_end", "TEXT"]
+    ]
+  },
+  {
+    "feature": "raw-symbol",
+    "source": "p :'#{x}'",
+    "ok": true,
+    "spans": [["string_content", "#{x}"]]
+  },
+  {
+    "feature": "shift",
+    "source": "p a << B",
+    "ok": true
+  },
+  {
+    "feature": "shift-tight",
+    "source": "p a<<B",
+    "ok": true
+  },
+  {
+    "feature": "doc-call-open",
+    "source": "p <<TEXT\nfirst\n",
+    "ok": false
+  },
+  {
+    "feature": "doc-order",
+    "source": "p <<A, <<B\nfoo\nB\nbar\nA\n",
+    "ok": false
+  },
+  {
+    "feature": "class-method",
+    "source": "class X\n def run\n  @value\n end\nend",
+    "ok": true
+  },
+  {
+    "feature": "branch",
+    "source": "if x\nputs \"yes\"\nelse\nputs \"no\"\nend",
+    "ok": true,
+    "spans": [
+      ["string_content", "yes"],
+      ["string_content", "no"]
+    ]
+  }
+]

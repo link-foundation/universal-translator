@@ -76,7 +76,8 @@ function runCase({ canonicalOk, mirrorOk }) {
   const calls = join(work, 'calls');
   const pulled = join(work, 'pulled');
   const tagged = join(work, 'tagged');
-  for (const file of [calls, pulled, tagged]) {
+  const step = join(work, 'output');
+  for (const file of [calls, pulled, tagged, step]) {
     writeFileSync(file, '');
   }
 
@@ -98,6 +99,7 @@ function runCase({ canonicalOk, mirrorOk }) {
         DOCKER_CALLS: calls,
         DOCKER_PULLED: pulled,
         DOCKER_TAGGED: tagged,
+        GITHUB_OUTPUT: step,
       },
     });
   } catch (error) {
@@ -111,6 +113,7 @@ function runCase({ canonicalOk, mirrorOk }) {
     calls: readFileSync(calls, 'utf8'),
     pulled: readFileSync(pulled, 'utf8'),
     tagged: readFileSync(tagged, 'utf8'),
+    step: readFileSync(step, 'utf8'),
   };
 }
 
@@ -124,6 +127,7 @@ describe('setup-buildx-resilient pre-pull script', () => {
       expect(result.pulled).toContain('moby/buildkit:buildx-stable-1');
       expect(result.calls).not.toContain('mirror.gcr.io');
       expect(result.tagged.trim()).toBe('');
+      expect(result.step.trim()).toBe('');
     }
   );
 
@@ -136,6 +140,7 @@ describe('setup-buildx-resilient pre-pull script', () => {
       expect(result.pulled).toContain(
         'mirror.gcr.io/moby/buildkit:buildx-stable-1'
       );
+      expect(result.step.trim()).toBe('mirror=true');
       expect(result.tagged).toContain(
         'tag mirror.gcr.io/moby/buildkit:buildx-stable-1 moby/buildkit:buildx-stable-1'
       );
@@ -152,6 +157,7 @@ describe('setup-buildx-resilient pre-pull script', () => {
       expect(result.status).toBe(0);
       expect(result.calls).toContain('mirror.gcr.io');
       expect(result.output).toContain('could not pre-pull');
+      expect(result.step.trim()).toBe('');
     }
   );
 });
@@ -160,7 +166,13 @@ describe('setup-buildx-resilient action.yml', () => {
   it('declares the mirror fallback and pins the boot driver image', () => {
     expect(action).toContain('registry-mirror:');
     expect(action).toContain("default: 'mirror.gcr.io'");
-    expect(action).toContain('driver-opts: image=${{ inputs.buildkit-image }}');
+    expect(action).toContain('id: prepull');
+    expect(action).toContain("steps.prepull.outputs.mirror == 'true'");
+    expect(action).toContain(
+      "format('{0}/{1}', inputs.registry-mirror, inputs.buildkit-image) || inputs.buildkit-image"
+    );
+    expect(action).toContain('[registry."docker.io"]');
+    expect(action).toContain('["{0}"]');
   });
 
   it('supports verbose tracing and honours RUNNER_DEBUG', () => {

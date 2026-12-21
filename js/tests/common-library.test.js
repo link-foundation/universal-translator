@@ -1,4 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  appendFile,
+  readFile,
+  writeFile,
+} from '../../common-library/common-library.mjs';
 import { describe, expect, it } from 'test-anywhere';
 
 import {
@@ -19,6 +27,24 @@ const read = (name) => readFileSync(`examples/programs/${name}.js`, 'utf8');
 const translator = createTranslator();
 
 describe('common library route', () => {
+  it('keeps Python byte I/O usable without pathlib', () => {
+    const source = `import os
+import sys
+import tempfile
+sys.modules["pathlib"] = None
+from common_library import read_file_bytes, write_file_bytes
+with tempfile.TemporaryDirectory() as directory:
+    path = os.path.join(directory, "data")
+    write_file_bytes(path, [0, 128, 255])
+    print(read_file_bytes(path))`;
+    expect(
+      execFileSync('python3', ['-B', '-c', source], {
+        cwd: 'common-library',
+        encoding: 'utf8',
+      })
+    ).toBe('[0, 128, 255]\n');
+  });
+
   it('replaces prints with library calls and imports the library', () => {
     const python = translate(read('sum-of-squares'), 'javascript', 'python', {
       commonLibrary: true,
@@ -112,4 +138,21 @@ describe('common library route', () => {
     expect(output).toContain('require_relative "common_library"');
     expect(output).toContain('print_line("Hi")');
   });
+});
+
+it('creates an empty file on append and adds UTF-8 bytes without separators', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ut-append-'));
+  try {
+    const path = join(dir, 'records');
+    appendFile(path, '');
+    expect(readFile(path)).toBe('');
+    appendFile(path, 'α\0');
+    appendFile(path, '🍏\r\n');
+    expect(readFile(path)).toBe('α\0🍏\r\n');
+    writeFile(path, 'replacement');
+    appendFile(path, '!');
+    expect(readFile(path)).toBe('replacement!');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

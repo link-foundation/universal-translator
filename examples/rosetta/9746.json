@@ -1,0 +1,15 @@
+{
+  "revision": 417785,
+  "scope": "priority",
+  "source": "function quibble(words) {\n  let out = \"{\";\n  for (let i = 0; i < words.length; i++) {\n    if (i > 0) {\n      if (i + 1 === words.length) {\n        out += \" and \";\n      } else {\n        out += \", \";\n      }\n    }\n    out += words[i];\n  }\n  return out + \"}\";\n}\n\nconsole.log(quibble([]));\nconsole.log(quibble([\"ABC\"]));\nconsole.log(quibble([\"ABC\", \"DEF\"]));\nconsole.log(quibble([\"ABC\", \"DEF\", \"G\", \"H\"]));\nconsole.log(quibble([\"ONE\", \"TWO\", \"THREE\"]));\n",
+  "sources": {
+    "python": "def quibble(words):\n    n = len(words)\n    out = \"{\"\n    if n > 0:\n        out += words[0]\n    for i in range(1, n - 1):\n        out += \", \"\n        out += words[i]\n    if n > 1:\n        out += \" and \"\n        out += words[n - 1]\n    return out + \"}\"\n\nprint(quibble([]))\nprint(quibble([\"ABC\"]))\nprint(quibble([\"ABC\", \"DEF\"]))\nprint(quibble([\"ABC\", \"DEF\", \"G\", \"H\"]))\nprint(quibble([\"ONE\", \"TWO\", \"THREE\"]))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc quibble(words []string) string {\n    out := \"{\"\n    for i := 0; i < len(words); i++ {\n        out += words[i]\n        if i + 2 == len(words) {\n            out += \" and \"\n        } else if i + 2 < len(words) {\n            out += \", \"\n        }\n    }\n    return out + \"}\"\n}\n\nfunc main() {\n    fmt.Println(quibble([]string{}))\n    fmt.Println(quibble([]string{\"ABC\"}))\n    fmt.Println(quibble([]string{\"ABC\", \"DEF\"}))\n    fmt.Println(quibble([]string{\"ABC\", \"DEF\", \"G\", \"H\"}))\n    fmt.Println(quibble([]string{\"ONE\", \"TWO\", \"THREE\"}))\n}\n",
+    "rust": "fn quibble(words: Vec<String>) -> String {\n    let n = words.len() as i64;\n    let mut out = String::from(\"{\");\n    for i in 0..n {\n        if i > 0 {\n            if i == n - 1 {\n                out.push_str(\" and \");\n            } else {\n                out.push_str(\", \");\n            }\n        }\n        out.push_str(&words[i as usize]);\n    }\n    out.push_str(\"}\");\n    return out;\n}\n\nfn main() {\n    println!(\"{}\", quibble(vec![]));\n    println!(\"{}\", quibble(vec![String::from(\"ABC\")]));\n    println!(\"{}\", quibble(vec![String::from(\"ABC\"), String::from(\"DEF\")]));\n    println!(\"{}\", quibble(vec![String::from(\"ABC\"), String::from(\"DEF\"), String::from(\"G\"), String::from(\"H\")]));\n    println!(\"{}\", quibble(vec![String::from(\"ONE\"), String::from(\"TWO\"), String::from(\"THREE\")]));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "{}\n{ABC}\n{ABC and DEF}\n{ABC, DEF, G and H}\n{ONE, TWO and THREE}\n"
+    }
+  ]
+}

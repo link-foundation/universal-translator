@@ -60,10 +60,15 @@ fn owned(e: &mut Emitter, value: &Node, taking: Taking) -> Node {
     if taking == Taking::Parameter || !is_built(e, value) {
         return call("String::from", vec![value.clone()]);
     }
-    if value.is("Name") && taking == Taking::Copy {
+    if value.is("Index") || (value.is("Name") && taking == Taking::Copy) {
         return call(".clone", vec![value.clone()]);
     }
     value.clone()
+}
+
+/// Storing text in a vector must leave the original binding usable.
+pub(crate) fn array_text(e: &mut Emitter, value: &Node) -> Node {
+    owned(e, value, Taking::Copy)
 }
 
 /// The value where a `&str` is expected.
@@ -146,6 +151,14 @@ impl EmitterDialect for Rust {
             .map(|(index, value)| {
                 if library || parameters.get(index) == Some(&true) {
                     borrowed(e, value)
+                } else if value.is("Name")
+                    && matches!(
+                        value.str("type"),
+                        Some("array" | "array<real>" | "array<text>")
+                    )
+                {
+                    // A Vec parameter takes ownership. Keep the caller's vector.
+                    call(".clone", vec![value.clone()])
                 } else {
                     value.clone()
                 }

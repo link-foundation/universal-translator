@@ -168,3 +168,338 @@ fn is_an_option_of_the_command_line() {
     let text = String::from_utf8(output.stdout).expect("UTF-8 output");
     assert!(!text.contains("total"), "{text}");
 }
+
+#[test]
+fn escapes_php_and_perl_built_in_function_names_without_renaming_unrelated_variables() {
+    use universal_translator::{Mode, check_equivalence, translate};
+    let input = "function pack(n) { return n + 1; }\n\
+                 function pack_(n) { return n + 2; }\n\
+                 const shuffle = 4;\n\
+                 console.log(pack(shuffle) + pack_(5));";
+    for to in ["php", "php@5", "perl"] {
+        let output = translate(input, "javascript", to, Mode::default()).unwrap();
+        assert!(output.contains(if to == "perl" {
+            "sub pack_ "
+        } else {
+            "function pack_("
+        }));
+        assert!(output.contains(if to == "perl" {
+            "sub pack__ "
+        } else {
+            "function pack__("
+        }));
+        assert!(output.contains("pack_($shuffle)"));
+        let check = check_equivalence(
+            &Translator::new(),
+            (input, "javascript"),
+            (Some(&output), to),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(check.equivalent, "{:?}", check.differences);
+    }
+}
+
+#[test]
+fn variable_sigils_distinguish_php_and_perl_names_from_keywords() {
+    use universal_translator::{Mode, translate};
+    for (language, source, variable) in [
+        (
+            "perl",
+            "my $last = 1;\nwhile ($last < 3) { $last = $last + 1; last; }\nprint $last, \"\\n\";\n",
+            "last",
+        ),
+        (
+            "php",
+            "<?php\n$echo = 1;\nwhile ($echo < 3) { $echo = $echo + 1; break; }\necho $echo, \"\\n\";\n",
+            "echo",
+        ),
+    ] {
+        let result = translate(source, language, "javascript", Mode::default()).unwrap();
+        assert!(result.contains(&format!("{variable} += 1;")), "{result}");
+        assert!(result.contains("break;"));
+        assert!(result.contains(&format!("console.log({variable});")));
+    }
+    let result = translate(
+        "<?php\n$true = 12;\necho $true, \"\\n\";\n",
+        "php",
+        "javascript",
+        Mode::default(),
+    )
+    .unwrap();
+    assert!(result.contains("console.log(true_);"), "{result}");
+}
+
+#[test]
+fn separates_case_symbols_and_literal_escape_names() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = "let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid_394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid_394); console.log(dogCount + dogcount);";
+    for to in ["vb", "ada", "pascal", "fortran", "python@2", "zig"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        assert!(report.translation.contains("utid_394 + utid_3b4"));
+        assert!(!report.translation.contains(['Δ', 'δ']));
+        let changed = report
+            .translation
+            .replace("utid_394 + utid_3b4", "utid_394 + utid_394");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}
+
+#[test]
+fn protects_case_and_underscore_insensitive_nim_spellings() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = "let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid000394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid000394); console.log(dogCount + dogcount);";
+    let check = |translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "nim"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let report = check(None);
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("utid_000394 + utid_0003b4"));
+    assert!(!report.translation.contains("let utid000394 ="));
+    let changed = report.translation.replace("utid_0003b4 +", "utid_000394 +");
+    assert!(!check(Some(&changed)).equivalent);
+}
+
+#[test]
+fn distinguishes_scalar_bindings_in_ascii_dart_identifiers() {
+    use universal_translator::check_equivalence;
+    let source = "let Δ = 1; let δ = 7; let D = 3; let d = 2; console.log(Δ + δ + D + d);";
+    let translator = Translator::new();
+    let check = |translation: Option<&str>| {
+        check_equivalence(
+            &translator,
+            (source, "javascript"),
+            (translation, "dart"),
+            Options::default(),
+        )
+        .unwrap()
+    };
+    let report = check(None);
+    assert!(report.equivalent, "{:?}", report.differences);
+    assert!(report.translation.contains("utid_394 + utid_3b4 + D + d"));
+    let changed = report.translation.replace("utid_3b4 +", "utid_394 +");
+    assert!(!check(Some(&changed)).equivalent);
+}
+
+#[test]
+fn distinguishes_case_sensitive_declarations() {
+    use universal_translator::{Mode, check_equivalence};
+    let translator = Translator::new();
+    let source = "let Δ = 1; let δ = 7; Δ++; console.log(Δ); console.log(δ);";
+    for to in [
+        "python",
+        "go",
+        "rust",
+        "javascript",
+        "c",
+        "cpp",
+        "java",
+        "kotlin",
+        "scala",
+        "scala@2.9",
+        "groovy",
+        "d",
+        "swift",
+        "csharp",
+        "ruby",
+    ] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{:?}", report.differences);
+        assert_eq!(report.translation.matches('Δ').count(), 3);
+        assert_eq!(report.translation.matches('δ').count(), 2);
+        let mut changed = report.translation;
+        let offset = changed.rfind('δ').unwrap();
+        changed.replace_range(offset..offset + 'δ'.len_utf8(), "Δ");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+    let input =
+        "function pets(){let dog=1;let Dog=2;let DOG=3;return dog+Dog+DOG;} console.log(pets());";
+    let result = check_equivalence(
+        &translator,
+        (input, "javascript"),
+        (None, "ruby"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.translation.contains("return dog + _Dog + _DOG"));
+    assert!(result.equivalent);
+    for (source, from, to, fragment) in [
+        (
+            "Δ = 1\nΔ += 1\nprint(Δ)\n",
+            "python",
+            "javascript",
+            "console.log(Δ);",
+        ),
+        (
+            "let dog = 1; let Dog = 2; let DOG = 3; let dogCount = dog + Dog + DOG; console.log(dogCount);",
+            "javascript",
+            "python",
+            "dog_count = dog + Dog + DOG",
+        ),
+        (
+            "let dogCount = 1; let dog_count = 2; console.log(dogCount + dog_count);",
+            "javascript",
+            "python",
+            "print(dogCount + dog_count)",
+        ),
+    ] {
+        let output = translator
+            .translate(source, from, to, Mode::default())
+            .unwrap();
+        assert!(output.contains(fragment), "{output}");
+    }
+}
+
+#[test]
+fn separates_range_bindings_from_counting_ranges() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    for to in ["python", "go"] {
+        for local in ["n", "range_"] {
+            let input = format!(
+                "function total({local}) {{ let range = 0; for (let k = 1; k < {local}; k++) {{ range += k; }} return range; }} console.log(total(5));"
+            );
+            let result = check_equivalence(
+                &translator,
+                (&input, "javascript"),
+                (None, to),
+                Options::default(),
+            )
+            .unwrap();
+            assert!(result.equivalent, "{:?}", result.differences);
+            let output = result.translation;
+            assert!(output.contains("range_ += k"), "{output}");
+            if local == "range_" {
+                assert!(output.contains("range__"), "{output}");
+            }
+            if to == "python" {
+                assert!(output.contains("for k in range(1, "), "{output}");
+            }
+        }
+    }
+}
+
+#[test]
+fn separates_rust_reserved_keywords_from_suffixed_names() {
+    let source =
+        "function gen(box, box_) { let priv = box + box_; return priv; } console.log(gen(3, 5));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "rust"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(
+        output.contains("fn gen_(box_: i64, box__: i64)"),
+        "{output}"
+    );
+    assert!(output.contains("return priv_;"), "{output}");
+}
+
+#[test]
+fn avoids_strict_mode_arguments_and_eval_bindings_in_ecmascript() {
+    let source = "arguments = 1\neval = 2\narguments_ = 3\nprint(arguments + eval + arguments_)";
+    for target in ["javascript", "javascript@es5", "typescript"] {
+        let result = universal_translator::check_equivalence(
+            &Translator::new(),
+            (source, "python"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        let output = result.translation;
+        assert!(output.contains("arguments_ = 1"), "{output}");
+        assert!(output.contains("eval_ = 2"), "{output}");
+        assert!(output.contains("arguments__ = 3"), "{output}");
+    }
+}
+
+#[test]
+fn separates_go_slice_builtins_from_bindings_and_suffixes() {
+    let source = "function size(len, len_, make) { const cells = new Array(make).fill(0); return cells.length + len + len_; } console.log(size(1, 2, 3));";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "go"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    let output = result.translation;
+    assert!(output.contains("make([]int, make_)"), "{output}");
+    assert!(output.contains("len(cells) + len_ + len__"), "{output}");
+}
+
+#[test]
+fn keeps_import_words_used_as_local_variables() {
+    for (from, source) in [
+        (
+            "go",
+            "package main\nimport \"fmt\"\nfunc main(){\nuse := 1\nuse++\nfmt.Println(use)\n}\n",
+        ),
+        ("python", "using = 1\nusing += 1\nprint(using)\n"),
+        (
+            "javascript",
+            "let require = [1]; require[0] = 2; console.log(require[0]);",
+        ),
+    ] {
+        let result = universal_translator::check_equivalence(
+            &Translator::new(),
+            (source, from),
+            (None, "rust"),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(result.equivalent, "{:?}", result.differences);
+        assert!(
+            result.translation.contains("println!"),
+            "{}",
+            result.translation
+        );
+    }
+}
+
+#[test]
+fn separates_pascal_array_primitives_from_bindings() {
+    let source = "const values = [1, 2]; const length = values.length; console.log(length);";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "pascal"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("Length_ := Length(Values)"));
+}

@@ -1,0 +1,15 @@
+{
+  "revision": 419053,
+  "scope": "priority",
+  "source": "function gapful(start, n) {\n  let out = \"Gapful from \";\n  out = `${out}${start}`;\n  out += \":\";\n  let rank = 0;\n  let x = start;\n  while (rank < n) {\n    let d = x;\n    while (d >= 10) {\n      d = Math.floor(d / 10);\n    }\n    if (x % (10 * d + x % 10) === 0) {\n      out += \" \";\n      out = `${out}${x}`;\n      rank += 1;\n    }\n    x += 1;\n  }\n  return out;\n}\n\nconsole.log(gapful(100, 30));\nconsole.log(gapful(1000000, 15));\nconsole.log(gapful(1000000000, 10));\nconsole.log(gapful(187, 1));\n",
+  "sources": {
+    "python": "def gapful(start, n):\n    out = \"Gapful from \"\n    out = f\"{out}{start}\"\n    out += \":\"\n    rank = 0\n    x = start\n    while rank < n:\n        d = x\n        while d >= 10:\n            d = d // 10\n        if x % (10 * d + x % 10) == 0:\n            out += \" \"\n            out = f\"{out}{x}\"\n            rank += 1\n        x += 1\n    return out\n\nprint(gapful(100, 30))\nprint(gapful(1000000, 15))\nprint(gapful(1000000000, 10))\nprint(gapful(187, 1))\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc gapful(start int, n int) string {\n  out := \"Gapful from \"\n  out = fmt.Sprintf(\"%v%v\", out, start)\n  out += \":\"\n  rank := 0\n  x := start\n  for rank < n {\n    d := x\n    for d >= 10 {\n      d = d / 10\n    }\n    if x % (10 * d + x % 10) == 0 {\n      out += \" \"\n      out = fmt.Sprintf(\"%v%v\", out, x)\n      rank += 1\n    }\n    x += 1\n  }\n  return out\n}\n\nfunc main() {\n    fmt.Println(gapful(100, 30))\n    fmt.Println(gapful(1000000, 15))\n    fmt.Println(gapful(1000000000, 10))\n    fmt.Println(gapful(187, 1))\n}\n",
+    "rust": "fn gapful(start: i64, n: i64) -> String {\n  let mut out = String::from(\"Gapful from \");\n  out = format!(\"{}{}\", out, start);\n  out.push_str(\":\");\n  let mut rank = 0;\n  let mut x = start;\n  while rank < n {\n    let mut d = x;\n    while d >= 10 {\n      d = d / 10;\n    }\n    if x % (10 * d + x % 10) == 0 {\n      out.push_str(\" \");\n      out = format!(\"{}{}\", out, x);\n      rank += 1;\n    }\n    x += 1;\n  }\n  return out;\n}\n\nfn main() {\n    println!(\"{}\", gapful(100, 30));\n    println!(\"{}\", gapful(1000000, 15));\n    println!(\"{}\", gapful(1000000000, 10));\n    println!(\"{}\", gapful(187, 1));\n}\n"
+  },
+  "runs": [
+    {
+      "stdout": "Gapful from 100: 100 105 108 110 120 121 130 132 135 140 143 150 154 160 165 170 176 180 187 190 192 195 198 200 220 225 231 240 242 253\nGapful from 1000000: 1000000 1000005 1000008 1000010 1000016 1000020 1000021 1000030 1000032 1000034 1000035 1000040 1000050 1000060 1000065\nGapful from 1000000000: 1000000000 1000000001 1000000005 1000000008 1000000010 1000000016 1000000020 1000000027 1000000030 1000000032\nGapful from 187: 187\n"
+    }
+  ]
+}

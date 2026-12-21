@@ -9,6 +9,9 @@
 
 use super::languages::{ArrayFill, IntegerDivision, PrintCalls, Syntax};
 use crate::meta::GrammarError;
+pub use crate::meta::language_id::split_version;
+
+pub(crate) const PYTHON_UTF8_DECLARATION: &str = "# -*- coding: utf-8 -*-";
 
 /// One version of a language.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,14 +48,14 @@ fn python_2(syntax: &mut Syntax) {
 
 /// ES5 has no let, const, template strings, Math.trunc,
 /// Array.prototype.fill or for...of: variables are `var`, text is joined
-/// with +, integers are truncated with `~~`, a filled array is created and
+/// with +, a helper truncates without 32-bit coercion, a filled array is created and
 /// then filled by a loop, and a for-each loop counts over the indexes of its
 /// array.
 fn javascript_es5(syntax: &mut Syntax) {
     syntax.for_each = None;
     syntax.declaration_keyword = Some("var");
     syntax.text_join_concatenation = true;
-    syntax.integer_division = Some(IntegerDivision::Wrapper("~~"));
+    syntax.integer_division = Some(IntegerDivision::RuntimeWrapper("Truncate"));
     syntax.array_fill = Some(ArrayFill::Always);
 }
 
@@ -94,6 +97,7 @@ fn scala_2_9(syntax: &mut Syntax) {
 fn lua_5_1(syntax: &mut Syntax) {
     syntax.operators.integer_divide = None;
     syntax.integer_division = Some(IntegerDivision::Wrapper("math.floor"));
+    syntax.print_line_with_io = true;
 }
 
 const fn version(version: &'static str, label: &'static str, default: bool) -> Version {
@@ -204,14 +208,6 @@ const LANGUAGE_VERSIONS: &[LanguageVersions] = &[
         ],
     },
 ];
-
-/// `python@2` -> (`python`, `Some("2")`).
-pub fn split_version(identifier: &str) -> (&str, Option<&str>) {
-    match identifier.split_once('@') {
-        Some((id, version)) => (id, Some(version)),
-        None => (identifier, None),
-    }
-}
 
 /// The versions of a language, the default first, for menus.
 pub fn versions_of(id: &str) -> Vec<Version> {

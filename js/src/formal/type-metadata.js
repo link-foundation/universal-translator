@@ -2,10 +2,121 @@
 // shared representation. Framework-specific rewrites can inspect the same
 // annotation expressions as calls in the body.
 import { systemMetaTypes } from '../meta/io.js';
+import { functionType } from '../meta/callables.js';
+
+// Only recognize complete scalar signatures. Retain the source type for
+// references, pointers or an unrecognized template argument.
+const callbackScalars = new Map([
+  ['int', 'integer'],
+  ['bool', 'boolean'],
+  ['double', 'real'],
+  ['std :: string', 'text'],
+]);
+
+const dartScalars = new Map([
+  ['int', 'integer'],
+  ['bool', 'boolean'],
+  ['double', 'real'],
+  ['String', 'text'],
+]);
+
+const dScalars = new Map([
+  ['int', 'integer'],
+  ['long', 'integer'],
+  ['bool', 'boolean'],
+  ['double', 'real'],
+  ['string', 'text'],
+]);
+
+function scalarCallback(signature, separator, scalars) {
+  const [returns, list, extra] = signature.split(separator);
+  if (list === undefined || extra !== undefined) {
+    return undefined;
+  }
+  const result = returns === 'void' ? 'nothing' : scalars.get(returns);
+  const types = list
+    ? list
+        .trim()
+        .split(' , ')
+        .map((t) => scalars.get(t))
+    : [];
+  return result && types.every(Boolean)
+    ? functionType(types, result)
+    : undefined;
+}
+
+// Only shared borrows. Match before removing qualifiers so a mutable
+// borrow cannot be mistaken for a vector passed by value.
+const sharedArrays = new Map([
+  ['&[i64]', 'array'],
+  ['&Vec<i64>', 'array'],
+  ['&[String]', 'array<text>'],
+  ['&Vec<String>', 'array<text>'],
+  ['&[f64]', 'array<real>'],
+  ['&Vec<f64>', 'array<real>'],
+]);
+
+// In Groovy the erased Closure type leaves the signature to inference.
+// Only accept complete standard delegate signatures with scalar arguments.
+export function prefixType(id, spelling) {
+  const marker = { d: ' delegate (', dart: ' Function (' }[id];
+  if (marker && spelling.includes(marker) && spelling.endsWith(' )')) {
+    return (
+      scalarCallback(
+        spelling.slice(0, -2),
+        marker,
+        id === 'dart' ? dartScalars : dScalars
+      ) ?? `source:${spelling}`
+    );
+  }
+  if (id === 'groovy' && spelling === 'groovy . lang . Closure') {
+    return undefined;
+  }
+  if (id === 'csharp') {
+    if (spelling === 'System . Action') {
+      return functionType([], 'nothing');
+    }
+    const match = /^System \. (Func|Action) < (.+) >$/u.exec(spelling);
+    if (match) {
+      const words = match[2].split(' , ');
+      if (
+        words.every((word) =>
+          ['int', 'long', 'string', 'double', 'bool'].includes(word)
+        )
+      ) {
+        const types = words.map(sourceType);
+        const result = match[1] === 'Func' ? types.pop() : 'nothing';
+        return functionType(types, result);
+      }
+    }
+  }
+  return sourceType(spelling);
+}
 
 // Map a source type spelling to a meta type.
 export function sourceType(spelling) {
+  if (spelling.startsWith('std :: function < ') && spelling.endsWith(' ) >')) {
+    const signature = spelling.slice(
+      'std :: function < '.length,
+      -' ) >'.length
+    );
+    return (
+      scalarCallback(signature, ' (', callbackScalars) ?? `source:${spelling}`
+    );
+  }
+  if (spelling.trimStart().startsWith('&')) {
+    const borrow = sharedArrays.get(spelling.replace(/\s+/gu, ''));
+    if (borrow) {
+      return borrow;
+    }
+  }
+  return valueType(spelling);
+}
+
+function valueType(spelling) {
+  // Rust's 'static lifetime is part of the type, unlike static storage.
   const words = spelling
+    .replace(/^\s*&\s*'static\s+str\s*$/u, '&str')
     .replace(/\b(const|static|unsigned|signed|mut)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -18,26 +129,25 @@ export function sourceType(spelling) {
     return systemType;
   }
   if (
-    /^(?:[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|List ?< ?String ?>|\[ ?\] ?string|\[ ?String ?\])$/u.test(
+    /^(?:ut_file_lines|[Ss]tring ?\[ ?\]|std ?:: ?vector ?< ?std ?:: ?string ?>|Vec ?< ?String ?>|(?:List|Array) ?< ?String ?>|Array ?\[ ?String ?\]|seq ?\[ ?string ?\]|String ?\( ?\)|array of String|\[ ?\] ?string|\[ ?String ?\])$/u.test(
       words
     )
   ) {
     return 'array<text>';
   }
   if (
-    /^(int|long|short|i8|i16|i32|i64|isize|u8|u16|u32|u64|usize|Int|Long|number|integer)$/.test(
+    /^(std ?:: ?int64_t|int|long|long long|short|i8|i16|i32|i64|isize|u8|u16|u32|u64|usize|Int|Long|number|integer)$/.test(
       words
     )
   ) {
     return 'integer';
   }
-  if (
-    /^(char ?\*|std ?:: ?string|string|String|& ?str|&'static str)$/.test(words)
-  ) {
+  if (/^(char ?\*|std ?:: ?string|string|String|& ?str)$/.test(words)) {
     return 'text';
   }
   if (
-    /^((int|long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?int ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
+    words === 'ut_file_bytes' ||
+    /^((int|long|long long|Long|number|i64) ?\[ ?\]|std ?:: ?vector ?< ?(int|std ?:: ?int64_t) ?>|Vec ?< ?i64 ?>|IntArray|\[ ?\] ?int|\[ ?Int ?\]|List ?< ?(int|Long) ?>|Array ?\[ ?Long ?\]|seq ?\[ ?int ?\]|\[ ?(\d+ ?)?\] ?i64)$/.test(
       words
     )
   ) {

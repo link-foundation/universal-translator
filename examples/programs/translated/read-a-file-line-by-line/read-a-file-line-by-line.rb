@@ -4,5 +4,5 @@ require_relative "common_library"
 
 lines = read_file_lines("input.txt")
 for line in lines
-    puts line
+    print(line, "\n")
 end

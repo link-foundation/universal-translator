@@ -1,3 +1,4 @@
+import { bracedDelimiterEnd, hasNestedQuotes } from './lexer/interpolation.js';
 import { decodeEscapes, SyntaxError, tokenize } from './lexer.js';
 import { node, text } from '../meta/tree.js';
 
@@ -7,7 +8,7 @@ export function parseTextLiteral(token, syntax, DialectParser) {
       ? 'plain'
       : token.style;
   // Text read with doubled quotes (token.decoded) has no escapes.
-  const decode = (raw) => (token.decoded ? raw : decodeEscapes(raw));
+  const decode = (raw) => (token.decoded ? raw : decodeEscapes(raw, syntax.id));
   if (style === 'plain' || !style) {
     return text(
       token.quote === "'" && syntax.id === 'php'
@@ -16,13 +17,17 @@ export function parseTextLiteral(token, syntax, DialectParser) {
     );
   }
   const parts = [];
-  for (const piece of splitInterpolation(token.value, style)) {
+  for (const piece of splitInterpolation(
+    token.value,
+    style,
+    syntax.id === 'nim'
+  )) {
     if (typeof piece === 'string') {
       parts.push(text(decode(piece)));
     } else {
       const innerSyntax = { ...syntax, variableSigil: '$' };
       const parser = new DialectParser(
-        tokenize(piece.code, innerSyntax),
+        fieldTokens(piece.code, innerSyntax, style),
         innerSyntax
       );
       const expression = parser.expression();
@@ -52,8 +57,25 @@ export function parseTextLiteral(token, syntax, DialectParser) {
   return node('Interpolation', { parts });
 }
 
+// Within an expression a comment separates tokens without introducing
+// a statement. Its braces and quote marks were skipped by the scanner.
+function fieldTokens(code, syntax, style) {
+  const tokens = tokenize(
+    syntax.id === 'nim' ? code.replace(/\\([{}:])/gu, '$1') : code,
+    syntax
+  );
+  return hasNestedQuotes(style) && style !== 'hash-braces'
+    ? tokens.filter((item) => item.type !== 'comment')
+    : tokens;
+}
+
 // Where an embedded expression starts and which bracket closes it.
 const interpolationOpeners = {
+  csharp: [['{', '}']],
+  vb: [['{', '}']],
+  kotlin: [['${', '}']],
+  groovy: [['${', '}']],
+  dart: [['${', '}']],
   braces: [['{', '}']],
   'dollar-braces': [['${', '}']],
   'hash-braces': [['#{', '}']],
@@ -67,6 +89,9 @@ const interpolationOpeners = {
 };
 // Styles where $name embeds a variable.
 const dollarStyles = new Set([
+  'kotlin',
+  'groovy',
+  'dart',
   'dollar',
   'dollar-doubled',
   'dollar-parentheses',
@@ -74,7 +99,7 @@ const dollarStyles = new Set([
 
 // Split interpolated text into literal strings and { code } pieces. Nested
 // brackets inside the embedded expression are balanced, so "\(f(x))" works.
-function splitInterpolation(value, style) {
+function splitInterpolation(value, style, nim) {
   const pieces = [];
   let literal = '';
   const flush = () => {
@@ -85,6 +110,10 @@ function splitInterpolation(value, style) {
   };
   let index = 0;
   while (index < value.length) {
+    if (nim && value[index] === '\\') {
+      literal += value[index++];
+      continue;
+    }
     const code = embeddedCode(value, index, style);
     if (code) {
       flush();
@@ -107,11 +136,16 @@ function splitInterpolation(value, style) {
 // How many characters of literal text start at index: an escape sequence or
 // a doubled brace counts as two.
 function literalLength(value, index, style) {
+  if (style === 'vb') {
+    return ['""', '{{', '}}'].some((pair) => value.startsWith(pair, index))
+      ? 2
+      : 1;
+  }
   if (value[index] === '\\' && style !== 'backslash-parentheses') {
     return 2;
   }
   if (
-    style === 'braces' &&
+    (style === 'braces' || style === 'csharp') &&
     (value.startsWith('{{', index) || value.startsWith('}}', index))
   ) {
     return 2;
@@ -138,7 +172,15 @@ function embeddedCode(value, index, style) {
       : undefined;
   }
   const [open, close, keep = ''] = opener;
-  const end = closingIndex(value, index + open.length, close);
+  const end = hasNestedQuotes(style)
+    ? bracedDelimiterEnd(value, index + open.length, close, style)
+    : closingIndex(value, index + open.length, close);
+  if (end === undefined) {
+    throw new SyntaxError(
+      close === ')' ? 'Unclosed "(" in text' : 'Unclosed "{" in text',
+      0
+    );
+  }
   return { code: keep + value.slice(index + open.length, end - 1), end };
 }
 
@@ -147,11 +189,100 @@ function closingIndex(value, start, close) {
   const inner = close === '}' ? '{' : '(';
   let depth = 1;
   let end = start;
+  let quote;
   for (; end < value.length && depth > 0; end += 1) {
-    depth += value[end] === inner ? 1 : value[end] === close ? -1 : 0;
+    const ch = value[end];
+    if (quote) {
+      if (ch === '\\') {
+        end += 1;
+      } else if (ch === quote) {
+        quote = undefined;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else {
+      depth += ch === inner ? 1 : ch === close ? -1 : 0;
+    }
   }
   if (depth !== 0) {
     throw new SyntaxError(`Unclosed "${inner}" in text`, 0);
   }
   return end;
+}
+
+// In the ordinary call spelling, Nim decodes escapes before strformat
+// sees the pattern. Leave user-defined fmt procedures as ordinary calls.
+function nimTemplate(parser) {
+  if (
+    parser.syntax.id !== 'nim' ||
+    !parser.is('(') ||
+    parser.peek(1).type !== 'text' ||
+    parser.peek(1).style !== 'plain' ||
+    !parser.is(')', 2) ||
+    !parser.tokens.some(
+      (t, i, tokens) =>
+        t.value === 'strformat' &&
+        (tokens[i - 1]?.value === 'import' ||
+          (tokens[i - 1]?.value === '/' &&
+            tokens[i - 2]?.value === 'std' &&
+            tokens[i - 3]?.value === 'import'))
+    ) ||
+    parser.tokens.some(
+      (t, i, tokens) => t.value === 'fmt' && tokens[i - 1]?.value === 'proc'
+    )
+  ) {
+    return undefined;
+  }
+  parser.expect('(');
+  const template = parser.next();
+  parser.expect(')');
+  return parser.textLiteral({
+    ...template,
+    style: 'braces',
+    decoded: true,
+    value: decodeEscapes(template.value, 'nim'),
+  });
+}
+
+// String.raw keeps the literal segments of a template, including backslashes.
+// Substitution expressions still use the ordinary ECMAScript grammar.
+function rawTemplate(parser) {
+  if (
+    !['javascript', 'typescript'].includes(parser.syntax.id) ||
+    !parser.is('.', 0) ||
+    !parser.is('raw', 1) ||
+    parser.peek(2).type !== 'text' ||
+    parser.peek(2).quote !== '`'
+  ) {
+    return undefined;
+  }
+  // Reject ambiguous bindings and writes to the intrinsic.
+  const shadowed = parser.tokens.some(
+    (token, i, tokens) =>
+      token.type === 'name' &&
+      token.value === 'String' &&
+      !(
+        tokens[i + 1]?.value === '.' &&
+        tokens[i + 2]?.value === 'raw' &&
+        tokens[i + 3]?.quote === '`'
+      )
+  );
+  if (shadowed) {
+    throw new SyntaxError('Expected unshadowed String.raw', parser.peek().line);
+  }
+  parser.expect('.');
+  parser.expect('raw');
+  const template = parser.next();
+  return parser.textLiteral({
+    ...template,
+    decoded: true,
+    value: template.value.replace(/\r\n?/gu, '\n'),
+  });
+}
+
+export function builtinTemplate(parser, value) {
+  if (value === 'String') {
+    return rawTemplate(parser);
+  }
+  return value === 'fmt' ? nimTemplate(parser) : undefined;
 }

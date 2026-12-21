@@ -1,0 +1,6 @@
+grammar-document:
+  grammar
+    start JVM_FINAL_SEPARATOR
+    matching generalized
+  rule JVM_FINAL_SEPARATOR silent
+    not any

@@ -1,0 +1,22 @@
+[
+  "typedef struct $HEAP$_buffer $HEAP$_result;",
+  "typedef $INTEGER$ $HEAP$_element;",
+  "",
+  "static inline $HEAP$_result $HEAP$_copy(const $HEAP$_element *values, long long length) {",
+  "    $HEAP$_result result = $HEAP$_allocate(length, length == 0, sizeof(*values));",
+  "    for (long long i = 0; i < length; i++) {",
+  "        (($HEAP$_element *)result.data)[i] = values[i];",
+  "    }",
+  "    result.capacity = length;",
+  "    return result;",
+  "}",
+  "",
+  "#define $HEAP$_take(a, call) \\",
+  "    $HEAP$_lifetime $HEAP$_result $HEAP$_local_##a = (call); \\",
+  "    $HEAP$_element *a = $HEAP$_local_##a.data",
+  "#define $HEAP$_literal(...) \\",
+  "    $HEAP$_copy(($HEAP$_element[]){__VA_ARGS__}, sizeof(($HEAP$_element[]){__VA_ARGS__}) / sizeof($HEAP$_element))",
+  "#define $HEAP$_empty() $HEAP$_copy(NULL, 0)",
+  "#define $HEAP$_from_array(a) $HEAP$_copy((a), sizeof(a) / sizeof((a)[0]))",
+  "#define $HEAP$_from_heap(a) $HEAP$_copy((a), $HEAP$_local_##a.length)"
+]

@@ -1,0 +1,76 @@
+grammar-document:
+  grammar
+    format peg
+    start GML_Function
+    matching peg
+  rule GML_FunctionToken normal
+    seq
+      literal function
+      not
+        ref GML_IdentifierPart
+  rule GML_Function normal
+    seq
+      ref GML_FunctionToken
+      ref GML_Layout
+      ref GML_Identifier
+      ref GML_Layout
+      literal %28
+      ref GML_Layout
+      optional
+        seq
+          ref GML_Identifier
+          repeat0
+            seq
+              ref GML_Layout
+              literal %2C
+              ref GML_Layout
+              ref GML_Identifier
+          ref GML_Layout
+      literal %29
+      ref GML_Layout
+      ref GML_Block
+  rule GML_Value normal
+    choice ordered
+      ref GML_Array
+      ref GML_Template
+  rule GML_Array normal
+    seq
+      literal %5B
+      ref GML_Layout
+      optional
+        seq
+          ref GML_AssignmentExpression
+          repeat0
+            seq
+              ref GML_Layout
+              literal %2C
+              ref GML_Layout
+              ref GML_AssignmentExpression
+          ref GML_Layout
+      literal %5D
+  rule GML_Template normal
+    seq
+      literal %24%22
+      repeat0
+        choice ordered
+          seq
+            literal %7B
+            ref GML_Layout
+            ref GML_AssignmentExpression
+            ref GML_Layout
+            literal %7D
+          seq
+            literal %5C
+            any
+          class negated (char %5C) (char %7B) (char %7D) (char %22)
+      literal %22
+  rule GML_Layout silent
+    ref import_Layout
+  rule GML_Block silent
+    ref import_Block
+  rule GML_IdentifierPart silent
+    ref import_IdentifierPart
+  rule GML_Identifier silent
+    ref import_Identifier
+  rule GML_AssignmentExpression silent
+    ref import_AssignmentExpression

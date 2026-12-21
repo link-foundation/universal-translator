@@ -6,6 +6,6 @@ def ut_scalar_slice(text, start, finish)
 end
 
 input = "a😀éz"
-puts ut_scalar_slice(input, 1, 4)
-puts ut_scalar_slice(input, -2, 2)
-puts ut_scalar_slice(input, 4, 2)
+print(ut_scalar_slice(input, 1, 4), "\n")
+print(ut_scalar_slice(input, -2, 2), "\n")
+print(ut_scalar_slice(input, 4, 2), "\n")

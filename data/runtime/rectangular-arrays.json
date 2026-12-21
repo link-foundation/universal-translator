@@ -1,0 +1,26 @@
+{
+  "javascript": {
+    "declaration": "const $matrix = Array . from ( { length : $rows } , ( ) => new Array ( $cols ) . fill ( 0 ) )",
+    "flat": "const $stride = $cols ; const $matrix = new Array ( $rows * $stride ) . fill ( 0 )",
+    "access": "$matrix [ $i ] [ $j ]",
+    "index": "$matrix [ $i * $stride + $j ]"
+  },
+  "python": {
+    "declaration": "$matrix = [ [ 0 ] * $cols for $loop in range ( $rows ) ]",
+    "flat": "$stride = $cols | $matrix = [ 0 ] * ( $rows * $stride )",
+    "access": "$matrix [ $i ] [ $j ]",
+    "index": "$matrix [ $i * $stride + $j ]"
+  },
+  "go": {
+    "declaration": "$matrix := make ( [ ] [ ] int , $rows ) | for $loop := 0 ; $loop < $rows ; $loop ++ { | $matrix [ $loop ] = make ( [ ] int , $cols ) | }",
+    "flat": "$stride := $cols | $matrix := make ( [ ] int , $rows * $stride )",
+    "access": "$matrix [ $i ] [ $j ]",
+    "index": "$matrix [ $i * $stride + $j ]"
+  },
+  "rust": {
+    "declaration": "let mut $matrix = vec! [ vec! [ 0 ; $cols as usize ] ; $rows as usize ]",
+    "flat": "let $stride = $cols ; let mut $matrix = vec! [ 0 ; ( $rows * $stride ) as usize ]",
+    "access": "$matrix [ $i as usize ] [ $j as usize ]",
+    "index": "$matrix [ ( $i * $stride + $j ) as usize ]"
+  }
+}

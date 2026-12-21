@@ -12,6 +12,7 @@ export function parseModule(source, path) {
   return parse(source, {
     createImportExpressions: true,
     sourceType: 'module',
+    sourceFilename: path,
     plugins: isDeclaration(path) ? [['typescript', { dts: true }]] : [],
   });
 }

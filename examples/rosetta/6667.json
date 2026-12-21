@@ -1,0 +1,13 @@
+{
+  "revision": 415689,
+  "scope": "priority",
+  "source": "const dog = 'Benjamin';\nconst Dog = 'Samba';\nconst DOG = 'Bernie';\nconsole.log(`The three dogs are named ${dog}, ${Dog} and ${DOG}.`);\n",
+  "sources": {
+    "python": "dog = 'Benjamin'\nDog = 'Samba'\nDOG = 'Bernie'\nprint(f'The three dogs are named {dog}, {Dog} and {DOG}.')\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    dog := \"Benjamin\"\n    Dog := \"Samba\"\n    DOG := \"Bernie\"\n    fmt.Println(\"The three dogs are named \" + dog + \", \" + Dog + \" and \" + DOG + \".\")\n}\n",
+    "rust": "fn main() {\n    let dog = \"Benjamin\";\n    let Dog = \"Samba\";\n    let DOG = \"Bernie\";\n    println!(\"The three dogs are named {}, {} and {}.\", dog, Dog, DOG);\n}\n"
+  },
+  "runs": [
+    { "stdout": "The three dogs are named Benjamin, Samba and Bernie.\n" }
+  ]
+}

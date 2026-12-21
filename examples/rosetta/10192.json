@@ -1,0 +1,45 @@
+{
+  "revision": 417707,
+  "scope": "priority",
+  "runs": [
+    {
+      "directories": ["bar/a", "bar/b"],
+      "files": {
+        "bar/2": "",
+        "bar/1": ""
+      },
+      "stdout": "bar\n"
+    },
+    {
+      "directories": ["b", "a"],
+      "files": {
+        "1": "",
+        "2": ""
+      },
+      "stdout": "1\n2\na\nb\n"
+    },
+    {
+      "directories": ["z"],
+      "symlinks": {
+        "broken": "missing"
+      },
+      "files": {
+        "𐀀": "",
+        "Ａ": "",
+        ".hidden": "",
+        "é": ""
+      },
+      "stdout": ".hidden\nbroken\nz\né\nＡ\n𐀀\n"
+    },
+    {
+      "directories": ["temporary"],
+      "stdout": "temporary\n"
+    }
+  ],
+  "source": "import { listDirectory } from './common-library.mjs';\n\nconst names = listDirectory(\".\");\nfor (const name of names) {\n  console.log(name);\n}\n",
+  "sources": {
+    "python": "from common_library import list_directory\n\nentries = list_directory(\".\")\nfor item in entries:\n    print(item)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    files := utListDirectory(\".\")\n    for _, file := range files {\n        fmt.Println(file)\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::list_directory;\n\nfn main() {\n    let entries = list_directory(\".\");\n    for item in &entries {\n        println!(\"{}\", item);\n    }\n}\n"
+  }
+}

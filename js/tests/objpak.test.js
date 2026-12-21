@@ -1,5 +1,6 @@
 import { describe, it } from 'test-anywhere';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { TextEncoder } from 'node:util';
 import {
@@ -288,13 +289,30 @@ describe('Objpak concrete records and scopes', () => {
         [1, true],
       ]
     );
-    for (const language of ['javascript', 'python', 'rust', 'objc']) {
+    for (const language of ['javascript', 'python', 'rust', 'objc', 'java']) {
       const written = t.fromMeta(meta, language);
       assert.ok(
         sameMeaning(meta, t.toMeta(written, language)),
         `${language}: ${written}`
       );
     }
+  });
+  it('updates a Java loop counter even when the condition fails', () => {
+    const source = `public class Main {
+      public static void main(String[] args) {
+        int count = 2;
+        while (count-- > 0) {
+          System.out.println(count);
+        }
+        System.out.println(count);
+        System.out.println(++count);
+      }
+    }`;
+    const output = t.translate(source, 'java', 'javascript');
+    assert.equal(
+      execFileSync(process.execPath, ['-e', output], { encoding: 'utf8' }),
+      '1\n0\n-1\n0\n'
+    );
   });
   it('respects parameters shadowing native library class names', () => {
     const meta = t.toMeta(
@@ -304,4 +322,158 @@ describe('Objpak concrete records and scopes', () => {
     assert.equal(kinds(meta, 'Message').length, 2);
     assert.equal(kinds(meta, 'SetLiteral').length, 0);
   });
+});
+
+it('preserves the Go program-name boundary when reading process arguments', () => {
+  for (const [offset, expression] of [
+    [1, 'os.Args'],
+    [2, 'os.Args[1:]'],
+  ]) {
+    const source = `const values = process.argv.slice(${offset});
+for (const value of values) {
+  console.log(value);
+}`;
+    const program = t.translate(source, 'javascript', 'go');
+    assert.match(program, /import "os"/u);
+    assert.ok(program.includes(expression));
+    const tree = t.toMeta(program, 'go');
+    assert.deepEqual(
+      kinds(tree, 'ProcessArguments').map((n) => n.includeProgram),
+      [offset === 1]
+    );
+    assert.ok(sameMeaning(t.toMeta(source, 'javascript'), tree));
+  }
+});
+
+it('reads numeric argument offsets without accepting strings or shadowed modules', () => {
+  for (const [language, program] of [
+    ['python', 'import sys\nvalues = sys.argv[1:]'],
+    ['go', 'package main\nimport "os"\nfunc main(){ values := os.Args[1:] }'],
+    [
+      'rust',
+      'fn main(){ let values = std::env::args().skip(1).collect::<Vec<String>>(); }',
+    ],
+  ]) {
+    const meta = t.toMeta(program, language);
+    assert.deepEqual(
+      kinds(meta, 'ProcessArguments').map((n) => n.includeProgram),
+      [false]
+    );
+    assert.throws(() => t.toMeta(program.replace('1', '"1"'), language));
+  }
+  assert.throws(
+    () => t.toMeta('def f(sys):\n    return sys.argv[1:]', 'python'),
+    /unshadowed/u
+  );
+  assert.throws(
+    () =>
+      t.toMeta('package main\nfunc f(os int){ values := os.Args[1:] }', 'go'),
+    /unshadowed/u
+  );
+});
+
+it('preserves program-name inclusion and keeps native bindings distinct', () => {
+  for (const language of [
+    'ada',
+    'pascal',
+    'd',
+    'nim',
+    'julia',
+    'dart',
+    'zig',
+    'c',
+    'cpp',
+    'java',
+    'java@1.4',
+    'scala',
+    'scala@2.9',
+    'kotlin',
+    'groovy',
+    'php',
+    'php@5',
+    'csharp',
+    'csharp@5',
+    'swift',
+    'swift@1',
+    'vb',
+    'perl',
+  ]) {
+    for (const offset of [1, 2]) {
+      const source = `const utNativeArgs = process.argv.slice(${offset});
+for (const utNativeCount of utNativeArgs) {
+  console.log(utNativeCount);
+}`;
+      const program = t.translate(source, 'javascript', language);
+      const tree = t.toMeta(program, language);
+      assert.deepEqual(
+        kinds(tree, 'ProcessArguments').map((n) => n.includeProgram),
+        [offset === 1],
+        program
+      );
+      assert.ok(sameMeaning(t.toMeta(source, 'javascript'), tree), program);
+    }
+  }
+});
+
+it('requires the real entry parameters when raising argument helpers', () => {
+  const source = 'const words = process.argv.slice(2);';
+  for (const language of [
+    'dart',
+    'zig',
+    'c',
+    'cpp',
+    'java',
+    'kotlin',
+    'scala',
+    'scala@2.9',
+    'groovy',
+  ]) {
+    const program = t.translate(source, 'javascript', language);
+    if (language !== 'groovy') {
+      const renamed = program.replaceAll('utNativeArgs', 'other');
+      assert.equal(
+        kinds(t.toMeta(renamed, language), 'ProcessArguments').length,
+        1,
+        renamed
+      );
+    }
+    // Change only the registration, leaving the entry signature intact.
+    const changed = program.replace(
+      language === 'groovy' ? '(this, args)' : /([,(] ?)utNativeArgs\)/u,
+      language === 'groovy' ? '(this, other)' : '$1other)'
+    );
+    assert.notEqual(program, changed);
+    assert.equal(
+      kinds(t.toMeta(changed, language), 'ProcessArguments').length,
+      0
+    );
+  }
+});
+
+it('locates the Groovy launcher after methods and trivia only', () => {
+  const script = [
+    'void greeting() {',
+    '    println("Hello")',
+    '}',
+    '',
+    '// Launch',
+    'CommonLibrary.setProcessArguments(this, args)',
+    'List<String> words = CommonLibrary.processArguments(false)',
+  ].join('\n');
+  const argumentsIn = (program) =>
+    kinds(t.toMeta(program, 'groovy'), 'ProcessArguments').length;
+  assert.equal(argumentsIn(script), 1);
+  for (const prefix of [
+    'greeting()',
+    'import other.CommonLibrary',
+    'CommonLibrary.setProcessArguments(this, args)',
+  ]) {
+    assert.equal(argumentsIn(`${prefix}\n${script}`), 0);
+  }
+  assert.equal(
+    argumentsIn(
+      script.replace('CommonLibrary.setProcessArguments(this, args)', '')
+    ),
+    0
+  );
 });

@@ -4,6 +4,7 @@ import {
   parseModule,
   sourceObligations,
 } from './source-obligations.mjs';
+import { translateTextModule } from '../issue-57-session/text-functions.mjs';
 import { translateStaticModule } from './static-module.mjs';
 
 const diagnostic = (error) =>
@@ -48,6 +49,13 @@ function fragment(source, item, translator) {
   }
 }
 
+export function translateModule(source, file, translator) {
+  return (
+    translateStaticModule(file, translator) ??
+    translateTextModule(source, 'javascript', file.program.loc.filename)?.output
+  );
+}
+
 export function translateSource(source, path, translator) {
   const declaration = isDeclaration(path);
   const file = parseModule(source, path);
@@ -60,12 +68,19 @@ export function translateSource(source, path, translator) {
   } catch (error) {
     refusal = diagnostic(error);
   }
-  const staticModule = !declaration && translateStaticModule(file, translator);
-  if (staticModule) {
+  let complete;
+  if (!declaration) {
+    try {
+      complete = translateModule(source, file, translator);
+    } catch (error) {
+      refusal = diagnostic(error);
+    }
+  }
+  if (complete) {
     return {
       path,
       status: 'module',
-      code: staticModule,
+      code: complete,
       items,
       emitted: items,
       gaps: [],

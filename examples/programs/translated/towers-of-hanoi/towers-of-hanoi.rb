@@ -7,6 +7,7 @@ def move_disks(count, source, target, spare)
     move_disks(count - 1, source, spare, target)
     puts "Move disk #{count} from #{source} to #{target}"
     move_disks(count - 1, spare, target, source)
+    nil
 end
 
 move_disks(4, 1, 3, 2)

@@ -1,5 +1,6 @@
-import { textOperation, textOperations } from './text-operations.js';
-import { resolveLibraryExpression } from './library-members.js';
+import { runtimeOperation, runtimeOperations } from './runtime-operations.js';
+import { librarySource, resolveLibraryExpression } from './library-members.js';
+import { splitVersion } from './language-id.js';
 // Type inference for the meta language. Statically typed targets need a
 // type for every variable, parameter and result; untyped sources do not
 // write them down, so the types are derived from literals, operators,
@@ -8,8 +9,9 @@ import { resolveLibraryExpression } from './library-members.js';
 // is given a real after an integer start is a real variable.
 
 import { functionSignature, inferCallables } from './callables.js';
+import { updateBeforeContinue } from './loop-control.js';
 import { ioOperations, systemRustTypes } from './io.js';
-import { numberType, rewrite, walk } from './tree.js';
+import { name, node, numberType, offset, rewrite, walk } from './tree.js';
 import { inheritOrigin } from '../translation/source-origins.js';
 import {
   bindType,
@@ -49,6 +51,16 @@ const fixedTypes = new Map([
   ['ObjectSelf', 'class-instance'],
 ]);
 
+function pythonTextProduct(operator, left, right, language) {
+  return (
+    language &&
+    splitVersion(language).id === 'python' &&
+    operator === 'multiply' &&
+    ((left === 'text' && ['integer', 'boolean'].includes(right)) ||
+      (right === 'text' && ['integer', 'boolean'].includes(left)))
+  );
+}
+
 function binaryType(expression, scope, signatures) {
   if (comparisons.has(expression.operator)) {
     return 'boolean';
@@ -56,6 +68,16 @@ function binaryType(expression, scope, signatures) {
   const left = expressionType(expression.left, scope, signatures);
   const right = expressionType(expression.right, scope, signatures);
   if (expression.operator === 'add' && (left === 'text' || right === 'text')) {
+    return 'text';
+  }
+  if (
+    pythonTextProduct(
+      expression.operator,
+      left,
+      right,
+      signatures.memberLanguage
+    )
+  ) {
     return 'text';
   }
   return expression.operator === 'realDivide' ||
@@ -68,18 +90,33 @@ function binaryType(expression, scope, signatures) {
 }
 
 const dependentTypes = {
-  ArrayLiteral: (expression, scope, signatures) =>
-    expression.type === 'array<real>' ||
-    expression.elements.some(
-      (item) => expressionType(item, scope, signatures) === 'real'
-    )
-      ? 'array<real>'
-      : 'array',
-  NewArray: (expression, scope, signatures) =>
-    expression.type === 'array<real>' ||
-    expressionType(expression.fill, scope, signatures) === 'real'
-      ? 'array<real>'
-      : 'array',
+  ArrayLiteral(expression, scope, signatures) {
+    const { elements, type } = expression;
+    if (
+      type === 'array<real>' ||
+      elements.some(
+        (item) => expressionType(item, scope, signatures) === 'real'
+      )
+    ) {
+      return 'array<real>';
+    }
+    return type === 'array<text>' ||
+      (elements.length > 0 &&
+        elements.every(
+          (item) => expressionType(item, scope, signatures) === 'text'
+        ))
+      ? 'array<text>'
+      : 'array';
+  },
+  NewArray(expression, scope, signatures) {
+    const fill = expressionType(expression.fill, scope, signatures);
+    if (expression.type === 'array<real>' || fill === 'real') {
+      return 'array<real>';
+    }
+    return expression.type === 'array<text>' || fill === 'text'
+      ? 'array<text>'
+      : 'array';
+  },
   Invoke: (expression) =>
     functionSignature(expression.target.type)?.result ?? expression.type,
   FunctionReference: (expression) => expression.type,
@@ -116,8 +153,8 @@ const dependentTypes = {
 };
 
 function expressionType(expression, scope, signatures) {
-  if (textOperations[expression.kind]) {
-    return textOperations[expression.kind].result;
+  if (runtimeOperations[expression.kind]) {
+    return runtimeOperations[expression.kind].result;
   }
   if (fixedTypes.has(expression.kind)) {
     return fixedTypes.get(expression.kind);
@@ -162,8 +199,40 @@ function queryScope(expression, scope, signatures) {
   );
 }
 
+function resolveArrayParameter(expression, scope, signatures) {
+  // MATLAB parameters have no declared type. Once the caller supplies a
+  // vector, parentheses on that local binding denote one-based indexing.
+  if (
+    signatures.memberLanguage === 'matlab' &&
+    expression.kind === 'Call' &&
+    expression.arguments.length === 1 &&
+    scope.get(expression.callee)?.startsWith('array')
+  ) {
+    return inheritOrigin(
+      node('Index', {
+        array: name(expression.callee),
+        index: offset(expression.arguments[0], -1),
+      }),
+      expression
+    );
+  }
+  return expression;
+}
+
+function refineArrayArguments(current, signatures) {
+  if (current.kind === 'Call' && signatures.has(current.callee)) {
+    const { parameters } = signatures.get(current.callee);
+    current.arguments = current.arguments.map((argument, index) =>
+      ['array<real>', 'array<text>'].includes(parameters[index])
+        ? stored(argument, parameters[index])
+        : argument
+    );
+  }
+}
+
 // A division with a real operand is a true division (C's `7.0 / 2`).
 function annotate(expression, scope, signatures) {
+  expression = resolveArrayParameter(expression, scope, signatures);
   let local =
     expression.kind === 'Query'
       ? queryScope(expression, scope, signatures)
@@ -205,10 +274,12 @@ function annotate(expression, scope, signatures) {
       current,
       signatures.memberLanguage,
       (value) => value.type ?? expressionType(value, scope, signatures),
-      (word) => scope.has(word) || signatures.has(word)
+      (word) => scope.has(word) || signatures.has(word),
+      signatures.librarySource
     ),
     current
   );
+  refineArrayArguments(current, signatures);
   const type = expressionType(current, scope, signatures);
   const slashDivision = current.slashDivision;
   if (slashDivision) {
@@ -234,19 +305,114 @@ function annotate(expression, scope, signatures) {
   );
 }
 
+// A name or call used as a range bound can acquire a real type only after
+// the caller supplies its arguments. Restore the comparison and unit update
+// before typing the loop body so that reads see the actual counter type.
+function realCounter(loop) {
+  const { variable, start, end, inclusive } = loop;
+  const counter = () => name(variable);
+  const update = () =>
+    node('Assignment', {
+      name: variable,
+      operator: '=',
+      value: node('Binary', {
+        operator: 'add',
+        left: counter(),
+        right: node('Number', { value: 1 }),
+      }),
+    });
+  const body = rewrite(loop.body, (item) => item);
+  updateBeforeContinue(body, update);
+  if (body.statements.at(-1)?.kind !== 'LoopControl') {
+    body.statements.push(update());
+  }
+  const condition = node('Binary', {
+    operator: inclusive ? 'lessOrEqual' : 'less',
+    left: counter(),
+    right: inclusive ? offset(end, -1) : end,
+  });
+  return [
+    inheritOrigin(
+      node('Declaration', { name: variable, value: start, mutable: true }),
+      loop
+    ),
+    inheritOrigin(node('While', { condition, body }), loop),
+  ];
+}
+
 function typeBlock(body, scope, signatures, returns) {
   const local = new Map(scope);
   local.reals = scope.reals;
-  const statements = body.statements.map((statement) =>
-    typeStatement(statement, local, signatures, returns)
-  );
-  return inheritOrigin({ ...body, statements }, body);
+  const statements = [];
+  for (const statement of body.statements) {
+    if (
+      statement.kind === 'CountingLoop' &&
+      !statement.step &&
+      [statement.start, statement.end].some(
+        (bound) => expressionType(bound, local, signatures) === 'real'
+      )
+    ) {
+      for (const part of realCounter(statement)) {
+        statements.push(typeStatement(part, local, signatures, returns));
+      }
+    } else {
+      statements.push(typeStatement(statement, local, signatures, returns));
+    }
+  }
+  const typed = inheritOrigin({ ...body, statements }, body);
+  inferAppends(body, typed, scope.reals);
+  return typed;
+}
+
+// Empty literals carry no element evidence. Feed a consistent append
+// sort back into the next inference pass, including writes inside loops.
+function inferAppends(body, typed, reals) {
+  const candidates = new Map();
+  for (const { kind, name, type, value } of body.statements) {
+    if (
+      kind === 'Declaration' &&
+      !type &&
+      value?.kind === 'ArrayLiteral' &&
+      !value.elements.length &&
+      !reals.declared.has(name)
+    ) {
+      candidates.set(name, new Set());
+    }
+  }
+  if (!candidates.size) {
+    return;
+  }
+  walk(typed, (item) => {
+    if (item.kind === 'Assignment') {
+      candidates.delete(item.name);
+    }
+    if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+      candidates.get(item.array.name)?.add(item.value.type);
+    }
+  });
+  for (const [name, types] of candidates) {
+    if (types.size === 1 && types.has('text')) {
+      reals.promoted.set(name, 'array<text>');
+    } else if (
+      types.has('real') &&
+      [...types].every((type) => type === 'integer' || type === 'real')
+    ) {
+      reals.promoted.set(name, 'array<real>');
+    }
+  }
 }
 
 // An integer literal stored in a real variable is a real literal (0 is 0.0).
 function stored(value, type) {
   if (type === 'real' && value?.kind === 'Number' && value.type === 'integer') {
     return inheritOrigin({ ...value, type: 'real' }, value);
+  }
+  if (
+    type === 'array<text>' &&
+    value?.kind === 'ArrayLiteral' &&
+    !value.elements.length
+  ) {
+    return inheritOrigin({ ...value, type }, value);
   }
   if (type === 'array<real>' && value?.kind === 'ArrayLiteral') {
     return inheritOrigin(
@@ -272,13 +438,40 @@ function declare(statement, value, type, context) {
   return { ...statement, type, value: stored(value, type) };
 }
 
+// A Rust iterator stays lazy outside the for loop. Here the loop visits
+// each numeric element by value, just like `for &item in &values`.
+function iterationSource(value, { signatures, scope }) {
+  if (
+    value.kind !== 'Call' ||
+    value.callee !== '.copied' ||
+    value.arguments.length !== 1 ||
+    !signatures.memberLanguage ||
+    splitVersion(signatures.memberLanguage).id !== 'rust'
+  ) {
+    return value;
+  }
+  const [iter] = value.arguments;
+  if (
+    iter.kind !== 'Call' ||
+    iter.arguments.length ||
+    !iter.callee.endsWith('.iter')
+  ) {
+    return value;
+  }
+  const receiver = iter.callee.slice(0, -5);
+  return ['array', 'array<real>'].includes(scope.get(receiver))
+    ? inheritOrigin(name(receiver), value)
+    : value;
+}
+
 // One small typing rule per statement kind. `context` holds the variable
 // scope, the function signatures and the types of the returned values.
 const statementTypers = {
   Declaration(statement, context) {
     const value = context.typed(statement.value);
     const type =
-      statement.type === 'array' && value?.type === 'array<real>'
+      statement.type === 'array' &&
+      ['array<real>', 'array<text>'].includes(value?.type)
         ? value.type
         : (known(statement.type) ?? value?.type ?? 'integer');
     const promoted = context.reals.declared.has(statement.name)
@@ -306,6 +499,7 @@ const statementTypers = {
     return {
       ...statement,
       ...(real ? { type: 'real' } : {}),
+      ...(type === 'array<text>' ? { type: 'text' } : {}),
       index: context.typed(statement.index),
       value: stored(value, real ? 'real' : undefined),
     };
@@ -326,6 +520,10 @@ const statementTypers = {
     value: context.typed(statement.value),
   }),
   Print: (statement, context) => ({
+    ...statement,
+    value: context.typed(statement.value),
+  }),
+  PrintError: (statement, context) => ({
     ...statement,
     value: context.typed(statement.value),
   }),
@@ -364,7 +562,10 @@ const statementTypers = {
   },
   Return(statement, context) {
     const value = context.typed(statement.value);
-    context.returns.push(value?.type ?? 'nothing');
+    // A direct self-call contributes no independent type information.
+    if (value?.kind !== 'Call' || value.callee !== context.returns.owner) {
+      context.returns.push(value?.type ?? 'nothing');
+    }
     return { ...statement, value };
   },
   If(statement, context) {
@@ -393,10 +594,10 @@ const statementTypers = {
   ForEach(statement, context) {
     const inner = new Map(context.scope);
     inner.reals = context.reals;
-    const value = context.typed(statement.array);
+    const value = context.typed(iterationSource(statement.array, context));
     const array =
       value.type === 'text' && !context.signatures.nativeByteText
-        ? textOperation('TextCharacters', [value])
+        ? runtimeOperation('TextCharacters', [value])
         : value;
     const type =
       /^(?:array|sequence|set)<(.+)>$/u.exec(array.type)?.[1] ?? 'integer';
@@ -417,10 +618,11 @@ const statementTypers = {
     const inner = new Map(context.scope);
     inner.reals = context.reals;
     bindType(inner, statement.variable, 'integer');
-    return {
+    const loop = {
       ...statement,
       start: context.typed(statement.start),
       end: context.typed(statement.end),
+      ...(statement.step && { step: context.typed(statement.step) }),
       body: typeBlock(
         statement.body,
         inner,
@@ -428,6 +630,8 @@ const statementTypers = {
         context.returns
       ),
     };
+    delete loop.inclusive;
+    return loop;
   },
 };
 
@@ -454,33 +658,63 @@ function known(type) {
   return type || undefined;
 }
 
-// Later call sites refine a provisional integer to a real or system handle.
+// A wrapper may initially forward provisional integer parameters before
+// its own caller supplies a boolean, text or a vector. Empty literals start as arrays.
+// Explicit parameter declarations still take precedence over this inference.
 const mergeArgumentType = (previous, next) =>
-  previous === 'integer' && (next === 'real' || systemRustTypes.has(next))
+  (previous === 'array' && ['array<real>', 'array<text>'].includes(next)) ||
+  (previous === 'integer' &&
+    ([
+      'real',
+      'boolean',
+      'text',
+      'array',
+      'array<real>',
+      'array<text>',
+    ].includes(next) ||
+      systemRustTypes.has(next)))
     ? next
     : (previous ?? next);
 
 function callSiteTypes(program, signatures) {
   const found = new Map();
+  // A named callback may have no direct calls. Its signature still carries
+  // the argument types inferred where the receiving routine invokes it.
+  const record = (callee, args, typeOf) => {
+    if (!args || !signatures.has(callee)) {
+      return;
+    }
+    const types = found.get(callee) ?? [];
+    args.forEach((argument, index) => {
+      types[index] = mergeArgumentType(types[index], typeOf(argument));
+    });
+    found.set(callee, types);
+  };
   rewrite(program, (current) => {
-    if (current.kind === 'Call' && signatures.has(current.callee)) {
-      const types = found.get(current.callee) ?? [];
-      current.arguments.forEach((argument, index) => {
-        types[index] = mergeArgumentType(types[index], argument.type);
-      });
-      found.set(current.callee, types);
+    if (current.kind === 'Call') {
+      record(current.callee, current.arguments, (arg) => arg.type);
+    } else if (current.kind === 'FunctionReference') {
+      record(
+        current.name,
+        functionSignature(current.type)?.parameters,
+        (type) => type
+      );
     }
     return current;
   });
   return found;
 }
 
-// The variables whose type the source writes down.
+// Explicit and shadowed names cannot be promoted by name across the body.
 function declaredNames(body) {
   const names = new Set();
+  const seen = new Set();
   walk(body, (current) => {
-    if (current.kind === 'Declaration' && known(current.type)) {
-      names.add(current.name);
+    if (current.kind === 'Declaration') {
+      if (known(current.type) || seen.has(current.name)) {
+        names.add(current.name);
+      }
+      seen.add(current.name);
     }
   });
   return names;
@@ -500,7 +734,7 @@ function returnType(signature, returns) {
 }
 
 export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
-  const program = inferCallables(input);
+  const program = inferCallables(input, memberLanguage === 'ada');
   const signatures = new Map(
     program.functions.map((item) => [
       item.name,
@@ -515,6 +749,7 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
   );
   signatures.nativeByteText = nativeByteText;
   signatures.memberLanguage = memberLanguage;
+  signatures.librarySource = librarySource(program, memberLanguage);
   // The variables of each function that are given a real.
   const promoted = new Map();
   const reals = (owner, body) => {
@@ -533,8 +768,16 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
       .filter(({ kind }) => kind === 'ClassDefinition')
       .map((definition) => [definition.name, definition])
   );
-  // Revisit source declarations so a provisional type does not become declared.
-  for (let round = 0; round < 4; round += 1) {
+  // Revisit the source until the bodies see the final signatures. Arguments
+  // travel down the call chain and results can travel back one edge per pass.
+  // Bound recursive types that grow on every pass (e.g. nested sequences).
+  const limit = program.functions.reduce(
+    (total, item) => total + 2 + 3 * item.parameters.length,
+    4 + 2 * classes.size
+  );
+  let previous;
+  let stable = false;
+  for (let round = 0; round < limit; round += 1) {
     if (classes.size) {
       current = typeClasses(program, current, classes, signatures, reals);
     }
@@ -550,6 +793,7 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
       });
       scope.reals = reals(`function ${item.name}`, item.body);
       const returns = [];
+      returns.owner = item.name;
       const body = typeBlock(item.body, scope, signatures, returns);
       signature.returnType = returnType(signature, returns);
       return inheritOrigin({ ...item, body }, item);
@@ -570,6 +814,20 @@ export function inferTypes({ nativeByteText, memberLanguage, ...input }) {
           mergeArgumentType(type, types[index])
       );
     }
+    // Field inference also reads expressions from the preceding typed body.
+    const state = JSON.stringify([
+      Array.from(signatures, ([name, info]) => [
+        name,
+        info.parameters,
+        info.returnType,
+      ]),
+      Array.from(promoted.values(), (owner) => [...owner.promoted]),
+    ]);
+    if (state === previous && (!classes.size || stable)) {
+      break;
+    }
+    stable = state === previous;
+    previous = state;
   }
   return {
     ...current,

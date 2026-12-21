@@ -1,0 +1,18 @@
+{
+  "revision": 418206,
+  "scope": "priority",
+  "source": "import { readFile } from './common-library.mjs';\n\nconst text = readFile('input.txt');\nconsole.log(text);\n",
+  "sources": {
+    "python": "from common_library import read_file\n\ncontents = read_file('input.txt')\nprint(contents)\n",
+    "go": "package main\n\nimport \"fmt\"\n\nfunc main() {\n    contents := utReadFile(\"input.txt\")\n    fmt.Println(contents)\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file;\n\nfn main() {\n    let input = read_file(\"input.txt\");\n    println!(\"{}\", input);\n}\n"
+  },
+  "runs": [
+    { "files": { "input.txt": "" }, "stdout": "\n" },
+    {
+      "files": { "input.txt": "first\r\n\nlast\n" },
+      "stdout": "first\r\n\nlast\n\n"
+    },
+    { "files": { "input.txt": "🍏 é\u0000Ω" }, "stdout": "🍏 é\u0000Ω\n" }
+  ]
+}
