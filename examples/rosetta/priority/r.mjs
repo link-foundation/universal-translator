@@ -57,6 +57,11 @@ function expressions(helpers, imports, { typeOf, readsText }) {
       case 'length':
         return `length(${value(a.array)})`;
       case 'element':
+        // Scalar input helpers may return lists of raw and character
+        // values. A single bracket would retain the list wrapper.
+        if (readsText && typeOf(a.array) === 'texts') {
+          return `${value(a.array)}[[${value(a.index)} + 1]]`;
+        }
         return `${value(a.array)}[${value(a.index)} + 1]`;
       case 'format-text':
         return `paste0(${printed(a.value)})`;

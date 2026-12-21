@@ -181,6 +181,18 @@ describe('R priority inputs', () => {
     assert.ok(!code.includes('enc2utf8(left)'));
   });
 
+  it('extracts one value from byte-aware text lists', () => {
+    const code = rSource([
+      [
+        0,
+        'declare',
+        { name, value: ['read-file-lines', { path: ['text', 'list.txt'] }] },
+      ],
+      print(['element', { array: name, index: zero }]),
+    ]);
+    expect(code).toContain('print_line(total[[0 + 1]])');
+  });
+
   it('evaluates range controls before testing an empty interval', () => {
     const rows = [
       [
