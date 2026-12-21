@@ -659,7 +659,24 @@ function compoundMutation(current) {
   }
 }
 
+// Separate a function's local writes from identically named bindings in
+// other functions and in the entry point.
+function byFunction(program, mark) {
+  if (program.kind !== 'Program' || !program.functions?.length) {
+    return mark(program);
+  }
+  const functions = mapOrigins(program.functions, mark);
+  return inheritOrigin(
+    { ...mark({ ...program, functions: [] }), functions },
+    program
+  );
+}
+
 export function inferCompoundMutability(program) {
+  return byFunction(program, markCompoundMutability);
+}
+
+function markCompoundMutability(program) {
   const changed = new Set();
   walk(program, (current) => {
     const receiver = compoundMutation(current);
@@ -713,6 +730,10 @@ function mutations(program) {
 }
 
 export function inferMutability(program) {
+  return byFunction(program, markMutability);
+}
+
+function markMutability(program) {
   const { assigned, stored } = mutations(program);
   return rewrite(program, (current) => {
     if (current.kind !== 'Declaration') {

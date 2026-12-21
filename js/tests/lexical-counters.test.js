@@ -399,3 +399,22 @@ it('preserves a previous binding or read of an implicit loop variable', () => {
     }
   }
 });
+
+it('keeps Zig mutation local to the function that writes the binding', () => {
+  const source = `function encode(n) {
+  let size = 1;
+  if (n > 10) {
+    size = 2;
+  }
+  return size;
+}
+function decode(bytes) {
+  const size = bytes.length;
+  return size;
+}
+console.log(encode(11) + decode([3, 4]));
+`;
+  const written = checkedTranslation(engine, source, 'javascript', 'zig');
+  expect(written).toContain('var size: i64');
+  expect(written).toContain('const size: i64');
+});

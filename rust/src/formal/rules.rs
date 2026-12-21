@@ -944,7 +944,25 @@ fn compound_mutation(current: &Node) -> Option<&Node> {
     }
 }
 
+// Do not let writes in one function mark bindings in its siblings or main.
+fn by_function(mut program: Node, mark: fn(Node) -> Node) -> Node {
+    if !program.is("Program") || program.nodes("functions").is_empty() {
+        return mark(program);
+    }
+    let functions: Vec<Node> = program
+        .node_list("functions")
+        .into_iter()
+        .map(mark)
+        .collect();
+    program.remove("functions");
+    mark(program).with("functions", functions)
+}
+
 pub(crate) fn infer_compound_mutability(program: Node) -> Node {
+    by_function(program, mark_compound_mutability)
+}
+
+fn mark_compound_mutability(program: Node) -> Node {
     let mut changed = HashSet::new();
     walk(&program, |node| {
         if let Some(name) = compound_mutation(node)
@@ -1006,6 +1024,10 @@ fn mutations(program: &Node) -> (HashSet<String>, HashSet<String>) {
 }
 
 pub fn infer_mutability(program: Node) -> Node {
+    by_function(program, mark_mutability)
+}
+
+fn mark_mutability(program: Node) -> Node {
     let (assigned, stored) = mutations(&program);
     rewrite(program, |mut current| {
         if !current.is("Declaration") {

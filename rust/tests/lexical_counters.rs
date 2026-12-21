@@ -494,3 +494,30 @@ fn preserves_a_previous_binding_or_read_of_an_implicit_loop_variable() {
         }
     }
 }
+
+#[test]
+fn zig_mutation_is_local_to_the_writing_function() {
+    let source = "function encode(n) {
+  let size = 1;
+  if (n > 10) {
+    size = 2;
+  }
+  return size;
+}
+function decode(bytes) {
+  const size = bytes.length;
+  return size;
+}
+console.log(encode(11) + decode([3, 4]));
+";
+    let out = check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "zig"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(out.equivalent, "{:?}", out.differences);
+    assert!(out.translation.contains("var size: i64"));
+    assert!(out.translation.contains("const size: i64"));
+}
