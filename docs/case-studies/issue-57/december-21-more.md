@@ -1004,3 +1004,72 @@ the [550 successful JavaScript → Zig → JavaScript comparisons](data/2026-12-
 The [611 focused checks](data/2026-12-21/batch214-sync.log.gz) passed.
 These measurements do not supply the missing independent sources or
 establish native coverage for every program. The full inventory stays red.
+
+## Composites, multi-base primes and Chowla numbers
+
+The [earlier managed timeout](data/2026-12-21/manual-50798545240.log.gz)
+appears at lines 161872–161873. Lines 195381–195382 and 195580 separately
+record the incomplete inventory. At 64688879 the [draft checks](data/2026-12-21/checks-50810738226.log.gz)
+reported 633 populated, 550 incomplete and 610 absent at lines 584–585.
+The inventory exited 1 at line 783 and the pipeline named it at line 21201.
+In the [manual workflow](https://github.com/link-foundation/universal-translator/actions/runs/50810704995),
+[Bun](https://github.com/link-foundation/universal-translator/actions/runs/50810704995/job/156811892121)
+passed. The [Rust log](data/2026-12-21/job-156811892208.log.gz) at lines
+11159–11170 shows E0277 in `rust/tests/array_growth.rs:61`. The new assertion
+printed a tree using Display. The tree implements Debug. Commit f64f5988
+corrected the diagnostic. Hosted Rust verification is required again.
+
+Repeat the four-language observations with
+`bun experiments/issue-57-session/priority-probes.mjs - 14117 13705 12268`.
+Each task passed all 17 checks with the JavaScript engine. The priority
+fixtures supply separate Python, Go, Rust and JavaScript programs.
+
+- [Page 14117](data/2026-12-21/batch215b-native.log.gz) checks both sets of ten
+  composites. Enumerating prime substrings and solving the divisibility
+  condition for their suffixes avoids scanning all integers to the twentieth
+  result. Verify every remaining prime factor in the decimal digits.
+- [Page 13705](data/2026-12-21/batch216c-native.log.gz) includes ties for
+  every width through five. Compare the winners by independent trial division.
+  An [initial Rust run](data/2026-12-21/batch216b-native.log.gz) caught
+  assignment of a string slice to an owned string at line 113. Reset the
+  accumulator with an owned empty string.
+- [Page 12268](data/2026-12-21/batch217b-native.log.gz) checks 37 sums,
+  prime counts through ten million and perfect numbers through 35 million.
+  The [first output comparison](data/2026-12-21/batch217-tests.log.gz)
+  caught concatenated values on line 56. Emit separators in all four sources.
+
+## Three array regressions
+
+On those three pages [350 of 357 additional comparisons](data/2026-12-21/batch218-readback.jsonl.gz)
+initially agreed. To reproduce the failures apply the test changes of
+3a4ede21 and beb27a31 to f64f5988 and run
+`bun test js/tests/{integer-arithmetic,array-growth}.test.js`.
+
+- [Line 11](data/2026-12-21/batch219-red.log.gz) shows Bash losing command
+  results in indexed assignments. Removing spaces from an inline function
+  call joined its name and arguments. Run calls before the assignment,
+  preserve the result of the index while computing the value and restore
+  both trees on input. [The three native cases](data/2026-12-21/batch220-native.log.gz)
+  returned 3, 3 and 7.
+- Line 49 shows Objective-C rejecting a C character array constructor.
+  Both readers now accept the parameter type and compound literal. Track
+  process argument collections by scope so ordinary arrays use C indexing.
+  Local GCC lacked cc1obj. [Clang](data/2026-12-21/batch219c-objc.log.gz)
+  ran the multi-base program using `OBJC_CC=clang` and
+  `OBJC_FLAGS="-I$(gcc -print-file-name=include) -fobjc-runtime=gcc"`.
+- Line 90 shows a missing Fortran parameter type. Track character arrays
+  through declaration, parameter and indexing. This exposed [truncation](data/2026-12-21/batch219b-fortran.log.gz)
+  at column 132. The [focused regression](data/2026-12-21/batch221-red.log.gz)
+  measured 392 columns. Break the expression at spaces outside quoted text,
+  preserving source origins on continuation lines. [gfortran](data/2026-12-21/batch221-fortran.log.gz)
+  passed with Fortran 2018 and warnings as errors. Repeat either native case
+  with `bun experiments/issue-57-session/priority-native.mjs TARGET 13705`.
+
+[615 focused checks](data/2026-12-21/batch221-sync.log.gz) passed.
+Run `bun experiments/issue-57-session/priority-readback.mjs --pages=14117,13705,12268`.
+[354 comparisons agree](data/2026-12-21/batch221-readback.jsonl.gz).
+SQL still rejects all three procedural programs. These readbacks alone
+cannot establish native behavior or supply independent sources.
+The [inventory](data/2026-12-21/batch218-inventory.log.gz) now has 1,186
+inputs per priority language, 633 populated contracts, 553 incomplete,
+607 absent and none stale.

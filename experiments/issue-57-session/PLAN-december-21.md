@@ -110,3 +110,6 @@
 
 - [x] Verify both managed binary groups, hosted Bun and Rust at 14c74dab. Check [550 Zig round trips](../../docs/case-studies/issue-57/december-21-more.md#zig-callbacks-growth-and-text-arrays), 16 growth programs, four callback cases, both names, both integer conversions and 16 text-array regressions.
 - [ ] Verify hosted Rust, native Zig and the full workflow on the new changes. Check the remaining task statements against numerical limits, including page 14117. The last inventory has 633 populated, 550 incomplete and 610 absent. Keep the four module mapping gaps, self-translation audit and mandatory gate open.
+
+- [x] Check [three more number tasks](../../docs/case-studies/issue-57/december-21-more.md#composites-multi-base-primes-and-chowla-numbers), 51 priority observations and 357 additional comparisons. Repair the four readback errors outside SQL, compile both text-array translations and exercise Bash result ordering.
+- [ ] Verify Rust compilation and parity after f64f5988 and the array changes. Extend per-profile CI comparisons to additional generated programs while separating native execution, semantic comparisons and independent inputs. Inventory remains at 633 populated, 553 partial and 607 absent. Keep SQL, the four unmatched modules, whole-module self-translation and the complete matrix open.

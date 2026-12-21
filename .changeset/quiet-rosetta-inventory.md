@@ -579,3 +579,5 @@ Support Zig streams, directory operations and process arguments in both translat
 Keep returned Zig slices alive, track writes through forwarded arguments and preserve Unicode iteration and nested counters. Check metallic ratios at 32 and 256 places.
 
 Translate Zig scalar callbacks and immutable integer captures. Preserve text array lengths, grow owned slices and check variable-radix formatting across all bases.
+
+Preserve Bash array assignments with nested calls, distinguish Objective-C text arrays from argument collections and continue long Fortran expressions. Check three more number tasks in Python, Rust, JavaScript and Go.
