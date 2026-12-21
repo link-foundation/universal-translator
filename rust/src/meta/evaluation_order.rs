@@ -7,7 +7,33 @@ fn temporary_name(name: &str) -> bool {
         !suffix.is_empty() && suffix.bytes().all(|byte| byte.is_ascii_digit())
     })
 }
-fn operands(item: &Node) -> Vec<Node> {
+fn literal(item: &Node) -> bool {
+    matches!(item.kind.as_str(), "Number" | "Boolean" | "Text")
+}
+// Leave the compound literal inside the call for ABI lowering. Its elements
+// can be sequenced before the call only if the other arguments are constants.
+fn real_argument(item: &Node) -> Option<usize> {
+    if !item.is("Call") {
+        return None;
+    }
+    let mut args = item
+        .nodes("arguments")
+        .into_iter()
+        .enumerate()
+        .filter(|(_, arg)| !literal(arg));
+    let (index, arg) = args.next()?;
+    (arg.is("ArrayLiteral") && arg.str("type") == Some("array<real>") && args.next().is_none())
+        .then_some(index)
+}
+fn operands(item: &Node, array: Option<usize>) -> Vec<Node> {
+    if let Some(index) = array {
+        return item.nodes("arguments")[index]
+            .nodes("elements")
+            .into_iter()
+            .filter(|element| !element.is("Number"))
+            .cloned()
+            .collect();
+    }
     if item.is("Call") {
         return item.node_list("arguments");
     }
@@ -19,8 +45,20 @@ fn operands(item: &Node) -> Vec<Node> {
     }
     vec![]
 }
-fn with_operands(mut item: Node, values: Vec<Node>) -> Node {
-    if item.is("Call") {
+fn with_operands(mut item: Node, values: Vec<Node>, array: Option<usize>) -> Node {
+    if let Some(index) = array {
+        let mut args = item.node_list("arguments");
+        let mut elements = args[index].node_list("elements");
+        for (slot, value) in elements
+            .iter_mut()
+            .filter(|element| !element.is("Number"))
+            .zip(values)
+        {
+            *slot = value;
+        }
+        args[index].set("elements", elements);
+        item.set("arguments", args);
+    } else if item.is("Call") {
         item.set("arguments", values);
     } else {
         item.set("left", values[0].clone());
@@ -41,6 +79,8 @@ fn effectful(item: &Node) -> bool {
 struct Lower {
     used: HashSet<String>,
     index: usize,
+    arrays: bool,
+    scalar_operands: bool,
 }
 impl Lower {
     fn fresh(&mut self) -> String {
@@ -57,12 +97,16 @@ impl Lower {
     fn body(&mut self, body: Node) -> Node {
         let mut declarations = vec![];
         let mut lowered = rewrite(body, |item| {
-            let values = operands(&item);
-            if values
-                .iter()
-                .filter(|value| !matches!(value.kind.as_str(), "Number" | "Boolean" | "Text"))
-                .count()
-                < 2
+            let array = if self.arrays {
+                real_argument(&item)
+            } else {
+                None
+            };
+            if array.is_none() && !self.scalar_operands {
+                return item;
+            }
+            let values = operands(&item, array);
+            if values.iter().filter(|value| !literal(value)).count() < 2
                 || !values.iter().all(|value| {
                     matches!(
                         value.str("type"),
@@ -102,7 +146,7 @@ impl Lower {
             let kind = item.str("type").map(str::to_owned);
             let mut sequence = Node::new("ExpressionSequence")
                 .with("steps", steps)
-                .with("value", with_operands(item, references));
+                .with("value", with_operands(item, references, array));
             if let Some(kind) = kind {
                 sequence.set("type", kind);
             }
@@ -114,11 +158,15 @@ impl Lower {
     }
 }
 pub(crate) fn lower(mut program: Node, settings: &Settings) -> Node {
-    if settings.from != "python" || !matches!(settings.to.as_str(), "c" | "cpp" | "objc") {
+    let arrays = matches!(settings.to.as_str(), "c" | "objc");
+    let scalar_operands = settings.from == "python";
+    if !(arrays || (scalar_operands && settings.to == "cpp")) {
         return program;
     }
     let mut used = HashSet::new();
+    let mut needed = scalar_operands;
     walk(&program, |item| {
+        needed |= item.is("ArrayLiteral") && item.str("type") == Some("array<real>");
         for key in ["name", "callee", "variable"] {
             if let Some(name) = item.str(key) {
                 used.insert(name.to_owned());
@@ -130,7 +178,15 @@ pub(crate) fn lower(mut program: Node, settings: &Settings) -> Node {
             }
         }
     });
-    let mut lower = Lower { used, index: 0 };
+    if !needed {
+        return program;
+    }
+    let mut lower = Lower {
+        used,
+        index: 0,
+        arrays,
+        scalar_operands,
+    };
     program.set(
         "main",
         lower.body(program.node("main").expect("main").clone()),
@@ -149,11 +205,11 @@ pub(crate) fn lower(mut program: Node, settings: &Settings) -> Node {
 fn add(map: &mut HashMap<String, usize>, identifier: &str) {
     *map.entry(identifier.to_owned()).or_default() += 1;
 }
-fn raise_body(body: Node) -> Node {
+fn raise_body(body: Node, arrays_only: bool) -> Node {
     let mut declared = HashMap::new();
     let mut reads = HashMap::new();
     let mut writes = HashMap::new();
-    for item in body.node_list("statements") {
+    for item in body.nodes("statements") {
         if item.is("Declaration")
             && let (Some(name), Some(kind)) = (item.str("name"), item.str("type"))
             && temporary_name(name)
@@ -165,6 +221,9 @@ fn raise_body(body: Node) -> Node {
         {
             declared.insert(name.to_owned(), kind.to_owned());
         }
+    }
+    if declared.is_empty() {
+        return body;
     }
     walk(&body, |item| {
         let name = item.str("name").unwrap_or_default();
@@ -190,7 +249,11 @@ fn raise_body(body: Node) -> Node {
             return item;
         }
         let value = item.node("value").expect("value");
-        let values = operands(value);
+        let array = real_argument(value);
+        if arrays_only && array.is_none() {
+            return item;
+        }
+        let values = operands(value, array);
         let steps = item.node_list("steps");
         if values.len() != steps.len()
             || values.len() < 2
@@ -221,6 +284,7 @@ fn raise_body(body: Node) -> Node {
                 .iter()
                 .map(|s| s.node("value").expect("value").clone())
                 .collect(),
+            array,
         )
     });
     let statements = raised
@@ -231,16 +295,25 @@ fn raise_body(body: Node) -> Node {
     raised.set("statements", statements);
     raised
 }
-pub(crate) fn raise(mut program: Node) -> Node {
+pub(crate) fn raise(program: Node) -> Node {
+    raise_program(program, false)
+}
+pub(crate) fn raise_arrays(program: Node) -> Node {
+    raise_program(program, true)
+}
+fn raise_program(mut program: Node, arrays_only: bool) -> Node {
     program.set(
         "main",
-        raise_body(program.node("main").expect("main").clone()),
+        raise_body(program.node("main").expect("main").clone(), arrays_only),
     );
     let functions = program
         .node_list("functions")
         .into_iter()
         .map(|mut f| {
-            f.set("body", raise_body(f.node("body").expect("body").clone()));
+            f.set(
+                "body",
+                raise_body(f.node("body").expect("body").clone(), arrays_only),
+            );
             f
         })
         .collect::<Vec<_>>();

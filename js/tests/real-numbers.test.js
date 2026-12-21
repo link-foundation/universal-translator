@@ -278,6 +278,26 @@ it('preserves computed real elements in C compound arrays', () => {
   }
 });
 
+it('sequences real array elements before C calls and checks their positions', () => {
+  const source =
+    'function get(xs, i) { return xs[i]; } function twice(x) { console.log(x); return x * 2.0; } console.log(get([twice(1.25), 7, twice(3.0)], 2));';
+  const original = translator.toMeta(source, 'javascript');
+  for (const language of ['c', 'objc']) {
+    const written = translate(source, 'javascript', language);
+    const prefix = language === 'c' ? 'ut_evaluation' : 'utEvaluation';
+    assert.match(
+      written.replaceAll(prefix, 'tmp'),
+      /tmp1 = twice\(1\.25\).*tmp2 = twice\(3\.0\).*get\(\(double\[\]\)\{tmp1, 7.0, tmp2\}, 2\)/u
+    );
+    assert.ok(sameMeaning(original, translator.toMeta(written, language)));
+    const swapped = written.replace(
+      `{${prefix}1, 7.0, ${prefix}2}`,
+      `{${prefix}2, 7.0, ${prefix}1}`
+    );
+    assert.ok(!sameMeaning(original, translator.toMeta(swapped, language)));
+  }
+});
+
 it('round-trips numeric array parameters with explicit counts in C and Objective-C', () => {
   const source = readFileSync(
     new URL(

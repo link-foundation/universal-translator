@@ -760,7 +760,10 @@ function typeFormal(infer, meaning, program, from, reading = false) {
     reading && ['c', 'objc', 'java'].includes(language)
       ? checkCasts(inferred, language)
       : inferred;
-  return applyRules(typed, meaning, { from });
+  const result = applyRules(typed, meaning, { from });
+  return reading && ['c', 'objc'].includes(language)
+    ? raiseEvaluationOrder(result, { arraysOnly: true })
+    : result;
 }
 
 export function createGrammarTranslator(settings = {}) {

@@ -567,6 +567,11 @@ impl Translator {
             inferred
         };
         let typed = apply_rules(inferred, &self.meaning, &settings);
+        let typed = if matches!(syntax.id, "c" | "objc") {
+            crate::meta::evaluation_order::raise_arrays(typed)
+        } else {
+            typed
+        };
         self.report("typed", &typed);
         Ok(typed)
     }

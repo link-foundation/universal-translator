@@ -166,6 +166,40 @@ fn preserves_computed_real_elements_in_c_compound_arrays() {
 }
 
 #[test]
+fn sequences_real_array_elements_before_c_calls_and_checks_their_positions() {
+    let translator = Translator::new();
+    let source = "function get(xs, i) { return xs[i]; } function twice(x) { console.log(x); return x * 2.0; } console.log(get([twice(1.25), 7, twice(3.0)], 2));";
+    let original = translator.to_meta(source, "javascript").unwrap();
+    for language in ["c", "objc"] {
+        let written = translate(source, "javascript", language);
+        let prefix = if language == "c" {
+            "ut_evaluation"
+        } else {
+            "utEvaluation"
+        };
+        let normalized = written.replace(prefix, "tmp");
+        let (_, second) = normalized.split_once("tmp1 = twice(1.25)").unwrap();
+        let (_, call) = second.split_once("tmp2 = twice(3.0)").unwrap();
+        assert!(
+            call.contains("get((double[]){tmp1, 7.0, tmp2}, 2)"),
+            "{written}"
+        );
+        assert!(same_meaning(
+            &original,
+            &translator.to_meta(&written, language).unwrap()
+        ));
+        let swapped = written.replace(
+            &format!("{{{prefix}1, 7.0, {prefix}2}}"),
+            &format!("{{{prefix}2, 7.0, {prefix}1}}"),
+        );
+        assert!(!same_meaning(
+            &original,
+            &translator.to_meta(&swapped, language).unwrap()
+        ));
+    }
+}
+
+#[test]
 fn round_trips_numeric_array_parameters_with_explicit_c_counts() {
     let translator = Translator::new();
     let source = include_str!("../../examples/programs/collections/numeric-array-counts.js");

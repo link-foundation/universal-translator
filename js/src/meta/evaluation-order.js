@@ -21,7 +21,25 @@ const effectful = (tree) => {
   });
   return found;
 };
-const operands = (item) => {
+// A compound literal can be sequenced at its enclosing call when all
+// sibling arguments are constants. Keep the array visible to the C ABI.
+const realArgument = (item) => {
+  if (item.kind === 'Call') {
+    const args = item.arguments.filter((arg) => !literal(arg));
+    if (
+      args.length === 1 &&
+      args[0].kind === 'ArrayLiteral' &&
+      args[0].type === 'array<real>'
+    ) {
+      return args[0];
+    }
+  }
+  return undefined;
+};
+const operands = (item, array) => {
+  if (array) {
+    return array.elements.filter((element) => element.kind !== 'Number');
+  }
   if (item.kind === 'Call') {
     return item.arguments;
   }
@@ -30,17 +48,32 @@ const operands = (item) => {
   }
   return [];
 };
-const withOperands = (item, values) =>
-  item.kind === 'Call'
+const withOperands = (item, values, array) => {
+  if (array) {
+    let index = 0;
+    const elements = array.elements.map((element) =>
+      element.kind === 'Number' ? element : values[index++]
+    );
+    return {
+      ...item,
+      arguments: item.arguments.map((arg) =>
+        arg === array ? { ...array, elements } : arg
+      ),
+    };
+  }
+  return item.kind === 'Call'
     ? { ...item, arguments: values }
     : { ...item, left: values[0], right: values[1] };
+};
 
 export function lowerEvaluationOrder(program, { from, to }) {
-  if (from !== 'python' || !targets.has(to)) {
+  if (!targets.has(to) || (from !== 'python' && to === 'cpp')) {
     return program;
   }
   const used = new Set();
+  let needed = from === 'python';
   walk(program, (item) => {
+    needed ||= item.kind === 'ArrayLiteral' && item.type === 'array<real>';
     for (const key of ['name', 'callee', 'variable']) {
       used.add(item[key]);
     }
@@ -48,6 +81,9 @@ export function lowerEvaluationOrder(program, { from, to }) {
       item.parameters.forEach((p) => used.add(p.name));
     }
   });
+  if (!needed) {
+    return program;
+  }
   let index = 0;
   const fresh = () => {
     let identifier;
@@ -60,7 +96,11 @@ export function lowerEvaluationOrder(program, { from, to }) {
   const lowerBody = (body) => {
     const declarations = [];
     const lowered = rewrite(body, (item) => {
-      const values = operands(item);
+      const array = to === 'cpp' ? undefined : realArgument(item);
+      if (!array && from !== 'python') {
+        return item;
+      }
+      const values = operands(item, array);
       if (
         values.filter((value) => !literal(value)).length < 2 ||
         !values.every(scalar) ||
@@ -104,7 +144,7 @@ export function lowerEvaluationOrder(program, { from, to }) {
       }
       return node('ExpressionSequence', {
         steps,
-        value: withOperands(item, references),
+        value: withOperands(item, references, array),
         type: item.type,
       });
     });
@@ -127,7 +167,7 @@ export function lowerEvaluationOrder(program, { from, to }) {
 
 // Remove only private temporaries with one declaration, write and read, whose
 // complete comma sequence preserves operand positions. Escapes remain explicit.
-export function raiseEvaluationOrder(program) {
+export function raiseEvaluationOrder(program, { arraysOnly = false } = {}) {
   const raiseBody = (body) => {
     const declared = new Map(),
       reads = new Map(),
@@ -143,6 +183,9 @@ export function raiseEvaluationOrder(program) {
       ) {
         declared.set(item.name, item.type);
       }
+    }
+    if (!declared.size) {
+      return body;
     }
     walk(body, (item) => {
       if (item.kind === 'Name') {
@@ -171,7 +214,11 @@ export function raiseEvaluationOrder(program) {
       if (item.kind !== 'ExpressionSequence') {
         return item;
       }
-      const values = operands(item.value);
+      const array = realArgument(item.value);
+      if (arraysOnly && !array) {
+        return item;
+      }
+      const values = operands(item.value, array);
       if (
         values.length !== item.steps.length ||
         values.length < 2 ||
@@ -191,7 +238,8 @@ export function raiseEvaluationOrder(program) {
       item.steps.forEach((s) => removed.add(s.name));
       return withOperands(
         item.value,
-        item.steps.map((s) => s.value)
+        item.steps.map((s) => s.value),
+        array
       );
     });
     return inheritOrigin(
