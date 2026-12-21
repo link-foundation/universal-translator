@@ -1,6 +1,7 @@
 import { airMass } from './air-mass.mjs';
 import { biorhythms } from './biorhythms.mjs';
 import { multiBasePrimes } from './multi-base-primes.mjs';
+import { primeCategories } from './prime-categories.mjs';
 import { chowla } from './chowla.mjs';
 import { factorSubstrings } from './factor-substrings.mjs';
 import { metallicRatios } from './metallic-ratios.mjs';
@@ -1001,6 +1002,7 @@ export const functions = [
   airMass,
   biorhythms,
   multiBasePrimes,
+  primeCategories,
   chowla,
   factorSubstrings,
   metallicRatios,
