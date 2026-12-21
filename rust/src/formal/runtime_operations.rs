@@ -571,6 +571,7 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
                 && emitter.built_text
                 && (index == 0 || expression.is("TextCompare"))
                 && !expression.is("RandomBelow")
+                && !expression.is("FormatIntegerRadix")
             {
                 format!("Ada.Strings.Unbounded.To_String ({written})")
             } else {
@@ -581,7 +582,10 @@ pub(super) fn write(emitter: &mut Emitter, expression: &Node) -> Result<String, 
     let call = format!("{binding}({})", args.join(", "));
     if emitter.id() == "ada"
         && emitter.built_text
-        && (expression.is("TextItem") || expression.is("TextSlice"))
+        && matches!(
+            expression.kind.as_str(),
+            "TextItem" | "TextSlice" | "FormatIntegerRadix"
+        )
     {
         return Ok(format!(
             "Ada.Strings.Unbounded.To_Unbounded_String ({call})"

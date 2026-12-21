@@ -572,14 +572,14 @@ export function writeRuntimeOperation(emitter, expression) {
     return emitter.id === 'ada' &&
       emitter.builtText &&
       (index === 0 || expression.kind === 'TextCompare') &&
-      expression.kind !== 'RandomBelow'
+      !['RandomBelow', 'FormatIntegerRadix'].includes(expression.kind)
       ? emitter.asString(written)
       : written;
   });
   const call = `${binding}(${arguments_.join(', ')})`;
   return emitter.id === 'ada' &&
     emitter.builtText &&
-    ['TextItem', 'TextSlice'].includes(expression.kind)
+    ['TextItem', 'TextSlice', 'FormatIntegerRadix'].includes(expression.kind)
     ? emitter.asText(call)
     : call;
 }

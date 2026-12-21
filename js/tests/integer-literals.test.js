@@ -70,6 +70,8 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
   ].join('\n');
   const meta = translator.toMeta(source, 'javascript');
   for (const target of [
+    'ada',
+    'pascal',
     'go',
     'python',
     'rust',
