@@ -1,3 +1,4 @@
+import { apollonius } from './apollonius.mjs';
 import { welch } from './welch.mjs';
 import { chebyshev } from './chebyshev.mjs';
 import { pValues } from './p-values.mjs';
@@ -989,6 +990,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  apollonius,
   welch,
   chebyshev,
   pValues,
