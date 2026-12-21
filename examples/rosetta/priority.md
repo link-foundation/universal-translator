@@ -449,6 +449,7 @@ The full inventory still counts every priority-only task as incomplete.
 | [7456](7456.json)   | Shorten binary files in place. Preserve all prefix bytes and reject negative, equal or increasing lengths and absent files.                                                                 |
 | [10265](10265.json) | Create missing parent directories in order and accept existing directories, repeated calls and a Unicode leaf name.                                                                         |
 | [7796](7796.json)   | Write two user records, append a third in one buffer, then reopen the file to print the last entry. Check all fields and separators.                                                        |
+| [7993](7993.json)   | Track books in books.tsv. Use add YYYY-MM-DD CATEGORY TITLE with single-line fields without tabs. Use latest, categories or all to query by date. Resolve ties by insertion order.          |
 | [9630](9630.json)   | Add a SUM column to a simple unquoted CSV file and check every output byte. Include signed integer cells, CRLF, a single column and empty input.                                            |
 | [14165](14165.json) | Print only paragraphs containing SystemError after a traceback header. Strip log prefixes from the header and preserve subsequent lines.                                                    |
 | [10608](10608.json) | Return the last period and the ASCII letters and digits that follow it. Reject an empty suffix, punctuation and non-ASCII characters.                                                       |
