@@ -3,72 +3,7 @@
 // cannot cross conditionals, short circuit operators or other effects.
 import rules from '../../../data/runtime/stateful-closures.json' with { type: 'json' };
 import { SyntaxError } from '../translation/source-syntax.js';
-
-function literal(word) {
-  if (word === '@nl') {
-    return { type: 'newline', value: '\n' };
-  }
-  if (word === '0') {
-    return { type: 'number', value: word };
-  }
-  return { type: /^[a-z]/iu.test(word) ? 'name' : 'symbol', value: word };
-}
-
-const layout = new Map([
-  ['@in', 'indent'],
-  ['@inner', 'indent'],
-  ['@out', 'dedent'],
-  ['@back', 'dedent'],
-]);
-
-function match(tokens, pos, pattern) {
-  const bindings = {};
-  for (const word of pattern) {
-    const token = tokens[pos++];
-    if (!token) {
-      return undefined;
-    }
-    if (layout.has(word)) {
-      if (token.type !== layout.get(word)) {
-        return undefined;
-      }
-      bindings[word] = token;
-      continue;
-    }
-    if (word.startsWith('$')) {
-      if (
-        token.type !== 'name' &&
-        !(word === '$arg' && token.type === 'number')
-      ) {
-        return undefined;
-      }
-      bindings[word] ??= token;
-    }
-    const expected = bindings[word] ?? literal(word);
-    if (expected.type !== token.type || expected.value !== token.value) {
-      return undefined;
-    }
-  }
-  return bindings;
-}
-
-function emit(out, pattern, bindings, start, end) {
-  const offset = out.length;
-  for (const word of pattern.split(' ')) {
-    const { type, value } = bindings[word] ?? literal(word);
-    out.push({ type, value, line: start.line });
-  }
-  out[offset].rawSpan = start.rawSpan;
-  out.at(-1).rawSpan = end.rawSpan;
-}
-
-function boundary(token) {
-  return (
-    !token ||
-    ['newline', 'indent', 'dedent'].includes(token.type) ||
-    (token.type === 'symbol' && [';', '{', '}'].includes(token.value))
-  );
-}
+import { boundary, emit, match } from './token-pattern.js';
 
 function reject(token) {
   throw new SyntaxError(

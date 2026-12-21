@@ -96,6 +96,7 @@ mod subprogram_closures;
 pub(crate) mod text_building;
 pub(crate) mod text_repetition;
 mod text_writing;
+mod token_pattern;
 mod type_metadata;
 pub mod versions;
 pub(crate) mod wide_accumulators;

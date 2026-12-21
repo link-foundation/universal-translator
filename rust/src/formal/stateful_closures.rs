@@ -2,6 +2,7 @@
 //! invocations occupy entire binding statements. Preserve original tokens
 //! for the lossless concrete record.
 use super::lexer::{InterpolationStyle, Token, TokenType};
+use super::token_pattern::{boundary, capture, emit};
 use crate::meta::GrammarError;
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
@@ -20,64 +21,6 @@ static RULES: LazyLock<HashMap<String, Vec<Rule>>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../data/runtime/stateful-closures.json"))
         .expect("stateful closure syntax")
 });
-
-fn literal(word: &str) -> (TokenType, &str) {
-    match word {
-        "@nl" => (TokenType::Newline, "\n"),
-        "0" => (TokenType::Number, word),
-        _ if word.as_bytes()[0].is_ascii_alphabetic() => (TokenType::Name, word),
-        _ => (TokenType::Symbol, word),
-    }
-}
-
-type Bindings<'a> = HashMap<&'static str, &'a Token>;
-
-fn capture<'a>(tokens: &'a [Token], pattern: &[&'static str]) -> Option<Bindings<'a>> {
-    let mut bindings = Bindings::new();
-    for (&word, token) in pattern.iter().zip(tokens.get(..pattern.len())?) {
-        match word {
-            "@in" | "@inner" if token.kind == TokenType::Indent => {
-                bindings.insert(word, token);
-            }
-            "@out" | "@back" if token.kind == TokenType::Dedent => {
-                bindings.insert(word, token);
-            }
-            _ if word.starts_with('$') => {
-                if token.kind != TokenType::Name
-                    && !(word == "$arg" && token.kind == TokenType::Number)
-                {
-                    return None;
-                }
-                let expected = bindings.entry(word).or_insert(token);
-                if expected.kind != token.kind || expected.value != token.value {
-                    return None;
-                }
-            }
-            _ if literal(word) != (token.kind, token.value.as_str()) => return None,
-            _ => {}
-        }
-    }
-    Some(bindings)
-}
-
-fn emit(out: &mut Vec<Token>, pattern: &str, bindings: &Bindings<'_>, source: &[Token]) {
-    let offset = out.len();
-    let first = &source[0];
-    for word in pattern.split_whitespace() {
-        let (kind, value) = bindings
-            .get(word)
-            .map_or_else(|| literal(word), |t| (t.kind, t.value.as_str()));
-        out.push(Token {
-            kind,
-            value: value.to_owned(),
-            raw_span: None,
-            span: None,
-            ..first.clone()
-        });
-    }
-    out[offset].raw_span = first.raw_span;
-    out.last_mut().unwrap().raw_span = source.last().unwrap().raw_span;
-}
 
 fn invalid(token: &Token) -> GrammarError {
     GrammarError::syntax("Unsupported stateful closure binding or escape", token.line)
@@ -137,13 +80,6 @@ fn validate(
         }
     }
     Ok(())
-}
-
-fn boundary(token: &Token) -> bool {
-    matches!(
-        token.kind,
-        TokenType::Newline | TokenType::Indent | TokenType::Dedent
-    ) || (token.kind == TokenType::Symbol && matches!(token.value.as_str(), ";" | "{" | "}"))
 }
 
 pub(super) fn thread_state(tokens: Vec<Token>, language: &str) -> Result<Vec<Token>, GrammarError> {
