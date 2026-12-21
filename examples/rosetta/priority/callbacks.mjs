@@ -4,6 +4,158 @@ import { readFileSync } from 'node:fs';
 // operation can be inlined into the definition of twice.
 export const callbacks = [
   {
+    pageid: 7434,
+    revision: 419821,
+    stdout: '7\n10\n16\n',
+    javascript: `function initial() {
+  return 7;
+}
+function increment(n) {
+  return n + 1;
+}
+function combine(left, right) {
+  return left + right;
+}
+function invoke(action, n) {
+  return action(n);
+}
+function report(n) {
+  console.log(n);
+}
+const start = initial();
+report(start);
+report(combine(start, 3));
+report(combine(invoke(increment, start), increment(start)));
+`,
+    python: `def initial():
+    return 7
+def increment(n):
+    return n + 1
+def combine(left, right):
+    return left + right
+def invoke(action, n):
+    return action(n)
+def report(n):
+    print(n)
+start = initial()
+report(start)
+report(combine(start, 3))
+report(combine(invoke(increment, start), increment(start)))
+`,
+    go: `package main
+import "fmt"
+
+func initial() int {
+    return 7
+}
+func increment(n int) int {
+    return n + 1
+}
+func combine(left int, right int) int {
+    return left + right
+}
+func invoke(action func(int) int, n int) int {
+    return action(n)
+}
+func report(n int) {
+    fmt.Println(n)
+}
+func main() {
+    start := initial()
+    report(start)
+    report(combine(start, 3))
+    report(combine(invoke(increment, start), increment(start)))
+}
+`,
+    rust: `fn initial() -> i64 {
+    return 7;
+}
+fn increment(n: i64) -> i64 {
+    return n + 1;
+}
+fn combine(left: i64, right: i64) -> i64 {
+    return left + right;
+}
+fn invoke(action: std::rc::Rc<dyn Fn(i64) -> i64>, n: i64) -> i64 {
+    return action(n);
+}
+fn report(n: i64) {
+    println!("{}", n);
+}
+fn main() {
+    let start = initial();
+    report(start);
+    report(combine(start, 3));
+    report(combine(invoke(std::rc::Rc::new(increment), start), increment(start)));
+}
+`,
+  },
+  {
+    pageid: 22236,
+    revision: 419279,
+    stdout: '14\n8\n-8\n',
+    javascript: `function add(a, b) {
+  return a + b;
+}
+function subtract(a, b) {
+  return a - b;
+}
+function applyPair(operation, inputs) {
+  return operation(inputs[0], inputs[1]);
+}
+const values = [11, 3];
+console.log(applyPair(add, values));
+console.log(applyPair(subtract, values));
+console.log(applyPair(subtract, [3, 11]));
+`,
+    python: `def add(a, b):
+    return a + b
+def subtract(a, b):
+    return a - b
+def apply_pair(operation, inputs):
+    return operation(inputs[0], inputs[1])
+values = [11, 3]
+print(apply_pair(add, values))
+print(apply_pair(subtract, values))
+print(apply_pair(subtract, [3, 11]))
+`,
+    go: `package main
+import "fmt"
+
+func add(a int, b int) int {
+    return a + b
+}
+func subtract(a int, b int) int {
+    return a - b
+}
+func applyPair(operation func(int, int) int, inputs []int) int {
+    return operation(inputs[0], inputs[1])
+}
+func main() {
+    values := []int{11, 3}
+    fmt.Println(applyPair(add, values))
+    fmt.Println(applyPair(subtract, values))
+    fmt.Println(applyPair(subtract, []int{3, 11}))
+}
+`,
+    rust: `fn add(a: i64, b: i64) -> i64 {
+    return a + b;
+}
+fn subtract(a: i64, b: i64) -> i64 {
+    return a - b;
+}
+fn apply_pair(operation: std::rc::Rc<dyn Fn(i64, i64) -> i64>, inputs: Vec<i64>) -> i64 {
+    return operation(inputs[0], inputs[1]);
+}
+fn main() {
+    let values = vec![11, 3];
+    println!("{}", apply_pair(std::rc::Rc::new(add), values.clone()));
+    println!("{}", apply_pair(std::rc::Rc::new(subtract), values));
+    println!("{}", apply_pair(std::rc::Rc::new(subtract), vec![3, 11]));
+}
+`,
+  },
+  {
     pageid: 7461,
     revision: 420619,
     stdout: '81\n64\n49\n36\n25\n16\n9\n4\n1\n0\n25\n',
