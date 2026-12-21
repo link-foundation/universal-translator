@@ -12,20 +12,28 @@ apt_options=(
   -o "Dir::Etc::sourcelist=$apt_sources" -o 'Dir::Etc::sourceparts=-'
   -o Acquire::Retries=2 -o Acquire::https::Timeout=20
 )
-# opam, OCaml and GMP build Rocq when its cache is cold.
-packages=(lua5.4 lua5.3 lua5.1 nasm php-cli ruby jasmin-sable perl r-base-core gobjc gdc nim fp-compiler gnat gfortran octave opam ocaml-nox libgmp-dev sqlite3 libsqlite3-dev)
+# File I/O and portable CLI comparisons need a subset of the native tools.
+packages=(lua5.3 lua5.1 nasm php-cli jasmin-sable r-base-core gobjc gdc nim fp-compiler gnat gfortran sqlite3 libsqlite3-dev)
 # GNU as with gcc builds the AT&T dialect, the cross compiler and
 # qemu run the ARM64 one, lli runs LLVM IR and wabt assembles
 # WebAssembly text.
-packages+=(gcc gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user llvm wabt)
+packages+=(gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user llvm wabt)
 # A direct request also upgrades the runner's installed Python, venv and
 # headers during a mirror sync. Only install a missing interpreter.
 if ! command -v python3.12 >/dev/null; then
   packages+=(python3.12)
 fi
-if [ "${INSTALL_OPENGML:-true}" != false ]; then
-  packages+=(g++ libffi-dev patch pkg-config scons)
-fi
+case "${1:-}" in
+  --cli-only) ;;
+  '')
+    # opam, OCaml and GMP build Rocq when its cache is cold.
+    packages+=(gcc lua5.4 ruby perl octave opam ocaml-nox libgmp-dev)
+    if [ "${INSTALL_OPENGML:-true}" != false ]; then
+      packages+=(g++ libffi-dev patch pkg-config scons)
+    fi
+    ;;
+  *) echo "Usage: $0 [--cli-only]" >&2; exit 2 ;;
+esac
 if ! sudo apt-get "${apt_options[@]}" update --error-on=any; then
   # A mirror may publish InRelease before the corresponding package
   # indexes. Each endpoint carries both signed suites on amd64.
@@ -33,6 +41,10 @@ if ! sudo apt-get "${apt_options[@]}" update --error-on=any; then
   sed -i -e '/ noble-security /s|https://security.ubuntu.com/|https://archive.ubuntu.com/|' \
     -e '/ noble-updates /s|https://archive.ubuntu.com/|https://security.ubuntu.com/|' "$apt_sources"
   sudo apt-get "${apt_options[@]}" update --error-on=any
+fi
+# The CLI workflow installs ILAsm separately and has no package cache.
+if [[ ${1:-} == --cli-only ]]; then
+  exec sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"
 fi
 # Each matrix job otherwise fetches the same half gigabyte of archives.
 # Install through APT as usual so missing and updated packages are fetched.

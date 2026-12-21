@@ -408,3 +408,44 @@ itUnless(sandboxed, notLinux)(
     }
   }
 );
+
+itUnless(sandboxed, notLinux)(
+  'isolates CLI comparison packages from unrelated runner repositories',
+  () => {
+    const setup = step(
+      crossLanguage,
+      'Install machine runtimes for native comparisons'
+    );
+    expect(setup).toContain('bash scripts/install-native-tools.sh --cli-only');
+    expect(setup).not.toContain('apt-get');
+    for (const status of [0, 100]) {
+      const result = runWithStubs(
+        'scripts/install-native-tools.sh',
+        {
+          sudo: `echo "$*" >> "$CALLS"
+            case " $* " in
+              *" update "*) exit 0 ;;
+              *" install "*) exit "$INSTALL_STATUS" ;;
+              *) exit 99 ;;
+            esac`,
+          'python3.12': 'exit 0',
+        },
+        { args: ['--cli-only'], env: { INSTALL_STATUS: String(status) } }
+      );
+      expect(result.status).toBe(status);
+      const calls = result.calls.trim().split('\n');
+      expect(calls.length).toBe(2);
+      for (const call of calls) {
+        expect(call).toContain(
+          `-o Dir::Etc::sourcelist=${result.root}/native-tools.list`
+        );
+        expect(call).toContain('-o Dir::Etc::sourceparts=-');
+      }
+      expect(calls[0]).toContain('update --error-on=any');
+      expect(calls[1]).toContain('install --yes --no-install-recommends');
+      expect(calls[1]).toContain('gnat');
+      expect(calls[1]).toContain('qemu-user');
+      expect(calls[1]).not.toMatch(/python3\.12|octave|opam|scons/u);
+    }
+  }
+);

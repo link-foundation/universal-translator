@@ -1009,16 +1009,14 @@ describe('manual release quality gates', () => {
 
 describe('native translation tool setup', () => {
   it('only requests Python 3.12 from APT when the runner lacks it', () => {
-    for (const file of [
-      'scripts/install-native-tools.sh',
-      '.github/workflows/cross-language.yml',
-    ]) {
-      const setup = readWorkflow(file);
-      expect(setup).toMatch(
-        /if ! command -v python3\.12 >\/dev\/null; then\s+(?:packages\+=\(python3\.12\)|sudo apt-get install -y --no-install-recommends python3\.12)\s+fi/u
-      );
-      expect(setup.match(/python3\.12/gu).length).toBe(2);
-    }
+    const setup = readWorkflow('scripts/install-native-tools.sh');
+    expect(setup).toMatch(
+      /if ! command -v python3\.12 >\/dev\/null; then\s+packages\+=\(python3\.12\)\s+fi/u
+    );
+    expect(setup.match(/python3\.12/gu).length).toBe(2);
+    const cli = readWorkflow('.github/workflows/cross-language.yml');
+    expect(cli).toContain('bash scripts/install-native-tools.sh --cli-only');
+    expect(cli).not.toContain('apt-get');
   });
 
   it('updates signed Ubuntu package indexes before installing native tools', () => {
@@ -1033,9 +1031,10 @@ describe('native translation tool setup', () => {
       'signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://security.ubuntu.com/ubuntu noble-security main universe',
       '-o "Dir::Etc::sourcelist=$apt_sources" -o \'Dir::Etc::sourceparts=-\'',
       'sudo apt-get "${apt_options[@]}" update --error-on=any',
+      'exec sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"',
       'Acquire::ForceHash=SHA256 --print-uris',
       'bash scripts/restore-native-packages.sh "$cache" "$archives"',
-      'sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"',
+      '\nsudo apt-get "${apt_options[@]}" install --yes --no-install-recommends "${packages[@]}"',
       'ilasm',
     ]);
     expectOrdered(toolchains, [

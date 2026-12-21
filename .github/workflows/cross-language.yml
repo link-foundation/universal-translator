@@ -236,13 +236,7 @@ jobs:
 
       - name: Install machine runtimes for native comparisons
         if: startsWith(matrix.group, 'file-io-') || matrix.group == 'portable'
-        run: |
-          sudo apt-get update -qq
-          if ! command -v python3.12 >/dev/null; then
-            sudo apt-get install -y --no-install-recommends python3.12
-          fi
-          sudo apt-get install -y --no-install-recommends llvm nasm wabt jasmin-sable lua5.3 lua5.1 sqlite3 libsqlite3-dev gfortran php-cli r-base-core fp-compiler gnat gdc gobjc nim \
-            gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
+        run: bash scripts/install-native-tools.sh --cli-only
 
       - name: Set up native translation toolchains for Rosetta Code
         if: startsWith(matrix.group, 'rosetta-')
