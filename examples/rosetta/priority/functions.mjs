@@ -1,3 +1,4 @@
+import { ramanujan } from './ramanujan.mjs';
 import { integerRoots } from './integer-roots.mjs';
 import { pisano } from './pisano.mjs';
 import { resistance } from './resistance.mjs';
@@ -979,6 +980,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  ramanujan,
   integerRoots,
   pisano,
   resistance,
