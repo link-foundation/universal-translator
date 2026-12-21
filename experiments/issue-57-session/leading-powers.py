@@ -89,4 +89,3 @@ path = Path(__file__).resolve().parents[2] / "examples/rosetta/12699.json"
 if path.exists():
     case = loads(path.read_text())
     assert case["runs"] == [{"stdout": "\n".join(answers) + "\n"}]
-

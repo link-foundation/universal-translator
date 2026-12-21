@@ -509,3 +509,5 @@ Preserve command arguments on Swift and .NET. Translate symlinks, directory oper
 Keep launcher arguments on Kotlin, Scala and Groovy. Grow locally owned arrays on those languages, C# and Visual Basic while preserving aliased arrays and user functions.
 
 Keep signed integer conversions through base 36 wide in C# and Kotlin. Read typed callbacks, closures and method references in C#, Kotlin, Scala and Groovy.
+
+Recognize a single integer or string passed to Go’s `fmt.Sprint`. Check Zhang–Suen thinning and the leading digits of powers of two in Python, JavaScript, Rust and Go.

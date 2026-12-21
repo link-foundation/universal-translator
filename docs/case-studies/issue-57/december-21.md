@@ -299,3 +299,60 @@ all preserved meaning in the JavaScript engine, up from 4,516 with
 [no losses](data/2026-12-21/batch105-delta.log.gz). The corpus still needs
 independent inputs for these profiles, native execution and Rust checks.
 The probe never counts a translation as an independent source.
+
+## Thinning, typed formatting and leading powers
+
+The [run at e9ab72a9](data/2026-12-21/pipeline-50705259742.log.gz)
+reported 5,183 Bun passes on line 20,682. The inventory on line 776
+still had 1,160 gaps. GitHub cancelled the run during the next push.
+At 692814fa the [inventory job](data/2026-12-21/job-156473072287.log.gz)
+still failed on lines 504–506. Lines 520–537 confirm all twelve direct
+translations of 1,137 inputs each in the JavaScript engine.
+
+For page 9753, the [first failure](data/2026-12-21/batch106-native.log.gz)
+affected all three translations out of Go. The parser recognized a call
+to `fmt.Sprint`, but only `fmt.Sprintf` had a rule for constructing text.
+The [control](data/2026-12-21/batch106-check-native.log.gz) explicitly
+supplied the format and passed all 17 checks. To reproduce the smaller
+failure, apply the tests from 6aad49e3 to a42a3f43 and run
+`bun test js/tests/rust-texts.test.js -t 'single computed value'`.
+The [old reader](data/2026-12-21/batch107-before.log.gz) kept a
+`Call` on line 14. Both engines now look up the library spelling,
+check the import and resolve the argument's type. A single integer
+converts to text and a string retains its value. Calls with adjacent
+numbers can insert spaces, so the regression tests keep multiple
+arguments unresolved. Other tests cover arrays, booleans, floating
+point values and missing imports.
+
+The [258 tests](data/2026-12-21/batch107-tests.log.gz) and
+[parity inventory](data/2026-12-21/batch107-parity-verified.log.gz)
+passed locally. Run `node experiments/issue-57-session/thinning.mjs`
+to compare a circular-run test with a transition count. Every
+[3×3 and 4×4 image](data/2026-12-21/batch107-raster.log.gz) agreed,
+including the unchanged border and the final fixed point.
+The [six examples](data/2026-12-21/batch107-final-native.log.gz) use
+the original Go call and include the published 32×10 image.
+[Seven other native targets](data/2026-12-21/batch107-final-more.log.gz)
+also passed.
+
+On page 12699 the four implementations advance from one leading-digit
+match to the next by adding integer shifts on the logarithm scale.
+For 123, the possible gaps are 196, 289 and 485. For 12, shifts of
+20 and 30 revisit subsets of the overlap for 10. The
+[first check](data/2026-12-21/batch108-rank.log.gz) incorrectly counted
+these as new intervals. Run
+`python3 -I experiments/issue-57-session/leading-powers.py`
+to derive the shifts and verify the results independently. For each
+exponent, two sums of integer floors count all matching powers up to
+it and up to its predecessor. The lower and upper bounds on those sums
+agree for [all eleven ranks](data/2026-12-21/batch108-rank3.log.gz).
+The 678,910th match for 123 has exponent 193,060,223. The
+[direct checks](data/2026-12-21/batch108-native.log.gz) and
+[seven extra executions](data/2026-12-21/batch108-more.log.gz) passed.
+The 15-place shifts are verified for these inputs. Error can accumulate
+at larger ranks.
+
+At ab13638e the [inventory](data/2026-12-21/batch108-inventory.log.gz)
+counts 633 populated, 506 incomplete and 654 absent tasks. Each priority
+language has 1,139 inputs. The additional executions used the JavaScript
+translator. Rust engine checks remain open.
