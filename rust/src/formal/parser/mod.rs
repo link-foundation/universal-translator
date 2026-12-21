@@ -681,8 +681,8 @@ impl Parser {
             self.expect(keyword)?;
             self.expect_name()?
         } else {
-            // Both std::function and D delegate results have a parameter list.
-            let mut words = if matches!(self.syntax.id, "cpp" | "d") {
+            // Callable results have their own parameter list before the function name.
+            let mut words = if matches!(self.syntax.id, "cpp" | "d" | "dart") {
                 (0..self.type_head_length())
                     .map(|_| self.next_value())
                     .collect::<Parsed<Vec<_>>>()?
@@ -1410,6 +1410,13 @@ impl Parser {
     }
 
     pub(crate) fn condition(&mut self) -> Parsed {
+        // Dart's if/while parentheses can't start a block lambda.
+        if self.syntax.id == "dart" {
+            self.expect("(")?;
+            let test = self.expression()?;
+            self.expect(")")?;
+            return Ok(test);
+        }
         let value = self.expression()?;
         if self.syntax.blocks == Blocks::End {
             self.accept("then");

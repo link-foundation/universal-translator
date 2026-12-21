@@ -687,8 +687,8 @@ class BaseParser {
       this.expect(this.syntax.functionKeyword);
       return { functionName: this.expectName() };
     }
-    // Both std::function and D delegate results have a parameter list.
-    const head = ['cpp', 'd'].includes(this.syntax.id)
+    // Callable results have their own parameter list before the function name.
+    const head = ['cpp', 'd', 'dart'].includes(this.syntax.id)
       ? typeHeadLength(this)
       : 0;
     const words = [];
@@ -1152,6 +1152,14 @@ class BaseParser {
   }
 
   condition() {
+    // In Dart the outer parentheses belong to if/while. Only a nested
+    // expression can begin an anonymous function with a block body.
+    if (this.syntax.id === 'dart') {
+      this.expect('(');
+      const test = this.expression();
+      this.expect(')');
+      return test;
+    }
     const value = this.expression();
     if (this.syntax.blocks === 'end') {
       this.accept('then');

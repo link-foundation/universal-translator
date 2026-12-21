@@ -52,6 +52,16 @@ describe('static methods', () => {
   });
 });
 
+it('distinguishes Dart conditions from block parameters', () => {
+  const source =
+    'let n = 0; while (n < 2) { if (n === 1) { console.log(n); } else { console.log(0); } n++; }';
+  const meta = translator.toMeta(source, 'javascript');
+  const dart = translator.fromMeta(meta, 'dart');
+  expect(
+    meaningDifference(meta, translator.toMeta(dart, 'dart'))
+  ).toBeUndefined();
+});
+
 const managedAndSwiftReaders = [
   'vb',
   'swift',
@@ -62,6 +72,7 @@ const managedAndSwiftReaders = [
   'scala',
   'scala@2.9',
   'groovy',
+  'dart',
 ];
 
 it('restores typed subprogram environments and rejects edited captures', () => {

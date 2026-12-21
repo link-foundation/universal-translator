@@ -155,12 +155,15 @@ impl Parser {
         }
         let julia = self.syntax.id == "julia";
         let arrow = if julia { "->" } else { "=>" };
-        let closing = self
-            .closing_parenthesis(0)
-            .filter(|closing| self.is_at(arrow, closing + 1));
+        let closing = self.closing_parenthesis(0);
+        if self.syntax.id == "dart" && closing.is_some_and(|end| self.is_at("{", end + 1)) {
+            let parameters = self.parameter_list()?;
+            return self.lambda_block(&parameters, None).map(Some);
+        }
+        let closing = closing.filter(|closing| self.is_at(arrow, closing + 1));
         let plain = self.kind(0) == TokenType::Name && self.is_at(arrow, 1);
         if !((self.reads_arrows() || julia) && (closing.is_some() || plain)
-            || matches!(self.syntax.id, "csharp" | "scala") && closing.is_some())
+            || matches!(self.syntax.id, "csharp" | "scala" | "dart") && closing.is_some())
         {
             return Ok(None);
         }

@@ -12,6 +12,21 @@ fn translate(source: &str, from: &str, to: &str) -> String {
 }
 
 #[test]
+fn dart_conditions_are_not_block_parameters() {
+    let source = "let n = 0; while (n < 2) { if (n === 1) { console.log(n); } else { console.log(0); } n++; }";
+    let t = Translator::new();
+    let dart = translate(source, "javascript", "dart");
+    assert_eq!(
+        meaning_difference(
+            &t.to_meta(source, "javascript").unwrap(),
+            &t.to_meta(&dart, "dart").unwrap()
+        ),
+        None,
+        "{dart}"
+    );
+}
+
+#[test]
 fn reads_expression_and_block_bodies_with_or_without_parentheses() {
     let source = "const add = (a, b) => a + b;\nconst twice = n => {\n  return n * 2;\n};\nconsole.log(add(2, twice(3)));\n";
     assert_eq!(
@@ -85,6 +100,7 @@ fn reads_callable_examples_back_in_each_supported_callable_reader() {
             "scala",
             "scala@2.9",
             "groovy",
+            "dart",
         ] {
             let translated = translator
                 .from_meta(&meta, language, Some("javascript"), Mode::default())
@@ -353,6 +369,7 @@ console.log(twice(square, 3));";
         "scala",
         "scala@2.9",
         "groovy",
+        "dart",
     ] {
         let code = translate(source, "javascript", language);
         let back = translator.to_meta(&code, language).unwrap();
@@ -448,6 +465,7 @@ fn scalar_callback_boundaries() {
             "scala",
             "scala@2.9",
             "groovy",
+            "dart",
         ] {
             let code = translate(source, "javascript", language);
             let back = translator.to_meta(&code, language).unwrap();

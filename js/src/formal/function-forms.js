@@ -416,14 +416,29 @@ function lambda(kind, parameters, body, returnType) {
   });
 }
 
+function dartBlockLambda(parser, closing) {
+  return (
+    parser.syntax.id === 'dart' &&
+    closing !== undefined &&
+    parser.is('{', closing + 1)
+  );
+}
+
+function startsAnonymousFunction(parser, jsArrow) {
+  const keyword = jsArrow ? 'function' : { kotlin: 'fun' }[parser.syntax.id];
+  return keyword && parser.is(keyword) && parser.is('(', 1);
+}
+
 function arrowExpression(parser, jsArrow) {
   const closing = parser.closingParenthesis(0);
+  if (dartBlockLambda(parser, closing)) {
+    return parser.lambdaBlock(parser.parameterList());
+  }
   const julia = parser.syntax.id === 'julia';
   const arrow = julia ? '->' : '=>';
   const wrapped = closing !== undefined && parser.is(arrow, closing + 1);
   const plain = parser.peek().type === 'name' && parser.is(arrow, 1);
-  const keyword = jsArrow ? 'function' : { kotlin: 'fun' }[parser.syntax.id];
-  if (keyword && parser.is(keyword) && parser.is('(', 1)) {
+  if (startsAnonymousFunction(parser, jsArrow)) {
     parser.next();
     const parameters = parser.parameterList();
     const returnType = parser.accept(':') ? parser.typeExpression() : undefined;
@@ -431,7 +446,7 @@ function arrowExpression(parser, jsArrow) {
   }
   if (
     ((jsArrow || julia) && (wrapped || plain)) ||
-    (['csharp', 'scala'].includes(parser.syntax.id) && wrapped)
+    (['csharp', 'scala', 'dart'].includes(parser.syntax.id) && wrapped)
   ) {
     return parser.arrowLambda(wrapped, jsArrow, arrow);
   }

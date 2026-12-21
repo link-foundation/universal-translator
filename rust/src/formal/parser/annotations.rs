@@ -64,8 +64,8 @@ impl Parser {
         let mut depth = 0i64;
         while depth > 0 || (!self.is(",") && !self.is(")")) {
             depth += match (self.syntax.id, self.value(0)) {
-                ("c" | "d", "(") => 1,
-                ("c" | "d", ")") => -1,
+                ("c" | "d" | "dart", "(") => 1,
+                ("c" | "d" | "dart", ")") => -1,
                 (_, value) => type_depth(value),
             };
             if self.kind(0) == TokenType::Newline {
@@ -144,7 +144,10 @@ impl Parser {
     }
 
     pub(crate) fn type_head_length(&self) -> usize {
-        if self.syntax.id == "d" && self.is_at("delegate", 1) && self.is_at("(", 2) {
+        if (self.syntax.id == "d" && self.is_at("delegate", 1)
+            || self.syntax.id == "dart" && self.is_at("Function", 1))
+            && self.is_at("(", 2)
+        {
             let after = self.after_parentheses(2);
             return if self.kind(after) == TokenType::Name {
                 after + 1

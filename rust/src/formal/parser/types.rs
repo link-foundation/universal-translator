@@ -8,10 +8,14 @@ fn scalar_callback(signature: &str, id: &str) -> Option<String> {
         (_, "int") | ("d", "long") => Some("integer"),
         (_, "bool") => Some("boolean"),
         (_, "double") => Some("real"),
-        ("cpp", "std :: string") | ("d", "string") => Some("text"),
+        ("cpp", "std :: string") | ("d", "string") | ("dart", "String") => Some("text"),
         _ => None,
     };
-    let (result, list) = signature.split_once(if id == "d" { " delegate (" } else { " (" })?;
+    let (result, list) = signature.split_once(match id {
+        "d" => " delegate (",
+        "dart" => " Function (",
+        _ => " (",
+    })?;
     let returns = if result == "void" {
         "nothing"
     } else {
@@ -32,8 +36,8 @@ fn scalar_callback(signature: &str, id: &str) -> Option<String> {
 // Only map complete C# delegates whose type arguments are all scalar.
 pub(super) fn prefix_type(id: &str, spelling: &str) -> Option<String> {
     use crate::meta::callables::function_type;
-    if id == "d"
-        && spelling.contains(" delegate (")
+    if (id == "d" && spelling.contains(" delegate (")
+        || id == "dart" && spelling.contains(" Function ("))
         && let Some(signature) = spelling.strip_suffix(" )")
     {
         return Some(

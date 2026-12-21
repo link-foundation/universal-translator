@@ -47,8 +47,8 @@ function typeToken(token, depth, callback, fixedArray) {
 
 export function typeHeadLength(parser) {
   if (
-    parser.syntax.id === 'd' &&
-    parser.is('delegate', 1) &&
+    ((parser.syntax.id === 'd' && parser.is('delegate', 1)) ||
+      (parser.syntax.id === 'dart' && parser.is('Function', 1))) &&
     parser.is('(', 2)
   ) {
     const after = parser.afterParentheses(2);
@@ -290,7 +290,7 @@ function parameterWords(parser) {
   let depth = 0;
   while (depth > 0 || (!parser.is(',') && !parser.is(')'))) {
     if (
-      ['c', 'd'].includes(parser.syntax.id) &&
+      ['c', 'd', 'dart'].includes(parser.syntax.id) &&
       (parser.is('(') || parser.is(')'))
     ) {
       depth += parser.is('(') ? 1 : -1;

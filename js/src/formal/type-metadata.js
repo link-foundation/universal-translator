@@ -13,6 +13,13 @@ const callbackScalars = new Map([
   ['std :: string', 'text'],
 ]);
 
+const dartScalars = new Map([
+  ['int', 'integer'],
+  ['bool', 'boolean'],
+  ['double', 'real'],
+  ['String', 'text'],
+]);
+
 const dScalars = new Map([
   ['int', 'integer'],
   ['long', 'integer'],
@@ -52,14 +59,14 @@ const sharedArrays = new Map([
 // In Groovy the erased Closure type leaves the signature to inference.
 // Only accept complete standard delegate signatures with scalar arguments.
 export function prefixType(id, spelling) {
-  if (
-    id === 'd' &&
-    spelling.includes(' delegate (') &&
-    spelling.endsWith(' )')
-  ) {
+  const marker = { d: ' delegate (', dart: ' Function (' }[id];
+  if (marker && spelling.includes(marker) && spelling.endsWith(' )')) {
     return (
-      scalarCallback(spelling.slice(0, -2), ' delegate (', dScalars) ??
-      `source:${spelling}`
+      scalarCallback(
+        spelling.slice(0, -2),
+        marker,
+        id === 'dart' ? dartScalars : dScalars
+      ) ?? `source:${spelling}`
     );
   }
   if (id === 'groovy' && spelling === 'groovy . lang . Closure') {
