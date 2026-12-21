@@ -1616,11 +1616,11 @@ impl Parser {
         while !self.is(")") {
             // Where "=" compares (Pascal, Ada, Visual Basic),
             // `f(a = b)` passes a truth value, not a named argument.
-            // Swift labels an argument with ":", print(x,
+            // Swift and Dart label an argument with ":", print(x,
             // terminator: "").
             if self.kind(0) == TokenType::Name
                 && ((self.syntax.operators.equal != Some("=") && self.is_at("=", 1))
-                    || (self.syntax.id == "swift" && self.is_at(":", 1)))
+                    || (matches!(self.syntax.id, "swift" | "dart") && self.is_at(":", 1)))
             {
                 let label = self.next_value()?;
                 self.position += 1;

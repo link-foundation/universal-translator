@@ -1070,6 +1070,7 @@ impl Emitter {
             "swift" => format!("{} {name} = {initial}", if mutable { "var" } else { "let" }),
             "julia" => format!("{name} = {initial}"),
             "perl" => format!("my {} = {initial};", self.variable(name)),
+            "dart" if initial == "[]" => format!("{} {name} = {initial};", self.type_name(kind)),
             "dart" => format!(
                 "{} {name} = {initial};",
                 if mutable { "var" } else { "final" }

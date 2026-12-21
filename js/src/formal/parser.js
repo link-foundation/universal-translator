@@ -1343,12 +1343,12 @@ class BaseParser {
     const values = [];
     while (!this.is(')')) {
       // Where "=" compares (Pascal, Ada, Visual Basic), `f(a = b)`
-      // passes a truth value, not a named argument. Swift labels an
+      // passes a truth value, not a named argument. Swift and Dart label an
       // argument with ":", print(x, terminator: "").
       if (
         this.peek().type === 'name' &&
         ((this.syntax.operators.equal !== '=' && this.is('=', 1)) ||
-          (this.syntax.id === 'swift' && this.is(':', 1)))
+          (['swift', 'dart'].includes(this.syntax.id) && this.is(':', 1)))
       ) {
         const label = this.next().value;
         this.next();

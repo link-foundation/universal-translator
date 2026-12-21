@@ -37,6 +37,9 @@ function arrayReceiver({ value, type }, rust) {
   ) {
     return true;
   }
+  if (value?.growable === false) {
+    return false;
+  }
   return rust
     ? value?.growable === true || emptyRustVec(value)
     : isArrayValue(value) || arrayType(type);
@@ -176,11 +179,14 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     return localGrowth(program, language, true);
   }
   if (usesFixedAppendStorage(language)) {
-    // Kotlin and Dart declarations can omit both types before inference.
     const raised = localGrowth(program, language, true);
     return boundedGrowth(raised, true, {
-      untyped: ['kotlin', 'dart', 'vb'].includes(language),
+      untyped: ['kotlin', 'vb'].includes(language),
     });
+  }
+  // Read legacy Dart output with preallocated storage as well as List.add.
+  if (language === 'dart') {
+    program = boundedGrowth(program, true, { untyped: true });
   }
   const method = language && methodOf(language);
   if (!method) {
@@ -202,7 +208,10 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   }
   const isReceiver = (source, nonArrays) => {
     const { value } = source;
-    if (rust && source.rustClone && value?.kind === 'Name') {
+    if (
+      ((rust && source.rustClone) || language === 'dart') &&
+      value?.kind === 'Name'
+    ) {
       return !nonArrays.has(value.name);
     }
     return (
@@ -226,11 +235,17 @@ export function recognizeArrayGrowth(program, { from } = {}) {
       : nonArrays;
     if (source.kind === 'Function') {
       for (const { name: parameter, type } of source.parameters) {
-        bindReceiver(local, parameter, type && !arrayType(type));
+        bindReceiver(
+          local,
+          parameter,
+          (type || language === 'dart') && !arrayType(type)
+        );
       }
     }
     if (source.kind === 'BlockLambda') {
-      source.parameters.forEach((parameter) => local.delete(parameter));
+      source.parameters.forEach((parameter) =>
+        bindReceiver(local, parameter, language === 'dart')
+      );
     }
     const current = Object.fromEntries(
       Object.entries(source).map(([field, value]) => [
@@ -238,7 +253,10 @@ export function recognizeArrayGrowth(program, { from } = {}) {
         visit(value, local),
       ])
     );
-    if (source.kind === 'Declaration') {
+    if (
+      source.kind === 'Declaration' ||
+      (language === 'dart' && source.kind === 'Assignment')
+    ) {
       bindReceiver(nonArrays, source.name, !isReceiver(source, nonArrays));
     }
     return inheritOrigin(recognize(current, local), source);
@@ -281,7 +299,24 @@ export function recognizeArrayGrowth(program, { from } = {}) {
     });
   };
 
-  return visit(program, new Set());
+  return visit(program, initialNonArrays(program, language, method));
+}
+
+function initialNonArrays(program, language, method) {
+  const nonArrays = new Set();
+  // Dart sets and stream sinks also expose add. Require a list binding
+  // before accepting an append, including for aliases in fragments.
+  if (language === 'dart') {
+    walk(program, (item) => {
+      if (item.kind === 'Name') {
+        nonArrays.add(item.name);
+      }
+      if (item.kind === 'Call' && item.callee.endsWith(`.${method}`)) {
+        nonArrays.add(item.callee.slice(0, -method.length - 1));
+      }
+    });
+  }
+  return nonArrays;
 }
 
 export function writeArrayAppend(emitter, { array, value }) {

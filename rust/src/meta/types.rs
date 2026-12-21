@@ -507,13 +507,14 @@ fn stored(statement: &mut Node, kind: Option<&str>) {
     }
 }
 
-/// The variables whose type the source writes down.
+/// Explicit and shadowed names cannot be promoted by name across the body.
 fn declared_names(body: &Node) -> HashSet<String> {
     let mut names = HashSet::new();
+    let mut seen = HashSet::new();
     walk(body, |current| {
         if current.is("Declaration")
-            && known(current.str("type")).is_some()
             && let Some(name) = current.str("name")
+            && (!seen.insert(name.to_owned()) || current.str("type").is_some())
         {
             names.insert(name.to_owned());
         }
@@ -550,6 +551,61 @@ struct Reals {
 
 fn known(kind: Option<&str>) -> Option<String> {
     kind.map(str::to_owned)
+}
+
+// Empty literals carry no element evidence. Feed a consistent append
+// sort back into the next inference pass, including writes inside loops.
+fn infer_appends(body: &Node, typed: &[Node], reals: &mut Reals) {
+    let mut candidates = HashMap::new();
+    for declaration in body.nodes("statements") {
+        if declaration.is("Declaration")
+            && declaration.str("type").is_none()
+            && declaration
+                .node("value")
+                .is_some_and(|v| v.is("ArrayLiteral") && v.nodes("elements").is_empty())
+            && let Some(name) = declaration.str("name")
+            && !reals.declared.contains(name)
+        {
+            candidates.insert(name, HashSet::new());
+        }
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    for statement in typed {
+        walk(statement, |item| {
+            if item.is("Assignment")
+                && let Some(name) = item.str("name")
+            {
+                candidates.remove(name);
+            }
+            if item.is("ArrayAppend")
+                && let Some(name) = item
+                    .node("array")
+                    .filter(|a| a.is("Name"))
+                    .and_then(|a| a.str("name"))
+                && let Some(types) = candidates.get_mut(name)
+            {
+                types.insert(
+                    item.node("value")
+                        .and_then(|v| v.str("type"))
+                        .unwrap_or_default()
+                        .to_owned(),
+                );
+            }
+        });
+    }
+    for (name, types) in candidates {
+        if types.len() == 1 && types.contains("text") {
+            reals.promoted.insert(name.to_owned(), "array<text>");
+        } else if types.contains("real")
+            && types
+                .iter()
+                .all(|t| matches!(t.as_str(), "integer" | "real"))
+        {
+            reals.promoted.insert(name.to_owned(), "array<real>");
+        }
+    }
 }
 
 struct Context<'a> {
@@ -645,6 +701,7 @@ impl Context<'_> {
                 statements.push(self.statement(statement, &mut local));
             }
         }
+        infer_appends(&body, &statements, self.reals);
         body.with("statements", statements)
     }
 

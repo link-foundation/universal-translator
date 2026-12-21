@@ -1112,6 +1112,10 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
                 "{slice}"
             );
             read_back(&dynamic, target);
+        } else if target == "dart" {
+            let list = translate(&dynamic, "javascript", target);
+            assert!(list.contains("a.add(a.length + a[i])"), "{list}");
+            read_back(&dynamic, target);
         } else {
             let err = t
                 .translate(&dynamic, "javascript", target, Mode::default())

@@ -72,7 +72,7 @@ fn create(id: &str, version: Option<&str>, length: &str, fill: &str, real: bool)
         "kotlin" => format!("IntArray({length}) {{ {fill} }}"),
         "swift" => format!("[Int](repeating: {fill}, count: {length})"),
         "perl" => format!("[({fill}) x {length}]"),
-        "dart" => format!("List.filled({length}, {fill})"),
+        "dart" => format!("List.filled({length}, {fill}, growable: true)"),
         "scala" => format!("Array.fill({length}.toInt)({fill})"),
         "julia" => format!("fill({fill}, {length})"),
         "r" => format!("rep({fill}, {length})"),
@@ -543,17 +543,16 @@ impl Emitter {
         };
         let mutable = statement.flag("mutable").unwrap_or(false);
         let changes = mutable || statement.flag("elementsAssigned").unwrap_or(false);
-        let empty_type = match (self.id(), real) {
-            ("swift", _) => array_type("swift", real),
-            ("nim", _) => array_type("nim", real),
-            _ => None,
-        };
-        if let Some(kind) = empty_type
+        if matches!(self.id(), "swift" | "nim")
             && changes
             && value.is("ArrayLiteral")
             && value.nodes("elements").is_empty()
         {
-            return Ok(format!("var {name}: {kind} = {}", self.expression(value)?));
+            return Ok(format!(
+                "var {name}: {} = {}",
+                self.type_name(kind),
+                self.expression(value)?
+            ));
         }
         match self.id() {
             "c" if statement.flag("fileBuffer") == Some(true) => {

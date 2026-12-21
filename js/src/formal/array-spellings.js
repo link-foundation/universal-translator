@@ -124,7 +124,7 @@ const spellings = {
   },
   dart: {
     literal: (elements) => `[${elements}]`,
-    create: (length, fill) => `List.filled(${length}, ${fill})`,
+    create: (length, fill) => `List.filled(${length}, ${fill}, growable: true)`,
     length: (array) => `${array}.length`,
   },
   scala: {
@@ -321,22 +321,18 @@ const realConstructors = {
 };
 
 const mutableContainers = new Set(['rust', 'swift', 'nim']);
-const emptyArrayTypes = { swift: '[Int]', nim: 'seq[int]' };
 
 function emptyGrowingArray(
   emitter,
   { name, value, elementsAssigned, type: kind }
 ) {
-  const type = (kind === realArray ? realArrayTypes : emptyArrayTypes)[
-    emitter.id
-  ];
   if (
-    type &&
+    ['swift', 'nim'].includes(emitter.id) &&
     elementsAssigned &&
     value.kind === 'ArrayLiteral' &&
     !value.elements.length
   ) {
-    return `var ${name}: ${type} = ${emitter.expression(value)}`;
+    return `var ${name}: ${emitter.type(kind)} = ${emitter.expression(value)}`;
   }
   return undefined;
 }

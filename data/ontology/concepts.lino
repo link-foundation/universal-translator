@@ -185,7 +185,7 @@ ontology:
     binding: call push! julia
     binding: call push perl
     binding: method push_back cpp
-    binding: method add nim
+    binding: method add nim dart
   library-format-text:
     is: library-member
     means: Interpolation

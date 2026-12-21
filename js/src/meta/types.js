@@ -359,7 +359,47 @@ function typeBlock(body, scope, signatures, returns) {
       statements.push(typeStatement(statement, local, signatures, returns));
     }
   }
-  return inheritOrigin({ ...body, statements }, body);
+  const typed = inheritOrigin({ ...body, statements }, body);
+  inferAppends(body, typed, scope.reals);
+  return typed;
+}
+
+// Empty literals carry no element evidence. Feed a consistent append
+// sort back into the next inference pass, including writes inside loops.
+function inferAppends(body, typed, reals) {
+  const candidates = new Map();
+  for (const { kind, name, type, value } of body.statements) {
+    if (
+      kind === 'Declaration' &&
+      !type &&
+      value?.kind === 'ArrayLiteral' &&
+      !value.elements.length &&
+      !reals.declared.has(name)
+    ) {
+      candidates.set(name, new Set());
+    }
+  }
+  if (!candidates.size) {
+    return;
+  }
+  walk(typed, (item) => {
+    if (item.kind === 'Assignment') {
+      candidates.delete(item.name);
+    }
+    if (item.kind === 'ArrayAppend' && item.array.kind === 'Name') {
+      candidates.get(item.array.name)?.add(item.value.type);
+    }
+  });
+  for (const [name, types] of candidates) {
+    if (types.size === 1 && types.has('text')) {
+      reals.promoted.set(name, 'array<text>');
+    } else if (
+      types.has('real') &&
+      [...types].every((type) => type === 'integer' || type === 'real')
+    ) {
+      reals.promoted.set(name, 'array<real>');
+    }
+  }
 }
 
 // An integer literal stored in a real variable is a real literal (0 is 0.0).
@@ -665,12 +705,16 @@ function callSiteTypes(program, signatures) {
   return found;
 }
 
-// The variables whose type the source writes down.
+// Explicit and shadowed names cannot be promoted by name across the body.
 function declaredNames(body) {
   const names = new Set();
+  const seen = new Set();
   walk(body, (current) => {
-    if (current.kind === 'Declaration' && known(current.type)) {
-      names.add(current.name);
+    if (current.kind === 'Declaration') {
+      if (known(current.type) || seen.has(current.name)) {
+        names.add(current.name);
+      }
+      seen.add(current.name);
     }
   });
   return names;

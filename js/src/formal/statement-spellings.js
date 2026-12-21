@@ -189,8 +189,12 @@ export const declarers = {
     `${mutable ? 'var' : 'let'} ${name} = ${initial}`,
   perl: (emitter, { name, initial }) =>
     `my ${emitter.variable(name)} = ${initial};`,
-  dart: (emitter, { name, mutable, initial }) =>
-    `${mutable ? 'var' : 'final'} ${name} = ${initial};`,
+  dart: (emitter, { name, type, mutable, initial }) => {
+    // An untyped empty literal infers List<dynamic>, invalid at typed calls.
+    const declaration =
+      initial === '[]' ? emitter.type(type) : mutable ? 'var' : 'final';
+    return `${declaration} ${name} = ${initial};`;
+  },
   scala: (emitter, { name, type, mutable, initial }) =>
     `${mutable ? 'var' : 'val'} ${name}: ${emitter.type(type)} = ${initial}`,
   r: (emitter, { name, initial }) => `${name} <- ${initial}`,

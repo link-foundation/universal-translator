@@ -167,13 +167,26 @@ const constructors = {
     call(expression, 'doubleArrayOf')
       ? node('ArrayLiteral', { elements: expression.arguments })
       : undefined,
-  dart: (expression) =>
-    call(expression, 'List.filled', 2)
-      ? node('NewArray', {
-          length: expression.arguments[0],
-          fill: expression.arguments[1],
-        })
-      : undefined,
+  dart(expression) {
+    if (!call(expression, 'List.filled')) {
+      return undefined;
+    }
+    const [length, fill, option] = expression.arguments;
+    if (
+      expression.arguments.length === 2 ||
+      (expression.arguments.length === 3 &&
+        option.kind === 'NamedArgument' &&
+        option.name === 'growable' &&
+        option.value.kind === 'Boolean')
+    ) {
+      return node('NewArray', {
+        length,
+        fill,
+        growable: option?.value.value ?? false,
+      });
+    }
+    return undefined;
+  },
   scala: (expression) =>
     call(expression, 'Array')
       ? node('ArrayLiteral', { elements: expression.arguments })

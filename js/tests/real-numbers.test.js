@@ -1106,6 +1106,14 @@ it('lowers bounded append loops to verified fixed integer storage', () => {
         /a ~= \[cast\(long\) a\.length \+ a\[i\]\]/u
       );
       assert.ok(slice.equivalent);
+    } else if (to === 'dart') {
+      const list = checkEquivalence(translator, {
+        source: dynamic,
+        from: 'javascript',
+        to,
+      });
+      assert.ok(list.translation.includes('a.add(a.length + a[i])'));
+      assert.ok(list.equivalent);
     } else {
       assert.throws(
         () => translator.translate(dynamic, 'javascript', to),

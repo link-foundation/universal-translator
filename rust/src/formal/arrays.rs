@@ -171,7 +171,24 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
             || call(expression, "intArrayOf", None)
             || call(expression, "doubleArrayOf", None))
         .then(|| array_literal(expression.node_list("arguments"))),
-        "dart" => filled("List.filled", 0, 1),
+        "dart" if call(expression, "List.filled", None) => {
+            let growable = match arguments.as_slice() {
+                [_, _] => false,
+                [_, _, option]
+                    if option.is("NamedArgument") && option.str("name") == Some("growable") =>
+                {
+                    option
+                        .node("value")
+                        .filter(|v| v.is("Boolean"))?
+                        .flag("value")?
+                }
+                _ => return None,
+            };
+            Some(
+                new_array(argument(expression, 0), argument(expression, 1))
+                    .with("growable", growable),
+            )
+        }
         "scala" => call(expression, "Array", None)
             .then(|| array_literal(expression.node_list("arguments"))),
         "julia" => filled("fill", 1, 0),

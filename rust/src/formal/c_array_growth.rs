@@ -296,7 +296,7 @@ fn raise(statements: &[Node], untyped: bool) -> Option<(usize, Vec<Node>)> {
 pub(crate) fn uses_fixed_append_storage(language: &str) -> bool {
     matches!(
         language,
-        "c" | "java" | "vb" | "csharp" | "kotlin" | "scala" | "groovy" | "dart" | "d"
+        "c" | "java" | "vb" | "csharp" | "kotlin" | "scala" | "groovy" | "d"
     )
 }
 

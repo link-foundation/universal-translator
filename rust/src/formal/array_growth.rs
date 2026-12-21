@@ -36,7 +36,7 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     }
     if super::c_array_growth::uses_fixed_append_storage(language) {
         let local = super::c_array_growth::local_growth(program, language, true);
-        return if matches!(language, "kotlin" | "dart" | "vb") {
+        return if matches!(language, "kotlin" | "vb") {
             super::c_array_growth::raise_inferred(local)
         } else {
             super::c_array_growth::bounded_growth(local, true)
@@ -58,12 +58,34 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     {
         return program;
     }
+    let mut non_arrays = HashSet::new();
+    let program = if language == "dart" {
+        // Preserve preallocated output from older writers. Dart sets and
+        // stream sinks also expose add, so require a list or an alias.
+        let raised = super::c_array_growth::raise_inferred(program);
+        walk(&raised, |item| {
+            if item.is("Name")
+                && let Some(id) = item.str("name")
+            {
+                non_arrays.insert(id.to_owned());
+            }
+            if item.is("Call")
+                && let Some((id, member)) = item.str("callee").and_then(|c| c.rsplit_once('.'))
+                && member == method
+            {
+                non_arrays.insert(id.to_owned());
+            }
+        });
+        raised
+    } else {
+        program
+    };
     Reader {
         language,
         method,
         producers: array_functions(&program, language),
     }
-    .node(program, &mut HashSet::new())
+    .node(program, &mut non_arrays)
 }
 
 fn array_type(kind: &str) -> bool {
@@ -78,6 +100,9 @@ fn array_receiver(value: Option<&Node>, kind: Option<&str>, rust: bool) -> bool 
         )
     }) {
         return true;
+    }
+    if value.is_some_and(|v| v.flag("growable") == Some(false)) {
+        return false;
     }
     if rust {
         return value
@@ -216,7 +241,9 @@ impl Reader<'_> {
     }
 
     fn node(&self, mut current: Node, non_arrays: &mut HashSet<String>) -> Node {
-        let binding = current.is("Declaration").then(|| {
+        let binding = (current.is("Declaration")
+            || self.language == "dart" && current.is("Assignment"))
+        .then(|| {
             (
                 current.str("name").unwrap_or_default().to_owned(),
                 self.is_array(&current, non_arrays),
@@ -232,7 +259,10 @@ impl Reader<'_> {
         if current.is("Function") {
             for parameter in current.nodes("parameters") {
                 if let Some(name) = parameter.str("name") {
-                    if parameter.str("type").is_some_and(|kind| !array_type(kind)) {
+                    if parameter
+                        .str("type")
+                        .map_or(self.language == "dart", |kind| !array_type(kind))
+                    {
                         scope.insert(name.to_owned());
                     } else {
                         scope.remove(name);
@@ -242,7 +272,11 @@ impl Reader<'_> {
         }
         if current.is("BlockLambda") {
             for parameter in current.texts("parameters") {
-                scope.remove(parameter.as_str());
+                if self.language == "dart" {
+                    scope.insert(parameter.to_owned());
+                } else {
+                    scope.remove(parameter.as_str());
+                }
             }
         }
         for (field, value) in std::mem::take(&mut current.fields) {
@@ -260,8 +294,8 @@ impl Reader<'_> {
 
     fn is_array(&self, declaration: &Node, non_arrays: &HashSet<String>) -> bool {
         let value = declaration.node("value");
-        if self.language == "rust"
-            && declaration.flag("rustClone") == Some(true)
+        if (self.language == "dart"
+            || self.language == "rust" && declaration.flag("rustClone") == Some(true))
             && let Some(source) = value.filter(|v| v.is("Name")).and_then(|v| v.str("name"))
         {
             return !non_arrays.contains(source);

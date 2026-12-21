@@ -5,6 +5,58 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+for (const [value, type] of [
+  ['"hello"', 'String'],
+  ['1.25', 'double'],
+]) {
+  it(`infers ${type} for an empty list from the appended element`, () => {
+    const source = `const a = []; if (true) { a.push(${value}); } console.log(a[0]);`;
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(expected, 'dart');
+    expect(written).toContain(`List<${type}> a = []`);
+    expect(
+      meaningDifference(expected, translator.toMeta(written, 'dart'))
+    ).toBeUndefined();
+  });
+}
+
+for (const source of [
+  'const a = [1]; if (true) a.push(2); console.log(a[1]);',
+  'const a = new Array(2).fill(0); a.push(7); console.log(a[2]);',
+  'function make() { const a = []; return a; } const xs = make(); xs.push(7); console.log(xs[0]);',
+  'const a = [1]; const b = a; a.push(2); console.log(b.length);',
+]) {
+  it(`round trips Dart list growth in ${source.slice(0, 40)}`, () => {
+    const expected = translator.toMeta(source, 'javascript');
+    const written = translator.fromMeta(expected, 'dart');
+    expect(written).toContain('.add(');
+    if (source.includes('= []')) {
+      expect(written).toContain('List<int> a = []');
+    }
+    if (source.includes('.fill(')) {
+      expect(written).toContain('growable: true');
+    }
+    expect(
+      meaningDifference(expected, translator.toMeta(written, 'dart'))
+    ).toBeUndefined();
+  });
+}
+
+it('keeps fixed lists, unknown receivers and other Dart calls distinct from append', () => {
+  for (const source of [
+    'void main() { final a = List.filled(2, 0); a.add(1); }',
+    'void main() { final a = List.filled(2, 0, growable: false); a.add(1); }',
+    'void main() { final a = [1]; a.add(2, 3); }',
+    'void main() { final a = [1]; final b = a.add(2); }',
+    'void main() { final a = getSet(); a.add(2); }',
+    'void main() { events.add(2); }',
+  ]) {
+    expect(termsOf(translator.toMeta(source, 'dart')).has('array-growth')).toBe(
+      false
+    );
+  }
+});
+
 for (const source of [
   'const a = [1]; a.push(2); console.log(a[1]);',
   'function make() { const a = []; return a; } const xs = make(); xs.push(7);',

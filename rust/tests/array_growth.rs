@@ -1,6 +1,71 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn empty_list_element_from_append() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for (value, kind) in [("\"hello\"", "String"), ("1.25", "double")] {
+        let source = format!("const a = []; if (true) {{ a.push({value}); }} console.log(a[0]);");
+        let expected = translator.to_meta(&source, "javascript").unwrap();
+        let written = translator
+            .translate(&source, "javascript", "dart", Mode::default())
+            .unwrap();
+        assert!(
+            written.contains(&format!("List<{kind}> a = []")),
+            "{written}"
+        );
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "dart").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+}
+
+#[test]
+fn dart_grows_lists_and_preserves_fixed_or_unknown_receivers() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const a = [1]; if (true) a.push(2); console.log(a[1]);",
+        "const a = new Array(2).fill(0); a.push(7); console.log(a[2]);",
+        "function make() { const a = []; return a; } const xs = make(); xs.push(7); console.log(xs[0]);",
+        "const a = [1]; const b = a; a.push(2); console.log(b.length);",
+    ] {
+        let expected = translator.to_meta(source, "javascript").unwrap();
+        let written = translator
+            .translate(source, "javascript", "dart", Mode::default())
+            .unwrap();
+        assert!(written.contains(".add("), "{written}");
+        if source.contains("= []") {
+            assert!(written.contains("List<int> a = []"), "{written}");
+        }
+        if source.contains(".fill(") {
+            assert!(written.contains("growable: true"), "{written}");
+        }
+        assert_eq!(
+            meaning_difference(&expected, &translator.to_meta(&written, "dart").unwrap()),
+            None,
+            "{written}"
+        );
+    }
+    for source in [
+        "void main() { final a = List.filled(2, 0); a.add(1); }",
+        "void main() { final a = List.filled(2, 0, growable: false); a.add(1); }",
+        "void main() { final a = [1]; a.add(2, 3); }",
+        "void main() { final a = [1]; final b = a.add(2); }",
+        "void main() { final a = getSet(); a.add(2); }",
+        "void main() { events.add(2); }",
+    ] {
+        let meta = translator.to_meta(source, "dart").unwrap();
+        assert!(
+            !universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"),
+            "{source}"
+        );
+    }
+}
+
+#[test]
 fn julia_array_appends_and_lexical_bindings() {
     use universal_translator::translator::meaning_difference;
     let translator = Translator::new();
