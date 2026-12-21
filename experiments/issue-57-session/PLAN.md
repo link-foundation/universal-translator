@@ -7,7 +7,7 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 
 - [x] [Compare five more tasks](../../docs/case-studies/issue-57/december-21.md) across the four priority languages and seven extra targets. Check all 400,000 Blum integers independently and reproduce the Rust overflow.
 - [x] Reproduce the path and scope failures. Verify outer bindings and local filenames. Measure all twelve CI group sizes and test the complete partition.
-- [ ] Verify the Rust scope regression, ES5 output, task durations and two-engine execution on hosted runners.
+- [x] Verify the Rust scope regression, ES5 output, task durations and two-engine execution on hosted runners.
 - [x] Measure all 4,536 round trips on nine additional profiles. Compare the first failed stage and verify native stream boundaries on five profiles.
 - [x] Correct the quoted expressions and multiline strings in Visual Basic and Swift. Recheck all affected pairs and compare native behavior.
 - [x] Preserve case-distinct names and read generated callbacks in Swift and Visual Basic. Check read-back and native output separately.
@@ -19,7 +19,11 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] [Verify the remaining 20 radix and callback pairs](../../docs/case-studies/issue-57/december-21.md#radix-conversion-and-typed-callbacks) and compare all 4,536 pairs. Check C# and Kotlin natively.
 - [ ] Verify the new radix, launcher, array and callback tests on hosted Rust and both native matrices.
 - [x] [Compare every small raster and eleven leading powers](../../docs/case-studies/issue-57/december-21.md#thinning-typed-formatting-and-leading-powers). Reproduce the Go formatting failure and verify the imported single-argument conversion.
-- [ ] Verify the formatting tests on hosted Rust, check all 1,139 inputs on hosted runners and compare the Fibonacci matrix powers to independent high precision bounds.
+- [ ] Verify the formatting tests on hosted Rust and check all 1,139 inputs on hosted runners.
+- [x] Compare Fibonacci matrix powers through 2^64 with independent high precision bounds and verify the four sources and seven additional native targets.
+- [x] Reproduce the 49 file and directory failures in Python 2, verify text and path semantics on all four Python editions, and measure all 2,028 round trips again.
+- [x] [Distinguish a consistent rename from an incorrect launcher argument](../../docs/case-studies/issue-57/december-21.md#fibonacci-powers-and-python-editions) and rerun the JavaScript test.
+- [ ] Run the Python edition checks on hosted Rust and JavaScript. Keep the missing independent sources and tasks visible in the inventory.
 
 ## December 20 continuation
 

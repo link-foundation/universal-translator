@@ -511,3 +511,5 @@ Keep launcher arguments on Kotlin, Scala and Groovy. Grow locally owned arrays o
 Keep signed integer conversions through base 36 wide in C# and Kotlin. Read typed callbacks, closures and method references in C#, Kotlin, Scala and Groovy.
 
 Recognize a single integer or string passed to Go’s `fmt.Sprint`. Check Zhang–Suen thinning and the leading digits of powers of two in Python, JavaScript, Rust and Go.
+
+Support UTF-8 file and directory operations and reversible non-ASCII names in generated Python 2 programs. Verify four Python editions and Fibonacci matrix powers through index 2⁶⁴.

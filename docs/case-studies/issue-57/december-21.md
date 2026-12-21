@@ -356,3 +356,85 @@ At ab13638e the [inventory](data/2026-12-21/batch108-inventory.log.gz)
 counts 633 populated, 506 incomplete and 654 absent tasks. Each priority
 language has 1,139 inputs. The additional executions used the JavaScript
 translator. Rust engine checks remain open.
+
+## Fibonacci powers and Python editions
+
+The [full workflow at cdfd391a](data/2026-12-21/manual-50703627519.log.gz)
+finished at 02:05 UTC. The Rust tests and all twelve priority groups passed,
+including the Go scope regression and the ES5 runtime. Lines 275 and
+186710 report the remaining 1,160 incomplete or missing contracts.
+The [draft run at 692814fa](data/2026-12-21/pipeline-50708386517.log.gz)
+was interrupted at line 8119. The [next draft run](data/2026-12-21/pipeline-50710023725.log.gz)
+checked 1,139 inputs in each of twelve directions at lines 792–810 and
+reported 5,196 passing Bun tests at line 20909. The inventory failed at
+line 777.
+
+[Page 12717](../../../examples/rosetta/priority/fibonacci-matrix.mjs)
+computes powers of the symmetric Fibonacci matrix from the most significant
+bit. For large indices the programs track a leading window and a residue
+modulo 10²⁰. Run `python3 -I experiments/issue-57-session/fibonacci-matrix.py`
+to check all [ten answers](data/2026-12-21/batch109-bounds.log.gz).
+The check multiplies full matrices from the other end of the bit sequence,
+rounding down and up separately after each operation. Both bounds agree
+on the digit count and leading digits through index 2⁶⁴. Fast doubling
+checks the tail independently. This bounds the errors for the tested
+indices. The [source checks](data/2026-12-21/batch109-unit.log.gz),
+[17 behavior and translation checks](data/2026-12-21/batch109-native.log.gz)
+and [seven other native profiles](data/2026-12-21/batch109-more.log.gz)
+passed with the JavaScript engine.
+
+At 28b71442 the [Rust job](data/2026-12-21/job-156479776434.log.gz)
+failed at lines 12552 and 12579–12580. Run
+`cargo test -j 1 --test objpak argument_helpers_require_the_real_entry_parameters`
+on that commit. Removing the semicolon from the mutation pattern made
+Rust's global replacement rename both the entry parameter and the value
+forwarded to the library in C, C++ and Java. The reader correctly recognized
+a valid launcher. JavaScript replaced only the first occurrence. Both tests
+now require consistent renames to work and separately change just the setter.
+The [JavaScript regression](data/2026-12-21/batch111-argv.log.gz) passed.
+The Rust assertion now includes the language and changed program.
+
+Run the same command on either side of the Python changes.
+
+```sh
+bun experiments/issue-57-session/priority-readback.mjs python@2 python@3.5 python@3.12 python@3.13
+```
+
+The [initial run](data/2026-12-21/batch110-before.jsonl.gz) found 49
+Python 2 failures among 507 priority drafts. Both translators had disabled
+text files and directory operations for Python 2. The common library
+assumed Unicode objects, pathlib and Python 3 exception types.
+Apply the test in 5b5f98b4 to 11b5ada0 and run
+`bun test js/tests/versions.test.js -t 'shared UTF-8 input'` to see the
+[missing bindings](data/2026-12-21/batch110-red.log.gz) at line 11.
+The library validates UTF-8 input and keeps bytes on Python 2.7. It checks
+existence before resolving paths and distinguishes an existing directory
+from other creation errors. The [initial test run](data/2026-12-21/batch110-tests.log.gz)
+also found a stale list of supported file targets. All
+[137 tests](data/2026-12-21/batch110-green.log.gz) passed after updating it.
+
+The [x86 executable](data/2026-12-21/batch110-setup.log.gz) lacked a
+matching loader here. The [native packages](data/2026-12-21/batch110-setup-arm.log.gz)
+record the corresponding arm64 downloads and digests. Both
+[stream boundaries](data/2026-12-21/batch110-streams.log.gz) and
+[temporary directory operations](data/2026-12-21/batch110-paths.log.gz)
+passed on Python 2.7, 3.5, 3.12 and 3.13. Under Python 2.7 the
+[49 file cases](data/2026-12-21/batch110-files.log.gz) passed. Among the
+[other 458](data/2026-12-21/batch110-other.log.gz), only page 7361 failed
+at lines 118–122. Our parser accepted a Greek identifier that Python 2.7
+rejects even with the UTF-8 source declaration.
+
+Apply the identifier test in 4ed18dbf to 6d8f5dae and run
+`bun test js/tests/identifiers.test.js -t 'literal escape names in python@2'`.
+The [failure](data/2026-12-21/batch111-red.log.gz) shows the literal
+letters. Both engines now reuse the reversible ASCII spelling and protect
+the escape prefix itself. Rebinding one symbol must change meaning.
+[67 tests](data/2026-12-21/batch111-tests.log.gz) and
+[12 native probes](data/2026-12-21/batch111-natives.log.gz) passed.
+The JavaScript translator now recovers all
+[2,028 pairs](data/2026-12-21/batch111-after.jsonl.gz). The hosted
+priority jobs exercise both engines on these editions. The
+[group selection regression](data/2026-12-21/batch112-unit.log.gz)
+ensures generated translations cannot satisfy independent input requirements.
+The [inventory](data/2026-12-21/batch112-inventory.log.gz) counts
+633 populated, 507 incomplete and 653 absent tasks.
