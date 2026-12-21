@@ -559,3 +559,5 @@ Preserve callback expressions, nested indices, array growth, case-sensitive name
 Track split modules and shared library entry points. Translate static text tables with sibling imports through Links.
 
 Resolve Scala array subscripts in function scope, iterate Unicode scalars and allow owned arrays to grow before traversal.
+
+Check three-body trajectories and velocities in Python, JavaScript, Rust and Go.

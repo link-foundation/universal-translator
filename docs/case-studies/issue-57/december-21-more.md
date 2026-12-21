@@ -437,3 +437,31 @@ preserved the trees on all 539 inputs. Run
 for [34 native comparisons](data/2026-12-21/batch178f-native.log.gz)
 on Scala 3.3.4 and their JavaScript round trips. This does not establish
 native support for the legacy compiler or supply independent Scala sources.
+
+## Three-body problem
+
+[Draft checks at 74df6167](data/2026-12-21/checks-50776570571.log.gz)
+finished at 10:20 UTC. The only job flagged by the pipeline at line 21595
+was the inventory (lines 607–614). Page 10095 was absent.
+
+[Revision 420860](https://rosettacode.org/wiki/N-body_problem?oldid=420860)
+specifies three masses and at least twenty steps. The initial states,
+gravitational constant of one and time interval of 0.005 are test choices.
+Run `node experiments/issue-57-session/build-priority.mjs --check 10095`
+to verify all four sources and the reference trajectories. Each of the
+48 rows gives x, y and z for each mass, then the velocity components
+in the same order. Check the first mass in the equilateral configuration
+against circular motion to within 0.000001. The unequal mass case has
+motion in three dimensions. In both cases the independent position
+recurrence checks momentum and the trajectory of the center of mass
+before rounding the results to five places.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 10095`.
+All [17 observations](data/2026-12-21/batch179a-native.log.gz)
+passed through the JavaScript engine. The [wider check](data/2026-12-21/batch179a-readback.jsonl.gz)
+preserved recursive meaning in 15 additional profiles. The native
+[C](data/2026-12-21/batch179a-c.log.gz), [Java](data/2026-12-21/batch179a-java.log.gz)
+and [R](data/2026-12-21/batch179a-r.log.gz) outputs also matched.
+This changes [priority coverage](data/2026-12-21/batch179b-inventory.log.gz)
+to 1,173 per language. The task still needs the other source profiles
+and binary inputs.

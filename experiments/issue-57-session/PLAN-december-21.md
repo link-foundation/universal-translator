@@ -79,3 +79,5 @@
 - [x] Reproduce the Java and Scala traversal failures, isolate Scala scope and scalar handling and [test both profiles](../../docs/case-studies/issue-57/december-21-more.md#scala-subscripts-and-iteration-after-growth). Confirm eight native Scala programs and the Java coin task locally.
 - [ ] Verify both Rust reader changes, Java in both engines and the eight Scala cases on hosted runners.
 - [ ] Exercise the three-body problem over at least 20 steps with an independent numerical oracle. Continue checking wider targets, incomplete source sets and module translations.
+
+- [x] Compare 48 three-body states, conserve momentum and verify the [circular orbit](../../docs/case-studies/issue-57/december-21-more.md#three-body-problem) and all twelve direct translations. Track 540 partial and 620 absent tasks.

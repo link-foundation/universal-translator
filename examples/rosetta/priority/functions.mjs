@@ -1,3 +1,4 @@
+import { nBody } from './n-body.mjs';
 import { chiSquared } from './chi-squared.mjs';
 import { coinProblems } from './coin-problems.mjs';
 import { ramanujan } from './ramanujan.mjs';
@@ -982,6 +983,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  nBody,
   chiSquared,
   coinProblems,
   ramanujan,
