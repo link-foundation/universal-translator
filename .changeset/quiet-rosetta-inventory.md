@@ -503,3 +503,5 @@ Share Unicode character input and UTF-8 file operations across C#, Visual Basic,
 Read nested quoted arguments in Swift and Visual Basic interpolation and recover literal line breaks in Visual Basic.
 
 Keep case-distinct bindings separate in Visual Basic, Ada, Pascal and Fortran. Read Swift closures and Visual Basic delegates, and convert signed integers in bases 2 through 36 on eight more profiles.
+
+Preserve command arguments on Swift and .NET. Translate symlinks, directory operations and byte counts in Swift, C#, Visual Basic, Kotlin, Scala and Groovy.

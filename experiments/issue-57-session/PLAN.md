@@ -13,6 +13,7 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] Preserve case-distinct names and read generated callbacks in Swift and Visual Basic. Check read-back and native output separately.
 - [x] Verify signed integer conversions through base 36 on eight profiles and execute boundary checks on Swift and Visual Basic.
 - [ ] Verify case preservation in Ada and Pascal, native radix conversions on the other five installed CI targets and Rust equivalence on all eight.
+- [x] [Verify argument handling and eleven path operations](../../docs/case-studies/issue-57/december-21.md#program-arguments-and-filesystem-operations). Compare 4,536 pairs, trace the .NET relative link failure and verify the bytes on five new native profiles.
 - [ ] Verify linked file operations on Scala, Groovy and the Rust engine in CI. Find a period Swift 1 compiler.
 
 ## December 20 continuation

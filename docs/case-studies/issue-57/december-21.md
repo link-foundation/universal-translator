@@ -165,3 +165,52 @@ per target matched](data/2026-12-21/batch99-bounds.log.gz). The arithmetic
 CI phase exercises five additional profiles. Swift 1 has only a semantic
 comparison here. These read-back measurements add no independent source
 programs to the inventory.
+
+## Program arguments and filesystem operations
+
+Run `bun test js/tests/objpak.test.js -t 'preserves program-name'` with
+the test from b4acb8d8 on cdfd391a. [Line 11](data/2026-12-21/batch100-args-first.log.gz)
+rejects C# before emission. Both translators now preserve the boolean
+launcher flag in a linked call on Swift and .NET. [110 tests passed](data/2026-12-21/batch100-objpak.log.gz).
+The JavaScript translator's output ran on Swift, C#, C# 5 and Visual Basic
+for the [argument list](data/2026-12-21/batch100-403.log.gz) and
+[argument processing](data/2026-12-21/batch100-7581.log.gz)
+([C# editions](data/2026-12-21/batch100-7581-csharp.log.gz)).
+
+Apply the path test from e26af25e to b4acb8d8 and run
+`bun test js/tests/standard-input.test.js -t 'path operations'`.
+[Line 11](data/2026-12-21/batch101-path-first.log.gz) reports the first
+missing Swift operation. The linked libraries now implement all eleven
+operations on nine profiles. The POSIX path functions use file descriptors,
+the JVM libraries use NIO, and the .NET functions use System.IO. Directory
+comparisons use scalar order even when UTF-16 code unit order differs.
+[165 focused checks](data/2026-12-21/batch101-js.log.gz) passed.
+[Parity](data/2026-12-21/batch101-check.log.gz) covers 4,598 entries with 33 known gaps.
+
+Run `bun experiments/issue-57-session/linked-paths.mjs - javascript,swift,vb,csharp,csharp@5,kotlin`.
+The [first execution with valid names](data/2026-12-21/batch101-native2.log.gz)
+printed the directory but neither byte count on .NET. Run
+`dotnet run --file experiments/issue-57-session/trace-link-resolution.cs`
+on .NET 10. [Lines 1–6](data/2026-12-21/batch101-dotnet-trace.log.gz)
+show that the dangling link itself passed File.Exists, and resolving
+a relative link name returned a target rooted at `/`. Passing an
+absolute link name before checking its target restored both counts.
+[All three .NET results](data/2026-12-21/batch101-native3.log.gz)
+match, including the final bytes after truncation. [Kotlin passed](data/2026-12-21/batch101-kotlin.log.gz)
+with a 256 MiB compiler heap after its preloader exhausted the local
+160 MiB heap. The hosted file I/O phase also checks Scala and Groovy with
+both engines. A period Swift 1 toolchain remains unavailable here.
+
+The [4,536 read-back checks](data/2026-12-21/batch101-after.jsonl.gz)
+on the 504 four-language tasks now give [4,382 equivalent pairs](data/2026-12-21/batch101-delta.log.gz),
+up from 4,284 with no previously equivalent pair lost. Both Swift
+profiles reached 504. This measures the JavaScript engine reading its
+own generated programs. Independent inputs and execution are separate
+requirements. The strict gate still counts 1,160 incomplete tasks.
+
+[Run 50686769615](data/2026-12-21/manual-50686769615.log.gz) lines 99259–99260
+show the two missing C closure environments on page 1917 in an earlier
+revision, addressed by eb6823f8. [Run 50703608700](data/2026-12-21/pipeline-50703608700.log.gz)
+at cdfd391a reports 5,183 Bun passes at line 20893 and the inventory
+failure at lines 776 and 21209. The manual Rust test and parity job at
+that revision passed.
