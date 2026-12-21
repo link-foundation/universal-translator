@@ -261,7 +261,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         // R lowers truncating division and remainder to calls. Their
         // operands have to fit before the callee can reduce them.
         if syntax.id == "r" && item.is("Call") {
-            scales |= item.nodes("arguments").iter().any(computed_product);
+            scales |= item.nodes("arguments").into_iter().any(computed_product);
         }
     });
     // Each digit can be tiny even when their positional value exceeds int.
