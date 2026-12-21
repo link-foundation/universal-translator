@@ -1,3 +1,4 @@
+import { mertens } from './mertens.mjs';
 import { apery } from './apery.mjs';
 import { intersections, steffensen } from './parabolas.mjs';
 import { splitmix } from './splitmix64.mjs';
@@ -969,6 +970,7 @@ export const functions = [
   intersections,
   steffensen,
   apery,
+  mertens,
   fibonacciMatrix,
   leadingPowers,
   thinning,
