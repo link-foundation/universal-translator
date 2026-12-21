@@ -190,6 +190,8 @@ struct Types {
     invocations: HashMap<Identity, Option<Slot>>,
     lambdas: HashMap<Identity, OwnerId>,
     operations: Vec<(String, Slot, Slot, Slot)>,
+    arrays: Vec<(Vec<Slot>, Slot)>,
+    indexes: Vec<(Slot, Slot)>,
 }
 
 impl Types {
@@ -530,22 +532,30 @@ impl Types {
                 Some("real")
             }
             "Number" | "Length" => Some("integer"),
-            "Index" => Some(
-                expression
+            "Index" => {
+                if let Some(&source) = expression
                     .node("array")
                     .and_then(|array| self.typed.get(&(array as Identity)))
-                    .and_then(|index| match self.shape(*index)? {
-                        Shape::Scalar(kind) => kind
-                            .strip_prefix("array<")
-                            .or_else(|| kind.strip_prefix("sequence<"))?
-                            .strip_suffix('>'),
-                        _ => None,
-                    })
-                    .unwrap_or("integer"),
-            ),
+                {
+                    let result = self.slot(None);
+                    self.indexes.push((source, result));
+                    return result;
+                }
+                Some("integer")
+            }
             "Text" | "Interpolation" => Some("text"),
             "Boolean" => Some("boolean"),
-            "ArrayLiteral" | "NewArray" => Some("array"),
+            "ArrayLiteral" | "NewArray" => {
+                let result = self.read_type(expression.str("type").filter(|name| *name != "array"));
+                let items = expression
+                    .nodes("elements")
+                    .into_iter()
+                    .chain(expression.node("fill"))
+                    .filter_map(|item| self.typed.get(&(item as Identity)).copied())
+                    .collect();
+                self.arrays.push((items, result));
+                return result;
+            }
             "ProcessArguments" => Some("array<text>"),
             "Null" => Some("object"),
             "RecordConstruction" => Some("record-type"),
@@ -683,10 +693,51 @@ impl Types {
         self.resolve_operations();
     }
 
+    fn resolve_elements(&mut self, arrays: &[(Vec<Slot>, Slot)], indexes: &[(Slot, Slot)]) -> bool {
+        let mut changed = false;
+        for (items, result) in arrays {
+            if self.shape(*result).is_some() {
+                continue;
+            }
+            let is = |item: &Slot, kind: &str| matches!(self.shape(*item), Some(Shape::Scalar(name)) if name == kind);
+            let kind = if items.iter().any(|item| is(item, "real")) {
+                "array<real>"
+            } else if !items.is_empty() && items.iter().all(|item| is(item, "text")) {
+                "array<text>"
+            } else {
+                continue;
+            };
+            let inferred = self.scalar(kind);
+            self.connect(*result, inferred);
+            changed = true;
+        }
+        for &(array, result) in indexes {
+            if self.shape(result).is_some() {
+                continue;
+            }
+            let Some(Shape::Scalar(kind)) = self.shape(array) else {
+                continue;
+            };
+            let element = kind
+                .strip_prefix("array<")
+                .or_else(|| kind.strip_prefix("sequence<"))
+                .and_then(|name| name.strip_suffix('>'))
+                .unwrap_or("integer")
+                .to_owned();
+            let inferred = self.slot(Some(Shape::Scalar(element)));
+            self.connect(result, inferred);
+            changed = true;
+        }
+        changed
+    }
+
     fn resolve_operations(&mut self) {
         let operations = std::mem::take(&mut self.operations);
+        let arrays = std::mem::take(&mut self.arrays);
+        let indexes = std::mem::take(&mut self.indexes);
+        let mut defaulted = false;
         loop {
-            let mut changed = false;
+            let mut changed = self.resolve_elements(&arrays, &indexes);
             for (operator, left, right, result) in &operations {
                 let (left, right, result) = (*left, *right, *result);
                 if self.shape(result).is_some() {
@@ -709,7 +760,17 @@ impl Types {
                 changed = true;
             }
             if !changed {
-                break;
+                if defaulted {
+                    break;
+                }
+                // Later callers can supply the element type of an empty literal.
+                defaulted = true;
+                for (_, result) in &arrays {
+                    if self.shape(*result).is_none() {
+                        let inferred = self.scalar("array");
+                        self.connect(*result, inferred);
+                    }
+                }
             }
         }
     }

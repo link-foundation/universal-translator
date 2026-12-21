@@ -107,8 +107,6 @@ const scalarTypes = {
   Interpolation: 'text',
   Boolean: 'boolean',
   Length: 'integer',
-  ArrayLiteral: 'array',
-  NewArray: 'array',
   ProcessArguments: 'array<text>',
   Null: 'object',
   RecordConstruction: 'record-type',
@@ -222,6 +220,8 @@ class CallableTypes {
     this.invocations = new WeakMap();
     this.owners = new WeakMap();
     this.operations = [];
+    this.arrays = [];
+    this.indexes = [];
   }
 
   lookup(scope, name) {
@@ -393,10 +393,17 @@ class CallableTypes {
       return slot(numberType(expression));
     }
     if (expression.kind === 'Index') {
-      const array = root(this.types.get(expression.array)).shape;
-      const element =
-        typeof array === 'string' && /^(?:array|sequence)<(.+)>$/u.exec(array);
-      return slot(element ? element[1] : 'integer');
+      const result = slot();
+      this.indexes.push([this.types.get(expression.array), result]);
+      return result;
+    }
+    if (['ArrayLiteral', 'NewArray'].includes(expression.kind)) {
+      const result = slot(
+        expression.type === 'array' ? undefined : expression.type
+      );
+      const values = expression.elements ?? [expression.fill];
+      this.arrays.push([values.map((item) => this.types.get(item)), result]);
+      return result;
     }
     return fromType(expression.type ?? scalarTypes[expression.kind]);
   }
@@ -501,6 +508,40 @@ class CallableTypes {
     }
     this.body(program.main, main, slot());
     this.resolveOperations();
+    // Let later calls supply real or text elements before falling back to
+    // integer arrays, including empty literals passed at an earlier call.
+    for (const [, result] of this.arrays) {
+      if (root(result).shape === undefined) {
+        connect(result, slot('array'));
+      }
+    }
+    this.resolveOperations();
+  }
+
+  resolveElements() {
+    let changed = false;
+    for (const [items, result] of this.arrays) {
+      if (root(result).shape !== undefined) {
+        continue;
+      }
+      const types = items.map((item) => root(item).shape);
+      if (types.includes('real')) {
+        connect(result, slot('array<real>'));
+        changed = true;
+      } else if (types.length && types.every((type) => type === 'text')) {
+        connect(result, slot('array<text>'));
+        changed = true;
+      }
+    }
+    for (const [array, result] of this.indexes) {
+      const type = root(array).shape;
+      if (typeof type === 'string' && root(result).shape === undefined) {
+        const element = /^(?:array|sequence)<(.+)>$/u.exec(type);
+        connect(result, slot(element ? element[1] : 'integer'));
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   resolveOperations() {
@@ -508,7 +549,7 @@ class CallableTypes {
     // when a callback parameter is connected at a later call site.
     let changed;
     do {
-      changed = false;
+      changed = this.resolveElements();
       for (const [operator, left, right, result] of this.operations) {
         if (root(result).shape !== undefined) {
           continue;

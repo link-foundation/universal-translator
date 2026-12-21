@@ -364,6 +364,37 @@ console.log(twice(square, 3));";
 }
 
 #[test]
+fn propagates_array_elements_through_forwarding_calls_to_callbacks() {
+    let translator = Translator::new();
+    for (array, kind) in [
+        ("[1.0, 3.5]", "real"),
+        ("[2.0 * 0.5, 3.5]", "real"),
+        ("new Array(2).fill(0.5)", "real"),
+        ("[1, 2]", "integer"),
+    ] {
+        let source = format!(
+            "function square(x) {{ return x * x; }}
+function evaluate(f, x) {{ return f(x); }}
+function run(values) {{ return evaluate(square, values[0]); }}
+const values = {array}; console.log(run(values));"
+        );
+        let meta = translator.to_meta(&source, "javascript").unwrap();
+        let functions = meta.nodes("functions");
+        assert_eq!(functions[0].nodes("parameters")[0].str("type"), Some(kind));
+        let callback = format!("function<{kind};{kind}>");
+        assert_eq!(
+            functions[1].nodes("parameters")[0].str("type"),
+            Some(callback.as_str())
+        );
+        for target in ["go", "rust", "python"] {
+            let code = translate(&source, "javascript", target);
+            let back = translator.to_meta(&code, target).unwrap();
+            assert_eq!(meaning_difference(&meta, &back), None, "{target}");
+        }
+    }
+}
+
+#[test]
 fn infers_real_parameters_at_indirect_calls_and_keeps_callback_types_distinct() {
     let translator = Translator::new();
     let source = "function utCallback0(n) { return n > 0.25; }

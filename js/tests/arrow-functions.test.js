@@ -296,6 +296,33 @@ console.log(twice(square, 3));`;
 
 describe('scalar callback boundaries', () => {
   const grammar = createGrammarTranslator();
+  it('propagates array elements through forwarding calls to callbacks', () => {
+    for (const [array, type] of [
+      ['[1.0, 3.5]', 'real'],
+      ['[2.0 * 0.5, 3.5]', 'real'],
+      ['new Array(2).fill(0.5)', 'real'],
+      ['[1, 2]', 'integer'],
+    ]) {
+      const source = [
+        'function square(x) { return x * x; }',
+        'function evaluate(f, x) { return f(x); }',
+        'function run(values) { return evaluate(square, values[0]); }',
+        `const values = ${array}; console.log(run(values));`,
+      ].join('\n');
+      const meta = grammar.toMeta(source, 'javascript');
+      expect(meta.functions[0].parameters[0].type).toBe(type);
+      expect(meta.functions[1].parameters[0].type).toBe(
+        `function<${type};${type}>`
+      );
+      for (const target of ['go', 'rust', 'python']) {
+        const code = grammar.fromMeta(meta, target);
+        expect(meaningDifference(meta, grammar.toMeta(code, target))).toBe(
+          undefined
+        );
+      }
+    }
+  });
+
   it('infers real parameters at indirect calls and keeps callback types distinct', () => {
     const source = [
       'function utCallback0(n) { return n > 0.25; }',
