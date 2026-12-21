@@ -377,6 +377,7 @@ it('preserves program-name inclusion and keeps native bindings distinct', () => 
     'ada',
     'pascal',
     'd',
+    'nim',
     'c',
     'cpp',
     'java',

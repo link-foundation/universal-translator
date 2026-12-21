@@ -248,6 +248,7 @@
     "TextUtf8Length": "proc @NAME@(text: string): int =\n    return system.len(text)",
     "TextItem": "import std/unicode as @NAME@_unicode\nproc @NAME@(text: string, index: int): string =\n    var position = 0\n    for scalar in @NAME@_unicode.runes(text):\n        if position == index:\n            return @NAME@_unicode.toUTF8(scalar)\n        inc position\n    return \"\"",
     "TextSlice": "import std/unicode as @NAME@_unicode\nproc @NAME@(text: string, first, last: int): string =\n    var position = 0\n    for scalar in @NAME@_unicode.runes(text):\n        if position >= last: break\n        if position >= first: result.add(@NAME@_unicode.toUTF8(scalar))\n        inc position",
+    "TextCharacters": "import std/unicode as @NAME@_unicode\nproc @NAME@(text: string): seq[string] =\n    for scalar in @NAME@_unicode.runes(text):\n        result.add(@NAME@_unicode.toUTF8(scalar))",
     "TextCompare": "proc @NAME@(left, right: string): int =\n    if left < right: return -1\n    if left > right: return 1\n    return 0"
   },
   "d": {

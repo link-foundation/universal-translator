@@ -463,6 +463,7 @@ fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
         "ada",
         "pascal",
         "d",
+        "nim",
         "c",
         "cpp",
         "java",

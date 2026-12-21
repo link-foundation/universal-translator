@@ -97,6 +97,13 @@ On Unix, the path operations use `BaseUnix` and libc `realpath`. Directory
 entries are sorted by UTF-8 bytes and exclude `.` and `..`. Truncation checks
 that the open descriptor is a regular file and only shrinks it.
 
+Nim shares one UTF-8 input stream between `readCharacter` and `readLine`.
+`utReadFile` and `utWriteFile` avoid the built-in Nim names. `readFileLines`
+splits on LF and strips a preceding CR. `appendFile` writes bytes unchanged.
+`processArguments(false)` skips the executable name. On POSIX, `realPath`
+follows links, `removeDirectory` only removes an empty directory, and
+`tryTruncateFile` checks the open descriptor before shrinking a regular file.
+
 D shares the standard input buffer between `readCharacter` and `readLine`.
 Its `readFile`, `readFileLines`, `writeFile` and `appendFile` use UTF-8 bytes.
 `processArguments(false)` skips the executable name. The D implementation

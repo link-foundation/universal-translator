@@ -36,6 +36,7 @@ const argumentTargets = new Set([
   'lua',
   'ada',
   'd',
+  'nim',
   ...targets,
   'objc',
   'c',
@@ -83,7 +84,15 @@ function linkedName(kind, id) {
 }
 
 const packageIo = new Set(['go', 'kotlin', 'swift']);
-const prefixedIo = new Set([...packageIo, 'php']);
+const prefixedIo = new Set([...packageIo, 'php', 'nim']);
+
+function shadowsBuiltin(id, kind, operation) {
+  return (
+    (id === 'nim' && ['ReadFile', 'WriteFile'].includes(kind)) ||
+    (id === 'php' &&
+      (operation?.filesystem || ['ReadFile', 'ReadLine'].includes(kind)))
+  );
+}
 const qualifiedIo = new Set(['vb', 'scala', 'groovy']);
 
 export function hasLinkedIo(id) {
@@ -111,10 +120,7 @@ export function linkedIoName(kind, id) {
   if (operation?.filesystem && id === 'pascal') {
     return `CommonLibrary.${kind}`;
   }
-  if (
-    id === 'php' &&
-    (operation?.filesystem || kind === 'ReadFile' || kind === 'ReadLine')
-  ) {
+  if (shadowsBuiltin(id, kind, operation)) {
     return `ut${kind}`;
   }
 }
@@ -137,6 +143,7 @@ export function supportsCharacterInput(target) {
       'lua',
       'ada',
       'd',
+      'nim',
       'pascal',
       'javascript',
       'typescript',
@@ -186,7 +193,18 @@ export function supportsTextFiles(target) {
     supportsIo(target) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
-    ['ada', 'pascal', 'c', 'cpp', 'd', 'php', 'perl', 'java', 'r'].includes(id)
+    [
+      'ada',
+      'pascal',
+      'c',
+      'cpp',
+      'd',
+      'nim',
+      'php',
+      'perl',
+      'java',
+      'r',
+    ].includes(id)
   );
 }
 
@@ -204,6 +222,7 @@ export function supportsFilesystem(target) {
       'lua',
       'ada',
       'd',
+      'nim',
       'pascal',
       'javascript',
       'typescript',
@@ -275,6 +294,7 @@ export const libraryArguments = (id, includeProgram = false) =>
     'c',
     'cpp',
     'd',
+    'nim',
     'java',
     'php',
     'perl',
@@ -291,6 +311,20 @@ const bindings = {
 export const bashLibrary = 'source "$(dirname "$0")/common_library.sh"';
 export const matlabLibrary =
   "source(fullfile(fileparts(mfilename('fullpath')),'common_library.m'));";
+
+function commonImport(id) {
+  return {
+    names: [
+      'processArguments',
+      ...[...operationsByName.values()]
+        .filter((spec) => spec.stream || spec.filesystem)
+        .map(
+          (spec) => linkedIoName(spec.kind, id) ?? spellName(spec.name, 'camel')
+        ),
+    ],
+    pattern: /^import common_library$/u,
+  };
+}
 
 const libraryBindings = {
   zig: {
@@ -397,19 +431,8 @@ const libraryBindings = {
     ],
     pattern: /^#\s*include\s+"common_library\.hpp"$/u,
   },
-  nim: {
-    names: ['readFileBytes', 'writeFileBytes', 'readLine'],
-    pattern: /^import common_library$/u,
-  },
-  d: {
-    names: [
-      'processArguments',
-      ...[...operationsByName.values()]
-        .filter((spec) => spec.stream || spec.filesystem)
-        .map((spec) => spellName(spec.name, 'camel')),
-    ],
-    pattern: /^import common_library$/u,
-  },
+  nim: commonImport('nim'),
+  d: commonImport('d'),
   dart: {
     names: ['readFileBytes', 'writeFileBytes', 'readLine'],
     pattern: /^import "common_library\.dart"$/u,

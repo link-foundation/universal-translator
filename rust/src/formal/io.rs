@@ -43,6 +43,9 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
         return linked_arguments(id).map(str::to_owned);
     }
     let operation = OPERATIONS.get(kind)?;
+    if id == "nim" && matches!(kind, "ReadFile" | "WriteFile") {
+        return Some(format!("ut{kind}"));
+    }
     if operation.filesystem && id == "pascal" {
         return Some(format!("CommonLibrary.{kind}"));
     }
@@ -88,6 +91,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
                 | "r"
                 | "lua"
                 | "d"
+                | "nim"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -136,7 +140,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || supports_streams(id)
         || matches!(
             id,
-            "r" | "ada" | "pascal" | "c" | "cpp" | "d" | "php" | "perl" | "java"
+            "r" | "ada" | "pascal" | "c" | "cpp" | "d" | "nim" | "php" | "perl" | "java"
         )
 }
 
@@ -153,6 +157,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
             "r" | "lua"
                 | "ada"
                 | "d"
+                | "nim"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -220,7 +225,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "r" | "ada" | "objc" | "go" | "c" | "cpp" | "d" | "java" | "php" | "perl"
+            "r" | "ada" | "objc" | "go" | "c" | "cpp" | "d" | "nim" | "java" | "php" | "perl"
         )
         || supports(id)
 }
@@ -242,6 +247,7 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
                 | "c"
                 | "cpp"
                 | "d"
+                | "nim"
                 | "java"
                 | "perl"
                 | "php"
@@ -627,19 +633,17 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                 ))
                 && imports.iter().any(|line| CPP.is_match(line));
         }
-        "d" => {
+        "d" | "nim" => {
             use super::languages::Convention;
             use super::names::spell_name;
             return imports.iter().any(|line| line == "import common_library")
                 && (callee == "processArguments"
-                    || OPERATIONS.values().any(|spec| {
+                    || OPERATIONS.iter().any(|(kind, spec)| {
                         (spec.stream || spec.filesystem)
-                            && spell_name(&spec.name, Convention::Camel) == callee
+                            && linked_io_name(kind, language)
+                                .unwrap_or_else(|| spell_name(&spec.name, Convention::Camel))
+                                == callee
                     }));
-        }
-        "nim" => {
-            return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
-                && imports.iter().any(|line| line == "import common_library");
         }
         "dart" => {
             return matches!(callee, "readFileBytes" | "writeFileBytes" | "readLine")
@@ -708,7 +712,7 @@ pub(crate) fn recognize(
             _ => {}
         }
     }
-    let operation = if matches!(language, "go" | "kotlin" | "swift") {
+    let operation = if matches!(language, "go" | "kotlin" | "swift" | "nim") {
         operation.strip_prefix("ut-").unwrap_or(operation)
     } else if language == "cpp" && callee == "read_wide_file_bytes" {
         "read-file-bytes"
