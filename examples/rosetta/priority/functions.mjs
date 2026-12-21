@@ -1,3 +1,4 @@
+import { welch } from './welch.mjs';
 import { chebyshev } from './chebyshev.mjs';
 import { pValues } from './p-values.mjs';
 import { nBody } from './n-body.mjs';
@@ -985,6 +986,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  welch,
   chebyshev,
   pValues,
   nBody,
