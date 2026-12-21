@@ -1,3 +1,4 @@
+import { mrg } from './mrg32k3a.mjs';
 import { eulerPowers } from './euler-powers.mjs';
 import { cordic } from './cordic.mjs';
 import { thiele } from './thiele.mjs';
@@ -957,6 +958,7 @@ export const functions = [
   thiele,
   eulerPowers,
   cordic,
+  mrg,
   fibonacciMatrix,
   leadingPowers,
   thinning,
