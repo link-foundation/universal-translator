@@ -85,6 +85,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
         || matches!(
             id,
             "ada"
+                | "lua"
                 | "d"
                 | "pascal"
                 | "javascript"
@@ -219,7 +220,7 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
             id,
             "ada" | "objc" | "go" | "c" | "cpp" | "d" | "java" | "php" | "perl"
         )
-        || (id != "lua" && supports(id))
+        || supports(id)
 }
 
 pub(crate) fn supports_system_library(target: &str) -> bool {
@@ -231,7 +232,7 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "typescript" | "ruby" | "lean" | "c" | "cpp" | "d" | "java" | "perl" | "php"
+            "typescript" | "ruby" | "lua" | "lean" | "c" | "cpp" | "d" | "java" | "perl" | "php"
         )
         || (!include_program && matches!(id, "python" | "rust"))
 }
@@ -732,6 +733,8 @@ pub(crate) fn recognize(
         ("lua", true) => matches!(
             callee,
             "common_library.read_line"
+                | "common_library.read_character"
+                | "common_library.process_arguments"
                 | "common_library.read_file"
                 | "common_library.read_file_lines"
                 | "common_library.write_file"

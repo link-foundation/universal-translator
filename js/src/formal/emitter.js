@@ -55,6 +55,7 @@ import {
   cTextInterpolation,
   cTextPrelude,
   dotConcatenation,
+  luaConcatenation,
   prepareCText,
   requiresConcatenation,
 } from './text-building.js';
@@ -617,13 +618,7 @@ class BaseEmitter {
         this.uses.add('fmt');
         return `fmt.Sprintf(${formatArguments(this, parts, 'percent')})`;
       case 'lua':
-        return parts
-          .map((part) =>
-            part.kind === 'Text'
-              ? this.quote(part.value)
-              : this.expression(part, 6)
-          )
-          .join(' .. ');
+        return luaConcatenation(this, parts);
       case 'c':
         return cTextInterpolation(this, parts);
       case 'cpp':

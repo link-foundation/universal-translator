@@ -572,7 +572,8 @@ function recognizeRealPrinting(program, settings) {
 export function dropTextConversions(program, { from } = {}) {
   const syntax = from && languageSyntax(from);
   const conversions = syntax?.textConversions;
-  const concatenated = syntax?.textJoin === 'concatenation';
+  const concatenated =
+    syntax?.textJoin === 'concatenation' || syntax?.id === 'lua';
   if (
     !conversions?.length ||
     (concatenated && declaredNames(program).has(conversions[0].split('.')[0]))
@@ -934,6 +935,9 @@ function escapedBinding(identifier, language, role) {
   if (language === 'go') {
     return ['range', 'len', 'make', 'cap', 'copy', 'append'].includes(stem);
   }
+  if (language === 'lua') {
+    return ['table', 'common_library', 'tostring'].includes(stem);
+  }
   return ['rust', 'javascript', 'typescript'].includes(language)
     ? reservedWords[language].has(stem)
     : language === 'python' && stem === 'range';
@@ -971,6 +975,7 @@ export function neutralNames(program, { from } = {}) {
       'swift',
       'csharp',
       'ruby',
+      'lua',
       'php',
       'perl',
     ].includes(language)
@@ -1001,7 +1006,7 @@ export function neutralNames(program, { from } = {}) {
     (identifier, role) => {
       const key = names.get(identifier);
       if (
-        (language === 'dart' || from === 'python@2') &&
+        (['dart', 'lua'].includes(language) || from === 'python@2') &&
         identifier.startsWith('utid_')
       ) {
         return readMachineSymbol(identifier);
@@ -1389,10 +1394,10 @@ export function spellNames(program, { from, to, target }) {
       return identifier;
     }
     const spelled = spellName(identifier, namingConvention(syntax, role));
-    // Preserve mathematical letters and escape the marker itself on Dart and Python 2.
+    // Preserve mathematical letters and escape the marker itself on ASCII targets.
     const name =
       syntax.machine ||
-      ((to === 'dart' || target === 'python@2') &&
+      ((to === 'dart' || to === 'lua' || target === 'python@2') &&
         (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
         ? machineSymbol(identifier, spelled)
         : asciiName(spelled, to, syntax);

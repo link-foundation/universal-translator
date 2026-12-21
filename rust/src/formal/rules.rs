@@ -823,7 +823,8 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
     let Some(root) = conversions.first().and_then(|name| name.split('.').next()) else {
         return program;
     };
-    if syntax.text_join_concatenation && super::names::declared_names(&program).contains(root) {
+    let concatenated = syntax.text_join_concatenation || syntax.id == "lua";
+    if concatenated && super::names::declared_names(&program).contains(root) {
         return program;
     }
     let is_conversion = |value: &Node| -> bool {
@@ -905,7 +906,7 @@ pub fn drop_text_conversions(program: Node, settings: &Settings) -> Node {
     });
     // Printing and joins already consume their conversions. Any remaining
     // conversion is a single field, including inside comparisons and calls.
-    if !syntax.text_join_concatenation {
+    if !concatenated {
         return joined_text;
     }
     rewrite(joined_text, |value| {
@@ -1268,6 +1269,10 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
             "range" | "len" | "make" | "cap" | "copy" | "append"
         ),
         "python" => stem.eq_ignore_ascii_case("range"),
+        "lua" => matches!(
+            stem.to_ascii_lowercase().as_str(),
+            "table" | "common_library" | "tostring"
+        ),
         _ => false,
     }
 }
@@ -1307,6 +1312,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
             | "swift"
             | "csharp"
             | "ruby"
+            | "lua"
             | "php"
             | "perl"
     ) {
@@ -1334,7 +1340,9 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         program,
         |identifier, role| {
             let key = &names[identifier];
-            if (language == "dart" || from == "python@2") && identifier.starts_with("utid_") {
+            if (matches!(language, "dart" | "lua") || from == "python@2")
+                && identifier.starts_with("utid_")
+            {
                 return super::names::read_machine_symbol(identifier);
             }
             if language == "ruby"
@@ -1715,7 +1723,7 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             return format!("{spelled}_");
         }
         let name = if syntax.machine
-            || ((syntax.id == "dart" || settings.target == "python@2")
+            || ((matches!(syntax.id, "dart" | "lua") || settings.target == "python@2")
                 && (!spelled.is_ascii() || spelled.starts_with("utid_")))
         {
             super::names::machine_symbol(identifier, spelled)

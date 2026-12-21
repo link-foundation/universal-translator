@@ -181,6 +181,7 @@ ontology:
     binding: method append python swift
     binding: call append go
     binding: call array_push php
+    binding: call table.insert lua
     binding: call push perl
     binding: method push_back cpp
     binding: method add nim

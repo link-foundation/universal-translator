@@ -32,6 +32,7 @@ const linkedArguments = new Map([
 ]);
 const argumentTargets = new Set([
   ...linkedArguments.keys(),
+  'lua',
   'ada',
   'd',
   ...targets,
@@ -131,6 +132,7 @@ export function supportsCharacterInput(target) {
     supportsStreams(id) ||
     [
       ...machineTargetIds,
+      'lua',
       'ada',
       'd',
       'pascal',
@@ -261,6 +263,7 @@ export function supportsSystemLibrary(target) {
 export const libraryArguments = (id, includeProgram = false) =>
   linkedArguments.has(id) ||
   [
+    'lua',
     'typescript',
     'ruby',
     'lean',
@@ -606,7 +609,7 @@ function loadedOperation(id, callee) {
     );
   }
   if (id === 'lua') {
-    return /^common_library\.(read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
+    return /^common_library\.(read_character|process_arguments|read_line|read_file|read_file_lines|write_file|append_file|read_file_bytes|write_file_bytes)$/u.test(
       callee
     );
   }

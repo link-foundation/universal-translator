@@ -972,7 +972,19 @@ function goFilledArray(parser) {
   return node('NewArray', { length, fill, type });
 }
 
+function startsLuaClosure(parser) {
+  return (
+    parser.syntax.id === 'lua' && parser.is('function') && parser.is('(', 1)
+  );
+}
+
 function prefixLambda(parser) {
+  if (startsLuaClosure(parser)) {
+    parser.next();
+    const result = parser.lambdaBlock(parser.parameterList());
+    parser.expect('end');
+    return result;
+  }
   if (startsConditionalLambda(parser)) {
     return invokedConditional(parser);
   }

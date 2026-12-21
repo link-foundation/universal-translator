@@ -29,6 +29,21 @@ export function requiresConcatenation(syntax, parts) {
   });
 }
 
+// A single field has no .. operator to coerce it. Booleans also require
+// explicit conversion even when adjacent fields are strings.
+export function luaConcatenation(emitter, parts) {
+  return parts
+    .map((part) => {
+      if (part.kind === 'Text') {
+        return emitter.quote(part.value);
+      }
+      return parts.length === 1 || part.type === 'boolean'
+        ? `tostring(${emitter.expression(part)})`
+        : emitter.expression(part, 6);
+    })
+    .join(' .. ');
+}
+
 // A single computed field still converts its value to text. Without the
 // empty literal, a join of one element returns the unconverted expression.
 export function dotConcatenation(emitter, parts) {

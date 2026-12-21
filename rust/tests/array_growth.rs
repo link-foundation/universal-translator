@@ -1,6 +1,46 @@
 use universal_translator::{Mode, Translator};
 
 #[test]
+fn lua_appends_closures_text_arguments_and_distinct_names() {
+    use universal_translator::translator::meaning_difference;
+    let translator = Translator::new();
+    for source in [
+        "const table = []; table.push(7); console.log(table[0]);",
+        "function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));",
+        "function format(n) { return `${n}`; } console.log(format(7));",
+        "const dog = 1; const Dog = 2; const Δ = 3; console.log(dog + Dog + Δ);",
+        "const args = process.argv.slice(2); console.log(args[0]);",
+    ] {
+        let meta = translator.to_meta(source, "javascript").unwrap();
+        for target in ["lua", "lua@5.1"] {
+            let written = translator
+                .translate(source, "javascript", target, Mode::default())
+                .unwrap();
+            if source.contains("table.push") {
+                assert!(written.contains("table.insert("), "{written}");
+            }
+            assert_eq!(
+                meaning_difference(&meta, &translator.to_meta(&written, target).unwrap()),
+                None,
+                "{written}"
+            );
+        }
+    }
+}
+
+#[test]
+fn lua_indexed_insert_and_shadowed_table_are_not_appends() {
+    let translator = Translator::new();
+    for source in [
+        "local a = {1}\ntable.insert(a, 1, 7)",
+        "local table = {}\nlocal a = {1}\ntable.insert(a, 7)",
+    ] {
+        let meta = translator.to_meta(source, "lua").unwrap();
+        assert!(!universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"));
+    }
+}
+
+#[test]
 fn appends_to_list_results_and_file_bytes() {
     let translator = Translator::new();
     for (language, source) in [

@@ -9,11 +9,12 @@ import { inheritOrigin } from '../translation/source-origins.js';
 import { splitVersion } from './versions.js';
 import { isArrayValue } from './arrays.js';
 import { librarySpellings } from '../meta/ontology.js';
+import { declaredNames } from '../meta/names.js';
 
 const methodOf = (language) =>
   librarySpellings(
     'library-array-append',
-    ['go', 'php', 'perl'].includes(language) ? 'call' : 'method',
+    ['go', 'php', 'perl', 'lua'].includes(language) ? 'call' : 'method',
     language
   )[0];
 
@@ -143,12 +144,12 @@ function recognizeSlice(current, method, nonArrays) {
   return current;
 }
 
-// PHP array_push and Perl push return the new count. Only a statement discards it.
+// Only consume statement calls. Lua's three-argument form inserts at a position.
 function recognizePush(current, call, method, nonArrays, language) {
   const [array, value] = call.arguments;
   if (
     current.kind === 'Evaluate' &&
-    (language === 'php' || call.perlArrayReference) &&
+    (language !== 'perl' || call.perlArrayReference) &&
     call.callee === method &&
     call.arguments.length === 2 &&
     array.kind === 'Name' &&
@@ -178,7 +179,10 @@ export function recognizeArrayGrowth(program, { from } = {}) {
   const rust = language === 'rust';
   const producers = arrayFunctions(program, language);
   const slice = language === 'go';
-  const procedural = language === 'php' || language === 'perl';
+  const procedural = ['php', 'perl', 'lua'].includes(language);
+  if (language === 'lua' && declaredNames(program).has('table')) {
+    return program;
+  }
   if (
     (slice || procedural) &&
     program.functions?.some((fn) => fn.name === method)
@@ -278,7 +282,7 @@ export function writeArrayAppend(emitter, { array, value }) {
   if (emitter.id === 'perl') {
     return `${methodOf(emitter.id)}(@{${receiver}}, ${element})${emitter.terminator()}`;
   }
-  if (emitter.id === 'php') {
+  if (emitter.id === 'php' || emitter.id === 'lua') {
     return `${methodOf(emitter.id)}(${receiver}, ${element})${emitter.terminator()}`;
   }
   return `${receiver}.${methodOf(emitter.id)}(${element})${emitter.terminator()}`;

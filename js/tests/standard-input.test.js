@@ -198,6 +198,8 @@ describe('reading a single Unicode scalar', () => {
     .replace('readLine }', 'readCharacter, readLine }')
     .replace('first = readLine()', 'first = readCharacter()');
   for (const target of [
+    'lua',
+    'lua@5.1',
     'javascript',
     'javascript@es5',
     'typescript',

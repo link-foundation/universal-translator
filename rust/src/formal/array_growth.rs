@@ -8,7 +8,7 @@ fn method(target: &str) -> Option<&'static str> {
     let language = split_version(target).0;
     crate::meta::ontology::library_spellings(
         "library-array-append",
-        if matches!(language, "go" | "php" | "perl") {
+        if matches!(language, "go" | "php" | "perl" | "lua") {
             "call"
         } else {
             "method"
@@ -45,7 +45,10 @@ pub(super) fn recognize(program: Node, settings: &Settings) -> Node {
     let Some(method) = method(language) else {
         return program;
     };
-    if matches!(language, "go" | "php" | "perl")
+    if language == "lua" && super::names::declared_names(&program).contains("table") {
+        return program;
+    }
+    if matches!(language, "go" | "php" | "perl" | "lua")
         && program
             .nodes("functions")
             .iter()
@@ -291,10 +294,10 @@ impl Reader<'_> {
         let Some(call) = call.filter(|call| call.is("Call")) else {
             return current;
         };
-        // PHP array_push and Perl push return the new count. Only a statement discards it.
-        if matches!(self.language, "php" | "perl") {
+        // Lua's three-argument form inserts at a position.
+        if matches!(self.language, "php" | "perl" | "lua") {
             if current.is("Evaluate")
-                && (self.language == "php" || call.flag("perlArrayReference") == Some(true))
+                && (self.language != "perl" || call.flag("perlArrayReference") == Some(true))
                 && call.str("callee") == Some(self.method)
                 && let [array, value] = call.nodes("arguments").as_slice()
                 && array.is("Name")
@@ -363,7 +366,7 @@ pub(super) fn write(emitter: &mut Emitter, statement: &Node) -> Result<String, G
             emitter.terminator()
         ));
     }
-    if emitter.id() == "php" {
+    if matches!(emitter.id(), "php" | "lua") {
         return Ok(format!(
             "{method}({receiver}, {value}){}",
             emitter.terminator()

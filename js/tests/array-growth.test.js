@@ -5,6 +5,38 @@ import { createTranslator } from '../src/index.js';
 
 const translator = createTranslator();
 
+it('distinguishes Lua table append from indexed insertion and shadowed calls', () => {
+  for (const source of [
+    'local a = {1}\ntable.insert(a, 1, 7)',
+    'local table = {}\nlocal a = {1}\ntable.insert(a, 7)',
+  ]) {
+    expect(termsOf(translator.toMeta(source, 'lua')).has('array-growth')).toBe(
+      false
+    );
+  }
+});
+
+it('reads Lua appends, closures, text fields, arguments and distinct names back', () => {
+  for (const source of [
+    'const table = []; table.push(7); console.log(table[0]);',
+    'function compose(f, g) { return (x) => f(g(x)); } function inc(x) { return x + 1; } console.log(compose(inc, inc)(4));',
+    'function format(n) { return `${n}`; } console.log(format(7));',
+    'const dog = 1; const Dog = 2; const Δ = 3; console.log(dog + Dog + Δ);',
+    'const args = process.argv.slice(2); console.log(args[0]);',
+  ]) {
+    const meta = translator.toMeta(source, 'javascript');
+    for (const target of ['lua', 'lua@5.1']) {
+      const written = translator.translate(source, 'javascript', target);
+      if (source.includes('table.push')) {
+        expect(written).toContain('table.insert(');
+      }
+      expect(meaningDifference(meta, translator.toMeta(written, target))).toBe(
+        undefined
+      );
+    }
+  }
+});
+
 describe('appending to a function result', () => {
   for (const [language, source] of [
     [

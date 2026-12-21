@@ -16,6 +16,34 @@ function common_library.end_line()
   io.write("\n")
 end
 
+function common_library.process_arguments(include_program)
+  local arguments = {}
+  for index = include_program and 0 or 1, #arg do
+    arguments[#arguments + 1] = arg[index]
+  end
+  return arguments
+end
+
+-- Read one UTF-8 scalar without consuming any part of the next line.
+-- Lua 5.1 has no utf8 library. Validate continuation bytes and exclude
+-- overlong encodings, surrogates and values above U+10FFFF.
+function common_library.read_character()
+  local head, err = io.stdin:read(1)
+  if err then error(err) end
+  if not head then return "" end
+  local lead = head:byte()
+  if lead < 128 then return head end
+  assert(lead >= 194 and lead <= 244, "Invalid UTF-8 lead byte")
+  local count = lead < 224 and 1 or lead < 240 and 2 or 3
+  local tail = assert(io.stdin:read(count))
+  assert(#tail == count and not tail:find("[^\128-\191]"), "Invalid UTF-8 continuation")
+  local second = tail:byte()
+  assert(not ((lead == 224 and second < 160) or (lead == 237 and second >= 160)
+      or (lead == 240 and second < 144) or (lead == 244 and second >= 144)),
+      "Invalid UTF-8 scalar")
+  return head .. tail
+end
+
 function common_library.read_line()
   local bytes = {}
   -- Read only through the newline, including on an interactive stream.

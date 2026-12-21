@@ -35,6 +35,10 @@ impl Emitter {
             .map(|part| {
                 if part.is("Text") {
                     Ok(self.quote(part.str("value").unwrap_or_default()))
+                } else if self.syntax.id == "lua"
+                    && (parts.len() == 1 || part.str("type") == Some("boolean"))
+                {
+                    Ok(format!("tostring({})", self.expression(part)?))
                 } else {
                     self.expression_in(part, 6.0)
                 }
