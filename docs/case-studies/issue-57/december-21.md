@@ -911,3 +911,57 @@ its own heap. The inventory above used `bun --smol scripts/check-rosetta.mjs inv
 The [Gaussian primes check](data/2026-12-21/batch145-gaussian.log.gz)
 reproduced the 123 textual profiles and 378 outputs from 83a496ce
 after putting the local WebAssembly assembler on the search path.
+
+## Replacing C arrays in four random streams
+
+The [draft run on e73203c3](https://github.com/link-foundation/universal-translator/actions/runs/50730718444)
+stopped when a4344ee8 was pushed. [Lines 583–584 and 782](data/2026-12-21/pipeline-50730718444.log.gz)
+record 633 populated, 516 incomplete and 644 absent tasks. Lines 792–813
+record 1,149 successes in each of twelve direct translations. Line
+20,921 records the cancellation of Bun. The manual workflows for
+488bdf3e, 32914930 and e73203c3 passed Rust translation and parity and
+Bun while their strict inventories failed.
+
+The next four tasks exercise state passed between functions. Each of the
+following native runs used the JavaScript engine, including the independent
+sources and twelve direct translations among the four priority languages.
+
+- [MRG32k3a](data/2026-12-21/batch147-native.log.gz) uses two modular
+  recurrences. Check seed boundaries, samples and bucket counts on
+  [additional targets](data/2026-12-21/batch147-more.log.gz).
+- [Xorshift star and PCG32](data/2026-12-21/batch148-native.log.gz) and
+  [SplitMix64](data/2026-12-21/batch149-native.log.gz) keep word arithmetic
+  exact across JavaScript and signed integer targets. Run
+  `bun test js/tests/rosetta-generators.test.js`. The [independent BigInt tests](data/2026-12-21/batch149-oracle.log.gz)
+  check the sample digits, a zero result and the histograms from 400,000
+  generated values.
+
+In [the first wider probe](data/2026-12-21/batch148-more.log.gz), GCC
+rejected [the generated C](data/2026-12-21/batch148-c.txt.gz). Line 3
+reports an array initialized with a pointer. Lines 6, 9 and 12 assign
+a fresh value to a nonassignable array. Line 22 assigns a result carrying
+both a pointer and a length to a pointer variable. [SplitMix64](data/2026-12-21/batch149-more.log.gz)
+hit the same problem. These failures have a common cause. The writer
+tracked allocation at the declaration but missed subsequent changes
+in ownership and length.
+
+Apply the array ownership test from bba69741 to e27bedbb and run
+`bun test js/tests/real-numbers.test.js`. [The old code](data/2026-12-21/batch150-red.log.gz)
+emitted a bare assignment on replacement. Both translators now
+evaluate the producing call before releasing the old storage, preserve
+borrowed inputs and update the logical length. An outstanding alias
+would point to freed memory. The translators reject that case and
+reject edits which remove the ownership operation.
+[All 52 tests](data/2026-12-21/batch150-unit.log.gz) passed.
+Run `bun experiments/issue-57-session/c-array-storage.mjs -` to check
+[scoped cleanup and portable cleanup](data/2026-12-21/batch150-portable.log.gz)
+with zero and four replacements. The caller still observes the original
+input. The large C and Objective-C cases also passed.
+
+Run `bun experiments/issue-57-session/probe-rosetta-targets.mjs 13005,12998,12999,13007 c,cpp,java,ada,pascal -`.
+[All 20 executions](data/2026-12-21/batch150-native.log.gz) passed.
+[Round trips](data/2026-12-21/batch150-after.jsonl.gz) covered all 522
+partial contracts in C, C++ and Java. Ada and Pascal each passed 521
+with page 1917 failing on a returned closure. [The inventory](data/2026-12-21/batch150-summary.log.gz)
+now reports 1,155 sources per priority profile, 633 populated, 522
+incomplete and 638 absent tasks. It correctly exits with code 1.
