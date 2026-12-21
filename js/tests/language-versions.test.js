@@ -621,6 +621,23 @@ it('distinguishes Nim raw fmt strings from escaped arguments', () => {
   expect(translate(nim, 'nim', 'javascript').trim()).toBe(source);
 });
 
+it('reads nested template strings in ECMAScript interpolation fields', () => {
+  for (const language of ['javascript', 'typescript']) {
+    const source = 'console.log(`left ${`inner ${Pick("}", "${")}`} right`);';
+    expect(translate(source, language, 'javascript').trim()).toBe(source);
+    expect(
+      translate(
+        'console.log(`${`${x /* } ` */}`}`);',
+        language,
+        'javascript'
+      ).trim()
+    ).toBe('console.log(`${`${x}`}`);');
+    expect(() =>
+      translate('console.log(`${`${x}``);', language, 'javascript')
+    ).toThrow();
+  }
+});
+
 it('keeps nested quote scopes in interpolated text', () => {
   for (const [language, input] of [
     ['csharp', 'System.Console.WriteLine($"{{ {Pick("}", "{")} }}");'],

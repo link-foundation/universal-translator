@@ -665,6 +665,27 @@ echo fmt"\n\{Pick(""\}"", ""{"")}""#;
 }
 
 #[test]
+fn reads_nested_template_strings_in_ecmascript_interpolation_fields() {
+    for language in ["javascript", "typescript"] {
+        let source = r#"console.log(`left ${`inner ${Pick("}", "${")}`} right`);"#;
+        assert_eq!(read(source, language).trim(), source);
+        assert_eq!(
+            read("console.log(`${`${x /* } ` */}`}`);", language).trim(),
+            "console.log(`${`${x}`}`);"
+        );
+        assert!(
+            translate(
+                "console.log(`${`${x}``);",
+                language,
+                "javascript",
+                Mode::default()
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
 fn keeps_nested_quote_scopes_in_interpolated_text() {
     for (language, input) in [
         (

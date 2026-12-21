@@ -3,6 +3,7 @@ import { blockCommentEnd } from '../../translation/comment-syntax.js';
 const openers = new Map([
   ['hash-braces', '#{'],
   ['dollar-parentheses', '$('],
+  ['dollar-braces', '${'],
   ['kotlin', '${'],
   ['dart', '${'],
   ['groovy', '${'],
@@ -69,6 +70,8 @@ function openCodeContext(pending, source, index, style) {
     pending.push(')');
   } else if (ch === '{') {
     pending.push('}');
+  } else if (ch === '`' && style === 'dollar-braces') {
+    pending.push(ch);
   } else if (ch === "'" || ch === '"') {
     const prefix = prefixes.get(style);
     pending.push(
@@ -105,6 +108,15 @@ function escapedPair(source, index, style, context) {
   );
 }
 
+// ECMAScript interpolates backtick strings only. An ordinary quoted
+// argument within a field may contain an unmatched dollar-brace.
+function interpolates(style, context) {
+  if (style === 'dollar-braces') {
+    return context === '`';
+  }
+  return context === '"' || (context === "'" && style === 'dart');
+}
+
 // Use the same stack when reading a complete string and splitting out a
 // field. Escapes and doubled braces belong to the current quoting context.
 export function bracedDelimiterEnd(source, start, delimiter, style) {
@@ -126,10 +138,10 @@ export function bracedDelimiterEnd(source, start, delimiter, style) {
       }
     } else if (context === '}' || context === ')') {
       index = openCodeContext(pending, source, index, style);
-    } else if (ch === '\n' && !multiline) {
+    } else if (ch === '\n' && !multiline && context !== '`') {
       return undefined;
     } else if (
-      (context === '"' || (context === "'" && style === 'dart')) &&
+      interpolates(style, context) &&
       source.startsWith(opener, index)
     ) {
       pending.push(close);

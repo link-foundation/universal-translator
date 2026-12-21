@@ -232,6 +232,7 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
     matches!(
         style,
         InterpolationStyle::HashBraces
+            | InterpolationStyle::DollarBraces
             | InterpolationStyle::CSharp
             | InterpolationStyle::VisualBasic
             | InterpolationStyle::BackslashParentheses
@@ -255,6 +256,8 @@ pub(super) fn braced_delimiter_end(
     let swift = style == InterpolationStyle::BackslashParentheses;
     let dollar_prefix = style == InterpolationStyle::CSharp || vb;
     let ruby = style == InterpolationStyle::HashBraces;
+    let template = style == InterpolationStyle::DollarBraces;
+    let interpolated = if template { '`' } else { '"' };
     let scala = style == InterpolationStyle::DollarDoubled;
     let dart = style == InterpolationStyle::Dart;
     let julia = style == InterpolationStyle::DollarParentheses;
@@ -317,6 +320,8 @@ pub(super) fn braced_delimiter_end(
                 pending.push((')', false));
             } else if ch == '{' {
                 pending.push(('}', false));
+            } else if template && ch == '`' {
+                pending.push((ch, true));
             } else if matches!(ch, '"' | '\'') {
                 let prefix = source.get(index.wrapping_sub(1));
                 let interpolates = if dollar_prefix {
@@ -329,7 +334,7 @@ pub(super) fn braced_delimiter_end(
                 pending.push((ch, interpolates));
             }
             index += 1;
-        } else if ch == '\n' && !ruby && !vb {
+        } else if ch == '\n' && !ruby && !vb && context != '`' {
             return None;
         } else if context == '"'
             && interpolates
@@ -337,7 +342,7 @@ pub(super) fn braced_delimiter_end(
                 || (scala && starts_with_at(source, index, "$$")))
         {
             index += 2;
-        } else if (context == '"' || (dart && context == '\''))
+        } else if (context == interpolated || (dart && context == '\''))
             && interpolates
             && starts_with_at(source, index, open)
         {
