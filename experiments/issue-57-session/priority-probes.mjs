@@ -42,6 +42,35 @@ for (const page of pages) {
       `Expected a pinned four-language draft for ${page}: ${JSON.stringify(group.problems)}`
     );
   }
+  if (task.pageid === 11717 && process.env.UT_LES_MISERABLES) {
+    const bytes = await readFile(process.env.UT_LES_MISERABLES);
+    assert.equal(
+      createHash('sha256').update(bytes).digest('hex'),
+      'b04459f038249004b264f4a2c42105955904702b97d8ebbd6f9b4bece315c734',
+      'Unexpected Project Gutenberg edition'
+    );
+    const { frequencyRun } =
+      await import('../../examples/rosetta/priority/word-frequency.mjs');
+    const run = frequencyRun(bytes.toString('utf8'), 10);
+    // Independent line-by-line Python Counter on the pinned bytes.
+    assert.equal(
+      run.stdout,
+      `the 40910
+of 19835
+and 14872
+a 14500
+to 13872
+in 11157
+he 9646
+was 8620
+that 7909
+it 6646
+`
+    );
+    fixture.runs.push(run);
+    console.log('Checking ten most frequent words in Les Misérables');
+    console.log(run.stdout);
+  }
   if (task.pageid === 1404 && process.env.UT_MLIJOBS) {
     const bytes = await readFile(process.env.UT_MLIJOBS);
     assert.equal(

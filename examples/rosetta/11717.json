@@ -1,0 +1,61 @@
+{
+  "revision": 420324,
+  "scope": "priority",
+  "runs": [
+    {
+      "files": {
+        "input.txt": "",
+        "count.txt": "10"
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.txt": "aaa iqi ntr abk maa ama cas AAA abk ama iqi",
+        "count.txt": "10"
+      },
+      "stdout": "aaa 2\niqi 2\nabk 2\nama 2\nntr 1\nmaa 1\ncas 1\n"
+    },
+    {
+      "files": {
+        "input.txt": "A whole book",
+        "count.txt": "0"
+      },
+      "stdout": ""
+    },
+    {
+      "files": {
+        "input.txt": "The cat ate the CAT food. THE food was good.",
+        "count.txt": "2"
+      },
+      "stdout": "the 3\ncat 2\n"
+    },
+    {
+      "files": {
+        "input.txt": "COLOR colour color-it's IT’S, 12it34 👋\r\n colour! naïve",
+        "count.txt": "20"
+      },
+      "stdout": "it 3\ncolor 2\ncolour 2\ns 2\nna 1\nve 1\n"
+    },
+    {
+      "files": {
+        "input.txt": "one\ntwo\nONE\ntwo\nthree\nTHREE",
+        "count.txt": "2"
+      },
+      "stdout": "one 2\ntwo 2\n"
+    },
+    {
+      "files": {
+        "input.txt": "tail.split\nacross\nlines and an unterminated tail",
+        "count.txt": "10"
+      },
+      "stdout": "tail 2\nsplit 1\nacross 1\nlines 1\nand 1\nan 1\nunterminated 1\n"
+    }
+  ],
+  "source": "import { readFileBytes } from \"./common-library.mjs\";\n\n// Universal Translator Unicode scalar operation: ut_scalar_characters\n// prettier-ignore\nfunction ut_scalar_characters(text) {\n    return text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n}\n\nconst request = readFileBytes(\"count.txt\");\nlet n = 0;\nfor (const digit of request) {\n    if (digit >= 48 && digit <= 57) n = 10*n + digit - 48;\n}\nconst data = readFileBytes(\"input.txt\");\nconst letters = ut_scalar_characters(\"abcdefghijklmnopqrstuvwxyz\");\nconst heads = new Array(8192).fill(0);\nconst previous = [0];\nconst words = [\"\"];\nconst counts = [0];\nlet word = \"\";\nlet bucket = 0;\nconst size = data.length;\nfor (let i=0; i<size+1; i++) {\n    let c = 0;\n    if (i < size) c = data[i];\n    if (c >= 65 && c <= 90) c += 32;\n    if (c >= 97 && c <= 122) {\n        word += letters[c-97];\n        bucket = (bucket*31+c) % 8192;\n    } else if (word !== \"\") {\n        let index = heads[bucket];\n        while (index !== 0 && words[index] !== word) {\n            index = previous[index];\n        }\n        if (index === 0) {\n            index = words.length;\n            words.push(word);\n            counts.push(0);\n            previous.push(heads[bucket]);\n            heads[bucket] = index;\n        }\n        counts[index]++;\n        word = \"\";\n        bucket = 0;\n    }\n}\nfor (let rank=0; rank<n; rank++) {\n    let best = 0;\n    for (let j=1; j<words.length; j++) {\n        if (counts[j] > counts[best]) best = j;\n    }\n    if (best === 0) break;\n    console.log(`${words[best]} ${counts[best]}`);\n    counts[best] = 0;\n}\n",
+  "sources": {
+    "python": "from common_library import read_file_bytes\n\n# Universal Translator Unicode scalar operation: ut_scalar_characters\ndef ut_scalar_characters(text):\n    return list(text)\n\ndigits = read_file_bytes(\"count.txt\")\nlimit = 0\nfor d in digits:\n    if d >= 48 and d <= 57:\n        limit = limit * 10 + (d - 48)\ndocument = read_file_bytes(\"input.txt\")\nalphabet = ut_scalar_characters(\"abcdefghijklmnopqrstuvwxyz\")\nheads = [0] * 10007\nkeys = [\"\"]\nlinks = [0]\nfreq = [0]\np = 0\nend = len(document)\nwhile p < end:\n    token = \"\"\n    slot = 0\n    reading = True\n    while p < end and reading:\n        b = document[p]\n        p += 1\n        if b >= 97 and b <= 122:\n            b -= 32\n        if b >= 65 and b <= 90:\n            token += alphabet[b - 65]\n            slot = (slot * 27 + b - 64) % 10007\n        else:\n            reading = False\n    if token != \"\":\n        entry = heads[slot]\n        while entry > 0 and keys[entry] != token:\n            entry = links[entry]\n        if entry > 0:\n            freq[entry] += 1\n        else:\n            links.append(heads[slot])\n            heads[slot] = len(keys)\n            keys.append(token)\n            freq.append(1)\nwhile limit > 0:\n    winner = 0\n    for i in range(1,len(keys)):\n        if freq[i] > freq[winner]:\n            winner = i\n    if winner == 0:\n        break\n    print(f\"{keys[winner]} {freq[winner]}\")\n    freq[winner] = 0\n    limit -= 1\n",
+    "go": "package main\n\nimport \"fmt\"\n\n// Universal Translator Unicode scalar operation: ut_scalar_characters\nfunc ut_scalar_characters(text string) []string {\n    values := make([]string, 0)\n    for _, value := range text {\n        values = append(values, string(value))\n    }\n    return values\n}\n\nfunc main() {\n    input := utReadFileBytes(\"count.txt\")\n    wanted := 0\n    for i := 0; i < len(input); i++ {\n        if input[i] >= 48 && input[i] <= 57 {\n            wanted = wanted*10 + input[i] - 48\n        }\n    }\n    text := utReadFileBytes(\"input.txt\")\n    chars := ut_scalar_characters(\"abcdefghijklmnopqrstuvwxyz\")\n    labels := []string{\"\"}\n    frequencies := []int{0}\n    next := []int{0}\n    table := make([]int, 16381)\n    hash := 0\n    key := \"\"\n    for pos := 0; pos <= len(text); pos++ {\n        index := -1\n        if pos < len(text) {\n            value := text[pos]\n            if value >= 65 && value <= 90 {\n                index = value - 65\n            } else if value >= 97 && value <= 122 {\n                index = value - 97\n            }\n        }\n        if index >= 0 {\n            key += chars[index]\n            hash = (hash*37 + index + 1) % 16381\n        } else if key != \"\" {\n            at := table[hash]\n            for at > 0 && labels[at] != key {\n                at = next[at]\n            }\n            if at == 0 {\n                at = len(labels)\n                next = append(next, table[hash])\n                table[hash] = at\n                labels = append(labels, key)\n                frequencies = append(frequencies, 0)\n            }\n            frequencies[at]++\n            hash = 0\n            key = \"\"\n        }\n    }\n    for r := 0; r < wanted; r++ {\n        best := 0\n        for j := len(labels)-1; j > 0; j-- {\n            if frequencies[j] >= frequencies[best] {\n                best = j\n            }\n        }\n        if frequencies[best] == 0 { break }\n        fmt.Println(fmt.Sprintf(\"%v %v\", labels[best], frequencies[best]))\n        frequencies[best] = 0\n    }\n}\n",
+    "rust": "mod common_library;\nuse common_library::read_file_bytes;\n\n// Universal Translator Unicode scalar operation: ut_scalar_characters\nfn ut_scalar_characters(text: &str) -> Vec<String> {\n    text.chars().map(|value| value.to_string()).collect()\n}\n\nfn main() {\n    let count = read_file_bytes(\"count.txt\");\n    let mut n = 0;\n    for position in 0..count.len() as i64 {\n        let digit = count[position as usize];\n        if digit >= 48 && digit <= 57 {\n            n = n * 10 + digit - 48;\n        }\n    }\n    let bytes = read_file_bytes(\"input.txt\");\n    let lower = ut_scalar_characters(\"abcdefghijklmnopqrstuvwxyz\");\n    let mut bins = vec![0; 32768];\n    let mut chain = vec![0];\n    let mut names = vec![String::new()];\n    let mut sizes = vec![0];\n    let mut cursor = 0;\n    let size = bytes.len() as i64;\n    while cursor < size {\n        let mut name = String::new();\n        let mut hash = 0;\n        while cursor < size {\n            let mut ch = bytes[cursor as usize];\n            cursor += 1;\n            if ch >= 65 && ch <= 90 {\n                ch += 32;\n            }\n            if ch < 97 || ch > 122 { break; }\n            name.push_str(&lower[(ch-97) as usize]);\n            hash = (hash*131 + ch) % 32768;\n        }\n        if name != \"\" {\n            let mut ix = bins[hash as usize];\n            while ix != 0 && names[ix as usize] != name {\n                ix = chain[ix as usize];\n            }\n            if ix == 0 {\n                chain.push(bins[hash as usize]);\n                bins[hash as usize] = names.len() as i64;\n                names.push(name.clone());\n                sizes.push(1);\n            } else {\n                sizes[ix as usize] += 1;\n            }\n        }\n    }\n    while n > 0 {\n        let mut selected = 0;\n        let mut maximum = 0;\n        for i in 1..sizes.len() as i64 {\n            if sizes[i as usize] > maximum {\n                selected = i;\n                maximum = sizes[i as usize];\n            }\n        }\n        if maximum == 0 { break; }\n        println!(\"{}\", format!(\"{} {}\", names[selected as usize], maximum));\n        sizes[selected as usize] = 0;\n        n -= 1;\n    }\n}\n"
+  }
+}

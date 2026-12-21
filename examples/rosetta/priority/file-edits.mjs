@@ -1,3 +1,4 @@
+import { wordFrequency } from './word-frequency.mjs';
 import { floatColumns } from './float-columns.mjs';
 import { records } from './records.mjs';
 import { invertedIndex } from './inverted-index.mjs';
@@ -301,6 +302,7 @@ const remove = {
 };
 
 export const fileEdits = [
+  wordFrequency,
   records,
   invertedIndex,
   replace,
