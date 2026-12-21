@@ -136,3 +136,6 @@
 
 - [x] [Verify four independent Python editions](../../docs/case-studies/issue-57/december-21-controlled.md#python-editions). Investigate page 9863, check the interpreter and JavaScript translation on all four editions, and confirm 1,199 inputs each. Check the original 12 directions at 0f310ea8.
 - [ ] Use the independent syntax trees for TypeScript and ES5. Keep integer division, sparse arrays, argument handling and helper semantics explicit. Verify the new examples separately from generated outputs. Track 44 missing textual profiles per partial page, both binary formats, 594 absent tasks, hosted results and whole-module translation.
+
+- [x] [Verify ES5 and TypeScript](../../docs/case-studies/issue-57/december-21-controlled.md#es5-and-typescript). Exercise 566 programs per profile, reproduce the native ordering error, retest the changed page and compare every controlled output against the previous revision.
+- [ ] Verify Lua 5.4 and 5.1 on both sides of translation, including stepped loops, exact integer output, recursion and string operations. Track the 42 missing profiles and both binary formats on 566 partial pages, 594 absent tasks, hosted results and whole-module translation.

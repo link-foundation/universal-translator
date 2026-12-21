@@ -119,3 +119,43 @@ lines 10–13 now shows 1,199 inputs for each Python edition, leaving 44
 other textual profiles and both binary formats on each partial contract.
 The mandatory inventory still fails. Hosted verification on both engines
 is a separate requirement.
+
+## ES5 and TypeScript
+
+At 57b4b8be the [independent ECMAScript examples](../../../examples/rosetta/priority.md#typescript-and-es5-inputs)
+extend the same 566 programs with two inputs each. The recipe preserves integer
+division separately, expands scalar array fills for ES5 and uses the runtime
+operation definitions and common library. The generator never reads the
+JavaScript reference. The [first comparison](data/2026-12-21/batch263-meaning.log.gz)
+failed on 406 inputs. It exposed missing operation headings, array fills in
+return statements and the need for an explicit process argument import.
+With the corrected spellings, [all 1,132 comparisons](data/2026-12-21/batch263b-meaning.log.gz)
+passed in the JavaScript engine. Native execution exposed another problem.
+
+On [page 10225](../../../examples/rosetta/10225.json), try a list containing
+U+E000 followed by U+1F34F. Python orders Unicode scalar values. TypeScript
+compares UTF-16 code units, with the leading surrogate of the second item
+sorting below U+E000. The [native run](data/2026-12-21/batch264-ts.log.gz)
+line 1 printed 0 where the contract requires 1. Its translated copy already
+used a scalar comparison, so the readback alone missed this difference.
+The independent Python example now spells out the scalar operation.
+[TypeScript](data/2026-12-21/batch264b-ts.log.gz),
+[all Python editions](data/2026-12-21/batch264b-python.log.gz),
+[controlled examples](data/2026-12-21/batch266-controlled.log.gz) and
+[direct translations](data/2026-12-21/batch266-program.log.gz) passed
+on replay. [Comparing all controlled digests](data/2026-12-21/batch266-preserve.log.gz)
+with f45e70a6 confirms this was the only change in their rendered text.
+
+The local Node 0.10.48 executable needed x86-64 system libraries. The
+[launcher](../../../experiments/issue-57-session/node-es5-guest.sh)
+uses an isolated directory containing the executable and a guest root
+with the three [verified Ubuntu packages](data/2026-12-21/batch266-lib.log.gz).
+The system installation stays unchanged. All 566
+[native observations](data/2026-12-21/batch266-es5all.log.gz) and
+[ES5 readbacks](data/2026-12-21/batch264b-es5.log.gz) passed.
+The [13 focused contract tests](data/2026-12-21/batch266-tests.log.gz)
+and [five mutation tests](data/2026-12-21/batch266-ast.log.gz) include
+scalar order, integer quotients and ES5 array initialization.
+The [inventory](data/2026-12-21/batch265-inventory.log.gz) still fails
+with 42 other textual profiles and both binary formats missing per partial
+contract. Both engines still require hosted verification.
