@@ -16,7 +16,7 @@ struct Rule {
     apply: String,
 }
 
-static RULES: LazyLock<HashMap<String, Rule>> = LazyLock::new(|| {
+static RULES: LazyLock<HashMap<String, Vec<Rule>>> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../data/runtime/stateful-closures.json"))
         .expect("stateful closure syntax")
 });
@@ -147,9 +147,14 @@ fn boundary(token: &Token) -> bool {
 }
 
 pub(super) fn thread_state(tokens: Vec<Token>, language: &str) -> Result<Vec<Token>, GrammarError> {
-    let Some(rule) = RULES.get(language) else {
-        return Ok(tokens);
-    };
+    RULES
+        .get(language)
+        .into_iter()
+        .flatten()
+        .try_fold(tokens, apply_rule)
+}
+
+fn apply_rule(tokens: Vec<Token>, rule: &'static Rule) -> Result<Vec<Token>, GrammarError> {
     let words = |pattern: &'static str| pattern.split_whitespace().collect::<Vec<_>>();
     let factory = words(&rule.factory);
     if !tokens
@@ -171,49 +176,49 @@ pub(super) fn thread_state(tokens: Vec<Token>, language: &str) -> Result<Vec<Tok
         {
             continue;
         }
-        let (bindings, length, replacement) = if let Some(bindings) =
-            capture(&tokens[pos..], &factory)
-        {
-            let mut names = HashSet::new();
-            if bindings
-                .iter()
-                .any(|(key, t)| key.starts_with('$') && !names.insert(&t.value))
-            {
-                return Err(invalid(token));
-            }
-            register(&mut tracked, bindings["$factory"], bindings["$step"], true)?;
-            helpers.insert(bindings["$step"].value.as_str());
-            helpers.insert(bindings["$seed"].value.as_str());
-            (bindings, factory.len(), &rule.initial)
-        } else {
-            if tracked.is_empty() {
-                continue;
-            }
-            let is_read = read.is_some() && tokens.get(pos + 1).is_none_or(|t| t.value != "mut");
-            let pattern = if is_read {
-                read.as_ref().unwrap()
+        let (bindings, length, replacement) =
+            if let Some(bindings) = capture(&tokens[pos..], &factory) {
+                let mut names = HashSet::new();
+                if bindings
+                    .iter()
+                    .any(|(key, t)| key.starts_with('$') && !names.insert(&t.value))
+                {
+                    return Err(invalid(token));
+                }
+                register(&mut tracked, bindings["$factory"], bindings["$step"], true)?;
+                helpers.insert(bindings["$step"].value.as_str());
+                helpers.insert(bindings["$seed"].value.as_str());
+                (bindings, factory.len(), &rule.initial)
             } else {
-                &bind
+                if tracked.is_empty() {
+                    continue;
+                }
+                let (mut bindings, length, is_read) =
+                    if let Some(fields) = capture(&tokens[pos..], &bind) {
+                        (fields, bind.len(), false)
+                    } else if let Some(pattern) = &read
+                        && let Some(fields) = capture(&tokens[pos..], pattern)
+                    {
+                        (fields, pattern.len(), true)
+                    } else {
+                        continue;
+                    };
+                let Some(entry) = tracked.get_mut(bindings["$callee"].value.as_str()) else {
+                    continue;
+                };
+                if read.is_some() && entry.factory == is_read {
+                    return Err(invalid(token));
+                }
+                entry.count += 1;
+                let step = entry.step;
+                if entry.factory {
+                    register(&mut tracked, bindings["$stream"], step, false)?;
+                    (bindings, length, &rule.create)
+                } else {
+                    bindings.insert("$step", step);
+                    (bindings, length, &rule.apply)
+                }
             };
-            let Some(mut bindings) = capture(&tokens[pos..], pattern) else {
-                continue;
-            };
-            let Some(entry) = tracked.get_mut(bindings["$callee"].value.as_str()) else {
-                continue;
-            };
-            if read.is_some() && entry.factory == is_read {
-                return Err(invalid(token));
-            }
-            entry.count += 1;
-            let step = entry.step;
-            if entry.factory {
-                register(&mut tracked, bindings["$stream"], step, false)?;
-                (bindings, pattern.len(), &rule.create)
-            } else {
-                bindings.insert("$step", step);
-                (bindings, pattern.len(), &rule.apply)
-            }
-        };
         out.extend_from_slice(&tokens[previous..pos]);
         previous = pos + length;
         emit(&mut out, replacement, &bindings, &tokens[pos..previous]);

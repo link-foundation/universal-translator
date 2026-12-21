@@ -758,3 +758,43 @@ console.log(next); console.log(middle); console.log(last);`;
     });
   }
 });
+
+it('advances independent stateful generators on each call and checks arity', () => {
+  const source = `function seed(start) {return [start, start];}
+function step(memory) {return [memory[1], memory[1] + 1];}
+function build(start) {
+  let memory = seed(start);
+  return () => {
+    memory = step(memory);
+    return memory[0];
+  };
+}
+const first = build(1);
+const second = build(7);
+const x = first();
+const y = second();
+const z = first();
+console.log(x); console.log(y); console.log(z);`;
+  const flat = `function seed(start) {return [start, start];}
+function step(memory) {return [memory[1], memory[1] + 1];}
+function build(start) {return seed(start);}
+let first = build(1);
+let second = build(7);
+first = step(first);
+const x = first[0];
+second = step(second);
+const y = second[0];
+first = step(first);
+const z = first[0];
+console.log(x); console.log(y); console.log(z);`;
+  const meta = translator.toMeta(source, 'javascript');
+  expect(
+    meaningDifference(meta, translator.toMeta(flat, 'javascript'))
+  ).toBeUndefined();
+  expect(() =>
+    translator.toMeta(source.replace('first();', 'first(8);'), 'javascript')
+  ).toThrow(/stateful/u);
+  expect(() =>
+    translator.toMeta(source.replace('build(7);', 'build();'), 'javascript')
+  ).toThrow(/stateful/u);
+});

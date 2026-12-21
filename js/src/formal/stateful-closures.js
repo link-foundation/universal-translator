@@ -128,8 +128,12 @@ function operation(tokens, pos, rule, patterns, tracked, helpers) {
     if (!tracked.size) {
       return undefined;
     }
-    const pattern = rule.read && tokens[pos + 1]?.value !== 'mut' ? read : bind;
-    bindings = match(tokens, pos, pattern);
+    let pattern = bind;
+    bindings = match(tokens, pos, bind);
+    if (!bindings && rule.read) {
+      pattern = read;
+      bindings = match(tokens, pos, read);
+    }
     if (!bindings) {
       return undefined;
     }
@@ -154,11 +158,7 @@ function operation(tokens, pos, rule, patterns, tracked, helpers) {
   return { length, replacement, bindings };
 }
 
-export function threadState(tokens, language) {
-  const rule = rules[language];
-  if (!rule) {
-    return tokens;
-  }
+function applyRule(tokens, rule) {
   const factory = rule.factory.split(' ');
   const bind = rule.bind.split(' ');
   const read = rule.read?.split(' ') ?? bind;
@@ -192,4 +192,8 @@ export function threadState(tokens, language) {
   }
   validate(tokens, tracked, helpers);
   return out.concat(tokens.slice(previous));
+}
+
+export function threadState(tokens, language) {
+  return (rules[language] ?? []).reduce(applyRule, tokens);
 }

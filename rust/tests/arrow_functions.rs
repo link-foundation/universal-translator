@@ -817,3 +817,47 @@ console.log(next); console.log(middle); console.log(last);"#;
         assert!(error.to_string().contains("stateful"), "{error}");
     }
 }
+
+#[test]
+fn advances_independent_stateful_generators_once_and_checks_arity() {
+    let t = Translator::new();
+    let source = r#"function seed(start) {return [start, start];}
+function step(memory) {return [memory[1], memory[1] + 1];}
+function build(start) {
+  let memory = seed(start);
+  return () => {
+    memory = step(memory);
+    return memory[0];
+  };
+}
+const first = build(1);
+const second = build(7);
+const x = first();
+const y = second();
+const z = first();
+console.log(x); console.log(y); console.log(z);"#;
+    let flat = r#"function seed(start) {return [start, start];}
+function step(memory) {return [memory[1], memory[1] + 1];}
+function build(start) {return seed(start);}
+let first = build(1);
+let second = build(7);
+first = step(first);
+const x = first[0];
+second = step(second);
+const y = second[0];
+first = step(first);
+const z = first[0];
+console.log(x); console.log(y); console.log(z);"#;
+    let meta = t.to_meta(source, "javascript").unwrap();
+    assert_eq!(
+        meaning_difference(&meta, &t.to_meta(flat, "javascript").unwrap()),
+        None
+    );
+    for changed in [
+        source.replace("first();", "first(8);"),
+        source.replace("build(7);", "build();"),
+    ] {
+        let error = t.to_meta(&changed, "javascript").unwrap_err();
+        assert!(error.to_string().contains("stateful"), "{error}");
+    }
+}
