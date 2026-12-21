@@ -1,4 +1,5 @@
 import { expect, it } from 'test-anywhere';
+import { squareCurve } from '../../examples/rosetta/integer-search/square-curve.mjs';
 import { arrowhead } from '../../examples/rosetta/integer-search/subdivision.mjs';
 
 it('traverses the order-three arrowhead without retracing a vertex', () => {
@@ -13,4 +14,27 @@ it('traverses the order-three arrowhead without retracing a vertex', () => {
   }
   expect(seen.size).toBe(28);
   expect(values.slice(-2)).toEqual([8000, 0]);
+});
+
+it('closes the order-three Sierpiński square after four rotated sides', () => {
+  const values = squareCurve.expected;
+  const seen = new Set();
+  const strokes = [];
+  for (let i = 0; i < values.length - 2; i += 2) {
+    const x = values[i];
+    const y = values[i + 1];
+    seen.add(`${x},${y}`);
+    const dx = values[i + 2] - x;
+    const dy = values[i + 3] - y;
+    expect(Math.abs(dx) + Math.abs(dy)).toBe(2);
+    if (strokes.length >= 64) {
+      const [u, v] = strokes[strokes.length - 64];
+      expect(dx + v).toBe(0);
+      expect(dy - u).toBe(0);
+    }
+    strokes.push([dx, dy]);
+  }
+  expect(strokes.length).toBe(256);
+  expect(seen.size).toBe(256);
+  expect(values.slice(-2)).toEqual(values.slice(0, 2));
 });

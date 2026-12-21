@@ -163,6 +163,8 @@ import { fractalTree } from './fractal-tree.mjs';
 import { hilbert, peano } from './space-filling.mjs';
 import { dragon, fibonacciWord } from './folding-curves.mjs';
 import { koch, arrowhead } from './subdivision.mjs';
+import { flowControl } from './flow-control.mjs';
+import { squareCurve } from './square-curve.mjs';
 import { archimedean, polyspiral, coordinatePairs } from './spirals.mjs';
 import { mandelbrot, juliaSet, voronoi } from './escape-plots.mjs';
 import { enclosingSphere } from './enclosing-sphere.mjs';
@@ -690,6 +692,7 @@ export const integerGroups = {
     peano,
     fibonacciWord,
     arrowhead,
+    squareCurve,
     archimedean,
     babylonian,
     polyspiral,
@@ -900,6 +903,7 @@ export const integerGroups = {
     ...arithmetic,
     ...calendar,
     dwelling,
+    flowControl,
     missing,
     solveTwentyFour,
     drift,

@@ -11,6 +11,15 @@ Allowing 18 seconds per page leaves room before the 966-second warning.
 Check the assignment and coverage with
 `bun test js/tests/rosetta-integer-search.test.js -t 'room for slow|schedules every'`.
 
+[Page 273](../273.json) documents how unconditional and conditional jumps
+relate to structured flow control. The [two sources](flow-control.mjs) print
+the label of each visited block. Python uses an explicit instruction pointer
+to model `goto`. Block 1 increments the counter and transfers to block 2.
+Block 2 jumps to exit 0 at five, returns to block 1 for odd counters and
+otherwise visits block 3 before returning to block 1. In JavaScript the
+same transfers are `break`, `continue` and fallthrough to the loop tail.
+The label sequence distinguishes skipping block 3 from leaving the loop.
+
 Page 13667 enumerates the 69 values below 100,000 whose decimal and
 hexadecimal digits form the same set. Both searches include zero.
 
