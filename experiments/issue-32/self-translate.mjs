@@ -120,6 +120,7 @@ function audit(output) {
   const scratch = mkdtempSync(join(tmpdir(), 'ut-self-translation-'));
   try {
     const rustFiles = new Set(sourcePaths(root, /\.rs$/u, 'rust/src'));
+    rustFiles.add('common-library/common_library.rs');
     const provisional = join(scratch, 'output.rs');
     const files = sourcePaths(root, /\.(?:m?js|d\.m?ts)$/u, 'js/src').map(
       (file) => auditFile(file, rustFiles, provisional, output)

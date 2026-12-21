@@ -6,6 +6,8 @@ import {
   javascriptSymbols,
   rustSymbols,
 } from '../../scripts/parity/symbols.mjs';
+import { ontologySources } from '../src/meta/ontology-sources.js';
+import { naturalSources } from '../src/natural/sources.js';
 import { buildInventory } from '../../scripts/parity/inventory.mjs';
 import { readInventory } from '../../bin/sync.js';
 
@@ -90,7 +92,9 @@ impl Parser { fn hidden(&self) {} pub fn visible(&self) {} }
       ['read', 'defaulted', 'read', 'visible']
     );
   });
+});
 
+describe('parity between implementation files', () => {
   it('pairs TypeScript declarations with their implementation module and Rust methods', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('parity.json', root), 'utf8')
@@ -121,6 +125,93 @@ impl Parser { fn hidden(&self) {} pub fn visible(&self) {} }
     );
   });
 
+  it('connects split ports without losing indirect siblings or unpaired files', () => {
+    const manifest = JSON.parse(
+      readFileSync(new URL('parity.json', root), 'utf8')
+    );
+    const modules = readInventory(fileURLToPath(root), manifest);
+    const owners = new Map();
+    for (const entry of modules.filter(({ kind }) => kind === 'module')) {
+      for (const file of [...entry.files.javascript, ...entry.files.rust]) {
+        owners.set(file.path, entry);
+      }
+    }
+    for (const [source, ...ports] of [
+      ['bin/universal-translator.js', 'rust/src/main.rs'],
+      [
+        'js/src/common-library.mjs',
+        'common-library/common-library.d.mts',
+        'common-library/common-library.mjs',
+        'common-library/common-library.ts',
+        'common-library/common-library.cjs',
+        'common-library/common_library.rs',
+      ],
+      ['js/src/natural/sources-vocabulary.js', 'rust/src/natural/catalog.rs'],
+      [
+        'js/src/formal/lexer/interpolation.js',
+        'rust/src/formal/interpolation.rs',
+        'js/src/formal/parse-text-literal.js',
+      ],
+      [
+        'js/src/formal/machine-reader-jvm-pool.js',
+        'rust/src/formal/machine_reader_jvm_class.rs',
+        'rust/src/formal/machine_reader_jvm_methods.rs',
+      ],
+      [
+        'js/src/formal/machine-reader-wasm-binary.js',
+        'rust/src/formal/machine_reader_wasm_signature.rs',
+        'rust/src/formal/machine_reader_wasm_numeric.rs',
+      ],
+      ['js/src/formal/machine-wasm-abi.js', 'rust/src/formal/machine_wasm.rs'],
+      [
+        'js/src/formal/statement-spellings.js',
+        'rust/src/formal/text_writing.rs',
+        'rust/src/formal/quotes.rs',
+        'rust/src/formal/prelude.rs',
+      ],
+      ['js/src/meta/natural-syntax.js', 'rust/src/natural/schema.rs'],
+      ['js/src/meta/sql-recurrence.js', 'rust/src/meta/sqlite_recurrence.rs'],
+      [
+        'js/src/formal/type-metadata.js',
+        'rust/src/formal/type_metadata.rs',
+        'rust/src/formal/parser/types.rs',
+      ],
+    ]) {
+      const owner = owners.get(source);
+      assert.ok(owner, source);
+      for (const port of ports) {
+        assert.equal(owners.get(port)?.id, owner.id, `${source} and ${port}`);
+      }
+    }
+    const library = owners.get('js/src/common-library.mjs');
+    const readLine = library.api.find(({ name }) => name === 'readline');
+    assert.deepEqual(
+      readLine.implementations.javascript.map(({ path }) => path),
+      [
+        'common-library/common-library.cjs',
+        'common-library/common-library.d.mts',
+        'common-library/common-library.mjs',
+      ]
+    );
+    assert.equal(readLine.implementations.rust[0].name, 'read_line');
+    for (const [source, directory, entries] of [
+      ['js/src/meta/ontology-sources.js', 'ontology', ontologySources],
+      ['js/src/natural/sources.js', 'natural', naturalSources],
+    ]) {
+      const rust = owners
+        .get(source)
+        .files.rust.map(({ path }) => readFileSync(new URL(path, root), 'utf8'))
+        .join('\n');
+      for (const key of Object.keys(entries)) {
+        const path = `../../../data/${directory}/${key}`;
+        assert.ok(rust.includes(`include_str!("${path}")`), path);
+      }
+    }
+    assert.ok(owners.has('js/src/grammar/tree-sitter-syntax.js'));
+  });
+});
+
+describe('regeneration of the parity inventory', () => {
   it('regenerates every declaration and shared file without stale entries', () => {
     const manifest = JSON.parse(
       readFileSync(new URL('parity.json', root), 'utf8')

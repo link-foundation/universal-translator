@@ -25,6 +25,11 @@ logical module, rule set, golden, or capability/target support declaration.
 Shards have at most 1,000 records to keep files within the repository line limit.
 
 Code modules retain SHA-256 fingerprints of their JavaScript and Rust files.
+The inventory includes the CLI, the common library's ES module, CommonJS and
+TypeScript files, their Rust implementation, and the engines under `js/src`
+and `rust/src`. The generated ontology and natural-language sources share
+groups with the Rust modules that embed the same files using `include_str!`.
+The parity test checks every embedded path.
 Split and combined ports use the existing
 [module map](../experiments/issue-32/module-paths.mjs); connected components own
 each implementation file once. `api` lists exported JavaScript bindings, public
@@ -74,8 +79,8 @@ engines against the same committed contract:
 
 These suites already discover the committed golden files and compare actual
 translation output. The new inventory complements their behavioral checks and
-reports drift in modules that are still maintained separately. Full module
-self-translation remains the separate work described in issue #32.
+reports drift in modules that are still maintained separately. The [self-translation audit](case-studies/issue-57/self-translation.md)
+checks whether the translator can convert whole modules and read them back.
 
 ## Other repositories
 
