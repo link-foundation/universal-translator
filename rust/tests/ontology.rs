@@ -2599,6 +2599,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
                 | "ada"
                 | "pascal"
                 | "d"
+                | "nim"
                 | "go"
                 | "perl"
                 | "csharp"
