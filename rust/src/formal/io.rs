@@ -92,6 +92,7 @@ pub(crate) fn supports_character_input(target: &str) -> bool {
                 | "lua"
                 | "d"
                 | "nim"
+                | "julia"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -140,7 +141,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
         || supports_streams(id)
         || matches!(
             id,
-            "r" | "ada" | "pascal" | "c" | "cpp" | "d" | "nim" | "php" | "perl" | "java"
+            "r" | "ada" | "pascal" | "c" | "cpp" | "d" | "nim" | "julia" | "php" | "perl" | "java"
         )
 }
 
@@ -158,6 +159,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
                 | "ada"
                 | "d"
                 | "nim"
+                | "julia"
                 | "pascal"
                 | "javascript"
                 | "typescript"
@@ -225,7 +227,17 @@ pub(crate) fn supports_arguments(target: &str) -> bool {
     linked_arguments(id).is_some()
         || matches!(
             id,
-            "r" | "ada" | "objc" | "go" | "c" | "cpp" | "d" | "nim" | "java" | "php" | "perl"
+            "r" | "ada"
+                | "objc"
+                | "go"
+                | "c"
+                | "cpp"
+                | "d"
+                | "nim"
+                | "julia"
+                | "java"
+                | "php"
+                | "perl"
         )
         || supports(id)
 }
@@ -248,6 +260,7 @@ pub(crate) fn library_arguments(id: &str, include_program: bool) -> bool {
                 | "cpp"
                 | "d"
                 | "nim"
+                | "julia"
                 | "java"
                 | "perl"
                 | "php"
@@ -765,10 +778,7 @@ pub(crate) fn recognize(
         ("lua", true) => callee
             .strip_prefix("common_library.")
             .is_some_and(|name| is_io_function(language, name)),
-        ("r", true) => is_io_function(language, callee),
-        ("julia", true) => {
-            matches!(callee, "read_line" | "read_file_bytes" | "write_file_bytes")
-        }
+        ("r" | "julia", true) => is_io_function(language, callee),
         _ => imports_operation(imports, language, callee),
     };
     if (spec.is_none() && !arguments_call)

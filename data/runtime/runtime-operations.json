@@ -337,8 +337,11 @@
     "RandomBelow": "const @NAME@_source = rand\nfunction @NAME@(limit)\n    return @NAME@_source(0:(limit - 1))\nend",
     "TextLength": "function @NAME@(text)\n    return length(text)\nend",
     "TextUtf8Length": "function @NAME@(text)\n    return ncodeunits(text)\nend",
+    "TextCharacters": "function @NAME@(text)\n    return [string(scalar) for scalar in text]\nend",
     "TextItem": "function @NAME@(text, index)\n    position = 0\n    for scalar in text\n        if position == index\n            return string(scalar)\n        end\n        position += 1\n    end\n    return \"\"\nend",
     "TextSlice": "function @NAME@(text, first, last)\n    position = 0\n    part = IOBuffer()\n    for scalar in text\n        if position >= last\n            break\n        end\n        if position >= first\n            print(part, scalar)\n        end\n        position += 1\n    end\n    return String(take!(part))\nend",
+    "ParseIntegerRadix": "function @NAME@(text, radix)\n    isempty(text) && return 0\n    negative = first(text) == '-'\n    digits = negative || first(text) == '+' ? chop(text; head=1, tail=0) : text\n    if radix == 0\n        prefix = lowercase(first(digits, 2))\n        radix = prefix == \"0x\" ? 16 : prefix == \"0b\" ? 2 : prefix == \"0o\" ? 8 : 10\n        radix != 10 && (digits = chop(digits; head=2, tail=0))\n    end\n    (2 <= radix <= 36 && !isempty(digits)) || return 0\n    value = 0\n    for ch in digits\n        digit = '0' <= ch <= '9' ? ch - '0' : 'a' <= ch <= 'z' ? ch - 'a' + 10 : 'A' <= ch <= 'Z' ? ch - 'A' + 10 : 36\n        digit >= radix && return 0\n        value = value * radix + digit\n        value > 9007199254740991 && return 0\n    end\n    return negative ? -value : value\nend",
+    "FormatIntegerRadix": "function @NAME@(value, radix)\n    (2 <= radix <= 36 && -9007199254740991 <= value <= 9007199254740991) || return \"\"\n    return string(value; base=radix)\nend",
     "TextCompare": "function @NAME@(left, right)\n    return left < right ? -1 : left > right ? 1 : 0\nend"
   },
   "lua": {

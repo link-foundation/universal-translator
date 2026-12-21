@@ -123,6 +123,7 @@ fn nested_radix_operations_require_exact_adapters() {
         "dart",
         "d",
         "nim",
+        "julia",
         "php",
     ] {
         let written = translator

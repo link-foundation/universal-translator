@@ -183,6 +183,7 @@ describe('Unicode scalar sequences', () => {
     'c',
     'd',
     'nim',
+    'julia',
     'perl',
     'javascript@es5',
     'scala',

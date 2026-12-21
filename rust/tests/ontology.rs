@@ -1472,6 +1472,7 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
         "pascal",
         "d",
         "nim",
+        "julia",
         "go",
         "php",
         "php@5",
@@ -2376,6 +2377,7 @@ fn scalar_operations_respect_target_text_storage() {
         "c",
         "d",
         "nim",
+        "julia",
         "perl",
         "javascript@es5",
         "scala",
@@ -2494,6 +2496,7 @@ fn character_input_is_distinct_from_line_input() {
         "pascal",
         "d",
         "nim",
+        "julia",
         "go",
         "rust",
         "ruby",
@@ -2600,6 +2603,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
                 | "pascal"
                 | "d"
                 | "nim"
+                | "julia"
                 | "go"
                 | "perl"
                 | "csharp"
@@ -2885,6 +2889,7 @@ appendFile("history.txt", "last");
         "pascal",
         "d",
         "nim",
+        "julia",
         "go",
         "rust",
         "javascript@es5",
@@ -2956,6 +2961,7 @@ removeDirectory("docs");
         "pascal",
         "d",
         "nim",
+        "julia",
         "c",
         "swift",
         "swift@1",

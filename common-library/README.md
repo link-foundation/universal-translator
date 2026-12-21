@@ -97,6 +97,12 @@ On Unix, the path operations use `BaseUnix` and libc `realpath`. Directory
 entries are sorted by UTF-8 bytes and exclude `.` and `..`. Truncation checks
 that the open descriptor is a regular file and only shrinks it.
 
+Julia reads UTF-8 characters and lines from the same standard input stream.
+`read_file` and `read_file_lines` reject invalid UTF-8. `process_arguments(true)`
+includes `PROGRAM_FILE` before the user arguments. `rename_path` preserves
+rename errors across filesystems and `try_truncate_file` checks the open
+descriptor before shrinking a regular file. Byte reads return integer arrays.
+
 Nim shares one UTF-8 input stream between `readCharacter` and `readLine`.
 `utReadFile` and `utWriteFile` avoid the built-in Nim names. `readFileLines`
 splits on LF and strips a preceding CR. `appendFile` writes bytes unchanged.

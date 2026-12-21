@@ -37,6 +37,7 @@ const argumentTargets = new Set([
   'ada',
   'd',
   'nim',
+  'julia',
   ...targets,
   'objc',
   'c',
@@ -144,6 +145,7 @@ export function supportsCharacterInput(target) {
       'ada',
       'd',
       'nim',
+      'julia',
       'pascal',
       'javascript',
       'typescript',
@@ -200,6 +202,7 @@ export function supportsTextFiles(target) {
       'cpp',
       'd',
       'nim',
+      'julia',
       'php',
       'perl',
       'java',
@@ -223,6 +226,7 @@ export function supportsFilesystem(target) {
       'ada',
       'd',
       'nim',
+      'julia',
       'pascal',
       'javascript',
       'typescript',
@@ -295,6 +299,7 @@ export const libraryArguments = (id, includeProgram = false) =>
     'cpp',
     'd',
     'nim',
+    'julia',
     'java',
     'php',
     'perl',
@@ -651,13 +656,8 @@ function loadedOperation(id, callee) {
       isIoFunction(callee.slice('common_library.'.length))
     );
   }
-  if (id === 'r') {
+  if (id === 'r' || id === 'julia') {
     return isIoFunction(callee);
-  }
-  if (id === 'julia') {
-    return ['read_line', 'read_file_bytes', 'write_file_bytes'].includes(
-      callee
-    );
   }
   return false;
 }

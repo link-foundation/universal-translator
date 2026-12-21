@@ -378,6 +378,7 @@ it('preserves program-name inclusion and keeps native bindings distinct', () => 
     'pascal',
     'd',
     'nim',
+    'julia',
     'c',
     'cpp',
     'java',

@@ -464,6 +464,7 @@ fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
         "pascal",
         "d",
         "nim",
+        "julia",
         "c",
         "cpp",
         "java",
