@@ -698,3 +698,58 @@ failures. These counts measure JavaScript engine read-back only.
   Clear the array before allocating it. Both readers fold the reset only
   when SetLength immediately targets the same variable. [119 focused tests](data/2026-12-21/batch133-tests.log.gz)
   passed and page 18182 matched the expected rankings.
+
+## Pascal append and two matrix decompositions
+
+At 0f44df17 the [full run](data/2026-12-21/manual-50723088151.log.gz)
+failed on the two Ada sample comparisons at lines 21370–21376. The
+[Rust job](https://github.com/link-foundation/universal-translator/actions/runs/50725369351/job/156527344623)
+at 5c3aedc6 passed with cb019a4a. The [draft run](data/2026-12-21/pipeline-50725381267.log.gz)
+at that commit reports 1,144 equivalent inputs in each of twelve directions
+at lines 821–840. Lines 609–610 still report 649 absent tasks and 511 partial tasks.
+
+The same run failed in Bun. Compare the Pascal fields at line 18017,
+the assertion at line 18024 and [manual job line 7221](data/2026-12-21/job-156527344798.log.gz).
+The independent renderer shares the lexical word sets. Reserving Length for
+Pascal arrays changed the renderer's local name in 29 integer searches.
+Reproduce on 5c3aedc6 with
+`bun test js/tests/rosetta-integer-search.test.js -t 'page 11873$'`.
+Only the name of the Pascal local changed. All [29 checks](data/2026-12-21/batch136-integer.log.gz)
+passed after refreshing those programs.
+
+Run `bun test js/tests/array-growth.test.js -t 'owned Pascal'` with the tests
+from 596322f0 on its parent. [Line 11](data/2026-12-21/batch134-red.log.gz)
+rejects array growth. The generated Insert and Length calls need
+[standard-library resolution](data/2026-12-21/batch134-first.log.gz).
+Accept only an owned array and an insertion at that same array's length.
+[Page 10451](data/2026-12-21/batch134-second.log.gz) reads elements from the
+array being extended. Compile `experiments/issue-57-session/pascal-append.pas`
+with `fpc -Sew -gh -Cr` to check the [element values](data/2026-12-21/batch134-alias.log.gz)
+under range and heap checks. Free Pascal evaluates the item before growing
+the array. [Stern's sequence](data/2026-12-21/batch134-stern.log.gz) now
+passes along with the other 13 native probes and [21 unit tests](data/2026-12-21/batch134-test4.log.gz).
+The [508 of 511 read-backs](data/2026-12-21/batch134-after.jsonl.gz) leave
+three function-value cases on that snapshot.
+
+Reproduce both matrix tasks with
+`bun experiments/issue-57-session/priority-probes.mjs - 6760 6783`.
+Both [Cholesky](data/2026-12-21/batch135-native.log.gz) and
+[LU](data/2026-12-21/batch137-native.log.gz) passed 17 checks per page
+with the JavaScript engine. The generators verify the triangular factors
+by multiplying them, allowing for rounding in the published Cholesky example.
+LU swaps the previously computed multipliers with each pivot. Its last two
+blocks are U and P. The product of L and U must reproduce the permuted rows,
+even for a zero column or a singular matrix.
+
+[The extra C probe](data/2026-12-21/batch135-more.log.gz) failed because the
+writer only moved an integer array into a caller consuming the final argument.
+Run `bun test js/tests/real-numbers.test.js -t 'real matrix results'` with the
+test from 05a4c9dd on its parent to reproduce [line 11](data/2026-12-21/batch136-red.log.gz).
+Both engines now identify one nested result among forwarded arguments.
+The bound may use input dimensions and array lengths, sums and products.
+Reject effects, local values and mismatched types. Check a modified allocation
+and a redirected consumer. The [focused checks](data/2026-12-21/batch136-tests.log.gz)
+and native C probes for [6760](data/2026-12-21/batch136-native.log.gz)
+and [6783](data/2026-12-21/batch137-more.log.gz) pass locally.
+[Inventory](data/2026-12-21/batch137-inventory.log.gz) at 5cfc10e4 has
+1,146 sources in each priority language. The two new tasks are partial.

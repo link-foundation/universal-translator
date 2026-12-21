@@ -521,3 +521,5 @@ Preserve Ada text arrays, ASCII controls, Unicode scalar iteration and command-l
 Read and write UTF-8 files, handle directory entries and recognize parameterless calls in Ada. Parse and format signed integers in bases 2 through 36 in Ada and Pascal.
 
 Preserve isolated random draws in Ada and Pascal expressions. Support Pascal UTF-8 character input, files, paths, argument lists, scalar iteration and dynamic array results. Reset zero-filled arrays inside loops.
+
+Append to owned Pascal arrays and preserve real array results in C callers. Check Cholesky and pivoted LU decomposition in Python, JavaScript, Go and Rust.
