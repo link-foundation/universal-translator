@@ -94,3 +94,7 @@
 
 - [x] Reproduce the stale parity failure, check all 4,610 entries and retain the four genuine gaps. Recheck all [544 Nim round trips](../../docs/case-studies/issue-57/december-21-more.md#nim-streams-bindings-and-closures) and run the 74 repaired programs with Nim.
 - [ ] Verify on the hosted Rust, Bun and native checks. Continue filling 616 absent tasks and testing the 544 partial programs against wider targets. The 443 incomplete module translations and the full inventory gate remain open.
+
+- [x] Check [tangent circles and super-d numbers](../../docs/case-studies/issue-57/december-21-more.md#tangent-circles-and-super-d-numbers) across all twelve directions and 29 more profiles. Verify the signed circle distances and all 50 integers independently.
+- [x] Identify the Nim assertion in the hosted Rust suite, update the regression and verify Julia round trips for 546 programs in the JavaScript engine. Check native Julia behavior for all 91 repaired programs and the four regenerated examples.
+- [ ] Check the Rust and native jobs, compare both translators, and keep filling the 614 absent and 546 partial contracts. Keep the 443 incomplete module translations, four mappings and mandatory gate open.

@@ -569,3 +569,5 @@ Read Ada and Visual Basic array parameters in their function scope. Support scal
 Read Julia and Nim expressions with quoted arguments, preserve escaped and raw Nim patterns and compare Welch probabilities and multidimensional deconvolution across four languages.
 
 Preserve Nim callback indentation and distinct identifiers. Add stream, file, Unicode and radix operations to both translators.
+
+Translate Julia file, stream and array operations in both engines and verify signed circle tangency and super-d numbers in four languages.

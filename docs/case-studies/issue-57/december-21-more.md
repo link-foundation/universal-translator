@@ -676,3 +676,69 @@ All [544 JavaScript round trips](data/2026-12-21/batch190d-readback.jsonl.gz)
 matched. The count measures the JavaScript engine reading its own Nim
 output. Independent Nim sources, the Rust engine and other targets still
 require separate verification.
+
+## Tangent circles and super-d numbers
+
+On December 21, pages 5466 (revision 419360) and 12591 (419376)
+brought each of the four priority languages to 1,179 inputs. Of the 1,793
+tasks, 633 have populated contracts, 546 have partial sets of inputs and
+614 are missing. Run `bun experiments/issue-57-session/priority-probes.mjs - 5466 12591`
+to compare the four sources, JavaScript engine read-back and twelve
+directed translations per task.
+
+- The signed radii in [Apollonius](../../../examples/rosetta/priority/apollonius.mjs)
+  distinguish internal and external tangency. Subtract the first squared
+  distance equation from the other two and intersect that line with the
+  first cone. This also handles collinear centers when the planes remain
+  independent. The [first test](data/2026-12-21/batch191-unit.log.gz)
+  expected a valid smaller circle for `[7,2,1,1,5,-2,-7,2,3]`. Substitution
+  gives `x = 1+t/7`, `y = 2+9t/7`, `r = 5+t` and `t(33t-672) = 0`.
+  The larger positive radius selects `[43/11,310/11,279/11]`. Check all
+  three distances independently. See the [nine cases](data/2026-12-21/batch191a-unit.log.gz),
+  [directions](data/2026-12-21/batch191a-native.log.gz), [29 additional profiles](data/2026-12-21/batch191-readback.jsonl.gz)
+  and [native R run](data/2026-12-21/batch191-native-r.log.gz).
+- Search for runs of d decimal copies of d in d times the dth power of n.
+  `bun experiments/issue-57-session/super-d-oracle.mjs` independently
+  checks the first ten hits for each d from two through six with BigInt.
+  The [largest required n](data/2026-12-21/batch192-oracle.log.gz) is 678146.
+  Twelve base-1000 blocks suffice and each multiplication with carry
+  stays below 700 million. The run length must carry over a block boundary,
+  including zero-padded digits. See [native checks](data/2026-12-21/batch192-native.log.gz)
+  and [29 more round trips](data/2026-12-21/batch192-readback.jsonl.gz).
+
+## Julia files, names and array growth
+
+The [earlier hosted checks](data/2026-12-21/manual-50786810326.log.gz)
+reported stale parity data at 969a5051. After regeneration, the
+[draft on f79fee1c](data/2026-12-21/checks-50789698328.log.gz) passed Bun
+and only the mandatory inventory failed (lines 581–582 and 21400).
+The [full Rust job](data/2026-12-21/job-156737269993.log.gz) failed at
+lines 12333–12345. The test at `rust/tests/ontology.rs:2619` still
+expected Nim to reject file reads. It now verifies that reading a file
+preserves the ontology without also reading standard input. See the
+[JavaScript control](data/2026-12-21/batch193-std.log.gz).
+
+1. Add Julia to both engines' stream, argument, Unicode, signed radix and
+   file checks. Compare [eight failures](data/2026-12-21/batch194-red.log.gz)
+   with [205 passing tests](data/2026-12-21/batch194-unit.log.gz).
+   Reproduce with Julia 1.11.2 and `bun experiments/issue-57-session/linked-paths.mjs - julia`.
+   Calling `truncate` with a filesystem file [failed dispatch](data/2026-12-21/batch194-links.log.gz).
+   Using the filesystem implementation [preserves the expected tree](data/2026-12-21/batch194a-links.log.gz)
+   including a UTF-8 byte boundary and a dangling link. The [four generated examples](data/2026-12-21/batch194-native-gold.log.gz)
+   and [66 further programs](data/2026-12-21/batch194-native.log.gz)
+   matched their expected native observations in Julia.
+2. Run `bun experiments/issue-57-session/priority-readback.mjs julia`.
+   Of [546 translations](data/2026-12-21/batch194-readback.jsonl.gz),
+   25 still failed. Sixteen used `push!`. Recognize only the two-argument
+   mutating statement and check for local definitions first. Reserving
+   `length` alone [did not work](data/2026-12-21/batch195-unit.log.gz).
+   Keep the builtin distinct during name normalization. Preserve case
+   and Unicode in user symbols, parenthesized arrow arguments and counters
+   reused in separate loops. Compare [six regressions](data/2026-12-21/batch195-red.log.gz)
+   with [305 passing checks](data/2026-12-21/batch195b-unit.log.gz).
+3. All [546 round trips](data/2026-12-21/batch195a-readback.jsonl.gz)
+   now preserve meaning in the JavaScript engine. The [25 repaired programs](data/2026-12-21/batch195a-native.log.gz)
+   matched 154 native runs. The [parity inventory](data/2026-12-21/batch195b-parity-check.log.gz)
+   records 4,614 entries including four known gaps. Separate hosted
+   comparisons exercise both engines. These observations leave independent
+   Julia sources and the remaining task profiles open.
