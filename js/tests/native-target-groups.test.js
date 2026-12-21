@@ -25,7 +25,9 @@ if [ "\${1-}" = --version ]; then
 elif [ "\${0##*/}" != kotlinc ]; then
   printf 'Hello World!\\n'
 elif [ -n "$NATIVE_FAIL" ]; then
-  exit 1
+  printf 'partial stdout\\n'
+  printf 'compiler error\\n' >&2
+  exit 34
 fi
 `;
 
@@ -175,6 +177,9 @@ describe('native target cost groups', () => {
       const failed = runNativeGroup([], { NATIVE_FAIL: '1' });
       expect(failed.status).toBe(1);
       expect(failed.stdout).toContain('FAIL hello-world.js -> kotlin');
+      expect(failed.stdout).toContain('exit status 34');
+      expect(failed.stdout).toContain('compiler error');
+      expect(failed.stdout).toContain('partial stdout');
     }
   );
 

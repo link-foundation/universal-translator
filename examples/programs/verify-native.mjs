@@ -187,17 +187,23 @@ const ogm = process.env.OGM || 'ogm';
 const objcFlags = (process.env.OBJC_FLAGS ?? '').split(' ').filter(Boolean);
 
 const run = (command, args, { observeStderr, ...options } = {}) => {
+  const started = Date.now();
   const result = spawnSync(command, args, {
     encoding: 'utf8',
     timeout: 120000,
     ...options,
   });
-  if (result.status !== 0) {
-    const diagnostics = [result.stderr, result.stdout]
+  if (result.status !== 0 || result.error) {
+    const reason = [
+      result.error,
+      result.signal && `signal ${result.signal}`,
+      Number.isInteger(result.status) && `exit status ${result.status}`,
+    ]
       .filter(Boolean)
-      .join('\n');
+      .join(', ');
+    const diagnostics = [result.stderr, result.stdout].join('\n').trimEnd();
     throw new Error(
-      `${command} ${args.join(' ')} failed:\n${diagnostics || result.error}`
+      `${command} ${args.join(' ')} failed: ${reason} after ${Date.now() - started}ms\n${diagnostics}`
     );
   }
   observeStderr?.(result.stderr);
