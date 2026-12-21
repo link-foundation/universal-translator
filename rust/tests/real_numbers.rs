@@ -415,6 +415,13 @@ fn preserves_a_named_empty_array_without_a_companion_count() {
 }
 
 #[test]
+fn reads_visual_basic_slash_assignment_as_true_division() {
+    let source = "let x = 7.0; x = x / 2.0; console.log(x);";
+    assert!(translate(source, "javascript", "vb").contains("x /= 2.0"));
+    assert!(read_back(source, "vb").contains("binary realDivide (type real)"));
+}
+
+#[test]
 fn respects_remainder_spelling_in_compound_assignments() {
     let source = "let n = 988; n = n % 200; n += 1; console.log(n);";
     for (target, line) in [

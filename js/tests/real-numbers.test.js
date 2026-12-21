@@ -159,6 +159,12 @@ describe('real numbers', () => {
 });
 
 describe('integer division and remainder', () => {
+  it('reads Visual Basic slash assignment as true division', () => {
+    const source = 'let x = 7.0; x = x / 2.0; console.log(x);';
+    expect(translate(source, 'javascript', 'vb')).toContain('x /= 2.0');
+    expect(readBack(source, 'vb')).toContain('binary realDivide (type real)');
+  });
+
   it('respects the remainder spelling in compound assignments', () => {
     const source = 'let n = 988; n = n % 200; n += 1; console.log(n);';
     for (const [target, line] of [

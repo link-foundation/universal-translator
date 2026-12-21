@@ -311,7 +311,7 @@ fn assignment(p: &mut Parser) -> Parsed<Option<Node>> {
                 ),
         ));
     }
-    let Some(operator) = ["=", "+=", "-=", "*="]
+    let Some(operator) = ["=", "+=", "-=", "*=", "/="]
         .into_iter()
         .find(|symbol| p.is_at(symbol, 1))
     else {

@@ -199,7 +199,7 @@ const statements = (Base) =>
           }),
         });
       }
-      const operator = ['=', '+=', '-=', '*='].find((symbol) =>
+      const operator = ['=', '+=', '-=', '*=', '/='].find((symbol) =>
         this.is(symbol, 1)
       );
       if (!operator) {
