@@ -1,5 +1,6 @@
 import { airMass } from './air-mass.mjs';
 import { biorhythms } from './biorhythms.mjs';
+import { factorSubstrings } from './factor-substrings.mjs';
 import { metallicRatios } from './metallic-ratios.mjs';
 import { powerTree } from './power-tree.mjs';
 import { superDigits } from './super-digits.mjs';
@@ -997,6 +998,7 @@ export const functions = [
   mertens,
   airMass,
   biorhythms,
+  factorSubstrings,
   metallicRatios,
   powerTree,
   superDigits,
