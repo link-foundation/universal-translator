@@ -405,8 +405,9 @@ fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
   bun experiments/issue-57-session/linked-paths.mjs "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,475,476,477,478,479,7456,7993,8068,8307,10192,10265 pascal "$translator"
   for page in 403 7581; do
-    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" csharp,csharp@5,vb,swift,kotlin,scala,scala@2.9,groovy "$translator"
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,csharp,csharp@5,vb,swift,kotlin,scala,scala@2.9,groovy "$translator"
   done
   bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only
   ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"

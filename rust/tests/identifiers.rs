@@ -467,3 +467,17 @@ fn keeps_import_words_used_as_local_variables() {
         );
     }
 }
+
+#[test]
+fn separates_pascal_array_primitives_from_bindings() {
+    let source = "const values = [1, 2]; const length = values.length; console.log(length);";
+    let result = universal_translator::check_equivalence(
+        &Translator::new(),
+        (source, "javascript"),
+        (None, "pascal"),
+        Options::default(),
+    )
+    .unwrap();
+    assert!(result.equivalent, "{:?}", result.differences);
+    assert!(result.translation.contains("Length_ := Length(Values)"));
+}

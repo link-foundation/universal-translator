@@ -19,6 +19,7 @@ const targets = new Set([
   ...machineTargetIds,
 ]);
 const linkedArguments = new Map([
+  ['pascal', 'CommonLibrary.ProcessArguments'],
   ['swift', 'utProcessArguments'],
   ['kotlin', 'utProcessArguments'],
   ['scala', 'CommonLibrary.processArguments'],
@@ -104,10 +105,13 @@ export function linkedIoName(kind, id) {
   if ((operation?.stream || operation?.filesystem) && supportsStreams(id)) {
     return linkedName(kind, id);
   }
-  if (operation?.filesystem && id === 'php') {
-    return `ut${kind}`;
+  if (operation?.filesystem && id === 'pascal') {
+    return `CommonLibrary.${kind}`;
   }
-  if (id === 'php' && (kind === 'ReadFile' || kind === 'ReadLine')) {
+  if (
+    id === 'php' &&
+    (operation?.filesystem || kind === 'ReadFile' || kind === 'ReadLine')
+  ) {
     return `ut${kind}`;
   }
 }
@@ -182,12 +186,7 @@ export function supportsTextFiles(target) {
 
 export function supportsFileAppend(target) {
   const { id } = splitVersion(target);
-  return (
-    id === 'pascal' ||
-    id === 'lua' ||
-    supportsStreams(id) ||
-    supportsFilesystem(target)
-  );
+  return id === 'lua' || supportsStreams(id) || supportsFilesystem(target);
 }
 
 export function supportsFilesystem(target) {
@@ -196,6 +195,7 @@ export function supportsFilesystem(target) {
     supportsStreams(id) ||
     [
       'ada',
+      'pascal',
       'javascript',
       'typescript',
       'python',
@@ -325,6 +325,8 @@ const libraryBindings = {
       'ReadFileLines',
       'WriteFile',
       'AppendFile',
+      'CommonLibrary.ProcessArguments',
+      ...paths.map(({ kind }) => `CommonLibrary.${kind}`),
       'ReadFileBytes',
       'WriteFileBytes',
     ],

@@ -92,6 +92,10 @@ read returns an empty string at EOF and preserves CR, LF and NUL.
 `ReadFile`, `WriteFile` and `AppendFile` use byte streams without newline
 or BOM conversion. `ReadFileLines` splits on LF and strips a preceding CR.
 Its array elements use `UTF8String` so lines can exceed 255 bytes.
+Process arguments come from `ArgV` so long arguments and empty strings survive.
+On Unix, the path operations use `BaseUnix` and libc `realpath`. Directory
+entries are sorted by UTF-8 bytes and exclude `.` and `..`. Truncation checks
+that the open descriptor is a regular file and only shrinks it.
 
 Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
 use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls

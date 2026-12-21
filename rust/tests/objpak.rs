@@ -461,6 +461,7 @@ fn argument_helpers_keep_program_name_inclusion_and_native_bindings_distinct() {
     let t = Translator::new();
     for target in [
         "ada",
+        "pascal",
         "c",
         "cpp",
         "java",

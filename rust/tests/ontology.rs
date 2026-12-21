@@ -2913,6 +2913,7 @@ removeDirectory("docs");
     assert!(terms_of(&meta).contains("filesystem"));
     for language in [
         "ada",
+        "pascal",
         "c",
         "swift",
         "swift@1",

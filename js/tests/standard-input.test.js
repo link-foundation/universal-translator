@@ -354,6 +354,7 @@ removeDirectory("docs");
   expect(termsOf(meta).has('filesystem')).toBe(true);
   for (const target of [
     'ada',
+    'pascal',
     'c',
     'swift',
     'swift@1',

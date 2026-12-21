@@ -375,6 +375,7 @@ it('reads numeric argument offsets without accepting strings or shadowed modules
 it('preserves program-name inclusion and keeps native bindings distinct', () => {
   for (const language of [
     'ada',
+    'pascal',
     'c',
     'cpp',
     'java',

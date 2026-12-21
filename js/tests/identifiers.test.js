@@ -384,3 +384,14 @@ it('keeps import words used as local variables', () => {
     expect(result.translation).toContain('println!');
   }
 });
+
+it('keeps Pascal array primitives available when a variable is named length', () => {
+  const result = checkEquivalence(createTranslator(), {
+    source:
+      'const values = [1, 2]; const length = values.length; console.log(length);',
+    from: 'javascript',
+    to: 'pascal',
+  });
+  expect(result.equivalent).toBe(true);
+  expect(result.translation).toContain('Length_ := Length(Values)');
+});

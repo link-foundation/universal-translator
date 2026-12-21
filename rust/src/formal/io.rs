@@ -43,6 +43,9 @@ pub(super) fn linked_io_name(kind: &str, id: &str) -> Option<String> {
         return linked_arguments(id).map(str::to_owned);
     }
     let operation = OPERATIONS.get(kind)?;
+    if operation.filesystem && id == "pascal" {
+        return Some(format!("CommonLibrary.{kind}"));
+    }
     if (operation.stream || operation.filesystem) && supports_streams(id) {
         return Some(match id {
             "csharp" => {
@@ -133,7 +136,7 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
     let (id, _) = split_version(target);
-    matches!(id, "pascal" | "lua") || supports_streams(id) || supports_filesystem(target)
+    id == "lua" || supports_streams(id) || supports_filesystem(target)
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
@@ -142,6 +145,7 @@ pub(crate) fn supports_filesystem(target: &str) -> bool {
         || matches!(
             id,
             "ada"
+                | "pascal"
                 | "javascript"
                 | "typescript"
                 | "python"
@@ -194,6 +198,7 @@ pub(crate) fn supports_file_bytes(target: &str) -> bool {
 
 fn linked_arguments(id: &str) -> Option<&'static str> {
     match id {
+        "pascal" => Some("CommonLibrary.ProcessArguments"),
         "swift" | "kotlin" => Some("utProcessArguments"),
         "scala" | "groovy" => Some("CommonLibrary.processArguments"),
         "vb" => Some("CommonLibrary.ProcessArguments"),
@@ -409,6 +414,7 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
             paths.insert(spell_name(&spec.name, Convention::Snake), item);
             paths.insert(spell_name(&spec.name, Convention::Camel), item);
             paths.insert(format!("ut{kind}"), item);
+            paths.insert(format!("CommonLibrary.{kind}"), item);
             paths.insert(
                 format!("Common_Library.{}", spell_name(&spec.name, Convention::Ada)),
                 item,
@@ -418,8 +424,9 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
     });
     let matches = match language {
         "ada" => callee.starts_with("Common_Library."),
+        "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
-        "javascript" | "java" => !callee.contains('_') && !callee.starts_with("ut"),
+        "javascript" | "java" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
         "c" | "cpp" | "perl" => callee.contains('_') && !callee.contains('.'),
         _ => false,
     };
@@ -552,19 +559,22 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
                     .any(|line| line.eq_ignore_ascii_case("use common_library"));
         }
         "pascal" => {
-            return matches!(
-                callee,
-                "ReadCharacter"
-                    | "ReadLine"
-                    | "ReadFile"
-                    | "ReadFileLines"
-                    | "WriteFile"
-                    | "AppendFile"
-                    | "ReadFileBytes"
-                    | "WriteFileBytes"
-            ) && imports
-                .iter()
-                .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));
+            return (path_operation(language, callee).is_some()
+                || matches!(
+                    callee,
+                    "CommonLibrary.ProcessArguments"
+                        | "ReadCharacter"
+                        | "ReadLine"
+                        | "ReadFile"
+                        | "ReadFileLines"
+                        | "WriteFile"
+                        | "AppendFile"
+                        | "ReadFileBytes"
+                        | "WriteFileBytes"
+                ))
+                && imports
+                    .iter()
+                    .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));
         }
         "cpp" => {
             return (path_operation(language, callee).is_some()
