@@ -1,3 +1,4 @@
+import { thiele } from './thiele.mjs';
 import { svd } from './svd.mjs';
 import { qr } from './qr.mjs';
 import { lu } from './lu.mjs';
@@ -951,6 +952,7 @@ export const functions = [
   lu,
   qr,
   svd,
+  thiele,
   fibonacciMatrix,
   leadingPowers,
   thinning,
