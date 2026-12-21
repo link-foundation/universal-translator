@@ -420,9 +420,18 @@ it('requires the real entry parameters when raising argument helpers', () => {
     'groovy',
   ]) {
     const program = t.translate(source, 'javascript', language);
+    if (language !== 'groovy') {
+      const renamed = program.replaceAll('utNativeArgs', 'other');
+      assert.equal(
+        kinds(t.toMeta(renamed, language), 'ProcessArguments').length,
+        1,
+        renamed
+      );
+    }
+    // Change only the registration, leaving the entry signature intact.
     const changed = program.replace(
-      language === 'groovy' ? 'args)' : 'utNativeArgs)',
-      'other)'
+      language === 'groovy' ? '(this, args)' : /([,(] ?)utNativeArgs\)/u,
+      language === 'groovy' ? '(this, other)' : '$1other)'
     );
     assert.notEqual(program, changed);
     assert.equal(

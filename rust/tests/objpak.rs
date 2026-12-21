@@ -508,14 +508,29 @@ fn argument_helpers_require_the_real_entry_parameters() {
         let program = t
             .from_meta(&source, target, Some("javascript"), Mode::default())
             .unwrap();
-        let changed = if target == "groovy" {
-            program.replace("args)", "other)")
-        } else {
-            program.replace("utNativeArgs)", "other)")
+        // A consistent rename of the parameter and its use still forwards argv.
+        if target != "groovy" {
+            let renamed = program.replace("utNativeArgs", "other");
+            let tree = t.to_meta(&renamed, target).unwrap();
+            assert_eq!(
+                kinds(&tree, "ProcessArguments").len(),
+                1,
+                "{target}: {renamed}"
+            );
+        }
+        // Change only the registration, leaving the entry signature intact.
+        let (before, after) = match target {
+            "groovy" => ("(this, args)", "(this, other)"),
+            "c" | "cpp" => (", utNativeArgs)", ", other)"),
+            _ => ("(utNativeArgs)", "(other)"),
         };
-        assert_ne!(program, changed);
+        let changed = program.replace(before, after);
+        assert_ne!(program, changed, "{target}: {program}");
         if let Ok(tree) = t.to_meta(&changed, target) {
-            assert!(kinds(&tree, "ProcessArguments").is_empty());
+            assert!(
+                kinds(&tree, "ProcessArguments").is_empty(),
+                "{target}: {changed}"
+            );
         }
     }
 }
