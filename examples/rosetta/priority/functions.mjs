@@ -1,3 +1,4 @@
+import { xorshift, pcg32 } from './word-streams.mjs';
 import { mrg } from './mrg32k3a.mjs';
 import { eulerPowers } from './euler-powers.mjs';
 import { cordic } from './cordic.mjs';
@@ -959,6 +960,8 @@ export const functions = [
   eulerPowers,
   cordic,
   mrg,
+  xorshift,
+  pcg32,
   fibonacciMatrix,
   leadingPowers,
   thinning,
