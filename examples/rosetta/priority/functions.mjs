@@ -1,3 +1,5 @@
+import { eulerPowers } from './euler-powers.mjs';
+import { cordic } from './cordic.mjs';
 import { thiele } from './thiele.mjs';
 import { svd } from './svd.mjs';
 import { qr } from './qr.mjs';
@@ -953,6 +955,8 @@ export const functions = [
   qr,
   svd,
   thiele,
+  eulerPowers,
+  cordic,
   fibonacciMatrix,
   leadingPowers,
   thinning,
