@@ -1,6 +1,7 @@
 // The examples use the public vocabulary and sentence templates directly.
 // Never derive an independent input from an engine's generated translation.
 import { createHash } from 'node:crypto';
+import { juliaSource } from './julia.mjs';
 import { perlSource } from './perl.mjs';
 import { phpSource, phpProfiles } from './php.mjs';
 import { rSource } from './r.mjs';
@@ -110,6 +111,7 @@ export const recipeProfiles = [
   ...phpProfiles,
   'perl',
   'r',
+  'julia',
 ];
 
 export function sentences(rows, id) {
@@ -140,6 +142,7 @@ export function expand(rows) {
   }
   sources.perl = perlSource(rows);
   sources.r = rSource(rows);
+  sources.julia = juliaSource(rows);
   return { sources, sha256: digest(JSON.stringify(sources)) };
 }
 

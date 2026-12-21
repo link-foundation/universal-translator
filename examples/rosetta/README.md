@@ -1294,9 +1294,9 @@ Each file declares `"scope": "priority"` so that `probe-priority` runs the
 four programs, all twelve directed translations, the [controlled inputs](priority.md),
 [TypeScript and ES5](priority.md#typescript-and-es5-inputs),
 [Lua](priority.md#lua-inputs), [Ruby](priority.md#ruby-inputs), [PHP](priority.md#php-inputs),
-[Perl](priority.md#perl-inputs), [R](priority.md#r-inputs) and the [Python editions](priority.md#python-editions)
+[Perl](priority.md#perl-inputs), [R](priority.md#r-inputs), [Julia](priority.md#julia-inputs) and the [Python editions](priority.md#python-editions)
 with each engine. The full inventory reports both files as incomplete until
-the other 35 textual profiles and both binary inputs are present. Case-insensitive
+the other 34 textual profiles and both binary inputs are present. Case-insensitive
 languages need an independent one-dog observation for the first task, and
 languages limited to ASCII need their identifier restrictions recorded for
 the second. The three-dog observation cannot stand in for either requirement.

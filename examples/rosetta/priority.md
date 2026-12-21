@@ -132,6 +132,22 @@ python3 experiments/issue-57-session/controlled-python.py 955 5191 6131 | bun ex
 python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-r.mjs r all
 ```
 
+## Julia inputs
+
+The [Julia port](priority/julia.mjs) puts the executable statements in
+`main` so that counters updated inside loops belong to the same local scope.
+Array access adds one to the Python index. A stepped range with literal
+bounds uses an inclusive stop adjusted for the sign of the stride. Other
+stepped loops snapshot the limit and stride before entering the loop.
+The native probe uses the Julia executable on PATH and disables startup
+files. The readback probe checks the translation into JavaScript and
+executes it against the same observations.
+
+```sh
+python3 experiments/issue-57-session/controlled-python.py 439 | bun experiments/issue-57-session/probe-julia.mjs julia show
+bun experiments/issue-57-session/probe-julia.mjs julia all < examples/rosetta/priority/controlled.jsonl
+```
+
 ## Python editions
 
 Rebuild [edition edits](priority/python-editions.jsonl) when changing a

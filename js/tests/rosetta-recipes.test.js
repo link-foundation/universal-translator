@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
+import { juliaSource } from '../../examples/rosetta/priority/julia.mjs';
 import { pairedFlags } from '../../examples/rosetta/priority/paired-flags.mjs';
 import { perlSource } from '../../examples/rosetta/priority/perl.mjs';
 import { phpSource } from '../../examples/rosetta/priority/php.mjs';
@@ -207,5 +208,74 @@ describe('R priority inputs', () => {
       'limit0 <- 0\nstride0 <- -1\nwhile (total > limit0) {'
     );
     expect(code).toContain('total <- total + stride0');
+  });
+});
+
+describe('Ruby and Julia stepped loops', () => {
+  it('updates the dynamic counter on continue only for the nearest loop', () => {
+    const rows = [
+      [
+        0,
+        'for-stepped',
+        { variable: ['name', 'i'], start: zero, end: name, step: name },
+      ],
+      [1, 'while', { condition: ['bool', false] }],
+      [2, 'continue-loop', {}],
+      [1, 'if', { condition: ['bool', true] }],
+      [2, 'continue-loop', {}],
+    ];
+    for (const [write, jump] of [
+      [rubySource, 'next'],
+      [juliaSource, 'continue'],
+    ]) {
+      const code = write(rows);
+      const indentedJump = (write === juliaSource ? '      ' : '    ') + jump;
+      expect(code.match(/i = i \+ stride0/gu)?.length).toBe(2);
+      expect(code).toContain(`while false\n${indentedJump}`);
+      expect(code).toContain(`i = i + stride0\n${indentedJump}`);
+    }
+  });
+});
+
+describe('Julia priority inputs', () => {
+  it('distinguishes interpolation from literal dollar signs', () => {
+    const text = ['text', '$5 $(qty) '];
+    const code = juliaSource([print(['join', { left: text, right: name }])]);
+    expect(code).toContain('println("\\$5 \\$(qty) $(total)")');
+  });
+
+  it('uses one-based vector indexing and inclusive signed stops', () => {
+    const i = ['name', 'i'];
+    const code = juliaSource([
+      [
+        0,
+        'for-stepped',
+        {
+          variable: i,
+          start: ['number', '7'],
+          end: ['number', '-1'],
+          step: ['number', '-2'],
+        },
+      ],
+      [1, 'set-element', { name, index: i, value: zero }],
+    ]);
+    expect(code).toContain('for i in 7:-2:0\n    total[i + 1] = 0\n  end');
+  });
+
+  it('evaluates a variable stride and stop once within main', () => {
+    const code = juliaSource([
+      [
+        0,
+        'for-stepped',
+        { variable: ['name', 'i'], start: zero, end: name, step: name },
+      ],
+      [1, 'assign', { name, value: zero }],
+    ]);
+    expect(code).toContain(
+      'function main()\n  i = 0\n  limit0 = total\n  stride0 = total\n  while '
+    );
+    expect(code).toContain(
+      '    total = 0\n    i = i + stride0\n  end\nend\nmain()'
+    );
   });
 });

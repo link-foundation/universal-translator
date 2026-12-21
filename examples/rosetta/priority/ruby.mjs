@@ -1,3 +1,4 @@
+import { endLines } from './recipe-range.mjs';
 // Independent Ruby ports of the Python fixture trees. The reference
 // JavaScript and the translator's writer are not inputs to this module.
 import { files, symbols, operation } from './recipe-operations.mjs';
@@ -152,55 +153,6 @@ export function rubySource(rows) {
   const imports = new Set();
   const helpers = new Map();
   const v = expressions(helpers, imports);
-  const lines = [];
-  const updates = new Map();
-  let depth = 0;
-  function close(target) {
-    if (depth < target) {
-      throw new Error('Invalid indentation');
-    }
-    while (depth > target) {
-      if (updates.has(depth)) {
-        lines.push('  '.repeat(depth) + updates.get(depth));
-        updates.delete(depth);
-      }
-      depth--;
-      lines.push(`${'  '.repeat(depth)}end`);
-    }
-  }
-  for (const [indent, key, a] of rows) {
-    close(indent + (key === 'else' ? 1 : 0));
-    if (
-      key === 'for-stepped' &&
-      [a.start, a.end, a.step].some(([k]) => k !== 'number')
-    ) {
-      // Python range evaluates the bounds and stride once.
-      const id = v(a.variable);
-      const stride = v(a.step);
-      const prefix = '  '.repeat(indent);
-      const serial = lines.length;
-      const limit = `limit${serial}`;
-      const delta = `stride${serial}`;
-      const test =
-        a.step[0] === 'number'
-          ? `${id} ${stride.startsWith('-') ? '>' : '<'} ${limit}`
-          : `(${delta} > 0 && ${id} < ${limit}) || (${delta} < 0 && ${id} > ${limit})`;
-      lines.push(
-        `${prefix}${id} = ${v(a.start)}`,
-        `${prefix}${limit} = ${v(a.end)}`,
-        `${prefix}${delta} = ${stride}`,
-        `${prefix}while ${test}`
-      );
-      depth++;
-      updates.set(depth, `${id} = ${id} + ${delta}`);
-      continue;
-    }
-    const header = heading(key, a, v);
-    lines.push('  '.repeat(indent) + (header ?? statement(key, a, v)));
-    if (header) {
-      depth = indent + 1;
-    }
-  }
-  close(0);
+  const lines = endLines(rows, v, heading, statement);
   return [...imports, ...helpers.values(), ...lines, ''].join('\n');
 }

@@ -135,6 +135,11 @@ describe('Python edition priority inputs', () => {
     expect(fixtures.get(1).sources.perl).toBe(
       'use strict;\nuse warnings;\nprint(42 . "\\n");\n'
     );
+    expect(group.readbackTargets.includes('julia')).toBe(false);
+    expect(verifiedInput(fixtures.get(1), 'julia')).toBe(true);
+    expect(fixtures.get(1).sources.julia).toBe(
+      'function main()\n  println(42)\nend\nmain()\n'
+    );
     expect(group.generatedTargets.includes('r')).toBe(false);
     expect(verifiedInput(fixtures.get(1), 'r')).toBe(true);
     expect(fixtures.get(1).sources.r).toContain(
@@ -145,7 +150,7 @@ describe('Python edition priority inputs', () => {
       expect(fixtures.get(1).sources[id]).toBe(python);
     }
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (35/122 non-reference language identifiers)',
+      'missing independent source coverage (34/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
@@ -353,7 +358,7 @@ describe('controlled priority inputs', () => {
     expect(test.sources.english).toBe('Write 42 and end the line.\n');
     expect(test.sources.french).not.toBe(test.sources.english);
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (39/122 non-reference language identifiers)',
+      'missing independent source coverage (38/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
