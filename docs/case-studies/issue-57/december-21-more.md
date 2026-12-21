@@ -143,3 +143,87 @@ the example output check, lint with zero warnings and the
 bun --smol test js/tests/{integer-arithmetic,ontology,array-growth}.test.js
 bun --smol experiments/issue-57-session/probe-rosetta-targets.mjs 10577,13749 r -
 ```
+
+## R helper headings and fragments
+
+At `71576906` the [draft checks](data/2026-12-21/checks-50765764852.log.gz)
+and [manual Bun run](data/2026-12-21/job-156656492395.log.gz) agreed on three
+failures. The [inventory](data/2026-12-21/job-156655954524.log.gz) also failed
+at line 483, with 633 populated, 536 partial and 624 absent. Lines 497–514
+show that each of the twelve direct comparisons passed on 1,169 inputs.
+
+1. The [Bun log](data/2026-12-21/job-156656790622.log.gz) at lines
+   1276–1283 maps a C++ entry comment to both the generated R helper
+   heading and the translated comment. Lexical alignment distributed
+   source comments across all target comments in the same gap between
+   code tokens. Both engines now recognize operation markers paired
+   with the corresponding runtime binding and skip those headings in
+   lexical alignment. Authored comments retain their semantic origins.
+2. At lines 1897–1904 the mixed real and integer output assertion still
+   expected R to pass the count directly to `cat`. Both suites now require
+   `ut_integer_text(count)` beside `ut_real_text(ratio)` and read the output
+   back to verify the meaning.
+3. At lines 2819–2826 and in the [Rust job](data/2026-12-21/job-156656492449.log.gz)
+   at lines 759–762, the declaration, functions and program fragments
+   predated exact integer output and guarded loops. The command
+   `bun --smol examples/programs/fragments/write-fragments.mjs --check`
+   [reproduced the drift](data/2026-12-21/batch172-fragments-red.log.gz).
+   Running it without `--check` regenerated the three files.
+   The Rust job stopped before the Rust tests ran.
+
+Compare [two local failures](data/2026-12-21/batch173-map-red.log.gz) with
+[74 passing tests](data/2026-12-21/batch173-map.log.gz) after the repairs.
+
+```sh
+bun --smol test js/tests/{comment-mapping,layout,real-printing,fragments,semantic-mapping,region-mapping}.test.js
+node scripts/build-parity-inventory.mjs --check
+```
+
+## English coin problems
+
+The four [page 9573](../../../examples/rosetta/9573.json) sources parse
+English totals, differences, ratios and denomination counts. JavaScript
+uses substitution, Go uses determinants and Python and Rust search from
+opposite denominations. A separate two-variable enumeration checks all
+15 questions, including inconsistent and underdetermined cases.
+[All 17 checks passed](data/2026-12-21/batch172b-native.log.gz).
+
+## Word frequency
+
+For [page 11717](../../../examples/rosetta/11717.json), each sequence
+of ASCII letters forms a word. We fold case and order ties by first
+occurrence. Each implementation uses its own table and follows the
+chain of earlier words in the same bucket. The seven small files cover
+ties, collisions in each implementation, empty input, zero requested
+results, non-ASCII delimiters and the final word without a newline.
+
+The [requested edition](https://www.gutenberg.org/files/135/135-0.txt)
+of _Les Misérables_ is 3,349,503 bytes including the Gutenberg notices.
+The probe verifies its SHA-256 digest before running. A separate
+[Python count](data/2026-12-21/batch173-counts.log.gz) used `re.findall(b'[a-z]+', line.lower())`
+on each line and `collections.Counter`. It found 575,626 words and
+22,679 distinct spellings. Here are the ten most frequent words from
+[the four programs and their translations](data/2026-12-21/batch173b-native.log.gz).
+
+```text
+the 40910
+of 19835
+and 14872
+a 14500
+to 13872
+in 11157
+he 9646
+was 8620
+that 7909
+it 6646
+```
+
+```sh
+node experiments/issue-57-session/build-priority.mjs --check 9573 11717
+curl -fsSL https://www.gutenberg.org/files/135/135-0.txt -o 135-0.txt
+UT_LES_MISERABLES="$PWD/135-0.txt" bun --smol experiments/issue-57-session/priority-probes.mjs - 9573 11717
+```
+
+The local probes exercise the JavaScript engine. The two new tasks
+bring each priority language to 1,171 inputs. They still require the
+other profiles and binary formats.

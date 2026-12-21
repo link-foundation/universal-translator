@@ -56,3 +56,8 @@
 - [x] Run all 536 R programs, trace the two native failures and [verify both regressions](../../docs/case-studies/issue-57/december-21-more.md#r-sequence-types-and-multiplication-before-reduction). Check the full R read-back set after both changes.
 - [ ] Verify hosted lint, both Rust regressions, R native execution and the Ada divisor assertion. Compare the inventory independently of the twelve priority directions.
 - [ ] Add independent English coin problem solvers for page 9573. Compare amounts, counts, ratios and differences with an enumeration oracle and include inconsistent or underdetermined inputs.
+
+- [x] Reproduce the [three R regressions](../../docs/case-studies/issue-57/december-21-more.md#r-helper-headings-and-fragments) at 71576906. Check all six affected suites locally. Verify hosted lint and all twelve direct comparison summaries.
+- [x] Check 15 English coin questions and seven small word-frequency files, then use an independent count of the complete requested book. Record [results](../../docs/case-studies/issue-57/december-21-more.md#word-frequency).
+- [ ] Inspect hosted Rust and Bun results, including the refreshed fragments, and recheck all 1,171 sources per priority language. Track 538 partial and 622 absent tasks separately.
+- [ ] Exercise the chi-squared density, cumulative probability, flight delays and the plot on page 18204. Compare answers against independent statistical routines.

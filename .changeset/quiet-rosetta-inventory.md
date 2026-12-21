@@ -549,3 +549,5 @@ Preserve real counters in TypeScript and JavaScript. Translate Lua closures, arr
 Translate R ranges, eager arguments, vector growth, file operations and signed radix conversions in both engines. Check long integer roots and Ramanujan’s constant in four languages.
 
 Keep R loop counters and intermediate products wide enough for fifth powers and computed remainders.
+
+Keep generated runtime headings out of source comment maps. Verify English coin questions and word counts in four languages.
