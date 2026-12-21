@@ -1143,10 +1143,10 @@ impl EmitterDialect for Zig {
 
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         let (mut writes, mut allocates, mut reads) = (false, false, false);
-        let mut scalars = false;
+        let mut owned_text = false;
         let mut grows = false;
         walk(program, |current| {
-            scalars |= current.is("TextCharacters");
+            owned_text |= current.is("TextCharacters") || current.is("FormatIntegerRadix");
             grows |= current.str("callee") == Some("common_library.appendValue");
             writes |= current.is("Print");
             allocates |= current.is("NewArray");
@@ -1166,7 +1166,7 @@ impl EmitterDialect for Zig {
         e.state::<Writing>().reads = reads;
         let writable = writable_slices(program);
         e.state::<Writing>().grows = grows;
-        e.state::<Writing>().uses_arena = scalars
+        e.state::<Writing>().uses_arena = owned_text
             || grows
             || !writable.is_empty()
             || program

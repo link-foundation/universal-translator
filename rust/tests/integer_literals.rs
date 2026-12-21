@@ -124,6 +124,7 @@ fn nested_radix_operations_require_exact_adapters() {
         "d",
         "nim",
         "julia",
+        "zig",
         "php",
     ] {
         let written = translator
@@ -135,6 +136,16 @@ fn nested_radix_operations_require_exact_adapters() {
             "{target}"
         );
     }
+    let labelled = source.clone()
+        + "\nconst n = 255;\nconst label = `hex ${ut_format_integer_radix(n, 16)}`;\nconsole.log(label);";
+    let combined = translator.to_meta(&labelled, "javascript").unwrap();
+    let zig = translator
+        .from_meta(&combined, "zig", Some("javascript"), Mode::default())
+        .unwrap();
+    assert_eq!(
+        meaning_difference(&combined, &translator.to_meta(&zig, "zig").unwrap()),
+        None
+    );
     let wrapper = format!(
         "{}\nfunction numeral(text, base) {{ return ut_parse_integer_radix(text, base); }}\nconsole.log(numeral(\"1fffffffffffff\", 16));",
         helper("ParseIntegerRadix", "ut_parse_integer_radix")

@@ -100,6 +100,7 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'd',
     'nim',
     'julia',
+    'zig',
     'php',
   ]) {
     const written = translator.fromMeta(meta, target, { from: 'javascript' });
@@ -107,6 +108,15 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
       undefined
     );
   }
+  // Zig character constants in a later helper must not hide the text builder.
+  const labelled = `${
+    source
+  }\nconst n = 255;\nconst label = \`hex \${ut_format_integer_radix(n, 16)}\`;\nconsole.log(label);`;
+  const combined = translator.toMeta(labelled, 'javascript');
+  const zig = translator.fromMeta(combined, 'zig', { from: 'javascript' });
+  expect(meaningDifference(combined, translator.toMeta(zig, 'zig'))).toBe(
+    undefined
+  );
   // A small base can produce a result well beyond a signed 32-bit integer.
   const wrapper = [
     helper('ParseIntegerRadix', name),

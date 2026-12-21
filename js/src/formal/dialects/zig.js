@@ -20,6 +20,7 @@ import { standardErrorOutput } from '../standard-error.js';
 
 // main opens the writer that every print uses; these lines are layout, not
 // part of the program.
+const arenaOperations = new Set(['TextCharacters', 'FormatIntegerRadix']);
 const writerSetup = [
   'var buffer: [4096]u8 = undefined;',
   'var writer = std.Io.File.stdout().writer(init.io, &buffer);',
@@ -989,7 +990,7 @@ const emitter = (Base) =>
         program.functions.some((fn) => sliceElements.has(fn.returnType));
       walk(program, (current) => {
         this.grows ||= current.callee === 'common_library.appendValue';
-        this.usesArena ||= current.kind === 'TextCharacters' || this.grows;
+        this.usesArena ||= arenaOperations.has(current.kind) || this.grows;
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
         this.reads ||= [

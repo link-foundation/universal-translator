@@ -445,7 +445,8 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
   bun experiments/issue-57-session/character-input.mjs "$translator" zig
   bun experiments/issue-57-session/linked-streams.mjs "$translator" zig
   bun experiments/issue-57-session/linked-paths.mjs "$translator" zig
-  bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,403,475,476,477,478,479,7581,7993,8307,5090,9701,9984,11404,14304,18182,889,2337,9408,9712,9753,9920,18610,722,1194,1447,1548,1557,1982,2437,2635,4709,8047,9573,10451,10591,11603,11717,20594,6667,7361 zig "$translator"
+  bun experiments/issue-57-session/radix-native.mjs zig
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,403,475,476,477,478,479,7581,7993,8307,5090,9701,9984,11404,14304,18182,889,2337,9408,9712,9753,9920,18610,722,1194,1447,1548,1557,1982,2437,2635,4709,8047,9573,10451,10591,11603,11717,20594,6667,7361,1658,2221 zig "$translator"
 fi
 
 if [[ "$phase" == all || "$phase" == portable ]]; then

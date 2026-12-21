@@ -46,9 +46,9 @@ function libraryTokenValue(token, previous, language) {
 }
 
 export function libraryEnd(source, start, definition, syntax) {
-  // A later C adapter can contain character constants outside the portable
+  // A later adapter can contain character constants outside the portable
   // lexer. Verify the emitted library in isolation, including its line end.
-  if (['c', 'objc'].includes(syntax.id)) {
+  if (['c', 'objc', 'zig'].includes(syntax.id)) {
     const body = definition.trimEnd();
     const exact = source.startsWith(body, start)
       ? body
