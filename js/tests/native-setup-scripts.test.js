@@ -67,7 +67,8 @@ function runWithStubs(script, stubs, { args = [], env = {}, home = {} } = {}) {
         GITHUB_PATH: githubPath,
         GITHUB_ENV: githubEnv,
         CALLS: log,
-        ...env,
+        JAVA_HOME_21_X64: '',
+        ...(typeof env === 'function' ? env(root) : env),
       },
     });
     const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : '');
@@ -193,6 +194,23 @@ describe('native runtime archives', () => {
       expect(result.githubPath).toContain('/scala3-3.3.4/bin');
       expect(result.githubPath).toContain('/groovy-4.0.24/bin');
       expect(result.githubEnv).toContain('GROOVY_HOME=');
+    }
+  );
+
+  itUnless(sandboxed, noPosixShell)(
+    'uses the runner JDK 21 for the managed runtimes when available',
+    () => {
+      const result = runWithStubs(
+        'scripts/install-native-archives.sh',
+        { ...downloads, java: 'exit 0' },
+        {
+          args: ['--jvm-dotnet-only'],
+          env: (root) => ({ JAVA_HOME_21_X64: root }),
+        }
+      );
+      expect(result.status).toBe(0);
+      expect(result.githubPath.split('\n')[0]).toBe(`${result.root}/bin`);
+      expect(result.githubEnv).toContain(`JAVA_HOME=${result.root}\n`);
     }
   );
 
