@@ -1243,3 +1243,66 @@ reported stale parity data at lines 1111, 7744 and 10205. At
 [a46911df](https://github.com/link-foundation/universal-translator/actions/runs/50742042817)
 the Bun and Rust translation jobs passed. The Rosetta inventory
 still failed independently.
+
+## Real counters and callbacks
+
+[Page 796](../../../examples/rosetta/priority/integration.mjs) exercises
+left, right and midpoint rectangles, trapezoids and Simpson's rule.
+The four independent programs share seven sets of arguments, including
+the two multi-million panel examples, one panel, reversed limits and
+a zero-width interval. The reference uses closed forms for the linear
+integrals and direct per-panel weights for the other two functions.
+
+The [first execution](data/2026-12-21/batch160-native.log.gz) passed
+8 of 17 checks. Lines 3–13, 17–27 and 53–64 show Python rejecting
+floating point arguments to `range`. At line 30 Rust rejected
+`Range<f64>` with E0277. The loop recognizer replaced a repeated real
+increment with an integer range. Both implementations now preserve
+the real loop, including when a later type inference pass discovers
+the start or bound. [The counter test](data/2026-12-21/batch160-loops-before.log.gz)
+includes a positive integer control. [The first correction](data/2026-12-21/batch160-loops-after.log.gz)
+also exposed a redundant Go conversion inside the loop.
+
+Lines 1–2 and 65–66 show the second problem. Run
+`bun --smol experiments/issue-57-session/trace-real-callback.mjs`.
+The [original trace](data/2026-12-21/batch160-trace.log.gz) assigned
+`function<integer;real>` before connecting the array input at the call
+site. This changed real division during Rust read-back. The type
+solver now resolves elements and arithmetic together before defaulting
+unconstrained arrays. [The new trace](data/2026-12-21/batch160-trace-after.log.gz)
+shows a real argument and result. [All 17 checks](data/2026-12-21/batch160-retry-native.log.gz)
+passed with `bun --smol experiments/issue-57-session/priority-probes.mjs - 796`
+on the JavaScript engine. The [additional probe](data/2026-12-21/batch160-extra.log.gz)
+lists missing independent and binary inputs. The [inventory](data/2026-12-21/batch160-inventory.log.gz)
+records 1,162 inputs for each priority language, 529 partial contracts
+and 631 absent tasks.
+
+### Go array initialization
+
+The [callback regression](data/2026-12-21/batch160-callback-after.log.gz)
+also exposed a silent change from 0.5 to zero. The Go writer only
+expanded declarations. A [nested constructor](data/2026-12-21/batch160-nested-before.log.gz)
+became `make([]float64, 2)` without its fill. A computed initializer
+in a loop could also run once per element. Both writers now pass
+length and fill to a scoped function, preserving order and evaluating
+each once even for zero elements. Both readers verify the whole
+function before restoring the array operation. An edited store is
+a negative test. Run `bun --smol experiments/issue-57-session/trace-go-fill.mjs`
+to compare [native Go output and the generated program](data/2026-12-21/batch160-go-trace.log.gz).
+The [five targeted suites](data/2026-12-21/batch160-go2-unit.log.gz)
+passed 810 checks. [Parity inventory verification](data/2026-12-21/batch160-go2-parity-verified.log.gz)
+still distinguishes 33 known gaps.
+
+### Hosted checks and D array growth
+
+The [earlier hosted run](data/2026-12-21/manual-50733872838.log.gz)
+recorded the conditional registration warning at lines 165023–165030.
+The [draft at 2c7dfc85](data/2026-12-21/checks-50747657980.log.gz)
+failed the inventory at lines 580–780 and a D assertion at lines
+12673–12678. The corresponding [Bun job](data/2026-12-21/job-156598945418.log.gz)
+at line 1957 and [Rust job](data/2026-12-21/job-156598945513.log.gz)
+at lines 13003–13011 expected a fixed-storage error. D now has a
+growable slice and can read its current length on every append.
+[GDC printed 10](data/2026-12-21/batch160-slice.log.gz). Both tests
+check the successful D translation and keep the negative checks
+for fixed storage.

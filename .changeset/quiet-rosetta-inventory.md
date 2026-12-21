@@ -539,3 +539,5 @@ Infer real parameters through deep calls and preserve call order in C and Object
 Read Rust loops over copied numeric iterators and check four-language implementations of Apéry’s constant, the Meissel–Mertens constant, angle conversion and great-circle distance.
 
 Support D argument and file operations, Unicode scalar iteration, typed array initialization, owned slice growth and delegate read-back in both translators.
+
+Preserve floating point loops and infer callback arguments from array elements. Evaluate nested Go array fills once. Exercise five numerical integration rules in four languages.

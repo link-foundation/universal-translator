@@ -15,7 +15,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] [Verify Bézier intersections, call order and the eight new callback reference programs](../../docs/case-studies/issue-57/december-21.md#four-bézier-intersections-and-call-evaluation-order).
 - [x] [Verify four numerical tasks, copied Rust iterators and the eight parity entries](../../docs/case-studies/issue-57/december-21.md#apéry-and-meisselmertens-constants).
 - [x] [Check D streams, files, arrays and delegate round trips](../../docs/case-studies/issue-57/december-21.md#d-standard-input-and-files) on all 528 partial cases in JavaScript and compile the affected programs with GDC.
-- [ ] Verify hosted Rust, both native runs, 632 missing contracts and 528 partial contracts.
+- [x] [Verify floating point counters, callback inference, numerical integration and nested Go slice fills](../../docs/case-studies/issue-57/december-21.md#real-counters-and-callbacks). Reproduce the stale D assertion in both engines.
+- [ ] Verify hosted Rust, both native runs, 631 missing contracts and 529 partial contracts.
 
 - [x] [Verify Ada I/O, parameterless calls and Ada and Pascal base conversions](../../docs/case-studies/issue-57/december-21.md#ada-files-bare-calls-and-signed-radix-conversions) in focused tests and native probes.
 - [ ] Verify hosted Rust, both native engines, draw ordering, array growth and function values on the remaining Ada cases.
