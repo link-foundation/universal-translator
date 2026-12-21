@@ -1,5 +1,10 @@
-// Closed internal modules initialized with text constants or literal tables.
-// There are no imports or expressions with effects during initialization.
+// Text constants and tables may refer to pure default text exports.
+import {
+  readImports,
+  importLines,
+  importLinks,
+  translateImports,
+} from './text-imports.mjs';
 import { Link, formatNested } from 'links-notation';
 import { neutralName, spellName } from '../../js/src/formal/names.js';
 import { parseLinks, reference, references } from '../../js/src/meta/links.js';
@@ -22,19 +27,19 @@ function delimiter(value) {
   return count <= 255 ? '#'.repeat(count) : undefined;
 }
 
-function readJs(source) {
+function readJs(source, count) {
   let file;
   try {
     file = parseModule(source, 'module.js');
   } catch {
     return undefined;
   }
-  const body = file.program.body;
+  const body = file.program.body.slice(count);
   const first = body[0]?.declaration?.declarations?.[0];
   if (body.length === 1 && first?.init?.type === 'ObjectExpression') {
     return readJsTable(body[0], first);
   }
-  return readJsConstants(body);
+  return count ? undefined : readJsConstants(body);
 }
 
 function readJsTable(item, first) {
@@ -60,8 +65,12 @@ function readJsTable(item, first) {
         return undefined;
       }
       entries.push([key.name, value.quasis[0].value.cooked]);
-    } else if (key.type === 'StringLiteral' && value.type === 'StringLiteral') {
+    } else if (key.type !== 'StringLiteral') {
+      return undefined;
+    } else if (value.type === 'StringLiteral') {
       entries.push([key.value, value.value]);
+    } else if (value.type === 'Identifier') {
+      entries.push([key.value, { binding: neutralName(value.name) }]);
     } else {
       return undefined;
     }
@@ -139,11 +148,20 @@ function readTable(source) {
   }
   const entry =
     / {8}\("([a-zA-Z][.a-zA-Z_0-9-]*)"\.to_owned\(\), r(#{2,255})"/uy;
+  const imported =
+    / {8}\("([a-zA-Z][.a-zA-Z_0-9-]*)"\.to_owned\(\), ut_([a-z][a-z0-9_]*)::DEFAULT\.to_owned\(\)\),\n/uy;
   const ordered = header[2] === 'vec!';
   const ending = tableEnd(ordered);
   let start = header[0].length;
   const entries = [];
   while (start < source.length && !source.startsWith(ending, start)) {
+    imported.lastIndex = start;
+    const external = !ordered && imported.exec(source);
+    if (external) {
+      entries.push([external[1], { binding: neutralName(external[2]) }]);
+      start = imported.lastIndex;
+      continue;
+    }
     entry.lastIndex = start;
     const match = entry.exec(source);
     if (!match) {
@@ -162,6 +180,15 @@ function readTable(source) {
   return { name: neutralName(header[1]), entries, ordered };
 }
 
+function supportedBindings(bindings, imports) {
+  const kind = bindings.ordered ? templates : bindings.name ? table : profile;
+  return (
+    reaches(kind, 'module-export') &&
+    (!imports.size ||
+      (kind === table && reaches('module-import', 'source-capability')))
+  );
+}
+
 function read(source, language) {
   const js = language === 'javascript';
   const prefix = js ? '// ' : '//! ';
@@ -175,6 +202,8 @@ function read(source, language) {
     docs.push(new Link(source.slice(start + prefix.length, end)));
     start = end + 1;
   }
+  const header = readImports(source, start, js);
+  start = header.start;
   if (!source.startsWith(js ? 'export ' : 'pub(crate) ', start)) {
     return undefined;
   }
@@ -186,23 +215,20 @@ function read(source, language) {
   ) {
     return undefined;
   }
-  const bindings = js ? readJs(source) : readRust(source, start);
-  if (
-    !bindings ||
-    !reaches(
-      bindings.ordered ? templates : bindings.name ? table : profile,
-      'module-export'
-    )
-  ) {
+  const bindings = js
+    ? readJs(source, header.imports.size)
+    : readRust(source, start);
+  if (!bindings || !supportedBindings(bindings, header.imports)) {
     return undefined;
   }
-  const meta = describe(docs, bindings);
+  const meta = describe(docs, bindings, header);
   // Detect trailing code, attributes, duplicate names, and noncanonical
   // escapes or delimiters. These would lose information on the return trip.
   return meta && emit(meta, language) === source ? meta : undefined;
 }
 
-function describeTable(bindings) {
+function describeTable(bindings, imports) {
+  const unused = new Set(imports.keys());
   const fields = [new Link(bindings.name)];
   const seen = new Set();
   let previous = '';
@@ -214,29 +240,39 @@ function describeTable(bindings) {
       seen.has(key) ||
       (bindings.ordered
         ? !/^[a-zA-Z][a-zA-Z_0-9]*$/u.test(key)
-        : key <= previous) ||
-      !value.isWellFormed() ||
-      value.includes('\r') ||
-      !delimiter(value)
+        : key <= previous)
     ) {
       return undefined;
     }
     seen.add(key);
     previous = key;
-    fields.push(new Link('entry', [new Link(key), new Link(value)]));
+    let text;
+    if (typeof value === 'string') {
+      if (!value.isWellFormed() || value.includes('\r') || !delimiter(value)) {
+        return undefined;
+      }
+      text = new Link(value);
+    } else if (imports.has(value.binding)) {
+      unused.delete(value.binding);
+      text = new Link('module-import', [new Link(value.binding)]);
+    } else {
+      return undefined;
+    }
+    fields.push(new Link('entry', [new Link(key), text]));
   }
-  if (fields.length === 1) {
+  if (fields.length === 1 || unused.size) {
     return undefined;
   }
   return new Link(bindings.ordered ? templates : table, fields);
 }
 
-function describe(docs, bindings) {
+function describe(docs, bindings, header) {
   // An empty leading leaf would put a value on the root line. In Links
   // that spelling starts a path, so omit absent documentation entirely.
   const items = docs.length ? [new Link('documentation', docs)] : [];
   if (bindings.name) {
-    const layout = describeTable(bindings);
+    items.push(...importLinks(header));
+    const layout = describeTable(bindings, header.imports);
     if (!layout) {
       return undefined;
     }
@@ -277,6 +313,16 @@ function emitTable(lines, [name, ...pairs], js, ordered) {
     );
   }
   for (const pair of pairs) {
+    const [field, text] = pair.values;
+    if (text.values.length) {
+      const binding = spellName(reference(text.values), js ? 'camel' : 'snake');
+      lines.push(
+        js
+          ? `  "${field.id}": ${binding},`
+          : `        ("${field.id}".to_owned(), ut_${binding}::DEFAULT.to_owned()),`
+      );
+      continue;
+    }
     const [key, value] = references(pair.values);
     const hashes = delimiter(value);
     lines.push(
@@ -296,6 +342,7 @@ function emit(meta, language) {
   const docs =
     bindings[0]?.id === 'documentation' ? bindings.shift().values : [];
   const lines = references(docs).map((text) => (js ? '// ' : '//! ') + text);
+  lines.push(...importLines(bindings, js));
   if ([table, templates].includes(bindings[0]?.id)) {
     return emitTable(
       lines,
@@ -321,7 +368,7 @@ function emit(meta, language) {
   return `${lines.join('\n')}\n`;
 }
 
-export function translateTextExports(source, language) {
+export function translateTextExports(source, language, path, load) {
   const meta = read(source, language);
   if (!meta) {
     return undefined;
@@ -331,5 +378,17 @@ export function translateTextExports(source, language) {
   if (read(output, other) !== meta) {
     return undefined;
   }
-  return { profile: parseLinks(meta)[0].values.at(-1).id, meta, output };
+  const items = parseLinks(meta)[0].values;
+  const dependencies = translateImports(
+    items,
+    language,
+    path,
+    load,
+    translateTextExports
+  );
+  if (!dependencies) {
+    return undefined;
+  }
+  const result = { profile: items.at(-1).id, meta, output };
+  return dependencies.size ? { ...result, dependencies } : result;
 }

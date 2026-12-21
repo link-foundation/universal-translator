@@ -374,7 +374,7 @@ function moduleSource(source, language) {
     languages.has(language) &&
     source.isWellFormed() &&
     !/[\r\u2028\u2029]/u.test(source) &&
-    /^(?:import |use std::collections::HashMap;|#\[derive\(|\/\/|pub fn |pub const |fn |function |pub\(crate\) |export function |export const |export default |export \* |export \{ )/u.test(
+    /^(?:import |#\[path = |use std::collections::HashMap;|#\[derive\(|\/\/|pub fn |pub const |fn |function |pub\(crate\) |export function |export const |export default |export \* |export \{ )/u.test(
       source
     )
   );
@@ -405,7 +405,7 @@ export function translateTextModule(
   }
   const constants =
     translateAssetModule(source, language, path, load) ??
-    translateTextExports(source, language) ??
+    translateTextExports(source, language, path, load) ??
     translateRecordExports(source, language);
   if (constants) {
     return constants;
