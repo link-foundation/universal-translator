@@ -1,5 +1,6 @@
 // Independent ports of the Python examples. No source or expected result
 // from the JavaScript reference is available to this renderer.
+import { range } from './recipe-range.mjs';
 import { files, symbols, operation } from './recipe-operations.mjs';
 export const ecmaProfiles = ['typescript', 'javascript@es5'];
 function expressions(es5, helpers, imports) {
@@ -110,20 +111,6 @@ function expressions(es5, helpers, imports) {
   return value;
 }
 
-function range(a, value, keyword) {
-  const id = value(a.variable);
-  const step = a.step ? value(a.step) : '1';
-  // Variable strides here are positive sieve increments.
-  const op = step.startsWith('-') ? '>' : '<';
-  if (a.last && (a.last[0] !== 'subtract' || value(a.last[1].right) !== '1')) {
-    throw new Error('Unexpected inclusive range');
-  }
-  const end = a.end ?? a.last[1].left;
-  const update =
-    step === '1' ? `${id}++` : step === '-1' ? `${id}--` : `${id} += ${step}`;
-  return `for (${keyword} ${id} = ${value(a.start)}; ${id} ${op} ${value(end)}; ${update})`;
-}
-
 function heading(key, a, value, keyword) {
   switch (key) {
     case 'function':
@@ -136,7 +123,7 @@ function heading(key, a, value, keyword) {
       return 'else';
     case 'for':
     case 'for-stepped': {
-      return range(a, value, keyword);
+      return range(a, value, `${keyword} `);
     }
     default:
       return undefined;

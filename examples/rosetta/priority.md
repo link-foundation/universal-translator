@@ -88,6 +88,22 @@ python3 experiments/issue-57-session/controlled-python.py 796 1392 | bun experim
 python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-ruby.mjs ruby all
 ```
 
+## PHP inputs
+
+Both [PHP editions](priority/php.mjs) use explicit captures, array appends
+and the PHP common library for file operations. PHP 5 uses `array(...)`,
+an integer cast for nonnegative floor division and `call_user_func` for
+returned functions. To fit the PHP 5 memory budget, the [sieve recipes](priority/paired-flags.mjs)
+store adjacent flags in the low two bits of each integer. They check
+the old bit before marking a composite again. The native runner caps
+memory at 768 MiB for PHP 5 and 192 MiB for current PHP. Use the archived
+`php5` CLI from [the runtime installer](../../experiments/issue-57-session/install-legacy-runtimes.sh).
+
+```sh
+python3 experiments/issue-57-session/controlled-python.py 1917 8307 | bun experiments/issue-57-session/probe-php.mjs all show
+python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-php.mjs all all
+```
+
 ## Python editions
 
 Rebuild [edition edits](priority/python-editions.jsonl) when changing a

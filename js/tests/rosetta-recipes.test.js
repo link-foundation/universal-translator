@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
+import { pairedFlags } from '../../examples/rosetta/priority/paired-flags.mjs';
+import { phpSource } from '../../examples/rosetta/priority/php.mjs';
 import { rubySource } from '../../examples/rosetta/priority/ruby.mjs';
 
 const name = ['name', 'total'];
@@ -42,5 +44,71 @@ describe('Ruby priority inputs', () => {
       )
     );
     assert.ok(code.endsWith('  total = 0\n  i = i + stride0\nend\n'));
+  });
+});
+
+describe('PHP priority inputs', () => {
+  const one = ['number', '1'];
+  const two = ['number', '2'];
+
+  it('distinguishes array and division syntax and keeps dollar signs literal', () => {
+    const rows = [
+      [
+        0,
+        'declare',
+        { name, value: ['array', { elements: ['items', [one]] }] },
+      ],
+      [
+        0,
+        'array-append',
+        { array: name, value: ['integer-divide', { left: one, right: two }] },
+      ],
+      print(['text', '$total']),
+    ];
+    const modern = phpSource(rows, 'php');
+    const legacy = phpSource(rows, 'php@5');
+    assert.ok(modern.includes('$total = [1];\n$total[] = intdiv(1, 2);'));
+    assert.ok(legacy.includes('$total = array(1);\n$total[] = (int) (1 / 2);'));
+    for (const code of [modern, legacy]) {
+      assert.ok(code.endsWith('echo "\\$total", "\\n";\n'));
+    }
+  });
+
+  it('captures outer variables and uses the legacy callback spelling', () => {
+    const closure = ['lambda-without-parameters', { body: name }];
+    const rows = [print(['invoke-without-arguments', { target: closure }])];
+    expect(phpSource(rows, 'php@5')).toContain(
+      'call_user_func(function () use ($total) { return $total; })'
+    );
+    expect(phpSource(rows, 'php')).toContain(
+      '(function () use ($total) { return $total; })()'
+    );
+    expect(
+      phpSource([print(['list-directory', { path: ['text', '.'] }])], 'php')
+    ).toContain('utListDirectory(".")');
+  });
+
+  it('pairs fixed flags only when every store sets one and the buffer stays local', () => {
+    const length = ['add', { left: ['name', 'limit'], right: one }];
+    const buffer = [
+      1,
+      'declare',
+      { name, value: ['new-array', { length, fill: zero }] },
+    ];
+    const mark = (index, value) => [1, 'set-element', { name, index, value }];
+    const rows = [buffer, mark(zero, one), mark(one, one), mark(one, one)];
+    const packed = pairedFlags(rows);
+    expect(packed.length).toBe(7);
+    expect(packed.filter(([, key]) => key === 'if').length).toBe(3);
+    for (const extra of [
+      print(name),
+      print(['length', { array: name }]),
+      mark(zero, two),
+      mark(['call-without-arguments', { callee: ['name', 'next'] }], one),
+    ]) {
+      const unsafe = [...rows, extra];
+      expect(pairedFlags(unsafe)).toBe(unsafe);
+    }
+    expect(rows[0][2].value[1].length).toEqual(length);
   });
 });

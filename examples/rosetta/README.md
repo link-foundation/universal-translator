@@ -1293,9 +1293,10 @@ languages are case-sensitive and allow this character at the start of a name.
 Each file declares `"scope": "priority"` so that `probe-priority` runs the
 four programs, all twelve directed translations, the [controlled inputs](priority.md),
 [TypeScript and ES5](priority.md#typescript-and-es5-inputs),
-[Lua](priority.md#lua-inputs), [Ruby](priority.md#ruby-inputs) and the [Python editions](priority.md#python-editions)
+[Lua](priority.md#lua-inputs), [Ruby](priority.md#ruby-inputs), [PHP](priority.md#php-inputs)
+and the [Python editions](priority.md#python-editions)
 with each engine. The full inventory reports both files as incomplete until
-the other 39 textual profiles and both binary inputs are present. Case-insensitive
+the other 37 textual profiles and both binary inputs are present. Case-insensitive
 languages need an independent one-dog observation for the first task, and
 languages limited to ASCII need their identifier restrictions recorded for
 the second. The three-dog observation cannot stand in for either requirement.
@@ -1331,14 +1332,14 @@ node experiments/issue-57-session/priority-exhaustive.mjs
 
 Use a built Rust translator in place of the dash to exercise both engines.
 The hosted `probe-priority` jobs also translate the independent JavaScript
-program to C, Ruby, C++, Java, TypeScript, ECMAScript 5, PHP, Perl,
+program to C, Ruby, C++, Java, TypeScript, ECMAScript 5, PHP, PHP 5, Perl,
 Python 2.7, 3.5, 3.12 and 3.13, Lua 5.4 and 5.1, and R with each engine.
 They run every result, read it back and check the recovered JavaScript.
 The hosted runners use Bun for TypeScript and Node 0.10 for ES5. Set
 `LUA` to select the default Lua interpreter (CI uses `lua5.4`). Install
 both Lua development packages for native I/O. With Rscript and the
 pinned runtimes on your path, reproduce a single program with
-`UT_JS_RUNTIME=bun LUA=lua5.4 bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java,typescript,javascript@es5,php,perl,python@2,python@3.5,python@3.12,python@3.13,lua,lua@5.1,r target/debug/universal-translator`.
+`UT_JS_RUNTIME=bun LUA=lua5.4 bun experiments/issue-57-session/probe-rosetta-targets.mjs 10451 c,ruby,cpp,java,typescript,javascript@es5,php,php@5,perl,python@2,python@3.5,python@3.12,python@3.13,lua,lua@5.1,r target/debug/universal-translator`.
 
 Every priority shard also checks Nim, Julia, Dart, Zig, Scala, Scala 2.9,
 Kotlin, Groovy, C#, Swift, Visual Basic, D, Ada and Pascal. In both

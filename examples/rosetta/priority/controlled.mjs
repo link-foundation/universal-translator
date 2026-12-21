@@ -1,6 +1,7 @@
 // The examples use the public vocabulary and sentence templates directly.
 // Never derive an independent input from an engine's generated translation.
 import { createHash } from 'node:crypto';
+import { phpSource, phpProfiles } from './php.mjs';
 import { rubySource } from './ruby.mjs';
 import { luaProfiles, luaSource } from './lua.mjs';
 import { ecmaSource, ecmaProfiles } from './ecmascript.mjs';
@@ -104,6 +105,7 @@ export const recipeProfiles = [
   ...ecmaProfiles,
   ...luaProfiles,
   'ruby',
+  ...phpProfiles,
 ];
 
 export function sentences(rows, id) {
@@ -129,6 +131,9 @@ export function expand(rows) {
     sources[id] = luaSource(rows, id);
   }
   sources.ruby = rubySource(rows);
+  for (const id of phpProfiles) {
+    sources[id] = phpSource(rows, id);
+  }
   return { sources, sha256: digest(JSON.stringify(sources)) };
 }
 
