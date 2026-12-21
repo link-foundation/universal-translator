@@ -228,6 +228,28 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
+  for (const to of ['vb', 'ada', 'pascal', 'fortran']) {
+    it(`separates case, symbols and literal escape names in ${to}`, () => {
+      const input = {
+        source:
+          'let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid_394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid_394); console.log(dogCount + dogcount);',
+        from: 'javascript',
+        to,
+      };
+      const report = checkEquivalence(translator, input);
+      expect(report.equivalent).toBe(true);
+      expect(report.translation).toContain('utid_394 + utid_3b4');
+      expect(
+        checkEquivalence(translator, {
+          ...input,
+          translation: report.translation.replace(
+            'utid_394 + utid_3b4',
+            'utid_394 + utid_394'
+          ),
+        }).equivalent
+      ).toBe(false);
+    });
+  }
   it('keeps distinct scalar bindings in ASCII Dart identifiers', () => {
     const input = {
       source:

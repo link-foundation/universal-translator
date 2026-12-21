@@ -231,6 +231,31 @@ fn variable_sigils_distinguish_php_and_perl_names_from_keywords() {
 }
 
 #[test]
+fn separates_case_symbols_and_literal_escape_names() {
+    use universal_translator::check_equivalence;
+    let translator = Translator::new();
+    let source = "let dog = 1; let Dog = 2; let DOG = 4; let Δ = 8; let δ = 16; let utid_394 = 32; let dogCount = 64; let dogcount = 128; console.log(dog + Dog + DOG + Δ + δ + utid_394); console.log(dogCount + dogcount);";
+    for to in ["vb", "ada", "pascal", "fortran"] {
+        let check = |translation: Option<&str>| {
+            check_equivalence(
+                &translator,
+                (source, "javascript"),
+                (translation, to),
+                Options::default(),
+            )
+            .unwrap()
+        };
+        let report = check(None);
+        assert!(report.equivalent, "{to}: {:?}", report.differences);
+        assert!(report.translation.contains("utid_394 + utid_3b4"));
+        let changed = report
+            .translation
+            .replace("utid_394 + utid_3b4", "utid_394 + utid_394");
+        assert!(!check(Some(&changed)).equivalent);
+    }
+}
+
+#[test]
 fn distinguishes_scalar_bindings_in_ascii_dart_identifiers() {
     use universal_translator::check_equivalence;
     let source = "let Δ = 1; let δ = 7; let D = 3; let d = 2; console.log(Δ + δ + D + d);";

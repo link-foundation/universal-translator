@@ -43,6 +43,10 @@ export function machineSymbol(identifier, spelled) {
   ) {
     return spelled;
   }
+  return encodedSymbol(identifier);
+}
+
+export function encodedSymbol(identifier) {
   return `utid_${[...identifier].map((c) => c.codePointAt(0).toString(16)).join('_')}`;
 }
 

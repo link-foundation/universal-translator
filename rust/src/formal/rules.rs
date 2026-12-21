@@ -1270,10 +1270,23 @@ fn escaped_binding(name: &str, language: &str, role: Role) -> bool {
     }
 }
 
+fn folded_bindings(language: &str) -> bool {
+    matches!(language, "vb" | "ada" | "pascal" | "fortran")
+}
+
 /// Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 pub fn neutral_names(program: Node, from: &str) -> Node {
     let language = split_version(from).0;
-    let neutral = |name: &str| neutral_name(&restore_reserved(name, language));
+    let neutral = |name: &str| {
+        if folded_bindings(language)
+            && name
+                .get(..5)
+                .is_some_and(|s| s.eq_ignore_ascii_case("utid_"))
+        {
+            return super::names::read_machine_symbol(&name.to_ascii_lowercase());
+        }
+        neutral_name(&restore_reserved(name, language))
+    };
     if !matches!(
         language,
         "javascript"
@@ -1637,12 +1650,55 @@ pub fn copy_reassigned_parameters(mut program: Node, settings: &Settings) -> Nod
     program
 }
 
+// A target can merge two otherwise reversible spellings, such as dogCount
+// and dogcount. Compare names after applying the target's reserved words.
+fn spell_folded_bindings(program: Node, syntax: &Syntax) -> Node {
+    let functions: HashSet<_> = program
+        .nodes("functions")
+        .iter()
+        .filter_map(|item| item.str("name").map(str::to_owned))
+        .collect();
+    let mut names = HashMap::new();
+    let mut used = HashSet::new();
+    let mut collisions = HashSet::new();
+    for id in super::names::declared_names(&program) {
+        let role = if functions.contains(&id) {
+            Role::Function
+        } else {
+            Role::Variable
+        };
+        let spelled = spell_name(&id, syntax.naming_convention(role));
+        let name = avoid_reserved(ascii_name(spelled, syntax.id, false), syntax.id);
+        let key = name.to_lowercase();
+        if !used.insert(key.clone()) {
+            collisions.insert(key);
+        }
+        names.insert(id, name);
+    }
+    rename_declared(program, |id, _| {
+        let name = &names[id];
+        let key = name.to_lowercase();
+        if key.starts_with("utid_")
+            || collisions.contains(&key)
+            || (!id.is_ascii() && id.chars().count() == 1)
+            || (id.is_ascii() && neutral_name(&restore_reserved(name, syntax.id)) != id)
+        {
+            super::names::encoded_symbol(id)
+        } else {
+            name.clone()
+        }
+    })
+}
+
 /// Spell every declared name in the target's naming convention.
 pub fn spell_names(program: Node, settings: &Settings) -> Node {
     let Ok(syntax) = language_syntax(&settings.to) else {
         return program;
     };
     let program = super::function_scope::adapt(program, settings);
+    if folded_bindings(syntax.id) {
+        return spell_folded_bindings(program, &syntax);
+    }
     rename_declared(program, |identifier, role| {
         // Transliterating a mathematical letter could merge Δ with D or δ with d.
         if matches!(syntax.id, "c" | "cpp" | "perl")

@@ -72,6 +72,7 @@ import {
   asciiName,
   avoidReserved,
   declaredNames,
+  encodedSymbol,
   machineSymbol,
   readMachineSymbol,
   nameWords,
@@ -938,12 +939,20 @@ function escapedBinding(identifier, language, role) {
     : language === 'python' && stem === 'range';
 }
 
+const foldedBindings = new Set(['vb', 'ada', 'pascal', 'fortran']);
+
 // Fold naming conventions only where a spelling identifies one binding.
 // Keep distinct names such as dog/Dog and mathematical symbols such as Δ.
 export function neutralNames(program, { from } = {}) {
   const language = from && splitVersion(from).id;
-  const neutral = (identifier) =>
-    neutralName(language ? restoreReserved(identifier, language) : identifier);
+  const neutral = (identifier) => {
+    if (foldedBindings.has(language) && /^utid_/iu.test(identifier)) {
+      return readMachineSymbol(identifier.toLowerCase());
+    }
+    return neutralName(
+      language ? restoreReserved(identifier, language) : identifier
+    );
+  };
   if (
     ![
       'javascript',
@@ -1327,41 +1336,76 @@ export function copyReassignedParameters(program, { to }) {
   };
 }
 
+// A target can merge two otherwise reversible spellings, such as dogCount
+// and dogcount. Compare names after applying the target's reserved words.
+function spellFoldedBindings(program, syntax) {
+  const functions = new Set(program.functions.map((item) => item.name));
+  const names = new Map();
+  const used = new Set();
+  const collisions = new Set();
+  for (const id of declaredNames(program)) {
+    const role = functions.has(id) ? 'function' : 'variable';
+    const spelled = spellName(id, namingConvention(syntax, role));
+    const name = avoidReserved(
+      asciiName(spelled, syntax.id, syntax),
+      syntax.id
+    );
+    const key = name.toLowerCase();
+    if (used.has(key)) {
+      collisions.add(key);
+    }
+    used.add(key);
+    names.set(id, name);
+  }
+  return renameDeclared(program, (id) => {
+    const name = names.get(id);
+    const key = name.toLowerCase();
+    return key.startsWith('utid_') ||
+      collisions.has(key) ||
+      /^[^\p{ASCII}]$/u.test(id) ||
+      (/^\p{ASCII}+$/u.test(id) &&
+        neutralName(restoreReserved(name, syntax.id)) !== id)
+      ? encodedSymbol(id)
+      : name;
+  });
+}
+
 // Spell every declared name in the target's naming convention.
 export function spellNames(program, { from, to, target }) {
   const syntax = languageSyntax(to);
-  return renameDeclared(
-    functionScope(program, from, to),
-    (identifier, role) => {
-      // Transliterating a mathematical letter could merge Δ with D or δ with d.
-      if (
-        ['c', 'cpp', 'perl'].includes(to) &&
-        /^[^\p{ASCII}]$/u.test(identifier)
-      ) {
-        return identifier;
-      }
-      const spelled = spellName(identifier, namingConvention(syntax, role));
-      // Preserve mathematical letters and escape the marker itself on Dart.
-      const name =
-        syntax.machine ||
-        (to === 'dart' &&
-          (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
-          ? machineSymbol(identifier, spelled)
-          : asciiName(spelled, to, syntax);
-      // Ruby treats an initial capital as a constant, even inside a method.
-      if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
-        return `_${name}`;
-      }
-      if (escapedBinding(name, to, role)) {
-        return `${name}_`;
-      }
-      const spelling = avoidReserved(name, to);
-      return target === 'javascript@es5' &&
-        ['require', 'utCommon'].includes(spelling)
-        ? `${spelling}_`
-        : spelling;
+  const scoped = functionScope(program, from, to);
+  if (foldedBindings.has(to)) {
+    return spellFoldedBindings(scoped, syntax);
+  }
+  return renameDeclared(scoped, (identifier, role) => {
+    // Transliterating a mathematical letter could merge Δ with D or δ with d.
+    if (
+      ['c', 'cpp', 'perl'].includes(to) &&
+      /^[^\p{ASCII}]$/u.test(identifier)
+    ) {
+      return identifier;
     }
-  );
+    const spelled = spellName(identifier, namingConvention(syntax, role));
+    // Preserve mathematical letters and escape the marker itself on Dart.
+    const name =
+      syntax.machine ||
+      (to === 'dart' &&
+        (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
+        ? machineSymbol(identifier, spelled)
+        : asciiName(spelled, to, syntax);
+    // Ruby treats an initial capital as a constant, even inside a method.
+    if (to === 'ruby' && /^_*\p{Lu}/u.test(name)) {
+      return `_${name}`;
+    }
+    if (escapedBinding(name, to, role)) {
+      return `${name}_`;
+    }
+    const spelling = avoidReserved(name, to);
+    return target === 'javascript@es5' &&
+      ['require', 'utCommon'].includes(spelling)
+      ? `${spelling}_`
+      : spelling;
+  });
 }
 
 export const contextRules = [
