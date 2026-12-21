@@ -555,3 +555,5 @@ Keep generated runtime headings out of source comment maps. Verify English coin 
 Round binary64 products before subsequent Go arithmetic and preserve browser bundle boundaries. Verify the chi-squared distribution in four languages.
 
 Preserve callback expressions, nested indices, array growth, case-sensitive names and text conversions across controlled languages.
+
+Track split modules and shared library entry points. Translate static text tables with sibling imports through Links.

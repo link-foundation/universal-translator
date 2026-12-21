@@ -373,3 +373,29 @@ passed 898 tests, including the temperature example. These results cover
 the JavaScript reader and writer. They establish neither independent
 source coverage nor native behavior in additional profiles. Keep every
 draft in the incomplete inventory until both engines pass all requirements.
+
+## Split modules and generated inputs
+
+At ca1d9bc7 the [hosted Rust tests](data/2026-12-21/job-156683408217.log.gz)
+passed, including controlled language tests at lines 12629–12633 and
+wide products at line 12893. The [draft workflow](data/2026-12-21/checks-50773789967.log.gz)
+still failed at lines 581–588 and 21576. There were 633 populated tasks,
+539 incomplete and 621 absent, with 1,172 inputs per priority language.
+
+The [33 gaps](data/2026-12-21/batch176-unmapped.log.gz) in the module
+comparison included the [CLI](data/2026-12-21/batch176-map-red.log.gz).
+The JavaScript entry point lives in bin while Rust uses main.rs.
+Several other ports split one file into multiple modules. Match those
+groups explicitly. The [other failure](data/2026-12-21/batch176-library-red.log.gz)
+showed how a re-export could conceal the absence of the shared library
+from the inventory. Include the implementation, alternate entry points
+and declarations. Check the JS source tables against Rust inclusions
+for all 74 language and three ontology inputs.
+
+Run `node scripts/build-parity-inventory.mjs --check` and
+`node bin/universal-translator.js sync --json`. The [report](data/2026-12-21/batch176c-sync.log.gz)
+keeps four unpaired files among 4,603 logical entries, the JavaScript
+sync command and three Tree-sitter adapters. The [46 tests](data/2026-12-21/batch176c-green.log.gz)
+check mappings, symbol discovery and asset paths. Pairing alone cannot
+establish behavioral parity. The [whole-module audit](self-translation.md#sibling-text-modules-on-december-21)
+separately measures actual round trips through Links.

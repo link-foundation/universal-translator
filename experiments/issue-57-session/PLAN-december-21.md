@@ -71,3 +71,7 @@
 - [x] Identify the first failing stage for all 539 partial programs in five controlled profiles. Test all 38 original failures in all 71 profiles and [recheck recursive equivalence](../../docs/case-studies/issue-57/december-21-more.md#controlled-language-expressions-and-array-growth).
 - [ ] Check the Rust implementation and native runs on hosted workers. Keep the 539 cases partial and 621 absent until the remaining work has independent evidence.
 - [ ] Compare the 33 module gaps with actual symbol locations, check explicit pairings and retain genuine omissions in the report. Continue filling missing programs and testing wider profiles.
+
+- [x] Verify hosted Rust and Bun checks at ca1d9bc7. Trace [parity omissions](../../docs/case-studies/issue-57/december-21-more.md#split-modules-and-generated-inputs) and retain four genuine gaps.
+- [x] Translate a catalogue with its dependency, compare 74 native entries and repeat the [whole-module audit](../../docs/case-studies/issue-57/self-translation.md#sibling-text-modules-on-december-21).
+- [ ] Resolve six Scala readback failures across 539 tasks and check native behavior. Track 443 incomplete module translations independently.

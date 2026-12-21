@@ -320,3 +320,25 @@ checks 471 complete modules. The 33 previously reconstructed files still
 round-trip. The remaining 438 include the new JavaScript and Rust readers.
 Run `bun experiments/issue-57-session/audit-self-translation.mjs` for
 per-file obligations and failed stages.
+
+### Sibling text modules on December 21
+
+The natural-language catalogue imports a generated vocabulary. The
+[initial tests](data/2026-12-21/batch177-red.log.gz) show why translating
+an isolated string table loses information. A value in the outer table
+can be a reference to a constant exported from a sibling. Translate the
+binding and its use as separate Links and reconstruct both files. The
+reader rejects dynamic expressions, cycles, extra statements and paths
+outside the sibling directory. Retain the formatting directive as a
+documentation node. A bare leaf after the import changed the path
+parsed from the indented table in the [first attempt](data/2026-12-21/batch177-try.log.gz).
+
+Run `node experiments/issue-57-session/check-text-imports.mjs` to compile
+the resulting Rust module and compare every length-prefixed key and
+value with JavaScript in enumeration order. The [native comparison](data/2026-12-21/batch177d-native.log.gz)
+matched all 74 entries and 878,686 bytes. The [five focused suites](data/2026-12-21/batch177d-tests.log.gz)
+passed 36 tests. The [original audit](data/2026-12-21/batch177-self.jsonl.gz)
+and [new audit](data/2026-12-21/batch177c-self.jsonl.gz) cover the same
+477 files. Reconstruction increased from 33 to 34 files, including
+19 of 232 JavaScript files, 10 of 232 Rust files and 5 of 13 TypeScript
+files. The remaining 443 files still prevent full self-translation.
