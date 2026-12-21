@@ -377,7 +377,10 @@ describe('symbols and unmarked headings in English', () => {
     const source =
       'Let n be 0.\nwhile n is less than 3, do this\n  Print n.\n  Set n to n plus 1.\n';
     expect(translate(source, 'english', 'python')).toBe(
-      'n = 0\nwhile n < 3:\n    print(n)\n    n += 1\n'
+      'for n in range(3):\n    print(n)\n'
+    );
+    expect(translate(`${source}Print n.\n`, 'english', 'python')).toBe(
+      'n = 0\nwhile n < 3:\n    print(n)\n    n += 1\nprint(n)\n'
     );
   });
 

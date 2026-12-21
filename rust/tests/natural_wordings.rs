@@ -194,7 +194,11 @@ fn opens_a_block_after_a_heading_without_its_colon() {
     let source = "Let n be 0.\nwhile n is less than 3, do this\n  Print n.\n  Set n to n plus 1.\n";
     assert_eq!(
         to(source, "english", "python"),
-        "n = 0\nwhile n < 3:\n    print(n)\n    n += 1\n"
+        "for n in range(3):\n    print(n)\n"
+    );
+    assert_eq!(
+        to(&format!("{source}Print n.\n"), "english", "python"),
+        "n = 0\nwhile n < 3:\n    print(n)\n    n += 1\nprint(n)\n"
     );
 }
 
