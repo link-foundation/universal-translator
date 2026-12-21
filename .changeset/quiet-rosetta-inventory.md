@@ -499,3 +499,5 @@ Support up to 128 distinct SQLite instructions under the existing execution limi
 Keep branch-local variables separate from later loop declarations. Accept internal spaces in fixture names and test a search index, a book database, SUBLEQ programs, both rock-paper-scissors variants and the first 400,000 Blum integers.
 
 Share Unicode character input and UTF-8 file operations across C#, Visual Basic, Kotlin, Scala, Groovy and Swift.
+
+Read nested quoted arguments in Swift and Visual Basic interpolation and recover literal line breaks in Visual Basic.

@@ -83,3 +83,15 @@ append. The CI probe also checks Scala, Scala 2.9, Groovy and both
 translators. A period Swift 1 compiler is still missing.
 These measurements do not supply independent programs. The [inventory](data/2026-12-21/batch95-final-inventory.log.gz)
 still fails for 1,160 tasks.
+
+## Swift and Visual Basic interpolation
+
+At 00:29 UTC the [draft checks at d48429c0](data/2026-12-21/pipeline-50699291891.log.gz) reported 5,153 passing Bun tests (line 20927). The inventory still reported 1,160 incomplete contracts (line 779), the only failing job in the summary on line 21243. A [separate run at fab7d46a](data/2026-12-21/job-156423701023.log.gz) still used the old C writer. Lines 2200–2202 show both engines rejecting captured functions. The [JavaScript engine rerun](data/2026-12-20/batch93-compose-after.log.gz) used the environment record introduced by eb6823f8. The hosted check for that change is still needed.
+
+The [generated sources](data/2026-12-21/batch96-samples.log.gz) show two problems. Swift argument strings containing parentheses and Visual Basic arguments containing quotes ended the surrounding interpolated text early. Visual Basic also emits a line break either literally or by joining strings with `vbLf`. Its reader rejected both spellings. Both readers now track the delimiter of each nested call and quoted argument and interpret doubled braces and quotes in the enclosing language. Literal line joins require an unshadowed constant.
+
+Apply the tests from dbef7dc0 to its parent and run
+`bun test js/tests/language-versions.test.js -t 'nested Swift|Visual Basic'`.
+[Three tests failed](data/2026-12-21/batch96-first.log.gz). With both readers updated, [278 focused Bun tests passed](data/2026-12-21/batch96-tests-final.log.gz) and the [parity inventory](data/2026-12-21/batch96-check.log.gz) matched. Rust compilation and the corresponding Rust tests still require a hosted run.
+
+Run `bun experiments/issue-57-session/priority-readback.mjs vb swift swift@1` on the same 504 tasks per profile. Compared with [the stream changes](data/2026-12-21/batch95-after.jsonl.gz), [the new pass](data/2026-12-21/batch96-after.jsonl.gz) and [repeat](data/2026-12-21/batch96-confirm.jsonl.gz) agreed byte for byte. Visual Basic rose from 339 to 467, Swift and Swift 1 from 459 to 482 each. All 174 changed pairs recovered semantic equivalence. Native Visual Basic and current Swift also matched the JavaScript engine's expected observations on [250](data/2026-12-21/batch96-250-native.log.gz), [402](data/2026-12-21/batch96-402-native.log.gz), [634](data/2026-12-21/batch96-634-native.log.gz) and [955](data/2026-12-21/batch96-955-native.log.gz).
