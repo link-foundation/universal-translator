@@ -1,3 +1,4 @@
+import { tetraprimes } from './tetraprimes.mjs';
 import { autogram } from './autogram.mjs';
 import { fibonacciMatrix } from './fibonacci-matrix.mjs';
 import { leadingPowers } from './leading-powers.mjs';
@@ -798,6 +799,7 @@ export const functions = [
   ...symbolOrders,
   ...textIndexes,
   ...tokenGroups,
+  tetraprimes,
   autogram,
   ...englishScales,
   ...wordScans,
