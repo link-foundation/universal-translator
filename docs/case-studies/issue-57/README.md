@@ -1,5 +1,11 @@
 # Issue 57 · Rosetta Code conformance
 
+## December 21 language coverage
+
+The [native checks and CI investigation](december-21.md) reproduce
+a scope error, an integer overflow and a fixture path failure. They
+explain the new job sizes and report five additional program comparisons.
+
 ## December 20 language coverage
 
 The [file and text report](december-20-files.md) traces a Go local assignment

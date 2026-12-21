@@ -495,3 +495,5 @@ Preserve text and real array growth in C and Java. Check Mad Libs, exponential d
 Include C callback examples and check GB IBAN, IP endpoints, Wireworld and four consecutive-prime tasks in Python, JavaScript, Rust and Go.
 
 Support up to 128 distinct SQLite instructions under the existing execution limits. Check expression trees, XML, compass headings, Topswops, Legendre counts and Brilliant numbers.
+
+Keep branch-local variables separate from later loop declarations. Accept internal spaces in fixture names and test a search index, a book database, SUBLEQ programs, both rock-paper-scissors variants and the first 400,000 Blum integers.

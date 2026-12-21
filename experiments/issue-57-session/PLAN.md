@@ -3,6 +3,13 @@
 Objective: implement and verify every issue 57 requirement in PR 58 on
 `issue-57-e3577fb80f73`, with no reduction of the strict conformance gate.
 
+## December 21 continuation
+
+- [x] [Compare five more tasks](../../docs/case-studies/issue-57/december-21.md) across the four priority languages and seven extra targets. Check all 400,000 Blum integers independently and reproduce the Rust overflow.
+- [x] Reproduce the path and scope failures. Verify outer bindings and local filenames. Measure all twelve CI group sizes and test the complete partition.
+- [ ] Verify the Rust scope regression, ES5 output, task durations and two-engine execution on hosted runners.
+- [ ] Measure C# and Kotlin translation and readback for each priority program. Group errors by first failure and check native behavior independently.
+
 ## December 20 continuation
 
 The [requirements and investigation](../../docs/case-studies/issue-57/december-20.md)
@@ -47,7 +54,7 @@ record each batch and the differences between input, execution and equivalence c
 - [ ] Verify the callback files, Wireworld, endpoints, GB example and prime counts with both hosted translators.
 - [x] [Verify Legendre counts, Topswops, XML, arithmetic, compass headings and Brilliant numbers](../../docs/case-studies/issue-57/december-20-files.md#quotient-tables-expression-trees-and-sqlite-bounds). Check both SQLite instruction boundaries and 1,132 inputs per priority language.
 - [ ] Verify the SQLite regression and six new tasks on hosted Rust.
-- [ ] Address 499 partial and 661 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
+- [ ] Address 504 partial and 656 absent task inputs. Keep the 123-profile gate and both binary checks active. Verify each input with both engines. Page 7215 remains blocked.
 
 - [x] Reproduce the five argument failures in priority group 2 and the link
       regression. Record [targeted checks](../../docs/case-studies/issue-57/december-20-words.md).
