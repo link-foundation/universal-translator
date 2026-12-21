@@ -248,7 +248,7 @@ impl Emitter {
             ("array<text>", "dart" | "groovy") => "List<String>",
             ("array<text>", "nim") => "seq[string]",
             ("array<text>", "vb") => "String()",
-            ("array<text>", "pascal") => "array of String",
+            ("array<text>", "pascal") => "array of UTF8String",
             ("array<text>", "swift") => "[String]",
             ("array<text>", "lean") => "Array String",
             ("array<text>", "rocq") => "list string",

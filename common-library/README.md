@@ -89,6 +89,9 @@ final fragment when copying characters.
 Pascal reads one UTF-8 scalar with `ReadCharacter()` and the rest of the
 line with `ReadLine()`. Both call `FileRead` on standard input. A scalar
 read returns an empty string at EOF and preserves CR, LF and NUL.
+`ReadFile`, `WriteFile` and `AppendFile` use byte streams without newline
+or BOM conversion. `ReadFileLines` splits on LF and strips a preceding CR.
+Its array elements use `UTF8String` so lines can exceed 255 bytes.
 
 Go and PHP use `utReadFile` (PHP has a built-in `readfile`). C, C++ and Perl
 use `read_file`, Java uses `CommonLibrary.readFile` and ES5 calls

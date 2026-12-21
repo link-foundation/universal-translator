@@ -422,7 +422,11 @@ it('uses a text array type in both the parameter and the call', () => {
     ['groovy', 'pick(List<String> names)', 'pick(["Amy", "Bea"])'],
     ['nim', 'pick(names: seq[string])', 'pick(@["Amy", "Bea"])'],
     ['vb', 'Pick(names As String())', 'Pick({"Amy", "Bea"})'],
-    ['pascal', 'Pick(const Names: array of String)', "Pick(['Amy', 'Bea'])"],
+    [
+      'pascal',
+      'Pick(const Names: array of UTF8String)',
+      "Pick(['Amy', 'Bea'])",
+    ],
   ]) {
     const emitted = translator.fromMeta(program, target);
     expect(emitted).toContain(parameter);

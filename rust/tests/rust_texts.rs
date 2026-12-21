@@ -583,7 +583,7 @@ fn text_array_parameters_and_calls_use_compatible_types() {
         ("vb", "Pick(names As String())", "Pick({\"Amy\", \"Bea\"})"),
         (
             "pascal",
-            "Pick(const Names: array of String)",
+            "Pick(const Names: array of UTF8String)",
             "Pick(['Amy', 'Bea'])",
         ),
     ] {

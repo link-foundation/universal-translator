@@ -7,7 +7,7 @@ import {
 
 const [
   rust,
-  targets = 'ada,go,c,cpp,php,php@5,perl,java,java@1.4,javascript@es5',
+  targets = 'ada,pascal,go,c,cpp,php,php@5,perl,java,java@1.4,javascript@es5',
 ] = process.argv.slice(2);
 const source = `import { readFileLines } from './common-library.mjs';
 const first = readFileLines("first.txt");
@@ -22,6 +22,10 @@ for (const item of second) {
 }
 `;
 const runs = [
+  {
+    files: { 'first.txt': 'λ'.repeat(300), 'second.txt': '\r' },
+    stdout: `1\n1\n${'λ'.repeat(300)}\n\r\n`,
+  },
   {
     files: { 'first.txt': '', 'second.txt': '\r\n' },
     stdout: '0\n1\n\n',

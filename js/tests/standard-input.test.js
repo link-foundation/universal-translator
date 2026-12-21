@@ -35,6 +35,7 @@ const fileTargets = new Set([
   'swift',
   'swift@1',
   'ada',
+  'pascal',
   'go',
   'perl',
 ]);
@@ -252,6 +253,7 @@ describe('reading a single Unicode scalar', () => {
 
 for (const target of [
   'ada',
+  'pascal',
   'go',
   'c',
   'cpp',
@@ -299,6 +301,7 @@ appendFile("history.txt", "last");
   for (const target of [
     'python',
     'ada',
+    'pascal',
     'go',
     'rust',
     'javascript@es5',

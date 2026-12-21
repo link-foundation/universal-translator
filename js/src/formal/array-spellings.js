@@ -254,7 +254,7 @@ const textArrayTypes = {
   groovy: 'List<String>',
   nim: 'seq[string]',
   vb: 'String()',
-  pascal: 'array of String',
+  pascal: 'array of UTF8String',
   swift: '[String]',
   dart: 'List<String>',
 };

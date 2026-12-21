@@ -1457,6 +1457,7 @@ fn whole_text_file_io_is_independent_of_reading_lines() {
         .unwrap();
     for language in [
         "ada",
+        "pascal",
         "go",
         "php",
         "php@5",
@@ -2564,6 +2565,7 @@ fn standard_input_preserves_order_independently_of_file_support() {
                 | "java"
                 | "java@1.4"
                 | "ada"
+                | "pascal"
                 | "go"
                 | "perl"
                 | "csharp"
@@ -2846,6 +2848,7 @@ appendFile("history.txt", "last");
     for language in [
         "python",
         "ada",
+        "pascal",
         "go",
         "rust",
         "javascript@es5",

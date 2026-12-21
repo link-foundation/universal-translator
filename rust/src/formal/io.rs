@@ -128,12 +128,12 @@ pub(crate) fn supports_text_files(target: &str) -> bool {
     supports(target)
         || target == "javascript@es5"
         || supports_streams(id)
-        || matches!(id, "ada" | "c" | "cpp" | "php" | "perl" | "java")
+        || matches!(id, "ada" | "pascal" | "c" | "cpp" | "php" | "perl" | "java")
 }
 
 pub(crate) fn supports_file_append(target: &str) -> bool {
     let (id, _) = split_version(target);
-    id == "lua" || supports_streams(id) || supports_filesystem(target)
+    matches!(id, "pascal" | "lua") || supports_streams(id) || supports_filesystem(target)
 }
 
 pub(crate) fn supports_filesystem(target: &str) -> bool {
@@ -554,7 +554,14 @@ fn imports_operation(imports: &[String], language: &str, callee: &str) -> bool {
         "pascal" => {
             return matches!(
                 callee,
-                "ReadCharacter" | "ReadLine" | "ReadFileBytes" | "WriteFileBytes"
+                "ReadCharacter"
+                    | "ReadLine"
+                    | "ReadFile"
+                    | "ReadFileLines"
+                    | "WriteFile"
+                    | "AppendFile"
+                    | "ReadFileBytes"
+                    | "WriteFileBytes"
             ) && imports
                 .iter()
                 .any(|line| line.eq_ignore_ascii_case("uses CommonLibrary"));

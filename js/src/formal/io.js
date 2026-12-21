@@ -176,13 +176,18 @@ export function supportsTextFiles(target) {
     supportsIo(target) ||
     target === 'javascript@es5' ||
     supportsStreams(id) ||
-    ['ada', 'c', 'cpp', 'php', 'perl', 'java'].includes(id)
+    ['ada', 'pascal', 'c', 'cpp', 'php', 'perl', 'java'].includes(id)
   );
 }
 
 export function supportsFileAppend(target) {
   const { id } = splitVersion(target);
-  return id === 'lua' || supportsStreams(id) || supportsFilesystem(target);
+  return (
+    id === 'pascal' ||
+    id === 'lua' ||
+    supportsStreams(id) ||
+    supportsFilesystem(target)
+  );
 }
 
 export function supportsFilesystem(target) {
@@ -313,7 +318,16 @@ const libraryBindings = {
     pattern: /^use common_library$/iu,
   },
   pascal: {
-    names: ['ReadCharacter', 'ReadLine', 'ReadFileBytes', 'WriteFileBytes'],
+    names: [
+      'ReadCharacter',
+      'ReadLine',
+      'ReadFile',
+      'ReadFileLines',
+      'WriteFile',
+      'AppendFile',
+      'ReadFileBytes',
+      'WriteFileBytes',
+    ],
     pattern: /^uses CommonLibrary$/iu,
   },
   perl: {

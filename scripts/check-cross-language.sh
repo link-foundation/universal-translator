@@ -393,8 +393,8 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-sources ]]; 
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == file-io-streams ]]; then
-  bun experiments/issue-57-session/linked-streams.mjs "$translator" ada
-  bun experiments/issue-57-session/probe-rosetta-targets.mjs 12142,13766 ada "$translator"
+  bun experiments/issue-57-session/linked-streams.mjs "$translator" ada,pascal
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 12142,13766 ada,pascal "$translator"
   bun experiments/issue-57-session/character-input.mjs "$translator"
   bun experiments/issue-57-session/standard-input.mjs "$translator" --stream-only
 fi
