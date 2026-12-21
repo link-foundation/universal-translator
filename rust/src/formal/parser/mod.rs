@@ -58,6 +58,7 @@ mod questions;
 mod records;
 mod text_literals;
 mod types;
+mod variadic;
 
 pub use types::source_type;
 
@@ -697,7 +698,14 @@ impl Parser {
             last
         };
         // Ruby and Perl may leave out the parentheses of a parameter list.
-        let mut parameters = if self.is("(") {
+        let rest = self.rest_parameter(&function_name)?;
+        let mut parameters = if let Some(id) = &rest {
+            vec![
+                Node::new("Parameter")
+                    .with("name", id.clone())
+                    .with_opt("type", (self.syntax.id == "go").then_some("array")),
+            ]
+        } else if self.is("(") {
             self.parameter_list()?
         } else {
             Vec::new()
@@ -716,6 +724,7 @@ impl Parser {
             self.accept(symbol);
         }
         self.position += self.java_throws_end(0).unwrap_or_default();
+        let body_start = self.position;
         let mut body = self.with_cpp_value_scope(
             std::iter::once(function_name.as_str()).chain(
                 parameters
@@ -726,6 +735,7 @@ impl Parser {
         )?;
         self.close_keyword_block()?;
         self.reject_c_array_parameter_size(&parameters, &body)?;
+        self.check_rest_body(rest.as_deref(), body_start, &body)?;
         self.finish_results(enclosing, &function_name, parameters.len(), &body)?;
         if let Some(unpacked) = self.body_parameters(&mut body, &parameters) {
             parameters = unpacked;
@@ -1687,7 +1697,7 @@ impl Parser {
                 .then(|| self.cpp_string_pointer_argument(&expression))
                 .flatten();
             if self.is("(") {
-                let mut values = self.call_arguments()?;
+                let mut values = self.direct_arguments(&expression)?;
                 if let Some(argument) = pointer_argument {
                     if argument.is("Text") {
                         expression = argument;

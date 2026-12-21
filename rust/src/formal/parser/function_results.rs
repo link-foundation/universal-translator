@@ -179,12 +179,21 @@ impl Parser {
         let Some(results) = self.state.get::<Results>() else {
             return Ok(());
         };
-        let mut counts = results
+        let counts = results
             .functions
             .iter()
             .filter(|(_, s)| s.restricted)
             .map(|(id, s)| (id.as_str(), s.uses))
             .collect::<HashMap<_, _>>();
+        self.validate_direct_calls(counts, Self::invalid_result)
+    }
+
+    // Rest arguments and tuple results both require a closed set of calls.
+    pub(super) fn validate_direct_calls(
+        &self,
+        mut counts: HashMap<&str, usize>,
+        invalid: fn(&Self) -> GrammarError,
+    ) -> Parsed<()> {
         if counts.is_empty() {
             return Ok(());
         }
@@ -193,12 +202,12 @@ impl Parser {
                 && token.style != InterpolationStyle::Plain
                 && counts.keys().any(|&id| token.value.contains(id))
             {
-                return Err(self.invalid_result());
+                return Err(invalid(self));
             }
             if token.kind == TokenType::Name
                 && let Some(count) = counts.get_mut(token.value.as_str())
             {
-                *count = count.checked_sub(1).ok_or_else(|| self.invalid_result())?;
+                *count = count.checked_sub(1).ok_or_else(|| invalid(self))?;
             }
         }
         Ok(())

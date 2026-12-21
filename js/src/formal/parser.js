@@ -10,6 +10,7 @@ import {
   resultValue,
   resultType,
 } from './function-results.js';
+import { checkRestBody, restArguments, restParameter } from './variadic.js';
 import { readLookup } from './sqlite-lookup.js';
 import { readReduction } from './real-reductions.js';
 // Recursive-descent parser driven by the language descriptions in
@@ -718,7 +719,8 @@ class BaseParser {
     const { functionName } = head;
     let { returnType } = head;
     // Ruby and Perl may leave out the parentheses of a parameter list.
-    const parameters = this.is('(') ? this.parameterList() : [];
+    const rest = restParameter(this, functionName);
+    const parameters = rest ?? (this.is('(') ? this.parameterList() : []);
     const enclosing = beginResults(this);
     if (
       this.accept('->') ||
@@ -733,6 +735,7 @@ class BaseParser {
       this.accept(this.syntax.bodyAfter);
     }
     this.position += javaThrowsEnd(this, 0) ?? 0;
+    const bodyStart = this.position;
     const body =
       this.syntax.id === 'cpp'
         ? withCppValueScope(
@@ -746,6 +749,7 @@ class BaseParser {
         : this.block();
     this.closeKeywordBlock();
     rejectCArrayParameterSize(this, parameters, body);
+    checkRestBody(this, rest, bodyStart, body);
     finishResults(this, enclosing, functionName, parameters, body);
     return node('Function', {
       name: functionName,
@@ -1447,7 +1451,7 @@ function postfixCall(parser, expression, typeArguments) {
   const pointerArgument = typeArguments
     ? undefined
     : cppStringPointerArgument(parser, expression);
-  const values = parser.callArguments();
+  const values = restArguments(parser, expression) ?? parser.callArguments();
   if (pointerArgument?.kind === 'Text') {
     return pointerArgument;
   }

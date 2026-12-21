@@ -910,3 +910,53 @@ console.log(capture(pending[0]));"#;
         assert!(error.to_string().contains("closure list"), "{error}");
     }
 }
+
+#[test]
+fn packs_variadic_calls_and_preserves_a_spread_sequence() {
+    for (language, header, body, spread) in [
+        (
+            "javascript",
+            "function show(...items) {",
+            "console.log(items[0]); }",
+            "...data",
+        ),
+        (
+            "python",
+            "def show(*items):",
+            "    print(items[0])",
+            "*data",
+        ),
+    ] {
+        let source = format!("{header}\n{body}\nshow(3, 5)\ndata = [8]\nshow({spread})\n");
+        let result = translate(&source, language, "python");
+        assert!(result.contains("show([3, 5])"));
+        assert!(result.contains("show(data)"));
+    }
+}
+
+#[test]
+fn infers_homogeneous_variadic_arguments_before_emitting_typed_code() {
+    for (args, kind) in [("\"hello\", \"world\"", "string"), ("1.5, 2.5", "float64")] {
+        let source = format!("function show(...xs) {{ console.log(xs[0]); }}\nshow({args});");
+        let result = translate(&source, "javascript", "go");
+        assert!(
+            result.contains(&format!("func show(xs []{kind})")),
+            "{result}"
+        );
+    }
+}
+
+#[test]
+fn rejects_mutable_escaping_or_mixed_variadic_bindings() {
+    let t = Translator::new();
+    for source in [
+        "function show(...xs) { console.log(xs.length); }\nshow(\"x\", 3);",
+        "function show(...xs) { console.log(xs.length); }\nshow(true);",
+        "function show(...xs) { xs[0] = 4; }\nshow(3);",
+        "function show(...xs) { return xs; }\nshow(3);",
+        "function show(...xs) { console.log(xs.length); }\nconst f = show;\nf(3);",
+        "function show(...xs) { console.log(xs[0]); }\nconst a = [1];\nshow(2, ...a);",
+    ] {
+        assert!(t.to_meta(source, "javascript").is_err(), "{source}");
+    }
+}

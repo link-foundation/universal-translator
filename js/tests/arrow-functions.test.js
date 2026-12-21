@@ -843,3 +843,45 @@ console.log(capture(pending[0]));`;
     ).toThrow(/closure list/u);
   }
 });
+
+it('packs direct variadic calls and preserves spread lists', () => {
+  for (const [language, header, body, spread] of [
+    [
+      'javascript',
+      'function show(...items) {',
+      'console.log(items[0]); }',
+      '...data',
+    ],
+    ['python', 'def show(*items):', '    print(items[0])', '*data'],
+  ]) {
+    const source = `${header}\n${body}\nshow(3, 5)\ndata = [8]\nshow(${spread})\n`;
+    const result = translator.translate(source, language, 'python');
+    expect(result).toContain('show([3, 5])');
+    expect(result).toContain('show(data)');
+  }
+});
+
+it('infers homogeneous variadic arguments before emitting typed code', () => {
+  for (const [argumentsText, type] of [
+    ['"hello", "world"', 'string'],
+    ['1.5, 2.5', 'float64'],
+  ]) {
+    const source = `function show(...xs) { console.log(xs[0]); }\nshow(${argumentsText});`;
+    expect(translator.translate(source, 'javascript', 'go')).toContain(
+      `func show(xs []${type})`
+    );
+  }
+});
+
+it('rejects mutable, escaping or mixed variadic bindings', () => {
+  for (const source of [
+    'function show(...xs) { console.log(xs.length); }\nshow("x", 3);',
+    'function show(...xs) { console.log(xs.length); }\nshow(true);',
+    'function show(...xs) { xs[0] = 4; }\nshow(3);',
+    'function show(...xs) { return xs; }\nshow(3);',
+    'function show(...xs) { console.log(xs.length); }\nconst f = show;\nf(3);',
+    'function show(...xs) { console.log(xs[0]); }\nconst a = [1];\nshow(2, ...a);',
+  ]) {
+    expect(() => translator.toMeta(source, 'javascript')).toThrow();
+  }
+});

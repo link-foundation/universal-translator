@@ -147,23 +147,35 @@ export function unpackCall(parser, size, returnBoundary) {
 
 // Keeping or mutating the tuple itself would expose its representation.
 export function validateResults(parser) {
-  if (
-    !parser.resultLists ||
-    ![...parser.resultLists.values()].some(restricted)
-  ) {
+  const counts = new Map();
+  for (const [id, info] of parser.resultLists ?? []) {
+    if (restricted(info)) {
+      counts.set(id, info.uses);
+    }
+  }
+  validateDirectCalls(parser, counts, reject);
+}
+
+// Both rest arguments and multiple results change the call convention.
+// A simple function name may not escape the known direct calls.
+export function validateDirectCalls(parser, counts, fail) {
+  if (!counts.size) {
     return;
   }
   for (const token of parser.tokens) {
-    const spec = parser.resultLists.get(token.value);
     if (token.type === 'text' && token.style && token.style !== 'plain') {
-      for (const [id, info] of parser.resultLists) {
-        if (restricted(info) && token.value.includes(id)) {
-          reject(parser);
+      for (const id of counts.keys()) {
+        if (token.value.includes(id)) {
+          fail(parser);
         }
       }
     }
-    if (token.type === 'name' && restricted(spec) && --spec.uses < 0) {
-      reject(parser);
+    if (token.type === 'name' && counts.has(token.value)) {
+      const remaining = counts.get(token.value);
+      if (!remaining) {
+        fail(parser);
+      }
+      counts.set(token.value, remaining - 1);
     }
   }
 }
