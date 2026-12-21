@@ -441,14 +441,24 @@ fn add_read_names(tree: &Node, names: &mut HashSet<String>) {
 struct Declarer {
     counters: Option<CounterBindings>,
     fresh_counters: bool,
+    block_scoped: bool,
     scope: HashSet<String>,
     read: HashSet<String>,
 }
 
 impl Declarer {
-    fn new(scope: HashSet<String>, body: &Node, lexical: bool, fresh_counters: bool) -> Self {
+    fn new(scope: HashSet<String>, body: &Node, from: &str) -> Self {
+        let (id, version) = super::versions::split_version(from);
+        let lexical = version != Some("es5") && matches!(id, "javascript" | "typescript");
+        let block_scoped = lexical
+            || matches!(
+                id,
+                "go" | "c" | "cpp" | "objc" | "csharp" | "java" | "dart" | "d"
+            );
         Declarer {
-            fresh_counters,
+            // A classic for initializer may become an assignment before a while loop.
+            fresh_counters: block_scoped || id == "python",
+            block_scoped,
             counters: if lexical {
                 CounterBindings::new(body, &scope)
             } else {
@@ -460,16 +470,22 @@ impl Declarer {
     }
 
     fn visit_block(&mut self, mut current: Node) -> Node {
-        // Implicit declarations are local to the block that initializes
-        // them. Writes to names already bound outside the block persist.
+        // A later initializer cannot reuse a declaration from a closed
+        // block. Keep existing outer bindings and preceding reads.
         let mut introduced = Vec::new();
         let statements: Vec<Node> = current
             .node_list("statements")
             .into_iter()
             .map(|statement| {
+                let local = self.block_scoped
+                    && statement.is("Declaration")
+                    && statement.flag("functionScoped") != Some(true)
+                    && statement.str("name").is_some_and(|name| {
+                        !self.scope.contains(name) && !self.read.contains(name)
+                    });
                 let assignment = statement.is("Assignment");
                 let next = self.visit_statement(statement);
-                if assignment && next.is("Declaration") {
+                if local || (assignment && next.is("Declaration")) {
                     introduced.extend(next.str("name").map(str::to_owned));
                 }
                 next
@@ -574,18 +590,12 @@ impl Declarer {
 /// assignment (`x = x + 1`, or `if x > 0` above `x = 0`) is not declared
 /// there: it comes from outside, as in a statement translated on its own.
 pub fn declare_on_first_assignment(program: Node) -> Node {
-    declare_bindings(program, false, false)
+    declare_bindings(program, "")
 }
 
-pub(super) fn declare_bindings(program: Node, lexical: bool, fresh_counters: bool) -> Node {
+pub(super) fn declare_bindings(program: Node, from: &str) -> Node {
     let mut program = map_bodies(program, |item, body| {
-        Declarer::new(
-            parameter_names(item).into_iter().collect(),
-            &body,
-            lexical,
-            fresh_counters,
-        )
-        .visit_block(body)
+        Declarer::new(parameter_names(item).into_iter().collect(), &body, from).visit_block(body)
     });
     if let Some(main) = program.node("main").cloned() {
         let scope = program
@@ -593,7 +603,7 @@ pub(super) fn declare_bindings(program: Node, lexical: bool, fresh_counters: boo
             .into_iter()
             .filter_map(|parameter| parameter.str("name").map(str::to_owned))
             .collect();
-        let main = Declarer::new(scope, &main, lexical, fresh_counters).visit_block(main);
+        let main = Declarer::new(scope, &main, from).visit_block(main);
         program.set("main", main);
     }
     program

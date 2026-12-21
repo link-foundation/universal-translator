@@ -299,3 +299,30 @@ func main() {
     }
   }
 });
+
+it('expires a Go branch declaration before a later loop initializer', () => {
+  const source = `package main
+import "fmt"
+func main() {
+    total := 0
+    if true {
+        k := 9
+        fmt.Println(k)
+        total = k
+    }
+    for k := 1; k < 5; k += 2 {
+        fmt.Println(k)
+        total += k
+    }
+    fmt.Println(total)
+}`;
+  for (const target of ['javascript', 'python', 'rust']) {
+    const out = checkedTranslation(engine, source, 'go', target);
+    if (target === 'javascript') {
+      expect(out).toContain('let k = 1;');
+      assertBehavior(observeProgram, out, target, [
+        { stdout: '9\n1\n3\n13\n' },
+      ]);
+    }
+  }
+});

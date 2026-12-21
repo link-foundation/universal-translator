@@ -89,16 +89,7 @@ pub fn understanding_rules() -> Vec<Rule> {
             drop_parameter_copies(program)
         }),
         rule("declareOnFirstAssignment", |program, settings| {
-            let (id, version) = split_version(&settings.from);
-            let lexical = version != Some("es5") && matches!(id, "javascript" | "typescript");
-            // Classic for initializers lowered to assignments need new
-            // storage when an earlier loop's local counter has expired.
-            let fresh_counters = lexical
-                || matches!(
-                    id,
-                    "python" | "go" | "c" | "cpp" | "objc" | "csharp" | "java" | "dart" | "d"
-                );
-            declare_bindings(program, lexical, fresh_counters)
+            declare_bindings(program, &settings.from)
         }),
         rule("raiseCountingLoops", |program, _| {
             raise_counting_loops(program)

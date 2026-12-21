@@ -350,30 +350,30 @@ export function declareOnFirstAssignment(program, { from } = {}) {
   // Declaration inference also sees classic for initializers when an
   // update or a changing bound requires a while loop. A prior loop's
   // local counter cannot provide storage for that initializer.
-  const freshCounters =
+  const blockScoped =
     lexical ||
-    [
-      'python',
-      'go',
-      'c',
-      'cpp',
-      'objc',
-      'csharp',
-      'java',
-      'dart',
-      'd',
-    ].includes(id);
+    ['go', 'c', 'cpp', 'objc', 'csharp', 'java', 'dart', 'd'].includes(id);
+  const freshCounters = blockScoped || id === 'python';
   const declareIn = (body, known) => {
     const counter = lexical ? counterBindings(body, known) : undefined;
     const scope = new Set(known);
     const read = new Set();
     const visitBlock = (current) => {
-      // Only implicit declarations introduced here need a new declaration
-      // if another block initializes the same name. Outer writes persist.
+      // A later initializer cannot reuse a declaration from a closed
+      // block. Keep existing outer bindings and preceding reads.
       const introduced = [];
       const statements = mapOrigins(current.statements, (statement) => {
+        const local =
+          blockScoped &&
+          statement.kind === 'Declaration' &&
+          !statement.functionScoped &&
+          !scope.has(statement.name) &&
+          !read.has(statement.name);
         const next = visitStatement(statement);
-        if (statement.kind === 'Assignment' && next.kind === 'Declaration') {
+        if (
+          local ||
+          (statement.kind === 'Assignment' && next.kind === 'Declaration')
+        ) {
           introduced.push(next.name);
         }
         return next;

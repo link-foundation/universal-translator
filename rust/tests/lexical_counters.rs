@@ -360,3 +360,45 @@ int main(void) { for (int n = 0; n < 2; n++) { printf("%d\n", n); } for (int n =
         }
     }
 }
+
+#[test]
+fn go_branch_declaration_expires_before_later_loop_initializer() {
+    let source = r#"package main
+import "fmt"
+func main() {
+    total := 0
+    if true {
+        k := 9
+        fmt.Println(k)
+        total = k
+    }
+    for k := 1; k < 5; k += 2 {
+        fmt.Println(k)
+        total += k
+    }
+    fmt.Println(total)
+}"#;
+    let translator = Translator::new();
+    for target in ["javascript", "python", "rust"] {
+        let out = check_equivalence(
+            &translator,
+            (source, "go"),
+            (None, target),
+            Options::default(),
+        )
+        .unwrap();
+        assert!(out.equivalent, "{target} {:?}", out.differences);
+        if target == "javascript" {
+            assert!(
+                out.translation.contains("let k = 1;"),
+                "{}",
+                out.translation
+            );
+            assert!(
+                !out.translation.contains("let total = k;"),
+                "{}",
+                out.translation
+            );
+        }
+    }
+}
