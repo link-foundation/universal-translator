@@ -1237,3 +1237,50 @@ passed in the JavaScript engine. The [inventory](data/2026-12-21/batch237-invent
 still exits 1 with 633 populated, 560 incomplete and 600 absent tasks.
 The [4,631 parity records](data/2026-12-21/batch237b-check.log.gz)
 include four unresolved mappings.
+
+## Closures and multiple results
+
+At 15:17 UTC the [hosted Rust run](data/2026-12-21/job-156852619546.log.gz)
+and [Bun run](data/2026-12-21/job-156852619502.log.gz) for 232414da
+had passed. Lines 10169–10172 of the latter report 5,392 passes and no
+failures. The [inventory](data/2026-12-21/job-156839731307.log.gz)
+at lines 276 and 474 failed with 605 absent and 555 incomplete tasks.
+The [cancelled draft run](data/2026-12-21/checks-50824425718.err.gz)
+did not provide logs for job 156855130527. These results predate the
+following reader changes.
+
+The [closure test](data/2026-12-21/batch239-red.log.gz) failed at the
+arrow on line 79. The reader recognized individual function calls but
+could not retain different captures through an indexed list. Both
+readers now share token patterns that preserve source spans and match
+repeated bindings. For a list built from a single factory, save each
+argument at insertion and run the computation at invocation. Reject
+mixed insertions, shadowing and aliases. The [69 checks](data/2026-12-21/batch239-first.log.gz)
+include repeated and out-of-order access. Page 7461 invokes ten
+distinct closures after the loop. Pages 7434 and 22236 exercise
+subroutine calls and unpacking arguments into different operations.
+
+Line 11 of the [multiple results regression](data/2026-12-21/batch241-red.log.gz)
+shows the parser expected an array literal where a call occurred.
+It now evaluates one call, then reads each result in order from a
+fresh private binding. Test arity, escapes and name collisions with
+`bun test js/tests/array-growth.test.js`. Native compilation caught
+a separate bug. In the [first comparison](data/2026-12-21/batch241b-native.log.gz)
+Go reported a slice returned as an integer on line 3. Rust also
+rejected the scalar signature. Both readers must use the existing
+`array` type for integer lists. The [regression](data/2026-12-21/batch241c-typed.log.gz)
+also covers three values.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - --readback 7461 7434 22236 7921`.
+The [closure](data/2026-12-21/batch239b-native.log.gz),
+[call](data/2026-12-21/batch240b-native.log.gz) and
+[multiple-result](data/2026-12-21/batch241c-native.log.gz)
+runs passed 31 comparisons per task. The [closure](data/2026-12-21/batch239b-readback.jsonl.gz),
+[call](data/2026-12-21/batch240b-readback.jsonl.gz) and
+[return](data/2026-12-21/batch241b-readback.jsonl.gz) readbacks cover
+29 profiles each. These JavaScript checks, [834 focused tests](data/2026-12-21/batch242b-sync.log.gz)
+and [95 assignment tests](data/2026-12-21/batch242-assign.log.gz)
+leave hosted Rust validation open. The [inventory](data/2026-12-21/batch241c-inventory.log.gz)
+counts 1,197 inputs per priority language, 633 populated tasks, 564
+partial and 596 absent. The [4,635 parity records](data/2026-12-21/batch242b-check.log.gz)
+still have four gaps.

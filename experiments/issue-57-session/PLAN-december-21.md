@@ -122,3 +122,6 @@
 
 - [x] Reproduce the radix and member ambiguity. [Verify decimal, binary exponent and suffix parsing](../../docs/case-studies/issue-57/december-21-more.md#floating-point-notation-and-exact-rounding) against 622 independent values in both decoders and page 6131 in four source languages.
 - [ ] Verify hosted Rust and Bun and the outstanding native profiles. Extend shared rules to multiple results, captured values and function calls. Track 1,193 priority inputs each, 560 partial and 600 absent tasks, four module mapping gaps, the self-translation audit and the full gate.
+
+- [x] [Verify captures, calls and multiple results](../../docs/case-studies/issue-57/december-21-more.md#closures-and-multiple-results) across four source languages. Reproduce the typed array return error and check the emitted code with both native compilers.
+- [ ] Verify hosted Rust and Bun. Cover variadic calls, named arguments and nested procedures. Track 1,197 priority inputs each, 564 partial and 596 absent tasks, four module mapping gaps, the self-translation audit and the full gate.
