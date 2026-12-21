@@ -7,7 +7,8 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 
 - [x] [Verify Pascal files, paths, arrays and Unicode scalar iteration](../../docs/case-studies/issue-57/december-21.md#pascal-paths-arrays-and-repeated-allocation). Both Ada and Pascal pass 494 of 511 partial tasks on JavaScript read-back.
 - [x] [Verify Pascal growth, Cholesky and pivoted LU, C results and hosted Rust import ordering](../../docs/case-studies/issue-57/december-21.md#pascal-append-and-two-matrix-decompositions). Check the 29 stale Pascal integer searches.
-- [ ] Verify both hosted engines at 1,146 inputs per priority profile. Continue the matrix tasks and measure the remaining function values.
+- [x] [Verify Ada vector growth and Householder QR](../../docs/case-studies/issue-57/december-21.md#ada-vector-storage-and-householder-qr). Confirm the Pascal fixture repair and 1,146 inputs per priority profile in the hosted draft.
+- [ ] Verify Rust and both native engines, add rectangular SVD, and measure function values in both Pascal and Ada.
 
 - [x] [Verify Ada I/O, parameterless calls and Ada and Pascal base conversions](../../docs/case-studies/issue-57/december-21.md#ada-files-bare-calls-and-signed-radix-conversions) in focused tests and native probes.
 - [ ] Verify hosted Rust, both native engines, draw ordering, array growth and function values on the remaining Ada cases.

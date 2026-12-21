@@ -753,3 +753,50 @@ and native C probes for [6760](data/2026-12-21/batch136-native.log.gz)
 and [6783](data/2026-12-21/batch137-more.log.gz) pass locally.
 [Inventory](data/2026-12-21/batch137-inventory.log.gz) at 5cfc10e4 has
 1,146 sources in each priority language. The two new tasks are partial.
+
+## Ada vector storage and Householder QR
+
+The [draft run at 488bdf3e](data/2026-12-21/pipeline-50727028585.log.gz)
+passed the Bun tests after the Pascal fixture refresh. Lines 499–511 report
+1,146 equivalent inputs for each of the 12 language pairs. The required
+inventory still fails at lines 286–287 and 21163. It found 633 populated,
+513 partial and 647 absent contracts.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 7300` for
+[QR decomposition](data/2026-12-21/batch138-native.log.gz). Check the two
+products QᵀQ and QR and compare the least-squares residual with every
+design column. This checks both published fits and an inconsistent
+constant fit independently of Householder reflections. All 17 checks and
+[11 additional native probes](data/2026-12-21/batch138-more.log.gz) passed with
+the JavaScript engine. The [updated inventory](data/2026-12-21/batch139-inventory.log.gz)
+has 1,147 examples per priority language.
+
+Apply the Ada test from da1eef4b to its parent and run
+`bun test js/tests/array-growth.test.js -t 'owned Ada'`.
+[Line 11](data/2026-12-21/batch139-red.log.gz) rejects the first append.
+Both writers now instantiate a vector for each element type that needs it.
+Keep ordinary arrays at routine boundaries, copy elements before resizing,
+and reject aliases. Both readers check the import, generic arguments,
+constructor, variable and operation. An unrelated package cannot stand in
+for the verified implementation.
+
+The first [GNAT probe](data/2026-12-21/batch139-gnat.log.gz) exposed an
+index wider than the container count in a-convec.adb at lines 1074 and 1736.
+Limit the last index to one less than Count_Type'Last. Copy the common
+library and `experiments/issue-57-session/ada_append.adb` to a scratch
+directory and run `gnatmake -gnat2022 -gnata -gnatwa -gnatwe ada_append.adb`.
+[All three types](data/2026-12-21/batch139-gnat2.log.gz) passed. Compile the
+mixed text and real example in the unit test with the same flags to
+reproduce [the missing Unbounded_String import and obsolete padding syntax](data/2026-12-21/batch139-mixed.log.gz).
+The generic needs the type and its equality visible even with fully qualified
+text conversions. [The corrected output](data/2026-12-21/batch139-mixed2.log.gz)
+prints the bee and 2.75. Both readers still accept the previous printer.
+Compare the [regression](data/2026-12-21/batch139-print-red.log.gz) and
+[20 passing tests](data/2026-12-21/batch139-print.log.gz).
+
+All [22 array tests](data/2026-12-21/batch139-tests.log.gz) and
+[14 native Ada probes](data/2026-12-21/batch139-native.log.gz) passed with
+the JavaScript engine. In the [Ada round trips](data/2026-12-21/batch139-after.jsonl.gz),
+511 of 514 partial tasks preserve meaning. Pages 245, 1917 and 10163
+still require function values. Native checks on a subset give no guarantee
+for the other translations.
