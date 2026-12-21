@@ -58,7 +58,7 @@ fn zig_grows_only_owned_slices() {
     let meta = translator.to_meta(foreign, "zig").unwrap();
     assert!(
         !universal_translator::meta::ontology::terms_of(&meta).contains("array-growth"),
-        "{meta}"
+        "{meta:?}"
     );
 }
 
