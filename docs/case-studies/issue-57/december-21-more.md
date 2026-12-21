@@ -887,3 +887,67 @@ The [pinned programs](data/2026-12-21/batch203-pinned.log.gz) and
 [independent programs](data/2026-12-21/batch203-independent.log.gz)
 together reproduced the [combined Java log](data/2026-12-21/batch203-binaries.log.gz)
 in the same order, byte for byte.
+
+## Returned and writable Zig slices
+
+The [inventory at 14c74dab](data/2026-12-21/job-156779943509.log.gz)
+reports 633 populated, 611 absent and 549 incomplete at lines 312–313.
+Line 511 records exit 1. The hosted [Rust suite](https://github.com/link-foundation/universal-translator/actions/runs/50802493842/job/156786269142) passed.
+
+Run `bun experiments/issue-57-session/priority-native.mjs zig 11404`.
+Page 11404 passed semantic read-back even though the
+[generated function](data/2026-12-21/batch204-before.log.gz) declared an
+integer result and freed its local storage on return. Compiling it
+[failed](data/2026-12-21/batch202-native.log.gz) at lines 14 and 24.
+Both writers now keep mutable slices in the program arena through the
+caller's last use. The [failing test](data/2026-12-21/batch204-red.log.gz)
+checks the return type and lifetime. All [four native runs](data/2026-12-21/batch204-native.log.gz)
+matched, including recursion.
+
+The [nested loop failure](data/2026-12-21/batch205-red.log.gz) at line 11
+came from treating the inner counter as a later use of the outer one.
+Respect the inner binding, check bounds and preserve uses in compound
+updates. This recovered [ten loops and two controls](data/2026-12-21/batch205-readback.jsonl.gz).
+For Unicode iteration, split one stable UTF-8 buffer at scalar boundaries.
+The [new operation](data/2026-12-21/batch206-red.log.gz) passed
+[36 native cases](data/2026-12-21/batch206-native.log.gz) but exposed a
+[missing module](data/2026-12-21/batch206-native-gold.log.gz) when compiling
+the reverse-string example in isolation. Copying the module into the
+build directory [fixed that case](data/2026-12-21/batch206-native-recheck.log.gz).
+
+A [read-only slice check](data/2026-12-21/batch208-red.log.gz) rejected
+writes through a parameter. Follow writes backwards through aliases and
+calls until the set of writable parameters stabilizes. The resulting
+types allow sorting in place and preserve read-only inputs. Run
+`bun test js/tests/{real-numbers,text-operations,lexical-counters}.test.js`
+and `bun experiments/issue-57-session/priority-native.mjs zig 889 2337 9408 9712 9753 9920 18610`.
+All [seven outputs](data/2026-12-21/batch208-native.log.gz) and
+[446 focused checks](data/2026-12-21/batch208-sync.log.gz) passed. The
+[550-program sweep](data/2026-12-21/batch208-readback.jsonl.gz) recovered
+526 meanings in the JavaScript engine. The other 24 involve growth,
+callbacks, radix conversion or names.
+
+## Metallic ratios
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 12619`.
+For each coefficient from zero through nine, compare the first 15 terms
+and the first equal successive approximations rounded to 32 decimal places.
+Repeat the golden ratio at 256 places. The four programs use decimal
+digits. The reference checks the rounded root independently with an
+integer inequality. All [17 comparisons](data/2026-12-21/batch207b-native.log.gz)
+and [29 additional semantic comparisons](data/2026-12-21/batch207b-readback.jsonl.gz)
+passed locally through the JavaScript engine.
+
+In [the first R run](data/2026-12-21/batch207-r.log.gz), lines 2–7 show
+the missing value from overflow. The scaled sum flowed through a
+temporary before becoming the next term, so a direct assignment test
+missed it. Apply the [regression](data/2026-12-21/batch207-red.log.gz)
+from f486cf9d to its parent and run
+`bun test js/tests/integer-arithmetic.test.js -t 'scaled recurrence'`.
+The wider recurrence passed in [R](data/2026-12-21/batch207b-r.log.gz),
+[C](data/2026-12-21/batch207b-c.log.gz), [C++](data/2026-12-21/batch207b-cpp.log.gz)
+and [Java](data/2026-12-21/batch207b-java.log.gz).
+The [inventory](data/2026-12-21/batch208b-inventory.log.gz) has 1,183 inputs
+in each priority language. The first local invocation exhausted a
+[self-imposed 125 MiB Node heap](data/2026-12-21/batch208-inventory.log.gz).
+Bun with `--smol` reported all 1,160 incomplete or absent contracts.

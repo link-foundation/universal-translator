@@ -104,3 +104,6 @@
 
 - [x] Verify hosted Rust and Bun at efee7d5e. Check [three four-language additions](../../docs/case-studies/issue-57/december-21-more.md#decimal-powers-air-mass-and-cycles), test Zig on all 549 partial programs and compare native streams, paths and arguments. Reproduce the managed binary timeout and verify the split against a combined Java run.
 - [ ] Verify both groups of 33 managed comparisons in CI. Test Zig slice lifetimes on page 11404, scalar iteration on 9984 and loop recovery on ten programs. Check all 1,182 priority inputs per language. Keep 549 incomplete, 611 absent, four unmatched modules and 443 incomplete module translations open. The inventory includes blocked page 7215.
+
+- [x] Reproduce the recursive Zig slice, nested counter, Unicode and forwarding regressions, compare all affected programs and validate [metallic ratios](../../docs/case-studies/issue-57/december-21-more.md#metallic-ratios) in both precisions.
+- [ ] Verify hosted tests on both engines and the two managed groups. Of 550 partial programs, check the 16 Zig growth cases, four callbacks, two integer conversions and two naming differences. Keep 610 absent tasks, four mapping gaps, the module audit and full gate open.

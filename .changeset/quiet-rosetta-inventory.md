@@ -575,3 +575,5 @@ Translate Julia file, stream and array operations in both engines and verify sig
 Preserve Dart callbacks, arguments, file operations and growable lists in both translators. Keep Julia directory calls and integer search fixtures in sync.
 
 Support Zig streams, directory operations and process arguments in both translators. Verify Knuth power chains, air mass and Gregorian cycles in four languages.
+
+Keep returned Zig slices alive, track writes through forwarded arguments and preserve Unicode iteration and nested counters. Check metallic ratios at 32 and 256 places.
