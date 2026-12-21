@@ -573,3 +573,5 @@ Preserve Nim callback indentation and distinct identifiers. Add stream, file, Un
 Translate Julia file, stream and array operations in both engines and verify signed circle tangency and super-d numbers in four languages.
 
 Preserve Dart callbacks, arguments, file operations and growable lists in both translators. Keep Julia directory calls and integer search fixtures in sync.
+
+Support Zig streams, directory operations and process arguments in both translators. Verify Knuth power chains, air mass and Gregorian cycles in four languages.

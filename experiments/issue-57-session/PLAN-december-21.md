@@ -101,3 +101,6 @@
 
 - [x] Diagnose the Julia fixture and Rust path regressions at 98588ab2. Check 29 regenerated inputs, then [compare Dart callbacks, file operations and growth](../../docs/case-studies/issue-57/december-21-more.md#dart-callbacks-and-growable-lists) against 546 partial contracts and native samples.
 - [ ] Verify hosted Rust, Bun and native checks on the combined changes. Exercise exact decimal powers across four languages, continue filling 614 absent cases and investigate missing operations in wider profiles. The full gate and module audit remain open.
+
+- [x] Verify hosted Rust and Bun at efee7d5e. Check [three four-language additions](../../docs/case-studies/issue-57/december-21-more.md#decimal-powers-air-mass-and-cycles), test Zig on all 549 partial programs and compare native streams, paths and arguments. Reproduce the managed binary timeout and verify the split against a combined Java run.
+- [ ] Verify both groups of 33 managed comparisons in CI. Test Zig slice lifetimes on page 11404, scalar iteration on 9984 and loop recovery on ten programs. Check all 1,182 priority inputs per language. Keep 549 incomplete, 611 absent, four unmatched modules and 443 incomplete module translations open. The inventory includes blocked page 7215.

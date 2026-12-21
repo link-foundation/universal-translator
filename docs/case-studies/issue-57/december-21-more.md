@@ -799,3 +799,91 @@ independent Dart input.
    array job. The [268 focused tests](data/2026-12-21/batch198-sync.log.gz)
    pass and the [parity check](data/2026-12-21/batch198-parity-check.log.gz)
    still lists four gaps.
+
+## Decimal powers, air mass and cycles
+
+Three additions bring each priority language to 1,182 inputs. The
+[inventory](data/2026-12-21/batch203-inventory.log.gz) still fails with
+633 populated, 549 incomplete and 611 absent tasks. Run
+`bun experiments/issue-57-session/priority-probes.mjs - 10656 13592 13030`.
+The JavaScript translator passed 17 checks per program, including all
+twelve direct translations. The wider checks here cover recursive meaning
+in that engine. Native evidence is separate.
+
+- For [Knuth's power tree](../../../examples/rosetta/priority/power-tree.mjs),
+  breadth-first discovery visits ancestors from root to leaf, giving
+  1, 2, 3, 5, 10, 20, 40, 43 for exponent 43. Multiply little-endian decimal
+  digits and restore the sign and fractional places. Compare with a tree
+  of complete paths and arbitrary-precision integer exponentiation for
+  26 cases, including 3 to power 191 and 1.1 to power 81.
+  [Four languages](data/2026-12-21/batch199-native.log.gz),
+  [29 further profiles](data/2026-12-21/batch199-readback.jsonl.gz)
+  and [Dart execution](data/2026-12-21/batch199-dart.log.gz) passed.
+- For air mass, integrate along the ray using Simpson's rule. Check
+  against Gaussian quadrature in height with a squared integration
+  variable to remove the singularity at the horizon. An [infinite limit](data/2026-12-21/batch200-air.err.gz)
+  defeated the independent R integrator. A finite three-million-metre
+  path leaves negligible density even at the horizon. Run
+  `Rscript --vanilla experiments/issue-57-session/air-mass.R`.
+  [All 38 results](data/2026-12-21/batch200a-air.log.gz) agree at five
+  decimal places for zenith angles 0 through 90 degrees at both elevations.
+- For biorhythms, test only the historical mathematical cycles. Compare
+  Gregorian day counts against UTC date differences over ten date pairs,
+  including the different leap rules for 1900 and 2000. Both tasks reuse
+  the sine series from the great-circle example, whose sources remain
+  unchanged. See [four-language results](data/2026-12-21/batch200-native.log.gz),
+  [29 more profiles](data/2026-12-21/batch200-readback.jsonl.gz)
+  and [native R](data/2026-12-21/batch200-r.log.gz).
+
+## Zig streams and command arguments
+
+Use Zig 0.17.1 from the [release index](data/2026-12-21/zig201-index.json.gz).
+To repeat the semantic comparison run
+`bun experiments/issue-57-session/priority-readback.mjs zig`. For native
+observations run `bun experiments/issue-57-session/priority-native.mjs zig`
+with the page numbers in the [argument log](data/2026-12-21/batch202-native.log.gz).
+
+1. [Five input tests failed](data/2026-12-21/batch201-red.log.gz).
+   Read a Unicode scalar and a line from one buffer, including a scalar
+   split after its first byte, and keep returned data alive in an arena.
+   Compare [character boundaries](data/2026-12-21/batch201b-character.log.gz),
+   [writes](data/2026-12-21/batch201-streams.log.gz),
+   [links and paths](data/2026-12-21/batch201-links.log.gz) and
+   [two generated examples](data/2026-12-21/batch201-native-gold.log.gz).
+   A list of lines still lost its type and its iteration became a counting
+   loop. Preserving `[]const []const u8` raised the result from
+   [466](data/2026-12-21/batch201-readback.err.gz) to
+   [492](data/2026-12-21/batch201b-readback.err.gz) of 549.
+2. [Two argument tests failed](data/2026-12-21/batch202-red.log.gz).
+   Keep the process parameter through parsing. Require the exact import,
+   signature and a single registration of that parameter before converting
+   the read to the shared operation. Check both choices for including the
+   program name and reject a substituted argument. The
+   [generated example](data/2026-12-21/batch202-native-gold.log.gz),
+   [293 tests](data/2026-12-21/batch202-sync.log.gz) and 38 native runs
+   across 11 programs passed. Of [504 semantic successes](data/2026-12-21/batch202-readback.jsonl.gz),
+   page 11404 still fails compilation because the function returns a slice
+   where Zig emitted an integer. Page 9984 needs Unicode iteration.
+
+## Managed binary comparison time
+
+At efee7d5e the [draft checks](data/2026-12-21/checks-50798561158.log.gz)
+reported the inventory failure at lines 284–285 and 483. Bun and Rust
+passed in the [full run](https://github.com/link-foundation/universal-translator/actions/runs/50798545240).
+The [native job](data/2026-12-21/job-156767569142.log.gz) started managed
+binaries at line 4034. It completed 65 of 66 target comparisons. Lines
+4102–4104 show the last JVM result and exit 124. Compilers continued
+to produce results throughout the step. The previous four runs took
+210, 210, 176 and 199 seconds. A single shared 300-second limit left
+the final CIL comparison vulnerable to variation in compiler startup times.
+
+Run `bun test js/tests/workflow-reliability.test.js` for the
+[regression](data/2026-12-21/batch203-red.log.gz) and
+[41 passing tests](data/2026-12-21/batch203-workflow.log.gz). Keep the
+same limit for each family of three programs across 11 targets. Repeat
+`ROSETTA_FILE_IO_TARGET=java ROSETTA_FILE_IO_GROUP=managed bun experiments/issue-57-session/verify-file-input-output.mjs - binaries`
+with the final word replaced by `pinned` then `independent`.
+The [pinned programs](data/2026-12-21/batch203-pinned.log.gz) and
+[independent programs](data/2026-12-21/batch203-independent.log.gz)
+together reproduced the [combined Java log](data/2026-12-21/batch203-binaries.log.gz)
+in the same order, byte for byte.
