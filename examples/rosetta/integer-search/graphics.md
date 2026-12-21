@@ -173,12 +173,19 @@ with a 150-degree turn, starting at length 5 and adding 3 per step.
 The programs use unit directions in thousandths. One updates the
 angle incrementally and the other evaluates it by segment number.
 
-[Page 12766](../12766.json) draws a closed order-three Sierpiński square.
-The [two programs](square-curve.mjs) locate the connector for each of the
-256 strokes by reading base-four digits in opposite directions. A separate
-recursive drawing constructs the reference coordinates. Pipe the output of
-either program through `node examples/rosetta/integer-search/render-plot.mjs 12766`
-to draw the [square](../../../docs/case-studies/issue-57/rosetta-square.png).
+[Page 12766](../12766.json) draws the [order-three square](../../../docs/case-studies/issue-57/rosetta-square.png)
+with 340 orthogonal strokes. In the [square programs](square-curve.mjs),
+JavaScript locates each stroke within the four smaller paths or the
+eight connectors on a side. Python folds the palindromic turn sequence
+in half at each level to decide whether to turn left or right.
+
+[Page 12774](../12774.json) draws the [order-three Sierpiński curve](../../../docs/case-studies/issue-57/rosetta-curve.png)
+with diagonal connectors. The [two programs](diagonal-curve.mjs) locate the
+connector for each of the 256 strokes by reading base-four digits in
+opposite directions. Each page uses a separate recursive drawing as a
+reference. Pipe either program's output through
+`node examples/rosetta/integer-search/render-plot.mjs 12766` or substitute
+`12774` for the second page.
 
 Pages 11914 and 12767 draw order-three Koch and Sierpiński arrowhead
 curves. Each segment has length 1000 with the vertical projection of

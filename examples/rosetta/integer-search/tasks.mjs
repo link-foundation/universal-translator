@@ -164,6 +164,7 @@ import { hilbert, peano } from './space-filling.mjs';
 import { dragon, fibonacciWord } from './folding-curves.mjs';
 import { koch, arrowhead } from './subdivision.mjs';
 import { flowControl } from './flow-control.mjs';
+import { diagonalCurve } from './diagonal-curve.mjs';
 import { squareCurve } from './square-curve.mjs';
 import { archimedean, polyspiral, coordinatePairs } from './spirals.mjs';
 import { mandelbrot, juliaSet, voronoi } from './escape-plots.mjs';
@@ -693,6 +694,7 @@ export const integerGroups = {
     fibonacciWord,
     arrowhead,
     squareCurve,
+    diagonalCurve,
     archimedean,
     babylonian,
     polyspiral,
