@@ -486,7 +486,9 @@ pub(super) fn path_operation(language: &str, callee: &str) -> Option<(&'static s
         "pascal" => callee.starts_with("CommonLibrary."),
         "php" => callee.starts_with("ut"),
         "javascript" | "java" => !callee.contains(['_', '.']) && !callee.starts_with("ut"),
-        "c" | "cpp" | "perl" | "lua" | "r" => callee.contains('_') && !callee.contains('.'),
+        "c" | "cpp" | "perl" | "lua" | "r" | "julia" => {
+            callee.contains('_') && !callee.contains('.')
+        }
         _ => false,
     };
     if matches {
