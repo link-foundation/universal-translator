@@ -108,7 +108,14 @@ pub(super) fn find_runtime(
         if !top_level(source, start, syntax) {
             continue;
         }
-        let Some(end) = library_end(source, start, &routine.replace("$TEXT$", name), syntax) else {
+        let body = routine.replace("$TEXT$", name);
+        let mut end = library_end(source, start, &body, syntax);
+        if end.is_none() && syntax.id == "ada" {
+            // Earlier translations wrote the zero padding with a () aggregate.
+            let previous = body.replace("[others => '0']", "(others => '0')");
+            end = library_end(source, start, &previous, syntax);
+        }
+        let Some(end) = end else {
             continue;
         };
         library.bindings.push(name.to_owned());

@@ -291,6 +291,14 @@ fn reads_a_lean_float_as_a_real() {
 }
 
 #[test]
+fn reads_the_previous_ada_real_printer() {
+    let written = write(PROGRAM, "ada");
+    let previous = written.replace("[others => '0']", "(others => '0')");
+    assert_ne!(previous, written);
+    assert_eq!(read(&previous, "ada"), read(&written, "ada"));
+}
+
+#[test]
 fn writes_a_real_literal_ada_reads_as_a_real() {
     let ada = write("console.log(1e21);\nconsole.log(-40.0);\n", "ada");
     assert!(ada.contains("Real_Text (1.0e+21)"), "{ada}");

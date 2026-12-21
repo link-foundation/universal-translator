@@ -74,7 +74,7 @@ procedure Main is
                 Ada.Strings.Fixed.Trim (Big.To_String (Pick / Step), Ada.Strings.Left);
             Count : constant Natural := Shown'Length;
             Point : constant Integer := Count + Power - Places;
-            Zeros : constant String (1 .. 21) := (others => '0');
+            Zeros : constant String (1 .. 21) := [others => '0'];
         begin
             if Count <= Point and then Point <= 21 then
                 return Sign & Shown & Zeros (1 .. Point - Count);

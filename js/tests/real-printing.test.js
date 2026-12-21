@@ -226,6 +226,13 @@ describe('the routine of a printed real, read back', () => {
     );
   });
 
+  it('uses Ada 2022 aggregates and reads the previous real printer', () => {
+    const written = write(program, 'ada');
+    const previous = written.replace("[others => '0']", "(others => '0')");
+    expect(previous).not.toBe(written);
+    expect(read(previous, 'ada')).toBe(read(written, 'ada'));
+  });
+
   it('writes a real literal Ada reads as a real', () => {
     const ada = write('console.log(1e21);\nconsole.log(-40.0);\n', 'ada');
     expect(ada).toContain('Real_Text (1.0e+21)');

@@ -50,12 +50,13 @@ function runtimeSource(source, syntax, routine, name) {
       if (!topLevel(source, match.index, syntax)) {
         continue;
       }
-      const end = libraryEnd(
-        source,
-        match.index,
-        routine.replaceAll('$TEXT$', match[1]),
-        syntax
-      );
+      const body = routine.replaceAll('$TEXT$', match[1]);
+      let end = libraryEnd(source, match.index, body, syntax);
+      if (end === undefined && syntax.id === 'ada') {
+        // Earlier translations wrote the zero padding with a () aggregate.
+        const previous = body.replace("[others => '0']", "(others => '0')");
+        end = libraryEnd(source, match.index, previous, syntax);
+      }
       if (end === undefined) {
         continue;
       }
