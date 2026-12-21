@@ -800,3 +800,47 @@ the JavaScript engine. In the [Ada round trips](data/2026-12-21/batch139-after.j
 511 of 514 partial tasks preserve meaning. Pages 245, 1917 and 10163
 still require function values. Native checks on a subset give no guarantee
 for the other translations.
+
+## Singular vectors, inverse interpolation and CLI package sources
+
+The [draft at 32914930](data/2026-12-21/pipeline-50728938014.log.gz)
+passed all 12 priority directions on 1,147 inputs apiece (lines 499–516).
+The strict inventory still rejects 514 incomplete and 646 absent tasks
+(lines 286–287 and 21167). [The integer search failure](data/2026-12-21/job-156530267655.log.gz)
+at lines 2191–2193 and 2213–2214 records the earlier Pascal name change.
+The regenerated fixtures passed the hosted Bun checks at 32914930.
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 18335`
+and repeat with page 5873. The
+[rectangular SVD](data/2026-12-21/batch140-native.log.gz) fixture checks
+orthogonality of both bases and reconstructs the input, including a wide
+matrix, repeated values, deficient rank and the zero matrix. The
+[Thiele fixture](data/2026-12-21/batch141-native.log.gz) checks the three
+inverse estimates of π and additional interpolated values against native
+mathematical functions. Both passed 17 checks with the JavaScript engine.
+The [new inventory](data/2026-12-21/batch141-inventory.log.gz) has 1,149
+inputs in each priority profile, 633 populated, 516 partial and 644 absent.
+
+[Additional SVD probes](data/2026-12-21/batch140-more.log.gz) exposed two
+lost declarations in both Ruby and PHP at ontology lines 381 and 570.
+Apply the lexical counter tests from be1c833a to its parent and run
+`bun test js/tests/lexical-counters.test.js -t 'separates foreach'`.
+[Line 11](data/2026-12-21/batch140-loop-red.log.gz) shows the reader treated
+a later declaration of x as assignment to a previous loop element.
+Use the fresh variable analysis already used for Python. Retain the old
+binding if there was a preceding declaration or the program reads the
+element before replacing it. All [16 tests](data/2026-12-21/batch140-final-tests.log.gz)
+and [both native reruns](data/2026-12-21/batch140-ruby-php.log.gz) passed.
+[Both readers](data/2026-12-21/batch140-after.jsonl.gz) recovered all 515
+partial tasks at that point. The additional [Ada and Pascal SVD](data/2026-12-21/batch140-ada.log.gz)
+and [interpolation](data/2026-12-21/batch141-ada.log.gz) probes passed.
+
+The [file stream job](data/2026-12-21/job-156530270877.log.gz) stopped before
+running tests at lines 675–677. An unrelated Microsoft feed returned HTTP 403
+during the runner-wide package update and APT exited with 100. Use the same
+isolated signed Ubuntu sources for both the update and the CLI package
+installations in every file and portable job. Apply the new test from
+6fa9913c on its parent to reproduce [the unrestricted update](data/2026-12-21/batch142-red.log.gz)
+at line 11. Run `bun test js/tests/native-setup-scripts.test.js js/tests/workflow-reliability.test.js`.
+All [55 tests](data/2026-12-21/batch142-setup-final.log.gz) passed, including
+the missing Python path and propagation of a failed installation.

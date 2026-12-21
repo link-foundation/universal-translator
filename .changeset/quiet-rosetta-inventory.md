@@ -525,3 +525,5 @@ Preserve isolated random draws in Ada and Pascal expressions. Support Pascal UTF
 Append to owned Pascal arrays and preserve real array results in C callers. Check Cholesky and pivoted LU decomposition in Python, JavaScript, Go and Rust.
 
 Translate owned array growth to Ada vectors, preserve older real printers and verify Householder QR and least squares in the four priority languages.
+
+Check singular value decomposition and inverse interpolation in four languages. Preserve fresh locals after Ruby and PHP loops and isolate CLI tool installation from unrelated feeds.
