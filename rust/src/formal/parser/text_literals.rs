@@ -5,6 +5,44 @@ use crate::formal::lexer::{InterpolationStyle, Token, TokenType, decode_escapes_
 use crate::meta::{GrammarError, Node, text};
 
 impl Parser {
+    // Ordinary calls have escaped arguments. Only the imported macro
+    // interprets them as format patterns.
+    pub(super) fn nim_template(&mut self) -> Parsed<Option<Node>> {
+        if self.syntax.id != "nim"
+            || !self.is("(")
+            || self.kind(1) != TokenType::Text
+            || self.peek(1).style != InterpolationStyle::Plain
+            || !self.is_at(")", 2)
+        {
+            return Ok(None);
+        }
+        let imported = self
+            .tokens
+            .windows(2)
+            .any(|pair| pair[0].value == "import" && pair[1].value == "strformat")
+            || self.tokens.windows(4).any(|items| {
+                items[0].value == "import"
+                    && items[1].value == "std"
+                    && items[2].value == "/"
+                    && items[3].value == "strformat"
+            });
+        if !imported
+            || self
+                .tokens
+                .windows(2)
+                .any(|pair| pair[0].value == "proc" && pair[1].value == "fmt")
+        {
+            return Ok(None);
+        }
+        self.expect("(")?;
+        let mut template = self.next()?;
+        self.expect(")")?;
+        template.decoded = true;
+        template.style = InterpolationStyle::Braces;
+        template.value = decode_escapes_for(&template.value, "nim");
+        self.text_literal(&template).map(Some)
+    }
+
     // String.raw keeps backslashes but still evaluates substitutions.
     pub(super) fn raw_template(&mut self) -> Parsed<Option<Node>> {
         if !matches!(self.syntax.id, "javascript" | "typescript")
@@ -72,7 +110,7 @@ impl Parser {
             }));
         }
         let mut parts = Vec::new();
-        for piece in split_interpolation(&token.value, style)? {
+        for piece in split_interpolation(&token.value, style, self.syntax.id == "nim")? {
             match piece {
                 Piece::Literal(literal) => parts.push(text(decode(&literal))),
                 Piece::Code(code) => {

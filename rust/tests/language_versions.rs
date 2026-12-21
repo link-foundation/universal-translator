@@ -644,6 +644,27 @@ fn distinguishes_stored_perl_truth_values_from_numeric_counters() {
 }
 
 #[test]
+fn distinguishes_nim_raw_fmt_strings_from_escaped_arguments() {
+    let ordinary = r#"import std/strformat
+echo fmt("{{ {Pick(\"\\}\", \"{\")} }}\n")"#;
+    let raw = r#"import std/strformat
+echo fmt"\n\{Pick(""\}"", ""{"")}""#;
+    assert_eq!(
+        read(ordinary, "nim").trim(),
+        r#"console.log(`{ ${Pick("}", "{")} }\n`);"#
+    );
+    assert_eq!(
+        read(raw, "nim").trim(),
+        r#"console.log(`\\n\\${Pick("}", "{")}`);"#
+    );
+    assert!(read(r#"echo fmt("{n}")"#, "nim").contains(r#"fmt("{n}")"#));
+    let source = r#"const out = `{ ${Pick("}", "{")} }\n`;"#;
+    let nim = written(source, "nim");
+    assert!(nim.contains(ordinary.split_once("echo ").unwrap().1));
+    assert_eq!(read(&nim, "nim").trim(), source);
+}
+
+#[test]
 fn keeps_nested_quote_scopes_in_interpolated_text() {
     for (language, input) in [
         (

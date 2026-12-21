@@ -90,13 +90,40 @@ impl Emitter {
         Ok(pieces.join(" + "))
     }
 
+    // strformat reads a decoded pattern. fmt"..." is a raw literal, so
+    // use an ordinary string argument for escapes and quotes in fields.
+    fn nim_interpolation(&mut self, parts: &[Node]) -> Result<String> {
+        self.uses.insert("strformat");
+        let mut pattern = String::new();
+        for part in parts {
+            if part.is("Text") {
+                pattern.push_str(
+                    &part
+                        .str("value")
+                        .unwrap_or_default()
+                        .replace('{', "{{")
+                        .replace('}', "}}"),
+                );
+            } else {
+                pattern.push('{');
+                pattern.push_str(&self.expression(part)?.replace('}', "\\}"));
+                pattern.push('}');
+            }
+        }
+        Ok(if pattern.contains(['"', '\\', '\n', '\r', '\t', '\0']) {
+            format!("fmt({})", self.quote(&pattern))
+        } else {
+            format!("fmt\"{pattern}\"")
+        })
+    }
+
     pub(crate) fn base_interpolation(&mut self, parts: &[Node]) -> Result<String> {
         if super::text_building::requires_concatenation(&self.syntax, parts) {
             return self.concatenation(parts);
         }
         if let Some((prefix, open, close, format)) = embedding(self.id()) {
             if self.id() == "nim" {
-                self.uses.insert("strformat");
+                return self.nim_interpolation(parts);
             }
             return Ok(format!(
                 "{prefix}{}",

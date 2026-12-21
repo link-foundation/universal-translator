@@ -602,6 +602,25 @@ it('distinguishes stored Perl truth values from numeric counters', () => {
   ).toEqual([]);
 });
 
+it('distinguishes Nim raw fmt strings from escaped arguments', () => {
+  const ordinary =
+    'import std/strformat\necho fmt("{{ {Pick(\\"\\\\}\\", \\"{\\")} }}\\n")';
+  const raw = 'import std/strformat\necho fmt"\\n\\{Pick(""\\}"", ""{"")}"';
+  expect(translate(ordinary, 'nim', 'javascript').trim()).toBe(
+    'console.log(`{ ${Pick("}", "{")} }\\n`);'
+  );
+  expect(translate(raw, 'nim', 'javascript').trim()).toBe(
+    'console.log(`\\\\n\\\\${Pick("}", "{")}`);'
+  );
+  expect(translate('echo fmt("{n}")', 'nim', 'javascript')).toContain(
+    'fmt("{n}")'
+  );
+  const source = 'const out = `{ ${Pick("}", "{")} }\\n`;';
+  const nim = translate(source, 'javascript', 'nim');
+  expect(nim).toContain(ordinary.split('echo ')[1]);
+  expect(translate(nim, 'nim', 'javascript').trim()).toBe(source);
+});
+
 it('keeps nested quote scopes in interpolated text', () => {
   for (const [language, input] of [
     ['csharp', 'System.Console.WriteLine($"{{ {Pick("}", "{")} }}");'],

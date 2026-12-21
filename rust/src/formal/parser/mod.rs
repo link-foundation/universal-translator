@@ -1754,6 +1754,11 @@ impl Parser {
             TokenType::Text => return self.text_literal(&token),
             TokenType::Name if token.sigiled() => return Ok(name(token.value)),
             TokenType::Name => {
+                if token.value == "fmt"
+                    && let Some(literal) = self.nim_template()?
+                {
+                    return Ok(literal);
+                }
                 if token.value == "String"
                     && let Some(literal) = self.raw_template()?
                 {

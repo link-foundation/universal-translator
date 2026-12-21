@@ -8,6 +8,22 @@ import routines from '../../../data/runtime/text-building.json' with { type: 'js
 const runtimeId = (id) => (id === 'objc' ? 'c' : id);
 const runtimeName = (id) => (id === 'zig' ? 'utText' : 'ut_text');
 
+// strformat parses a decoded string. Quote the assembled pattern once,
+// including the source of each field. fmt"..." is a raw string in Nim.
+export function nimInterpolation(emitter, parts) {
+  emitter.uses.add('strformat');
+  const pattern = parts
+    .map((part) =>
+      part.kind === 'Text'
+        ? part.value.replaceAll('{', '{{').replaceAll('}', '}}')
+        : `{${emitter.expression(part).replaceAll('}', '\\}')}}`
+    )
+    .join('');
+  return /["\\\n\r\t\0]/u.test(pattern)
+    ? `fmt(${emitter.quote(pattern)})`
+    : `fmt"${pattern}"`;
+}
+
 // A literal inside a replacement field can close the Python f-string or
 // introduce a forbidden backslash. Literal segments outside fields are safe.
 export function requiresConcatenation(syntax, parts) {

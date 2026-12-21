@@ -45,12 +45,21 @@ fn starts_with_at(value: &[char], index: usize, prefix: &str) -> bool {
 /// Split interpolated text into literal strings and code pieces. Nested
 /// brackets inside the embedded expression are balanced, so `"\(f(x))"`
 /// works.
-pub fn split_interpolation(value: &str, style: InterpolationStyle) -> Parsed<Vec<Piece>> {
+pub fn split_interpolation(
+    value: &str,
+    style: InterpolationStyle,
+    nim: bool,
+) -> Parsed<Vec<Piece>> {
     let characters: Vec<char> = value.chars().collect();
     let mut pieces = Vec::new();
     let mut literal = String::new();
     let mut index = 0;
     while index < characters.len() {
+        if nim && characters[index] == '\\' {
+            literal.push('\\');
+            index += 1;
+            continue;
+        }
         if let Some((code, end)) = embedded_code(&characters, index, style)? {
             if !literal.is_empty() {
                 pieces.push(Piece::Literal(std::mem::take(&mut literal)));
@@ -202,7 +211,17 @@ pub(super) fn field_tokens(
     syntax: &Syntax,
     style: InterpolationStyle,
 ) -> Parsed<Vec<Token>> {
-    let mut tokens = tokenize(code, syntax)?;
+    let mut tokens = if syntax.id == "nim" {
+        tokenize(
+            &code
+                .replace("\\}", "}")
+                .replace("\\{", "{")
+                .replace("\\:", ":"),
+            syntax,
+        )?
+    } else {
+        tokenize(code, syntax)?
+    };
     if has_nested_quotes(style) && style != InterpolationStyle::HashBraces {
         tokens.retain(|t| t.kind != TokenType::Comment);
     }

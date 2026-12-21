@@ -49,6 +49,7 @@ import {
   dotConcatenation,
   exactIntegerText,
   luaConcatenation,
+  nimInterpolation,
   prepareCText,
   requiresConcatenation,
 } from './text-building.js';
@@ -586,7 +587,7 @@ class BaseEmitter {
   // Text with the computed parts embedded between delimiters.
   embedded(parts, { prefix = '', open, close, format }) {
     if (this.id === 'nim') {
-      this.uses.add('strformat');
+      return nimInterpolation(this, parts);
     }
     return `${prefix}"${parts.map((part) => (part.kind === 'Text' ? this.escape(part.value, { format }) : `${open}${this.expression(part)}${close}`)).join('')}"`;
   }

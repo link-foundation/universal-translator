@@ -47,7 +47,7 @@ import { questionSuffix, propertyAssignment } from './question-parser.js';
 import { withObjpakParser } from './objpak-reader.js';
 import { withQueryParser } from './query-parser.js';
 import { parseSource } from './source-parser.js';
-import { parseTextLiteral, rawTemplate } from './parse-text-literal.js';
+import { builtinTemplate, parseTextLiteral } from './parse-text-literal.js';
 import { prefixType, sourceType } from './type-metadata.js';
 import {
   cppDirectInitializer,
@@ -1391,8 +1391,8 @@ class BaseParser {
         if (sigiled(token)) {
           return name(token.value);
         }
-        if (token.value === 'String') {
-          const template = rawTemplate(this);
+        {
+          const template = builtinTemplate(this, token.value);
           if (template) {
             return template;
           }

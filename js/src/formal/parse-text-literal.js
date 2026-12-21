@@ -17,7 +17,11 @@ export function parseTextLiteral(token, syntax, DialectParser) {
     );
   }
   const parts = [];
-  for (const piece of splitInterpolation(token.value, style)) {
+  for (const piece of splitInterpolation(
+    token.value,
+    style,
+    syntax.id === 'nim'
+  )) {
     if (typeof piece === 'string') {
       parts.push(text(decode(piece)));
     } else {
@@ -56,7 +60,10 @@ export function parseTextLiteral(token, syntax, DialectParser) {
 // Within an expression a comment separates tokens without introducing
 // a statement. Its braces and quote marks were skipped by the scanner.
 function fieldTokens(code, syntax, style) {
-  const tokens = tokenize(code, syntax);
+  const tokens = tokenize(
+    syntax.id === 'nim' ? code.replace(/\\([{}:])/gu, '$1') : code,
+    syntax
+  );
   return hasNestedQuotes(style) && style !== 'hash-braces'
     ? tokens.filter((item) => item.type !== 'comment')
     : tokens;
@@ -92,7 +99,7 @@ const dollarStyles = new Set([
 
 // Split interpolated text into literal strings and { code } pieces. Nested
 // brackets inside the embedded expression are balanced, so "\(f(x))" works.
-function splitInterpolation(value, style) {
+function splitInterpolation(value, style, nim) {
   const pieces = [];
   let literal = '';
   const flush = () => {
@@ -103,6 +110,10 @@ function splitInterpolation(value, style) {
   };
   let index = 0;
   while (index < value.length) {
+    if (nim && value[index] === '\\') {
+      literal += value[index++];
+      continue;
+    }
     const code = embeddedCode(value, index, style);
     if (code) {
       flush();
@@ -199,9 +210,43 @@ function closingIndex(value, start, close) {
   return end;
 }
 
+// In the ordinary call spelling, Nim decodes escapes before strformat
+// sees the pattern. Leave user-defined fmt procedures as ordinary calls.
+function nimTemplate(parser) {
+  if (
+    parser.syntax.id !== 'nim' ||
+    !parser.is('(') ||
+    parser.peek(1).type !== 'text' ||
+    parser.peek(1).style !== 'plain' ||
+    !parser.is(')', 2) ||
+    !parser.tokens.some(
+      (t, i, tokens) =>
+        t.value === 'strformat' &&
+        (tokens[i - 1]?.value === 'import' ||
+          (tokens[i - 1]?.value === '/' &&
+            tokens[i - 2]?.value === 'std' &&
+            tokens[i - 3]?.value === 'import'))
+    ) ||
+    parser.tokens.some(
+      (t, i, tokens) => t.value === 'fmt' && tokens[i - 1]?.value === 'proc'
+    )
+  ) {
+    return undefined;
+  }
+  parser.expect('(');
+  const template = parser.next();
+  parser.expect(')');
+  return parser.textLiteral({
+    ...template,
+    style: 'braces',
+    decoded: true,
+    value: decodeEscapes(template.value, 'nim'),
+  });
+}
+
 // String.raw keeps the literal segments of a template, including backslashes.
 // Substitution expressions still use the ordinary ECMAScript grammar.
-export function rawTemplate(parser) {
+function rawTemplate(parser) {
   if (
     !['javascript', 'typescript'].includes(parser.syntax.id) ||
     !parser.is('.', 0) ||
@@ -233,4 +278,11 @@ export function rawTemplate(parser) {
     decoded: true,
     value: template.value.replace(/\r\n?/gu, '\n'),
   });
+}
+
+export function builtinTemplate(parser, value) {
+  if (value === 'String') {
+    return rawTemplate(parser);
+  }
+  return value === 'fmt' ? nimTemplate(parser) : undefined;
 }

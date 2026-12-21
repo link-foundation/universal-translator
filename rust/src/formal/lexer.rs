@@ -1172,7 +1172,8 @@ impl<'a> Lexer<'a> {
         }
         let start = self.index + prefix.map_or(0, |prefix| prefix.chars().count());
         let quote = self.source[start];
-        let doubled = self.syntax.doubled_quotes;
+        let doubled =
+            self.syntax.doubled_quotes || (self.syntax.id == "nim" && prefix == Some("fmt"));
         let multiline = quote == '`' || matches!(self.syntax.id, "rocq" | "sql" | "vb");
         let raw_gml = self.syntax.id == "gml" && prefix.is_none();
         let style = interpolation_style(self.syntax, quote, prefix);

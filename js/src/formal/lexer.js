@@ -790,7 +790,9 @@ class Lexer {
     }
     const start = prefixed ? this.index + prefixed.length : this.index;
     const quote = this.source[start];
-    const doubled = Boolean(this.syntax.doubledQuotes);
+    const doubled =
+      Boolean(this.syntax.doubledQuotes) ||
+      (this.syntax.id === 'nim' && prefixed === 'fmt');
     const triple =
       this.syntax.id === 'python' &&
       this.source.startsWith(quote.repeat(3), start);
