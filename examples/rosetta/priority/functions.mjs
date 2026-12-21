@@ -1,3 +1,4 @@
+import { splitmix } from './splitmix64.mjs';
 import { xorshift, pcg32 } from './word-streams.mjs';
 import { mrg } from './mrg32k3a.mjs';
 import { eulerPowers } from './euler-powers.mjs';
@@ -962,6 +963,7 @@ export const functions = [
   mrg,
   xorshift,
   pcg32,
+  splitmix,
   fibonacciMatrix,
   leadingPowers,
   thinning,
