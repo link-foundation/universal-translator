@@ -52,3 +52,7 @@
 - [x] Recover all 91 failed R round trips and run the repaired programs in R. Compare 210 signed radix boundaries and check the parity manifest.
 - [ ] Complete the 536-program R execution sweep and inspect every failure. Verify the Ada assertions and both R emitters on hosted runners.
 - [ ] Check the 536 partial contracts against further languages, fill the 624 missing contracts, verify both binary formats and resolve the 33 parity gaps. Keep the mandatory inventory gate and every independent-source requirement.
+
+- [x] Run all 536 R programs, trace the two native failures and [verify both regressions](../../docs/case-studies/issue-57/december-21-more.md#r-sequence-types-and-multiplication-before-reduction). Check the full R read-back set after both changes.
+- [ ] Verify hosted lint, both Rust regressions, R native execution and the Ada divisor assertion. Compare the inventory independently of the twelve priority directions.
+- [ ] Add independent English coin problem solvers for page 9573. Compare amounts, counts, ratios and differences with an enumeration oracle and include inconsistent or underdetermined inputs.

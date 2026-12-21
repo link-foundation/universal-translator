@@ -101,3 +101,45 @@ ROSETTA_VERBOSE=1 bun --smol experiments/issue-57-session/probe-rosetta-targets.
 bun --smol experiments/issue-57-session/radix-native.mjs r
 bun --smol test js/tests/{integer-literals,standard-input,array-growth,ontology,rosetta-rules,rust-texts,for-each,layout}.test.js
 ```
+
+## R sequence types and multiplication before reduction
+
+At `416ee966` both [draft checks](data/2026-12-21/checks-50764022974.log.gz)
+(lines 7337–7342) and the [full workflow](data/2026-12-21/manual-50764002746.log.gz)
+(lines 606–611) stopped at ESLint. The new R bracket path in
+`indexAfterName` had increased the complexity from 15 to 16. The Perl
+reference test now lives in a separate predicate. The draft's lines
+797–814 report all 1,169 inputs passing in each of twelve directions.
+Lines 584–586 and 783 record the separate inventory failure. There were
+633 populated, 536 incomplete and 624 absent contracts.
+
+The [complete R run](data/2026-12-21/batch170-full.log.gz) passed 534
+programs and exposed two cases where intermediate results were missing
+despite equivalent ontology on read-back.
+
+- At line 264, page 10577 raised an error comparing fifth powers.
+  R can store both `:` and `seq.int` as integer sequences even when
+  supplied with double bounds. Multiplication then overflowed before
+  assignment to the result array. Both writers now convert the sequence
+  with `base::as.double` in wide programs. The readers recognize only
+  that wrapper applied to a range. See the [regression](data/2026-12-21/batch171-r-red.log.gz)
+  and [native result](data/2026-12-21/batch171-r-powers.log.gz).
+- At line 437, page 13749 produced `NA` multiplying two factors
+  before computing their remainder. R uses a helper for truncation
+  towards zero. By the time the writer chose scalar widths, the product
+  was an argument to a call. Both writers now account for computed
+  integer products in call arguments. The [small reproduction](data/2026-12-21/batch171-product-red.log.gz)
+  multiplies 3,999,999 by 2,000 before reducing modulo 4,000,000.
+  The [native program](data/2026-12-21/batch171-wilson.log.gz) passed
+  after the correction.
+
+Both cases run with both engines in the R native CI step. Locally,
+[401 tests](data/2026-12-21/batch171-final.log.gz),
+[536 R semantic comparisons](data/2026-12-21/batch171-r2.jsonl.gz),
+the example output check, lint with zero warnings and the
+[parity inventory](data/2026-12-21/batch171-parity-check3.log.gz) passed.
+
+```sh
+bun --smol test js/tests/{integer-arithmetic,ontology,array-growth}.test.js
+bun --smol experiments/issue-57-session/probe-rosetta-targets.mjs 10577,13749 r -
+```

@@ -547,3 +547,5 @@ Check two-column file formatting, areas of disk unions, resistor networks, postf
 Preserve real counters in TypeScript and JavaScript. Translate Lua closures, array growth, scalar input, process arguments, integer radix operations and POSIX filesystem calls in both engines.
 
 Translate R ranges, eager arguments, vector growth, file operations and signed radix conversions in both engines. Check long integer roots and Ramanujan’s constant in four languages.
+
+Keep R loop counters and intermediate products wide enough for fifth powers and computed remainders.
