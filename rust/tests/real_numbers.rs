@@ -311,6 +311,24 @@ fn round_trips_ada_unconstrained_array_parameters_and_their_lengths() {
 }
 
 #[test]
+fn owns_dynamic_ada_arrays_until_their_block_finishes() {
+    let source = "function check(utHeapPool, n) { const sample = new Array(n).fill(utHeapPool); sample[0] = 9; return sample[0]; } console.log(check(4, 1048577));";
+    let output = translate(source, "javascript", "ada");
+    assert!(output.contains("System.Pool_Local.Unbounded_Reclaim_Pool"));
+    assert!(output.contains("new Integer_Array'[0 .. N - 1 => Ut_Heap_Pool]"));
+    assert!(read_back(source, "ada").contains("index"));
+    let translator = Translator::new();
+    for changed in [
+        output.replace("0 .. N", "1 .. N"),
+        output.replace("'Storage_Pool use ", "'Storage_Pool use Other_"),
+        output.replace("new Integer_Array", "new Real_Array"),
+    ] {
+        assert_ne!(changed, output);
+        assert!(translator.to_meta(&changed, "ada").is_err());
+    }
+}
+
+#[test]
 fn round_trips_ada_text_arrays_with_different_element_lengths() {
     let source = "function first(items) {return items[0];}\nconst words = [\"short\", \"longer\"];\nconsole.log(first(words));\nconsole.log(first([\"small\", \"larger\"]));\n";
     let output = translate(source, "javascript", "ada");

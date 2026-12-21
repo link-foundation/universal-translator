@@ -550,6 +550,26 @@ console.log(total(sample));
     assert.match(readBack(integers, 'ada'), /index/u);
   });
 
+  it('owns dynamically sized Ada arrays until their block finishes', () => {
+    const source =
+      'function check(utHeapPool, n) { const sample = new Array(n).fill(utHeapPool); sample[0] = 9; return sample[0]; } console.log(check(4, 1048577));';
+    const output = translate(source, 'javascript', 'ada');
+    assert.match(output, /System\.Pool_Local\.Unbounded_Reclaim_Pool/u);
+    assert.match(
+      output,
+      /renames .*'\(new Integer_Array'\[0 \.\. N - 1 => Ut_Heap_Pool\]\)\.all/iu
+    );
+    assert.match(readBack(source, 'ada'), /index/u);
+    for (const changed of [
+      output.replace('0 .. N', '1 .. N'),
+      output.replace("'Storage_Pool use ", "'Storage_Pool use Other_"),
+      output.replace('new Integer_Array', 'new Real_Array'),
+    ]) {
+      assert.notEqual(changed, output);
+      assert.throws(() => translator.toMeta(changed, 'ada'));
+    }
+  });
+
   it('round-trips Ada text arrays with different element lengths', () => {
     const source =
       'function first(items) {return items[0];}\n' +

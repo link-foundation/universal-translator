@@ -193,16 +193,10 @@ const statements = (Base) =>
       while (!this.accept('begin')) {
         const variable = this.expectName();
         this.expect(':');
-        this.accept('constant');
-        const arrayType = this.expectName().toLowerCase();
-        const length = this.is('(') ? arrayConstraint(this) : undefined;
-        this.expect(':=');
         statements.push(
-          node('Declaration', {
-            name: variable,
-            type: adaTypes.get(arrayType) ?? 'array',
-            value: length ? this.aggregate(length) : this.expression(),
-          })
+          this.is('system')
+            ? poolArray(this, variable)
+            : localArray(this, variable)
         );
         this.expect(';');
         this.skipLines();
@@ -379,18 +373,68 @@ const expressions = (Base) =>
     }
   };
 
-// The meta language indexes arrays from zero. Do not silently shift
-// the declared range while leaving element accesses unchanged.
+function localArray(parser, name) {
+  parser.accept('constant');
+  const arrayType = parser.expectName().toLowerCase();
+  const length = parser.is('(') ? arrayConstraint(parser) : undefined;
+  parser.expect(':=');
+  return node('Declaration', {
+    name,
+    type: adaTypes.get(arrayType) ?? 'array',
+    value: length ? parser.aggregate(length) : parser.expression(),
+  });
+}
+
+// Recover a single owned array only when the pool, access type, allocator
+// and renaming all agree. An arbitrary pointer alias is not a declaration.
+function poolArray(parser, pool) {
+  if (!parser.localPool) {
+    throw new SyntaxError('Missing System.Pool_Local', parser.peek().line);
+  }
+  const expect = (...tokens) => tokens.forEach((token) => parser.expect(token));
+  expect('system', '.', 'pool_local', '.', 'unbounded_reclaim_pool', ';');
+  parser.skipLines();
+  parser.expect('type');
+  const pointer = parser.expectName();
+  expect('is', 'access');
+  const array = parser.expectName();
+  const type = adaTypes.get(array.toLowerCase());
+  if (!arrayTypes.has(type)) {
+    throw new SyntaxError('Expected an Ada array type', parser.peek().line);
+  }
+  parser.expect(';');
+  parser.skipLines();
+  expect('for', pointer, "'", 'storage_pool', 'use', pool, ';');
+  parser.skipLines();
+  const name = parser.expectName();
+  expect(':', array, 'renames', pointer, "'", '(', 'new', array, "'", '[');
+  const length = arrayLength(parser);
+  parser.expect('=>');
+  const fill = parser.expression();
+  expect(']', ')', '.', 'all');
+  return node('Declaration', {
+    name,
+    type,
+    value: node('NewArray', { length, fill }),
+  });
+}
+
 function arrayConstraint(parser) {
   parser.expect('(');
+  const length = arrayLength(parser);
+  parser.expect(')');
+  return length;
+}
+
+// The meta language indexes arrays from zero. Do not silently shift
+// the declared range while leaving element accesses unchanged.
+function arrayLength(parser) {
   const first = parser.next();
   if (first.type !== 'number' || first.value !== '0') {
     throw new SyntaxError('Ada array indices must start at zero', first.line);
   }
   parser.expect('..');
-  const last = parser.expression();
-  parser.expect(')');
-  return offset(last, 1);
+  return offset(parser.expression(), 1);
 }
 
 // Read the initializers of objects whose types the portable ontology knows.
@@ -480,6 +524,7 @@ const parser = (Base) =>
             }
             unit = unit.toLowerCase();
             this.gnatIO ||= unit === 'gnat.io';
+            this.localPool ||= unit === 'system.pool_local';
             items.push(node('Import', { text: `with ${unit}` }));
           } while (this.accept(','));
           this.expect(';');
@@ -668,6 +713,44 @@ const isArrayDeclaration = (statement) =>
   (arrayTypes.has(statement.type) ||
     ['ArrayLiteral', 'NewArray'].includes(statement.value?.kind));
 
+// Keep small static arrays on the stack. GNAT reclaims the other
+// allocations when the local pool leaves scope, including on return.
+function poolPrefix(program) {
+  const names = new Set();
+  walk(program, ({ name, variable, callee }) => {
+    for (const word of [name, variable, callee]) {
+      if (typeof word === 'string') {
+        names.add(word.toLowerCase());
+      }
+    }
+  });
+  let prefix = 'Ut_Heap_';
+  let suffix = 2;
+  while ([...names].some((name) => name.startsWith(prefix.toLowerCase()))) {
+    prefix = `Ut_Heap${suffix++}_`;
+  }
+  return prefix;
+}
+
+function literalValues(emitter, elements, real) {
+  const values = elements.map((element) =>
+    emitter.expression(
+      realValue(element, real ? 'real' : undefined, emitter.syntax)
+    )
+  );
+  return values.length === 1 ? `[0 => ${values[0]}]` : `[${values.join(', ')}]`;
+}
+
+function allocatedArray(emitter, name, kind, bounds, fill) {
+  emitter.uses.add('ada-local-pool');
+  const pool = `${emitter.poolPrefix}${name}_Pool`;
+  const pointer = `${emitter.poolPrefix}${name}_Access`;
+  emitter.line(`${pool} : System.Pool_Local.Unbounded_Reclaim_Pool;`);
+  emitter.line(`type ${pointer} is access ${kind};`);
+  emitter.line(`for ${pointer}'Storage_Pool use ${pool};`);
+  return `${name} : ${kind} renames ${pointer}'(new ${kind}'[${bounds} => ${fill}]).all;`;
+}
+
 const textEmitter = (Base) =>
   class AdaTextEmitter extends outputEmitter(Base) {
     quote(value) {
@@ -800,7 +883,8 @@ const statementEmitter = (Base) =>
     // Name : Integer_Array (0 .. Last) := [others => V], or the values.
     arrayDeclaration({ name, value, type }, constant = false) {
       const real = type === 'array<real>';
-      const written = `${constant ? 'constant ' : ''}${this.routineType(type ?? 'array')}`;
+      const kind = this.routineType(type ?? 'array');
+      const written = `${constant ? 'constant ' : ''}${kind}`;
       // An existing array or a subprogram result supplies its own bounds.
       if (!['ArrayLiteral', 'NewArray'].includes(value.kind)) {
         return `${name} : ${written} := ${this.expression(value)};`;
@@ -814,17 +898,15 @@ const statementEmitter = (Base) =>
       if (value.kind === 'NewArray' || value.elements.length === 0) {
         const fill =
           value.fill ?? (type === 'array<text>' ? text('') : number(0));
-        values = `[others => ${this.expression(realValue(fill, real ? 'real' : undefined, this.syntax))}]`;
-      } else {
-        const elements = value.elements.map((element) =>
-          this.expression(
-            realValue(element, real ? 'real' : undefined, this.syntax)
-          )
+        const item = this.expression(
+          realValue(fill, real ? 'real' : undefined, this.syntax)
         );
-        values =
-          elements.length === 1
-            ? `[0 => ${elements[0]}]`
-            : `[${elements.join(', ')}]`;
+        if (length.kind !== 'Number' || length.value >= 65536) {
+          return allocatedArray(this, name, kind, bounds, item);
+        }
+        values = `[others => ${item}]`;
+      } else {
+        values = literalValues(this, value.elements, real);
       }
       return `${name} : ${written} (${bounds}) := ${values};`;
     }
@@ -939,6 +1021,7 @@ function runtimePackages(uses, printsReal) {
     ...(uses.has('ada-utf8-encoding')
       ? ['Ada.Strings.UTF_Encoding.Wide_Wide_Strings']
       : []),
+    ...(uses.has('ada-local-pool') ? ['System.Pool_Local'] : []),
     ...(uses.has('ada-command-line') ? ['Ada.Command_Line'] : []),
     ...(uses.has('ada-discrete-random')
       ? ['Ada.Numerics.Discrete_Random']
@@ -956,6 +1039,7 @@ const emitter = (Base) =>
       // Ada.Text_IO may terminate an open line at program exit.
       this.rawTextOutput = literalOutputOnly(program);
       this.builtText = buildsText(program);
+      this.poolPrefix = poolPrefix(program);
       walk(program, ({ kind, type, library }) => {
         if (
           kind === 'ReadFileBytes' ||

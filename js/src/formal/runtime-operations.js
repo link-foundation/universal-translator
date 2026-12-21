@@ -436,7 +436,8 @@ export function prepareRuntimeOperations(emitter, program) {
     }
     if (
       (runtimeOperations[current.kind] ||
-        (helpers[current.kind] && runtimeBody(emitter.id, current.kind))) &&
+        (helpers[current.kind] &&
+          runtimeBody(runtimeTarget(emitter.syntax), current.kind))) &&
       !nativeCppLengthReceiver(emitter.id, current) &&
       !(emitter.id === 'rocq' && current.kind === 'RandomBelow')
     ) {

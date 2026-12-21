@@ -18,6 +18,7 @@ pub(crate) struct Ada;
 #[derive(Default)]
 struct AdaImports {
     gnat_io: bool,
+    local_pool: bool,
 }
 
 fn accept_gnat_output(p: &mut Parser) -> Option<(&'static str, bool)> {
@@ -112,6 +113,8 @@ impl ParserDialect for Ada {
                         unit.push_str(&p.expect_name()?);
                     }
                     p.state::<AdaImports>().gnat_io |= unit.eq_ignore_ascii_case("gnat.io");
+                    p.state::<AdaImports>().local_pool |=
+                        unit.eq_ignore_ascii_case("system.pool_local");
                     items.push(
                         Node::new("Import")
                             .with("text", format!("with {}", unit.to_ascii_lowercase())),
@@ -306,6 +309,12 @@ fn declare_block(p: &mut Parser) -> Parsed {
     while !p.accept("begin") {
         let variable = p.expect_name()?;
         p.expect(":")?;
+        if p.is("system") {
+            found.push(pool_array(p, &variable)?);
+            p.expect(";")?;
+            p.skip_lines();
+            continue;
+        }
         p.accept("constant");
         let array_type = p.expect_name()?;
         let length = p.is("(").then(|| array_constraint(p)).transpose()?;
@@ -326,6 +335,60 @@ fn declare_block(p: &mut Parser) -> Parsed {
     found.extend(statements(p, &|p| p.is("end"))?);
     p.expect("end")?;
     Ok(Node::new("Sequence").with("statements", found))
+}
+
+// The local pool must own the exact access type used in the renaming.
+// Do not infer native array semantics from an arbitrary pointer alias.
+fn pool_array(p: &mut Parser, pool: &str) -> Parsed {
+    if !p.state::<AdaImports>().local_pool {
+        return Err(GrammarError::new("Missing System.Pool_Local"));
+    }
+    for token in [
+        "system",
+        ".",
+        "pool_local",
+        ".",
+        "unbounded_reclaim_pool",
+        ";",
+    ] {
+        p.expect(token)?;
+    }
+    p.skip_lines();
+    p.expect("type")?;
+    let pointer = p.expect_name()?;
+    p.expect("is")?;
+    p.expect("access")?;
+    let array = p.expect_name()?;
+    let kind = ada_type(p, &array)
+        .filter(|kind| is_array_type(kind))
+        .ok_or_else(|| GrammarError::new("Expected an Ada array type"))?;
+    p.expect(";")?;
+    p.skip_lines();
+    for token in ["for", &pointer, "'", "storage_pool", "use", pool, ";"] {
+        p.expect(token)?;
+    }
+    p.skip_lines();
+    let name = p.expect_name()?;
+    for token in [
+        ":", &array, "renames", &pointer, "'", "(", "new", &array, "'", "[",
+    ] {
+        p.expect(token)?;
+    }
+    let length = array_length(p)?;
+    p.expect("=>")?;
+    let fill = p.expression()?;
+    for token in ["]", ")", ".", "all"] {
+        p.expect(token)?;
+    }
+    Ok(Node::new("Declaration")
+        .with("name", name)
+        .with("type", kind)
+        .with(
+            "value",
+            Node::new("NewArray")
+                .with("length", length)
+                .with("fill", fill),
+        ))
 }
 
 /// [others => V] is the array of n values V; [A, B] and [0 => A] list the
@@ -492,6 +555,12 @@ fn skip_declaration(p: &mut Parser) -> Parsed<()> {
 // Array indices in the meta language start at zero.
 fn array_constraint(p: &mut Parser) -> Parsed {
     p.expect("(")?;
+    let length = array_length(p)?;
+    p.expect(")")?;
+    Ok(length)
+}
+
+fn array_length(p: &mut Parser) -> Parsed {
     let first = p.next()?;
     if first.kind != TokenType::Number || first.value != "0" {
         return Err(GrammarError::syntax(
@@ -500,9 +569,7 @@ fn array_constraint(p: &mut Parser) -> Parsed {
         ));
     }
     p.expect("..")?;
-    let last = p.expression()?;
-    p.expect(")")?;
-    Ok(offset(last, 1))
+    Ok(offset(p.expression()?, 1))
 }
 
 /// Read the initializers of objects whose types the portable ontology knows.
@@ -957,6 +1024,7 @@ impl EmitterDialect for Ada {
     /// The subprograms come first, announced by their specifications when
     /// an earlier one calls them, then the variables of the main procedure.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
+        e.state::<PoolPrefix>().0 = pool_prefix(program);
         walk(program, |current| {
             if current.is("Text")
                 && current
@@ -1085,6 +1153,44 @@ fn changes(statements: &[Node], name: &str) -> bool {
     found
 }
 
+#[derive(Default)]
+struct PoolPrefix(String);
+
+fn pool_prefix(program: &Node) -> String {
+    let mut names = std::collections::HashSet::new();
+    walk(program, |node| {
+        for field in ["name", "variable", "callee"] {
+            if let Some(word) = node.str(field) {
+                names.insert(word.to_ascii_lowercase());
+            }
+        }
+    });
+    let mut prefix = "Ut_Heap_".to_owned();
+    let mut suffix = 2;
+    while names
+        .iter()
+        .any(|name| name.starts_with(&prefix.to_ascii_lowercase()))
+    {
+        prefix = format!("Ut_Heap{suffix}_");
+        suffix += 1;
+    }
+    prefix
+}
+
+// GNAT reclaims the entire local pool on block exit, including on return.
+fn allocated_array(e: &mut Emitter, name: &str, kind: &str, bounds: &str, fill: &str) -> String {
+    e.uses.insert("ada-local-pool");
+    let prefix = &e.state::<PoolPrefix>().0;
+    let pool = format!("{prefix}{name}_Pool");
+    let pointer = format!("{prefix}{name}_Access");
+    e.line(&format!(
+        "{pool} : System.Pool_Local.Unbounded_Reclaim_Pool;"
+    ));
+    e.line(&format!("type {pointer} is access {kind};"));
+    e.line(&format!("for {pointer}'Storage_Pool use {pool};"));
+    format!("{name} : {kind} renames {pointer}'(new {kind}'[{bounds} => {fill}]).all;")
+}
+
 /// Name : Integer_Array (0 .. Last) := [others => V], or the values.
 fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Result<String> {
     let array_type = statement.str("type").unwrap_or("array");
@@ -1106,6 +1212,7 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
     } else {
         number(elements.len() as f64)
     };
+    let heap = length.number("value").is_none_or(|size| size >= 65_536.0);
     let bounds = format!("0 .. {}", e.expression(&offset(length, -1))?);
     let values = if value.is("NewArray") || elements.is_empty() {
         let fill = value.node("fill").cloned().unwrap_or_else(|| {
@@ -1115,7 +1222,11 @@ fn array_declaration(e: &mut Emitter, statement: &Node, constant: bool) -> Resul
                 number(0.0)
             }
         });
-        format!("[others => {}]", e.array_value(&fill, real)?)
+        let item = e.array_value(&fill, real)?;
+        if heap {
+            return Ok(allocated_array(e, name, &kind, &bounds, &item));
+        }
+        format!("[others => {item}]")
     } else {
         let written = elements
             .iter()
@@ -1228,6 +1339,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
     }
     if e.uses.contains("ada-utf8-encoding") {
         needed.push("Ada.Strings.UTF_Encoding.Wide_Wide_Strings");
+    }
+    if e.uses.contains("ada-local-pool") {
+        needed.push("System.Pool_Local");
     }
     if e.uses.contains("ada-command-line") {
         needed.push("Ada.Command_Line");

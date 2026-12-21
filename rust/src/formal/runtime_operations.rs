@@ -376,7 +376,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         {
             used.insert(operation.kind);
         } else if let Some(&(kind, _)) = IO_HELPERS.iter().find(|(kind, _)| node.is(kind))
-            && runtime_body(emitter.id(), kind).is_some()
+            && runtime_body(runtime_target(&emitter.syntax), kind).is_some()
         {
             used.insert(kind);
         }
