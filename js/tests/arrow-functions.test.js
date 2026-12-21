@@ -265,10 +265,12 @@ console.log(twice(square, 3));`;
 describe('scalar callback boundaries', () => {
   const grammar = createGrammarTranslator();
   it('infers real parameters at indirect calls and keeps callback types distinct', () => {
-    const source = `function utCallback0(n) { return n > 0.25; }
-function half(n) { return n / 2.0; }
-function testBoth(predicate, second, scale, x) { return predicate(x) && second(scale(x)); }
-if (testBoth(utCallback0, utCallback0, half, 1.5)) { console.log(17); }`;
+    const source = [
+      'function utCallback0(n) { return n > 0.25; }',
+      'function half(n) { return n / 2.0; }',
+      'function testBoth(predicate, second, scale, x) { return predicate(x) && second(scale(x)); }',
+      'if (testBoth(utCallback0, utCallback0, half, 1.5)) { console.log(17); }',
+    ].join('\n');
     const meta = grammar.toMeta(source, 'javascript');
     for (const fn of meta.functions.slice(0, 2)) {
       expect(fn.parameters[0].type).toBe('real');
