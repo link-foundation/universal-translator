@@ -495,15 +495,15 @@ engine. See the [autogram](data/2026-12-21/batch115b-native.log.gz),
 Each also passed the [eleven additional targets](data/2026-12-21/batch117-more.log.gz).
 The ES5 executions used modern Node locally. The historical runtime runs in CI.
 
-* Page 14304 checks all eight sentences and eight variants. Replacing the
+- Page 14304 checks all eight sentences and eight variants. Replacing the
   only b with c also changes the claimed letter. The [first run](data/2026-12-21/batch115-native.log.gz)
   exposed the false negative. Keep the valid substitution and check an
   incorrect count separately.
-* Page 18762 visits both neighbors of each prime through ten million.
+- Page 18762 visits both neighbors of each prime through ten million.
   Run `node experiments/issue-57-session/tetraprimes.mjs --check` to
   [compare](data/2026-12-21/batch116-oracle-check.log.gz) the compact
   sieve against an independent sieve over all integers.
-* Page 9984 exercises 19 command lines, including invalid options and
+- Page 9984 exercises 19 command lines, including invalid options and
   selection by value or position. The [direct sieve](data/2026-12-21/batch117-checked.log.gz)
   checks the reverse rank calculation through the 10,000th member of both
   sequences. Run `node experiments/issue-57-session/lucky.mjs --check`.
@@ -521,7 +521,7 @@ all 511 partial contracts. The JavaScript engine recovered
 The remaining 84 include 23 requests for file lines and ten for single
 character input. A successful read-back does not establish native behavior.
 
-* Apply the tests from d8aa6143 to its parent and run
+- Apply the tests from d8aa6143 to its parent and run
   `bun test js/tests/real-numbers.test.js -t Ada`. The [failures](data/2026-12-21/batch118-red.log.gz)
   at lines 11 and 37 exposed a missing array type and an assumption that
   every initializer has an elements list. The array can take its bounds
@@ -530,7 +530,7 @@ character input. A successful read-back does not establish native behavior.
   [50 native cases](data/2026-12-21/batch118-confirm.log.gz) passed.
   [Ada and Pascal](data/2026-12-21/batch118-compiler3.log.gz) also preserved
   the two case-sensitive examples.
-* The [next three failures](data/2026-12-21/batch118-direct.log.gz)
+- The [next three failures](data/2026-12-21/batch118-direct.log.gz)
   required decoded scalar sequences, command-line arguments and space for
   a large sieve. Apply the tests from d8d10959 and 378a0c64 to their respective
   parents. Run `bun test js/tests/text-operations.test.js -t 'owned scalar sequence'`
@@ -540,7 +540,7 @@ character input. A successful read-back does not establish native behavior.
   The [golden comparison](data/2026-12-21/batch121-examples.log.gz) caught
   the GML dialect losing its runtime alias. Selecting helpers by runtime
   syntax [restored the examples](data/2026-12-21/batch121-gml.log.gz).
-* The ten-million limit exhausted an 8 MiB stack. Allocating on the heap
+- The ten-million limit exhausted an 8 MiB stack. Allocating on the heap
   without reclamation [failed after ten calls](data/2026-12-21/batch121-allocate.log.gz).
   Compile `experiments/issue-57-session/ada_local_pool.adb` with
   `gnatmake -gnat2022 -gnatwa -gnatwe`. Run with `ulimit -d 262144` and
@@ -574,3 +574,54 @@ arguments. The job now keeps verbose errors. Run
 from bacc9d60 on either side of the change to see the [failure](data/2026-12-21/batch122-unit-red.log.gz)
 and [passing cases](data/2026-12-21/batch122-unit2.log.gz). Both
 [real Scala probes](data/2026-12-21/batch122-green.log.gz) passed locally.
+
+## Ada files, bare calls and signed radix conversions
+
+The input, filesystem and callable changes affect the two translators.
+The native results below use the JavaScript engine with GNAT 13.2 or
+Free Pascal 3.2.2. Run the tests on the parent with the indicated test
+changes applied, then repeat with the implementation.
+
+1. For af52d445 run `bun test js/tests/standard-input.test.js`.
+   [The first failure](data/2026-12-21/batch123-red.log.gz) at line 11
+   predates the new character, line-array, write and append operations.
+   Standard input now uses one byte stream for both lines and characters.
+   File streams preserve BOM, NUL, tabs and bare carriage returns. Only
+   CR before LF is stripped in a line array. The [first native check](data/2026-12-21/batch123-native.log.gz)
+   found a final newline on the character copy at line 3 and a redundant
+   use clause on the line reader at line 15. Use `GNAT.IO.Put` for fragments
+   and import only the packages needed. Probe 12142 and 13766 with
+   `bun experiments/issue-57-session/probe-rosetta-targets.mjs 12142,13766 ada`.
+   [Both passed](data/2026-12-21/batch123-fixed.log.gz), as did
+   [linked streams](data/2026-12-21/batch123-linked-streams.log.gz),
+   [character input](data/2026-12-21/batch123-character-input.log.gz) and
+   [file lines](data/2026-12-21/batch123-file-lines.log.gz).
+2. At 909ba876 run the same suite with `-t 'path operations'`.
+   [Line 11](data/2026-12-21/batch124-red.log.gz) lists all eleven missing operations.
+   The shared parameter definitions now distinguish paths from sizes and byte
+   arrays. Run `bun experiments/issue-57-session/linked-paths.mjs - ada` to
+   [check names, links and mutations](data/2026-12-21/batch124-paths.log.gz)
+   under a temporary directory. The [14 page probes](data/2026-12-21/batch124-native.log.gz)
+   and [90 input tests](data/2026-12-21/batch124-tests.log.gz) passed.
+3. At ed206814 run `bun test js/tests/arrow-functions.test.js -t 'parameterless Ada'`.
+   A bare Ada name [became a function reference](data/2026-12-21/batch125-red.log.gz)
+   at line 11. Resolve the name in its scope first. A parameter hides an outer
+   function and a JavaScript callback remains a reference. [50 tests](data/2026-12-21/batch125-unit.log.gz)
+   and [four affected native examples](data/2026-12-21/batch125-native.log.gz) passed.
+   Compare the three complete read-back reports for [file I/O](data/2026-12-21/batch123-after.jsonl.gz),
+   [paths](data/2026-12-21/batch124-after.jsonl.gz) and [bare calls](data/2026-12-21/batch125-after.jsonl.gz).
+   Ada advanced from 427 to 465, 479 and 483 of 511 without losing a passing pair.
+4. At 00fbb8cb run `bun test js/tests/integer-literals.test.js` to reproduce
+   [missing radix support](data/2026-12-21/batch126-red.log.gz). The runtime
+   adapters check every digit, base and intermediate value. Ada converts
+   the input text for parsing and the result for formatting. Run
+   `bun experiments/issue-57-session/radix-native.mjs ada pascal`.
+   Each language matched [210 independent BigInt results](data/2026-12-21/batch126-bounds.log.gz).
+   Pages 1658 and 2221 also [passed natively](data/2026-12-21/batch126-native.log.gz).
+
+At 29ed6368, [draft CI](data/2026-12-21/pipeline-50718795411.log.gz)
+lines 631–632 recorded 633 populated, 511 incomplete and 649 absent tasks.
+Lines 6152–6154 and [manual CI](data/2026-12-21/pipeline-50718784076.log.gz)
+lines 6884–6886 report Prettier on this file. That failure prevented the
+hosted language suites from running. The [local check](data/2026-12-21/batch126-doc-red.log.gz)
+reproduced it. Include the case study in formatting verification before pushing.

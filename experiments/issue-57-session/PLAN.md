@@ -5,6 +5,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 
 ## December 21 continuation
 
+- [x] [Verify Ada I/O, parameterless calls and Ada and Pascal base conversions](../../docs/case-studies/issue-57/december-21.md#ada-files-bare-calls-and-signed-radix-conversions) in focused tests and native probes.
+- [ ] Verify hosted Rust, both native engines, draw ordering, array growth and function values on the remaining Ada cases.
+
 - [x] [Verify three new tasks](../../docs/case-studies/issue-57/december-21.md#autograms-prime-pairs-and-lucky-numbers), both independent sieves and 1,144 inputs per priority language.
 - [x] Recover Ada text arrays, controls, scalar sequences and arguments. Check GNAT memory reclamation, Ada and Pascal name preservation and all 511 Ada read-backs.
 - [x] Reproduce the Scala launcher failure in the hosted job. Check both argument fixtures on Scala 3.3.4 and preserve Scala 2.9.

@@ -517,3 +517,5 @@ Support UTF-8 file and directory operations and reversible non-ASCII names in ge
 Translate Unicode scalar arrays in C, Perl and ES5. Check Sørensen–Dice rankings against every pinned task title.
 
 Preserve Ada text arrays, ASCII controls, Unicode scalar iteration and command-line arguments. Reclaim dynamic and large Ada arrays on block exit. Pass Scala fixture arguments directly to Java. Check autograms, tetraprime neighbors and both lucky sieves in four languages.
+
+Read and write UTF-8 files, handle directory entries and recognize parameterless calls in Ada. Parse and format signed integers in bases 2 through 36 in Ada and Pascal.
