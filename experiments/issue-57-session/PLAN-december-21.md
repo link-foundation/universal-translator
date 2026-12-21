@@ -148,3 +148,6 @@
 
 - [x] [Verify Ruby and PHP](../../docs/case-studies/issue-57/december-21-controlled.md#ruby-and-php) on all 566 pages. Reproduce the append, closure and memory failures, then verify both PHP editions and the regenerated fixtures.
 - [ ] Verify hosted Rust and Bun and inspect the new groups. Extend independent inputs to Perl and R. Track 37 missing profiles and both binary formats on 566 partial pages, 594 absent contracts, four module gaps and 443 outstanding module translations.
+
+- [x] [Verify Perl and R](../../docs/case-studies/issue-57/december-21-controlled.md#perl-and-r) on all 566 pages. Reproduce the local counter regression in Bun and update both suites. Verify SQLite loop jumps, page 273 and the square curve on page 12766 in the JavaScript engine.
+- [ ] Check the hosted runs, including Rust, and all 32 priority groups. Extend independent sources and four-language tasks. Track 35 missing textual profiles and two binaries per partial page, 592 absent contracts, four module gaps and 443 outstanding module translations. Keep the mandatory gate in force.

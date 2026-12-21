@@ -290,3 +290,90 @@ and both binary formats. Another 594 contracts are absent. These local
 observations do not establish equivalence under the Rust engine. The
 canceled [b5d826c7 draft run](https://github.com/link-foundation/universal-translator/actions/runs/50841534910)
 had [no job log](data/2026-12-21/checks-50841534910.err.gz).
+
+## Perl and R
+
+The [first Perl run](data/2026-12-21/batch284-perl.log.gz) passed all 566
+native checks but only 536 JavaScript readbacks. Three loops failed on
+a dereference inside an initializer. The scanner treated the opening brace
+of `@{$items}` as the start of the loop body. The [minimal regression](data/2026-12-21/batch285-before.log.gz)
+failed on line 11. Both parsers now track nested delimiters. All
+[20 lexical counter tests](data/2026-12-21/batch285-tests.log.gz) passed.
+The other 27 programs exposed Perl truth conversion in arguments, returns
+and array elements. A [literal 0](data/2026-12-21/batch286-before.log.gz)
+became a second comparison on line 11. Recognizing literal predicates
+both during library recognition and on the predicate itself preserved
+the original types. The [204 language and vocabulary tests](data/2026-12-21/batch286-tests.log.gz),
+[60 observations on the affected pages](data/2026-12-21/batch286-perl.log.gz)
+and [1,132 observations across the full priority set](data/2026-12-21/batch287-perl.log.gz)
+passed. Repeat the [Perl probe](../../../examples/rosetta/priority.md#perl-inputs)
+and run `bun test js/tests/lexical-counters.test.js js/tests/language-versions.test.js`.
+
+The [R probe](../../../examples/rosetta/priority.md#r-inputs) first found
+[six native discrepancies](data/2026-12-21/batch289-all.log.gz). Pages
+955, 6833, 9350 and 12142 passed raw bytes to enc2utf8, page 5191 printed
+hexadecimal bytes and page 6131 lost the fractional part of real numbers.
+The independent recipe now selects the byte-aware helpers for text input
+and formats real and integer literals separately. Those [12 checks](data/2026-12-21/batch291-r.log.gz)
+passed. A [second run](data/2026-12-21/batch291b-r.log.gz) exposed page
+18182. A single bracket around a list index leaves a list. Using double
+brackets extracts the character or raw vector. The change affected
+[34 programs](data/2026-12-21/batch296-changed.log.gz). Regeneration
+[checked 45,280 sources](data/2026-12-21/batch296b-check.log.gz) and
+[27 focused tests](data/2026-12-21/batch296b-tests.log.gz) passed. The [full rerun](data/2026-12-21/batch296c-r.log.gz) passed all 1,132
+native and JavaScript readback checks.
+
+## Hosted checks and counter lifetime
+
+At 8bf55c73 the [manual workflow](data/2026-12-21/manual-50828496107.log.gz)
+reported only the mandatory inventory failure on line 275. At ab495013,
+[priority group 8](data/2026-12-21/job-156911858097.log.gz) stopped after
+31 of 49 tasks on line 2293. Lines 2272–2290 show two more partial Long
+primes observations. This run predates b472187a and the 32-group split.
+At b5d826c7, [Bun line 5604](data/2026-12-21/job-156962281964.log.gz)
+and [Rust lines 12329–12332](data/2026-12-21/job-156962282018.log.gz)
+both reported the unmarked English heading test expecting a while loop.
+Commit cbe22843 had made it possible to recover a counting loop when the
+counter is local. The [JavaScript reproduction](data/2026-12-21/batch293-before.log.gz)
+failed on line 29. At 218109de both suites test the safe range and
+require a while loop when a later print reads the counter. The
+[161 focused tests](data/2026-12-21/batch293-after.log.gz) passed locally.
+
+## Flow-control structures and Sierpiński square
+
+The [initial audit](data/2026-12-21/batch294-audit.log.gz) on page 273
+failed at JavaScript to SQL. The [small nested loop](data/2026-12-21/batch295-before.log.gz)
+failed on line 11. The SQLite compiler could express an ordinary loop
+back edge but lacked targets for an early exit or the next iteration.
+Both engines now track the innermost loop and include the counter
+increment on a counted continue. The reader recompiles the graph to
+check its edges and updates. Changing a jump to 12 in the earlier test
+yielded [a valid break](data/2026-12-21/batch297-jumps.log.gz). Both
+suites check that the changed graph has different semantics, reject
+jumps outside the graph and reject a changed increment.
+
+Run `bun test js/tests/sqlite-flow.test.js js/tests/rosetta-arrowhead.test.js`.
+All [42 SQLite tests](data/2026-12-21/batch298-flow.log.gz) and [two geometry tests](data/2026-12-21/batch298-square.log.gz)
+passed. On page 12766 an independent recursive walk checks every stroke
+from the two base-four implementations. The [browser render](rosetta-square.png)
+shows the four rotated sides and their closing strokes. Reproduce with
+the [graphics instructions](../../../examples/rosetta/integer-search/graphics.md).
+
+- [Regenerate and compare](data/2026-12-21/batch298-build.log.gz) with
+  `bun experiments/issue-57-session/build-integer-search.mjs 273 12766 --check`.
+  The JDK warns about targeting Java 8. The pinned class files use that
+  version and compare byte for byte.
+- [Check all 123 textual profiles and both binary readers](data/2026-12-21/batch298-audit.log.gz)
+  with `bun experiments/issue-57-session/audit-contracts.mjs - 273 12766`.
+  This audit executes JavaScript and checks both translation directions in
+  the JavaScript engine. Native probes also passed for
+  [273](data/2026-12-21/batch294-native-273.log.gz) and
+  [12766](data/2026-12-21/batch294-native-12766.log.gz) in Python, Go,
+  Rust, C, C++, Java, WebAssembly and JVM class files. Repeat
+  `bun scripts/check-rosetta.mjs probe 273 sql` for [273](data/2026-12-21/batch298-native-273.log.gz)
+  and substitute [12766](data/2026-12-21/batch298-native-12766.log.gz).
+- The [shared checks](data/2026-12-21/batch298-sync.log.gz) passed 846
+  tests. [Parity](data/2026-12-21/batch298-parity.log.gz) still lists
+  four gaps. The [inventory](data/2026-12-21/batch296b-inventory.log.gz)
+  still fails with 635 populated, 566 partial and 592 absent. Hosted Rust
+  verification and the complete native matrix remain outstanding.
