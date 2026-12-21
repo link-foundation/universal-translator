@@ -573,6 +573,17 @@ console.log(total(sample));
     assert.match(readBack(source, 'ada'), /index/u);
   });
 
+  it('preserves Ada control characters in text arrays and output', () => {
+    const source =
+      'const fields = ["a\\tb", "\\r\\n", "c\fd"];\n' +
+      'console.log(fields[0]);\nconsole.log("x\\ty");\n';
+    const output = translate(source, 'javascript', 'ada');
+    for (const control of ['HT', 'CR', 'LF', 'FF']) {
+      assert.ok(output.includes(`Ada.Characters.Latin_1.${control}`));
+    }
+    assert.match(readBack(source, 'ada'), /index/u);
+  });
+
   it('round-trips zero-based Ada array literals passed to subprograms', () => {
     const source = readFileSync(
       new URL(

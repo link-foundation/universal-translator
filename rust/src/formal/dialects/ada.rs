@@ -10,6 +10,7 @@ use crate::formal::numbers::is_real;
 use crate::formal::parser::{Parsed, Parser};
 use crate::formal::real_printing::{printed, routine_lines};
 use crate::formal::stepped_range::{DESCENDING_RANGE_ERROR, literal_range_bound};
+use crate::formal::text_building::ADA_CONTROLS;
 use crate::meta::{GrammarError, Node, add, block, later_calls, number, text, walk};
 
 pub(crate) struct Ada;
@@ -656,7 +657,26 @@ fn as_string(value: &str) -> String {
 
 impl EmitterDialect for Ada {
     fn quote(&self, _: &Emitter, value: &str) -> String {
-        format!("\"{}\"", value.replace('"', "\"\""))
+        let mut literal = String::from("\"");
+        for character in value.chars() {
+            if character.is_ascii_control() {
+                let index = if character == '\x7f' {
+                    32
+                } else {
+                    character as usize
+                };
+                literal.push_str("\" & Ada.Characters.Latin_1.");
+                literal.push_str(ADA_CONTROLS[index]);
+                literal.push_str(" & \"");
+            } else {
+                if character == '"' {
+                    literal.push('"');
+                }
+                literal.push(character);
+            }
+        }
+        literal.push('"');
+        literal
     }
 
     fn interpolation(&self, e: &mut Emitter, parts: &[Node]) -> Result<String> {
@@ -737,11 +757,7 @@ impl EmitterDialect for Ada {
         }
         if e.built_text && expression.is("Text") {
             let value = expression.str("value").unwrap_or_default();
-            if value.contains('\n') {
-                e.uses.insert("text-latin-1");
-            }
-            let lines: Vec<String> = value.split('\n').map(|line| e.quote(line)).collect();
-            return Ok(as_text(&lines.join(" & Ada.Characters.Latin_1.LF & ")));
+            return Ok(as_text(&e.quote(value)));
         }
         if !expression.is("Call") {
             return e.base_expression_in(expression, parent);
@@ -939,6 +955,13 @@ impl EmitterDialect for Ada {
     /// an earlier one calls them, then the variables of the main procedure.
     fn program(&self, e: &mut Emitter, program: &Node) -> Result<String> {
         walk(program, |current| {
+            if current.is("Text")
+                && current
+                    .str("value")
+                    .is_some_and(|value| value.bytes().any(|byte| byte.is_ascii_control()))
+            {
+                e.uses.insert("text-latin-1");
+            }
             if current.is("ReadFileBytes")
                 || current.is("WriteFileBytes")
                 || current.str("library") == Some("common")

@@ -17,7 +17,7 @@ import {
   prepareRuntimeOperations,
   runtimeOperationDefinitions,
 } from '../runtime-operations.js';
-import { buildsText } from '../text-building.js';
+import { adaControls, buildsText } from '../text-building.js';
 import { isReal, realValue } from '../numbers.js';
 import { descendingRangeError, literalRangeBound } from '../stepped-range.js';
 import { declaredVariables, keywordParser } from './shared.js';
@@ -670,7 +670,18 @@ const isArrayDeclaration = (statement) =>
 const textEmitter = (Base) =>
   class AdaTextEmitter extends outputEmitter(Base) {
     quote(value) {
-      return `"${value.replace(/"/g, '""')}"`;
+      let literal = '"';
+      for (const character of value) {
+        const code = character.codePointAt(0);
+        if (code < 32 || code === 127) {
+          this.uses.add('text-latin-1');
+          const name = adaControls[code === 127 ? 32 : code];
+          literal += `" & Ada.Characters.Latin_1.${name} & "`;
+        } else {
+          literal += character === '"' ? '""' : character;
+        }
+      }
+      return `${literal}"`;
     }
 
     type(type) {
@@ -730,16 +741,7 @@ const textEmitter = (Base) =>
         return `${expression.callee} (${args.join(', ')})`;
       }
       if (this.builtText && expression.kind === 'Text') {
-        const lines = expression.value
-          .split('\n')
-          .map((line) => this.quote(line));
-        if (lines.length > 1) {
-          this.uses.add('text-latin-1');
-        }
-        const operator = this.syntax.operators.concatenate;
-        return this.asText(
-          lines.join(` ${operator} Ada.Characters.Latin_1.LF ${operator} `)
-        );
+        return this.asText(this.quote(expression.value));
       }
       if (expression.kind !== 'Call') {
         return super.expression(expression, parent);

@@ -330,6 +330,16 @@ fn keeps_ada_array_results_initialized_by_function_calls() {
 }
 
 #[test]
+fn preserves_ada_control_characters_in_text_arrays_and_output() {
+    let source = "const fields = [\"a\\tb\", \"\\r\\n\", \"c\x0cd\"];\nconsole.log(fields[0]);\nconsole.log(\"x\\ty\");\n";
+    let output = translate(source, "javascript", "ada");
+    for control in ["HT", "CR", "LF", "FF"] {
+        assert!(output.contains(&format!("Ada.Characters.Latin_1.{control}")));
+    }
+    assert!(read_back(source, "ada").contains("index"));
+}
+
+#[test]
 fn round_trips_zero_based_ada_array_literals_passed_to_subprograms() {
     let source = include_str!("../../examples/programs/collections/numeric-array-arguments.js");
     let output = translate(source, "javascript", "ada");

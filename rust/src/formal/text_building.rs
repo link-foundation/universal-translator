@@ -254,18 +254,27 @@ pub(super) fn recognize_runtime_calls(mut program: Node, id: &str) -> Node {
     })
 }
 
+// Ada.Characters.Latin_1 names the ASCII controls in code point order.
+pub(super) const ADA_CONTROLS: [&str; 33] = [
+    "NUL", "SOH", "STX", "ETX", "EOT", "ENQ", "ACK", "BEL", "BS", "HT", "LF", "VT", "FF", "CR",
+    "SO", "SI", "DLE", "DC1", "DC2", "DC3", "DC4", "NAK", "SYN", "ETB", "CAN", "EM", "SUB", "ESC",
+    "FS", "GS", "RS", "US", "DEL",
+];
+
 pub(super) fn recognize_native(program: Node, id: &str) -> Node {
     if !matches!(id, "pascal" | "fortran" | "ada") {
         return program;
     }
     rewrite(program, |current| {
-        if id == "ada"
-            && current.is("Name")
-            && current
-                .str("name")
-                .is_some_and(|name| name.eq_ignore_ascii_case("ada.characters.latin_1.lf"))
-        {
-            return text("\n");
+        if id == "ada" && current.is("Name") {
+            let name = current.str("name").unwrap_or_default().to_ascii_uppercase();
+            if let Some(index) = name
+                .strip_prefix("ADA.CHARACTERS.LATIN_1.")
+                .and_then(|code| ADA_CONTROLS.iter().position(|&item| item == code))
+            {
+                let byte = if index == 32 { 127 } else { index as u8 };
+                return text(char::from(byte));
+            }
         }
         if !current.is("Call") {
             return current;

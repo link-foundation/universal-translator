@@ -289,6 +289,12 @@ const readNativeText = {
   },
 };
 
+// Ada.Characters.Latin_1 names the ASCII controls in code point order.
+export const adaControls = (
+  'NUL SOH STX ETX EOT ENQ ACK BEL BS HT LF VT FF CR SO SI ' +
+  'DLE DC1 DC2 DC3 DC4 NAK SYN ETB CAN EM SUB ESC FS GS RS US DEL'
+).split(' ');
+
 export function recognizeNativeText(program, { from } = {}) {
   const id = from && splitVersion(from).id;
   const read = Object.hasOwn(readNativeText, id) && readNativeText[id];
@@ -296,12 +302,15 @@ export function recognizeNativeText(program, { from } = {}) {
     return program;
   }
   return rewrite(program, (current) => {
-    if (
-      id === 'ada' &&
-      current.kind === 'Name' &&
-      current.name.toLowerCase() === 'ada.characters.latin_1.lf'
-    ) {
-      return text('\n');
+    if (id === 'ada' && current.kind === 'Name') {
+      const prefix = 'ADA.CHARACTERS.LATIN_1.';
+      const name = current.name.toUpperCase();
+      if (name.startsWith(prefix)) {
+        const index = adaControls.indexOf(name.slice(prefix.length));
+        if (index >= 0) {
+          return text(String.fromCodePoint(index === 32 ? 127 : index));
+        }
+      }
     }
     return current.kind === 'Call'
       ? read(current, current.callee.toLowerCase(), current.arguments)
