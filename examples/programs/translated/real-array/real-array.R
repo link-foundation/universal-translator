@@ -63,10 +63,16 @@ ut_real_text <- function(value) {
     base::paste0(sign, base::substr(digits, 1L, 1L), fraction, exponent, point - 1L)
 }
 
+# Universal Translator I/O operation: ut_integer_text
+ut_integer_text <- function(value) {
+    if (value == 0) return("0")
+    base::sprintf("%.0f", value)
+}
+
 # Real array values retain their fractional part when stored and read.
 measurements <- c(1.0, 2.5)
 measurements[1L] <- measurements[1L] + 2.75
 measurements[2L] <- measurements[2L] - 43L
-cat(length(measurements), "\n", sep = "")
+cat(ut_integer_text(length(measurements)), "\n", sep = "")
 cat(ut_real_text(measurements[1L]), "\n", sep = "")
 cat(ut_real_text(measurements[2L]), "\n", sep = "")

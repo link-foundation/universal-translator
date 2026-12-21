@@ -907,6 +907,7 @@ pub static LANGUAGES: [Syntax; 32] = [
             ..BRACE_OPERATORS
         },
         concatenate_call: Some("paste0"),
+        text_conversions: &["base::as.character"],
         print_calls: Some(PrintCalls {
             line: &[],
             text: &["cat"],

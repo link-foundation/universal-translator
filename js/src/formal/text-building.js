@@ -29,9 +29,12 @@ export function requiresConcatenation(syntax, parts) {
   });
 }
 
-// Lua 5.1's implicit conversion rounds large integers to 14 significant digits.
-export function luaIntegerText(emitter, value) {
-  if (value.type === 'integer' && emitter.syntax.printLineWithIo) {
+// R and Lua 5.1 round large integers on implicit conversion to text.
+export function exactIntegerText(emitter, value) {
+  if (
+    value.type === 'integer' &&
+    (emitter.syntax.printLineWithIo || emitter.id === 'r')
+  ) {
     return `${emitter.runtimeOperations.get('IntegerText')}(${emitter.expression(value)})`;
   }
   return undefined;
@@ -46,7 +49,7 @@ export function luaConcatenation(emitter, parts) {
         return emitter.quote(part.value);
       }
       return (
-        luaIntegerText(emitter, part) ??
+        exactIntegerText(emitter, part) ??
         (parts.length === 1 || part.type === 'boolean'
           ? `tostring(${emitter.expression(part)})`
           : emitter.expression(part, 6))

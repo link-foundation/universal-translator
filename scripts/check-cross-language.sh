@@ -277,9 +277,9 @@ fi
 
 if [[ "$phase" == all || "$phase" == rosetta || "$phase" == rosetta-arithmetic ]]; then
   for page in 2221 1658; do
-    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,vb,csharp,csharp@5,kotlin,swift,scala,scala@2.9,groovy,dart,d,lua,lua@5.1 "$translator"
+    bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,vb,csharp,csharp@5,kotlin,swift,scala,scala@2.9,groovy,dart,d,lua,lua@5.1,r "$translator"
   done
-  bun experiments/issue-57-session/radix-native.mjs ada pascal vb csharp csharp@5 kotlin swift scala scala@2.9 groovy dart d lua lua@5.1
+  bun experiments/issue-57-session/radix-native.mjs ada pascal vb csharp csharp@5 kotlin swift scala scala@2.9 groovy dart d lua lua@5.1 r
   LUA="${LUA:-lua5.3}" bun scripts/check-rosetta.mjs probe 1331 \
     ada,arm64,bash,cil,csharp,csharp@5,d,dart,fortran,gas,gml,groovy,java@1.4,javascript@es5,julia,jvm,kotlin,lean,llvm,lua@5.1,matlab,nasm,nim,objc,pascal,perl,php,php@5,python@2,python@3.12,python@3.13,python@3.5,r,rocq,scala,scala@2.9,sql,swift,vb,zig \
     "$translator"
@@ -434,7 +434,7 @@ if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" 
 fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-native-streams ]]; then
-  bun experiments/issue-57-session/probe-rosetta-targets.mjs 403,722,955,1194,1982,5191,10591,10848,11603,18182,20594 r "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 245,403,722,796,955,1194,1917,1982,5090,5191,6667,6783,7361,7671,7991,10006,10163,10591,10848,11057,11603,13066,18182,18335,20594 r "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 403,722,783,955,1194,1447,1548,1557,1917,1982,2023,2190,2437,2635,3847,4426,4709,6102,6114,6667,6833,7029,7361,7581,8013,8047,9350,9712,9984,10451,10475,10591,11603,11753,12142,12206,13386,14139,14397,20594,21051 lua,lua@5.1 "$translator"
   for page in 403 7581; do
     bun experiments/issue-57-session/probe-rosetta-targets.mjs "$page" ada,pascal,csharp,csharp@5,vb,swift,kotlin,scala,scala@2.9,groovy "$translator"

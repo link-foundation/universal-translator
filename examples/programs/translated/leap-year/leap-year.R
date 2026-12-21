@@ -1,5 +1,11 @@
 # Leap year in R
 
+# Universal Translator I/O operation: ut_integer_text
+ut_integer_text <- function(value) {
+    if (value == 0) return("0")
+    base::sprintf("%.0f", value)
+}
+
 ut_integer_divide <- function(first, second) {
     quotient <- first %/% second
     residue <- first - quotient * second
@@ -25,8 +31,8 @@ is_leap_year <- function(year) {
 
 for (year in 1896L:1912L) {
     if (is_leap_year(year)) {
-        cat(year, " is a leap year\n", sep = "")
+        cat(ut_integer_text(year), " is a leap year\n", sep = "")
     } else {
-        cat(year, " is not a leap year\n", sep = "")
+        cat(ut_integer_text(year), " is not a leap year\n", sep = "")
     }
 }

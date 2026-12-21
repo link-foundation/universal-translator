@@ -74,6 +74,7 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'pascal',
     'lua',
     'lua@5.1',
+    'r',
     'go',
     'python',
     'rust',
@@ -110,21 +111,27 @@ it('preserves nested radix operations and checks the native adapter bodies', () 
     'function numeral(text, base) { return ut_parse_integer_radix(text, base); }',
     'console.log(numeral("1fffffffffffff", 16));',
   ].join('\n');
-  const lua = translator.translate(wrapper, 'javascript', 'lua@5.1');
-  expect(lua).toContain('string.format("%.0f", value)');
-  expect(
-    meaningDifference(
-      translator.toMeta(wrapper, 'javascript'),
-      translator.toMeta(lua, 'lua@5.1')
-    )
-  ).toBe(undefined);
-  // Modified Lua remains valid code but must no longer normalize to the same operation.
-  expect(
-    meaningDifference(
-      translator.toMeta(wrapper, 'javascript'),
-      translator.toMeta(lua.replace('%.0f', '%.1f'), 'lua@5.1')
-    ) !== undefined
-  ).toBe(true);
+  const original = translator.toMeta(wrapper, 'javascript');
+  for (const [target, format] of [
+    ['lua@5.1', 'string.format'],
+    ['r', 'base::sprintf'],
+  ]) {
+    const written = translator.translate(wrapper, 'javascript', target);
+    expect(written).toContain(`${format}("%.0f", value)`);
+    expect(
+      meaningDifference(original, translator.toMeta(written, target))
+    ).toBe(undefined);
+    // Changed precision must no longer normalize to the same operation.
+    const changed = written.replace('%.0f', '%.1f');
+    if (target === 'r') {
+      expect(() => translator.toMeta(changed, target)).toThrow();
+    } else {
+      expect(
+        meaningDifference(original, translator.toMeta(changed, target)) !==
+          undefined
+      ).toBe(true);
+    }
+  }
   for (const target of ['csharp', 'csharp@5', 'kotlin']) {
     const written = translator.translate(wrapper, 'javascript', target);
     expect(written).toContain(

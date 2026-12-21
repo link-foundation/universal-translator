@@ -198,7 +198,7 @@ export function scalarSyntax(program, syntax) {
         }
       : syntax;
   }
-  if (!['c', 'objc'].includes(syntax.id)) {
+  if (!['c', 'objc', 'r'].includes(syntax.id)) {
     return syntax;
   }
   let magnitude = 0;
@@ -226,10 +226,17 @@ export function scalarSyntax(program, syntax) {
   });
   // Each digit can be tiny even when their positional value exceeds int.
   const arrayFold = program.functions?.some((fn) => accumulator(fn, 'array'));
-  return scales ||
+  const wide =
+    scales ||
     arrayFold ||
     localFold(program) ||
-    magnitude ** degree > 2147483647
+    magnitude ** degree > 2147483647;
+  // R evaluates unsuffixed numbers as doubles. Keep positional folds
+  // out of 32-bit arithmetic even when all individual digits are small.
+  if (syntax.id === 'r') {
+    return wide ? { ...syntax, numberSuffix: undefined } : syntax;
+  }
+  return wide
     ? {
         ...syntax,
         numberSuffix: 'LL',

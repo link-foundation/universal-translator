@@ -345,6 +345,7 @@ pub(super) fn recognize(mut program: Node) -> Node {
     if bindings.is_empty() {
         return program;
     }
+    let r = program.str("language") == Some("r");
     let ignore_case = program.str("language").is_some_and(requires_complete_draws);
     program.fields.remove("textOperationBindings");
     let bindings: HashMap<_, _> = bindings
@@ -383,7 +384,7 @@ pub(super) fn recognize(mut program: Node) -> Node {
                 return node.with("callee", "Math.trunc");
             }
             if kind == "IntegerText" && args.len() == 1 {
-                return node.with("callee", "tostring");
+                return node.with("callee", if r { "base::as.character" } else { "tostring" });
             }
             if let Some(op) = operation(kind) {
                 if let Some(expression) = op.expression(args) {
@@ -442,7 +443,7 @@ pub(super) fn prepare(emitter: &mut Emitter, program: &Node) -> Result<(), Gramm
         if emitter.syntax.id == "gml" && integer_fragment(node) {
             used.insert("PrintInteger");
         }
-        if emitter.syntax.print_line_with_io
+        if (emitter.syntax.print_line_with_io || emitter.syntax.id == "r")
             && ((node.is("Print")
                 && node
                     .node("value")

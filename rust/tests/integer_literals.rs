@@ -98,6 +98,7 @@ fn nested_radix_operations_require_exact_adapters() {
         "pascal",
         "lua",
         "lua@5.1",
+        "r",
         "go",
         "python",
         "rust",
@@ -137,16 +138,22 @@ fn nested_radix_operations_require_exact_adapters() {
         helper("ParseIntegerRadix", "ut_parse_integer_radix")
     );
     let meta_wrapper = translator.to_meta(&wrapper, "javascript").unwrap();
-    let lua = translator
-        .translate(&wrapper, "javascript", "lua@5.1", Mode::default())
-        .unwrap();
-    assert!(lua.contains("string.format(\"%.0f\", value)"));
-    assert_eq!(
-        meaning_difference(&meta_wrapper, &translator.to_meta(&lua, "lua@5.1").unwrap()),
-        None
-    );
-    if let Ok(changed) = translator.to_meta(&lua.replace("%.0f", "%.1f"), "lua@5.1") {
-        assert!(meaning_difference(&meta_wrapper, &changed).is_some());
+    for (target, formatter) in [("lua@5.1", "string.format"), ("r", "base::sprintf")] {
+        let written = translator
+            .translate(&wrapper, "javascript", target, Mode::default())
+            .unwrap();
+        assert!(written.contains(&format!("{formatter}(\"%.0f\", value)")));
+        assert_eq!(
+            meaning_difference(
+                &meta_wrapper,
+                &translator.to_meta(&written, target).unwrap()
+            ),
+            None,
+            "{target}"
+        );
+        if let Ok(changed) = translator.to_meta(&written.replace("%.0f", "%.1f"), target) {
+            assert!(meaning_difference(&meta_wrapper, &changed).is_some());
+        }
     }
     for target in ["csharp", "csharp@5", "kotlin"] {
         let written = translator

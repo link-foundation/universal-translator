@@ -489,6 +489,7 @@ export const languages = {
       integerDivide: '%/%',
     },
     concatenateCall: 'paste0',
+    textConversions: ['base::as.character'],
     printCalls: { line: [], text: ['cat'] },
     words: { true: 'TRUE', false: 'FALSE' },
     entryPoint: 'top-level',

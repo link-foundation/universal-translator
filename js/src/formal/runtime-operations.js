@@ -364,11 +364,13 @@ export function recognizeRuntimeHelpers(program) {
     }
     const kind =
       current.kind === 'Call' && bindings.get(bindingName(current.callee));
-    return kind ? recognizeHelperCall(current, kind) : current;
+    return kind
+      ? recognizeHelperCall(current, kind, program.language)
+      : current;
   });
 }
 
-function recognizeHelperCall(current, kind) {
+function recognizeHelperCall(current, kind, language) {
   if (
     kind === 'ProcessArguments' &&
     current.arguments.length === 1 &&
@@ -383,7 +385,10 @@ function recognizeHelperCall(current, kind) {
     return { ...current, callee: 'Math.trunc' };
   }
   if (kind === 'IntegerText' && current.arguments.length === 1) {
-    return { ...current, callee: 'tostring' };
+    return {
+      ...current,
+      callee: language === 'r' ? 'base::as.character' : 'tostring',
+    };
   }
   if (ioOperations.get(kind)?.parameters.length === current.arguments.length) {
     return node(kind, {
@@ -488,7 +493,7 @@ function printsInteger(current) {
 }
 
 function integerOutput(syntax, current) {
-  if (syntax.printLineWithIo && printsInteger(current)) {
+  if ((syntax.printLineWithIo || syntax.id === 'r') && printsInteger(current)) {
     return 'IntegerText';
   }
   if (

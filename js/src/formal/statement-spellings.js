@@ -1,7 +1,7 @@
 import { wideArgument, variadicValue } from './wide-accumulators.js';
 import { callableType } from './callable-writer.js';
 import { isReal } from './numbers.js';
-import { luaIntegerText } from './text-building.js';
+import { exactIntegerText } from './text-building.js';
 
 export function mergeTexts(parts) {
   return parts.reduce((result, part) => {
@@ -85,7 +85,7 @@ export const printers = {
       : `${newline ? 'puts' : 'print'} ${value}`;
   },
   lua: (emitter, { value, newline, single }) => {
-    const integer = luaIntegerText(emitter, value);
+    const integer = exactIntegerText(emitter, value);
     if (!newline) {
       return `io.write(${integer ?? single()})`;
     }
@@ -155,7 +155,7 @@ export const printers = {
       return `${newline ? 'print_line' : 'write_text'}(${single()})`;
     }
     return `cat(${mergeTexts(lineParts)
-      .map((part) => emitter.printed(part))
+      .map((part) => exactIntegerText(emitter, part) ?? emitter.printed(part))
       .join(', ')}, sep = "")`;
   },
 };

@@ -29,8 +29,8 @@ impl Emitter {
         Ok(out)
     }
 
-    // Lua 5.1's implicit conversion rounds large integers to 14 significant digits.
-    fn lua_integer_text(&mut self, value: &Node) -> Result<String> {
+    // R and Lua 5.1 round large integers on implicit conversion to text.
+    fn exact_integer_text(&mut self, value: &Node) -> Result<String> {
         let call = Node::new("IntegerText").with("arguments", vec![value.clone()]);
         super::runtime_operations::write(self, &call)
     }
@@ -42,7 +42,7 @@ impl Emitter {
                 if part.is("Text") {
                     Ok(self.quote(part.str("value").unwrap_or_default()))
                 } else if self.syntax.print_line_with_io && part.str("type") == Some("integer") {
-                    self.lua_integer_text(part)
+                    self.exact_integer_text(part)
                 } else if self.syntax.id == "lua"
                     && (parts.len() == 1 || part.str("type") == Some("boolean"))
                 {
@@ -127,7 +127,13 @@ impl Emitter {
             "r" => {
                 let pieces = parts
                     .iter()
-                    .map(|part| self.expression(part))
+                    .map(|part| {
+                        if part.str("type") == Some("integer") {
+                            self.exact_integer_text(part)
+                        } else {
+                            self.expression(part)
+                        }
+                    })
                     .collect::<Result<Vec<_>>>()?;
                 Ok(format!("paste0({})", pieces.join(", ")))
             }
@@ -308,7 +314,7 @@ impl Emitter {
                 }
             }
             "lua" if self.syntax.print_line_with_io && value.str("type") == Some("integer") => {
-                let integer = self.lua_integer_text(value)?;
+                let integer = self.exact_integer_text(value)?;
                 format!("io.write({integer}{})", pick(", \"\\n\"", ""))
             }
             // Lua 5.1's print truncates strings at a NUL byte.
@@ -400,7 +406,13 @@ impl Emitter {
             "r" => {
                 let pieces = merge_texts(&line_parts)
                     .iter()
-                    .map(|part| super::real_printing::printed(self, part, 0.0))
+                    .map(|part| {
+                        if part.str("type") == Some("integer") {
+                            self.exact_integer_text(part)
+                        } else {
+                            super::real_printing::printed(self, part, 0.0)
+                        }
+                    })
                     .collect::<Result<Vec<_>>>()?;
                 format!("cat({}, sep = \"\")", pieces.join(", "))
             }

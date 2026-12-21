@@ -47,6 +47,7 @@ import {
   cTextInterpolation,
   cTextPrelude,
   dotConcatenation,
+  exactIntegerText,
   luaConcatenation,
   prepareCText,
   requiresConcatenation,
@@ -598,7 +599,7 @@ class BaseEmitter {
       case 'typescript':
         return `\`${parts.map((part) => (part.kind === 'Text' ? part.value.replace(/[`\\]/g, '\\$&').replace(/\$\{/g, '\\${').replace(/\n/g, '\\n').replace(/\r/g, '\\r') : `\${${this.expression(part)}}`)).join('')}\``;
       case 'r':
-        return `paste0(${parts.map((part) => this.expression(part)).join(', ')})`;
+        return `paste0(${parts.map((part) => exactIntegerText(this, part) ?? this.expression(part)).join(', ')})`;
       case 'php':
       case 'perl':
         return dotConcatenation(this, parts);

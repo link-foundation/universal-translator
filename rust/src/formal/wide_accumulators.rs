@@ -231,7 +231,7 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         }
         return syntax;
     }
-    if !matches!(syntax.id, "c" | "objc") {
+    if !matches!(syntax.id, "c" | "objc" | "r") {
         return syntax;
     }
     let mut magnitude = 0.0_f64;
@@ -265,6 +265,12 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         .iter()
         .any(|f| accumulator(f, "array").is_some());
     if scales || array_fold || local_fold(program) || magnitude.powi(degree) > f64::from(i32::MAX) {
+        // Unsuffixed R numbers are doubles. Positional folds can exceed
+        // 32-bit integer arithmetic even when each digit is small.
+        if syntax.id == "r" {
+            syntax.number_suffix = None;
+            return syntax;
+        }
         syntax.number_suffix = Some("LL");
         if let Some(types) = &mut syntax.types {
             types.integer = "long long";
