@@ -144,6 +144,15 @@ function readDiagnosticOutput(parser) {
   });
 }
 
+// The writer clears an array before allocating it. Only fold a reset
+// immediately paired with SetLength on the same variable.
+function startsArrayAllocation(parser) {
+  const name = parser.peek().value;
+  return [name, ':=', 'nil', ';', 'setlength', '(', name, ','].every(
+    (token, offset) => parser.is(token, offset)
+  );
+}
+
 // Statements: if, while, for, loop transfers, Exit, assignments and calls.
 const statements = (Base) =>
   class PascalStatements extends Base {
@@ -171,7 +180,9 @@ const statements = (Base) =>
       if (store) {
         return this.elementAssignment(store);
       }
-      if (this.peek().type === 'name' && this.is(':=', 1)) {
+      if (startsArrayAllocation(this)) {
+        this.position += 4;
+      } else if (this.peek().type === 'name' && this.is(':=', 1)) {
         const name = this.next().value;
         this.next();
         return node('Assignment', {

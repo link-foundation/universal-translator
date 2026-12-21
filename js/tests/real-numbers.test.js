@@ -1236,3 +1236,11 @@ console.log(items.length);`;
     assert.doesNotMatch(written, /function .*: array of/u);
   }
 });
+
+it('resets zero-filled Pascal arrays on each loop iteration', () => {
+  const source =
+    'for (let i = 0; i < 2; i++) { const used = new Array(3).fill(0); console.log(used[1]); used[1] = 9; }';
+  const written = translate(source, 'javascript', 'pascal');
+  assert.match(written, /Used := nil; SetLength\(Used, 3\);/u);
+  readBack(source, 'pascal');
+});

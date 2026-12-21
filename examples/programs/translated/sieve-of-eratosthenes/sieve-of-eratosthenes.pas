@@ -11,7 +11,7 @@ var
 
 begin
     Limit := 100;
-    SetLength(IsPrime, Limit + 1);
+    IsPrime := nil; SetLength(IsPrime, Limit + 1);
     for Index := 0 to Limit do
     begin
         IsPrime[Index] := 1;

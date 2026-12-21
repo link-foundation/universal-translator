@@ -349,8 +349,8 @@ function filledArrayDeclaration(emitter, name, value, type) {
       emitter.uses.add('vector');
       return `${emitter.type(type)} ${name}(${emitter.expression(value.length)}, ${emitter.expression(value.fill)});`;
     case 'pascal':
-      // SetLength fills the new elements with zeros.
-      return `SetLength(${name}, ${emitter.expression(value.length)});`;
+      // Pascal hoists locals out of loops. SetLength alone preserves old elements.
+      return `${name} := nil; SetLength(${name}, ${emitter.expression(value.length)});`;
     case 'vb':
       // Dim a(last) As Long: the bound is the last index, and the new
       // elements are zeros.

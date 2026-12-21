@@ -126,7 +126,22 @@ impl ParserDialect for Pascal {
         if let Some(close) = p.is_element_assignment() {
             return p.element_assignment(close);
         }
-        if p.kind(0) == TokenType::Name && p.is_at(":=", 1) {
+        // Only fold a reset immediately paired with SetLength on the same variable.
+        if matches_prefix(
+            p,
+            &[
+                p.value(0),
+                ":=",
+                "nil",
+                ";",
+                "setlength",
+                "(",
+                p.value(0),
+                ",",
+            ],
+        ) {
+            p.position += 4;
+        } else if p.kind(0) == TokenType::Name && p.is_at(":=", 1) {
             let name = p.next()?.value;
             p.position += 1;
             return Ok(Node::new("Assignment")

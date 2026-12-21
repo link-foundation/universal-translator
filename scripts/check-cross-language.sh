@@ -405,6 +405,7 @@ fi
 
 if [[ "$phase" == all || "$phase" == file-io || "$phase" == rosetta || "$phase" == rosetta-file-io ]]; then
   bun experiments/issue-57-session/linked-paths.mjs "$translator"
+  bun experiments/issue-57-session/probe-rosetta-targets.mjs 9984,14304,18182 pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 1598,2501,2502,9701,10580,11404,12173,13386,18610 pascal "$translator"
   bun experiments/issue-57-session/probe-rosetta-targets.mjs 252,326,475,476,477,478,479,7456,7993,8068,8307,10192,10265 pascal "$translator"
   for page in 403 7581; do

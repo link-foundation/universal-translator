@@ -1165,3 +1165,14 @@ fn declares_named_pascal_result_arrays_before_forward_declarations() {
         );
     }
 }
+
+#[test]
+fn resets_zero_filled_pascal_arrays_on_each_loop_iteration() {
+    let source = "for (let i = 0; i < 2; i++) { const used = new Array(3).fill(0); console.log(used[1]); used[1] = 9; }";
+    let written = translate(source, "javascript", "pascal");
+    assert!(
+        written.contains("Used := nil; SetLength(Used, 3);"),
+        "{written}"
+    );
+    read_back(source, "pascal");
+}

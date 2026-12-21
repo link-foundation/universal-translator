@@ -175,7 +175,7 @@ const constructors = {
           fill: expression.arguments[0],
         })
       : undefined,
-  // Pascal: SetLength(a, n) gives a the length n, filled with zeros.
+  // Pascal: SetLength(a, n) on a fresh or reset array initializes n zeros.
   pascal(statement) {
     const made = statement.expression;
     return statement.kind === 'Evaluate' &&

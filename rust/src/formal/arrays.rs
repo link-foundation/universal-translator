@@ -150,7 +150,7 @@ fn construct(language: &str, expression: &Node) -> Option<Node> {
         "nim" => filled("newSeqWith", 0, 1),
         "fortran" => (call(expression, "spread", Some(3)) && arguments[1].is_number(1.0))
             .then(|| new_array(argument(expression, 2), argument(expression, 0))),
-        // Pascal: SetLength(a, n) gives a the length n, filled with zeros.
+        // Pascal: SetLength(a, n) on a fresh or reset array initializes n zeros.
         "pascal" => {
             let made = expression.node("expression")?;
             let made_arguments = made.nodes("arguments");

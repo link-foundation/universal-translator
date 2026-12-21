@@ -545,10 +545,10 @@ impl Emitter {
                     self.type_name(kind)
                 ));
             }
-            // SetLength fills the new elements with zeros.
+            // Pascal hoists locals out of loops. SetLength alone preserves old elements.
             "pascal" if created => {
                 let length = self.expression(field(value, "length")?)?;
-                return Ok(format!("SetLength({name}, {length});"));
+                return Ok(format!("{name} := nil; SetLength({name}, {length});"));
             }
             // Dim a(last) As Long: the bound is the last index, and the new
             // elements are zeros.
