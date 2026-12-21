@@ -1,3 +1,4 @@
+import { integerRoots } from './integer-roots.mjs';
 import { pisano } from './pisano.mjs';
 import { resistance } from './resistance.mjs';
 import { resistanceNetwork } from './resistance-network.mjs';
@@ -978,6 +979,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  integerRoots,
   pisano,
   resistance,
   resistanceNetwork,
