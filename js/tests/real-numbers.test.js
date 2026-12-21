@@ -1023,15 +1023,24 @@ it('lowers bounded append loops to verified fixed integer storage', () => {
       to,
     });
     assert.ok(checked.equivalent, to);
-    assert.throws(
-      () =>
-        translator.translate(
-          source.replace('a[i - 1]', 'a.length'),
-          'javascript',
-          to
-        ),
-      /array-growth/u
-    );
+    const dynamic = source.replace('a[i - 1]', 'a.length');
+    if (to === 'd') {
+      const slice = checkEquivalence(translator, {
+        source: dynamic,
+        from: 'javascript',
+        to,
+      });
+      assert.match(
+        slice.translation,
+        /a ~= \[cast\(long\) a\.length \+ a\[i\]\]/u
+      );
+      assert.ok(slice.equivalent);
+    } else {
+      assert.throws(
+        () => translator.translate(dynamic, 'javascript', to),
+        /array-growth/u
+      );
+    }
   }
   assert.match(result.translation, /int a\[10\]/u);
   assert.ok(result.equivalent);

@@ -1031,11 +1031,20 @@ fn lowers_bounded_append_loops_to_verified_fixed_integer_storage() {
             same_meaning(&original, &t.to_meta(&emitted, target).unwrap()),
             "{target}"
         );
-        let unsafe_loop = source.replace("a[i - 1]", "a.length");
-        let err = t
-            .translate(&unsafe_loop, "javascript", target, Mode::default())
-            .unwrap_err();
-        assert!(err.to_string().contains("array-growth"), "{err}");
+        let dynamic = source.replace("a[i - 1]", "a.length");
+        if target == "d" {
+            let slice = translate(&dynamic, "javascript", target);
+            assert!(
+                slice.contains("a ~= [cast(long) a.length + a[i]]"),
+                "{slice}"
+            );
+            read_back(&dynamic, target);
+        } else {
+            let err = t
+                .translate(&dynamic, "javascript", target, Mode::default())
+                .unwrap_err();
+            assert!(err.to_string().contains("array-growth"), "{err}");
+        }
     }
     for edit in [
         output.replace("a[10]", "a[11]"),
