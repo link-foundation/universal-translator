@@ -75,6 +75,19 @@ python3 experiments/issue-57-session/controlled-python.py 14351 | bun experiment
 python3 experiments/issue-57-session/controlled-python.py 3847 18712 14351 | LUA=lua5.4 bun experiments/issue-57-session/probe-lua.mjs all all
 ```
 
+## Ruby inputs
+
+The [Ruby fixtures](priority/ruby.mjs) use explicit newlines with `print`,
+escape literal interpolation markers and distinguish method references from
+lambdas. Real division promotes the numerator before division. Loop controls
+for dynamic stepped ranges are evaluated once, with separate comparisons for
+increasing and decreasing strides.
+
+```sh
+python3 experiments/issue-57-session/controlled-python.py 796 1392 | bun experiments/issue-57-session/probe-ruby.mjs ruby show
+python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-ruby.mjs ruby all
+```
+
 ## Python editions
 
 Rebuild [edition edits](priority/python-editions.jsonl) when changing a

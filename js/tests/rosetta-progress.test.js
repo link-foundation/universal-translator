@@ -122,12 +122,15 @@ describe('Python edition priority inputs', () => {
         id === 'lua' ? 'print(42)\n' : 'io.write(tostring(42), "\\n")\n'
       );
     }
+    expect(group.generatedTargets.includes('ruby')).toBe(false);
+    expect(verifiedInput(fixtures.get(1), 'ruby')).toBe(true);
+    expect(fixtures.get(1).sources.ruby).toBe('print(42, "\\n")\n');
     for (const id of pythonEditions) {
       expect(group.generatedTargets.includes(id)).toBe(false);
       expect(fixtures.get(1).sources[id]).toBe(python);
     }
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (40/122 non-reference language identifiers)',
+      'missing independent source coverage (39/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
@@ -335,7 +338,7 @@ describe('controlled priority inputs', () => {
     expect(test.sources.english).toBe('Write 42 and end the line.\n');
     expect(test.sources.french).not.toBe(test.sources.english);
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (44/122 non-reference language identifiers)',
+      'missing independent source coverage (43/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);

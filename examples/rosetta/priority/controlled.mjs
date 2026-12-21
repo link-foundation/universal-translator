@@ -1,6 +1,7 @@
 // The examples use the public vocabulary and sentence templates directly.
 // Never derive an independent input from an engine's generated translation.
 import { createHash } from 'node:crypto';
+import { rubySource } from './ruby.mjs';
 import { luaProfiles, luaSource } from './lua.mjs';
 import { ecmaSource, ecmaProfiles } from './ecmascript.mjs';
 import {
@@ -102,6 +103,7 @@ export const recipeProfiles = [
   ...renderers.keys(),
   ...ecmaProfiles,
   ...luaProfiles,
+  'ruby',
 ];
 
 export function sentences(rows, id) {
@@ -126,15 +128,16 @@ export function expand(rows) {
   for (const id of luaProfiles) {
     sources[id] = luaSource(rows, id);
   }
+  sources.ruby = rubySource(rows);
   return { sources, sha256: digest(JSON.stringify(sources)) };
 }
 
+const selected = new Set(recipeProfiles);
 const verified = new WeakSet();
 
 // Only skip repeated expansion for the coverage count after digest validation.
 export const verifiedInput = (test, id) =>
-  verified.has(test.sources) &&
-  (renderers.has(id) || ecmaProfiles.includes(id) || luaProfiles.includes(id));
+  verified.has(test.sources) && selected.has(id);
 
 // Keep only the current page expanded. Inventory and the checker both read
 // every language for a page together. Avoid keeping 40,000 strings resident.
