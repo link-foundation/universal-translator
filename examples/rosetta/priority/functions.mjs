@@ -1,5 +1,6 @@
 import { airMass } from './air-mass.mjs';
 import { biorhythms } from './biorhythms.mjs';
+import { metallicRatios } from './metallic-ratios.mjs';
 import { powerTree } from './power-tree.mjs';
 import { superDigits } from './super-digits.mjs';
 import { apollonius } from './apollonius.mjs';
@@ -996,6 +997,7 @@ export const functions = [
   mertens,
   airMass,
   biorhythms,
+  metallicRatios,
   powerTree,
   superDigits,
   apollonius,
