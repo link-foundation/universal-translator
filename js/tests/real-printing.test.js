@@ -187,7 +187,10 @@ describe('the routine of a printed real, read back', () => {
       expect([target, shouted === written]).toEqual([target, false]);
       expect([target, read(shouted, target)]).toEqual([
         target,
-        'let ratio = 98.6;\nratio /= 3;\nconsole.log(RATIO);\n',
+        // Ada promotes the divisor to a real literal in the assignment.
+        target === 'ada'
+          ? 'let ratio = 98.6;\nratio /= 3.0;\nconsole.log(RATIO);\n'
+          : 'let ratio = 98.6;\nratio /= 3;\nconsole.log(RATIO);\n',
       ]);
     }
   });

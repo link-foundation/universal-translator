@@ -250,7 +250,12 @@ fn reads_the_call_in_any_case_where_the_language_does_not_tell_case() {
         assert_ne!(shouted, written, "{target}");
         assert_eq!(
             read(&shouted, target),
-            "let ratio = 98.6;\nratio /= 3;\nconsole.log(RATIO);\n",
+            // Ada promotes the divisor to a real literal in the assignment.
+            if *target == "ada" {
+                "let ratio = 98.6;\nratio /= 3.0;\nconsole.log(RATIO);\n"
+            } else {
+                "let ratio = 98.6;\nratio /= 3;\nconsole.log(RATIO);\n"
+            },
             "{target}"
         );
     }
