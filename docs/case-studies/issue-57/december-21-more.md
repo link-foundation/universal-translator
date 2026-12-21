@@ -465,3 +465,72 @@ and [R](data/2026-12-21/batch179a-r.log.gz) outputs also matched.
 This changes [priority coverage](data/2026-12-21/batch179b-inventory.log.gz)
 to 1,173 per language. The task still needs the other source profiles
 and binary inputs.
+
+## Managed targets and numerical functions
+
+At 5c1a88ef the [draft log](data/2026-12-21/checks-50779457034.log.gz)
+reported 633 populated fixtures (line 309) and a 1,501-line workflow (line
+1478). Both failures appear in the summary on line 11229. The
+[full run](data/2026-12-21/manual-50779435434.log.gz) reported the same
+size violation at line 7833. Move the greeting and managed commands to
+`scripts/check-native-examples.sh`, preserving the target groups and
+error propagation. The [size check](data/2026-12-21/batch180c-size.log.gz)
+and [workflow tests](data/2026-12-21/batch183a-workflow.log.gz) now pass.
+
+Run `bun experiments/issue-57-session/priority-readback.mjs groovy kotlin csharp`.
+On [540 inputs](data/2026-12-21/batch180-readback.jsonl.gz), four Groovy
+translations lacked scalar iteration. Build an owned sequence by advancing
+one Unicode code point at a time. This [clears all four](data/2026-12-21/batch180a-readback.jsonl.gz).
+Running the output with Groovy 4.0.24 and JDK 25 exposed a separate
+[compiler error](data/2026-12-21/batch180a-managed.log.gz) at lines 3–5.
+Groovy could not analyze class file version 69 when compiling the shared
+library. Select the runner's installed Java 21 for these native checks.
+With [Temurin 21](data/2026-12-21/batch180-jre.txt.gz),
+`bun experiments/issue-57-session/priority-native.mjs groovy 9573 10095 11717 14304 18182 9984`
+matched [32 observations](data/2026-12-21/batch180b-managed.log.gz).
+
+Run `bun experiments/issue-57-session/priority-probes.mjs - 10743 11801`.
+Each task passed 17 checks through the JavaScript engine.
+
+- [Chebyshev coefficients](data/2026-12-21/batch181b-native.log.gz)
+  use polynomial recurrence. A discrete cosine transform at the roots
+  independently checks the coefficients and reconstruction. The first
+  term is the actual constant contribution. Exercise a shifted interval,
+  a symmetric interval and one node alongside the ten requested terms.
+- [P-value correction](data/2026-12-21/batch181-native.log.gz)
+  uses the rank at the upper end of each tie. Check against a descending
+  cumulative minimum and compare all 50 answers in original order with
+  [R](data/2026-12-21/batch181a-oracle.log.gz) using
+  `sprintf("%.12f", p.adjust(values, method = "BH"))`. Also test zero,
+  one, repeated values and a singleton.
+
+The [wider probe](data/2026-12-21/batch181c-readback.jsonl.gz) found
+Visual Basic could write `/=` and failed to read it. Translate
+`let x = 7.0; x = x / 2.0; console.log(x);` to Visual Basic and back.
+The [original failure](data/2026-12-21/batch182-red.log.gz) at line 11
+is now covered by the [real-number suite](data/2026-12-21/batch182-green.log.gz).
+The [25-profile comparison](data/2026-12-21/batch182-readback.jsonl.gz)
+and native [R](data/2026-12-21/batch181c-native-r.log.gz) and
+[Visual Basic](data/2026-12-21/batch182-native.log.gz) runs passed.
+
+### Subscript or invocation
+
+[Five failures](data/2026-12-21/batch182a-readback.jsonl.gz) remained
+on the Visual Basic sweep. In [numerical integration](data/2026-12-21/batch183-796.vb.gz)
+`data(i)` became an invocation in the presence of a callback elsewhere
+in the program. A single function without a callback failed to reproduce
+the error. Put an array and a callback of the same name in separate
+functions. Both Ada and Visual Basic need the parameter types in each
+function before recognizing calls. The other four failures needed an
+owned array of scalars. Visual Basic advances two UTF-16 units for a
+surrogate pair and one otherwise.
+
+Run `bun test js/tests/{array-growth,text-operations}.test.js` for the
+[original errors at lines 32 and 124](data/2026-12-21/batch183a-red.log.gz)
+and [104 passing tests](data/2026-12-21/batch183a-tests.log.gz).
+`bun experiments/issue-57-session/priority-readback.mjs vb ada` preserved
+[542 trees per profile](data/2026-12-21/batch183a-readback.jsonl.gz).
+[Visual Basic](data/2026-12-21/batch183a-native.log.gz) matched all 31
+runs on 796, 9984, 11717, 14304 and 18182. These wider translations
+are diagnostic. The [source inventory](data/2026-12-21/batch181c-inventory.log.gz)
+still counts 542 incomplete and 618 absent tasks.

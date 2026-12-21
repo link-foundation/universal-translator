@@ -81,3 +81,8 @@
 - [ ] Exercise the three-body problem over at least 20 steps with an independent numerical oracle. Continue checking wider targets, incomplete source sets and module translations.
 
 - [x] Compare 48 three-body states, conserve momentum and verify the [circular orbit](../../docs/case-studies/issue-57/december-21-more.md#three-body-problem) and all twelve direct translations. Track 540 partial and 620 absent tasks.
+
+- [x] Diagnose the workflow line limit and separate the Groovy compiler issue from scalar handling. Check all 540 partial programs through Kotlin, C# and Groovy with the JavaScript engine.
+- [x] Verify both numerical additions on the twelve priority directions and 25 further profiles. Reproduce the Visual Basic division assignment and [scope failures](../../docs/case-studies/issue-57/december-21-more.md#subscript-or-invocation) and compare 542 Ada and Visual Basic round trips.
+- [ ] Verify hosted tests and native runs on both engines. Track 633 populated, 542 incomplete and 618 absent contracts. Expand the statistical examples against independent R observations.
+- [ ] Keep the four unmatched module mappings and 443 incomplete module translations separate from the task inventory. The full gate remains mandatory.
