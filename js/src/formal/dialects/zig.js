@@ -42,30 +42,66 @@ const sliceElements = new Map([
   ['array<real>', 'f64'],
 ]);
 
-function requireReadOnlySlices({ parameters, body }) {
-  const arrays = new Set(
-    parameters
-      .filter(({ type }) => sliceElements.has(type))
-      .map(({ name }) => name)
-  );
-  if (!arrays.size) {
-    return;
+// A slice parameter is writable when the function writes through it,
+// returns it as mutable storage, or forwards it to another writer. Follow
+// aliases backwards with a work list so recursive calls terminate.
+function writableSlices(program) {
+  const functions = new Map(program.functions.map((fn) => [fn.name, fn]));
+  const aliases = new Map();
+  const work = [];
+  const key = (scope, name) => `${scope}/${name}`;
+  for (const fn of functions.values()) {
+    const bind = (dest, value) => {
+      if (value?.kind === 'Name') {
+        if (!aliases.has(dest)) {
+          aliases.set(dest, []);
+        }
+        aliases.get(dest).push(key(fn.name, value.name));
+      }
+    };
+    walk(fn.body, (item) => {
+      if (item.kind === 'IndexAssignment') {
+        work.push(key(fn.name, item.name));
+      }
+      if (
+        item.kind === 'Return' &&
+        sliceElements.has(fn.returnType) &&
+        item.value?.kind === 'Name'
+      ) {
+        work.push(key(fn.name, item.value.name));
+      }
+      if (item.kind === 'Declaration' || item.kind === 'Assignment') {
+        bind(key(fn.name, item.name), item.value);
+      }
+      if (item.kind === 'Call') {
+        functions.get(item.callee)?.parameters.forEach((parameter, index) => {
+          if (sliceElements.has(parameter.type)) {
+            bind(key(item.callee, parameter.name), item.arguments[index]);
+          }
+        });
+      }
+    });
   }
-  walk(body, (current) => {
-    const binding =
-      current.kind === 'ArrayAppend' ? current.array?.name : current.name;
-    if (
-      [
-        'Assignment',
-        'AssignmentExpression',
-        'IndexAssignment',
-        'ArrayAppend',
-      ].includes(current.kind) &&
-      arrays.has(binding)
-    ) {
-      throw new Error('Zig numeric slice parameters require read-only use');
+  const seen = new Set();
+  while (work.length) {
+    const dest = work.pop();
+    if (!seen.has(dest)) {
+      seen.add(dest);
+      for (const alias of aliases.get(dest) ?? []) {
+        work.push(alias);
+      }
     }
-  });
+  }
+  const writable = new Set();
+  for (const fn of functions.values()) {
+    for (const parameter of fn.parameters) {
+      const id = key(fn.name, parameter.name);
+      if (sliceElements.has(parameter.type) && seen.has(id)) {
+        writable.add(id);
+      }
+    }
+  }
+  return writable;
 }
 
 // Zig's \x escapes supply individual bytes. Decode the whole literal so
@@ -812,7 +848,7 @@ const statementEmitter = (Base) =>
       const element = statement.type === 'array<real>' ? 'f64' : 'i64';
       this.scopes.at(-1).add(name);
       if (
-        this.returnElement &&
+        (this.returnElement || this.writable.size > 0) &&
         ['NewArray', 'ArrayLiteral'].includes(value.kind)
       ) {
         return `${statement.mutable ? 'var' : 'const'} ${name} = ${this.storedArray(value, element)};`;
@@ -872,7 +908,10 @@ const emitter = (Base) =>
       const list = item.parameters
         .map(({ name, type }) => {
           const element = sliceElements.get(type);
-          return `${name}: ${element ? `[]const ${element}` : this.type(type)}`;
+          const qualifier = this.writable.has(`${item.name}/${name}`)
+            ? ''
+            : 'const ';
+          return `${name}: ${element ? `[]${qualifier}${element}` : this.type(type)}`;
         })
         .join(', ');
       const element = sliceElements.get(item.returnType);
@@ -883,6 +922,12 @@ const emitter = (Base) =>
     }
 
     callArgument(value) {
+      if (
+        this.writable.size > 0 &&
+        ['NewArray', 'ArrayLiteral'].includes(value.kind)
+      ) {
+        return this.storedArray(value, sliceElements.get(value.type) ?? 'i64');
+      }
       const written = super.callArgument(value);
       if (value.kind === 'ArrayLiteral') {
         return `&${written}`;
@@ -894,7 +939,6 @@ const emitter = (Base) =>
 
     // Zig rejects a parameter that is never read, so it is discarded.
     functionDefinition(item) {
-      requireReadOnlySlices(item);
       this.comments(item, 'comments');
       this.openBlock(this.signature(item));
       for (const { name } of item.parameters) {
@@ -928,9 +972,10 @@ const emitter = (Base) =>
       this.writes = false;
       this.allocates = false;
       this.reads = false;
-      this.usesArena = program.functions.some((fn) =>
-        sliceElements.has(fn.returnType)
-      );
+      this.writable = writableSlices(program);
+      this.usesArena =
+        this.writable.size > 0 ||
+        program.functions.some((fn) => sliceElements.has(fn.returnType));
       walk(program, (current) => {
         this.usesArena ||= current.kind === 'TextCharacters';
         this.writes ||= current.kind === 'Print';

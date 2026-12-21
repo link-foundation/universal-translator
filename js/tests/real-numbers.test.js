@@ -841,14 +841,22 @@ describe('open arrays and slices', () => {
     assert.match(readBack(real, 'zig'), /index/u);
   });
 
-  it('rejects writes through a Zig read-only slice parameter', () => {
+  it('passes writable Zig slices through forwarding calls and owns literal arguments', () => {
     const source =
-      'function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n';
-    const meta = translator.toMeta(source, 'javascript');
-    assert.throws(
-      () => translator.fromMeta(meta, 'zig', { from: 'javascript' }),
-      /Zig numeric slice parameters require read-only use/u
+      'function replace(items) { items[0] = 4; }\nfunction forward(data) { replace(data); }\nconst sample = [8, 9];\nforward(sample);\nforward([1]);\nconsole.log(sample[0]);\n';
+    const written = translate(source, 'javascript', 'zig');
+    assert.match(written, /replace\(items: \[\]i64\)/u);
+    assert.match(written, /forward\(data: \[\]i64\)/u);
+    assert.match(written, /forward\(common_library\.copyNumbers\(i64/u);
+    assert.match(written, /sample = common_library\.copyNumbers\(i64/u);
+    assert.match(readBack(source, 'zig'), /index/u);
+    const real =
+      'function update(data, costs) { data[0] = costs[0]; return data[0]; }\nconsole.log(update([1.25], [2.5]));\n';
+    assert.match(
+      translate(real, 'javascript', 'zig'),
+      /update\(data: \[\]f64, costs: \[\]const f64\)/u
     );
+    assert.match(readBack(real, 'zig'), /index/u);
   });
 });
 

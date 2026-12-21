@@ -670,19 +670,19 @@ fn keeps_returned_zig_numeric_arrays_alive_for_the_caller() {
 }
 
 #[test]
-fn rejects_writes_through_a_zig_read_only_slice_parameter() {
-    let source = "function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n";
-    let translator = Translator::new();
-    let meta = translator.to_meta(source, "javascript").unwrap();
-    let error = translator
-        .from_meta(&meta, "zig", Some("javascript"), Mode::default())
-        .unwrap_err();
+fn forwards_writable_zig_slices_and_owns_literal_arguments() {
+    let source = "function replace(items) { items[0] = 4; }\nfunction forward(data) { replace(data); }\nconst sample = [8, 9];\nforward(sample);\nforward([1]);\nconsole.log(sample[0]);\n";
+    let written = translate(source, "javascript", "zig");
+    assert!(written.contains("replace(items: []i64)"));
+    assert!(written.contains("forward(data: []i64)"));
+    assert!(written.contains("forward(common_library.copyNumbers(i64"));
+    assert!(written.contains("sample = common_library.copyNumbers(i64"));
+    assert!(read_back(source, "zig").contains("index"));
+    let real = "function update(data, costs) { data[0] = costs[0]; return data[0]; }\nconsole.log(update([1.25], [2.5]));\n";
     assert!(
-        error
-            .to_string()
-            .contains("Zig numeric slice parameters require read-only use"),
-        "{error}"
+        translate(real, "javascript", "zig").contains("update(data: []f64, costs: []const f64)")
     );
+    assert!(read_back(real, "zig").contains("index"));
 }
 
 #[test]

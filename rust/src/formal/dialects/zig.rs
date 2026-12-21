@@ -4,7 +4,7 @@
 //! Integer division and remainder are the builtins @divTrunc and @rem, and a
 //! value the program does not use is discarded with `_ =`.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::{EmitterDialect, ParserDialect};
 use crate::formal::array_spellings::is_array_declaration;
@@ -713,31 +713,83 @@ fn slice_element(kind: Option<&str>) -> Option<&'static str> {
     }
 }
 
-fn require_read_only_slices(item: &Node, body: &Node) -> Result<()> {
-    let arrays: HashSet<_> = item
-        .nodes("parameters")
+// Follow aliases from writes and mutable results back to parameters.
+// A work list handles forwarding through mutually recursive functions.
+fn writable_slices(program: &Node) -> HashSet<String> {
+    let functions: HashMap<_, _> = program
+        .nodes("functions")
         .into_iter()
-        .filter(|parameter| slice_element(parameter.str("type")).is_some())
-        .filter_map(|parameter| parameter.str("name"))
+        .filter_map(|item| Some((item.str("name")?, item)))
         .collect();
-    if arrays.is_empty() {
-        return Ok(());
-    }
-    let mut writes_array = false;
-    walk(body, |current| {
-        let binding = match current.kind.as_str() {
-            "Assignment" | "AssignmentExpression" | "IndexAssignment" => current.str("name"),
-            "ArrayAppend" => current.node("array").and_then(|array| array.str("name")),
-            _ => None,
+    let mut aliases: HashMap<String, Vec<String>> = HashMap::new();
+    let mut work = Vec::new();
+    let mut parameters = HashSet::new();
+    for (&scope, function) in &functions {
+        for parameter in function.nodes("parameters") {
+            if slice_element(parameter.str("type")).is_some()
+                && let Some(name) = parameter.str("name")
+            {
+                parameters.insert(format!("{scope}/{name}"));
+            }
+        }
+        let Some(body) = function.node("body") else {
+            continue;
         };
-        writes_array |= binding.is_some_and(|name| arrays.contains(name));
-    });
-    if writes_array {
-        return Err(GrammarError::new(
-            "Zig numeric slice parameters require read-only use",
-        ));
+        let mut bind = |dest: String, value: &Node| {
+            if value.is("Name")
+                && let Some(name) = value.str("name")
+            {
+                aliases
+                    .entry(dest)
+                    .or_default()
+                    .push(format!("{scope}/{name}"));
+            }
+        };
+        walk(body, |item| {
+            if item.is("IndexAssignment")
+                && let Some(name) = item.str("name")
+            {
+                work.push(format!("{scope}/{name}"));
+            }
+            if item.is("Return")
+                && slice_element(function.str("returnType")).is_some()
+                && let Some(value) = item.node("value").filter(|v| v.is("Name"))
+                && let Some(name) = value.str("name")
+            {
+                work.push(format!("{scope}/{name}"));
+            }
+            if matches!(item.kind.as_str(), "Declaration" | "Assignment")
+                && let (Some(name), Some(value)) = (item.str("name"), item.node("value"))
+            {
+                bind(format!("{scope}/{name}"), value);
+            }
+            if item.is("Call")
+                && let Some(callee) = item.str("callee")
+                && let Some(target) = functions.get(callee)
+            {
+                for (parameter, arg) in target
+                    .nodes("parameters")
+                    .into_iter()
+                    .zip(item.nodes("arguments"))
+                {
+                    if slice_element(parameter.str("type")).is_some()
+                        && let Some(name) = parameter.str("name")
+                    {
+                        bind(format!("{callee}/{name}"), arg);
+                    }
+                }
+            }
+        });
     }
-    Ok(())
+    let mut seen = HashSet::new();
+    while let Some(dest) = work.pop() {
+        if let Some(sources) = aliases.remove(&dest) {
+            work.extend(sources);
+        }
+        seen.insert(dest);
+    }
+    parameters.retain(|name| seen.contains(name));
+    parameters
 }
 
 /// Slices returned from functions must survive the end of their stack frame.
@@ -769,7 +821,7 @@ fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
     if let Some(scope) = e.state::<Writing>().scopes.last_mut() {
         scope.insert(name.to_owned());
     }
-    if e.state::<Writing>().return_element.is_some()
+    if (e.state::<Writing>().return_element.is_some() || !e.state::<Writing>().writable.is_empty())
         && (value.is("NewArray") || value.is("ArrayLiteral"))
     {
         let keyword = if statement.flag("mutable") == Some(true) {
@@ -819,6 +871,7 @@ struct Writing {
     allocates: bool,
     reads: bool,
     uses_arena: bool,
+    writable: HashSet<String>,
     return_element: Option<&'static str>,
     scopes: Vec<HashSet<String>>,
 }
@@ -983,7 +1036,20 @@ impl EmitterDialect for Zig {
             .map(|parameter| {
                 let kind = parameter.str("type");
                 let kind = match slice_element(kind) {
-                    Some(element) => format!("[]const {element}"),
+                    Some(element) => {
+                        let scope = item.str("name").unwrap_or_default();
+                        let name = parameter.str("name").unwrap_or_default();
+                        let qualifier = if e
+                            .state::<Writing>()
+                            .writable
+                            .contains(&format!("{scope}/{name}"))
+                        {
+                            ""
+                        } else {
+                            "const "
+                        };
+                        format!("[]{qualifier}{element}")
+                    }
                     None => e.type_name(kind.unwrap_or_default()),
                 };
                 format!("{}: {kind}", parameter.str("name").unwrap_or_default())
@@ -1001,6 +1067,15 @@ impl EmitterDialect for Zig {
     }
 
     fn call_argument(&self, e: &mut Emitter, argument: &Node) -> Result<String> {
+        if !e.state::<Writing>().writable.is_empty()
+            && matches!(argument.kind.as_str(), "NewArray" | "ArrayLiteral")
+        {
+            return stored_array(
+                e,
+                argument,
+                slice_element(argument.str("type")).unwrap_or("i64"),
+            );
+        }
         let written = e.expression(argument)?;
         if argument.is("ArrayLiteral") {
             return Ok(format!("&{written}"));
@@ -1014,7 +1089,6 @@ impl EmitterDialect for Zig {
     /// Zig rejects a parameter that is never read, so it is discarded.
     fn function_definition(&self, e: &mut Emitter, item: &Node) -> Result<()> {
         let body = field(item, "body")?;
-        require_read_only_slices(item, body)?;
         e.comments(item, "comments");
         let signature = e.signature(item);
         e.open_block(&signature);
@@ -1079,11 +1153,14 @@ impl EmitterDialect for Zig {
         e.state::<Writing>().writes = writes;
         e.state::<Writing>().allocates = allocates;
         e.state::<Writing>().reads = reads;
+        let writable = writable_slices(program);
         e.state::<Writing>().uses_arena = scalars
+            || !writable.is_empty()
             || program
                 .nodes("functions")
                 .iter()
                 .any(|item| slice_element(item.str("returnType")).is_some());
+        e.state::<Writing>().writable = writable;
         e.base_program(program)
     }
 
