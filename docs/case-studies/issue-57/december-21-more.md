@@ -399,3 +399,41 @@ sync command and three Tree-sitter adapters. The [46 tests](data/2026-12-21/batc
 check mappings, symbol discovery and asset paths. Pairing alone cannot
 establish behavioral parity. The [whole-module audit](self-translation.md#sibling-text-modules-on-december-21)
 separately measures actual round trips through Links.
+
+## Scala subscripts and iteration after growth
+
+At 10:02 UTC the [Java job](data/2026-12-21/job-156687759370.log.gz)
+at ca1d9bc7 rejected `tokens.push` in both engines on page 9573
+(lines 2227–2229). The [earlier full log](data/2026-12-21/manual-50770840980.log.gz)
+records the separate Go drift at d260acfb (lines 9236 and 12841).
+Run `bun experiments/issue-57-session/priority-readback.mjs scala scala@2.9`
+to compare each program through JavaScript in both directions.
+
+- The [first Scala pass](data/2026-12-21/batch178-scala-readback.jsonl.gz)
+  reproduced the Java failure. Ownership analysis excluded every array
+  used as a loop source. Check whether the loop body appends to that
+  array. Keep rejecting mutation during traversal, including nested
+  mutation. The [coin test](data/2026-12-21/batch178e-java-native.log.gz)
+  now runs in Java.
+- On [page 796](data/2026-12-21/batch178-796.scala.gz), the reader
+  interpreted a subscript on an array parameter as a callback.
+  Looking at all functions together could also [turn an invocation
+  into a subscript](data/2026-12-21/batch178-shadow-red.log.gz) when
+  names coincided. Late type resolution missed array fill patterns on
+  [2437 and 10451](data/2026-12-21/batch178c-scala-readback.jsonl.gz).
+  Use the parameter declarations in each Scala function before recognizing
+  fill loops. Limit call-shaped indexing to syntaxes that support it.
+- Four other programs required an array of single Unicode scalars.
+  Iterate by code point and preserve supplementary characters in
+  each element. The two Scala profiles share the runtime definition.
+
+[Before](data/2026-12-21/batch178-red-tests.log.gz) and
+[after](data/2026-12-21/batch178e-tests.log.gz) running
+`bun test js/tests/{array-growth,text-operations}.test.js`,
+the error count fell from four to zero.
+[Both profiles](data/2026-12-21/batch178e-scala-readback.jsonl.gz)
+preserved the trees on all 539 inputs. Run
+`bun experiments/issue-57-session/priority-native.mjs scala 796 9573 9984 11717 14304 18182 2437 10451`
+for [34 native comparisons](data/2026-12-21/batch178f-native.log.gz)
+on Scala 3.3.4 and their JavaScript round trips. This does not establish
+native support for the legacy compiler or supply independent Scala sources.

@@ -75,3 +75,7 @@
 - [x] Verify hosted Rust and Bun checks at ca1d9bc7. Trace [parity omissions](../../docs/case-studies/issue-57/december-21-more.md#split-modules-and-generated-inputs) and retain four genuine gaps.
 - [x] Translate a catalogue with its dependency, compare 74 native entries and repeat the [whole-module audit](../../docs/case-studies/issue-57/self-translation.md#sibling-text-modules-on-december-21).
 - [ ] Resolve six Scala readback failures across 539 tasks and check native behavior. Track 443 incomplete module translations independently.
+
+- [x] Reproduce the Java and Scala traversal failures, isolate Scala scope and scalar handling and [test both profiles](../../docs/case-studies/issue-57/december-21-more.md#scala-subscripts-and-iteration-after-growth). Confirm eight native Scala programs and the Java coin task locally.
+- [ ] Verify both Rust reader changes, Java in both engines and the eight Scala cases on hosted runners.
+- [ ] Exercise the three-body problem over at least 20 steps with an independent numerical oracle. Continue checking wider targets, incomplete source sets and module translations.
