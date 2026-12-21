@@ -122,6 +122,8 @@ jobs:
             budget: 660
           - group: rosetta-loop-break
             budget: 660
+          - group: rosetta-loop-break-native
+            budget: 660
           - group: rosetta-loop-break-jvm
             budget: 660
           - group: rosetta-arithmetic
