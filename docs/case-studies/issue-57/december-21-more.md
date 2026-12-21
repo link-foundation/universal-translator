@@ -1207,3 +1207,33 @@ has 1,192 inputs for each of the four languages, 633 populated contracts,
 559 incomplete, 601 absent and zero stale. These four additions still
 require independent inputs outside the priority languages. Hosted Rust
 and the complete per-profile behavior checks remain open.
+
+## Floating-point notation and exact rounding
+
+Page 6131 exposed two places where a radix point became member access.
+On 0543d647 with the tests from ad66aba7, run
+`bun test js/tests/integer-literals.test.js`. The [failures](data/2026-12-21/batch236-red.log.gz)
+at lines 11 and 26 report `.e` and `.f_4p`. The integer reader ran before
+the Go hexadecimal mantissa was complete. A malformed fraction passed
+at line 41. Reading a dotted exponent unconditionally then consumed
+a Rust member name ([token trace](data/2026-12-21/batch237b-red.log.gz),
+line 18). The readers now distinguish the languages, including f64
+type suffixes without a radix point. [Eight tests passed](data/2026-12-21/batch237b-green.log.gz).
+
+Rounding the mantissa before scaling can change the last bit of a
+subnormal. Both readers keep significant bits and track whether any
+lower bits are set, then round ties to even at the final exponent.
+Run `python3 experiments/issue-57-session/hex-reals.py`. The [two decoders](data/2026-12-21/batch236-oracle.log.gz)
+each matched Python on 622 binary64 encodings or overflow results,
+including exact midpoints and long tails. The Rust probe compiles just
+the decoder. The complete Rust reader requires hosted verification.
+
+The [four programs](../../../examples/rosetta/6131.json) print the same
+eight fractions. Run `bun experiments/issue-57-session/priority-probes.mjs - --readback 6131`
+for the [31 comparisons](data/2026-12-21/batch237-native.log.gz). The
+[29-profile readback](data/2026-12-21/batch237-readback.jsonl.gz)
+and [831 focused tests](data/2026-12-21/batch237-sync.log.gz)
+passed in the JavaScript engine. The [inventory](data/2026-12-21/batch237-inventory.log.gz)
+still exits 1 with 633 populated, 560 incomplete and 600 absent tasks.
+The [4,631 parity records](data/2026-12-21/batch237b-check.log.gz)
+include four unresolved mappings.

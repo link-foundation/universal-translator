@@ -119,3 +119,6 @@
 
 - [x] [Verify stateful statistics and generators](../../docs/case-studies/issue-57/december-21-more.md#stateful-statistics-and-generators). Compare four source languages, test ownership and allocation, check independent streams and restore explicit conversions in the prime fixture after repairing readback.
 - [ ] Check hosted Rust and Bun and the outstanding native profiles. Extend the four-language inventory from 1,192 inputs each. Keep 559 partial and 601 absent tasks, the module audit, four parity gaps and the complete behavior gate open.
+
+- [x] Reproduce the radix and member ambiguity. [Verify decimal, binary exponent and suffix parsing](../../docs/case-studies/issue-57/december-21-more.md#floating-point-notation-and-exact-rounding) against 622 independent values in both decoders and page 6131 in four source languages.
+- [ ] Verify hosted Rust and Bun and the outstanding native profiles. Extend shared rules to multiple results, captured values and function calls. Track 1,193 priority inputs each, 560 partial and 600 absent tasks, four module mapping gaps, the self-translation audit and the full gate.
