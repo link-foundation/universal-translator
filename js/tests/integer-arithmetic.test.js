@@ -451,6 +451,14 @@ it('widens self-addition across calls even when all literals fit in 32 bits', ()
 it('widens products before taking a computed remainder', () => {
   const source =
     'function reduce(q) { const divisor = q * q; let value = divisor - 1; value = value * q % divisor; return value; } console.log(reduce(2000));';
+  // R lowers remainder to a helper call. The product still needs 33 bits.
+  const r = checkEquivalence(translator, {
+    source,
+    from: 'javascript',
+    to: 'r',
+  });
+  assert.ok(r.translation.includes('reduce(2000)'), r.translation);
+  assert.ok(r.equivalent, r.translation);
   for (const [to, type] of [
     ['c', 'long long'],
     ['objc', 'long long'],

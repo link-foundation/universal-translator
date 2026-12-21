@@ -491,6 +491,9 @@ fn widens_self_addition_across_calls_with_small_literals() {
 fn widens_products_before_taking_a_computed_remainder() {
     let source = "function reduce(q) { const divisor = q * q; let value = divisor - 1; value = value * q % divisor; return value; } console.log(reduce(2000));";
     let t = Translator::new();
+    let r = check_equivalence(&t, (source, "javascript"), (None, "r"), Options::default()).unwrap();
+    assert!(r.translation.contains("reduce(2000)"), "{}", r.translation);
+    assert!(r.equivalent, "{:?}", r.differences);
     for (to, ty) in [
         ("c", "long long"),
         ("objc", "long long"),

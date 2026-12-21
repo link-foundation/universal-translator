@@ -258,6 +258,11 @@ pub(super) fn scalar_syntax(program: &Node, mut syntax: Syntax) -> Syntax {
         }
         degree = degree.max(factors(item, 31));
         scales |= product_remainder(item);
+        // R lowers truncating division and remainder to calls. Their
+        // operands have to fit before the callee can reduce them.
+        if syntax.id == "r" && item.is("Call") {
+            scales |= item.nodes("arguments").iter().any(computed_product);
+        }
     });
     // Each digit can be tiny even when their positional value exceeds int.
     let array_fold = program
@@ -386,15 +391,17 @@ fn bounded_remainder(n: &Node) -> bool {
 
 // The product is evaluated before reduction and can exceed int even
 // when every literal and the remainder itself fit.
+fn computed_product(product: &Node) -> bool {
+    product.str("operator") == Some("multiply")
+        && product.str("type") == Some("integer")
+        && ["left", "right"]
+            .iter()
+            .any(|side| product.node(side).is_some_and(|term| !term.is("Number")))
+}
+
 fn product_remainder(n: &Node) -> bool {
     matches!(n.str("operator"), Some("remainder" | "modulo"))
-        && n.node("left").is_some_and(|product| {
-            product.str("operator") == Some("multiply")
-                && product.str("type") == Some("integer")
-                && ["left", "right"]
-                    .iter()
-                    .any(|side| product.node(side).is_some_and(|term| !term.is("Number")))
-        })
+        && n.node("left").is_some_and(computed_product)
 }
 
 pub(super) fn operation(

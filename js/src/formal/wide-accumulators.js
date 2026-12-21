@@ -223,6 +223,7 @@ export function scalarSyntax(program, syntax) {
     }
     degree = Math.max(degree, factors(item));
     scales ||= productRemainder(item);
+    scales ||= rProductArgument(item, syntax.id);
   });
   // Each digit can be tiny even when their positional value exceeds int.
   const arrayFold = program.functions?.some((fn) => accumulator(fn, 'array'));
@@ -359,12 +360,26 @@ function boundedRemainder(n) {
 
 // Reduction happens after multiplication. A small remainder gives no upper
 // bound on a product of computed operands, even with small input literals.
+function computedProduct(value) {
+  return (
+    value?.operator === 'multiply' &&
+    value.type === 'integer' &&
+    (value.left.kind !== 'Number' || value.right.kind !== 'Number')
+  );
+}
+
+// R lowers truncating division and remainder to calls before this
+// analysis. Products have to fit before the callee can reduce them.
+function rProductArgument(item, id) {
+  return (
+    id === 'r' && item.kind === 'Call' && item.arguments.some(computedProduct)
+  );
+}
+
 function productRemainder(n) {
   return (
     (n.operator === 'remainder' || n.operator === 'modulo') &&
-    n.left?.operator === 'multiply' &&
-    n.left.type === 'integer' &&
-    (n.left.left.kind !== 'Number' || n.left.right.kind !== 'Number')
+    computedProduct(n.left)
   );
 }
 
