@@ -1,5 +1,48 @@
 import { display } from './matrix-output.mjs';
 
+// Taylor series for arguments between -pi and pi.
+export const waves = {
+  javascript: `function wave(x) {
+    let term = x;
+    let sum = x;
+    let k = 2.0;
+    while (k <= 30.0) {
+        term = -term*x*x/(k*(k+1.0));
+        sum += term;
+        k += 2.0;
+    }
+    return sum;
+}`,
+  python: `def sine(x):
+    p = 1.0
+    degree = 33.0
+    while degree > 1.0:
+        p = 1.0 - x*x*p/(degree*(degree-1.0))
+        degree -= 2.0
+    return p*x`,
+  go: `func wave(t float64) float64 {
+    z := t
+    value := t
+    den := 3.0
+    for den < 34.0 {
+        z = -z*t*t/((den-1.0)*den)
+        value += z
+        den += 2.0
+    }
+    return value
+}`,
+  rust: `fn wave(angle: f64) -> f64 {
+    let square = angle*angle;
+    let mut series = 1.0;
+    let mut order = 32.0;
+    while order >= 2.0 {
+        series = 1.0-series*square/(order*(order+1.0));
+        order -= 2.0;
+    }
+    return angle*series;
+}`,
+};
+
 // The first two inputs use the published airport coordinates and both
 // radii in the task. Also check the reverse, poles, wraparound and the
 // singular endpoints. Use the cross and dot products for the oracle.
@@ -33,17 +76,7 @@ export const haversine = {
   expected: points.map(distance),
   javascript: `${display.javascript}
 
-function wave(x) {
-    let term = x;
-    let sum = x;
-    let k = 2.0;
-    while (k <= 30.0) {
-        term = -term*x*x/(k*(k+1.0));
-        sum += term;
-        k += 2.0;
-    }
-    return sum;
-}
+${waves.javascript}
 
 function haversine(pair) {
     const pi = 3.141592653589793;
@@ -76,13 +109,7 @@ function haversine(pair) {
 }`,
   python: `${display.python}
 
-def sine(x):
-    p = 1.0
-    degree = 33.0
-    while degree > 1.0:
-        p = 1.0 - x*x*p/(degree*(degree-1.0))
-        degree -= 2.0
-    return p*x
+${waves.python}
 
 def haversine(route):
     pi = 3.141592653589793
@@ -114,17 +141,7 @@ def haversine(route):
     return display([route[4]*(offset+sign*2.0*start)],1)`,
   go: `${display.go}
 
-func wave(t float64) float64 {
-    z := t
-    value := t
-    den := 3.0
-    for den < 34.0 {
-        z = -z*t*t/((den-1.0)*den)
-        value += z
-        den += 2.0
-    }
-    return value
-}
+${waves.go}
 
 func haversine(points []float64) string {
     pi := 3.141592653589793
@@ -167,16 +184,7 @@ func haversine(points []float64) string {
 }`,
   rust: `${display.rust}
 
-fn wave(angle: f64) -> f64 {
-    let square = angle*angle;
-    let mut series = 1.0;
-    let mut order = 32.0;
-    while order >= 2.0 {
-        series = 1.0-series*square/(order*(order+1.0));
-        order -= 2.0;
-    }
-    return angle*series;
-}
+${waves.rust}
 
 fn haversine(data: Vec<f64>) -> String {
     let pi = 3.141592653589793;
