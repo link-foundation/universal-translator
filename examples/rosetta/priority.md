@@ -104,6 +104,20 @@ python3 experiments/issue-57-session/controlled-python.py 1917 8307 | bun experi
 python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-php.mjs all all
 ```
 
+## Perl inputs
+
+The [Perl port](priority/perl.mjs) unpacks function parameters from `@_`,
+uses array references and writes Boolean literals as `!(!0)` or `!(!1)`.
+It escapes both interpolation sigils and selects UTF-8 for non-ASCII
+programs. Text comparisons use the scalar helper so that `"01"` and `"1"`
+remain distinct. To inspect the reverse loop and rerun the native and
+JavaScript round-trip checks, run
+
+```sh
+python3 experiments/issue-57-session/controlled-python.py 1548 | bun experiments/issue-57-session/probe-perl.mjs perl show
+python3 experiments/issue-57-session/controlled-python.py | bun experiments/issue-57-session/probe-perl.mjs perl all
+```
+
 ## Python editions
 
 Rebuild [edition edits](priority/python-editions.jsonl) when changing a

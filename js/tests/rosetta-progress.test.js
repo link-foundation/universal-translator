@@ -130,12 +130,17 @@ describe('Python edition priority inputs', () => {
       expect(verifiedInput(fixtures.get(1), id)).toBe(true);
       expect(fixtures.get(1).sources[id]).toBe('<?php\necho 42, "\\n";\n');
     }
+    expect(group.generatedTargets.includes('perl')).toBe(false);
+    expect(verifiedInput(fixtures.get(1), 'perl')).toBe(true);
+    expect(fixtures.get(1).sources.perl).toBe(
+      'use strict;\nuse warnings;\nprint(42 . "\\n");\n'
+    );
     for (const id of pythonEditions) {
       expect(group.generatedTargets.includes(id)).toBe(false);
       expect(fixtures.get(1).sources[id]).toBe(python);
     }
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (37/122 non-reference language identifiers)',
+      'missing independent source coverage (36/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);
@@ -343,7 +348,7 @@ describe('controlled priority inputs', () => {
     expect(test.sources.english).toBe('Write 42 and end the line.\n');
     expect(test.sources.french).not.toBe(test.sources.english);
     expect(inventoryProblems([first], fixtures)[0].problems).toEqual([
-      'missing independent source coverage (41/122 non-reference language identifiers)',
+      'missing independent source coverage (40/122 non-reference language identifiers)',
       'missing wasm source fixtures',
       'missing jvm-class source fixtures',
     ]);

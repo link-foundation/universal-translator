@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, expect, it } from 'test-anywhere';
 import { pairedFlags } from '../../examples/rosetta/priority/paired-flags.mjs';
+import { perlSource } from '../../examples/rosetta/priority/perl.mjs';
 import { phpSource } from '../../examples/rosetta/priority/php.mjs';
 import { rubySource } from '../../examples/rosetta/priority/ruby.mjs';
 
@@ -110,5 +111,42 @@ describe('PHP priority inputs', () => {
       expect(pairedFlags(unsafe)).toBe(unsafe);
     }
     expect(rows[0][2].value[1].length).toEqual(length);
+  });
+});
+
+describe('Perl priority inputs', () => {
+  it('escapes both sigils and selects UTF-8 for Unicode programs', () => {
+    const code = perlSource([print(['text', 'Δ $total @items'])]);
+    assert.ok(
+      code.includes('use utf8;\nuse open qw(:std :encoding(UTF-8));\n')
+    );
+    assert.ok(code.endsWith('print("Δ \\$total \\@items" . "\\n");\n'));
+  });
+
+  it('unpacks parameters and distinguishes false from numeric zero', () => {
+    const code = perlSource([
+      [
+        0,
+        'function',
+        { name: ['name', 'check'], parameters: ['params', [name]] },
+      ],
+      [1, 'return-value', { value: ['bool', false] }],
+      print(zero),
+    ]);
+    assert.ok(
+      code.endsWith(
+        'sub check {\n  my ($total) = @_;\n  return !(!0);\n}\nprint(0 . "\\n");\n'
+      )
+    );
+  });
+
+  it('compares scalar text independently of numeric equality', () => {
+    const equal = (left, right) => ['equal', { left, right }];
+    const code = perlSource([
+      print(equal(['text', '1'], ['text', '01'])),
+      print(equal(zero, zero)),
+    ]);
+    assert.ok(code.includes('ut_scalar_compare("1", "01") == 0'));
+    assert.ok(code.includes('(0 == 0)'));
   });
 });

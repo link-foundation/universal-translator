@@ -3,7 +3,7 @@
 import { files, symbols, operation } from './recipe-operations.mjs';
 import { recipeTypes } from './recipe-types.mjs';
 import { pairedFlags } from './paired-flags.mjs';
-import { range } from './recipe-range.mjs';
+import { braceLines, range } from './recipe-range.mjs';
 
 export const phpProfiles = ['php', 'php@5'];
 
@@ -198,27 +198,6 @@ export function phpSource(rows, id) {
     imports,
     recipeTypes(program).typeOf
   );
-  const lines = [];
-  let depth = 0;
-  function close(target) {
-    if (depth < target) {
-      throw new Error('Invalid indentation');
-    }
-    while (depth > target) {
-      depth--;
-      lines.push(`${'  '.repeat(depth)}}`);
-    }
-  }
-  for (const [indent, key, a] of program) {
-    close(indent);
-    const header = heading(key, a, v);
-    lines.push(
-      '  '.repeat(depth) + (header ? `${header} {` : `${statement(key, a, v)};`)
-    );
-    if (header) {
-      depth++;
-    }
-  }
-  close(0);
+  const lines = braceLines(program, v, heading, statement);
   return ['<?php', ...imports, ...helpers.values(), ...lines, ''].join('\n');
 }
