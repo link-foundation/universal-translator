@@ -5,6 +5,11 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 
 ## December 21 continuation
 
+- [x] [Verify three new tasks](../../docs/case-studies/issue-57/december-21.md#autograms-prime-pairs-and-lucky-numbers), both independent sieves and 1,144 inputs per priority language.
+- [x] Recover Ada text arrays, controls, scalar sequences and arguments. Check GNAT memory reclamation, Ada and Pascal name preservation and all 511 Ada read-backs.
+- [x] Reproduce the Scala launcher failure in the hosted job. Check both argument fixtures on Scala 3.3.4 and preserve Scala 2.9.
+- [ ] Verify these changes on hosted Rust and both native matrices. Tackle the 84 outstanding Ada round trips and the 649 absent tasks.
+
 - [x] [Compare five more tasks](../../docs/case-studies/issue-57/december-21.md) across the four priority languages and seven extra targets. Check all 400,000 Blum integers independently and reproduce the Rust overflow.
 - [x] Reproduce the path and scope failures. Verify outer bindings and local filenames. Measure all twelve CI group sizes and test the complete partition.
 - [x] Verify the Rust scope regression, ES5 output, task durations and two-engine execution on hosted runners.

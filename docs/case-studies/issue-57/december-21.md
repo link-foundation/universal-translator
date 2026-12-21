@@ -485,3 +485,92 @@ The pinned Node 0.10 binary requires a different loader here. CI checks the
 pinned version. The [203 focused tests](data/2026-12-21/batch114-final.log.gz)
 passed. The [inventory](data/2026-12-21/batch114-inventory.log.gz)
 still requires 508 partial contracts and 652 missing ones.
+
+## Autograms, prime pairs and lucky numbers
+
+Each of the three additions passed all 17 priority checks in the JavaScript
+engine. See the [autogram](data/2026-12-21/batch115b-native.log.gz),
+[tetraprime](data/2026-12-21/batch116-native.log.gz) and
+[lucky number](data/2026-12-21/batch117-native.log.gz) observations.
+Each also passed the [eleven additional targets](data/2026-12-21/batch117-more.log.gz).
+The ES5 executions used modern Node locally. The historical runtime runs in CI.
+
+* Page 14304 checks all eight sentences and eight variants. Replacing the
+  only b with c also changes the claimed letter. The [first run](data/2026-12-21/batch115-native.log.gz)
+  exposed the false negative. Keep the valid substitution and check an
+  incorrect count separately.
+* Page 18762 visits both neighbors of each prime through ten million.
+  Run `node experiments/issue-57-session/tetraprimes.mjs --check` to
+  [compare](data/2026-12-21/batch116-oracle-check.log.gz) the compact
+  sieve against an independent sieve over all integers.
+* Page 9984 exercises 19 command lines, including invalid options and
+  selection by value or position. The [direct sieve](data/2026-12-21/batch117-checked.log.gz)
+  checks the reverse rank calculation through the 10,000th member of both
+  sequences. Run `node experiments/issue-57-session/lucky.mjs --check`.
+
+The [inventory](data/2026-12-21/batch117-inventory.log.gz) now has 1,144
+inputs per priority language. It still reports 633 populated, 511 partial
+and 649 absent tasks. None are stale.
+
+## Ada arrays, text and arguments
+
+Run `bun experiments/issue-57-session/priority-readback.mjs ada` to compare
+all 511 partial contracts. The JavaScript engine recovered
+[372 initially](data/2026-12-21/batch118-before.jsonl.gz) and
+[427 after the changes](data/2026-12-21/batch121-after.jsonl.gz).
+The remaining 84 include 23 requests for file lines and ten for single
+character input. A successful read-back does not establish native behavior.
+
+* Apply the tests from d8aa6143 to its parent and run
+  `bun test js/tests/real-numbers.test.js -t Ada`. The [failures](data/2026-12-21/batch118-red.log.gz)
+  at lines 11 and 37 exposed a missing array type and an assumption that
+  every initializer has an elements list. The array can take its bounds
+  from a function result. GNAT then rejected three literal tabs.
+  After encoding ASCII controls as named Latin-1 constants, all
+  [50 native cases](data/2026-12-21/batch118-confirm.log.gz) passed.
+  [Ada and Pascal](data/2026-12-21/batch118-compiler3.log.gz) also preserved
+  the two case-sensitive examples.
+* The [next three failures](data/2026-12-21/batch118-direct.log.gz)
+  required decoded scalar sequences, command-line arguments and space for
+  a large sieve. Apply the tests from d8d10959 and 378a0c64 to their respective
+  parents. Run `bun test js/tests/text-operations.test.js -t 'owned scalar sequence'`
+  and `bun test js/tests/objpak.test.js -t 'preserves program-name inclusion'`.
+  Check the [reversed combining mark](data/2026-12-21/batch119-unicode.log.gz)
+  and [empty and UTF-8 argument boundaries](data/2026-12-21/batch120-unicode.log.gz).
+  The [golden comparison](data/2026-12-21/batch121-examples.log.gz) caught
+  the GML dialect losing its runtime alias. Selecting helpers by runtime
+  syntax [restored the examples](data/2026-12-21/batch121-gml.log.gz).
+* The ten-million limit exhausted an 8 MiB stack. Allocating on the heap
+  without reclamation [failed after ten calls](data/2026-12-21/batch121-allocate.log.gz).
+  Compile `experiments/issue-57-session/ada_local_pool.adb` with
+  `gnatmake -gnat2022 -gnatwa -gnatwe`. Run with `ulimit -d 262144` and
+  `ulimit -s 8192` in a subshell. Removing the pool, its import and the
+  storage clause reproduces exhaustion. The local pool [completed all
+  twelve calls](data/2026-12-21/batch121-exp.log.gz). Both engines use it
+  for dynamic and large filled arrays and require matching ownership and
+  zero-based bounds on read-back. The [native probes](data/2026-12-21/batch121-native.log.gz),
+  [138 focused tests](data/2026-12-21/batch121-unit.log.gz) and
+  [parity check](data/2026-12-21/batch121-parity-verified.log.gz) passed.
+  The latter tracks 33 known gaps.
+
+## Scala argument boundaries in the hosted file checks
+
+The [earlier hosted run](data/2026-12-21/manual-50712265589.log.gz)
+confirmed the stale Python 2 assertion at lines 31541–31542. The Rust suite
+passed at 73d71521. The [draft workflow](data/2026-12-21/pipeline-50714286740.log.gz)
+still failed inventory at line 284. In the [full run](data/2026-12-21/job-156495077988.log.gz)
+lines 2174–2175 show failures on page 403 in both engines, after all
+linked path checks passed. The two Scala 2.9 runs also passed.
+
+With the verified 3.3.4 distribution on PATH, run
+`ROSETTA_VERBOSE=1 bun experiments/issue-57-session/probe-rosetta-targets.mjs 403,7581 scala`.
+Before bacc9d60, [line 2](data/2026-12-21/batch122-red.log.gz) identifies
+line 68 of the launch script. Its shell parsed the apostrophe in `a'b` a
+second time. The [upstream launcher has since changed](https://github.com/scala/scala3/pull/20351).
+The verifier uses the compiled entry point with the matching Scala libraries
+on the Java class path. This also covers a cached program first run with no
+arguments. The job now keeps verbose errors. Run
+`bun test js/tests/rosetta-conformance.test.js -t Scala` with the test
+from bacc9d60 on either side of the change to see the [failure](data/2026-12-21/batch122-unit-red.log.gz)
+and [passing cases](data/2026-12-21/batch122-unit2.log.gz). Both
+[real Scala probes](data/2026-12-21/batch122-green.log.gz) passed locally.

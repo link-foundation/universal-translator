@@ -515,3 +515,5 @@ Recognize a single integer or string passed to Go’s `fmt.Sprint`. Check Zhang�
 Support UTF-8 file and directory operations and reversible non-ASCII names in generated Python 2 programs. Verify four Python editions and Fibonacci matrix powers through index 2⁶⁴.
 
 Translate Unicode scalar arrays in C, Perl and ES5. Check Sørensen–Dice rankings against every pinned task title.
+
+Preserve Ada text arrays, ASCII controls, Unicode scalar iteration and command-line arguments. Reclaim dynamic and large Ada arrays on block exit. Pass Scala fixture arguments directly to Java. Check autograms, tetraprime neighbors and both lucky sieves in four languages.
