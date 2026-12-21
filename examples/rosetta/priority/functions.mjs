@@ -60,6 +60,7 @@ import { rhonda } from './rhonda.mjs';
 import { pancakes } from './pancakes.mjs';
 import { noPrimeSums } from './no-prime-sums.mjs';
 import { divisorPrefixes } from './divisor-prefixes.mjs';
+import { tensorDeconvolution } from './deconvolution-nd.mjs';
 import { deconvolution } from './deconvolution.mjs';
 import { weightedSubset } from './weighted-subset.mjs';
 import { sedol } from './sedol.mjs';
@@ -283,7 +284,7 @@ export function functionFixture(task) {
     const names = Array.isArray(name) ? name : [name];
     const rows = inputs.flatMap((args, row) => {
       const values = args
-        // Tasks mixing integer and string arrays identify the text argument positions.
+        // Tasks mixing array types identify the text and real argument positions.
         .map((arg, index) =>
           sample(
             arg,
@@ -291,7 +292,9 @@ export function functionFixture(task) {
             Array.isArray(task.textLists)
               ? task.textLists.includes(index)
               : task.textLists,
-            task.realLists
+            Array.isArray(task.realLists)
+              ? task.realLists.includes(index)
+              : task.realLists
           )
         )
         .join(', ');
@@ -1027,6 +1030,7 @@ export const functions = [
   pancakes,
   noPrimeSums,
   divisorPrefixes,
+  tensorDeconvolution,
   deconvolution,
   weightedSubset,
   ...diceChecks,
