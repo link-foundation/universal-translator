@@ -825,6 +825,22 @@ describe('open arrays and slices', () => {
     assert.match(readBack(integers, 'zig'), /index/u);
   });
 
+  it('keeps returned Zig numeric arrays alive for the caller', () => {
+    const source =
+      'function make(n) { const result = new Array(n).fill(0); result[0] = 4; return result; }\nconst sample = make(2);\nconsole.log(sample[0]);\n';
+    const written = translate(source, 'javascript', 'zig');
+    assert.match(written, /fn make\(n: i64\) \[\]i64/u);
+    assert.doesNotMatch(written, /free\(result\)/u);
+    assert.match(written, /defer common_library\.releaseInput\(\);/u);
+    assert.match(readBack(source, 'zig'), /index/u);
+    const real =
+      'function pair(a) { const values = [a, 2.5]; return values; }\nconst sample = pair(1.5);\nconsole.log(sample[1]);\n';
+    const pair = translate(real, 'javascript', 'zig');
+    assert.match(pair, /fn pair\(a: f64\) \[\]f64/u);
+    assert.match(pair, /common_library\.copyNumbers\(f64/u);
+    assert.match(readBack(real, 'zig'), /index/u);
+  });
+
   it('rejects writes through a Zig read-only slice parameter', () => {
     const source =
       'function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n';

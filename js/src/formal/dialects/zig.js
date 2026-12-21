@@ -8,6 +8,7 @@ import { add, block, node, number, text, walk } from '../../meta/tree.js';
 import { updateBeforeContinue } from '../../meta/loop-control.js';
 import { neutralName } from '../../meta/names.js';
 import { SyntaxError } from '../lexer.js';
+import { commonLibraryAccess } from '../common-library.js';
 import { sourceType } from '../type-metadata.js';
 import {
   buildsText,
@@ -244,9 +245,11 @@ const headParser = (Base) =>
       // const std = @import("std");
       if (this.is('const') && this.is('=', 2) && this.is('@', 3)) {
         const tokens = this.restOfLine();
-        return node('Import', {
-          text: tokens.map(({ value }) => value).join(' '),
-        });
+        const imported = tokens.map(({ value }) => value).join(' ');
+        this.numericLibrary ||=
+          imported ===
+          'const common_library = @ import ( common_library.zig ) ;';
+        return node('Import', { text: imported });
       }
       if (this.is('pub') || this.is('fn')) {
         return this.functionDefinition();
@@ -497,6 +500,44 @@ const rangeParser = (Base) =>
     }
   };
 
+function readStoredArray(reader) {
+  if (reader.is('.') && reader.is('{', 1)) {
+    reader.position += 2;
+    return reader.literal('}');
+  }
+  if (reader.is('&') && reader.is('.', 1) && reader.is('{', 2)) {
+    reader.position += 3;
+    return reader.literal('}');
+  }
+
+  if (
+    reader.numericLibrary &&
+    reader.is('common_library') &&
+    reader.is('.', 1) &&
+    ['makeNumbers', 'copyNumbers'].includes(reader.peek(2).value) &&
+    reader.is('(', 3) &&
+    ['i64', 'f64'].includes(reader.peek(4).value)
+  ) {
+    const copy = reader.is('copyNumbers', 2);
+    reader.position += 5;
+    reader.expect(',');
+    if (copy) {
+      reader.expect('&');
+      reader.expect('.');
+      reader.expect('{');
+      const literal = reader.literal('}');
+      reader.expect(')');
+      return literal;
+    }
+    const length = reader.expression();
+    reader.expect(',');
+    const fill = reader.expression();
+    reader.expect(')');
+    return node('NewArray', { length, fill });
+  }
+  return undefined;
+}
+
 const parser = (Base) =>
   class ZigParser extends rangeParser(printParser(Base)) {
     statement() {
@@ -622,13 +663,9 @@ const parser = (Base) =>
         this.expect(')');
         return value;
       }
-      if (this.is('.') && this.is('{', 1)) {
-        this.position += 2;
-        return this.literal('}');
-      }
-      if (this.is('&') && this.is('.', 1) && this.is('{', 2)) {
-        this.position += 3;
-        return this.literal('}');
+      const stored = readStoredArray(this);
+      if (stored) {
+        return stored;
       }
       const operator = builtins[this.peek(1).value];
       if (!this.is('@') || !operator || !this.is('(', 2)) {
@@ -717,12 +754,39 @@ const statementEmitter = (Base) =>
       return `${keyword} ${name}: ${this.type(type ?? 'integer')} = ${initial};`;
     }
 
+    // A numeric slice that escapes a function must still own live storage
+    // when the caller indexes it. Keep allocations in that function in the
+    // program arena, including literal initializers and aliased results.
+    storedArray(value, element) {
+      if (value.kind === 'NewArray') {
+        return `common_library.makeNumbers(${element}, @intCast(${this.expression(value.length)}), ${this.expression(value.fill)})`;
+      }
+      return `common_library.copyNumbers(${element}, &${this.expression(value)})`;
+    }
+
+    returnStatement(statement) {
+      const { value } = statement;
+      if (
+        this.returnElement &&
+        ['NewArray', 'ArrayLiteral'].includes(value?.kind)
+      ) {
+        return `return ${this.storedArray(value, this.returnElement)};`;
+      }
+      return super.returnStatement(statement);
+    }
+
     // An array of values is a Zig array of their count; an array of n
     // values is allocated, freed when the function ends and filled.
     arrayDeclaration(statement) {
       const { name, value } = statement;
       const element = statement.type === 'array<real>' ? 'f64' : 'i64';
       this.scopes.at(-1).add(name);
+      if (
+        this.returnElement &&
+        ['NewArray', 'ArrayLiteral'].includes(value.kind)
+      ) {
+        return `${statement.mutable ? 'var' : 'const'} ${name} = ${this.storedArray(value, element)};`;
+      }
       if (value.kind === 'NewArray') {
         const length = this.expression(value.length);
         this.line(
@@ -781,7 +845,10 @@ const emitter = (Base) =>
           return `${name}: ${element ? `[]const ${element}` : this.type(type)}`;
         })
         .join(', ');
-      const returns = this.type(item.returnType ?? 'nothing');
+      const element = sliceElements.get(item.returnType);
+      const returns = element
+        ? `[]${element}`
+        : this.type(item.returnType ?? 'nothing');
       return `${this.syntax.functionKeyword ?? 'fn'} ${item.name}(${list}) ${returns}`;
     }
 
@@ -805,7 +872,9 @@ const emitter = (Base) =>
           this.line(`_ = ${name};`);
         }
       }
+      this.returnElement = sliceElements.get(item.returnType);
       this.body(item.body);
+      this.returnElement = undefined;
       this.closeBlock();
     }
 
@@ -829,6 +898,9 @@ const emitter = (Base) =>
       this.writes = false;
       this.allocates = false;
       this.reads = false;
+      this.returnsArrays = program.functions.some((fn) =>
+        sliceElements.has(fn.returnType)
+      );
       walk(program, (current) => {
         this.writes ||= current.kind === 'Print';
         this.allocates ||= current.kind === 'NewArray';
@@ -856,7 +928,7 @@ const emitter = (Base) =>
       if (this.objpakHasArguments) {
         this.line(`common_library.setProcessArguments(${init});`);
       }
-      if (this.reads || this.objpakHasArguments) {
+      if (this.reads || this.objpakHasArguments || this.returnsArrays) {
         this.line('defer common_library.releaseInput();');
       }
       if (this.builtText) {
@@ -879,17 +951,22 @@ const emitter = (Base) =>
         this.objpakHasArguments ||
         this.allocates ||
         this.builtText ||
-        this.runtimeOperations.has('TextLength') ||
-        this.runtimeOperations.has('TextItem') ||
-        this.runtimeOperations.has('TextCompare') ||
-        this.runtimeOperations.has('TextUtf16Length') ||
-        this.runtimeOperations.has('RandomBelow')
+        [
+          'TextLength',
+          'TextItem',
+          'TextCompare',
+          'TextUtf16Length',
+          'RandomBelow',
+        ].some((kind) => this.runtimeOperations.has(kind))
           ? ['const std = @import("std");']
           : [];
       if (this.writes) {
         lines.push('', 'var out: *std.Io.Writer = undefined;');
       }
       lines.push(...(program.libraryImports ?? []));
+      if (this.returnsArrays && !program.libraryImports?.length) {
+        lines.push(...commonLibraryAccess.zig.imports());
+      }
       if (this.builtText) {
         lines.push('', ...textRuntimeLines(this.id, this.textBuilder));
       }

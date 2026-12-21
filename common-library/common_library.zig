@@ -46,6 +46,18 @@ pub fn processArguments(include_program: bool) []const []const u8 {
     return if (include_program or arguments.len == 0) arguments else arguments[1..];
 }
 
+// Numeric slices returned from a function may outlive its stack frame.
+// Use the same program lifetime as the input buffers, including in recursion.
+pub fn makeNumbers(comptime T: type, count: usize, fill: T) []T {
+    const values = input.allocator().alloc(T, count) catch @panic("cannot allocate array");
+    @memset(values, fill);
+    return values;
+}
+
+pub fn copyNumbers(comptime T: type, values: []const T) []T {
+    return input.allocator().dupe(T, values) catch @panic("cannot copy array");
+}
+
 pub fn releaseInput() void {
     arguments = &.{};
     input.deinit();

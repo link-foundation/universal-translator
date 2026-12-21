@@ -200,7 +200,10 @@ impl ParserDialect for Zig {
         if p.is("const") && p.is_at("=", 2) && p.is_at("@", 3) {
             let tokens = rest_of_line(p)?;
             let words: Vec<&str> = tokens.iter().map(|token| token.value.as_str()).collect();
-            return Ok(Node::new("Import").with("text", words.join(" ")));
+            let imported = words.join(" ");
+            p.state::<RangeState>().numeric_library |=
+                imported == "const common_library = @ import ( common_library.zig ) ;";
+            return Ok(Node::new("Import").with("text", imported));
         }
         if p.is("pub") || p.is("fn") {
             return p.function_definition();
@@ -357,6 +360,32 @@ impl ParserDialect for Zig {
             p.expect(")")?;
             return Ok(value);
         }
+        if p.is("common_library")
+            && p.is_at(".", 1)
+            && matches!(p.value(2), "makeNumbers" | "copyNumbers")
+            && p.is_at("(", 3)
+            && matches!(p.value(4), "i64" | "f64")
+            && p.state::<RangeState>().numeric_library
+        {
+            let copy = p.is_at("copyNumbers", 2);
+            p.position += 5;
+            p.expect(",")?;
+            if copy {
+                p.expect("&")?;
+                p.expect(".")?;
+                p.expect("{")?;
+                let literal = p.array_literal("}")?;
+                p.expect(")")?;
+                return Ok(literal);
+            }
+            let length = p.expression()?;
+            p.expect(",")?;
+            let fill = p.expression()?;
+            p.expect(")")?;
+            return Ok(Node::new("NewArray")
+                .with("length", length)
+                .with("fill", fill));
+        }
         if p.is(".") && p.is_at("{", 1) {
             p.position += 2;
             return p.array_literal("}");
@@ -383,6 +412,7 @@ impl ParserDialect for Zig {
 
 #[derive(Default)]
 struct RangeState {
+    numeric_library: bool,
     captures: Vec<String>,
     used_names: Option<HashSet<String>>,
     discarded_count: usize,
@@ -684,6 +714,22 @@ fn require_read_only_slices(item: &Node, body: &Node) -> Result<()> {
     Ok(())
 }
 
+/// Slices returned from functions must survive the end of their stack frame.
+/// Store new arrays and literal initializers in the program arena.
+fn stored_array(e: &mut Emitter, value: &Node, element: &str) -> Result<String> {
+    if value.is("NewArray") {
+        let length = e.expression(field(value, "length")?)?;
+        let fill = e.expression(field(value, "fill")?)?;
+        return Ok(format!(
+            "common_library.makeNumbers({element}, @intCast({length}), {fill})"
+        ));
+    }
+    Ok(format!(
+        "common_library.copyNumbers({element}, &{})",
+        e.expression(value)?
+    ))
+}
+
 /// An array of values is a Zig array of their count; an array of n values
 /// is allocated, freed when the function ends and filled.
 fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
@@ -696,6 +742,19 @@ fn array_declaration(e: &mut Emitter, statement: &Node) -> Result<String> {
     };
     if let Some(scope) = e.state::<Writing>().scopes.last_mut() {
         scope.insert(name.to_owned());
+    }
+    if e.state::<Writing>().return_element.is_some()
+        && (value.is("NewArray") || value.is("ArrayLiteral"))
+    {
+        let keyword = if statement.flag("mutable") == Some(true) {
+            "var"
+        } else {
+            "const"
+        };
+        return Ok(format!(
+            "{keyword} {name} = {};",
+            stored_array(e, value, element)?
+        ));
     }
     if value.is("NewArray") {
         let length = e.expression(field(value, "length")?)?;
@@ -733,6 +792,8 @@ struct Writing {
     writes: bool,
     allocates: bool,
     reads: bool,
+    returns_arrays: bool,
+    return_element: Option<&'static str>,
     scopes: Vec<HashSet<String>>,
 }
 
@@ -879,6 +940,16 @@ impl EmitterDialect for Zig {
         Ok(format!("@rem({left}, {right})"))
     }
 
+    fn return_statement(&self, e: &mut Emitter, statement: &Node) -> Result<String> {
+        if let Some(element) = e.state::<Writing>().return_element
+            && let Some(value) = statement.node("value")
+            && (value.is("NewArray") || value.is("ArrayLiteral"))
+        {
+            return Ok(format!("return {};", stored_array(e, value, element)?));
+        }
+        e.base_return_statement(statement)
+    }
+
     fn signature(&self, e: &mut Emitter, item: &Node) -> String {
         let list = item
             .nodes("parameters")
@@ -893,7 +964,10 @@ impl EmitterDialect for Zig {
             })
             .collect::<Vec<_>>()
             .join(", ");
-        let returns = e.type_name(item.str("returnType").unwrap_or("nothing"));
+        let returns = match slice_element(item.str("returnType")) {
+            Some(element) => format!("[]{element}"),
+            None => e.type_name(item.str("returnType").unwrap_or("nothing")),
+        };
         format!(
             "fn {}({list}) {returns}",
             item.str("name").unwrap_or_default()
@@ -928,7 +1002,9 @@ impl EmitterDialect for Zig {
                 e.line(&format!("_ = {name};"));
             }
         }
+        e.state::<Writing>().return_element = slice_element(item.str("returnType"));
         e.body(body)?;
+        e.state::<Writing>().return_element = None;
         e.close_block();
         Ok(())
     }
@@ -975,6 +1051,10 @@ impl EmitterDialect for Zig {
         e.state::<Writing>().writes = writes;
         e.state::<Writing>().allocates = allocates;
         e.state::<Writing>().reads = reads;
+        e.state::<Writing>().returns_arrays = program
+            .nodes("functions")
+            .iter()
+            .any(|item| slice_element(item.str("returnType")).is_some());
         e.base_program(program)
     }
 
@@ -996,7 +1076,7 @@ impl EmitterDialect for Zig {
         if arguments {
             e.line(&format!("common_library.setProcessArguments({init});"));
         }
-        if arguments || e.state::<Writing>().reads {
+        if arguments || e.state::<Writing>().reads || e.state::<Writing>().returns_arrays {
             e.line("defer common_library.releaseInput();");
         }
         if e.built_text {
@@ -1036,7 +1116,12 @@ impl EmitterDialect for Zig {
             lines.push(String::new());
             lines.push("var out: *std.Io.Writer = undefined;".to_owned());
         }
-        lines.extend(program.texts("libraryImports"));
+        let imports = program.texts("libraryImports");
+        if e.state::<Writing>().returns_arrays && imports.is_empty() {
+            lines.extend(crate::formal::common_library::library_imports("zig", &[]));
+        } else {
+            lines.extend(imports);
+        }
         if e.built_text {
             lines.push(String::new());
             lines.extend(super::super::text_building::runtime_lines(e));

@@ -655,6 +655,21 @@ fn round_trips_zig_numeric_slice_parameters_named_arrays_and_literals() {
 }
 
 #[test]
+fn keeps_returned_zig_numeric_arrays_alive_for_the_caller() {
+    let source = "function make(n) { const result = new Array(n).fill(0); result[0] = 4; return result; }\nconst sample = make(2);\nconsole.log(sample[0]);\n";
+    let written = translate(source, "javascript", "zig");
+    assert!(written.contains("fn make(n: i64) []i64"));
+    assert!(!written.contains("free(result)"));
+    assert!(written.contains("defer common_library.releaseInput();"));
+    assert!(read_back(source, "zig").contains("index"));
+    let real = "function pair(a) { const values = [a, 2.5]; return values; }\nconst sample = pair(1.5);\nconsole.log(sample[1]);\n";
+    let pair = translate(real, "javascript", "zig");
+    assert!(pair.contains("fn pair(a: f64) []f64"));
+    assert!(pair.contains("common_library.copyNumbers(f64"));
+    assert!(read_back(real, "zig").contains("index"));
+}
+
+#[test]
 fn rejects_writes_through_a_zig_read_only_slice_parameter() {
     let source = "function replace(items) { items[0] = 4; }\nconst sample = [8, 9];\nreplace(sample);\nconsole.log(sample[0]);\n";
     let translator = Translator::new();
