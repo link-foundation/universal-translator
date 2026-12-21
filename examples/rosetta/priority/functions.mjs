@@ -1,3 +1,4 @@
+import { blum } from './blum.mjs';
 import { compass } from './compass.mjs';
 import { arithmeticTree } from './arithmetic-tree.mjs';
 import { xmlOutput } from './xml-output.mjs';
@@ -932,6 +933,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  blum,
   compass,
   arithmeticTree,
   xmlOutput,
