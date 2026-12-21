@@ -203,6 +203,21 @@ function readBack(source, target) {
   return formatMeta(result);
 }
 
+it('preserves nested Go array fills and evaluates a fill once even at length zero', () => {
+  for (const source of [
+    'function first(a) { return a[0]; } console.log(first(new Array(2).fill(0.5)));',
+    'function first(a) { return a[0]; } console.log(first(new Array(2).fill(7)));',
+    'function first(a) { return a[0]; } console.log(first(new Array(2).fill("yes")));',
+    'function get() { console.log(7); return 5; } const a = new Array(0).fill(get()); console.log(a.length);',
+  ]) {
+    const written = translate(source, 'javascript', 'go');
+    assert.match(written, /utA\[utI\] = utV/u);
+    readBack(source, 'go');
+    const changed = written.replace('utA[utI] = utV', 'utA[utI] = utA[utI]');
+    assert.throws(() => translator.toMeta(changed, 'go'));
+  }
+});
+
 describe('Octave real output', () => {
   it('keeps printed Octave reals round-trippable and isolates the formatter', () => {
     const source = `function utRealText(value) { return value * 2.0; }

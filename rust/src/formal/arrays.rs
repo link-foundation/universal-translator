@@ -15,6 +15,14 @@ use crate::meta::{GrammarError, Node, block, essence, name, number, rewrite, tex
 
 pub use crate::meta::tree::offset;
 
+// Keep both operands outside the loop, including in an argument list where
+// introducing a preceding statement could change evaluation order.
+pub(crate) fn go_fill_function(element: &str) -> String {
+    format!(
+        "func(utN int, utV {element}) []{element} {{ utA := make([]{element}, utN); for utI := range utA {{ utA[utI] = utV }}; return utA }}"
+    )
+}
+
 // C leaves the initializer order unspecified. A call may appear alongside
 // constants, but must not be reordered with another computation.
 pub(crate) fn c_real_elements<'a>(elements: impl Iterator<Item = &'a Node>) -> bool {
@@ -812,6 +820,15 @@ pub fn expand_array_fills(mut program: Node, settings: &Settings) -> Node {
                     statements.push(statement);
                     continue;
                 };
+                // Evaluate computed Go fills once, even for an empty slice.
+                if settings.to == "go"
+                    && created.node("fill").is_some_and(|fill| {
+                        !matches!(fill.kind.as_str(), "Number" | "Name" | "Text")
+                    })
+                {
+                    statements.push(statement);
+                    continue;
+                }
                 // Keep effectful or computed text outside the loop.
                 if matches!(settings.to.as_str(), "go" | "java" | "d")
                     && created.str("type") == Some("array<text>")

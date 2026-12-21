@@ -716,10 +716,13 @@ fn does_not_repeat_a_single_text_producing_call_in_go() {
         r#"function get() { console.log(1); return "x"; } const words = new Array(3).fill(get()); console.log(words[0]);"#,
         "javascript",
     ).unwrap();
-    assert!(
-        translator
-            .from_meta(&input, "go", None, Mode::default())
-            .is_err()
+    let output = translator
+        .from_meta(&input, "go", None, Mode::default())
+        .unwrap();
+    assert!(output.contains("}(3, get())"));
+    assert_eq!(
+        meaning_difference(&input, &translator.to_meta(&output, "go").unwrap()),
+        None
     );
 }
 

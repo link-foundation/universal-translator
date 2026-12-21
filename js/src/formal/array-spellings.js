@@ -9,7 +9,7 @@
 // length passes carry counts for heap buffers and array parameters.
 
 import { realText, realValue } from './numbers.js';
-import { cRealElements, offset } from './arrays.js';
+import { cRealElements, goFillFunction, offset } from './arrays.js';
 
 const realArray = 'array<real>';
 const sharedNumber = new Set([
@@ -94,7 +94,6 @@ const spellings = {
   },
   go: {
     literal: (elements) => `[]int{${elements}}`,
-    create: (length) => `make([]int, ${length})`,
     length: (array) => `len(${array})`,
   },
   rust: {
@@ -316,7 +315,6 @@ const realLiterals = {
 const realConstructors = {
   csharp: (length) => `new double[${length}]`,
   java: (length) => `new double[${length}]`,
-  go: (length) => `make([]float64, ${length})`,
   kotlin: (length, fill) => `DoubleArray(${length}) { ${fill} }`,
   swift: (length, fill) => `[Double](repeating: ${fill}, count: ${length})`,
   d: (length) => `new double[${length}]`,
@@ -372,14 +370,27 @@ function textAllocation(emitter, length, fill) {
       `${emitter.syntax.label} needs a declaration to fill nonempty strings`
     );
   }
-  if (emitter.id === 'd') {
-    return `new string[${emitter.expression(length)}]`;
+  return `new string[${emitter.expression(length)}]`;
+}
+
+function goAllocation(emitter, length, fill, type) {
+  const element =
+    type === realArray ? 'float64' : type === 'array<text>' ? 'string' : 'int';
+  const size = emitter.expression(length);
+  if (
+    (fill.kind === 'Number' && fill.value === 0) ||
+    (fill.kind === 'Text' && fill.value === '')
+  ) {
+    return `make([]${element}, ${size})`;
   }
-  return `make([]string, ${emitter.expression(length)})`;
+  return `${goFillFunction(element)}(${size}, ${arrayValue(emitter, fill, type)})`;
 }
 
 function newArray(emitter, { length, fill, type }, parent) {
-  if (type === 'array<text>' && ['go', 'java', 'd'].includes(emitter.id)) {
+  if (emitter.id === 'go') {
+    return goAllocation(emitter, length, fill, type);
+  }
+  if (type === 'array<text>' && ['java', 'd'].includes(emitter.id)) {
     return textAllocation(emitter, length, fill);
   }
   if (emitter.id === 'swift' && emitter.syntax.version === '1') {

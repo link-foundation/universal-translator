@@ -534,7 +534,11 @@ it('does not turn a single text-producing call into a call per slot in Go', () =
     'function get() { console.log(1); return "x"; } const words = new Array(3).fill(get()); console.log(words[0]);',
     'javascript'
   );
-  expect(() => translator.fromMeta(input, 'go')).toThrow();
+  const output = translator.fromMeta(input, 'go');
+  expect(output).toContain('}(3, get())');
+  expect(
+    meaningDifference(input, translator.toMeta(output, 'go'))
+  ).toBeUndefined();
 });
 
 it('retains the conversion to text when a single computed value is formatted', () => {

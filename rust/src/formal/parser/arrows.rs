@@ -1,7 +1,8 @@
 //! Rust closures, JavaScript and TypeScript arrow functions, and static methods.
 
 use super::{MODIFIERS, Parsed, Parser};
-use crate::formal::lexer::TokenType;
+use crate::formal::arrays::go_fill_function;
+use crate::formal::lexer::{TokenType, tokenize};
 use crate::formal::names::{avoid_reserved, neutral_name};
 use crate::meta::callables::function_type;
 use crate::meta::{GrammarError, Node, block, walk};
@@ -13,6 +14,44 @@ const ARROW_LANGUAGES: [&str; 2] = ["javascript", "typescript"];
 impl Parser {
     fn reads_arrows(&self) -> bool {
         ARROW_LANGUAGES.contains(&self.syntax.id)
+    }
+
+    fn go_filled_array(&mut self) -> Parsed<Option<Node>> {
+        if !self.is_at("utN", 2) || !self.is_at("utV", 5) {
+            return Ok(None);
+        }
+        let element = self.value(6);
+        let kind = match element {
+            "float64" => "array<real>",
+            "string" => "array<text>",
+            "int" => "array",
+            _ => return Ok(None),
+        };
+        let expected = tokenize(&go_fill_function(element), &self.syntax)?;
+        let mut offset = 0;
+        for token in expected {
+            if matches!(token.kind, TokenType::Newline | TokenType::End) {
+                continue;
+            }
+            if !self.is_at(&token.value, offset) {
+                return Ok(None);
+            }
+            offset += 1;
+        }
+        if !self.is_at("(", offset) {
+            return Ok(None);
+        }
+        self.position += offset + 1;
+        let length = self.expression()?;
+        self.expect(",")?;
+        let fill = self.expression()?;
+        self.expect(")")?;
+        Ok(Some(
+            Node::new("NewArray")
+                .with("length", length)
+                .with("fill", fill)
+                .with("type", kind),
+        ))
     }
 
     pub(super) fn lambda_expression(&mut self) -> Parsed<Option<Node>> {
@@ -59,7 +98,11 @@ impl Parser {
         if self.syntax.id == "perl" && self.is_at("{", 1) && self.accept("sub") {
             return self.lambda_block(&[], None).map(Some);
         }
-        if self.syntax.id == "go" && self.accept("func") {
+        if self.syntax.id == "go" && self.is("func") {
+            if let Some(filled) = self.go_filled_array()? {
+                return Ok(Some(filled));
+            }
+            self.position += 1;
             let parameters = self.parameter_list()?;
             let result = if self.is("{") {
                 None

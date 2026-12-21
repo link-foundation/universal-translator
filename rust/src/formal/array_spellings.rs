@@ -8,7 +8,7 @@
 //! Small C arrays expose their length through sizeof. The storage and
 //! length passes carry counts for heap buffers and array parameters.
 
-use super::arrays::{c_real_elements, offset};
+use super::arrays::{c_real_elements, go_fill_function, offset};
 use super::dialects::rust::array_text;
 use super::emitter::{Emitter, Result, field};
 use super::numbers::{real_number_text, real_value};
@@ -400,6 +400,20 @@ impl Emitter {
             conversion_parent(id).or(create_parent(id)).unwrap_or(0.0)
         };
         let length = self.expression_in(field(expression, "length")?, binding)?;
+        if id == "go" {
+            let fill = field(expression, "fill")?;
+            let zero = fill.is_number(0.0) || (fill.is("Text") && fill.str("value") == Some(""));
+            if !zero {
+                let element = match expression.str("type") {
+                    Some("array<real>") => "float64",
+                    Some("array<text>") => "string",
+                    _ => "int",
+                };
+                let helper = go_fill_function(element);
+                let value = self.array_value(fill, real)?;
+                return Ok(format!("{helper}({length}, {value})"));
+            }
+        }
         if id == "java"
             && !real
             && expression.str("type") != Some("array<text>")

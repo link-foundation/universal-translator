@@ -51,6 +51,12 @@ export const arrayBase = (syntax) => syntax.arrayBase ?? 0;
 export const isArrayValue = (value) =>
   value?.kind === 'ArrayLiteral' || value?.kind === 'NewArray';
 
+// Keep both operands outside the loop. This also works inside another
+// expression, where introducing a preceding statement could reorder calls.
+export function goFillFunction(element) {
+  return `func(utN int, utV ${element}) []${element} { utA := make([]${element}, utN); for utI := range utA { utA[utI] = utV }; return utA }`;
+}
+
 // With one argument the JS constructor distinguishes a numeric length
 // from an initial element. A complete fill replaces that one element.
 // Only discard an argument whose evaluation has no observable effects.
@@ -778,6 +784,9 @@ const callFree = (expression) => {
 
 function needsFillLoop(created, style, to) {
   if (created?.kind !== 'NewArray') {
+    return false;
+  }
+  if (to === 'go' && !['Number', 'Name', 'Text'].includes(created.fill.kind)) {
     return false;
   }
   if (to === 'java' && created.type === 'array<text>') {

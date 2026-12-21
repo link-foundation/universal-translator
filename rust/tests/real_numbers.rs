@@ -38,6 +38,22 @@ fn read_back(source: &str, target: &str) -> String {
 }
 
 #[test]
+fn nested_go_array_fills_evaluate_once_even_at_length_zero() {
+    for source in [
+        "function first(a) { return a[0]; } console.log(first(new Array(2).fill(0.5)));",
+        "function first(a) { return a[0]; } console.log(first(new Array(2).fill(7)));",
+        r#"function first(a) { return a[0]; } console.log(first(new Array(2).fill("yes")));"#,
+        "function get() { console.log(7); return 5; } const a = new Array(0).fill(get()); console.log(a.length);",
+    ] {
+        let written = translate(source, "javascript", "go");
+        assert!(written.contains("utA[utI] = utV"), "{written}");
+        read_back(source, "go");
+        let changed = written.replace("utA[utI] = utV", "utA[utI] = utA[utI]");
+        assert!(Translator::new().to_meta(&changed, "go").is_err());
+    }
+}
+
+#[test]
 fn keeps_real_counters_and_bounds_out_of_integer_ranges() {
     for source in [
         "let i = 1.0; while (i < 3.0) { console.log(i); i += 1.0; }",

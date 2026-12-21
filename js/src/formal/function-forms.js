@@ -7,7 +7,8 @@ import { withPythonDefaults } from './python-defaults.js';
 import { privateBindingName } from './loop-parser.js';
 import { neutralName, reservedWords } from './names.js';
 import { block, name, node, number, walk } from '../meta/tree.js';
-import { SyntaxError } from './lexer.js';
+import { SyntaxError, tokenize } from './lexer.js';
+import { goFillFunction } from './arrays.js';
 import { sourceType } from './type-metadata.js';
 import {
   conditionalBody,
@@ -940,11 +941,47 @@ function scriptLambda(parser) {
   return undefined;
 }
 
+function goFilledArray(parser) {
+  if (!parser.is('utN', 2) || !parser.is('utV', 5)) {
+    return undefined;
+  }
+  const element = parser.peek(6).value;
+  if (!['float64', 'int', 'string'].includes(element)) {
+    return undefined;
+  }
+  const expected = tokenize(goFillFunction(element), parser.syntax).filter(
+    ({ type }) => !['newline', 'end'].includes(type)
+  );
+  if (
+    !expected.every(({ value }, i) => parser.is(value, i)) ||
+    !parser.is('(', expected.length)
+  ) {
+    return undefined;
+  }
+  parser.position += expected.length + 1;
+  const length = parser.expression();
+  parser.expect(',');
+  const fill = parser.expression();
+  parser.expect(')');
+  const type =
+    element === 'float64'
+      ? 'array<real>'
+      : element === 'string'
+        ? 'array<text>'
+        : 'array';
+  return node('NewArray', { length, fill, type });
+}
+
 function prefixLambda(parser) {
   if (startsConditionalLambda(parser)) {
     return invokedConditional(parser);
   }
-  if (parser.syntax.id === 'go' && parser.accept('func')) {
+  if (parser.syntax.id === 'go' && parser.is('func')) {
+    const filled = goFilledArray(parser);
+    if (filled) {
+      return filled;
+    }
+    parser.next();
     const parameters = parser.parameterList();
     const result = parser.is('{') ? undefined : parser.typeExpression();
     return parser.lambdaBlock(parameters, result);
