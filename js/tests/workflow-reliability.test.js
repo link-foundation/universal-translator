@@ -584,6 +584,8 @@ const translationGroups = [
   'group: rosetta-integer-comparison',
   'group: rosetta-palindrome',
   'group: rosetta-file-io',
+  'group: rosetta-native-arrays',
+  'group: rosetta-native-streams',
   'group: rosetta-quarter-square',
   'group: rosetta-sum-of-squares',
   'group: controlled-length',
@@ -717,6 +719,11 @@ describe('translation checks', () => {
       'bun experiments/issue-57-session/verify-file-input-output.mjs "$translator" binaries',
       '"$phase" == rosetta-file-io',
       'ROSETTA_FILE_IO_GROUP=extended bun experiments/issue-57-session/verify-file-input-output.mjs "$translator"',
+      '"$phase" == rosetta-native-arrays',
+      'bun experiments/issue-57-session/probe-rosetta-targets.mjs 6760,6783 c "$translator"',
+      '"$phase" == rosetta-native-streams',
+      'for page in 403 7581; do',
+      'bun experiments/issue-57-session/standard-input.mjs "$translator" lean,rocq,matlab,gml,zig --stream-only',
       'bun experiments/verify-syntax-exchange.mjs',
     ]);
   });

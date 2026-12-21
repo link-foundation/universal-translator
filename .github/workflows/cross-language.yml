@@ -134,6 +134,10 @@ jobs:
             budget: 1200
           - group: rosetta-file-io
             budget: 900
+          - group: rosetta-native-arrays
+            budget: 900
+          - group: rosetta-native-streams
+            budget: 900
           - group: rosetta-quarter-square
             budget: 1200
           - group: rosetta-sum-of-squares
@@ -279,7 +283,7 @@ jobs:
         env:
           CHECK_GROUP: ${{ matrix.group }}
           CHECK_BUDGET: ${{ matrix.budget }}
-          ROSETTA_VERBOSE: ${{ (matrix.group == 'rosetta-loop-continue' || matrix.group == 'rosetta-file-io') && '1' || '0' }}
+          ROSETTA_VERBOSE: ${{ (matrix.group == 'rosetta-loop-continue' || matrix.group == 'rosetta-file-io' || startsWith(matrix.group, 'rosetta-native-')) && '1' || '0' }}
           OGM: ${{ runner.temp }}/opengml-bin/ogm
         run: |
           chmod +x target/debug/universal-translator

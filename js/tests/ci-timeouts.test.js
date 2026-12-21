@@ -404,6 +404,8 @@ const crossLanguageGroups = [
   'rosetta-integer-comparison',
   'rosetta-palindrome',
   'rosetta-file-io',
+  'rosetta-native-arrays',
+  'rosetta-native-streams',
   'rosetta-quarter-square',
   'rosetta-sum-of-squares',
   'controlled-length',
