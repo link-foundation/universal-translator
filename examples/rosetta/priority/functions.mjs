@@ -1,3 +1,4 @@
+import { leadingPowers } from './leading-powers.mjs';
 import { thinning } from './thinning.mjs';
 import { blum } from './blum.mjs';
 import { compass } from './compass.mjs';
@@ -934,6 +935,7 @@ export const functions = [
   ...primePartitions,
   ...primeNeighbors,
   legendre,
+  leadingPowers,
   thinning,
   blum,
   compass,
