@@ -244,7 +244,66 @@ print(value)`,
   ],
 };
 
-export const lineTasks = [single, pairs, lines, consoleText, arithmetic];
+const rectangle = {
+  pageid: 439,
+  revision: 419580,
+  javascript: `const rows = lineTotal(readLine());
+const cols = lineTotal(readLine());
+const cells = Array.from({ length: rows }, () => new Array(cols).fill(0));
+const bottom = rows - 1;
+const right = cols - 1;
+cells[bottom][right] = rows + cols;
+console.log(cells[bottom][right]);
+console.log(cells[0][right]);`,
+  python: `height = line_total(read_line())
+width = line_total(read_line())
+table = [[0] * width for _ in range(height)]
+y = height - 1
+x = width - 1
+table[y][x] = height + width
+print(table[y][x])
+print(table[0][x])`,
+  go: `func main() {
+    rows := lineTotal(utReadLine())
+    columns := lineTotal(utReadLine())
+    grid := make([][]int, rows)
+    for i := 0; i < rows; i++ {
+        grid[i] = make([]int, columns)
+    }
+    lastRow := rows - 1
+    lastColumn := columns - 1
+    grid[lastRow][lastColumn] = rows + columns
+    fmt.Println(grid[lastRow][lastColumn])
+    fmt.Println(grid[0][lastColumn])
+}`,
+  rust: `fn main() {
+    let first = read_line();
+    let second = read_line();
+    let height = line_total(&first);
+    let width = line_total(&second);
+    let mut board = vec![vec![0; width as usize]; height as usize];
+    let row = height - 1;
+    let col = width - 1;
+    board[row as usize][col as usize] = height + width;
+    println!("{}", board[row as usize][col as usize]);
+    println!("{}", board[0 as usize][col as usize]);
+}`,
+  runs: [
+    { input: '2\n3\n', stdout: '5\n0\n' },
+    { input: '1\n1\n', stdout: '2\n2\n' },
+    { input: '4\n1', stdout: '5\n0\n' },
+    { input: '1\r\n12\r\n', stdout: '13\n13\n' },
+  ],
+};
+
+export const lineTasks = [
+  single,
+  pairs,
+  lines,
+  consoleText,
+  arithmetic,
+  rectangle,
+];
 
 export function lineFixture(task) {
   const { revision, runs } = task;
