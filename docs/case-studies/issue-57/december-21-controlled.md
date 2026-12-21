@@ -376,3 +376,87 @@ the [graphics instructions](../../../examples/rosetta/integer-search/graphics.md
   four gaps. The [inventory](data/2026-12-21/batch296b-inventory.log.gz)
   still fails with 635 populated, 566 partial and 592 absent. Hosted Rust
   verification and the complete native matrix remain outstanding.
+
+## Julia and stepped loops
+
+The published 566 priority pages at e2022582 supplied independent Python
+trees. The Julia port emits explicit loops when the stride is a variable.
+An early `continue` could skip the update at the bottom of the loop. The
+[regression](data/2026-12-21/batch303-red.log.gz) found one increment
+instead of two. Both Julia and Ruby now insert the extra update only if
+the immediately enclosing loop needs it. A nested plain loop must leave
+the outer index alone.
+
+- Run `bun test js/tests/rosetta-recipes.test.js` for the
+  [passing regression](data/2026-12-21/batch303-post.log.gz).
+- Run `bun experiments/issue-57-session/probe-julia.mjs julia all < examples/rosetta/priority/controlled.jsonl`.
+  [Native Julia and JavaScript readback](data/2026-12-21/batch301-julia.log.gz)
+  passed all 1,132 checks. [All 45,280 previous inputs](data/2026-12-21/batch303-preserve.log.gz)
+  stayed byte identical.
+- [Run 50841511890](https://github.com/link-foundation/universal-translator/actions/runs/50841511890)
+  reproduced the counter failures at lines 16059 and 33164 of the
+  [log](data/2026-12-21/manual-50841511890.log.gz). The correction is
+  218109de. The [6768cbdc checks](data/2026-12-21/checks-50855172089.log.gz)
+  also predate the parity refresh in 7f0022b8.
+- At e2022582 [draft CI](data/2026-12-21/checks-50862700375.log.gz)
+  lines 830 and 4140 and [manual CI](data/2026-12-21/manual-50862672720.log.gz)
+  lines 470 and 6894 reported missing contracts and a Markdown formatting
+  difference. A page number at the start of a line formed an ordered list.
+  Commit 824ed45f kept it in the paragraph. The coverage requirement stands.
+
+## Orthogonal and diagonal curves
+
+The two similarly titled pages use different turns. Comparing the pinned
+instructions for 12766 and 12774 uncovered a duplicate interpretation
+despite agreement between the implementations. At e2022582 the
+[geometry test](data/2026-12-21/batch304-red.log.gz) counted 514 coordinates
+on page 12766. Its order-three square actually requires 682, with a right
+angle at each turn. The original 256-step path has its own contract at 12774. Verify with `bun test js/tests/rosetta-arrowhead.test.js` and
+[compare the results](data/2026-12-21/batch304-geometry.log.gz).
+The [translation audit](data/2026-12-21/batch304-audit.log.gz) and
+native probes for [12766](data/2026-12-21/batch304-native-12766.log.gz)
+and [12774](data/2026-12-21/batch304-native-12774.log.gz) passed.
+The browser captures show the [original diagonal drawing](rosetta-curve.png)
+and the [corrected square](rosetta-square.png).
+
+## Goldbach’s comet and animation frames
+
+On page 14253 the four programs count unordered pairs with a prime sieve.
+Their 999 observations for the even numbers through 2,000 and the
+additional count of 5,402 for one million agree with the separate oracle.
+[All 31 checks](data/2026-12-21/batch305-probe.log.gz) passed, including
+the twelve direct translations. The [controlled profiles](data/2026-12-21/batch305-controlled.log.gz)
+passed on this page. The first Lua attempt could not locate the interpreter.
+[Both editions](data/2026-12-21/batch305b-lua.log.gz) and the
+[native output checks](data/2026-12-21/batch305b-native.log.gz) passed
+with the local interpreter directories on PATH. Generate the
+[table and plot](rosetta-comet.png) and the three animations as follows.
+
+```sh
+jq -r '.source' examples/rosetta/14253.json | node | node examples/rosetta/priority/render-comet.mjs > comet.svg
+for page in 11987 12391 22178
+do
+  jq -r '.source' "examples/rosetta/$page.json" | node | node examples/rosetta/integer-search/render-plot.mjs "$page" > "$page.svg"
+done
+```
+
+The [Playwright observations](data/2026-12-21/batch306-browser.jsonl.gz)
+sample the paused SVG clock. At 249 ms the [rod](rosetta-rod.png)
+still shows a vertical stroke. At 250 ms only the slash is visible.
+The six [bars](rosetta-bars.png) reverse at 20 and 420 and return to
+their starting positions after four seconds. The [snail](rosetta-snail.png)
+crosses the scene in ten strides. The [translation audit](data/2026-12-21/batch306-audit.log.gz)
+checked the three programs in the JavaScript engine. The probes for
+[11987](data/2026-12-21/batch306-native-11987.log.gz),
+[12391](data/2026-12-21/batch306-native-12391.log.gz) and
+[22178](data/2026-12-21/batch306-native-22178.log.gz) also ran Python,
+Go, SQLite, WebAssembly and JVM inputs. Reproduce with
+`bun scripts/check-rosetta.mjs probe 11987 python,go,sql`, substituting
+the other page numbers. Rust translator verification and native observations
+for the remaining profiles are separate checks.
+
+[Three test files](data/2026-12-21/batch306-graphics.log.gz) reported 674
+passes before the shell exited with status 143. The [seven affected checks](data/2026-12-21/batch306-subset.log.gz)
+then passed separately with status zero. [Parity](data/2026-12-21/batch306-parity.log.gz)
+still reports four gaps. The [inventory](data/2026-12-21/batch306-inventory.log.gz)
+returns status one with 639 populated, 567 partial and 587 absent pages.

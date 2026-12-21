@@ -151,3 +151,6 @@
 
 - [x] [Verify Perl and R](../../docs/case-studies/issue-57/december-21-controlled.md#perl-and-r) on all 566 pages. Reproduce the local counter regression in Bun and update both suites. Verify SQLite loop jumps, page 273 and the square curve on page 12766 in the JavaScript engine.
 - [ ] Check the hosted runs, including Rust, and all 32 priority groups. Extend independent sources and four-language tasks. Track 35 missing textual profiles and two binaries per partial page, 592 absent contracts, four module gaps and 443 outstanding module translations. Keep the mandatory gate in force.
+
+- [x] [Verify Julia and stepped loops](../../docs/case-studies/issue-57/december-21-controlled.md#julia-and-stepped-loops), distinguish the two square curves, verify Goldbach’s comet in all four priority languages and check three animated SVGs in Chromium.
+- [ ] Verify hosted Rust and Bun and the remaining priority groups. Extend the independent inputs across Dart and other formal languages. Track 34 missing textual profiles and both binaries on 567 partial pages, 587 absent contracts, four parity gaps and 443 outstanding module translations. Keep the mandatory gate in force.
