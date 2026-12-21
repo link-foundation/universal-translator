@@ -1334,7 +1334,7 @@ pub fn neutral_names(program: Node, from: &str) -> Node {
         program,
         |identifier, role| {
             let key = &names[identifier];
-            if language == "dart" && identifier.starts_with("utid_") {
+            if (language == "dart" || from == "python@2") && identifier.starts_with("utid_") {
                 return super::names::read_machine_symbol(identifier);
             }
             if language == "ruby"
@@ -1715,7 +1715,8 @@ pub fn spell_names(program: Node, settings: &Settings) -> Node {
             return format!("{spelled}_");
         }
         let name = if syntax.machine
-            || (syntax.id == "dart" && (!spelled.is_ascii() || spelled.starts_with("utid_")))
+            || ((syntax.id == "dart" || settings.target == "python@2")
+                && (!spelled.is_ascii() || spelled.starts_with("utid_")))
         {
             super::names::machine_symbol(identifier, spelled)
         } else {

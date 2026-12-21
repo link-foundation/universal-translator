@@ -228,7 +228,7 @@ describe('case-sensitive declarations', () => {
       ).toBe(false);
     });
   }
-  for (const to of ['vb', 'ada', 'pascal', 'fortran']) {
+  for (const to of ['vb', 'ada', 'pascal', 'fortran', 'python@2']) {
     it(`separates case, symbols and literal escape names in ${to}`, () => {
       const input = {
         source:
@@ -239,6 +239,7 @@ describe('case-sensitive declarations', () => {
       const report = checkEquivalence(translator, input);
       expect(report.equivalent).toBe(true);
       expect(report.translation).toContain('utid_394 + utid_3b4');
+      expect(report.translation).not.toMatch(/[Δδ]/u);
       expect(
         checkEquivalence(translator, {
           ...input,

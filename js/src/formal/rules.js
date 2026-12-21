@@ -1000,7 +1000,10 @@ export function neutralNames(program, { from } = {}) {
     program,
     (identifier, role) => {
       const key = names.get(identifier);
-      if (language === 'dart' && identifier.startsWith('utid_')) {
+      if (
+        (language === 'dart' || from === 'python@2') &&
+        identifier.startsWith('utid_')
+      ) {
         return readMachineSymbol(identifier);
       }
       if (
@@ -1386,10 +1389,10 @@ export function spellNames(program, { from, to, target }) {
       return identifier;
     }
     const spelled = spellName(identifier, namingConvention(syntax, role));
-    // Preserve mathematical letters and escape the marker itself on Dart.
+    // Preserve mathematical letters and escape the marker itself on Dart and Python 2.
     const name =
       syntax.machine ||
-      (to === 'dart' &&
+      ((to === 'dart' || target === 'python@2') &&
         (/[^\p{ASCII}]/u.test(spelled) || spelled.startsWith('utid_')))
         ? machineSymbol(identifier, spelled)
         : asciiName(spelled, to, syntax);
