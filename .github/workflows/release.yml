@@ -637,7 +637,8 @@ jobs:
           bun experiments/issue-57-session/opengml-headless.mjs
           export LUA=lua5.3
           bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output sources" bun experiments/issue-57-session/verify-file-input-output.mjs - sources
-          ROSETTA_FILE_IO_GROUP=managed bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output managed binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - binaries
+          ROSETTA_FILE_IO_GROUP=managed bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output managed pinned binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - pinned
+          ROSETTA_FILE_IO_GROUP=managed bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output managed independent binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - independent
           ROSETTA_FILE_IO_GROUP=other bash scripts/run-with-budget-warning.sh 300 "Rosetta Code file input/output other binaries" bun experiments/issue-57-session/verify-file-input-output.mjs - binaries
 
       - name: Run native verification for focused examples and experiments

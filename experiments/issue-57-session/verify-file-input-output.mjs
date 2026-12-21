@@ -18,9 +18,13 @@ const test = JSON.parse(
   await readFile(new URL('../../examples/rosetta/16.json', import.meta.url))
 );
 const [binary, phase = 'all'] = process.argv.slice(2);
-if (!['all', 'sources', 'binaries'].includes(phase)) {
+if (!['all', 'sources', 'binaries', 'pinned', 'independent'].includes(phase)) {
   throw new Error(`Unknown file input/output phase ${phase}`);
 }
+// The pinned fixtures and the independent byte-order probes each compile
+// three programs per managed target. Keep the aggregate phases for local use.
+const pinned = ['all', 'binaries', 'pinned'].includes(phase);
+const independent = ['all', 'binaries', 'independent'].includes(phase);
 const engines =
   binary && binary !== '-'
     ? [javascriptEngine(), rustEngine(binary)]
@@ -113,7 +117,7 @@ function inGroup(target) {
   return !group || (group === 'managed') === managed;
 }
 const outputTargets = selected ? [selected] : byteTargets.filter(inGroup);
-if (phase !== 'binaries') {
+if (phase === 'sources' || phase === 'all') {
   const sourceCases = selected
     ? [[selected, sources[selected]]]
     : Object.entries(sources).filter(([target]) => inGroup(target));
@@ -150,7 +154,7 @@ if (phase !== 'binaries') {
   }
 }
 
-if (phase !== 'sources') {
+if (pinned) {
   for (const [format, binaries] of Object.entries(test.binaries)) {
     assert.equal(binaries.length, test.runs.length);
     // Equal byte streams are one program. Validate it once per engine and
@@ -171,68 +175,81 @@ if (phase !== 'sources') {
     }
     console.log(`Verified native File input/output for ${format}`);
   }
+}
 
-  const jvmFileBytes = await readFile(
-    new URL(
-      '../../examples/programs/binary/JvmFileBytes.class',
-      import.meta.url
-    )
-  );
-  const javaFileBytes = await readFile(
-    new URL(
-      '../../examples/programs/binary/JvmFileBytes.java',
-      import.meta.url
-    ),
-    'utf8'
-  );
-  const javaRosetta = await readFile(
-    new URL(
-      '../../examples/rosetta/file-input-output/Main.java',
-      import.meta.url
-    ),
-    'utf8'
-  );
-  const wasmFileBytes = await readFile(
-    new URL(
-      '../../examples/programs/binary/wasm-file-bytes.wasm',
-      import.meta.url
-    )
-  );
-  const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
-  const alternate = Buffer.from([0xff, 0x00, 0x80]);
-  const jvmRuns = [
-    [octets, alternate],
-    [Buffer.alloc(0), octets],
-    [alternate, Buffer.alloc(0)],
-  ].map(([input, replacement]) => ({
-    files: {
-      'input.bin': input,
-      'replacement.bin': replacement,
-      'stage.bin': 'stale',
-      'output.bin': 'stale',
-      'snapshot.bin': 'stale',
-    },
-    stdout: '',
-    written: {
-      'stage.bin': replacement,
-      'output.bin': input,
-      'snapshot.bin': replacement,
-    },
-  }));
-  const wasmByteRuns = jvmRuns.map(({ files, written }) => ({
-    files,
-    stdout: '0',
-    written: {
-      'output.bin': files['replacement.bin'],
-      'snapshot.bin': written['output.bin'],
-    },
-  }));
-  for (const [label, source, from, runs] of [
-    ['pinned Java source', javaRosetta, 'java', test.runs],
-    ['independent JVM file bytes', jvmFileBytes, 'jvm-class', jvmRuns],
-    ['independent Java file bytes', javaFileBytes, 'java', jvmRuns],
-    ['independent WebAssembly file bytes', wasmFileBytes, 'wasm', wasmByteRuns],
-  ]) {
+if (pinned || independent) {
+  const cases = [];
+  if (pinned) {
+    const javaRosetta = await readFile(
+      new URL(
+        '../../examples/rosetta/file-input-output/Main.java',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    cases.push(['pinned Java source', javaRosetta, 'java', test.runs]);
+  }
+  if (independent) {
+    const jvmFileBytes = await readFile(
+      new URL(
+        '../../examples/programs/binary/JvmFileBytes.class',
+        import.meta.url
+      )
+    );
+    const javaFileBytes = await readFile(
+      new URL(
+        '../../examples/programs/binary/JvmFileBytes.java',
+        import.meta.url
+      ),
+      'utf8'
+    );
+    const wasmFileBytes = await readFile(
+      new URL(
+        '../../examples/programs/binary/wasm-file-bytes.wasm',
+        import.meta.url
+      )
+    );
+    const octets = Buffer.from(Array.from({ length: 256 }, (_, byte) => byte));
+    const alternate = Buffer.from([0xff, 0x00, 0x80]);
+    const jvmRuns = [
+      [octets, alternate],
+      [Buffer.alloc(0), octets],
+      [alternate, Buffer.alloc(0)],
+    ].map(([input, replacement]) => ({
+      files: {
+        'input.bin': input,
+        'replacement.bin': replacement,
+        'stage.bin': 'stale',
+        'output.bin': 'stale',
+        'snapshot.bin': 'stale',
+      },
+      stdout: '',
+      written: {
+        'stage.bin': replacement,
+        'output.bin': input,
+        'snapshot.bin': replacement,
+      },
+    }));
+    const wasmByteRuns = jvmRuns.map(({ files, written }) => ({
+      files,
+      stdout: '0',
+      written: {
+        'output.bin': files['replacement.bin'],
+        'snapshot.bin': written['output.bin'],
+      },
+    }));
+    cases.push(
+      ['independent JVM file bytes', jvmFileBytes, 'jvm-class', jvmRuns],
+      ['independent Java file bytes', javaFileBytes, 'java', jvmRuns],
+      [
+        'independent WebAssembly file bytes',
+        wasmFileBytes,
+        'wasm',
+        wasmByteRuns,
+      ]
+    );
+  }
+  for (const [label, source, from, runs] of cases) {
     assertBehavior(observeProgram, source, from, runs);
     for (const engine of engines) {
       for (const target of outputTargets) {
@@ -246,7 +263,7 @@ if (phase !== 'sources') {
   }
 }
 
-if (phase !== 'sources') {
+if (independent) {
   const mutateBytes = `import { readFileBytes, writeFileBytes } from "./common-library.mjs";
 const contents = readFileBytes("input.bin");
 contents[0] = 255;
@@ -326,7 +343,7 @@ writeFileBytes("output.bin", [0, 128, 255]);
   }
 }
 
-if (phase !== 'sources' && inGroup('wat')) {
+if (independent && inGroup('wat')) {
   const wasmHostIo = await readFile(
     new URL('../../examples/programs/binary/wasm-host-io.wasm', import.meta.url)
   );

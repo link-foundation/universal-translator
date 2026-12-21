@@ -1066,6 +1066,23 @@ describe('native translation tool setup', () => {
     ]);
   });
 
+  it('budgets both managed binary input families independently', () => {
+    const job = getJobBlock(
+      readWorkflow('.github/workflows/release.yml'),
+      'native-translation'
+    );
+    const prefix =
+      'ROSETTA_FILE_IO_GROUP=managed bash scripts/run-with-budget-warning.sh 300';
+    const phases = job
+      .split('\n')
+      .filter((line) => line.includes(prefix))
+      .map((line) => line.trim().split(' ').at(-1));
+    expect(phases).toEqual(['pinned', 'independent']);
+    expect(job).toContain(
+      'ROSETTA_FILE_IO_GROUP=other bash scripts/run-with-budget-warning.sh 300'
+    );
+  });
+
   it('gives the native program matrices and focused checks separate steps', () => {
     const workflow = readWorkflow('.github/workflows/release.yml');
     const job = getJobBlock(workflow, 'native-translation');
