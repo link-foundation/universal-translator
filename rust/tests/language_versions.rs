@@ -652,6 +652,10 @@ fn keeps_nested_quote_scopes_in_interpolated_text() {
         ),
         ("kotlin", r#"println("{ ${Pick("}", "{")} }")"#),
         ("scala", r#"println(s"{ ${Pick("}", /* } " */ "{")} }")"#),
+        (
+            "julia",
+            r#"println("{ $(Pick("}", #= ) #= " =# =# "{")) }")"#,
+        ),
         ("groovy", r#"println("{ ${Pick("}", /* } " */ "{")} }")"#),
         ("dart", r#"print("{ ${Pick("}", /* } " */ "{")} }");"#),
         (
@@ -679,6 +683,7 @@ fn keeps_nested_quote_scopes_in_interpolated_text() {
         ("csharp", r#"System.Console.WriteLine($"{Pick("x")");"#),
         ("kotlin", r#"println("${Pick("x")")"#),
         ("scala", r#"println(s"${Pick("x")")"#),
+        ("julia", r#"println("$(Pick("x")")"#),
         ("groovy", r#"println("${Pick("x")")"#),
         ("dart", r#"print("${Pick("x")");"#),
     ] {

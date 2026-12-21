@@ -2,6 +2,7 @@ import { blockCommentEnd } from '../../translation/comment-syntax.js';
 
 const openers = new Map([
   ['hash-braces', '#{'],
+  ['dollar-parentheses', '$('],
   ['kotlin', '${'],
   ['dart', '${'],
   ['groovy', '${'],
@@ -18,6 +19,17 @@ export function hasNestedQuotes(style) {
 function codeCommentEnd(source, index, style) {
   if (style === 'hash-braces' || style === 'vb') {
     return undefined;
+  }
+  if (style === 'dollar-parentheses') {
+    // Julia uses # comments. A double slash is a rational operator.
+    if (source.startsWith('#=', index)) {
+      return blockCommentEnd(source, index, ['#=', '=#'], true).end;
+    }
+    if (source[index] !== '#') {
+      return undefined;
+    }
+    const end = source.indexOf('\n', index + 1);
+    return end < 0 ? source.length : end;
   }
   if (source.startsWith('/*', index)) {
     return blockCommentEnd(
@@ -44,13 +56,16 @@ const prefixes = new Map([
   ['dollar-doubled', 's'],
 ]);
 
+const parenthesized = (style) =>
+  style === 'backslash-parentheses' || style === 'dollar-parentheses';
+
 function openCodeContext(pending, source, index, style) {
   const comment = codeCommentEnd(source, index, style);
   if (comment !== undefined) {
     return comment;
   }
   const ch = source[index];
-  if (ch === '(' && style === 'backslash-parentheses') {
+  if (ch === '(' && parenthesized(style)) {
     pending.push(')');
   } else if (ch === '{') {
     pending.push('}');
@@ -95,7 +110,7 @@ function escapedPair(source, index, style, context) {
 export function bracedDelimiterEnd(source, start, delimiter, style) {
   const pending = [delimiter];
   const opener = openers.get(style);
-  const close = style === 'backslash-parentheses' ? ')' : '}';
+  const close = parenthesized(style) ? ')' : '}';
   const multiline = ['hash-braces', 'vb'].includes(style);
   let index = start;
   while (index < source.length) {

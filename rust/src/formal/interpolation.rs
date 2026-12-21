@@ -216,6 +216,7 @@ pub(super) fn has_nested_quotes(style: InterpolationStyle) -> bool {
             | InterpolationStyle::CSharp
             | InterpolationStyle::VisualBasic
             | InterpolationStyle::BackslashParentheses
+            | InterpolationStyle::DollarParentheses
             | InterpolationStyle::Kotlin
             | InterpolationStyle::DollarDoubled
             | InterpolationStyle::Dart
@@ -237,6 +238,8 @@ pub(super) fn braced_delimiter_end(
     let ruby = style == InterpolationStyle::HashBraces;
     let scala = style == InterpolationStyle::DollarDoubled;
     let dart = style == InterpolationStyle::Dart;
+    let julia = style == InterpolationStyle::DollarParentheses;
+    let slash_comments = !ruby && !vb && !julia;
     let nested_comments = matches!(
         style,
         InterpolationStyle::Kotlin
@@ -263,7 +266,19 @@ pub(super) fn braced_delimiter_end(
                 return Some(index);
             }
         } else if matches!(context, '}' | ')') {
-            if !ruby && !vb && starts_with_at(source, index, "/*") {
+            if julia && starts_with_at(source, index, "#=") {
+                index = super::comment_syntax::block_comment_end(
+                    source,
+                    index,
+                    &['#', '='],
+                    &['=', '#'],
+                    true,
+                    false,
+                )
+                .0;
+                continue;
+            }
+            if slash_comments && starts_with_at(source, index, "/*") {
                 index = super::comment_syntax::block_comment_end(
                     source,
                     index,
@@ -275,11 +290,11 @@ pub(super) fn braced_delimiter_end(
                 .0;
                 continue;
             }
-            if !ruby && !vb && starts_with_at(source, index, "//") {
+            if (julia && ch == '#') || (slash_comments && starts_with_at(source, index, "//")) {
                 index += source[index..].iter().position(|&c| c == '\n')?;
                 continue;
             }
-            if swift && ch == '(' {
+            if (swift || julia) && ch == '(' {
                 pending.push((')', false));
             } else if ch == '{' {
                 pending.push(('}', false));
