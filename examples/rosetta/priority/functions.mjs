@@ -1,3 +1,4 @@
+import { intersections, steffensen } from './parabolas.mjs';
 import { splitmix } from './splitmix64.mjs';
 import { xorshift, pcg32 } from './word-streams.mjs';
 import { mrg } from './mrg32k3a.mjs';
@@ -964,6 +965,8 @@ export const functions = [
   xorshift,
   pcg32,
   splitmix,
+  intersections,
+  steffensen,
   fibonacciMatrix,
   leadingPowers,
   thinning,
