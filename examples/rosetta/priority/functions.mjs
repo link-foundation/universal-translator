@@ -1,3 +1,4 @@
+import { powerTree } from './power-tree.mjs';
 import { superDigits } from './super-digits.mjs';
 import { apollonius } from './apollonius.mjs';
 import { welch } from './welch.mjs';
@@ -991,6 +992,7 @@ export const functions = [
   steffensen,
   apery,
   mertens,
+  powerTree,
   superDigits,
   apollonius,
   welch,
