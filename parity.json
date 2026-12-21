@@ -18,7 +18,7 @@
   "inventory": [
     {
       "path": "data/parity/inventory-1.jsonl",
-      "sha256": "1b2d669fc01bcae549e0bd251e6305fce9d5e5b1357d960c4661183e00f4b938"
+      "sha256": "44b74cc311f8ab20109d1c1a93e22c3d1735cd0f73d739a0ad064d08bc2f4636"
     },
     {
       "path": "data/parity/inventory-2.jsonl",
