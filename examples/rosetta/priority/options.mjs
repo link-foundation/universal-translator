@@ -168,6 +168,6 @@ export function optionFixture(task) {
       go: `package main\n\nimport (\n    "fmt"\n    "os"\n)\n\n${task.go}\n`,
       rust: `${task.rust}\n`,
     },
-    runs,
+    runs: task.runs ?? runs,
   };
 }

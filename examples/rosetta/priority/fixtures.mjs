@@ -1,3 +1,4 @@
+import { lucky } from './lucky.mjs';
 import { literals } from './literals.mjs';
 import { callbacks, callbackFixture } from './callbacks.mjs';
 import { binaryTasks, binaryFixture } from './binary-codecs.mjs';
@@ -21,5 +22,5 @@ export const fixtureGroups = [
   [dictionaries, dictionaryFixture],
   [characterTasks, characterFixture],
   [fileTasks, fileFixture],
-  [[options], optionFixture],
+  [[options, lucky], optionFixture],
 ];

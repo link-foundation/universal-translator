@@ -1,0 +1,88 @@
+{
+  "revision": 418664,
+  "scope": "priority",
+  "source": "// Universal Translator Unicode scalar operation: ut_scalar_characters\n// prettier-ignore\nfunction ut_scalar_characters(text) {\n    return text.match(/[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\s\\S]/g) || [];\n}\n\nfunction lucky(first, last, byValue, even) {\n  const values = new Array(last).fill(0);\n  let stop = 1;\n  let output = \"\";\n  for (let i = 0; i < last; i++) {\n    while (stop < i && values[stop] <= i + 1) stop++;\n    let pos = i;\n    for (let j = stop - 1; j >= 1; j--) {\n      pos += Math.floor(pos / (values[j] - 1));\n    }\n    const value = pos * 2 + 1 + even;\n    values[i] = value;\n    let key = i + 1;\n    if (byValue === 1) key = value;\n    if (key > last) break;\n    if (key >= first) {\n      if (output !== \"\") output += \" \";\n      output = `${output}${value}`;\n    }\n  }\n  return output;\n}\nfunction selection(args) {\n  if (args.length < 1 || args.length > 3) return \"invalid\";\n  let even = 0;\n  if (args.length === 3) {\n    const lower = ut_scalar_characters(\"evenlucky\");\n    const upper = ut_scalar_characters(\"EVENLUCKY\");\n    const word = ut_scalar_characters(args[2]);\n    if (word.length !== 5 && word.length !== 9) return \"invalid\";\n    if (word.length === 9) even = 1;\n    for (let j = 0; j < word.length; j++) {\n      const k = j + 9 - word.length;\n      if (word[j] !== lower[k] && word[j] !== upper[k]) return \"invalid\";\n    }\n  }\n  const numbers = new Array(2).fill(0);\n  const digits = ut_scalar_characters(\"0123456789\");\n  let range = 0;\n  for (let i = 0; i < 2; i++) {\n    if (i === 1 && (args.length < 2 || (args.length === 3 && args[1] === \",\"))) {\n      numbers[1] = numbers[0];\n    } else {\n      const input = ut_scalar_characters(args[i]);\n      let start = 0;\n      if (i === 1 && input.length > 0 && input[0] === \"-\") {\n        start = 1;\n        range = 1;\n      }\n      for (let n = start; n < input.length; n++) {\n        let d = 0;\n        while (d < 10 && digits[d] !== input[n]) d++;\n        if (d === 10) return \"invalid\";\n        numbers[i] = 10 * numbers[i] + d;\n      }\n      if (numbers[i] === 0) return \"invalid\";\n    }\n  }\n  if (numbers[1] < numbers[0]) return \"invalid\";\n  return lucky(numbers[0], numbers[1], range, even);\n}\nconst argumentsList = process.argv.slice(2);\nconsole.log(selection(argumentsList));\n",
+  "sources": {
+    "python": "import sys\n\n# Universal Translator Unicode scalar operation: ut_scalar_characters\ndef ut_scalar_characters(text):\n    return list(text)\n\ndef lucky(low, high, values, start):\n    seq = [0] * high\n    result = \"\"\n    for i in range(high):\n        j = 1\n        while j < i and seq[j] <= i + 1:\n            j += 1\n        rank = i + 1\n        while j > 1:\n            j -= 1\n            rank += (rank - 1) // (seq[j] - 1)\n        term = rank * 2 - 2 + start\n        seq[i] = term\n        if values == 1 and term > high:\n            break\n        if (values == 1 and term >= low) or (values == 0 and i + 1 >= low):\n            if result != \"\":\n                result += \" \"\n            result = f\"{result}{term}\"\n    return result\n\ndef selection(arguments):\n    total = len(arguments)\n    if total == 0 or total > 3:\n        return \"invalid\"\n    initial = 1\n    if total == 3:\n        lower = ut_scalar_characters(\"evenlucky\")\n        upper = ut_scalar_characters(\"EVENLUCKY\")\n        word = ut_scalar_characters(arguments[2])\n        skip = 9 - len(word)\n        if skip == 0:\n            initial = 2\n        elif skip != 4:\n            return \"invalid\"\n        for i in range(len(word)):\n            if word[i] != lower[i + skip] and word[i] != upper[i + skip]:\n                return \"invalid\"\n    size = 2\n    if total == 1 or (total == 3 and arguments[1] == \",\"):\n        size = 1\n    digits = ut_scalar_characters(\"0123456789\")\n    first = 0\n    last = 0\n    byvalue = 0\n    for pos in range(size):\n        chars = ut_scalar_characters(arguments[pos])\n        last = 0\n        if pos == 1 and len(chars) > 0 and chars[0] == \"-\":\n            byvalue = 1\n        for index in range(byvalue, len(chars)):\n            digit = 9\n            while digit >= 0 and digits[digit] != chars[index]:\n                digit -= 1\n            if digit < 0:\n                return \"invalid\"\n            last = 10 * last + digit\n        if last == 0:\n            return \"invalid\"\n        if pos == 0:\n            first = last\n    if first > last:\n        return \"invalid\"\n    return lucky(first, last, byvalue, initial)\n\nparams = sys.argv[1:]\nprint(selection(params))\n",
+    "go": "package main\n\nimport (\n    \"fmt\"\n    \"os\"\n)\n\n// Universal Translator Unicode scalar operation: ut_scalar_characters\nfunc ut_scalar_characters(text string) []string {\n    values := make([]string, 0)\n    for _, value := range text {\n        values = append(values, string(value))\n    }\n    return values\n}\n\nfunc lucky(first int, last int, rangeMode int, even int) string {\n    terms := make([]int, last)\n    line := \"\"\n    active := 0\n    for rank := 1; rank <= last; rank++ {\n        for active + 1 < rank - 1 && terms[active + 1] <= rank {\n            active++\n        }\n        index := rank - 1\n        for k := active; k > 0; k-- {\n            index += index / (terms[k] - 1)\n        }\n        value := 2 * index + even + 1\n        terms[rank - 1] = value\n        key := rank\n        if rangeMode == 1 {\n            key = value\n        }\n        if key > last {\n            break\n        }\n        if key >= first {\n            if line != \"\" {\n                line += \" \"\n            }\n            line = fmt.Sprintf(\"%v%v\",line,value)\n        }\n    }\n    return line\n}\nfunc selection(args []string) string {\n    if len(args) < 1 || len(args) > 3 {\n        return \"invalid\"\n    }\n    even := 0\n    if len(args) == 3 {\n        name := ut_scalar_characters(args[2])\n        small := ut_scalar_characters(\"evenlucky\")\n        big := ut_scalar_characters(\"EVENLUCKY\")\n        if len(name) == 9 {\n            even = 1\n        } else if len(name) != 5 {\n            return \"invalid\"\n        }\n        for i := 0; i < len(name); i++ {\n            pos := i + 4 - 4 * even\n            if name[i] != small[pos] && name[i] != big[pos] {\n                return \"invalid\"\n            }\n        }\n    }\n    bounds := make([]int, 2)\n    digits := ut_scalar_characters(\"0123456789\")\n    mode := 0\n    for j := 0; j < 2; j++ {\n        if j == 1 && (len(args) == 1 || (len(args) == 3 && args[1] == \",\")) {\n            bounds[1] = bounds[0]\n            break\n        }\n        word := ut_scalar_characters(args[j])\n        for k := 0; k < len(word); k++ {\n            if j == 1 && k == 0 && word[k] == \"-\" {\n                mode = 1\n            } else {\n                d := 0\n                for d < 10 && word[k] != digits[d] {\n                    d++\n                }\n                if d == 10 {\n                    return \"invalid\"\n                }\n                bounds[j] = bounds[j] * 10 + d\n            }\n        }\n        if bounds[j] < 1 {\n            return \"invalid\"\n        }\n    }\n    if bounds[1] < bounds[0] {\n        return \"invalid\"\n    }\n    return lucky(bounds[0], bounds[1], mode, even)\n}\nfunc main() {\n    items := os.Args[1:]\n    fmt.Println(selection(items))\n}\n",
+    "rust": "// Universal Translator Unicode scalar operation: ut_scalar_characters\nfn ut_scalar_characters(text: &str) -> Vec<String> {\n    text.chars().map(|value| value.to_string()).collect()\n}\n\nfn lucky(low: i64, high: i64, mode: i64, even: i64) -> String {\n    let mut list = vec![0; high as usize];\n    let mut out = String::new();\n    let mut end: i64 = 1;\n    for i in 0..high {\n        while end < i && list[end as usize] <= i + 1 {\n            end += 1;\n        }\n        let mut j = end;\n        let mut index = i;\n        while j > 1 {\n            j -= 1;\n            let block = list[j as usize] - 1;\n            index += index / block;\n        }\n        let term = index * 2 + 1 + even;\n        list[i as usize] = term;\n        if mode == 1 && term > high {\n            break;\n        }\n        if (mode == 0 && i + 1 >= low) || (mode == 1 && term >= low) {\n            if out != \"\" {\n                out.push_str(\" \");\n            }\n            out = format!(\"{}{}\",out,term);\n        }\n    }\n    return out;\n}\nfn selection(args: Vec<String>) -> String {\n    let count = args.len() as i64;\n    if count < 1 || count > 3 {\n        return String::from(\"invalid\");\n    }\n    let mut even = 0;\n    if count == 3 {\n        let word = ut_scalar_characters(&args[2]);\n        let small = ut_scalar_characters(\"evenlucky\");\n        let caps = ut_scalar_characters(\"EVENLUCKY\");\n        let size = word.len() as i64;\n        if size == 9 {\n            even = 1;\n        } else if size != 5 {\n            return String::from(\"invalid\");\n        }\n        for k in 0..size {\n            let at = 9 - size + k;\n            if word[k as usize] != small[at as usize] && word[k as usize] != caps[at as usize] {\n                return String::from(\"invalid\");\n            }\n        }\n    }\n    let mut a = 0;\n    let mut b = 0;\n    let mut mode = 0;\n    let digits = ut_scalar_characters(\"0123456789\");\n    for i in 0..2 {\n        if i == 1 && (count == 1 || (count == 3 && args[1] == \",\")) {\n            break;\n        }\n        let input = ut_scalar_characters(&args[i as usize]);\n        b = 0;\n        for j in 0..input.len() as i64 {\n            let c = input[j as usize].clone();\n            if i == 1 && j == 0 && c == \"-\" {\n                mode = 1;\n            } else {\n                let mut n: i64 = 0;\n                while n < 10 && digits[n as usize] != c {\n                    n += 1;\n                }\n                if n == 10 {\n                    return String::from(\"invalid\");\n                }\n                b = b * 10 + n;\n            }\n        }\n        if b == 0 {\n            return String::from(\"invalid\");\n        }\n        if i == 0 {\n            a = b;\n        }\n    }\n    if b < a {\n        return String::from(\"invalid\");\n    }\n    return lucky(a,b,mode,even);\n}\nfn main() {\n    let words = std::env::args().skip(1).collect::<Vec<String>>();\n    println!(\"{}\", selection(words));\n}\n"
+  },
+  "runs": [
+    {
+      "args": ["1", "20"],
+      "stdout": "1 3 7 9 13 15 21 25 31 33 37 43 49 51 63 67 69 73 75 79\n"
+    },
+    {
+      "args": ["1", "20", "EvenLUCKY"],
+      "stdout": "2 4 6 10 12 18 20 22 26 34 36 42 44 50 52 54 58 68 70 76\n"
+    },
+    {
+      "args": ["6000", "-6100", "luCky"],
+      "stdout": "6009 6019 6031 6049 6055 6061 6079 6093\n"
+    },
+    {
+      "args": ["6000", "-6100", "evenLucky"],
+      "stdout": "6018 6020 6022 6026 6036 6038 6050 6058 6074 6090 6092\n"
+    },
+    {
+      "args": ["10000"],
+      "stdout": "115591\n"
+    },
+    {
+      "args": ["10000", ",", "evenLucky"],
+      "stdout": "111842\n"
+    },
+    {
+      "args": ["5", ",", "lucky"],
+      "stdout": "13\n"
+    },
+    {
+      "args": ["3", "5", "LUCKY"],
+      "stdout": "7 9 13\n"
+    },
+    {
+      "args": ["7", "-13"],
+      "stdout": "7 9 13\n"
+    },
+    {
+      "args": ["4", "-6"],
+      "stdout": "\n"
+    },
+    {
+      "args": [],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["1", "3", "lucky", "extra"],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["2", ",", "lukcy"],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["0"],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["-1"],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["1", "-"],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["2", "5x"],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["5", "2"],
+      "stdout": "invalid\n"
+    },
+    {
+      "args": ["3", ","],
+      "stdout": "invalid\n"
+    }
+  ]
+}
