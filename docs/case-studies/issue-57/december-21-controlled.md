@@ -80,3 +80,42 @@ runtime budgets must be checked separately. The [inventory](data/2026-12-21/batc
 still exits 1 with 633 populated, 566 incomplete and 594 absent.
 The remaining 48 textual profiles and both binary inputs are outstanding for
 each priority page. The full gate and repository self-translation stay open.
+
+## Python editions
+
+The priority probes already ran generated Python on four interpreters.
+That left the readers untested on independent inputs for these editions.
+The [new builder](../../../experiments/issue-57-session/build-python-editions.py)
+reads the Python program in each priority contract with the standard
+library AST. It checks syntax for 3.13, 3.12 and 3.5. Old syntax is
+recorded as UTF-8 byte edits. Of 566 pages, 332 need changes for 3.5,
+208 need further changes for 2.7 and 91 work unchanged on all four.
+Each source has a digest. The reference and generated outputs are never
+used for generation. The [commands and assumptions](../../../examples/rosetta/priority.md#python-editions)
+cover reproduction, including state expansion on 2.7. Syntax checks alone
+cannot establish that different generations of Python agree.
+
+At 16:10 UTC the [four-edition probe](data/2026-12-21/batch261-all.log.gz)
+started with 2,264 independent programs. For each, the probe runs the
+specified interpreter and separately verifies recursive meaning and the
+behavior of the JavaScript translation. Line 21 records the one failure
+in 4,528 checks. The shared reader understands Python 3 parameter hints,
+but Python 2.7 rejected the line parameter in the display function on
+[page 9863](../../../examples/rosetta/9863.json). The port now removes
+plain string parameter annotations only for 2.7. An expression in an
+annotation can have effects and [must fail](data/2026-12-21/batch262d-mutations.log.gz).
+[All eight checks](data/2026-12-21/batch262-line.log.gz) passed on replay.
+Both [Python 3.12](data/2026-12-21/batch262d-build.log.gz) and the
+[system interpreter](data/2026-12-21/batch262d-check.log.gz) reproduced
+the edits. [Contract tests](data/2026-12-21/batch262b-tests.log.gz) check
+the digests, revision, offsets, coverage and duplicate detection.
+
+Lines 286 and 484 of [the preceding draft workflow](data/2026-12-21/checks-50835491700.log.gz)
+show 594 absent tasks, 566 partial and exit 1. Lines 498–516 show all
+twelve direct comparisons at 1,199 each in the JavaScript engine. GitHub
+[could not return](data/2026-12-21/checks-50835491700.err.gz) one job
+after cancellation. The [local inventory at a9eb9489](data/2026-12-21/batch262-inventory.log.gz)
+lines 10–13 now shows 1,199 inputs for each Python edition, leaving 44
+other textual profiles and both binary formats on each partial contract.
+The mandatory inventory still fails. Hosted verification on both engines
+is a separate requirement.
