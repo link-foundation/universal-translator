@@ -1,3 +1,4 @@
+import { apery } from './apery.mjs';
 import { intersections, steffensen } from './parabolas.mjs';
 import { splitmix } from './splitmix64.mjs';
 import { xorshift, pcg32 } from './word-streams.mjs';
@@ -967,6 +968,7 @@ export const functions = [
   splitmix,
   intersections,
   steffensen,
+  apery,
   fibonacciMatrix,
   leadingPowers,
   thinning,
