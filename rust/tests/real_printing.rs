@@ -56,8 +56,9 @@ fn writes_the_committed_translations_of_the_sample_programs() {
         let source = text(sample);
         for (target, extension, ..) in TARGETS {
             let path = sample.with_extension(extension);
-            assert!(
-                write(&source, target) == text(&path),
+            assert_eq!(
+                write(&source, target),
+                text(&path),
                 "{} is not what the translator writes",
                 path.display()
             );
@@ -73,8 +74,9 @@ fn reads_a_translation_back_without_the_routine() {
             let path = sample.with_extension(extension);
             let written = text(&path);
             // Written again in its own language, the text is the same text.
-            assert!(
-                translate(&written, target, target) == written,
+            assert_eq!(
+                translate(&written, target, target),
+                written,
                 "{} is rewritten differently",
                 path.display()
             );

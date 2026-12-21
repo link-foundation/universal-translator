@@ -1330,9 +1330,6 @@ fn prelude(e: &mut Emitter, program: &Node) {
     // The routine that writes a real names what it uses in full.
     let routine = routine_lines(e);
     let mut needed = Vec::new();
-    if e.uses.contains("gnat_io") {
-        needed.push("GNAT.IO");
-    }
     if !routine.is_empty() {
         needed.push("Ada.Numerics.Big_Numbers.Big_Integers");
     }
@@ -1356,6 +1353,9 @@ fn prelude(e: &mut Emitter, program: &Node) {
     }
     if e.uses.contains("ada-discrete-random") {
         needed.push("Ada.Numerics.Discrete_Random");
+    }
+    if e.uses.contains("gnat_io") {
+        needed.push("GNAT.IO");
     }
     for unit in &needed {
         if !units.iter().any(|used| used == unit) {
