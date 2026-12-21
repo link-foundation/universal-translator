@@ -11,6 +11,38 @@ const assertRoundTrip = (meta, target) => {
   return generated;
 };
 
+it('preserves one draw beside simple arithmetic, array indices and comparisons', () => {
+  const draw = 'Math.floor(Math.random() * 2)';
+  const source = `const bits = [0];
+bits[0] = ${draw};
+const head = 1 + ${draw};
+const tail = head * 2 + ${draw};
+if (${draw} === 1) { console.log(tail); }
+`;
+  for (const target of ['ada', 'pascal']) {
+    assertRoundTrip(read(source, 'javascript'), target);
+    for (const statement of [
+      `const value = ${draw} + ${draw};`,
+      `if (false && ${draw} === 1) { console.log(0); }`,
+      `const bits = [0, 0]; bits[${draw}] = ${draw};`,
+      `function next() { return ${draw}; } const value = next() + ${draw};`,
+    ]) {
+      expect(() =>
+        translator.fromMeta(read(statement, 'javascript'), target, {
+          from: 'javascript',
+        })
+      ).toThrow(/complete value/u);
+    }
+  }
+  expect(() =>
+    translator.fromMeta(
+      read(`const x = 1 + ${draw};`, 'javascript'),
+      'fortran',
+      { from: 'javascript' }
+    )
+  ).toThrow(/complete value/u);
+});
+
 describe('bounded random draws with loop exits', () => {
   for (const [target, sample] of [
     ['rocq', 'chosen'],

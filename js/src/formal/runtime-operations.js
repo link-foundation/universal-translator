@@ -232,9 +232,73 @@ const completeDrawOutputs = new Map([
 ]);
 export const completeDrawLanguages = new Set(completeDrawOutputs.keys());
 
-// Ada has both eager and short-circuit operators. Fortran may omit operands,
-// and Pascal can change boolean evaluation with a compiler directive.
-// A draw used as a complete value executes once.
+// In Ada and Pascal, arithmetic and comparisons need both operands. Accept
+// one draw only when the other operand cannot perform a second effect.
+// In particular, a bare name can be a parameterless function call.
+function simpleOperand(value, functions) {
+  if (value.kind === 'Name') {
+    return !functions.has(value.name.toLowerCase());
+  }
+  return (
+    value.kind === 'Number' ||
+    (value.kind === 'Binary' &&
+      ['add', 'subtract', 'multiply'].includes(value.operator) &&
+      simpleOperand(value.left, functions) &&
+      simpleOperand(value.right, functions))
+  );
+}
+
+function isolatedDraw(value, isDraw, functions) {
+  return (
+    value.kind === 'Binary' &&
+    [
+      'add',
+      'subtract',
+      'multiply',
+      'equal',
+      'notEqual',
+      'less',
+      'greater',
+      'lessOrEqual',
+      'greaterOrEqual',
+    ].includes(value.operator) &&
+    ((isDraw(value.left) && simpleOperand(value.right, functions)) ||
+      (isDraw(value.right) && simpleOperand(value.left, functions)))
+  );
+}
+
+// Fortran may omit operands. Ada and Pascal also have multiple boolean
+// evaluation modes, so never descend through a boolean connective.
+function drawPosition(current, target, functions) {
+  if (['Assignment', 'Declaration', 'Print', 'Return'].includes(current.kind)) {
+    return current.value;
+  }
+  if (target !== 'fortran') {
+    if (
+      current.kind === 'IndexAssignment' &&
+      simpleOperand(current.index, functions)
+    ) {
+      return current.value;
+    }
+    if (current.kind === 'If') {
+      return current.condition;
+    }
+  }
+  if (
+    current.kind === 'Evaluate' &&
+    current.expression.kind === 'Call' &&
+    completeDrawOutputs
+      .get(target)
+      .includes(
+        current.expression.callee?.toLowerCase().replace(/^system\./u, '')
+      ) &&
+    current.expression.arguments.length === 1
+  ) {
+    return current.expression.arguments[0];
+  }
+  return undefined;
+}
+
 export function assertCompleteRandomDraws(
   program,
   target,
@@ -244,29 +308,24 @@ export function assertCompleteRandomDraws(
   if (!completeDrawLanguages.has(target)) {
     return;
   }
-  const output = completeDrawOutputs.get(target);
+  const functions = new Set(
+    (
+      program.functions ??
+      program.items.filter((item) => item.kind === 'Function')
+    ).map((fn) => fn.name.toLowerCase())
+  );
   let draws = 0;
   let complete = 0;
   walk(program, (current) => {
     if (isDraw(current)) {
       draws += 1;
     }
-    let value;
+    const value = drawPosition(current, target, functions);
     if (
-      ['Assignment', 'Declaration', 'Print', 'Return'].includes(current.kind)
+      value &&
+      (isDraw(value) ||
+        (target !== 'fortran' && isolatedDraw(value, isDraw, functions)))
     ) {
-      value = current.value;
-    } else if (
-      current.kind === 'Evaluate' &&
-      current.expression.kind === 'Call' &&
-      output.includes(
-        current.expression.callee?.toLowerCase().replace(/^system\./u, '')
-      ) &&
-      current.expression.arguments.length === 1
-    ) {
-      [value] = current.expression.arguments;
-    }
-    if (value && isDraw(value)) {
       complete += 1;
     }
   });

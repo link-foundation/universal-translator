@@ -223,9 +223,56 @@ pub(crate) fn requires_complete_draws(target: &str) -> bool {
     matches!(target, "ada" | "fortran" | "pascal")
 }
 
-// Ada has both eager and short-circuit operators. Fortran may omit operands,
-// and Pascal can change boolean evaluation with a compiler directive.
-// A draw used as a complete value executes once.
+// In Ada and Pascal, arithmetic and comparisons need both operands. Accept
+// one draw only when the other operand cannot perform a second effect.
+// In particular, a bare name can be a parameterless function call.
+fn simple_operand(value: &Node, functions: &HashSet<String>) -> bool {
+    match value.kind.as_str() {
+        "Number" => true,
+        "Name" => value
+            .str("name")
+            .is_some_and(|name| !functions.contains(&name.to_lowercase())),
+        "Binary" => {
+            matches!(value.str("operator"), Some("add" | "subtract" | "multiply"))
+                && ["left", "right"].iter().all(|side| {
+                    value
+                        .node(side)
+                        .is_some_and(|part| simple_operand(part, functions))
+                })
+        }
+        _ => false,
+    }
+}
+
+fn isolated_draw(
+    value: &Node,
+    is_draw: &impl Fn(&Node) -> bool,
+    functions: &HashSet<String>,
+) -> bool {
+    let (Some(left), Some(right)) = (value.node("left"), value.node("right")) else {
+        return false;
+    };
+    value.is("Binary")
+        && matches!(
+            value.str("operator"),
+            Some(
+                "add"
+                    | "subtract"
+                    | "multiply"
+                    | "equal"
+                    | "notEqual"
+                    | "less"
+                    | "greater"
+                    | "lessOrEqual"
+                    | "greaterOrEqual"
+            )
+        )
+        && ((is_draw(left) && simple_operand(right, functions))
+            || (is_draw(right) && simple_operand(left, functions)))
+}
+
+// Fortran may omit operands. Ada and Pascal also have multiple boolean
+// evaluation modes, so never descend through a boolean connective.
 pub(crate) fn assert_complete_draws(
     program: &Node,
     target: &str,
@@ -237,12 +284,32 @@ pub(crate) fn assert_complete_draws(
         "pascal" => &["write", "writeln"],
         _ => &[],
     };
+    let functions = program
+        .nodes(if program.is("SourceProgram") {
+            "items"
+        } else {
+            "functions"
+        })
+        .into_iter()
+        .filter(|item| item.is("Function"))
+        .filter_map(|item| item.str("name"))
+        .map(str::to_lowercase)
+        .collect::<HashSet<_>>();
     let mut draws = 0;
     let mut complete = 0;
     walk(program, |current| {
         draws += usize::from(is_draw(current));
         let value = match current.kind.as_str() {
             "Assignment" | "Declaration" | "Print" | "Return" => current.node("value"),
+            "IndexAssignment"
+                if target != "fortran"
+                    && current
+                        .node("index")
+                        .is_some_and(|index| simple_operand(index, &functions)) =>
+            {
+                current.node("value")
+            }
+            "If" if target != "fortran" => current.node("condition"),
             "Evaluate" => current
                 .node("expression")
                 .filter(|expression| {
@@ -260,7 +327,9 @@ pub(crate) fn assert_complete_draws(
                 ),
             _ => None,
         };
-        complete += usize::from(value.is_some_and(&is_draw));
+        complete += usize::from(value.is_some_and(|item| {
+            is_draw(item) || (target != "fortran" && isolated_draw(item, &is_draw, &functions))
+        }));
     });
     if draws != complete || source_draws.is_some_and(|count| count != complete) {
         let language = format!("{}{}", target[..1].to_ascii_uppercase(), &target[1..]);
