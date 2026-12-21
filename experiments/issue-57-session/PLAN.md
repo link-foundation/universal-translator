@@ -8,7 +8,9 @@ Objective: implement and verify every issue 57 requirement in PR 58 on
 - [x] [Compare five more tasks](../../docs/case-studies/issue-57/december-21.md) across the four priority languages and seven extra targets. Check all 400,000 Blum integers independently and reproduce the Rust overflow.
 - [x] Reproduce the path and scope failures. Verify outer bindings and local filenames. Measure all twelve CI group sizes and test the complete partition.
 - [ ] Verify the Rust scope regression, ES5 output, task durations and two-engine execution on hosted runners.
-- [ ] Measure C# and Kotlin translation and readback for each priority program. Group errors by first failure and check native behavior independently.
+- [x] Measure all 4,536 round trips on nine additional profiles. Compare the first failed stage and verify native stream boundaries on five profiles.
+- [ ] Correct the quoted expressions and multiline strings in Visual Basic and Swift. Recheck all affected pairs and compare native behavior.
+- [ ] Verify linked file operations on Scala, Groovy and the Rust engine in CI. Find a period Swift 1 compiler.
 
 ## December 20 continuation
 

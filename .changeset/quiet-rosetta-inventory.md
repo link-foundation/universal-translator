@@ -497,3 +497,5 @@ Include C callback examples and check GB IBAN, IP endpoints, Wireworld and four 
 Support up to 128 distinct SQLite instructions under the existing execution limits. Check expression trees, XML, compass headings, Topswops, Legendre counts and Brilliant numbers.
 
 Keep branch-local variables separate from later loop declarations. Accept internal spaces in fixture names and test a search index, a book database, SUBLEQ programs, both rock-paper-scissors variants and the first 400,000 Blum integers.
+
+Share Unicode character input and UTF-8 file operations across C#, Visual Basic, Kotlin, Scala, Groovy and Swift.

@@ -32,3 +32,54 @@ done
 ```
 
 These results cover the JavaScript engine. The Rust engine and ES5 runtime require hosted checks. The [inventory](data/2026-12-21/batch94-final-inventory.log.gz) shows 1,137 inputs per priority language. Of 1,793 tasks, 633 have all inputs, 504 have partial inputs and 656 have none. The complete native matrix remains blocked. [The requirements and roadmap](december-20.md) still apply.
+
+## Shared UTF-8 streams and files
+
+The [earlier hosted checks](data/2026-12-21/manual-50683155892.log.gz)
+at 654e8781 ended at 00:15 UTC. Lines 58438, 93665, 100695, 123507,
+125846, 133344 and 135660 show seven priority jobs failing after 355 to
+675 seconds. These were the [array, radix, closure and arithmetic failures](december-20-files.md#quotient-tables-expression-trees-and-sqlite-bounds)
+and the binary input failure. None reached the 1,380 second limit.
+Line 179440 records 1,163 incomplete contracts. The [next completed manual
+run](data/2026-12-21/manual-50692576133.log.gz) reported 1,161 at line 29445. Lines 10817, 11671 and 19410–19413 reproduce the [four missing
+C translations](december-20-files.md#missing-c-examples-and-parity).
+The managed file check crossed its 210 second warning threshold at
+line 4358 and finished successfully.
+
+The writers offered line and byte operations in nine additional profiles.
+The registry, readers and test runner each used separate lists. Character
+input and UTF-8 text files stopped at emission. Apply the standard input
+tests from 0d2d0284 to its parent and run
+`bun test js/tests/standard-input.test.js` to see [28 failures](data/2026-12-21/batch95-red.log.gz).
+The stream flag now identifies the same operations for both translators
+and the library loader. File operations with distinct semantics still
+require separate bindings. The [twelve missing translations](data/2026-12-21/batch95-drift.log.gz)
+now have checked examples. [197 focused tests](data/2026-12-21/batch95-tests.log.gz)
+passed in Bun.
+
+Run the following on each revision to compare the first failed stage by
+page and target. The probe returns nonzero for any remaining gap.
+It checks both directions through the JavaScript engine. The inputs come
+from the same 504 priority tasks in each run.
+
+```sh
+bun experiments/issue-57-session/priority-readback.mjs csharp csharp@5 kotlin scala scala@2.9 vb groovy swift swift@1
+bun experiments/issue-57-session/linked-streams.mjs - csharp,csharp@5,vb,kotlin,swift
+```
+
+| Profile                                   | [Before](data/2026-12-21/batch95-original.jsonl.gz) | [After](data/2026-12-21/batch95-after.jsonl.gz) |
+| ----------------------------------------- | --------------------------------------------------: | ----------------------------------------------: |
+| C# and C# 5, each                         |                                                 430 |                                             473 |
+| Kotlin, Scala, Scala 2.9 and Groovy, each |                                                 428 |                                             471 |
+| Visual Basic                              |                                                 315 |                                             339 |
+| Swift and Swift 1, each                   |                                                 416 |                                             459 |
+
+Of 4,536 pairs, 368 more reproduced the original meaning and 21 advanced
+to a reader failure. No previously successful pair failed. The [native
+checks](data/2026-12-21/batch95-native.log.gz) on five profiles compare
+mixed character and line reads, an astral scalar, NUL, EOF, CRLF, a final
+CR, BOM preservation, empty input, replacement and file creation on
+append. The CI probe also checks Scala, Scala 2.9, Groovy and both
+translators. A period Swift 1 compiler is still missing.
+These measurements do not supply independent programs. The [inventory](data/2026-12-21/batch95-final-inventory.log.gz)
+still fails for 1,160 tasks.
