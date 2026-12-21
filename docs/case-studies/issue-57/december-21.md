@@ -1078,7 +1078,7 @@ investigated above. Line 187609 records the inventory failure.
 missing Ada and Pascal callback and closure programs. Reproduce with
 `bun examples/programs/write-translations.mjs --check`
 ([before](data/2026-12-21/batch152-drift-red.log.gz),
-[after](data/2026-12-21/batch152-drift-green.log.gz)).
+[after, empty output on success](data/2026-12-21/batch152-drift-green.log.gz)).
 Commit d6a10ba9 adds the eight generated files. The [shared golden tests](data/2026-12-21/batch152-golden.log.gz)
 and [GNAT and Free Pascal executions](data/2026-12-21/batch152-golden-native.log.gz)
 passed. [Run 50741321791](https://github.com/link-foundation/universal-translator/actions/runs/50741321791)
@@ -1370,3 +1370,75 @@ reports 1,167 per priority language. There are 633 populated, 534
 incomplete, 626 absent and zero stale contracts. Neither a populated
 contract nor the four-language probe certifies native behavior in all
 profiles and both binary formats.
+
+## Lua path operations and exact integer output
+
+The [52ab6747 draft](data/2026-12-21/checks-50754283371.log.gz) reported
+633 populated tasks at line 286, failed the inventory at line 485 and passed
+1,167 comparisons in each of twelve directions at lines 499–516.
+The [full workflow on da53e414](data/2026-12-21/manual-50750743803.log.gz)
+also found a TypeScript regression in both engines at lines 146973–147006.
+Read-back of page 796 changed a real variable declaration and while loop
+into an integer counting loop. The JavaScript-family writers had discarded
+the decimal marker on integral real constants. The [small failing test](data/2026-12-21/batch166-real-before.log.gz)
+and [native probe](data/2026-12-21/batch166-ts-before.log.gz) reproduce the
+mismatch. Preserving the explicit fractional part in JavaScript, ES5 and
+TypeScript restores [the native TypeScript case](data/2026-12-21/batch166-typescript796.log.gz)
+and [the regression suite](data/2026-12-21/batch166-real-unit.log.gz).
+The [four-profile comparison](data/2026-12-21/batch166-all.jsonl.gz) checked
+534 inputs per profile after the radix work. Both TypeScript and ES5 passed
+all 534 in the JavaScript engine. The local machine could not launch the
+[ES5 binary](data/2026-12-21/batch166-ts.log.gz). Its native test runs in CI.
+
+For Lua, compare [477 of 534 before](data/2026-12-21/batch166-lua.jsonl.gz)
+with [518 after the first changes](data/2026-12-21/batch166-next.jsonl.gz).
+The [initial probes](data/2026-12-21/batch166-red.log.gz) showed distinct
+failures. A single computed interpolation needs an explicit conversion,
+and a boolean cannot be concatenated directly. Two-argument `table.insert`
+on an unshadowed library appends to an array. Anonymous function expressions
+capture their surrounding variables. The common library now distinguishes
+argument zero from user arguments and consumes one validated scalar on
+standard input. Both readers and writers preserve these distinctions.
+
+Page 1658 and page 2221 required radix operations. Lua 5.1 converted
+large exact numbers to [rounded scientific notation](data/2026-12-21/batch166-boundary.log.gz).
+The integer writer uses fixed zero-place decimal formatting with a
+canonical zero. The reader checks the helper body before recognizing
+the conversion. A changed format remains legal Lua and has different
+meaning. The [focused tests](data/2026-12-21/batch166-finalradio-unit.log.gz)
+cover this change. Run `bun experiments/issue-57-session/radix-native.mjs lua lua@5.1`
+to compare [210 results per interpreter](data/2026-12-21/batch166-green-boundary.log.gz)
+against signed BigInt conversions in bases 2 through 36, including overflow.
+
+The final 14 cases needed 11 filesystem operations. Stock Lua has no
+directory iterator, symlink inspection or file descriptor truncation.
+The optional [POSIX module](../../../common-library/ut_filesystem.c)
+reuses C predicates and truncation, checks for embedded NULs in paths
+and sorts UTF-8 bytes independent of locale. Names go directly to POSIX
+calls. The [linked path probe](data/2026-12-21/batch166-linked.log.gz)
+checks hidden names, dangling links, supplementary characters, negative
+and nondecreasing sizes, and the resulting files inside a temporary tree.
+The [14 case rerun](data/2026-12-21/batch166-fs-probe.log.gz) passed with
+both interpreters. See [the build instructions](../../../common-library/README.md#filesystem-operations).
+
+The [complete native rerun](data/2026-12-21/batch166-full.log.gz) passed
+534 cases each with Lua 5.4.4 and 5.1.5. Reproduce from the repository root
+with matching Lua development headers installed and `lua5.1` on PATH.
+
+```sh
+bun --smol experiments/issue-57-session/priority-readback.mjs lua > /tmp/ut-lua.jsonl
+pages=$(jq -r '.pageid' /tmp/ut-lua.jsonl | paste -sd,)
+LUA=lua5.4 bun --smol experiments/issue-57-session/probe-rosetta-targets.mjs "$pages" lua,lua@5.1 -
+```
+
+These are JavaScript-engine translations. The [254 focused tests](data/2026-12-21/batch166-path-unit.log.gz),
+[golden comparison](data/2026-12-21/batch166-fs-checked.log.gz) and
+[parity inventory](data/2026-12-21/batch166-fs-parity-verified.log.gz)
+are separate checks. CI exercises the recovered cases with both engines.
+Independent input programs and the remaining task profiles still count
+against the full inventory.
+
+All 588 [integer fixture comparisons](data/2026-12-21/batch166-integer-fixtures.log.gz)
+matched, including 378 Gaussian prime outputs at line 2135. JDK 25 reports
+that the Java 8 release target is obsolete. The fixture check deliberately
+keeps the existing class file version for compatibility.

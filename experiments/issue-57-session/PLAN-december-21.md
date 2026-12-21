@@ -43,3 +43,6 @@
 - [x] Reproduce the 49 file and directory failures in Python 2, verify text and path semantics on all four Python editions, and measure all 2,028 round trips again.
 - [x] [Distinguish a consistent rename from an incorrect launcher argument](../../docs/case-studies/issue-57/december-21.md#fibonacci-powers-and-python-editions) and rerun the JavaScript test.
 - [ ] Run the Python edition checks on hosted Rust and JavaScript. Keep the missing independent sources and tasks visible in the inventory.
+
+- [x] [Verify both Lua editions](../../docs/case-studies/issue-57/december-21.md#lua-path-operations-and-exact-integer-output) for all 534 priority programs, including 14 filesystem tasks. Confirm exact signed radix conversions and TypeScript loop read-back.
+- [ ] Verify the Lua operations and the page 796 fix on hosted Rust, including native ES5. Compare the next exact decimal programs independently, test all four priority sources and keep full inventory failures visible.
