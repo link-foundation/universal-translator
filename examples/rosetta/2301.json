@@ -1,0 +1,16 @@
+{
+  "revision": 415949,
+  "scope": "priority",
+  "source": "function encode({hundreds, tens, units = 0}) {\n  return 100 * hundreds + 10 * tens + units;\n}\nconsole.log(encode({units: 9, hundreds: 1, tens: 4}));\nconsole.log(encode({tens: 7, units: 2, hundreds: 5}));\nconsole.log(encode({tens: 8, hundreds: 3}));\n",
+  "sources": {
+    "python": "def encode(hundreds, tens, units=0):\n    return 100 * hundreds + 10 * tens + units\nprint(encode(units=9, hundreds=1, tens=4))\nprint(encode(tens=7, units=2, hundreds=5))\nprint(encode(tens=8, hundreds=3))\n",
+    "go": "package main\nimport \"fmt\"\n\ntype Digits struct { hundreds int; tens int; units int }\nfunc encode(digits Digits) int {\n    return 100 * digits.hundreds + 10 * digits.tens + digits.units\n}\nfunc main() {\n    fmt.Println(encode(Digits{units: 9, hundreds: 1, tens: 4}))\n    fmt.Println(encode(Digits{tens: 7, units: 2, hundreds: 5}))\n    fmt.Println(encode(Digits{tens: 8, hundreds: 3}))\n}\n",
+    "rust": "struct Digits { hundreds: i64, tens: i64, units: i64 }\nfn encode(digits: Digits) -> i64 {\n    return 100 * digits.hundreds + 10 * digits.tens + digits.units;\n}\nfn main() {\n    println!(\"{}\", encode(Digits {units: 9, hundreds: 1, tens: 4}));\n    println!(\"{}\", encode(Digits {tens: 7, units: 2, hundreds: 5}));\n    println!(\"{}\", encode(Digits {tens: 8, hundreds: 3, units: 0}));\n}\n"
+  },
+  "runs": [
+    {
+      "input": "",
+      "stdout": "149\n572\n380\n"
+    }
+  ]
+}

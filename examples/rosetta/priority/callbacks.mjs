@@ -4,6 +4,47 @@ import { readFileSync } from 'node:fs';
 // operation can be inlined into the definition of twice.
 export const callbacks = [
   {
+    pageid: 2301,
+    revision: 415949,
+    stdout: '149\n572\n380\n',
+    javascript: `function encode({hundreds, tens, units = 0}) {
+  return 100 * hundreds + 10 * tens + units;
+}
+console.log(encode({units: 9, hundreds: 1, tens: 4}));
+console.log(encode({tens: 7, units: 2, hundreds: 5}));
+console.log(encode({tens: 8, hundreds: 3}));
+`,
+    python: `def encode(hundreds, tens, units=0):
+    return 100 * hundreds + 10 * tens + units
+print(encode(units=9, hundreds=1, tens=4))
+print(encode(tens=7, units=2, hundreds=5))
+print(encode(tens=8, hundreds=3))
+`,
+    go: `package main
+import "fmt"
+
+type Digits struct { hundreds int; tens int; units int }
+func encode(digits Digits) int {
+    return 100 * digits.hundreds + 10 * digits.tens + digits.units
+}
+func main() {
+    fmt.Println(encode(Digits{units: 9, hundreds: 1, tens: 4}))
+    fmt.Println(encode(Digits{tens: 7, units: 2, hundreds: 5}))
+    fmt.Println(encode(Digits{tens: 8, hundreds: 3}))
+}
+`,
+    rust: `struct Digits { hundreds: i64, tens: i64, units: i64 }
+fn encode(digits: Digits) -> i64 {
+    return 100 * digits.hundreds + 10 * digits.tens + digits.units;
+}
+fn main() {
+    println!("{}", encode(Digits {units: 9, hundreds: 1, tens: 4}));
+    println!("{}", encode(Digits {tens: 7, units: 2, hundreds: 5}));
+    println!("{}", encode(Digits {tens: 8, hundreds: 3, units: 0}));
+}
+`,
+  },
+  {
     pageid: 1219,
     revision: 418131,
     stdout: '11\n12\n13\n7\n1\n4\n9\n16\n',
