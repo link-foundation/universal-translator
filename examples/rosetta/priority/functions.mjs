@@ -82,6 +82,7 @@ import { achilles } from './achilles.mjs';
 import { measurement } from './measurement.mjs';
 import { fileExtension } from './file-extension.mjs';
 import { byteFrames } from './byte-frames.mjs';
+import { goldbach } from './goldbach.mjs';
 import { primeSum, radicals } from './prime-counts.mjs';
 import { amicable } from './amicable.mjs';
 import { cusip } from './cusip.mjs';
@@ -1069,6 +1070,7 @@ export const functions = [
   amicable,
   byteFrames,
   primeSum,
+  goldbach,
   radicals,
   cusip,
   sedol,

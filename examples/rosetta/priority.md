@@ -531,6 +531,7 @@ direction and run both translation engines.
 | [11585](11585.json) | Check all six supplied CUSIPs, plus correct and incorrect codes containing the special symbols and a zero check digit.                                                                      |
 | [7423](7423.json)   | Read and store line seven, counting blank lines. Report missing, empty and oversized lines separately. Store at most 16 Unicode scalars, excluding the LF or CRLF terminator.               |
 | [7826](7826.json)   | Count occurrences of each ASCII letter in a UTF-8 file. Combine uppercase and lowercase, then print all 26 counts in alphabetical order.                                                    |
+| [14253](14253.json) | Count Goldbach pairs through 2,000 and at 1,000,000. Pipe results through [render-comet.mjs](priority/render-comet.mjs) for the table and scatter plot.                                     |
 | [13970](13970.json) | Sum primes strictly below the bound. Check either side of 2 and 11, then use an odd sieve to get 142913828922 below two million.                                                            |
 | [18674](18674.json) | Give radicals for 1 to 50, 99999, 499999 and 999999, then the distribution by zero through seven factors. Count primes and higher powers separately.                                        |
 | [20085](20085.json) | Encode and decode byte packets with a final delimiter, including runs of 253–255 bytes. A nonzero marker swaps its header code with zero. Reject overruns and embedded delimiters.          |
